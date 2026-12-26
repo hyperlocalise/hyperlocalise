@@ -30,16 +30,6 @@ export const glossaryHistoryPageMessages = defineMessages({
     id: "owWio6fQLv",
     description: "Glossary history page description",
   },
-  searchLabel: {
-    defaultMessage: "Search history",
-    id: "XX0l5kWHfE",
-    description: "Glossary history search input label",
-  },
-  searchPlaceholder: {
-    defaultMessage: "Search event details",
-    id: "x9HI7zKaWm",
-    description: "Glossary history search input placeholder",
-  },
   eventTypeLabel: {
     defaultMessage: "Event type",
     id: "9JeJOKsemV",
@@ -74,51 +64,6 @@ export const glossaryHistoryPageMessages = defineMessages({
     defaultMessage: "Loading glossary history",
     id: "ed/4UsnyQZ",
     description: "Accessible label for the glossary history loading state",
-  },
-  emptyTitle: {
-    defaultMessage: "No history yet",
-    id: "Smebv4yC+R",
-    description: "Glossary history empty state title",
-  },
-  emptyDescription: {
-    defaultMessage: "Glossary imports and changes will appear here.",
-    id: "DJ76ekFqdE",
-    description: "Glossary history empty state description",
-  },
-  errorTitle: {
-    defaultMessage: "Glossary history could not be loaded",
-    id: "CcfrzXT5ah",
-    description: "Glossary history error state title",
-  },
-  errorDescription: {
-    defaultMessage: "Try again to load the latest glossary history.",
-    id: "5ZQ992jk22",
-    description: "Glossary history error state description",
-  },
-  unavailableTitle: {
-    defaultMessage: "Glossary history is unavailable",
-    id: "4rC9Np88HF",
-    description: "Glossary history unavailable state title",
-  },
-  unavailableDescription: {
-    defaultMessage: "This glossary does not expose local history.",
-    id: "+kFbrUG7wz",
-    description: "Glossary history unavailable state description",
-  },
-  retry: {
-    defaultMessage: "Retry",
-    id: "pGj/L35EP+",
-    description: "Retry loading glossary history",
-  },
-  invalidCursor: {
-    defaultMessage: "That page is no longer valid. Showing the first page.",
-    id: "BxVa0XAhsz",
-    description: "Status announced when a glossary history cursor can no longer be used",
-  },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "w0sul/7gcV",
-    description: "Load another page of glossary history",
   },
   changedFields: {
     defaultMessage: "Changed fields: {fields}",

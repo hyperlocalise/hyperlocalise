@@ -31,14 +31,24 @@ describe("validateTranslationSegment", () => {
     ]);
   });
 
-  it("warns when the target is only whitespace", () => {
-    const checks = validateTranslationSegment({
-      sourceText: "Hello",
-      targetText: "   ",
-      targetLocale: "fr-FR",
-    });
+  it("reports a blank target once, whatever else is wrong with it", () => {
+    const check = (targetText: string, runs?: Parameters<typeof validateTranslationSegment>[1]) =>
+      validateTranslationSegment(
+        { sourceText: "Hello {name}", targetText, targetLocale: "fr-FR", maxLength: 2 },
+        runs,
+      ).map(({ checkType, severity }) => [checkType, severity]);
 
-    expect(checks.map((check) => check.checkType)).toEqual(["not_localized", "whitespace_only"]);
+    expect(check("")).toEqual([["not_localized", "error"]]);
+    expect(check(" \t\n")).toEqual([["whitespace_only", "warning"]]);
+    // A caller that leaves out the check for only spaces still hears of the missing translation.
+    expect(check(" \t\n", (checkType) => checkType !== "whitespace_only")).toEqual([
+      ["not_localized", "error"],
+    ]);
+    // With neither check, what else is wrong is reported.
+    expect(check(" \t\n", (checkType) => checkType === "length")).toContainEqual([
+      "length",
+      "error",
+    ]);
   });
 
   describe("messageFormat", () => {
@@ -193,6 +203,32 @@ describe("validateTranslationSegment", () => {
     ]);
   });
 
+  it("fails when the target repeats an ICU placeholder outside a plural", () => {
+    const checks = validateTranslationSegment({
+      sourceText: "Hello {name}, <b>welcome</b>",
+      targetText: "Bonjour {name} {name}, <b>bienvenue</b>",
+      targetLocale: "fr-FR",
+    });
+
+    expect(checks).toEqual([
+      expect.objectContaining({
+        checkType: "placeholder_mismatch",
+        relatedTokens: ["{name}"],
+      }),
+    ]);
+  });
+
+  it("accepts a placeholder in every form of a plural with more forms than the source", () => {
+    const checks = validateTranslationSegment({
+      sourceText: "{count, plural, one {{name} has # item} other {{name} has # items}}",
+      targetText:
+        "{count, plural, one {{name} ma # element} few {{name} ma # elementy} many {{name} ma # elementów} other {{name} ma # elementu}}",
+      targetLocale: "pl-PL",
+    });
+
+    expect(checks.filter((check) => check.checkType === "placeholder_mismatch")).toEqual([]);
+  });
+
   it("fails when the target drops a Word formatting token", () => {
     const open = "\x1eHLOXPH_6F30_0\x1f";
     const close = "\x1eHLOXPH_6330_1\x1f";
@@ -212,6 +248,25 @@ describe("validateTranslationSegment", () => {
       validateTranslationSegment({
         sourceText: `Read the ${open}terms${close} first.`,
         targetText: `Lisez d'abord les ${open}conditions${close}.`,
+        targetLocale: "fr-FR",
+      }).filter((check) => check.checkType === "placeholder_mismatch"),
+    ).toEqual([]);
+  });
+
+  it("fails when the target drops a join point of a joined segment", () => {
+    const joinPoint = "\x1eHLJNPH_0_1\x1f";
+    const checks = validateTranslationSegment({
+      sourceText: `First paragraph.${joinPoint}Second paragraph.`,
+      targetText: "Premier paragraphe. Deuxième paragraphe.",
+      targetLocale: "fr-FR",
+    });
+    expect(checks).toEqual([
+      expect.objectContaining({ checkType: "placeholder_mismatch", relatedTokens: ["JN#1"] }),
+    ]);
+    expect(
+      validateTranslationSegment({
+        sourceText: `First paragraph.${joinPoint}Second paragraph.`,
+        targetText: `Premier paragraphe. ${joinPoint} Deuxième paragraphe.`,
         targetLocale: "fr-FR",
       }).filter((check) => check.checkType === "placeholder_mismatch"),
     ).toEqual([]);

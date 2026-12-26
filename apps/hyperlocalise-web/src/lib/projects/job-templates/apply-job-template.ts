@@ -19,6 +19,7 @@ import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { cancelledSet } from "@/lib/projects/jobs/cancel-native-job";
 import {
   finishWorkflowTaskJob,
@@ -35,6 +36,11 @@ import {
 } from "@/lib/projects/jobs/enqueue-file-translation-job";
 import { memberCoversTaskLocales } from "@/lib/projects/jobs/task-audience";
 import { openTasksWaitingFor } from "@/lib/projects/jobs/waiting-task";
+import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
 import {
   assertOrganizationCanCreatePersonTasksInTransaction,
   checkOrganizationCanCreateJobs,
@@ -60,8 +66,10 @@ export type ApplyJobTemplateInput = {
   organizationId: string;
   templateId: string;
   body: JobTemplateApplyBody;
-  /** Who applied it, kept on the AI jobs. */
+  /** Who applied it, kept as the maker of its tasks and AI jobs. */
   userId?: string | null;
+  /** The visual workflow that applied it, kept on its tasks: its author is then their maker. */
+  visualWorkflowId?: string;
   apiKeyId?: string | null;
   /** The same key and request returns the first apply's chains instead of making new ones. */
   idempotencyKey?: string;
@@ -158,6 +166,7 @@ export async function applyJobTemplate(
   if (!project) {
     return err({ code: "project_not_found", message: "Choose a project in this organization." });
   }
+  if (await projectIsArchived(input.body.projectId)) return err(PROJECT_ARCHIVED_ERROR);
   const sourceLocale = input.body.sourceLocale ?? project.sourceLocale;
   if (!sourceLocale) {
     return err({
@@ -203,6 +212,8 @@ export async function applyJobTemplate(
         taskInput({
           organizationId: input.organizationId,
           projectId: input.body.projectId,
+          createdByUserId: input.userId ?? null,
+          visualWorkflowId: input.visualWorkflowId,
           sourceLocale,
           branch: input.body.branch,
           chain,
@@ -226,6 +237,23 @@ export async function applyJobTemplate(
       });
     }
     prepared.push(result.value);
+  }
+
+  if (expanded.value.aiHead) {
+    for (const sourceFileId of sourceFileIds) {
+      const waits = await isFileAwaitingSourceReview({
+        projectId: input.body.projectId,
+        storedFileId: sourceFileId,
+        branchName: input.body.branch,
+      });
+      if (waits) {
+        return err({
+          code: SOURCE_REVIEW_PENDING_CODE,
+          message: SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+          details: { sourceFileId },
+        });
+      }
+    }
   }
 
   // Check the hourly rate for the whole apply before making anything, AI jobs included, so a
@@ -380,6 +408,8 @@ class ApplicationRaceError extends Error {}
 function taskInput(input: {
   organizationId: string;
   projectId: string;
+  createdByUserId: string | null;
+  visualWorkflowId?: string;
   sourceLocale: string;
   branch?: string;
   chain: ExpandedJobTemplateChain;
@@ -393,6 +423,7 @@ function taskInput(input: {
   return {
     organizationId: input.organizationId,
     projectId: input.projectId,
+    createdByUserId: input.createdByUserId,
     sourceFileId: chain.sourceFileId,
     sourceLocale: input.sourceLocale,
     targetLocales: [chain.targetLocale],
@@ -400,7 +431,9 @@ function taskInput(input: {
     titlePrefix: step.titlePrefix,
     dueAt: step.dueAt,
     afterJobId: input.afterJobId,
-    metadata: step.metadata,
+    metadata: input.visualWorkflowId
+      ? { ...step.metadata, visualWorkflowId: input.visualWorkflowId }
+      : step.metadata,
     branchName: input.branch ?? null,
     differentReviewer: step.differentReviewer,
     ...(assignment.mode === "direct" && !input.leaveUnassigned

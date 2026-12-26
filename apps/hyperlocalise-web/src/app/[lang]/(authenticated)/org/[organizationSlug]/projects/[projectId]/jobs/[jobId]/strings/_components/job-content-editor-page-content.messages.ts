@@ -61,15 +61,14 @@ export const jobCatPageContentMessages = defineMessages({
     description: "Error when the project has no configured source locale for CAT",
   },
   repositoriesLoadFailed: {
-    defaultMessage:
-      "GitHub repositories could not be loaded. Repository context lookup is unavailable.",
-    id: "9c0o1d89j+",
+    defaultMessage: "Couldn't load GitHub repositories. Repository context lookup is unavailable.",
+    id: "tH8iQbQPzw",
     description: "Banner when GitHub repositories fail to load on the job CAT page",
   },
   listTruncated: {
     defaultMessage:
-      "This project has more than {fetchedCount, number} files, so this job's file couldn't be found here. Open the file from the project's Files page instead.",
-    id: "vI8CRTOs7b",
+      "This project has more than {fetchedCount, plural, one {# file} other {# files}}, so this job's file couldn't be found here. Open the file from the project's Files page instead.",
+    id: "Mb6T0p36Tg",
     description:
       "Error when the project file list was truncated before the Content Editor source file could be found",
   },

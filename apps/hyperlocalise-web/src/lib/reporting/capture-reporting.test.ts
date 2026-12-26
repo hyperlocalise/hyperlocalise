@@ -40,14 +40,17 @@ import {
 
 /** The project's memories, as the app reads them; one test makes the read fail. */
 const memoryMocks = vi.hoisted(() => ({
-  listAttachedProjectMemoryIds: vi.fn<(projectId: string) => Promise<string[]>>(),
+  listAttachedProjectMemories:
+    vi.fn<
+      (projectId: string) => Promise<{ memoryIds: string[]; penalties: Record<string, number> }>
+    >(),
 }));
 
 vi.mock("@/lib/memory/ensure-default-native-project-memory", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/lib/memory/ensure-default-native-project-memory")>();
-  memoryMocks.listAttachedProjectMemoryIds.mockImplementation(actual.listAttachedProjectMemoryIds);
-  return { ...actual, listAttachedProjectMemoryIds: memoryMocks.listAttachedProjectMemoryIds };
+  memoryMocks.listAttachedProjectMemories.mockImplementation(actual.listAttachedProjectMemories);
+  return { ...actual, listAttachedProjectMemories: memoryMocks.listAttachedProjectMemories };
 });
 
 const projectFixture = createProjectTestFixture();
@@ -646,7 +649,7 @@ describe("reporting capture", () => {
       source: "ai",
       occurredAt: { greeting: jobDay },
     });
-    await db.delete(schema.reportingSummaryQueue);
+    await db.delete(schema.reportingSummaryStrings);
     await captureCompletions({
       ...scope,
       provenance: "human",
@@ -668,10 +671,10 @@ describe("reporting capture", () => {
       );
     expect(completion.createdAt).toEqual(personDay);
     const marked = await db
-      .select({ day: schema.reportingSummaryQueue.day })
-      .from(schema.reportingSummaryQueue)
-      .where(eq(schema.reportingSummaryQueue.organizationId, organization.id));
-    expect(marked.map((mark) => mark.day).sort()).toEqual(["2026-10-01", "2026-10-20"]);
+      .select({ segmentId: schema.reportingSummaryStrings.segmentId })
+      .from(schema.reportingSummaryStrings)
+      .where(eq(schema.reportingSummaryStrings.organizationId, organization.id));
+    expect(marked).toEqual([{ segmentId: "greeting" }]);
   });
 
   it("keeps a deleted task's id on its finished work, costs and time, and drops its pricing", async () => {
@@ -749,7 +752,7 @@ describe("reporting capture", () => {
       targetLocale: "fr-FR",
       sourceEntries: { greeting: "Hello world" },
     };
-    memoryMocks.listAttachedProjectMemoryIds.mockRejectedValueOnce(new Error("memory down"));
+    memoryMocks.listAttachedProjectMemories.mockRejectedValueOnce(new Error("memory down"));
     const failure = await recordAnalysis(input).catch((error: unknown) => error);
     expect(isMemoryUnavailableError(failure)).toBe(true);
     expect((failure as Error).message).toContain("memory down");
@@ -757,7 +760,7 @@ describe("reporting capture", () => {
     expect(isMemoryUnavailableError(new Error("connection reset"))).toBe(false);
 
     // The forgiving write records the strings with no band instead.
-    memoryMocks.listAttachedProjectMemoryIds.mockRejectedValueOnce(new Error("memory down"));
+    memoryMocks.listAttachedProjectMemories.mockRejectedValueOnce(new Error("memory down"));
     await captureAnalysis(input);
     const analyses = await db
       .select({ bucket: schema.reportingAnalyses.bucket })

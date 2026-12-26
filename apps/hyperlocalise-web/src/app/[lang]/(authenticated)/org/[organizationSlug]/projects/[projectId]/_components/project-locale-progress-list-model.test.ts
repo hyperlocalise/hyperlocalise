@@ -14,6 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildLocaleEditorHref,
+  withBranchParam,
   filterAndSortLocaleProgress,
   localeProgressPercents,
   remainingLocaleWork,
@@ -93,5 +94,16 @@ describe("buildLocaleEditorHref", () => {
         queueFilter: "untranslated",
       }),
     ).toBe("/org/acme/projects/p1/strings?locale=fr-FR&queueFilter=untranslated");
+  });
+});
+
+describe("withBranchParam", () => {
+  it("keeps the branch in a project link and leaves the default branch out", () => {
+    expect(withBranchParam("/org/acme/projects/p1/strings?locale=fr-FR", "release/2.0")).toBe(
+      "/org/acme/projects/p1/strings?locale=fr-FR&branch=release%2F2.0",
+    );
+    expect(withBranchParam("/org/acme/projects/p1/strings", null)).toBe(
+      "/org/acme/projects/p1/strings",
+    );
   });
 });

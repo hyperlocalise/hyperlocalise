@@ -1,0 +1,57 @@
+name: Storybook Addon CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - apps/storybook-addon/**
+      - .github/workflows/storybook-addon.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: storybook-addon-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+
+jobs:
+  storybook-addon-check:
+    name: Storybook Addon Check
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    defaults:
+      run:
+        working-directory: apps/storybook-addon
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version: "24.24.0"
+          working-directory: apps/storybook-addon
+          cache: true
+          run-install: false
+
+      - name: Install storybook-addon dependencies
+        run: vp install --frozen-lockfile
+
+      - name: Check storybook-addon
+        run: vp check
+
+      - name: Type-check storybook-addon
+        run: vp exec tsc -p .
+
+      - name: Test storybook-addon
+        run: vp test run
+
+      - name: Build storybook-addon
+        run: vp pack
+
+      - name: Verify packed storybook-addon
+        run: pnpm run verify:pack

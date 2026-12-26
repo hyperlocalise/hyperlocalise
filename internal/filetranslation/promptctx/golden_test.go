@@ -255,6 +255,6 @@ func TestGoldenSourceFilter(t *testing.T) {
 	readFixture(t, "source-filter.json", &fixtures)
 	require.NotEmpty(t, fixtures)
 	for _, fixture := range fixtures {
-		require.Equal(t, fixture.Expected, SourceContainsTerm(fixture.Source, fixture.Term.SourceTerm, fixture.Term.CaseSensitive), fixture.Term.SourceTerm)
+		require.Equal(t, fixture.Expected, SourceContainsTerm(fixture.Source, fixture.Term.SourceTerm, fixture.Term.CaseSensitive, fixture.Term.ExactFormOnly), fixture.Term.SourceTerm)
 	}
 }

@@ -17,6 +17,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+
 import { useTmsLiveProjects } from "./use-tms-live-projects";
 
 const enabled = vi.hoisted(() => vi.fn(() => true));
@@ -26,20 +28,8 @@ vi.mock("@/components/app-shell/store/app-shell-store-context", () => ({
 
 const fetchProjects = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/api-client-instance", () => ({
-  apiClient: {
-    api: {
-      orgs: {
-        ":organizationSlug": {
-          "tms-provider": {
-            projects: {
-              $get: fetchProjects,
-            },
-          },
-        },
-      },
-    },
-  },
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: { tms: { listProjects: fetchProjects } }, loading: false }),
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -62,27 +52,19 @@ describe("useTmsLiveProjects", () => {
   });
 
   it("loads live projects with projects:read without checking the connection", async () => {
-    fetchProjects.mockResolvedValue(
-      new Response(JSON.stringify({ projects: [{ id: "ext:crowdin:100", name: "Docs" }] }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
-    );
+    fetchProjects.mockResolvedValue({ projects: [{ id: "ext:crowdin:100", name: "Docs" }] });
 
     const { result } = renderHook(() => useTmsLiveProjects("acme"), { wrapper });
 
     await waitFor(() => {
       expect(result.current.data).toEqual([{ id: "ext:crowdin:100", name: "Docs" }]);
     });
-    expect(fetchProjects).toHaveBeenCalledWith({ param: { organizationSlug: "acme" } });
+    expect(fetchProjects).toHaveBeenCalledWith("acme");
   });
 
   it("treats a missing TMS connection as an empty list", async () => {
-    fetchProjects.mockResolvedValue(
-      new Response(JSON.stringify({ error: "no_active_tms_provider" }), {
-        status: 404,
-        headers: { "Content-Type": "application/json" },
-      }),
+    fetchProjects.mockRejectedValue(
+      new GoSvcClientError({ code: "tms_not_connected", message: "No TMS", status: 409 }),
     );
 
     const { result } = renderHook(() => useTmsLiveProjects("acme"), { wrapper });

@@ -7,6 +7,9 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/pluralrules"
 )
 
+// pluralCategoryOther is the form every language has.
+const pluralCategoryOther = "other"
+
 // pluralCategoryOrder is the CLDR order plural forms are written in.
 var pluralCategoryOrder = []string{
 	pluralrules.CategoryZero,
@@ -14,7 +17,7 @@ var pluralCategoryOrder = []string{
 	pluralrules.CategoryTwo,
 	pluralrules.CategoryFew,
 	pluralrules.CategoryMany,
-	"other",
+	pluralCategoryOther,
 }
 
 func isPluralCategory(name string) bool {
@@ -117,7 +120,8 @@ type PluralForm struct {
 
 // PluralFormsForSource returns the keys of path that are forms of a plural message:
 // Android <plurals> items, stringsdict plural rules and gettext msgid_plural messages.
-// Other formats keep plurals inside one ICU message and return none.
+// Other formats return none. Most keep plurals inside one ICU message; YAML does not mark
+// them, so ingest finds a Rails file's by their keys (withYamlPluralForms in the web app).
 func PluralFormsForSource(path string, content []byte) (map[string]PluralForm, error) {
 	ext := strings.ToLower(filepath.Ext(strings.TrimSpace(path)))
 	switch {

@@ -17,8 +17,10 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.content_sync",
   "action.notify_slack",
   "action.notify_email",
+  "action.create_issue",
   "action.machine_translate",
   "action.create_translation_job",
+  "action.create_pull_request",
   "action.create_task",
   "action.apply_job_template",
   "action.file_read",
@@ -30,6 +32,8 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.update_job",
   "action.crowdin_pre_translate",
   "action.crowdin_create_task",
+  "action.tms_create_job",
+  "action.tms_get_translations",
   "ai.agent",
   "ai.decide",
 ]);
@@ -38,16 +42,20 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
  * Actions that may run again with the same idempotency key without a duplicate effect: they only
  * read, set the same values again, or find the job an earlier attempt created under that key.
  * `action.run_qa` is not here: each call claims a new scan and sends notifications.
+ * `action.create_issue` is not either: Linear and Jira make a new issue on each call.
  */
 const REPEATABLE_ACTION_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.machine_translate",
   "action.create_translation_job",
+  "action.create_pull_request",
   "action.create_task",
   // Applies under the step's key, so a repeat returns the chains the first try made.
   "action.apply_job_template",
   "action.check_progress",
   "action.list_source_files",
   "action.list_review_work",
+  // Promotion upserts each unit, so a repeat writes the same text again.
+  "action.promote_to_master_tm",
   // A try with the same key finds its own send; any other try answers already_sent unless the
   // file's translations changed in between.
   "action.translation_as_source",
@@ -59,6 +67,9 @@ const REPEATABLE_ACTION_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.update_job",
   "action.pick_assignee",
   "action.crowdin_check_progress",
+  "action.tms_check_progress",
+  // Importing the same translations again leaves them as they are.
+  "action.tms_get_translations",
   // Only reads its inputs and asks a decision model; a repeat bills the tokens again, nothing more.
   "ai.decide",
 ]);

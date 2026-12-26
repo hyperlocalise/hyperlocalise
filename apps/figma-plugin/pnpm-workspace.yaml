@@ -2,10 +2,12 @@ allowBuilds:
   core-js-pure: false
   esbuild: true
 overrides:
+  # GHSA-rfgr-cjwv-66j6
+  "semver@6": "6.3.2"
   "undici@^7.0.0": "7.30.5"
   shell-quote: "1.12.0"
   "postcss@^8.0.0": "8.5.35"
   vite@*: "catalog:"
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
-  vite-plus: 1.10.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus: 1.11.1

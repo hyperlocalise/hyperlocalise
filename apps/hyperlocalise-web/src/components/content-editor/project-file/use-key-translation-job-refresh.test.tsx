@@ -33,7 +33,13 @@ import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
 
 const scope = { organizationSlug: "acme", projectId: "project-1" };
 
-function setup(statuses: string[]) {
+function setup(
+  statuses: string[],
+  options?: {
+    rowsCanMove?: boolean;
+    onJobEnded?: (jobId: string, job: { status: string }) => void;
+  },
+) {
   const get = vi.fn(async () => ({ job: { status: statuses.shift() ?? "succeeded" } }));
   const goSvcClient = { job: { get } } as unknown as GoSvcClient;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -52,7 +58,13 @@ function setup(statuses: string[]) {
     queueTestServer(() => queueTestRows(0, 3))(param),
   );
   const sync = new ContentEditorQueueSync(queryClient, () => Date.now());
-  sync.configure({ scope, queryKey: openKey, fetchPage, rowsCanMove: false, grouped: true });
+  sync.configure({
+    scope,
+    queryKey: openKey,
+    fetchPage,
+    rowsCanMove: options?.rowsCanMove ?? false,
+    grouped: true,
+  });
   const unregister = registerContentEditorQueueSync(queryClient, sync);
   cleanups.push(unobserve, unregister);
 
@@ -65,10 +77,20 @@ function setup(statuses: string[]) {
         organizationSlug: "acme",
         projectId: "project-1",
         goSvcClient,
+        onJobEnded: options?.onJobEnded,
       }),
     { wrapper },
   );
-  return { follow: result.current, get, queryClient, cachedKey, openKey, targetKey, fetchPage };
+  return {
+    follow: result.current,
+    get,
+    queryClient,
+    cachedKey,
+    openKey,
+    targetKey,
+    fetchPage,
+    sync,
+  };
 }
 
 const cleanups: Array<() => void> = [];
@@ -127,5 +149,52 @@ describe("useKeyTranslationJobRefresh", () => {
 
     await advance(30_000);
     expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
+  it("starts a filtered list's next page earlier by the job's strings between full reads", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { follow, get, fetchPage, openKey, sync } = setup(["running", "running"], {
+      rowsCanMove: true,
+    });
+
+    act(() => follow("job-1", ["s-1", "s-2", "not-loaded"]));
+    await waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(1));
+
+    // The job writes s-1 and s-2 after that read; the list is not read again within the
+    // throttle, so without the job's strings the next page would skip the rows moving up.
+    await advance(3000);
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+    // Only the strings the list has loaded count.
+    await waitFor(() =>
+      expect(sync.prepareFetch(openKey, { offset: 3 }).param).toEqual({ offset: 1 }),
+    );
+  });
+
+  it("reports each job once, when it ends", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const onJobEnded = vi.fn();
+    // The polls of the two jobs take turns, job-1 first.
+    const { follow } = setup(["running", "running", "failed", "running", "succeeded"], {
+      onJobEnded,
+    });
+
+    act(() => {
+      follow("job-1");
+      follow("job-2");
+    });
+    await advance(100);
+    expect(onJobEnded).not.toHaveBeenCalled();
+
+    await advance(3000);
+    await waitFor(() => expect(onJobEnded).toHaveBeenCalledTimes(1));
+    expect(onJobEnded).toHaveBeenCalledWith("job-1", { status: "failed" });
+
+    await advance(3000);
+    await waitFor(() => expect(onJobEnded).toHaveBeenCalledTimes(2));
+    expect(onJobEnded).toHaveBeenLastCalledWith("job-2", { status: "succeeded" });
+
+    await advance(9000);
+    expect(onJobEnded).toHaveBeenCalledTimes(2);
   });
 });

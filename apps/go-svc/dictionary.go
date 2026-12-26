@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const (
@@ -30,17 +30,6 @@ const (
 // while 0125 still applied afterward. See spellcheck-dictionaries.ts and
 // scripts/check-drizzle-journal-monotonic.ts.
 
-type dictionaryDB interface {
-	Query(context.Context, string, ...any) (pgx.Rows, error)
-	QueryRow(context.Context, string, ...any) pgx.Row
-	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
-}
-
-type dictionaryPool interface {
-	dictionaryDB
-	Begin(context.Context) (pgx.Tx, error)
-}
-
 type dictionaryAPI struct {
 	pool        dictionaryPool
 	membership  organizationMembershipLookup
@@ -49,6 +38,11 @@ type dictionaryAPI struct {
 }
 
 type dictionaryActor struct{ userID, organizationID, role string }
+
+// languageLog logs what the actor changes for open editors.
+func (a dictionaryActor) languageLog() languagelog.Log {
+	return languagelog.Log{OrganizationID: a.organizationID, UserID: a.userID}
+}
 
 func (a dictionaryActor) canWrite() bool {
 	return a.role == "admin" || a.role == "localization_manager"
@@ -119,6 +113,7 @@ func (api *dictionaryAPI) register(mux *http.ServeMux, verifier SessionVerifier)
 	route("DELETE "+d+"/{dictionaryId}", api.withOwnedDictionary((*dictionaryAPI).deleteDictionary))
 	route("GET "+d+"/{dictionaryId}/words", api.withOwnedDictionary((*dictionaryAPI).listDictionaryWords))
 	route("POST "+d+"/{dictionaryId}/words", api.withOwnedDictionary((*dictionaryAPI).createDictionaryWord))
+	route("PATCH "+d+"/{dictionaryId}/words/{wordId}", api.withOwnedDictionary((*dictionaryAPI).patchDictionaryWord))
 	route("DELETE "+d+"/{dictionaryId}/words/{wordId}", api.withOwnedDictionary((*dictionaryAPI).deleteDictionaryWord))
 	route("POST "+d+"/{dictionaryId}/words/import", api.withOwnedDictionary((*dictionaryAPI).importDictionaryWords))
 	route("GET "+d+"/{dictionaryId}/words/export", api.withOwnedDictionary((*dictionaryAPI).exportDictionaryWords))
@@ -148,7 +143,7 @@ func (api *dictionaryAPI) actor(ctx context.Context, claims AuthClaims, slug str
 	if err != nil {
 		return dictionaryActor{}, mapOrganizationAccessError(err, dictionaryFailure)
 	}
-	return dictionaryActor(resolved), nil
+	return dictionaryActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, role: resolved.Role}, nil
 }
 
 func (api *dictionaryAPI) handle(fn func(*http.Request, dictionaryActor) (any, int, error)) http.Handler {
@@ -235,9 +230,12 @@ type (
 		Status          string  `json:"status"`
 		WordsVersion    int     `json:"wordsVersion"`
 		WordCount       int     `json:"wordCount"`
-		CreatedAt       string  `json:"createdAt"`
-		UpdatedAt       string  `json:"updatedAt"`
-		Priority        *int    `json:"priority,omitempty"`
+		// SharedLocales are the locales whose words also apply to their
+		// regional variants. See acceptedwords.LocaleGroup.
+		SharedLocales []string `json:"sharedLocales"`
+		CreatedAt     string   `json:"createdAt"`
+		UpdatedAt     string   `json:"updatedAt"`
+		Priority      *int     `json:"priority,omitempty"`
 		// Set only by the responses that load them, so other dictionary
 		// responses keep their shape.
 		LocaleCounts *[]dictionaryLocaleCount `json:"localeCounts,omitempty"`
@@ -246,12 +244,12 @@ type (
 	}
 )
 
-const dictionaryColumns = `d.id, d.organization_id, d.created_by_user_id, d.name, d.description, d.status, d.words_version, d.created_at, d.updated_at`
+const dictionaryColumns = `d.id, d.organization_id, d.created_by_user_id, d.name, d.description, d.status, d.words_version, d.shared_locales, d.created_at, d.updated_at`
 
 func scanDictionary(row pgx.Row, extra ...any) (dictionaryRecord, error) {
 	var d dictionaryRecord
 	var created, updated time.Time
-	targets := []any{&d.ID, &d.OrganizationID, &d.CreatedByUserID, &d.Name, &d.Description, &d.Status, &d.WordsVersion, &created, &updated}
+	targets := []any{&d.ID, &d.OrganizationID, &d.CreatedByUserID, &d.Name, &d.Description, &d.Status, &d.WordsVersion, &d.SharedLocales, &created, &updated}
 	err := row.Scan(append(targets, extra...)...)
 	d.CreatedAt = created.UTC().Format("2006-01-02T15:04:05.000Z")
 	d.UpdatedAt = updated.UTC().Format("2006-01-02T15:04:05.000Z")
@@ -275,9 +273,13 @@ func dictionaryCount(ctx context.Context, db dictionaryDB, id string) (int, erro
 	return count, err
 }
 
-func bumpDictionary(ctx context.Context, db dictionaryDB, id string) error {
-	_, err := db.Exec(ctx, `update spellcheck_word_libraries set words_version=words_version+1, updated_at=now() where id=$1`, id)
-	return err
+// bumpDictionary gives a dictionary's words a new version, which the cached lists are kept under,
+// and logs it for open editors. Call it in the transaction that writes the words.
+func bumpDictionary(ctx context.Context, db dictionaryDB, actor dictionaryActor, id string) error {
+	if _, err := db.Exec(ctx, `update spellcheck_word_libraries set words_version=words_version+1, updated_at=now() where id=$1`, id); err != nil {
+		return err
+	}
+	return actor.languageLog().Dictionary(ctx, db, id)
 }
 
 func readDictionaryBody(r *http.Request, target any) error {
@@ -293,9 +295,11 @@ func readDictionaryBody(r *http.Request, target any) error {
 	var allowed []string
 	switch target.(type) {
 	case *dictionaryPayload:
-		allowed = []string{"name", "description", "status"}
+		allowed = []string{"name", "description", "status", "sharedLocales"}
 	case *dictionaryWordPayload:
-		allowed = []string{"locale", "word", "content", "dryRun", "origin", "fileName"}
+		allowed = []string{"locale", "word", "content", "dryRun", "origin", "fileName", "matchCase"}
+	case *dictionaryWordPatchPayload:
+		allowed = []string{"matchCase"}
 	case *dictionaryBulkPayload:
 		allowed = []string{"action", "wordIds", "locale"}
 	case *dictionaryDuplicatePayload:

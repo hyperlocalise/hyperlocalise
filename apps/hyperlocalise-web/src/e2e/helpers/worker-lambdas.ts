@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { randomUUID } from "node:crypto";
+
 import {
   GetEventSourceMappingCommand,
   InvokeCommand,
@@ -27,7 +29,7 @@ import { expect, vi } from "vite-plus/test";
 
 import { BACKGROUND_WORK } from "./public-api";
 
-/** Floci, from this machine. docker/floci-e2e/setup-aws.sh names each worker's queue after it. */
+/** Floci, from this machine. docker/floci-e2e/setup-aws.py names each worker's queue after it. */
 const FLOCI_URL = process.env.E2E_FLOCI_URL ?? "http://localhost:4566";
 const clientConfig = {
   endpoint: FLOCI_URL,
@@ -105,16 +107,41 @@ export async function waitForIdleWorker(worker: string) {
 
 /** Throws away the messages that wait for a worker, as if the queue had lost them. */
 export async function loseMessages(worker: string) {
-  await sqs.send(new PurgeQueueCommand({ QueueUrl: queueUrl(worker) }));
+  // SQS allows one purge of a queue a minute, and refuses the next one until then.
+  await vi.waitFor(
+    () => sqs.send(new PurgeQueueCommand({ QueueUrl: queueUrl(worker) })),
+    BACKGROUND_WORK,
+  );
   await waitForIdleWorker(worker);
 }
 
-/** Runs a function that no queue feeds, such as a scheduled one, and returns its answer. */
-export async function invokeFunction<T>(name: string): Promise<T> {
-  const result = await lambda.send(new InvokeCommand({ FunctionName: name }));
+/** Runs a function itself, such as a scheduled one that no queue feeds, and returns its answer. */
+export async function invokeFunction<T>(name: string, event?: object): Promise<T> {
+  const result = await lambda.send(
+    new InvokeCommand({
+      FunctionName: name,
+      ...(event ? { Payload: Buffer.from(JSON.stringify(event)) } : {}),
+    }),
+  );
   const payload = result.Payload ? Buffer.from(result.Payload).toString("utf8") : "";
   if (result.FunctionError) {
     throw new Error(`The function ${name} failed: ${payload}`);
   }
   return JSON.parse(payload) as T;
+}
+
+/**
+ * Hands a worker one message directly, as its queue would, and returns whether it accepted it.
+ * For a worker whose queue other tests also fill, so that waiting for an empty queue can fail.
+ */
+export async function deliverToWorker(worker: string, message: object): Promise<boolean> {
+  const messageId = randomUUID();
+  const event = {
+    Records: [{ messageId, eventSource: "aws:sqs", body: JSON.stringify(message) }],
+  };
+  const { batchItemFailures } = await invokeFunction<{ batchItemFailures: unknown[] | null }>(
+    worker,
+    event,
+  );
+  return (batchItemFailures ?? []).length === 0;
 }

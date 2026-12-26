@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 
@@ -30,8 +31,11 @@ const (
 // finishResult is what a finish did, for its log line. Settled is true once the job's outcome is
 // written: an error after that must not fail the job.
 type finishResult struct {
-	Outcome            string
-	Code               string
+	Outcome string
+	Code    string
+	// Cause is why most of the job's failed strings failed, and FailureCounts is all of them.
+	Cause              string
+	FailureCounts      joblifecycle.FailureCounts
 	Settled            bool
 	LocaleCount        int
 	OutputCount        int
@@ -50,6 +54,8 @@ func (r finishResult) fields() []any {
 	return []any{
 		"job_outcome", r.Outcome,
 		"code", r.Code,
+		"cause", r.Cause,
+		"failure_counts", r.FailureCounts,
 		"locale_count", r.LocaleCount,
 		"output_count", r.OutputCount,
 		"failed_locale_count", r.FailedLocaleCount,
@@ -76,15 +82,23 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 	detection := detectionFor(plan.FileFormat, plan.SourceFilename)
 
 	// A locale fails when prepare could not plan it or any of its strings has no usable answer.
-	failures, err := h.store.LocaleFailures(ctx, run.JobID)
+	progress, err := h.store.LocaleProgress(ctx, run.JobID)
 	if err != nil {
 		return result, inPhase("load", err)
 	}
 	failedLocales := []string{}
+	failures := map[string]joblifecycle.LocaleFailure{}
 	for _, locale := range targets {
-		if slices.Contains(plan.FailedLocales, locale) || failures[locale] > 0 {
-			failedLocales = append(failedLocales, locale)
+		counts := progress[locale].Failures
+		switch {
+		case slices.Contains(plan.FailedLocales, locale):
+			failures[locale] = joblifecycle.LocaleFailure{Cause: joblifecycle.CausePrepareFailed}
+		case counts.Total() > 0:
+			failures[locale] = joblifecycle.LocaleFailure{Cause: counts.Main(), Counts: counts}
+		default:
+			continue
 		}
+		failedLocales = append(failedLocales, locale)
 	}
 	var leftover *joblifecycle.WorkflowError
 	if len(failedLocales) > 0 {
@@ -140,6 +154,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 			log.WarnContext(ctx, "file_translation.finish.locale_render_failed", "locale", locale,
 				"extension", detection.SandboxInputExtension)
 			failedLocales = append(failedLocales, locale)
+			failures[locale] = joblifecycle.LocaleFailure{Cause: joblifecycle.CodeOutputAssemblyFailed}
 			if leftover == nil {
 				leftover = joblifecycle.NewWorkflowError(joblifecycle.CodeOutputAssemblyFailed, outputAssemblyFailedMessage)
 			}
@@ -167,7 +182,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 
 	leftoverLocales := joblifecycle.UniqueLocales(failedLocales)
 	result.FailedLocaleCount = len(leftoverLocales)
-	if err := h.recordOutcomeEvents(ctx, run, outputs, leftoverLocales); err != nil {
+	if err := h.recordOutcomeEvents(ctx, run, outputs, leftoverLocales, failures, progress); err != nil {
 		return result, inPhase("record_events", err)
 	}
 	followUpJobID, err := h.followUp(ctx, log, run, leftoverLocales, final)
@@ -175,6 +190,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 		return result, inPhase("follow_up", err)
 	}
 	result.FollowUp = followUpJobID != ""
+	result.Cause, result.FailureCounts = mainCause(leftoverLocales, failures)
 
 	if len(outputs) == 0 {
 		if leftover == nil {
@@ -184,37 +200,36 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 			}
 			leftover = joblifecycle.NewWorkflowError(joblifecycle.CodeLocaleTranslationFailed, message)
 		}
-		return h.failJob(ctx, run, result, joblifecycle.CodeFileTranslationFailed, failureReason(leftover, detection),
+		return h.failJob(ctx, run, result, joblifecycle.CodeFileTranslationFailed, causeReason(result.Cause, failureReason(leftover, detection)),
 			joblifecycle.RemainingLocales(targets, nil), followUpJobID)
 	}
 
-	inputTokens, outputTokens, err := h.store.TokenUsage(ctx, run.JobID)
+	tokens, err := h.store.TokenUsage(ctx, run.JobID)
 	if err != nil {
 		return result, inPhase("token_usage", err)
 	}
-	inputTokens += plan.InputTokens
-	outputTokens += plan.OutputTokens
-	result.InputTokens, result.OutputTokens = inputTokens, outputTokens
+	usages := modelUsage(run, tokens)
+	for _, usage := range usages {
+		result.InputTokens += usage.InputTokens
+		result.OutputTokens += usage.OutputTokens
+	}
 	complete := joblifecycle.CompleteInput{
-		JobID:         run.JobID,
-		ProjectID:     projectIDOf(run),
-		WorkflowRunID: run.RunID,
-		OutputFiles:   outputs,
-		TokenUsage: &joblifecycle.TokenUsage{
-			InputTokens:      inputTokens,
-			OutputTokens:     outputTokens,
-			TotalTokens:      inputTokens + outputTokens,
-			ModelID:          run.Model,
-			CredentialSource: joblifecycle.CredentialSourceGateway,
-		},
-		FailedLocales: leftoverLocales,
-		FollowUpJobID: followUpJobID,
+		JobID:           run.JobID,
+		ProjectID:       projectIDOf(run),
+		WorkflowRunID:   run.RunID,
+		OutputFiles:     outputs,
+		TokenUsage:      &usages[0],
+		OtherModelUsage: usages[1:],
+		FailedLocales:   leftoverLocales,
+		FollowUpJobID:   followUpJobID,
 	}
 	if len(leftoverLocales) > 0 {
 		complete.Message, complete.Code = leftoverDetails(leftover, detection)
+		complete.Message = causeReason(result.Cause, complete.Message)
+		complete.Cause, complete.FailureCounts = result.Cause, result.FailureCounts
 		result.Code = complete.Code
 		log.WarnContext(ctx, "file_translation.finish.leftover_locales", "failed_locales", leftoverLocales,
-			"follow_up", followUpJobID != "", "completed_locale_count", len(outputs), "error_kind", complete.Code)
+			"follow_up", followUpJobID != "", "completed_locale_count", len(outputs), "error_kind", complete.Code, "cause", result.Cause)
 	}
 	if err := h.jobs.Complete(ctx, complete); err != nil {
 		if errors.Is(err, joblifecycle.ErrNotOwned) {
@@ -231,6 +246,27 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 	return result, nil
 }
 
+// modelUsage is the tokens the run spent on each of its models, so each is billed at its own price.
+// The run's own model comes first.
+func modelUsage(run runState, byLocale map[string]tokenCount) []joblifecycle.TokenUsage {
+	usages := []joblifecycle.TokenUsage{}
+	add := func(model string, count tokenCount) {
+		index := slices.IndexFunc(usages, func(usage joblifecycle.TokenUsage) bool { return usage.ModelID == model })
+		if index < 0 {
+			index = len(usages)
+			usages = append(usages, joblifecycle.TokenUsage{ModelID: model, CredentialSource: joblifecycle.CredentialSourceGateway})
+		}
+		usages[index].InputTokens += count.Input
+		usages[index].OutputTokens += count.Output
+		usages[index].TotalTokens += count.Input + count.Output
+	}
+	add(run.Model, tokenCount{Input: run.Plan.InputTokens, Output: run.Plan.OutputTokens})
+	for _, locale := range slices.Sorted(maps.Keys(byLocale)) {
+		add(run.Plan.ModelFor(locale, run.Model), byLocale[locale])
+	}
+	return usages
+}
+
 // failJob fails the job with code and message and closes the run as failed.
 func (h *finishHandler) failJob(ctx context.Context, run runState, result finishResult, code, message string, failedLocales []string, followUpJobID string) (finishResult, error) {
 	result.Code = code
@@ -240,6 +276,8 @@ func (h *finishHandler) failJob(ctx context.Context, run runState, result finish
 		WorkflowRunID: run.RunID,
 		Code:          code,
 		Message:       message,
+		Cause:         result.Cause,
+		FailureCounts: result.FailureCounts,
 		FailedLocales: failedLocales,
 		FollowUpJobID: followUpJobID,
 	}); err != nil {
@@ -305,6 +343,7 @@ func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run 
 		}
 	}
 	matched := 0
+	unsaved := map[string]bool{}
 	if plan.RepositorySourcePath != "" {
 		targets := make([]projecttm.KeyText, len(rows))
 		approved, locked := []string{}, []string{}
@@ -332,6 +371,9 @@ func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run 
 			return 0, fmt.Errorf("save project translations: %w", err)
 		}
 		matched = persisted.MatchedKeyCount
+		for _, key := range persisted.UnsavedKeys {
+			unsaved[key] = true
+		}
 		// Answers saved for review still break a glossary term, so they stay out of the memory.
 		memory := []projecttm.MemoryString{}
 		for _, row := range rows {
@@ -354,11 +396,13 @@ func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run 
 		}
 	}
 
-	// The project's saved translations were counted in Reports when they were saved.
+	// Reports counts only what the job did: not the project's own translations, which were counted
+	// when they were saved, and not an answer the project did not take because a person had locked,
+	// approved or changed the string.
 	sourceEntries, targetEntries := map[string]string{}, map[string]string{}
 	capturedMemoryKeys := []string{}
 	for _, row := range rows {
-		if row.Origin == projecttm.OriginProject || strings.TrimSpace(row.Text) == "" {
+		if row.Origin == projecttm.OriginProject || unsaved[row.Key] || strings.TrimSpace(row.Text) == "" {
 			continue
 		}
 		sourceEntries[row.Key] = row.SourceText
@@ -383,10 +427,33 @@ func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run 
 	return matched, nil
 }
 
+// mainCause is why most strings of the failed locales failed, with every count. Without a failed
+// string it is why the first locale failed.
+func mainCause(failedLocales []string, failures map[string]joblifecycle.LocaleFailure) (string, joblifecycle.FailureCounts) {
+	counts := joblifecycle.FailureCounts{}
+	for _, locale := range failedLocales {
+		counts.Add(failures[locale].Counts)
+	}
+	if cause := counts.Main(); cause != "" {
+		return cause, counts
+	}
+	if len(failedLocales) > 0 {
+		return failures[failedLocales[0]].Cause, nil
+	}
+	return "", nil
+}
+
 // recordOutcomeEvents records locale_completed and locale_failed, leaving out any an earlier
-// delivery of this run already recorded.
-func (h *finishHandler) recordOutcomeEvents(ctx context.Context, run runState, outputs []joblifecycle.OutputFile, failedLocales []string) error {
-	events := joblifecycle.LocaleOutcomeEvents(outputs, failedLocales)
+// delivery of this run already recorded. A failed locale's last count comes first: progress is
+// only recorded every so many strings, so the job page can be behind.
+func (h *finishHandler) recordOutcomeEvents(ctx context.Context, run runState, outputs []joblifecycle.OutputFile, failedLocales []string,
+	failures map[string]joblifecycle.LocaleFailure, progress map[string]localeProgress,
+) error {
+	held := make(map[string]int, len(progress))
+	for locale, counts := range progress {
+		held[locale] = counts.Held
+	}
+	events := joblifecycle.LocaleOutcomeEvents(outputs, failedLocales, failures, held)
 	if len(events) == 0 {
 		return nil
 	}
@@ -400,9 +467,17 @@ func (h *finishHandler) recordOutcomeEvents(ctx context.Context, run runState, o
 	}
 	fresh := make([]joblifecycle.Event, 0, len(events))
 	for _, event := range events {
-		if !seen[outcomeEvent{Type: event.Type, Locale: event.Locale}] {
-			fresh = append(fresh, event)
+		if seen[outcomeEvent{Type: event.Type, Locale: event.Locale}] {
+			continue
 		}
+		if last := progress[event.Locale]; event.Type == joblifecycle.EventLocaleFailed && last.Settled > last.Reported {
+			fresh = append(fresh, joblifecycle.Event{Type: joblifecycle.EventLocaleProgress, Locale: event.Locale, Payload: joblifecycle.LocaleProgress{
+				TranslatedCount: last.Settled - last.Held,
+				HeldCount:       last.Held,
+				TotalCount:      last.Total,
+			}})
+		}
+		fresh = append(fresh, event)
 	}
 	// Progress events are best-effort, as recordJobEvents: a failure is logged there.
 	_ = h.jobs.RecordEvents(ctx, joblifecycle.RecordEventsInput{JobID: run.JobID, WorkflowRunID: run.RunID, Events: fresh})
@@ -441,7 +516,7 @@ func (h *finishHandler) followUp(ctx context.Context, log *slog.Logger, run runS
 	if !followUp.Send {
 		return followUp.JobID, nil
 	}
-	body, err := pipeline.Encode(pipeline.PrepareMessage{JobID: followUp.JobID, RunID: h.newRunID()})
+	body, err := pipeline.Encode(pipeline.PrepareMessage{JobID: followUp.JobID, RunID: h.newRunID(), LocaleModels: plan.LocaleModels})
 	if err == nil {
 		err = h.prepare.Send(ctx, run.OrganizationID, []string{body})
 	}

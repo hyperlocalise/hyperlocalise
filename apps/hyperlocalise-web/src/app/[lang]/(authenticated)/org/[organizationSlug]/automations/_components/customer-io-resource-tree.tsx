@@ -12,84 +12,36 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import {
-  BellIcon,
-  CaretRightIcon,
-  ChatTextIcon,
-  EnvelopeIcon,
-  FolderIcon,
-  MegaphoneIcon,
-  NewspaperIcon,
-  ReceiptIcon,
-  RocketIcon,
-} from "@phosphor-icons/react";
+import { useQueries, useQuery } from "@tanstack/react-query";
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 import type {
-  CustomerIoResourceKind,
   CustomerIoResourceList,
   MarketingLibraryItem,
 } from "@/lib/go-svc/go-svc-marketing-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
+import {
+  CustomerIoActions,
+  CustomerIoContent,
+  type CustomerIoActionsRequest,
+  type CustomerIoContentKind,
+} from "@/packages/automations/choosing-content/customer-io-content";
 
-export type CustomerIoTreeResourceKind = CustomerIoResourceKind;
+import { toLoadedContent } from "./to-loaded-content";
 
-export type CustomerIoTreeSelection = Record<CustomerIoTreeResourceKind, string[]>;
+export type CustomerIoTreeSelection = Record<CustomerIoContentKind, string[]>;
 
-export type CustomerIoTreeActionSelection = Record<
-  CustomerIoTreeResourceKind,
-  Record<string, string[]>
->;
+export type CustomerIoTreeActionSelection = Record<CustomerIoContentKind, Record<string, string[]>>;
 
-const TREE_ICON_CLASS = "size-4 shrink-0";
-
-const GROUPS: Array<{
-  kind: CustomerIoTreeResourceKind;
-  label: string;
-  endpoint: CustomerIoResourceList;
-  icon: typeof FolderIcon;
-}> = [
-  {
-    kind: "broadcast",
-    label: "Broadcasts",
-    endpoint: "broadcasts",
-    icon: MegaphoneIcon,
-  },
-  {
-    kind: "campaign",
-    label: "Campaigns",
-    endpoint: "campaigns",
-    icon: RocketIcon,
-  },
-  {
-    kind: "newsletter",
-    label: "Newsletters",
-    endpoint: "newsletters",
-    icon: NewspaperIcon,
-  },
-  {
-    kind: "transactional",
-    label: "Transactional",
-    endpoint: "transactional",
-    icon: ReceiptIcon,
-  },
+const LISTS: Array<{ kind: CustomerIoContentKind; endpoint: CustomerIoResourceList }> = [
+  { kind: "broadcast", endpoint: "broadcasts" },
+  { kind: "campaign", endpoint: "campaigns" },
+  { kind: "newsletter", endpoint: "newsletters" },
+  { kind: "transactional", endpoint: "transactional" },
 ];
 
-function withExtras(loaded: MarketingLibraryItem[], selectedIds: string[]): MarketingLibraryItem[] {
-  const byId = new Set(loaded.map((item) => item.id));
-  return [...loaded, ...selectedIds.filter((id) => !byId.has(id)).map((id) => ({ id, name: id }))];
-}
-
 export const CUSTOMER_IO_TREE_FIELDS: Record<
-  CustomerIoTreeResourceKind,
+  CustomerIoContentKind,
   | "customerIoBroadcastIds"
   | "customerIoCampaignIds"
   | "customerIoNewsletterIds"
@@ -102,7 +54,7 @@ export const CUSTOMER_IO_TREE_FIELDS: Record<
 };
 
 export const CUSTOMER_IO_TREE_ACTION_FIELDS: Record<
-  CustomerIoTreeResourceKind,
+  CustomerIoContentKind,
   | "customerIoBroadcastActions"
   | "customerIoCampaignActions"
   | "customerIoNewsletterActions"
@@ -115,7 +67,7 @@ export const CUSTOMER_IO_TREE_ACTION_FIELDS: Record<
 };
 export function toggleCustomerIoTreeSelection(
   form: WorkspaceAutomationFormState,
-  kind: CustomerIoTreeResourceKind,
+  kind: CustomerIoContentKind,
   id: string,
 ): WorkspaceAutomationFormState {
   const field = CUSTOMER_IO_TREE_FIELDS[kind];
@@ -138,7 +90,7 @@ export function toggleCustomerIoTreeSelection(
 
 export function isCustomerIoTreeActionSelected(
   form: WorkspaceAutomationFormState,
-  kind: CustomerIoTreeResourceKind,
+  kind: CustomerIoContentKind,
   resourceId: string,
   actionId: string,
 ): boolean {
@@ -151,7 +103,7 @@ export function isCustomerIoTreeActionSelected(
 
 export function toggleCustomerIoTreeActionSelection(
   form: WorkspaceAutomationFormState,
-  kind: CustomerIoTreeResourceKind,
+  kind: CustomerIoContentKind,
   resourceId: string,
   actionId: string,
   visibleActionIds: string[],
@@ -185,259 +137,36 @@ export function toggleCustomerIoTreeActionSelection(
   };
 }
 
-function ActionTypeIcon({ type }: { type: string }) {
-  const normalized = type.trim().toLowerCase();
-  if (normalized === "email") {
-    return <EnvelopeIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />;
-  }
-  if (normalized === "push") {
-    return <BellIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />;
-  }
-  return <ChatTextIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />;
-}
-
-function CustomerIoTreeActions({
+function WorkspaceCustomerIoActions({
   organizationSlug,
-  kind,
-  resourceId,
-  resourceSelected,
-  selectedActionIds,
-  disabled,
-  onToggle,
+  request: { kind, itemId, ...choice },
 }: {
   organizationSlug: string;
-  kind: CustomerIoTreeResourceKind;
-  resourceId: string;
-  resourceSelected: boolean;
-  selectedActionIds: string[] | undefined;
-  disabled: boolean;
-  onToggle: (actionId: string, visibleActionIds: string[]) => void;
+  request: CustomerIoActionsRequest;
 }) {
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const actionsQuery = useQuery({
-    queryKey: ["customer-io-actions", organizationSlug, kind, resourceId],
+    queryKey: ["customer-io-actions", organizationSlug, kind, itemId],
     enabled: !goSvcLoading,
     queryFn: async ({ signal }) => {
       const { actions } = await goSvcClient.marketing.customerIoActions(
         organizationSlug,
-        { kind, id: resourceId },
+        { kind, id: itemId },
         { signal },
       );
       return actions;
     },
   });
 
-  if (actionsQuery.isLoading || goSvcLoading) {
-    return (
-      <div className="flex items-center gap-2 py-1 pl-12 text-sm text-muted-foreground">
-        <Spinner className="size-4" />
-        Loading actions…
-      </div>
-    );
-  }
-
-  if (actionsQuery.isError) {
-    return (
-      <TypographyP size="small" tone="subtle" className="py-1 pl-12">
-        Could not load message actions.
-      </TypographyP>
-    );
-  }
-
-  const actions = actionsQuery.data ?? [];
-  // Only default-language actions are selectable: import/push skip translated
-  // variants, so showing them as tickable rows would be misleading.
-  const sourceActions = actions.filter((action) => action.language.trim() === "");
-  const hiddenTranslations = actions.length - sourceActions.length;
-  if (sourceActions.length === 0) {
-    return (
-      <TypographyP size="small" tone="subtle" className="py-1 pl-12">
-        No localizable actions. Selecting this item will not import any file until a
-        default-language email, in-app, push, SMS, Slack, Twilio, or WhatsApp action exists.
-      </TypographyP>
-    );
-  }
-
-  return (
-    <>
-      {sourceActions.map((action) => (
-        <div key={action.id} className="flex items-center gap-2 py-1 pl-12">
-          <span className="inline-flex size-6 shrink-0" aria-hidden />
-          <Checkbox
-            checked={
-              resourceSelected && (!selectedActionIds || selectedActionIds.includes(action.id))
-            }
-            disabled={disabled}
-            onCheckedChange={() =>
-              onToggle(
-                action.id,
-                sourceActions.map((item) => item.id),
-              )
-            }
-            aria-label={`Select ${action.name || action.id}`}
-          />
-          <ActionTypeIcon type={action.type} />
-          <span className="min-w-0 truncate text-sm text-muted-foreground">
-            {action.name || action.id}
-          </span>
-          <span className="shrink-0 text-xs text-muted-foreground">{action.type} · Default</span>
-        </div>
-      ))}
-      {hiddenTranslations > 0 ? (
-        <TypographyP size="small" tone="subtle" className="py-1 pl-12">
-          {hiddenTranslations} translated {hiddenTranslations === 1 ? "variant" : "variants"}{" "}
-          hidden.
-        </TypographyP>
-      ) : null}
-    </>
-  );
+  return <CustomerIoActions actions={toLoadedContent(actionsQuery, goSvcLoading)} {...choice} />;
 }
 
-function CustomerIoTreeGroup({
-  organizationSlug,
-  group,
-  enabled,
-  connected,
-  selectedIds,
-  actionSelection,
-  disabled,
-  onToggle,
-  onToggleAction,
-}: {
-  organizationSlug: string;
-  group: (typeof GROUPS)[number];
-  enabled: boolean;
-  connected: boolean;
-  selectedIds: string[];
-  actionSelection: Record<string, string[]>;
-  disabled?: boolean;
-  onToggle: (id: string) => void;
-  onToggleAction: (resourceId: string, actionId: string, visibleActionIds: string[]) => void;
-}) {
-  const [expandedGroups, setExpandedGroups] = useState(false);
-  const [expandedResources, setExpandedResources] = useState<Set<string>>(new Set());
-  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
-  const libraryQuery = useQuery({
-    queryKey: [`customer-io-${group.endpoint}`, organizationSlug],
-    enabled: enabled && !goSvcLoading,
-    queryFn: async ({ signal }): Promise<MarketingLibraryItem[]> => {
-      const lists = await goSvcClient.marketing.customerIoResources(
-        organizationSlug,
-        group.endpoint,
-        { signal },
-      );
-      // Each list comes alone, under its own key.
-      return Object.values(lists).flat();
-    },
-  });
-
-  const GroupIcon = group.icon;
-  const resources = withExtras(libraryQuery.data ?? [], selectedIds);
-  const selectedCount = resources.filter((item) => selectedIds.includes(item.id)).length;
-
-  return (
-    <div>
-      <div className="flex items-center gap-2 py-1">
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          onClick={() => setExpandedGroups((open) => !open)}
-          aria-expanded={expandedGroups}
-          aria-label={`${expandedGroups ? "Collapse" : "Expand"} ${group.label}`}
-        >
-          <CaretRightIcon
-            className={cn("size-4 transition-transform", expandedGroups && "rotate-90")}
-          />
-        </Button>
-        <GroupIcon className={TREE_ICON_CLASS} weight="fill" />
-        <span className="min-w-0 truncate text-sm font-medium">{group.label}</span>
-        {libraryQuery.data ? (
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {selectedCount > 0 ? `${selectedCount} selected` : `${resources.length}`}
-          </span>
-        ) : null}
-      </div>
-      {expandedGroups ? (
-        <div className="pl-4">
-          {libraryQuery.isLoading || (enabled && goSvcLoading) ? (
-            <Skeleton className="ml-8 h-6 rounded" />
-          ) : libraryQuery.isError ? (
-            <TypographyP size="small" tone="subtle" className="py-1 pl-8">
-              Could not load {group.label.toLowerCase()}.
-            </TypographyP>
-          ) : resources.length === 0 ? (
-            <TypographyP size="small" tone="subtle" className="py-1 pl-8">
-              None yet.
-            </TypographyP>
-          ) : (
-            resources.map((resource) => {
-              const checked = selectedIds.includes(resource.id);
-              const expanded = expandedResources.has(resource.id);
-              return (
-                <div key={resource.id}>
-                  <div className="flex items-center gap-2 py-1">
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      onClick={() =>
-                        setExpandedResources((keys) => {
-                          const next = new Set(keys);
-                          if (next.has(resource.id)) {
-                            next.delete(resource.id);
-                          } else {
-                            next.add(resource.id);
-                          }
-                          return next;
-                        })
-                      }
-                      aria-expanded={expanded}
-                      aria-label={`${expanded ? "Collapse" : "Expand"} ${resource.name}`}
-                    >
-                      <CaretRightIcon
-                        className={cn("size-4 transition-transform", expanded && "rotate-90")}
-                      />
-                    </Button>
-                    <Checkbox
-                      checked={checked}
-                      disabled={disabled || !connected}
-                      onCheckedChange={() => onToggle(resource.id)}
-                      aria-label={`Select ${resource.name}`}
-                    />
-                    <FolderIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
-                    <span className="min-w-0 truncate text-sm">{resource.name}</span>
-                  </div>
-                  {expanded ? (
-                    <CustomerIoTreeActions
-                      organizationSlug={organizationSlug}
-                      kind={group.kind}
-                      resourceId={resource.id}
-                      resourceSelected={checked}
-                      selectedActionIds={actionSelection[resource.id]}
-                      disabled={disabled || !connected}
-                      onToggle={(actionId, visibleActionIds) =>
-                        onToggleAction(resource.id, actionId, visibleActionIds)
-                      }
-                    />
-                  ) : null}
-                </div>
-              );
-            })
-          )}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
+/** Loads what Customer.io has for the package's `CustomerIoContent`. */
 export function CustomerIoResourceTree({
   organizationSlug,
   enabled,
   connected,
-  selection,
-  actionSelection,
-  disabled,
-  onToggle,
-  onToggleAction,
+  ...content
 }: {
   organizationSlug: string;
   enabled: boolean;
@@ -445,33 +174,47 @@ export function CustomerIoResourceTree({
   selection: CustomerIoTreeSelection;
   actionSelection: CustomerIoTreeActionSelection;
   disabled?: boolean;
-  onToggle: (kind: CustomerIoTreeResourceKind, id: string) => void;
+  onToggle: (kind: CustomerIoContentKind, id: string) => void;
   onToggleAction: (
-    kind: CustomerIoTreeResourceKind,
+    kind: CustomerIoContentKind,
     resourceId: string,
     actionId: string,
     visibleActionIds: string[],
   ) => void;
 }) {
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
+  const queries = useQueries({
+    queries: LISTS.map(({ endpoint }) => ({
+      queryKey: [`customer-io-${endpoint}`, organizationSlug],
+      enabled: enabled && !goSvcLoading,
+      queryFn: async ({ signal }: { signal: AbortSignal }): Promise<MarketingLibraryItem[]> => {
+        const lists = await goSvcClient.marketing.customerIoResources(organizationSlug, endpoint, {
+          signal,
+        });
+        // Each list comes alone, under its own key.
+        return Object.values(lists).flat();
+      },
+    })),
+  });
+
   return (
-    <div className="max-h-72 overflow-y-auto rounded-lg border bg-canvas py-1">
-      {GROUPS.map((group) => (
-        <div key={group.kind} className="pl-4">
-          <CustomerIoTreeGroup
-            organizationSlug={organizationSlug}
-            group={group}
-            enabled={enabled}
-            connected={connected}
-            selectedIds={selection[group.kind]}
-            actionSelection={actionSelection[group.kind]}
-            disabled={disabled}
-            onToggle={(id) => onToggle(group.kind, id)}
-            onToggleAction={(resourceId, actionId, visibleActionIds) =>
-              onToggleAction(group.kind, resourceId, actionId, visibleActionIds)
-            }
-          />
-        </div>
-      ))}
-    </div>
+    <CustomerIoContent
+      {...content}
+      lists={
+        enabled
+          ? Object.fromEntries(
+              LISTS.map(({ kind }, index) => [kind, toLoadedContent(queries[index], goSvcLoading)]),
+            )
+          : {}
+      }
+      connected={connected}
+      renderActions={(request) => (
+        <WorkspaceCustomerIoActions
+          key={request.itemId}
+          organizationSlug={organizationSlug}
+          request={request}
+        />
+      )}
+    />
   );
 }

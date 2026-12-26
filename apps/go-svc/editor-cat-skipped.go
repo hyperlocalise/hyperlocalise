@@ -29,7 +29,7 @@ func (api *editorCatAPI) stringContext(r *http.Request, actor editorCatActor, pr
 	if err := readEditorCatJSON(r, &body); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	cachedOnly := body.CachedOnly != nil && *body.CachedOnly
@@ -49,7 +49,7 @@ func (api *editorCatAPI) stringContext(r *http.Request, actor editorCatActor, pr
 	if body.BranchName != nil && trimEditorCat(*body.BranchName) != "" {
 		branchName = trimEditorCat(*body.BranchName)
 	}
-	args := []any{actor.organizationID, project.ID, sourcePath, key, branchName}
+	args := []any{actor.OrganizationID, project.ID, sourcePath, key, branchName}
 	// not_found rows record that an automation searched and found nothing; they are not context.
 	sql := `
         select source_text_hash, summary from project_file_string_repository_contexts
@@ -62,7 +62,7 @@ func (api *editorCatAPI) stringContext(r *http.Request, actor editorCatActor, pr
 	sql += ` order by updated_at desc limit 1`
 	var storedHash string
 	var summary *string
-	err := api.pool.QueryRow(r.Context(), sql, args...).Scan(&storedHash, &summary)
+	err := api.Pool.QueryRow(r.Context(), sql, args...).Scan(&storedHash, &summary)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return map[string]any{"stringContext": map[string]any{"summary": nil, "cached": true}}, 200, nil
 	}

@@ -42,9 +42,14 @@ type Prefill struct {
 	Text string
 	// Origin is OriginMemory, OriginProject, OriginCopy or OriginSource, or empty when pending.
 	Origin string
+	// InProject means Text is the translation the project already has, whether or not the memory
+	// holds the same text: the job has nothing to translate or save.
+	InProject bool
 	// TMScore is the key's memory match score when the memory filled it (even when the project's
 	// text won); nil otherwise.
 	TMScore *int
+	// MemoryEntryID is the memory entry Text comes from, with Origin OriginMemory.
+	MemoryEntryID string
 	// Approved and Locked are the policy's decision for a confirmed exact memory match. The
 	// caller clears both when the reused text is saved for review after its check.
 	Approved bool
@@ -123,6 +128,7 @@ func PrepareLocale(ctx context.Context, db DB, in PrepareInput) (LocaleResult, e
 		MemoryScores:     memoryScores,
 		ProjectPrefilled: project.Prefilled,
 		RetryKeys:        project.RetryKeys,
+		WaitingKeys:      project.WaitingKeys,
 	})
 	return localeResult(in.Entries, plan, project, memoryScores, memory), nil
 }
@@ -153,9 +159,11 @@ func localeResult(entries []SourceEntry, plan Plan, project ProjectPrefill, memo
 			continue
 		}
 		prefill := Prefill{Key: key, Text: text, Origin: OriginCopy}
+		_, prefill.InProject = projectKeys[key]
 		if _, ok := memoryKeys[key]; ok {
 			prefill.Origin = OriginMemory
-		} else if _, ok := projectKeys[key]; ok {
+			prefill.MemoryEntryID = memory.EntryIDs[key]
+		} else if prefill.InProject {
 			prefill.Origin = OriginProject
 		}
 		if score, ok := memoryScores[key]; ok {

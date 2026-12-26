@@ -12,7 +12,7 @@ There is no separate Canva locale list. Jobs use the project's source locale and
 | Requirement | Description |
 | --- | --- |
 | Native project | A [native project](/platform/projects/create-project) with a source locale and the target locales you will apply. |
-| Personal access token | A [personal access token](/platform/settings#personal-access-tokens) with `files:read`, `files:write`, `jobs:read`, and `jobs:write`. The token inherits your workspace role and project access. |
+| Personal access token | A [personal access token](/platform/settings#api-keys) with `files:read`, `files:write`, `jobs:read`, and `jobs:write`. The token inherits your workspace role and project access. |
 | Hyperlocalise Canva app | The app installed or previewed in the Canva editor. Development URL is `http://localhost:8080` when you run the app locally. |
 | Design with editable text | Locked pages and unsupported page types are skipped. |
 
@@ -26,6 +26,8 @@ There is no separate Canva locale list. Jobs use the project's source locale and
 App developers enable OAuth in the Canva Developer Portal and on the Hyperlocalise deployment. See [Canva app OAuth](/contributing/canva-app-oauth) for authorization server URL, token exchange URL, and environment variables.
 
 On `localhost`, Integrations may show **Copy token** and **Regenerate token** for debugging API calls. The Canva app connects only through **Connect Hyperlocalise** (OAuth). OAuth consent maps the workspace and may create a default native project when none exist yet; you still **select the native project in the Canva app** after connect.
+
+Everyone signs in for themselves. The app shows the projects you can open in Hyperlocalise, and stops when you leave the workspace.
 
 Connect Canva before you collect texts. Changing the project in the app changes the next collect and apply.
 
@@ -58,7 +60,7 @@ If the app shows a reconnect error, disconnect and connect again.
 
 ## Step 4: Upload texts
 
-Upload writes source JSON into the selected project. It does not start translation.
+Upload writes source JSON into the selected project. It does not start translation. You need a role that can change source files: admin, localization manager or developer. Other roles can still apply translations.
 
 1. Select **Pages**. Reload the list if you added or removed pages in the design.
 2. Choose **Upload** and review the text preview.

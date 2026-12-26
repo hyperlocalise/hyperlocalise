@@ -27,15 +27,30 @@ func HTMLEntryKeysInOrder(content []byte) []string {
 	return keys
 }
 
+// htmlTemplateTokenPattern matches a token that a sending tool fills in: ${name},
+// <%link%>, {{user.name}}, {name}, %{name}, %name%, %%name%% or *|NAME|*. It holds a
+// name only: {{name | default: "friend"}} and a plural have words to translate.
+// Matches HTML_TEMPLATE_TOKEN in the web app's html-copy-source.ts.
+var htmlTemplateTokenPattern = regexp.MustCompile(
+	`\$\{[A-Za-z_][\w.-]*\}|` +
+		`<%[=-]?[ \t]*[A-Za-z_][\w.-]*[ \t]*%>|` +
+		`\{\{\{?[ \t]*[A-Za-z_][\w.-]*[ \t]*\}?\}\}|` +
+		`%?\{[A-Za-z_][\w.-]*\}|` +
+		`%%[A-Za-z_][\w.-]*%%|` +
+		`%[A-Za-z_][\w.-]*%|` +
+		`\*\|[A-Za-z_][\w.:-]*\|\*`,
+)
+
 // HTMLSegmentHasNothingToTranslate reports whether an HTML segment, as the parser
-// writes it, has no letters once its inline-tag placeholders are removed: years,
-// prices, symbols and punctuation. Such a segment translates to itself.
+// writes it, has no letters once its inline-tag placeholders and its tokens, such as
+// ${name}, are removed: years, prices, symbols and punctuation. Such a segment
+// translates to itself.
 func HTMLSegmentHasNothingToTranslate(segment string) bool {
 	plain := html.UnescapeString(replaceHTMLPlaceholderTokens(segment, func(string) string { return "" }))
 	if strings.TrimSpace(plain) == "" {
 		return false
 	}
-	for _, r := range plain {
+	for _, r := range htmlTemplateTokenPattern.ReplaceAllLiteralString(plain, "") {
 		if unicode.IsLetter(r) {
 			return false
 		}

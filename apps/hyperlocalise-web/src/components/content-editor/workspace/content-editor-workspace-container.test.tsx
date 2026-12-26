@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   contentEditorImageFileIntelligenceFixture,
+  createCatDocumentFileWorkspaceState,
   createCatImageFileSegment,
   createCatImageFileWorkspaceState,
   createCatVideoFileWorkspaceState,
@@ -35,8 +36,8 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import { createContentEditorLoadingWorkspaceState } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
-import { createContentEditorLayoutPreset } from "./views/content-editor-layout-presets";
-import { contentEditorLayoutStorageKey } from "./views/content-editor-workspace-layout-model";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { contentEditorLayoutStorageKey } from "@/packages/content-editor/arranging-panels/layout-model";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 
 async function waitForTargetEditor() {
@@ -77,6 +78,12 @@ function renderCatWorkspace(ui: ReactElement) {
   );
 }
 
+/** The string editor's Approve; the Visual layout's file preview, drawn first, has one of its own. */
+function editorApprove() {
+  const buttons = screen.getAllByRole("button", { name: /^Approve/i });
+  return buttons[buttons.length - 1]!;
+}
+
 describe("ContentEditorWorkspaceContainer UI", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -88,17 +95,15 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         services={{ validateFormat: mockValidateFormat }}
       />,
     );
 
     expect(await screen.findByRole("region", { name: "Editor panels" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Strings" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Edit string" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "TM" })).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Approve/i })).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(editorApprove()).toBeInTheDocument());
     expect(
       screen.getByText("Dashboard card showing how many reviews still need approval."),
     ).toBeInTheDocument();
@@ -112,9 +117,9 @@ describe("ContentEditorWorkspaceContainer UI", () => {
       targetText: "Bản dịch từ bộ nhớ dịch",
       matchPercent: 95,
     };
-    // The focus layout with its right sidebar, where TM docks, collapsed: the TM panel
+    // The Visual layout with its right sidebar, where TM docks, collapsed: the TM panel
     // never mounts.
-    const layout = createContentEditorLayoutPreset("focus", "strings");
+    const layout = createContentEditorLayoutPreset("visual", "strings");
     const collapseRight = (node: Record<string, unknown>): Record<string, unknown> => ({
       ...node,
       ...(node.tabPlacement === "right" ? { collapsed: true } : {}),
@@ -149,6 +154,29 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     });
   });
 
+  it("plays a Lottie file's animation in the Screenshots panel", async () => {
+    const user = userEvent.setup();
+    const state = createUiCatWorkspaceState();
+    const fetchSource = vi.fn(async () => new Response("{}", { status: 404 }));
+    vi.stubGlobal("fetch", fetchSource);
+    renderCatWorkspace(
+      <ContentEditorWorkspaceContainer
+        initialState={{
+          ...state,
+          fileContext: { ...state.fileContext, lottieSourceUrl: "/assets/welcome.json" },
+        }}
+        layoutPreset="visual"
+        services={{ validateFormat: mockValidateFormat }}
+      />,
+    );
+    await screen.findByRole("region", { name: "Editor panels" });
+    await user.click(screen.getByRole("tab", { name: "Screenshots" }));
+
+    expect(await screen.findByRole("heading", { name: "Animation preview" })).toBeInTheDocument();
+    expect(fetchSource).toHaveBeenCalledWith("/assets/welcome.json", { credentials: "include" });
+    vi.unstubAllGlobals();
+  });
+
   it("lets reviewers set a character limit on native projects", async () => {
     const user = userEvent.setup();
     const onSetMaxLength = vi.fn().mockResolvedValue(undefined);
@@ -156,7 +184,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         editing={{ onSetMaxLength }}
         services={{ validateFormat: mockValidateFormat }}
       />,
@@ -164,7 +192,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
 
     await user.click(await screen.findByRole("tab", { name: "Key details" }));
     await user.click(await screen.findByRole("button", { name: "Set character limit" }));
-    const input = await screen.findByRole("spinbutton", { name: "Character limit" });
+    const input = await screen.findByRole("textbox", { name: "Character limit" });
     await user.clear(input);
     await user.type(input, "32");
     await user.tab();
@@ -181,14 +209,14 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         services={{ validateFormat: mockValidateFormat }}
       />,
     );
 
-    // Focus edits one string; Review would show the grid with QA checks below it.
-    expect(await screen.findByRole("tab", { name: "Edit string" })).toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Grid" })).not.toBeInTheDocument();
+    // Visual shows the file beside the string editor; Review would open on the grid.
+    expect(await screen.findByRole("tab", { name: "File preview" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Edit string" })).toBeInTheDocument();
     expect(window.localStorage.getItem(contentEditorLayoutStorageKey("strings"))).toBe(saved);
   });
 
@@ -242,12 +270,12 @@ describe("ContentEditorWorkspaceContainer UI", () => {
           sourceLocale: "en-US",
           targetLocale: "vi",
         })}
-        layoutPreset="focus"
+        layoutPreset="visual"
         isTranslationViewLoading
       />,
     );
 
-    expect(screen.getByLabelText("Loading editor")).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Loading editor").length).toBeGreaterThan(0);
     expect(screen.queryByLabelText("Loading queue")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Loading segments")).not.toBeInTheDocument();
   });
@@ -271,7 +299,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
             sourceLocale: "en-US",
             targetLocale: "vi",
           })}
-          layoutPreset="focus"
+          layoutPreset="visual"
           isTranslationViewLoading
         />,
       );
@@ -302,7 +330,12 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     expect(screen.getByText("en-US")).toBeInTheDocument();
     expect(screen.getByText("vi")).toBeInTheDocument();
     expect(screen.queryByText("Key & context")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Loading segments")).toBeInTheDocument();
+    const grid = screen.getByLabelText("Loading segments");
+    expect(grid.closest("[data-tabset-id]")).toHaveAttribute("data-tabset-id", "center");
+    const dock = grid.closest("[data-workspace]");
+    expect(dock?.querySelector('[data-tab-id="files"]')).toBeInTheDocument();
+    expect(dock?.querySelector('[data-tab-id="tm"]')).toBeInTheDocument();
+    expect(dock?.closest("[inert]")).toBeInTheDocument();
     expect(screen.queryByLabelText("Loading queue")).not.toBeInTheDocument();
     expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
   });
@@ -314,7 +347,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         review={{ onApprove }}
         services={{ validateFormat: mockValidateFormat }}
       />,
@@ -323,7 +356,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     const targetEditor = (await waitForTargetEditor()) as HTMLElement;
     await user.click(targetEditor);
     await user.keyboard("{Control>}a{/Control}Updated translation");
-    await user.click(screen.getByRole("button", { name: /Approve/i }));
+    await user.click(editorApprove());
 
     await waitFor(() =>
       expect(onApprove).toHaveBeenCalledWith(
@@ -341,7 +374,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         review={{ onApprove }}
         services={{ validateFormat: mockValidateFormat }}
       />,
@@ -350,9 +383,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     const targetEditor = (await waitForTargetEditor()) as HTMLElement;
     await user.click(targetEditor);
     await user.keyboard("{Control>}a{/Control}Saved via shortcut");
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Approve/i })).not.toBeDisabled(),
-    );
+    await waitFor(() => expect(editorApprove()).not.toBeDisabled());
     await user.keyboard("{Control>}{Enter}{/Control}");
 
     await waitFor(() =>
@@ -371,7 +402,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         editing={{ onUseAiSuggestion }}
         services={{
           validateFormat: mockValidateFormat,
@@ -415,7 +446,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
       expect(screen.getByRole("tab", { name: "AI" })).toBeInTheDocument();
 
       await user.click(screen.getByRole("tab", { name: "Queue" }));
-      expect(screen.getByRole("tab", { name: "Queue" })).toHaveAttribute("data-active");
+      expect(screen.getByRole("tab", { name: "Queue" })).toHaveAttribute("aria-selected", "true");
       expect(
         screen.queryByRole("separator", { name: "Resize queue panel" }),
       ).not.toBeInTheDocument();
@@ -567,6 +598,67 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     expect(preview.getByRole("button", { name: /^Approve$/i })).toBeEnabled();
   });
 
+  it("translates a document's blocks without the selected string's terms and memory", async () => {
+    const user = userEvent.setup();
+    const generateAiRecommendation = vi
+      .fn()
+      .mockResolvedValue({ aiSuggestion: "Bonjour", aiReasoning: "" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("Open the workspace.\n\nInvite your team.\n")),
+    );
+    try {
+      const initialState = createCatDocumentFileWorkspaceState({
+        sourceAssetUrl: "https://files.example.test/intro.md",
+        targetAssetUrl: "https://files.example.test/intro.vi.md",
+      });
+      const matches = {
+        ...initialState.intelligence,
+        glossaryTerms: [
+          {
+            id: "term-1",
+            source: "workspace",
+            target: "không gian",
+            approved: true,
+            forbidden: false,
+          },
+        ],
+        translationMemoryMatches: [
+          { id: "tm-1", sourceText: "Open", targetText: "Mở", matchPercent: 80 },
+        ],
+      };
+      renderCatWorkspace(
+        <ContentEditorWorkspaceContainer
+          initialState={{
+            ...initialState,
+            intelligence: matches,
+            segmentIntelligence: { [initialState.selectedSegmentId]: matches },
+          }}
+          layoutPreset="visual"
+          editing={{ onUploadImage: vi.fn() }}
+          services={{
+            generateAiRecommendation,
+            lookupSegmentConcordance: async () => ({
+              glossaryTerms: matches.glossaryTerms,
+              translationMemoryMatches: matches.translationMemoryMatches,
+            }),
+          }}
+        />,
+      );
+
+      await user.click(await screen.findByRole("button", { name: "Translate document" }));
+      await user.click(await screen.findByRole("button", { name: "Translate" }));
+
+      await waitFor(() => expect(generateAiRecommendation).toHaveBeenCalledTimes(2));
+      // The service looks up each block's own when it is sent none.
+      for (const [, , intelligence] of generateAiRecommendation.mock.calls) {
+        expect(intelligence).toMatchObject({ glossaryTerms: [], translationMemoryMatches: [] });
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("hides queue toolbar controls in file view", async () => {
     renderCatWorkspace(
       <>
@@ -586,7 +678,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
       expect(screen.getByRole("heading", { name: /Localised · vi/i })).toBeInTheDocument(),
     );
 
-    expect(screen.queryByRole("button", { name: "Filter queue" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Filter queue/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Show multi-select")).not.toBeInTheDocument();
     // The View menu stays: it arranges the docked panels.
     expect(screen.getByRole("button", { name: "View options" })).toBeInTheDocument();

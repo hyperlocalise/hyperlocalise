@@ -49,13 +49,12 @@ import {
 } from "@/components/marketing/homepage/product-preview";
 import { BlogArticles } from "@/components/marketing/blog/blog-articles";
 import { marketingPageMessages } from "@/components/marketing/marketing-page-content.messages";
-import {
-  TypographyH1,
-  TypographyH2,
-  TypographyH3,
-  TypographyLead,
-  TypographyP,
-} from "@/components/ui/typography";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Title, Text, TypographyLead, TypographyP } from "@/components/ui/typography";
 import { MarketingConversionCtaButtons } from "@/components/marketing/marketing-conversion-cta-buttons";
 import {
   DomainsAuditDashboard,
@@ -79,9 +78,6 @@ import type { UseCaseHeroVisual, UseCaseStory } from "./use-case-story-types";
 const GUIDE_STEP_MS = 6500;
 const HERO_CYCLE_MS = 3200;
 
-const SECTION_TITLE_CLASS =
-  "pb-0 text-3xl leading-[1.07] tracking-tighter md:text-[clamp(2.5rem,3.6vw,3.25rem)]";
-
 function SectionIntro({
   eyebrow,
   title,
@@ -100,14 +96,14 @@ function SectionIntro({
         align === "center" && "mx-auto items-center text-center",
       )}
     >
-      <TypographyP weight="medium" className="text-primary">
+      <TypographyP tone="primary" weight="medium">
         {eyebrow}
       </TypographyP>
-      <TypographyH2 weight="medium" className={SECTION_TITLE_CLASS}>
+      <Title weight="medium" tagName="h2" typographyRole="marketing-section">
         {title}
-      </TypographyH2>
+      </Title>
       {body ? (
-        <TypographyP size="large" tone="subtlest" wrapStyle="pretty" className="max-w-2xl">
+        <TypographyP maxWidth="42rem" size="large" tone="subtlest" wrapStyle="pretty">
           {body}
         </TypographyP>
       ) : null}
@@ -207,7 +203,7 @@ export function UseCaseHero({ page, story }: { page: UseCasePageContent; story: 
   return (
     <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,53fr)_minmax(0,62fr)] lg:gap-x-[4.1667%] lg:px-10 lg:py-24">
       <div className="flex flex-col items-start gap-6 lg:gap-7">
-        <TypographyP weight="medium" className="text-primary">
+        <TypographyP tone="primary" weight="medium">
           <Link href={rewriteAppLocalePath("/use-cases", locale)} className="hover:underline">
             <FormattedMessage {...marketingPageMessages.footerUseCasesTitle} />
           </Link>
@@ -216,17 +212,10 @@ export function UseCaseHero({ page, story }: { page: UseCasePageContent; story: 
           </span>
           <FormattedMessage {...shared[page.labelKey]} />
         </TypographyP>
-        <TypographyH1
-          weight="medium"
-          className="text-[2.5rem] leading-[1.04] tracking-tighter md:text-[clamp(3rem,4.3vw,3.875rem)]"
-        >
+        <Title weight="medium" tagName="h1" typographyRole="marketing-page" wrapStyle="balance">
           <FormattedMessage {...story.hero.headline} />
-        </TypographyH1>
-        <TypographyLead
-          tone="subtlest"
-          wrapStyle="pretty"
-          className="max-w-[478px] text-lg leading-[1.45] sm:text-[1.3125rem]"
-        >
+        </Title>
+        <TypographyLead maxWidth="30rem" tone="subtlest" wrapStyle="pretty">
           <FormattedMessage {...story.hero.body} />
         </TypographyLead>
         <MarketingConversionCtaButtons className={ACTIONS_CLASS} />
@@ -245,19 +234,19 @@ export function UseCaseShiftSection({ story }: { story: UseCaseStory }) {
         visual.kind === "composition" && "lg:grid-cols-2 lg:items-center",
       )}
     >
-      <div className="grid gap-8">
+      <Box display="grid" spacing="4u">
         {[story.shift.before, story.shift.after].map((items, index) => {
           const Icon = index === 0 ? XIcon : CheckIcon;
           return (
-            <div key={index}>
-              <TypographyH3 weight="medium" className="mb-4 tracking-tight md:text-2xl">
+            <Rows spacing="2u" key={index}>
+              <Title weight="medium" tagName="h3" typographyRole="marketing-item">
                 <FormattedMessage
                   {...(index === 0 ? shared.shiftBeforeLabel : shared.shiftAfterLabel)}
                 />
-              </TypographyH3>
-              <ul className="space-y-3">
+              </Title>
+              <List spacing="1.5u">
                 {items.map((item) => (
-                  <li key={item.id} className="flex gap-3">
+                  <Row tagName="li" key={item.id} spacing="1.5u" width="auto">
                     <Icon
                       aria-hidden
                       className={cn(
@@ -268,17 +257,17 @@ export function UseCaseShiftSection({ story }: { story: UseCaseStory }) {
                     <TypographyP tone="subtle">
                       <FormattedMessage {...item} />
                     </TypographyP>
-                  </li>
+                  </Row>
                 ))}
-              </ul>
-            </div>
+              </List>
+            </Rows>
           );
         })}
-      </div>
+      </Box>
       {visual.kind === "composition" && (
-        <div className="min-w-0">
+        <Box minWidth="0">
           <UseCaseMockVisualView visual={visual.floating} />
-        </div>
+        </Box>
       )}
     </div>
   );
@@ -310,7 +299,7 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
 
   return (
     <section>
-      <div className="border-y bg-muted/60">
+      <div className="border-y bg-muted-faint">
         <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10 lg:pt-[84px] lg:pb-24">
           <SectionIntro
             eyebrow={<FormattedMessage {...shared.guideSectionLabel} />}
@@ -331,21 +320,19 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
                   className="group flex w-full cursor-pointer flex-col gap-4 text-start"
                 >
                   <span className="flex w-full items-center gap-4 text-primary">
-                    <span className="sr-only">
+                    <VisuallyHidden>
                       <FormattedMessage {...shared.guideStepLabel} values={{ number: index + 1 }} />
-                    </span>
-                    <span className="font-mono" aria-hidden>
+                    </VisuallyHidden>
+                    <Text tagName="span" font="mono" size="inherit" aria-hidden>
                       {String(index + 1).padStart(2, "0")}
-                    </span>
+                    </Text>
                     <span className="h-px flex-1 bg-primary/25 group-hover:bg-primary group-aria-pressed:h-0.5 group-aria-pressed:bg-primary" />
                   </span>
-                  <TypographyH3
-                    tagName="span"
-                    weight="medium"
-                    className="text-2xl leading-tight tracking-tight group-aria-pressed:text-primary md:text-[1.625rem]"
-                  >
-                    <FormattedMessage {...step.title} />
-                  </TypographyH3>
+                  <Title weight="medium" tagName="span" typographyRole="marketing-item">
+                    <span className="group-aria-pressed:text-primary">
+                      <FormattedMessage {...step.title} />
+                    </span>
+                  </Title>
                   <TypographyP tagName="span" size="large" tone="subtlest">
                     <FormattedMessage {...step.body} />
                   </TypographyP>
@@ -360,7 +347,7 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
         id="guide-panel"
         className="scroll-mt-20 mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,64fr)_minmax(0,45fr)] lg:gap-x-[9%] lg:px-10 lg:py-[110px]"
       >
-        <div className="min-w-0">
+        <Box minWidth="0">
           {visual.kind === "creative" ? (
             <CreativeVariants visual={visual} />
           ) : (
@@ -388,7 +375,7 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
               {playing ? <PauseIcon aria-hidden /> : <PlayIcon aria-hidden />}
             </Button>
           </div>
-        </div>
+        </Box>
         <div className="space-y-6">
           <SectionIntro
             eyebrow={<FormattedMessage {...shared.scenarioSectionLabel} />}
@@ -396,17 +383,24 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
             body={<FormattedMessage {...scenario.body} />}
           />
           {event && (
-            <div className="space-y-2 border-t pt-5" aria-live={playing ? "off" : "polite"}>
-              <TypographyP weight="medium" className="text-primary">
+            <Box
+              border="top"
+              paddingTop="2.5u"
+              display="flex"
+              flexDirection="column"
+              spacing="1u"
+              aria-live={playing ? "off" : "polite"}
+            >
+              <TypographyP tone="primary" weight="medium">
                 <FormattedMessage {...event.time} />
               </TypographyP>
-              <TypographyH3 weight="medium" className="tracking-tight md:text-2xl">
+              <Title weight="medium" tagName="h3" typographyRole="marketing-item">
                 <FormattedMessage {...event.title} />
-              </TypographyH3>
+              </Title>
               <TypographyP tone="subtlest" size="large">
                 <FormattedMessage {...event.body} />
               </TypographyP>
-            </div>
+            </Box>
           )}
         </div>
       </div>
@@ -493,13 +487,21 @@ export function UseCaseVideoSection({ slug }: { slug: string }) {
 
 export function UseCaseIntegrationsRow({ story }: { story: UseCaseStory }) {
   return (
-    <div className="flex flex-col items-center gap-8 text-center">
+    <Rows spacing="4u" alignX="center" textAlign="center">
       <ul className="flex max-w-4xl flex-wrap justify-center gap-3">
         {story.integrations.ids.map((id) => {
           const integration = USE_CASE_INTEGRATIONS[id];
           return (
-            <li key={id} className="flex items-center gap-2.5 px-4 py-2">
-              <span className="flex size-7 items-center justify-center rounded-full bg-muted/70">
+            <Box
+              tagName="li"
+              key={id}
+              display="flex"
+              alignY="center"
+              spacing="1.25u"
+              paddingX="2u"
+              paddingY="1u"
+            >
+              <span className="flex size-7 items-center justify-center rounded-full bg-muted-faint">
                 <Image
                   src={integration.logo}
                   alt=""
@@ -514,11 +516,11 @@ export function UseCaseIntegrationsRow({ story }: { story: UseCaseStory }) {
               <TypographyP tagName="span" weight="medium">
                 {integration.name}
               </TypographyP>
-            </li>
+            </Box>
           );
         })}
       </ul>
-    </div>
+    </Rows>
   );
 }
 
@@ -557,9 +559,9 @@ export function UseCaseCapabilitiesSection({
         return (
           <li key={item.title.id} className="space-y-3">
             <ItemIcon aria-hidden className="size-6 text-primary" />
-            <TypographyH3 weight="medium" className="tracking-tight md:text-2xl">
+            <Title weight="medium" tagName="h3" typographyRole="marketing-item">
               <FormattedMessage {...item.title} />
-            </TypographyH3>
+            </Title>
             <TypographyP tone="subtlest">
               <FormattedMessage {...item.body} />
             </TypographyP>

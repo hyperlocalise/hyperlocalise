@@ -3,6 +3,7 @@ package promptctx
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -30,24 +31,38 @@ type DB interface {
 // GlossaryTermPair is one source-to-target glossary rule (GlossaryTermQueryRow). JSON names
 // match the TypeScript.
 type GlossaryTermPair struct {
-	ID            string  `json:"id"`
-	ConceptID     string  `json:"conceptId"`
-	GlossaryID    string  `json:"glossaryId"`
-	GlossaryName  string  `json:"glossaryName"`
-	SourceTerm    string  `json:"sourceTerm"`
-	TargetTerm    string  `json:"targetTerm"`
-	TargetLocale  string  `json:"targetLocale"`
-	Description   string  `json:"description"`
-	PartOfSpeech  string  `json:"partOfSpeech"`
-	Status        string  `json:"status"`
-	Forbidden     bool    `json:"forbidden"`
-	CaseSensitive bool    `json:"caseSensitive"`
+	ID            string `json:"id"`
+	ConceptID     string `json:"conceptId"`
+	GlossaryID    string `json:"glossaryId"`
+	GlossaryName  string `json:"glossaryName"`
+	SourceTerm    string `json:"sourceTerm"`
+	TargetTerm    string `json:"targetTerm"`
+	TargetLocale  string `json:"targetLocale"`
+	Description   string `json:"description"`
+	PartOfSpeech  string `json:"partOfSpeech"`
+	Status        string `json:"status"`
+	Forbidden     bool   `json:"forbidden"`
+	CaseSensitive bool   `json:"caseSensitive"`
+	// ExactFormOnly turns off word forms: only the term as written matches the source text.
+	ExactFormOnly bool    `json:"exactFormOnly,omitempty"`
 	Provenance    string  `json:"provenance"`
 	ExternalKey   *string `json:"externalKey"`
 	ReviewStatus  string  `json:"reviewStatus"`
 	// AcceptedTargetTerms, on a preferred pair, are the concept's other usable target terms in
 	// the locale, such as admitted terms.
 	AcceptedTargetTerms []string `json:"acceptedTargetTerms,omitempty"`
+	// OverriddenBy are the same source term in glossaries with a higher priority, where it matches
+	// less text than this one. The rule does not apply to text that holds one of them.
+	OverriddenBy []glossarymatch.SourceTerm `json:"overriddenBy,omitempty"`
+}
+
+func (pair GlossaryTermPair) source() glossarymatch.SourceTerm {
+	return glossarymatch.SourceTerm{SourceTerm: pair.SourceTerm, CaseSensitive: pair.CaseSensitive, ExactFormOnly: pair.ExactFormOnly}
+}
+
+// AppliesTo reports whether the rule applies to source text.
+func (pair GlossaryTermPair) AppliesTo(sourceText string) bool {
+	return pair.source().AppliesTo(sourceText, pair.OverriddenBy)
 }
 
 // ConceptTerm is one term of a native glossary concept (NativeConceptTermRow).
@@ -59,6 +74,8 @@ type ConceptTerm struct {
 	Description   string `json:"description"`
 	PartOfSpeech  string `json:"partOfSpeech"`
 	CaseSensitive bool   `json:"caseSensitive"`
+	// ExactFormOnly turns off word forms: only the term as written matches the source text.
+	ExactFormOnly bool   `json:"exactFormOnly,omitempty"`
 	Provenance    string `json:"provenance"`
 	ReviewStatus  string `json:"reviewStatus"`
 	Forbidden     bool   `json:"forbidden"`
@@ -96,6 +113,12 @@ func statusNotRecommended(status string) bool {
 	return false
 }
 
+// banned reports whether translations may not use the term: its status says so, or it is marked
+// forbidden. An imported term can be both admitted and forbidden.
+func (term ConceptTerm) banned() bool {
+	return term.Forbidden || statusNotRecommended(term.Status)
+}
+
 // glossaryLocalesWithLanguages adds each locale's language (fr-FR adds fr), for loading fallback
 // terms. Unlike locale matching it keeps the case.
 func glossaryLocalesWithLanguages(locales []string) []string {
@@ -128,13 +151,13 @@ func pickPreferredTerm(terms []ConceptTerm, locale string) (ConceptTerm, bool) {
 	}
 	for _, status := range []string{"preferred", "admitted"} {
 		for _, term := range localeTerms {
-			if normalizeGlossaryStatus(term.Status) == status {
+			if !term.banned() && normalizeGlossaryStatus(term.Status) == status {
 				return term, true
 			}
 		}
 	}
 	for _, term := range localeTerms {
-		if !statusNotRecommended(term.Status) {
+		if !term.banned() {
 			return term, true
 		}
 	}
@@ -155,6 +178,7 @@ func buildPair(concept Concept, id string, source ConceptTerm, targetTerm, targe
 		Status:        status,
 		Forbidden:     forbidden,
 		CaseSensitive: source.CaseSensitive,
+		ExactFormOnly: source.ExactFormOnly,
 		Provenance:    source.Provenance,
 		ReviewStatus:  source.ReviewStatus,
 	}
@@ -218,10 +242,9 @@ func FlattenConceptPairs(concepts []Concept, sourceLocale string, targetLocales 
 	for _, concept := range concepts {
 		sourceTerms := glossarymatch.ForLocale(concept.Terms, sourceLocale, func(term ConceptTerm) string { return term.Locale })
 		for _, source := range sourceTerms {
-			sourceForbidden := statusNotRecommended(source.Status)
 			for _, targetLocale := range targetLocales {
 				if !concept.Translatable {
-					pairs = append(pairs, buildPair(concept, source.ID, source, source.Term, targetLocale, source.Status, sourceForbidden || source.Forbidden, nil))
+					pairs = append(pairs, buildPair(concept, source.ID, source, source.Term, targetLocale, source.Status, source.banned(), nil))
 					continue
 				}
 				localeTerms := glossarymatch.ForLocale(concept.Terms, targetLocale, func(term ConceptTerm) string { return term.Locale })
@@ -229,18 +252,18 @@ func FlattenConceptPairs(concepts []Concept, sourceLocale string, targetLocales 
 				if hasPreferred {
 					accepted := []string{}
 					for _, term := range localeTerms {
-						if term.ID != preferred.ID && !statusNotRecommended(term.Status) && !term.Forbidden {
+						if term.ID != preferred.ID && !term.banned() {
 							accepted = append(accepted, term.Term)
 						}
 					}
-					forbidden := sourceForbidden || statusNotRecommended(preferred.Status) || source.Forbidden || preferred.Forbidden
+					forbidden := source.banned() || preferred.banned()
 					pairs = append(pairs, buildPair(concept, preferred.ID, source, preferred.Term, targetLocale, preferred.Status, forbidden, accepted))
 				}
 				for _, term := range localeTerms {
 					if hasPreferred && term.ID == preferred.ID {
 						continue
 					}
-					if !statusNotRecommended(term.Status) {
+					if !term.banned() {
 						continue
 					}
 					pairs = append(pairs, buildPair(concept, term.ID, source, term.Term, targetLocale, term.Status, true, nil))
@@ -250,7 +273,7 @@ func FlattenConceptPairs(concepts []Concept, sourceLocale string, targetLocales 
 	}
 	comparer := newPairComparer(priority)
 	sort.SliceStable(pairs, func(i, j int) bool { return comparer.compare(pairs[i], pairs[j]) < 0 })
-	return pairs
+	return dropOverriddenPairs(pairs, priority)
 }
 
 // ListGlossaryTermsForProject loads the glossary pairs of the project's attached native
@@ -327,7 +350,7 @@ func listCappedPairs(ctx context.Context, db DB, query ProjectGlossaryQuery, glo
 			return nil, err
 		}
 		batchPairs := FlattenConceptPairs(concepts, query.SourceLocale, query.TargetLocales, priority)
-		pairs = mergeSortedPairs(comparer, pairs, batchPairs)
+		pairs = dropOverriddenPairs(mergeSortedPairs(comparer, pairs, batchPairs), priority)
 		if len(pairs) > query.MaxPairs {
 			pairs = pairs[:query.MaxPairs]
 		}
@@ -337,6 +360,46 @@ func listCappedPairs(ctx context.Context, db DB, query ProjectGlossaryQuery, glo
 		}
 	}
 	return pairs, nil
+}
+
+// dropOverriddenPairs lets the highest-priority glossary win for a source term several glossaries
+// hold in a target locale. A pair goes when a higher one matches everything it does. When the
+// higher one matches less, such as only "Apple" and not "apple", the pair stays and names it in
+// OverriddenBy. Glossaries with the same priority all count. pairs are sorted by priority
+// (dropOverriddenGlossaryPairs).
+func dropOverriddenPairs(pairs []GlossaryTermPair, priority map[string]int) []GlossaryTermPair {
+	if len(priority) < 2 {
+		return pairs
+	}
+	type ranked struct {
+		term glossarymatch.SourceTerm
+		rank int
+	}
+	seen := map[string][]ranked{}
+	kept := make([]GlossaryTermPair, 0, len(pairs))
+	for _, pair := range pairs {
+		key := strings.ToLower(pair.SourceTerm) + "\x00" + pair.TargetLocale
+		current := ranked{term: pair.source(), rank: priority[pair.GlossaryID]}
+		covered := false
+		pair.OverriddenBy = nil
+		for _, earlier := range seen[key] {
+			if earlier.rank >= current.rank {
+				continue
+			}
+			covered = covered || earlier.term.Covers(current.term)
+			if !slices.Contains(pair.OverriddenBy, earlier.term) {
+				pair.OverriddenBy = append(pair.OverriddenBy, earlier.term)
+			}
+		}
+		if covered {
+			continue
+		}
+		if !slices.Contains(seen[key], current) {
+			seen[key] = append(seen[key], current)
+		}
+		kept = append(kept, pair)
+	}
+	return kept
 }
 
 func mergeSortedPairs(comparer *pairComparer, left, right []GlossaryTermPair) []GlossaryTermPair {
@@ -420,7 +483,7 @@ func fetchConceptTerms(ctx context.Context, db DB, query ProjectGlossaryQuery, g
 	}
 	sql := `
 select t.id::text, t.concept_id::text, t.glossary_id::text, g.name, c.translatable, t.locale, t.term,
-       t.status, t.description, t.part_of_speech, t.case_sensitive, t.provenance::text, t.review_status, t.forbidden
+       t.status, t.description, t.part_of_speech, t.case_sensitive, not t.include_word_forms, t.provenance::text, t.review_status, t.forbidden
 from glossary_terms t
 join glossary_concepts c on t.concept_id = c.id
 join glossaries g on t.glossary_id = g.id
@@ -446,7 +509,7 @@ where t.glossary_id = any($1::uuid[])
 		var translatable bool
 		var term ConceptTerm
 		if err := rows.Scan(&term.ID, &conceptID, &glossaryID, &glossaryName, &translatable, &term.Locale, &term.Term,
-			&term.Status, &term.Description, &term.PartOfSpeech, &term.CaseSensitive, &term.Provenance, &term.ReviewStatus, &term.Forbidden); err != nil {
+			&term.Status, &term.Description, &term.PartOfSpeech, &term.CaseSensitive, &term.ExactFormOnly, &term.Provenance, &term.ReviewStatus, &term.Forbidden); err != nil {
 			return nil, fmt.Errorf("scan glossary term: %w", err)
 		}
 		if term.Locale == "" || term.Term == "" {
@@ -476,7 +539,7 @@ func FileJobGlossaryTerms(pairs []GlossaryTermPair, sourceText string) []Glossar
 		if len(terms) == FileJobGlossaryTermLimit {
 			break
 		}
-		if !SourceContainsTerm(sourceText, pair.SourceTerm, pair.CaseSensitive) {
+		if !pair.AppliesTo(sourceText) {
 			continue
 		}
 		forbidden := pair.Forbidden
@@ -487,7 +550,9 @@ func FileJobGlossaryTerms(pairs []GlossaryTermPair, sourceText string) []Glossar
 			Description:         pair.Description,
 			Forbidden:           &forbidden,
 			CaseSensitive:       pair.CaseSensitive,
+			ExactFormOnly:       pair.ExactFormOnly,
 			AcceptedTargetTerms: pair.AcceptedTargetTerms,
+			OverriddenBy:        pair.OverriddenBy,
 		})
 	}
 	return terms

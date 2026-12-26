@@ -42,6 +42,8 @@ import {
   createGoogleDriveFolder,
   findGoogleDriveChildByName,
   getGoogleDriveFile,
+  GOOGLE_DRIVE_NEEDS_REAUTHORIZATION,
+  isMissingGoogleDriveFile,
   uploadGoogleDriveFile,
 } from "./drive-api";
 import { loadGoogleDrivePipesAccessToken } from "./pipes";
@@ -183,7 +185,11 @@ async function ensureLocaleFolder(input: {
       accessToken: input.accessToken,
       fileId: cached,
     });
-    if (!isErr(cachedMeta) && cachedMeta.value.parents.includes(input.parentId)) {
+    if (
+      !isErr(cachedMeta) &&
+      !cachedMeta.value.trashed &&
+      cachedMeta.value.parents.includes(input.parentId)
+    ) {
       return cached;
     }
     delete input.cached[input.locale];
@@ -372,7 +378,8 @@ export async function resolveTranslatedBytes(input: {
     readyTranslationsOnly: true,
     approvedTranslationsOnly: true,
   });
-  if (prefilled.loadedKeyCount === 0 || prefilled.truncated) {
+  // Every source key is loaded, so without this a file with nothing approved goes out untranslated.
+  if (!prefilled.translatedKeyCount || prefilled.truncated) {
     return { status: "skipped", reason: "no_approved_translations" };
   }
 
@@ -452,6 +459,19 @@ function nativeUploadMime(sourceMimeType: string, fileMimeType: string): string 
   return fileMimeType;
 }
 
+/** False only when Drive says the file is gone, so an outage does not make a second copy. */
+async function translatedFileIsInDrive(input: {
+  accessToken: string;
+  fileId: string | undefined;
+}): Promise<boolean> {
+  if (!input.fileId) {
+    return true;
+  }
+  return !isMissingGoogleDriveFile(
+    await getGoogleDriveFile({ accessToken: input.accessToken, fileId: input.fileId }),
+  );
+}
+
 export async function runPushGoogleDriveTranslations(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
@@ -485,7 +505,7 @@ export async function runPushGoogleDriveTranslations(input: {
     workosUserId: config.workosUserId,
   });
   if (isErr(tokenResult)) {
-    throw new Error(tokenResult.error.code);
+    throw new Error(tokenResult.error.message);
   }
 
   const translationOutput = resolveGoogleDriveTranslationOutput(config.translationOutput);
@@ -517,6 +537,7 @@ export async function runPushGoogleDriveTranslations(input: {
   const partialFiles: GoogleDrivePushPartialFile[] = [];
   const failedFiles: GoogleDrivePushFailedFile[] = [];
   const folderPromises = new Map<string, Promise<string>>();
+  let needsReauthorization = false;
 
   await mapWithConcurrency(mappings, 4, async (mapping) => {
     try {
@@ -524,13 +545,28 @@ export async function runPushGoogleDriveTranslations(input: {
         accessToken: tokenResult.value,
         fileId: mapping.driveFileId,
       });
+      const failMapping = (code: string) => {
+        failed += targetLocales.length;
+        failedFiles.push({
+          sourcePath: mapping.sourcePath,
+          driveFileId: mapping.driveFileId,
+          locales: targetLocales.map((locale) => ({ locale, code })),
+        });
+      };
+      if (isMissingGoogleDriveFile(fileMeta)) {
+        failMapping("source_file_missing_in_google_drive");
+        return;
+      }
       if (isErr(fileMeta)) {
-        failed += 1;
+        if (fileMeta.error.code === "google_drive_pipes_needs_reauthorization") {
+          needsReauthorization = true;
+        }
+        failMapping(fileMeta.error.code);
         return;
       }
       const parentId = fileMeta.value.parents[0];
       if (!parentId) {
-        failed += 1;
+        failMapping("source_folder_missing_in_google_drive");
         return;
       }
 
@@ -561,7 +597,13 @@ export async function runPushGoogleDriveTranslations(input: {
         }
 
         const pushHash = createHash("sha256").update(translated.buffer).digest("hex");
-        if (lastPushContentHash[locale] === pushHash) {
+        if (
+          lastPushContentHash[locale] === pushHash &&
+          (await translatedFileIsInDrive({
+            accessToken: tokenResult.value,
+            fileId: translatedFileIds[locale],
+          }))
+        ) {
           skipped += 1;
           mappingSkips.push({ locale, reason: "unchanged" });
           continue;
@@ -610,6 +652,7 @@ export async function runPushGoogleDriveTranslations(input: {
         });
         if (isErr(uploaded)) {
           failed += 1;
+          mappingFailures.push({ locale, code: uploaded.error.code });
           continue;
         }
 
@@ -655,12 +698,21 @@ export async function runPushGoogleDriveTranslations(input: {
       }
     } catch (error) {
       failed += 1;
+      failedFiles.push({
+        sourcePath: mapping.sourcePath,
+        driveFileId: mapping.driveFileId,
+        locales: [],
+      });
       logger.warn("google_drive_push_failed", {
         driveFileId: mapping.driveFileId,
         error: error instanceof Error ? error.message : "unknown",
       });
     }
   });
+
+  if (needsReauthorization && pushed === 0) {
+    throw new Error(GOOGLE_DRIVE_NEEDS_REAUTHORIZATION.message);
+  }
 
   return { pushed, skipped, failed, skippedFiles, partialFiles, failedFiles };
 }

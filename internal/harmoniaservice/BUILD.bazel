@@ -1,0 +1,68 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "harmoniaservice",
+    srcs = [
+        "access.go",
+        "language.go",
+        "list-watch.go",
+        "lists.go",
+        "mutate-queries.go",
+        "mutator.go",
+        "queries.go",
+        "status.go",
+        "status-watch.go",
+        "store.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/harmoniaservice",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/acceptedwords",
+        "//internal/background",
+        "//internal/contenteditor",
+        "//internal/harmoniafeed",
+        "//internal/harmoniagateway",
+        "//internal/languagelog",
+        "//internal/publicauth",
+        "//internal/queries",
+        "//internal/servicelog",
+        "//internal/sourcereview",
+        "//internal/synctag",
+        "//proto/harmonia/v1:harmonia",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@org_golang_google_protobuf//encoding/protojson",
+        "@org_golang_google_protobuf//types/known/timestamppb",
+    ],
+)
+
+go_test(
+    name = "harmoniaservice_test",
+    srcs = [
+        "access_test.go",
+        "language_test.go",
+        "list-watch_test.go",
+        "lists_test.go",
+        "queries_test.go",
+        "status-watch_test.go",
+    ],
+    embed = [":harmoniaservice"],
+    deps = [
+        "//internal/contenteditor",
+        "//internal/harmoniafeed",
+        "//internal/harmoniagateway",
+        "//proto/harmonia/v1:harmonia",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_protobuf//proto",
+    ],
+)
+
+# vendor-access_test.go in go-svc scans these files for vendor access checks.
+filegroup(
+    name = "sources",
+    srcs = glob(
+        ["*.go"],
+        exclude = ["*_test.go"],
+    ),
+    visibility = ["//apps/go-svc:__pkg__"],
+)

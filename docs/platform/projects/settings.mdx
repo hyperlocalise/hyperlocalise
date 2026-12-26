@@ -16,6 +16,20 @@ In **General**, review **Name**, **Identifier**, and **Description**. Use the na
 
 Select **Save settings** after editing. Reopen the settings to confirm the saved values. If a field is read-only, check the project's source connection and your [permissions](/platform/workspace/roles).
 
+## Switch AI off for the project
+
+In **General**, turn **Use AI** off under **AI** to keep the project's content away from AI models and machine translation. See [Switch AI off](/platform/workspace/turn-off-ai).
+
+## Project due date
+
+Give a native project one date for all of its work. Set it under the project's name on its overview, or in **Edit project** and **Create project** on **Projects**. A copy of a project starts without a date.
+
+- **Create job** starts with the project's date while it is still ahead. Change or clear it for each job.
+- When you move the project's date, open jobs that are due on the old date move with it. Jobs with a date of their own keep it, and so do finished jobs. If you remove the date, jobs keep theirs.
+- **Projects** lists each date. It turns red once it has passed while the project still has open jobs. The workspace overview shows the project's date or the next job's, whichever is sooner.
+
+The date is the end of the day you pick, in your time zone. Jobs made by automations, the API or MCP do not take the project's date.
+
 ## Manage languages
 
 Use **Locales** to change the source and target locales of a native project. Provider-owned languages are managed in the connected TMS. Follow [Manage project languages](/platform/projects/languages), especially before changing a source language.
@@ -26,7 +40,67 @@ Under **Translation & Content Editor behavior**, use **Automatically merge ident
 
 **Allow source text editing** lets source text in JSON, JSONC and ARB files be edited in the Content Editor and through the API, and makes uploads and repository syncs keep those edits; a GitLab sync sends them back in its merge request. See [Edit source text in Hyperlocalise](/platform/guides/update-source-content#edit-source-text-in-hyperlocalise).
 
+**Review source text before translation** keeps new and changed strings from translators, AI and automations until someone has approved their source text. See [Review the source text first](#review-the-source-text-first).
+
+**Deliver translations** decides what a translation needs before it leaves the project. See [Choose when translations are delivered](#choose-when-translations-are-delivered).
+
 For tone and terminology, configure [guidelines, glossaries, and translation memories](/platform/knowledge).
+
+## Review the source text first
+
+A mistake in the source text ends up in every language. Under **Translation & Content Editor behavior**, turn on **Review source text before translation** on a native project to have each string checked before anyone translates it. Admins and localization managers can change it, it is off by default, and a [project template](/platform/projects/templates) can set it for new projects.
+
+While it is on:
+
+- A new string waits until an admin, a localization manager or a developer approves its source text in the [Content Editor](/platform/cat#review-source-text). Correcting the source text approves it too.
+- Nobody can translate a waiting string, and its translations can't be saved through the API or MCP (`409 source_review_pending`). Restoring an earlier version is refused too, and **Find and replace** and undo leave the string as it is. It can still be part of a job for people.
+- An AI job leaves waiting strings out. If all its strings wait, the job is refused.
+- An uploaded file with waiting strings does not start automations. They start by themselves, within a few minutes, once all of the file's strings are approved.
+- When the source text of an approved string changes, for example in a new upload, the string waits again. Its translations stay as they are.
+
+The project's **Overview** shows how many strings wait, with a link to them. When you turn the setting on, strings that already have a translation count as approved, and the others wait. When you turn it off, nothing waits any more, and held uploads start their automations.
+
+Importing existing translations is still allowed. Images and videos don't wait for a review.
+
+## Choose when translations are delivered
+
+Under **Translation & Content Editor behavior**, set **Deliver translations** on a native project. Admins and localization managers can change it. A [project template](/platform/projects/templates) can set it for new projects.
+
+| Choice | A translation is delivered when |
+| --- | --- |
+| **Any time** (the default) | Nothing extra is needed. Each download or sync keeps its own rules: file downloads include text that is not approved unless you ask for approved only, while repository syncs, integrations and releases send approved text. |
+| **Once approved** | It is approved. |
+| **After one review** | It is approved, and one person has finished a review task on it. |
+| **After two reviews** | It is approved, and two different people have each finished a review task on it. |
+
+The choice applies to **Download translations** and zip downloads, `hl sync pull`, GitHub, GitLab and Bitbucket syncs, integrations and design tools, [CDN releases](/platform/developers/cdn-distributions), the public API and MCP downloads. A string that is not ready counts as untranslated there: most files keep its source text, and a repository sync or integration leaves it out as it does any string without an approved translation.
+
+### Which reviews count
+
+- A review counts when a person finishes a **Proofread** task that covers the string in that language. A task on a whole file covers every string in the file, and a task on part of a file covers only its own strings.
+- A **Post-edit** task counts when it comes after a **Translate** task that a different person finished, as in translate, edit, proofread (TEP). A post-edit of AI translation does not count.
+- Tasks done by an agent, tasks in a connected TMS and tasks without an owner do not count. Two tasks finished by one person count once.
+- The latest review must be finished after the last approval. If someone changes a reviewed translation and approves it again, it needs one more review task before it is delivered.
+- When a string's source text changes and its translation is approved again, its reviews start over. Translations you keep approved through a source change keep their reviews.
+- Images, videos and documents saved as whole files follow the same rules. A new source file starts their reviews over.
+- Reopening or deleting a review task takes its review away.
+- Strings merged from a [version branch](/platform/projects/branches) need review tasks on the main branch's file.
+
+To give each language two reviews by different people, use the **Two-step review** [job template](/platform/translation/job-templates) or [workflow template](/platform/visual-workflows). If people translate, use the **TEP** workflow template: its edit and its proofread are two reviews. A TEP job template needs a **Translate** step first. Without one, its edit does not count, because Hyperlocalise can't tell who translated the text, and **After two reviews** then never delivers it. **MTPE** gives one review.
+
+### What the setting does not hold back
+
+- Review files: bilingual exports from the Content Editor, and lists of strings from the API, which show each string's status.
+- Previews in the Content Editor and in the design tools.
+- Files and releases that were made before you changed the setting. Publish a new release to apply it to your apps.
+
+A Contentful automation writes new AI translations straight into Contentful, before anyone could review them. Its runs fail with `contentful_project_delivers_after_review` in a project set to anything other than **Any time**. Runs that write nothing back still work.
+
+## Choose how the project uses its translation memories
+
+Open **Translation memories** to see every memory attached to the project and choose its role: **Working** gets new translations as they're approved, **Master** gets approved translations when they're promoted, and **Reference** is used for matches only. A Master memory also shows how many approved translations are waiting, and **Promote now**. See [Working, Master and Reference memories](/platform/knowledge/translation-memory#working-master-and-reference-memories).
+
+Choose a **match penalty** for a memory you trust less than the others. Its matches then score lower in this project and never count as exact. See [Lower the score of a memory you trust less](/platform/knowledge/translation-memory#lower-the-score-of-a-memory-you-trust-less).
 
 ## Choose how jobs pre-translate
 
@@ -36,6 +110,7 @@ Under **Pre-translation**, choose how translation jobs fill strings from transla
 - **Confirm exact matches.** Saves 100% matches as approved instead of sending them to review.
 - **Lock confirmed exact matches.** Also locks those strings, so they skip post-editing. Turn on **Confirm exact matches** first.
 - **Translate the rest with AI.** On by default. Turn it off to leave strings without a memory match empty for your team. The translated file keeps their source text.
+- **Show AI your past translations.** Off by default. Turn it on to have AI see up to three approved translations of similar strings with each string of a string file, such as JSON or XLIFF, so it follows their wording and style. See [Show AI your past translations](/platform/projects/pre-translation#show-ai-your-past-translations).
 - **Strict terminology.** When AI's translation of a string breaks a glossary term, the job asks AI once more. Off by default: a translation that still breaks a term is saved for review and stays out of translation memory, since a correctly inflected term can read as missing. Turn it on to leave such strings empty for your team instead. The translated file keeps their source text.
 
 AI translation of chosen strings follows the same settings: strings a match fills are saved from memory, and with **Translate the rest with AI** off the others stay empty for your team.
@@ -46,7 +121,7 @@ For the order a job works in and recommended setups, see [Pre-translation](/plat
 
 ## Connect delivery tools
 
-For a native project, **Sync** moves source files in from a GitLab or Bitbucket repository when you select **Sync now** or on a schedule, and sends approved translations back as a merge request (GitLab) or pull request (Bitbucket). A GitHub repository syncs from its **Automation** settings under **Integrations** instead. See [Sync content with a repository](/platform/automation/content-sync).
+Repository syncs are on the project's **Sync** page, under **Files** in the project sidebar. A native project can have several, with GitHub, GitLab or Bitbucket. See [Sync content with a repository](/platform/automation/content-sync).
 
 For a native project, **Connect CLI & CI** shows the project ID and sample `i18n.yml`. Follow [Connect the CLI](/platform/cli) to configure credentials, source paths, and target paths.
 

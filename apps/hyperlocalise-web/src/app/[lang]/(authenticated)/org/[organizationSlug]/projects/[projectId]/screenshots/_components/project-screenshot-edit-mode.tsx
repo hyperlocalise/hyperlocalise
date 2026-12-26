@@ -14,22 +14,25 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { FormattedMessage, useIntl } from "react-intl";
+import { Row } from "@/components/ui/layout/row";
+import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
+import { Spinner } from "@/components/ui/spinner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { replaceVisualContextScreenshotImage } from "@/lib/translation/upload-native-visual-context";
-import type { ProjectScreenshotMarker } from "@/lib/visual-context/project-screenshots.types";
+import type { ProjectScreenshotMarker } from "@/packages/screenshots/describing-screenshots/screenshot";
 
-import { projectScreenshotEditModeMessages as messages } from "./project-screenshot-edit-mode.messages";
-import { ProjectScreenshotEditModeView } from "./project-screenshot-edit-mode-view";
+import { screenshotEditorMessages as messages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
+import { ScreenshotEditor } from "@/packages/screenshots/marking-screenshots/screenshot-editor";
 import {
   matchScopeBody,
-  ProjectScreenshotsMatchDialog,
+  MatchStringsDialog,
   type ProjectScreenshotKeyOption,
   type ProjectScreenshotMatchScope,
-} from "./project-screenshots-match-dialog";
+} from "@/packages/screenshots/matching-strings/match-strings-dialog";
 
 const MATCH_POLL_MS = 3000;
 // Arrow-key nudges arrive in bursts; save the box once they stop.
@@ -80,6 +83,9 @@ export function ProjectScreenshotEditMode({
   onChanged: () => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const { show: showFailure, clear: clearFailure } = failure;
+  const matchFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const [markerOverrides, setMarkerOverrides] = useState<Record<string, ProjectScreenshotMarker>>(
@@ -90,6 +96,9 @@ export function ProjectScreenshotEditMode({
   const [isReplacing, setIsReplacing] = useState(false);
   const [matchDialogOpen, setMatchDialogOpen] = useState(false);
   const [isStartingMatch, setIsStartingMatch] = useState(false);
+  /** What happened to the tags after the image was replaced. */
+  const imageResult = useSelectionResult();
+  const { show: showImageResult, clear: clearImageResult } = imageResult;
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const queryKey = projectScreenshotDetailQueryKey(organizationSlug, projectId, screenshotId ?? "");
@@ -124,6 +133,7 @@ export function ProjectScreenshotEditMode({
     (detail?.activeMatchProcess
       ? { processId: detail.activeMatchProcess.id, kind: "match" }
       : null);
+  const hasActiveRun = activeRun !== null;
 
   const processQuery = useQuery({
     queryKey: ["project-screenshot-match", organizationSlug, projectId, activeRun?.processId],
@@ -147,20 +157,31 @@ export function ProjectScreenshotEditMode({
 
   const handledRun = useRef<string | null>(null);
   useEffect(() => {
-    if (!activeRun || !process || !isRunFinished || handledRun.current === process.id) return;
+    if (!hasActiveRun || !process || !isRunFinished || handledRun.current === process.id) return;
     handledRun.current = process.id;
     if (tracked?.processId === process.id && tracked.kind === "relocate") {
       if (process.status === "completed") {
-        toast.success(
-          intl.formatMessage(messages.relocated, { missing: process.missingStringsCount ?? 0 }),
-        );
+        const missing = process.missingStringsCount ?? 0;
+        const text = intl.formatMessage(messages.relocated, { missing });
+        showImageResult(missing === 0 ? { title: text } : { reasons: [text] });
       } else {
-        toast.error(intl.formatMessage(messages.relocateFailed));
+        clearImageResult();
+        showFailure(intl.formatMessage(messages.relocateFailed));
       }
     }
     setTracked(null);
     void refresh();
-  }, [activeRun, process, isRunFinished, tracked, intl, refresh]);
+  }, [
+    hasActiveRun,
+    process,
+    isRunFinished,
+    tracked,
+    intl,
+    refresh,
+    showFailure,
+    showImageResult,
+    clearImageResult,
+  ]);
 
   const isMatching = Boolean(activeRun) && !isRunFinished;
 
@@ -172,13 +193,14 @@ export function ProjectScreenshotEditMode({
       return next;
     });
 
-  const runBindingAction = async (id: string, action: () => Promise<unknown>, failure: string) => {
+  const runBindingAction = async (id: string, action: () => Promise<unknown>, title: string) => {
+    clearFailure();
     setBusy(id, true);
     try {
       await action();
       await refresh();
     } catch (error) {
-      toast.error(goSvcErrorMessage(error, failure));
+      showFailure(title, goSvcErrorMessage(error, title));
     } finally {
       setBusy(id, false);
     }
@@ -189,6 +211,7 @@ export function ProjectScreenshotEditMode({
     marker: ProjectScreenshotMarker | null,
   ) => {
     if (!screenshotId) return;
+    clearFailure();
     void (async () => {
       try {
         await client.cat.bindVisualContextScreenshot(organizationSlug, projectId, screenshotId, {
@@ -198,7 +221,8 @@ export function ProjectScreenshotEditMode({
         });
         await refresh();
       } catch (error) {
-        toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.bindFailed)));
+        const title = intl.formatMessage(messages.bindFailed);
+        showFailure(title, goSvcErrorMessage(error, title));
       }
     })();
   };
@@ -214,6 +238,7 @@ export function ProjectScreenshotEditMode({
       setTimeout(() => {
         timers.delete(bindingId);
         void (async () => {
+          clearFailure();
           setBusy(bindingId, true);
           try {
             await client.cat.updateVisualContextBinding(
@@ -225,7 +250,8 @@ export function ProjectScreenshotEditMode({
             );
             await refresh();
           } catch (error) {
-            toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.updateFailed)));
+            const title = intl.formatMessage(messages.updateFailed);
+            showFailure(title, goSvcErrorMessage(error, title));
           } finally {
             setBusy(bindingId, false);
             // Drop the local box unless a newer edit replaced it meanwhile.
@@ -268,6 +294,7 @@ export function ProjectScreenshotEditMode({
 
   const onConfirmMatch = async (scope: ProjectScreenshotMatchScope) => {
     if (!screenshotId) return;
+    matchFailure.clear();
     setIsStartingMatch(true);
     try {
       const { process: started } = await client.cat.matchVisualContextScreenshot(
@@ -280,7 +307,8 @@ export function ProjectScreenshotEditMode({
       setMatchDialogOpen(false);
       onChanged();
     } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.matchStartFailed)));
+      const title = intl.formatMessage(messages.matchStartFailed);
+      matchFailure.show(title, goSvcErrorMessage(error, title));
     } finally {
       setIsStartingMatch(false);
     }
@@ -288,6 +316,8 @@ export function ProjectScreenshotEditMode({
 
   const onReplaceImage = (file: File) => {
     if (!screenshotId) return;
+    clearFailure();
+    clearImageResult();
     setIsReplacing(true);
     void (async () => {
       try {
@@ -302,13 +332,13 @@ export function ProjectScreenshotEditMode({
         });
         if (result.process) {
           setTracked({ processId: result.process.id, kind: "relocate" });
-          toast.success(intl.formatMessage(messages.replaced));
         } else {
-          toast.success(intl.formatMessage(messages.replacedNoMatching));
+          imageResult.show({ reasons: [intl.formatMessage(messages.replacedNoMatching)] });
         }
         await refresh();
       } catch (error) {
-        toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.replaceFailed)));
+        const title = intl.formatMessage(messages.replaceFailed);
+        showFailure(title, goSvcErrorMessage(error, title));
       } finally {
         setIsReplacing(false);
       }
@@ -317,7 +347,7 @@ export function ProjectScreenshotEditMode({
 
   return (
     <>
-      <ProjectScreenshotEditModeView
+      <ScreenshotEditor
         open={Boolean(screenshotId)}
         onOpenChange={(open) => {
           if (!open) onClose();
@@ -332,19 +362,34 @@ export function ProjectScreenshotEditMode({
         onUpdateMarker={onUpdateMarker}
         onRemoveBinding={onRemoveBinding}
         onAcceptBinding={onAcceptBinding}
-        onMatchAgain={() => setMatchDialogOpen(true)}
+        failure={failure.notice}
+        imageNotice={
+          isMatching && activeRun?.kind === "relocate" ? (
+            <Row spacing="1u" alignY="center" textSize="small">
+              <Spinner size="xs" />
+              <FormattedMessage {...messages.replaced} />
+            </Row>
+          ) : imageResult.shown ? (
+            <SelectionResultNotice result={imageResult.shown} onDismiss={clearImageResult} />
+          ) : null
+        }
+        onMatchAgain={() => {
+          matchFailure.clear();
+          setMatchDialogOpen(true);
+        }}
         isMatching={isMatching}
         onReplaceImage={onReplaceImage}
         isReplacing={isReplacing}
       />
       {matchDialogOpen ? (
-        <ProjectScreenshotsMatchDialog
+        <MatchStringsDialog
           open={matchDialogOpen}
           mode="match"
           screenshotCount={1}
           files={files}
           initialScope={{ kind: "project" }}
           isSubmitting={isStartingMatch}
+          notice={matchFailure.notice}
           onSearchKeys={onSearchKeys}
           onConfirm={(scope) => void onConfirmMatch(scope)}
           onOpenChange={setMatchDialogOpen}

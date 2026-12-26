@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 
+import { extractCustomPlaceholderSpans } from "@/lib/i18n/placeholder-patterns";
+
 // Shared by the HTML extractor and the file translation workflow. Keep this
 // module free of `node:crypto` so the workflow bundle can import it statically.
 
@@ -150,23 +152,57 @@ export function unescapeHtml(value: string): string {
 }
 
 /**
+ * A token that a sending tool fills in: `${name}`, `<%link%>`, `{{user.name}}`, `{name}`,
+ * `%{name}`, `%name%`, `%%name%%` or `*|NAME|*`. It holds a name only: `{{name | default:
+ * "friend"}}` and a plural have words to translate. Matches `htmlTemplateTokenPattern` in the Go
+ * parser.
+ */
+const HTML_TEMPLATE_TOKEN =
+  /\$\{[A-Za-z_][\w.-]*\}|<%[=-]?[ \t]*[A-Za-z_][\w.-]*[ \t]*%>|\{\{\{?[ \t]*[A-Za-z_][\w.-]*[ \t]*\}?\}\}|%?\{[A-Za-z_][\w.-]*\}|%%[A-Za-z_][\w.-]*%%|%[A-Za-z_][\w.-]*%|\*\|[A-Za-z_][\w.:-]*\|\*/g;
+
+function withoutCustomPlaceholders(
+  text: string,
+  patterns: readonly string[] | null | undefined,
+): string {
+  let rest = "";
+  let position = 0;
+  for (const span of extractCustomPlaceholderSpans(text, patterns)) {
+    rest += text.slice(position, span.start);
+    position = span.end;
+  }
+  return rest + text.slice(position);
+}
+
+/**
  * Reports whether an extracted HTML string has nothing to translate: no
- * letters once inline-tag placeholders are removed and entities decoded.
+ * letters once inline-tag placeholders are removed, entities decoded, and
+ * tokens such as `${name}` or the file's custom placeholders taken out.
  * Numbers, symbols and punctuation (`2026`, `©`, `—`, `+12.5%`) qualify.
  * The correct translation is the source itself, so it never needs the model.
  */
-export function isHtmlCopySourceText(text: string): boolean {
-  const plain = unescapeHtml(text.replace(HTML_INLINE_PLACEHOLDER, ""));
-  return plain.trim() !== "" && !/\p{L}/u.test(plain);
+export function isHtmlCopySourceText(
+  text: string,
+  placeholderPatterns?: readonly string[] | null,
+): boolean {
+  const plain = text.replace(HTML_INLINE_PLACEHOLDER, "");
+  if (unescapeHtml(plain).trim() === "") {
+    return false;
+  }
+  const words = unescapeHtml(withoutCustomPlaceholders(plain, placeholderPatterns)).replace(
+    HTML_TEMPLATE_TOKEN,
+    "",
+  );
+  return !/\p{L}/u.test(words);
 }
 
 /** Source-copy prefills for every key whose text has nothing to translate. */
 export function htmlCopySourcePrefills(
   sourceEntries: Record<string, string>,
+  placeholderPatterns?: readonly string[] | null,
 ): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, text] of Object.entries(sourceEntries)) {
-    if (isHtmlCopySourceText(text)) {
+    if (isHtmlCopySourceText(text, placeholderPatterns)) {
       out[key] = text;
     }
   }

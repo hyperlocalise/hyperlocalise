@@ -27,6 +27,8 @@ import { membershipIsNotVendor } from "@/lib/workos/vendor-membership";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { env } from "@/lib/env";
 
+import { renewFigmaConnectionKeyOfFormerMember } from "./connections";
+
 const ACCESS_TOKEN_PREFIX = "hl_figma_at_";
 const REFRESH_TOKEN_PREFIX = "hl_figma_rt_";
 const DEFAULT_FIGMA_REDIRECT_URI = "https://www.figma.com/apps/oauth/authorized";
@@ -60,6 +62,8 @@ export type FigmaOauthConnectionRecord = {
   organizationId: string;
   apiKeyId: string;
   enabled: boolean;
+  /** The person who signed in to the plugin. */
+  userId: string;
 };
 
 export type FigmaOauthConsentWorkspace = {
@@ -497,6 +501,8 @@ export async function getFigmaConnectionByOauthAccessToken(
       organizationId: schema.figmaConnections.organizationId,
       apiKeyId: schema.figmaConnections.apiKeyId,
       enabled: schema.figmaConnections.enabled,
+      userId: schema.figmaOauthTokens.userId,
+      keyRevokedAt: schema.organizationApiKeys.revokedAt,
       revokedAt: schema.figmaOauthTokens.revokedAt,
       accessTokenExpiresAt: schema.figmaOauthTokens.accessTokenExpiresAt,
     })
@@ -504,6 +510,10 @@ export async function getFigmaConnectionByOauthAccessToken(
     .innerJoin(
       schema.figmaConnections,
       eq(schema.figmaOauthTokens.connectionId, schema.figmaConnections.id),
+    )
+    .innerJoin(
+      schema.organizationApiKeys,
+      eq(schema.organizationApiKeys.id, schema.figmaConnections.apiKeyId),
     )
     .innerJoin(
       schema.organizationMemberships,
@@ -526,11 +536,20 @@ export async function getFigmaConnectionByOauthAccessToken(
     return null;
   }
 
+  const renewedKeyId = row.keyRevokedAt
+    ? await renewFigmaConnectionKeyOfFormerMember({
+        organizationId: row.organizationId,
+        connectionId: row.id,
+        userId: row.userId,
+      })
+    : null;
+
   return {
     id: row.id,
     organizationId: row.organizationId,
-    apiKeyId: row.apiKeyId,
+    apiKeyId: renewedKeyId ?? row.apiKeyId,
     enabled: row.enabled,
+    userId: row.userId,
   };
 }
 

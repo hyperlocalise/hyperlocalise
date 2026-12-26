@@ -29,8 +29,7 @@ import { cn } from "@/lib/primitives/cn";
 import { useUndoShortcuts } from "@/lib/undo-stack/use-undo-shortcuts";
 import { useUndoStack } from "@/lib/undo-stack/use-undo-stack";
 
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
-import { AUTOMATION_ASSISTANT_PAGE_CLASS } from "./automation-assistant-panel";
+import { PageShell } from "@/components/ui/page-shell";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import {
   AUTOMATION_ASSISTANT_SAMPLE_SCRIPTS,
@@ -41,12 +40,15 @@ import {
   type ScriptedAssistantHold,
   type ScriptedAssistantPaceName,
 } from "./automation-assistant-scripted-api";
-import { useAssistantUndoSteps } from "./automation-assistant-undo-steps";
+import { useAssistantUndoSteps } from "@/packages/automations/editing-automations/assistant-undo-steps";
 import {
   automationEditorDisconnectedMswHandlers,
   automationEditorMswHandlers,
 } from "./automation-msw-handlers";
-import { AutomationUndoRedoButtons, useAutomationUndoNotice } from "./automation-undo-controls";
+import {
+  AutomationUndoRedoButtons,
+  useAutomationUndoNotice,
+} from "@/packages/automations/editing-automations/automation-undo-controls";
 import { WorkspaceAutomationEditor } from "./workspace-automation-form";
 
 const [SETUP_REQUEST, PULL_REQUEST_REQUEST, DAILY_REQUEST, EMAIL_REQUEST, , , SWITCH_ON_REQUEST] =
@@ -147,7 +149,7 @@ function AssistantPage({
         narrow ? "max-w-[420px] border-e border-border" : undefined,
       )}
     >
-      <WorkspacePageShell ref={rootRef} className={AUTOMATION_ASSISTANT_PAGE_CLASS}>
+      <PageShell ref={rootRef} layout="panes">
         <WorkspaceAutomationEditor
           actions={
             <>
@@ -180,7 +182,7 @@ function AssistantPage({
           organizationSlug="acme"
         />
         {undoConfirmDialog}
-      </WorkspacePageShell>
+      </PageShell>
     </div>
   );
 }
@@ -227,6 +229,8 @@ const meta = {
   title: "App/Automations/Assistant",
   component: AssistantStory,
   parameters: {
+    // The automation editor without its page, which brings the title.
+    pageText: { disable: true },
     layout: "fullscreen",
     msw: {
       handlers: automationEditorMswHandlers,
@@ -325,9 +329,9 @@ export const FollowUpChanges: Story = {
     await waitForTurnEnd(panel);
     await sendRequest(panel, userEvent, EMAIL_REQUEST);
     await waitForTurnEnd(panel);
-    await expect(canvas.getByText("The assistant updated this setup")).toBeInTheDocument();
-    await userEvent.click(panel.getAllByRole("button", { name: /Updated the setup/ })[0]!);
-    await expect(panel.getByText("Name set to “Competitor news brief”")).toBeInTheDocument();
+    await expect(await canvas.findByText("The assistant updated this setup")).toBeInTheDocument();
+    await userEvent.click((await panel.findAllByRole("button", { name: /Updated the setup/ }))[0]!);
+    await expect(await panel.findByText("Name set to “Competitor news brief”")).toBeInTheDocument();
   },
 };
 
@@ -474,7 +478,7 @@ export const ReplyFailed: Story = {
     await sendRequest(panel, userEvent, SETUP_REQUEST);
     await expect(
       await panel.findByRole("alert", undefined, { timeout: TURN_TIMEOUT_MS }),
-    ).toHaveTextContent("The assistant could not reply. Try again.");
+    ).toHaveTextContent("The assistant couldn't reply. Try again.");
   },
 };
 

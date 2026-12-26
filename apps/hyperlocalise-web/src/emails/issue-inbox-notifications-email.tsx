@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Children, type ReactNode } from "react";
 import {
   Body,
   Button,
@@ -27,9 +28,27 @@ import {
   Text,
 } from "react-email";
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
-import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
-export type EmailNotificationSubjectKind = "issue" | "qa" | "job" | "string";
+import {
+  createEmailCopy,
+  type EmailCopy,
+  type EmailReader,
+} from "./issue-inbox-notifications-copy";
+
+export type EmailNotificationSubjectKind =
+  | "issue"
+  | "qa"
+  | "job"
+  | "string"
+  | "strings"
+  | "glossary"
+  | "approval"
+  | "run"
+  | "guideline"
+  | "project"
+  | "aiCredit"
+  | "webhook"
+  | "contentSync";
 
 export type EmailNotificationItem = {
   id: string;
@@ -48,12 +67,27 @@ export type EmailNotificationItem = {
   actionHref: string;
   excerpt?: string | null;
   errorsChange?: number | null;
+  /** How many strings changed source text puts back in review. */
+  stringCount?: number | null;
+  /** Glossary terms that wait for the reader's review. */
+  proposalCount?: number | null;
+  /** Jobs that are not done yet in a project with a due date. */
+  openJobCount?: number | null;
+  /** Source words of a task that is new to the reader. */
+  wordCount?: number | null;
+  dueAt?: string | null;
+  previousDueAt?: string | null;
+  /** `job_marked_urgent`: its urgent files, when only those are urgent. */
+  urgentFiles?: string[];
 };
 
 export type IssueInboxNotificationsEmailProps = {
-  unreadCount: number;
   notifications: EmailNotificationItem[];
   inboxUrl: string;
+  /** What the button to `inboxUrl` says. */
+  inboxLabel: string;
+  /** Whose language and time zone the email is in. English and UTC by default. */
+  reader?: EmailReader;
   unsubscribeUrl: string;
   brandLogoUrl: string;
 };
@@ -67,113 +101,6 @@ const EXCERPT_BG = "#F4F4F5";
 const DIVIDER = "#E5E7EB";
 const PRIMARY = "#006BFF";
 const AVATAR_BG = "#F0A070";
-
-function unreadHeading(count: number): string {
-  if (count === 1) {
-    return "You have 1 unread notification on Hyperlocalise.";
-  }
-  return `You have ${count} unread notifications on Hyperlocalise.`;
-}
-
-export function issueInboxNotificationsSubject(count: number): string {
-  return unreadHeading(count);
-}
-
-export function actionVerb(type: IssueNotificationType): string {
-  switch (type) {
-    case "comment":
-      return "commented on";
-    case "mentioned":
-      return "mentioned you in";
-    case "assigned":
-      return "assigned the issue to you";
-    case "assignee_changed":
-      return "changed the assignee on";
-    case "status_changed":
-      return "changed the status of";
-    case "qa_errors_increased":
-      return "found new QA errors in";
-    case "qa_scan_failed":
-      return "could not finish a QA scan of";
-    case "job_assigned":
-      return "assigned you the task";
-    case "job_ready_for_review":
-      return "sent you the task for review";
-    case "job_opened":
-      return "is open:";
-    case "job_available":
-      return "can be claimed:";
-    case "job_unclaimed":
-      return "is still unclaimed:";
-    case "job_completed":
-      return "is done:";
-    case "job_cancelled":
-      return "was cancelled:";
-    case "job_due_soon":
-      return "is due soon:";
-    case "job_overdue":
-      return "is overdue:";
-    default:
-      return assertNever(type);
-  }
-}
-
-function isQaNotification(item: EmailNotificationItem): boolean {
-  return item.type === "qa_errors_increased" || item.type === "qa_scan_failed";
-}
-
-function isJobNotification(item: EmailNotificationItem): boolean {
-  return (
-    item.type === "job_assigned" ||
-    item.type === "job_ready_for_review" ||
-    item.type === "job_opened" ||
-    item.type === "job_available" ||
-    item.type === "job_unclaimed" ||
-    item.type === "job_completed" ||
-    item.type === "job_cancelled" ||
-    item.type === "job_due_soon" ||
-    item.type === "job_overdue"
-  );
-}
-
-function subjectNoun(item: EmailNotificationItem): string {
-  return item.subjectKind === "string" ? "the string" : "the issue";
-}
-
-export function jobNotificationSummary(item: EmailNotificationItem): string {
-  switch (item.type) {
-    case "job_assigned":
-      return "You have a new task.";
-    case "job_ready_for_review":
-      return "A task is ready for your review.";
-    case "job_opened":
-      return "The task before this one is done. You can start now.";
-    case "job_available":
-      return "You can claim this task. The first to claim it does it.";
-    case "job_unclaimed":
-      return "Nobody has claimed this task yet. Give it to someone, or remind the people who can claim it.";
-    case "job_completed":
-      return "This task is marked done.";
-    case "job_cancelled":
-      return "This task was cancelled. Tasks that come after it keep waiting until they are cancelled too, or this task is deleted.";
-    case "job_due_soon":
-      return "This task is due within a day.";
-    case "job_overdue":
-      return "This task is past its due date.";
-    default:
-      return actionVerb(item.type);
-  }
-}
-
-export function qaNotificationSummary(item: EmailNotificationItem): string {
-  if (item.type === "qa_scan_failed") {
-    return "QA scan failed. Results may be out of date until a scan completes.";
-  }
-  const change = item.errorsChange ?? 0;
-  return change === 1
-    ? "1 new QA error since the previous scan"
-    : `${change} new QA errors since the previous scan`;
-}
 
 function groupByIssue(notifications: EmailNotificationItem[]): Array<{
   groupKey: string;
@@ -256,22 +183,25 @@ function Avatar({
   );
 }
 
-function NotificationRow({ item }: { item: EmailNotificationItem }) {
-  if (isQaNotification(item) || isJobNotification(item)) {
+function NotificationRow({ item, copy }: { item: EmailNotificationItem; copy: EmailCopy }) {
+  const summary = copy.summary(item);
+  if (summary) {
+    const detail = copy.detail(item);
     return (
       <Section style={{ marginBottom: 16 }}>
         <Text style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT }}>
           <Link href={item.actionHref} style={{ color: LINK, textDecoration: "none" }}>
-            {isQaNotification(item) ? qaNotificationSummary(item) : jobNotificationSummary(item)}
+            {summary}
           </Link>
         </Text>
+        {detail ? (
+          <Text style={{ margin: "4px 0 0", fontSize: 14, lineHeight: "20px", color: TEXT }}>
+            {detail}
+          </Text>
+        ) : null}
       </Section>
     );
   }
-
-  const verb = actionVerb(item.type);
-  const showIssueLinkSuffix =
-    item.type === "assigned" || item.type === "assignee_changed" || item.type === "status_changed";
 
   return (
     <Section style={{ marginBottom: 16 }}>
@@ -285,19 +215,15 @@ function NotificationRow({ item }: { item: EmailNotificationItem }) {
         </Column>
         <Column style={{ verticalAlign: "top" }}>
           <Text style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT }}>
-            <span style={{ fontWeight: 600 }}>{item.actorName}</span>{" "}
-            <Link href={item.actionHref} style={{ color: LINK, textDecoration: "none" }}>
-              {verb}
-            </Link>
-            {showIssueLinkSuffix ? (
-              <>
-                {": "}
-                <Link href={item.actionHref} style={{ color: LINK, textDecoration: "none" }}>
-                  {item.issueLabel} {item.issueTitle}
-                </Link>
-              </>
-            ) : (
-              ` ${subjectNoun(item)}:`
+            {Children.toArray(
+              copy.sentence<ReactNode>(item, {
+                name: (words) => <span style={{ fontWeight: 600 }}>{words}</span>,
+                link: (words) => (
+                  <Link href={item.actionHref} style={{ color: LINK, textDecoration: "none" }}>
+                    {words}
+                  </Link>
+                ),
+              }),
             )}
           </Text>
           {item.excerpt ? (
@@ -321,17 +247,19 @@ function NotificationRow({ item }: { item: EmailNotificationItem }) {
 }
 
 export function IssueInboxNotificationsEmail({
-  unreadCount,
   notifications,
   inboxUrl,
+  inboxLabel,
+  reader,
   unsubscribeUrl,
   brandLogoUrl,
 }: IssueInboxNotificationsEmailProps) {
-  const heading = unreadHeading(unreadCount);
+  const copy = createEmailCopy(reader);
+  const heading = copy.subject(notifications);
   const groups = groupByIssue(notifications);
 
   return (
-    <Html>
+    <Html lang={copy.locale}>
       <Head />
       <Preview>{heading}</Preview>
       <Body
@@ -406,7 +334,7 @@ export function IssueInboxNotificationsEmail({
                 {group.issueLabel} {group.issueTitle}
               </Text>
               {group.items.map((item) => (
-                <NotificationRow key={item.id} item={item} />
+                <NotificationRow key={item.id} item={item} copy={copy} />
               ))}
             </Section>
           ))}
@@ -428,7 +356,7 @@ export function IssueInboxNotificationsEmail({
                 textDecoration: "none",
               }}
             >
-              Open your Inbox
+              {inboxLabel}
             </Button>
           </Section>
         </Container>
@@ -443,7 +371,7 @@ export function IssueInboxNotificationsEmail({
                 href={unsubscribeUrl}
                 style={{ color: LINK, fontSize: 12, textDecoration: "none" }}
               >
-                Unsubscribe
+                {copy.unsubscribe}
               </Link>
             </Column>
           </Row>
@@ -454,21 +382,21 @@ export function IssueInboxNotificationsEmail({
 }
 
 export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsEmailProps): string {
-  const lines = [unreadHeading(props.unreadCount), ""];
+  const copy = createEmailCopy(props.reader);
+  const lines = [copy.subject(props.notifications), ""];
 
   for (const group of groupByIssue(props.notifications)) {
     lines.push(`${group.issueLabel} ${group.issueTitle}`);
     for (const item of group.items) {
-      if (isQaNotification(item)) {
-        lines.push(`- ${qaNotificationSummary(item)}`);
+      const summary = copy.summary(item);
+      if (summary) {
+        lines.push(`- ${summary}`);
+        const detail = copy.detail(item);
+        if (detail) lines.push(`  ${detail}`);
         continue;
       }
-      if (isJobNotification(item)) {
-        lines.push(`- ${jobNotificationSummary(item)}`);
-        continue;
-      }
-      const verb = actionVerb(item.type);
-      lines.push(`- ${item.actorName} ${verb} ${subjectNoun(item)}`);
+      const words = (parts: string[]) => parts.join("");
+      lines.push(`- ${words([copy.sentence(item, { name: words, link: words })].flat())}`);
       if (item.excerpt) {
         lines.push(`  "${item.excerpt}"`);
       }
@@ -476,8 +404,8 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
     lines.push("");
   }
 
-  lines.push(`Open your Inbox: ${props.inboxUrl}`);
-  lines.push(`Unsubscribe: ${props.unsubscribeUrl}`);
+  lines.push(`${props.inboxLabel}: ${props.inboxUrl}`);
+  lines.push(`${copy.unsubscribe}: ${props.unsubscribeUrl}`);
   return lines.join("\n");
 }
 

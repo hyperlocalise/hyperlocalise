@@ -3,7 +3,7 @@ title: "Writing to synced tables"
 description: "What every write to a Harmonia synced table must do, and the list of code paths that write them today."
 ---
 
-Harmonia sends every change to four tables to open editors and to Iris. These are the synced tables:
+Harmonia sends every change to the synced tables to open pages and to Iris. These are the synced tables:
 
 | Table | Entity kind in `sync_changes` |
 | --- | --- |
@@ -11,8 +11,13 @@ Harmonia sends every change to four tables to open editors and to Iris. These ar
 | `project_translation_keys` | `translation_key` |
 | `project_translation_comments` | `translation_comment` |
 | `project_cat_segment_locks` | `segment_lock` |
+| `issue_sheet_issues`, with its `issue_sheet_row_values` | `query` |
+| `issue_sheet_comments` | `query_reply` |
+| `glossary_concepts` and `glossary_terms` | `glossary_concept` |
+| `spellcheck_word_libraries` and `spellcheck_word_library_words` | `dictionary` |
+| `project_glossaries` and `project_spellcheck_word_libraries` | `reset`, with the `language` family |
 
-Database triggers write the change log, `sync_changes`, so every write reaches clients without code changes. A trigger cannot see who made a write, though, and it cannot apply the business rules. Before you add or change a write to one of these tables, check the three rules below.
+Only the first four have triggers. For the others, see [Queries and replies](#queries-and-replies) and [Glossaries and dictionaries](#glossaries-and-dictionaries). For the first four, database triggers write the change log, `sync_changes`, so every write reaches clients without code changes. A trigger cannot see who made a write, though, and it cannot apply the business rules. Before you add or change a write to one of these tables, check the three rules below.
 
 ## 1. Say who made the write
 
@@ -62,6 +67,51 @@ A change to a translation's text or status writes a row to `project_translation_
 - **Segment locks.** A person's write to a translation must refuse a locked segment, and a job or sync must leave it as it is. Check `project_cat_segment_locks` inside the transaction, after locking the key rows. In the web app, use `listLockedSegments` or `translationSegmentNotLocked` (`project-translation-revisions.ts`) in the `writeProjectTranslations` callback.
 - **Source changes.** A change to a key's `source_text` marks its translations `source_outdated`. Unless the project or version keeps approved translations, it also sends approved translations back to `needs_review`, with a revision.
 - **No `TRUNCATE`, no replica sessions.** They skip row triggers. A bulk write over the reset threshold sets `bulk` on its tag instead, and clients re-snapshot.
+
+## Queries and replies
+
+No trigger watches these tables. A writer records its own change, in the same transaction, and names the actor there:
+
+- **Go:** `internal/querylog`. Prefer the functions in `internal/queries`, which apply the rules, save and record.
+- **TypeScript:** `src/lib/sync/query-changes.ts`.
+
+Record a query after a change to its row or to one of its column values. Deleting a query records only the query, and clients drop its replies. Deleting a reply records every reply under it. A deleted column, or more than 5000 queries at once, records a reset, and clients load the project's queries again.
+
+A forgotten record is not caught by the database: other people then see the change only after their page reads REST again.
+
+| Writer | Where |
+| --- | --- |
+| Create, change, delete and bulk changes, column values, columns, replies, CSV import | go-svc `issue-sheet-*.go`, `issue-org-bulk.go` |
+| Queries from QA findings and glossary proposals, the agent's replies | go-svc `qa-report-promote.go`, `glossary-proposals.go`, `issue-comment-agent-reply.go` |
+| Create, reply and status from a client's queue | Harmonia, `internal/harmoniaservice/mutate-queries.go` |
+| Branch merge and delete | `internal/nativeproject/branch-queries.go` |
+| MCP tools, agents and the sample workspace | Web app, `src/lib/projects/issue-sheet` |
+
+## Glossaries and dictionaries
+
+These tables have no triggers either. A writer records its own change, in the same transaction:
+
+- **Go:** `internal/languagelog`.
+- **TypeScript:** `src/lib/sync/language-changes.ts`.
+
+| After a change to | Record |
+| --- | --- |
+| A concept or its terms, also when deleted | The concept. `appendGlossaryHistory` in go-svc, `appendAddedGlossaryConceptsHistory` for accepted term candidates, and `appendGlossaryHistoryEvent` in the web app do it for every event with a concept. |
+| Many concepts at once: an import, a deleted glossary, a new source language | A reset of the glossary |
+| A dictionary's words, status or shared languages, also when deleted | The dictionary |
+| A project's glossaries, dictionaries, their order, or the project's source language | A reset of the project's `language` family |
+
+A new glossary, dictionary or project made in one transaction needs no record: nobody follows it yet. Crowdin and other external glossaries do not sync. go-svc also caches glossaries by `glossaries.updated_at`, so a writer outside go-svc must move it.
+
+| Writer | Where |
+| --- | --- |
+| Concepts, terms, proposals, restores, CSV import, projects, settings, deletion | go-svc `glossary-*.go` |
+| Words, settings, projects, deletion | go-svc `dictionary-*.go` |
+| A project's source language | go-svc `project-mutations.go` |
+| Removing the sample workspace | go-svc `sample-workspace-seed.go`, web app `sample-workspace-service.ts` |
+| Large imports | `apps/glossary-interchange-lambda` |
+| Terms from the API and the CLI | `apps/public-api/tms-items-store.go` |
+| MCP tools and engine setup | Web app, `src/lib/glossary/native-glossary.ts` |
 
 ## Writers
 
@@ -155,6 +205,7 @@ These paths skip a rule. Each is either exempt, with the reason, or an open gap 
 
 **Open gaps:**
 
+- Changing or deleting a string records no change for its queries, so a synced query keeps the old source text, or names the deleted string, until its next change. The web page of a query about a string reads REST once a minute for this.
 - HTML trim and sentence carry during ingest, and integration imports, do not check segment locks.
 
 ## Add a writer

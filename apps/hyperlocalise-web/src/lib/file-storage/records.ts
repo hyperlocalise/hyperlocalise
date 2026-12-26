@@ -538,6 +538,10 @@ export async function getRepositorySourceFilePlaceholderPatternsForStoredFile(
   input: StoredFileScopeInput,
 ): Promise<string[]> {
   const dbClient = input.db ?? db;
+  const branchName =
+    input.branchName === undefined || input.branchName === null
+      ? null
+      : resolvedProjectBranchName(input.branchName);
   const [row] = await dbClient
     .select({
       placeholderPatterns: effectivePlaceholderPatternsSql(
@@ -560,6 +564,7 @@ export async function getRepositorySourceFilePlaceholderPatternsForStoredFile(
         input.projectId
           ? eq(schema.repositorySourceFileVersions.projectId, input.projectId)
           : undefined,
+        branchName ? eq(schema.repositorySourceFiles.branchName, branchName) : undefined,
       ),
     )
     .orderBy(

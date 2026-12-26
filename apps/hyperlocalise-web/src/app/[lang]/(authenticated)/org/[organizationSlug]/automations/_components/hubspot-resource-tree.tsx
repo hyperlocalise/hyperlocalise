@@ -13,32 +13,16 @@
  * Version 2.0 or later.
  */
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
-import type { HubspotLibrary, MarketingLibraryItem } from "@/lib/go-svc/go-svc-marketing-api";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { HubspotResourceKind } from "@/lib/hubspot/constants";
-import { cn } from "@/lib/primitives/cn";
+import { HubspotContent } from "@/packages/automations/choosing-content/hubspot-content";
+
+import { toLoadedContent } from "./to-loaded-content";
 
 export type HubspotTreeSelection = Record<HubspotResourceKind, string[]>;
-
-const TREE_ICON_CLASS = "size-4 shrink-0";
-
-const GROUPS: Array<{
-  kind: HubspotResourceKind;
-  label: string;
-  itemsKey: keyof Omit<HubspotLibrary, "warnings">;
-}> = [
-  { kind: "email", label: "Emails", itemsKey: "emails" },
-  { kind: "blog", label: "Blog posts", itemsKey: "blogPosts" },
-  { kind: "form", label: "Forms", itemsKey: "forms" },
-];
 
 export const HUBSPOT_TREE_FIELDS: Record<
   HubspotResourceKind,
@@ -57,11 +41,6 @@ export const HUBSPOT_TREE_FIELDS: Record<
   "message-template": "hubspotMessageTemplateIds",
 };
 
-function withExtras(loaded: MarketingLibraryItem[], selectedIds: string[]): MarketingLibraryItem[] {
-  const byId = new Set(loaded.map((item) => item.id));
-  return [...loaded, ...selectedIds.filter((id) => !byId.has(id)).map((id) => ({ id, name: id }))];
-}
-
 export function toggleHubspotTreeSelection(
   form: WorkspaceAutomationFormState,
   kind: HubspotResourceKind,
@@ -75,73 +54,7 @@ export function toggleHubspotTreeSelection(
   };
 }
 
-function HubspotTreeGroup({
-  group,
-  items,
-  connected,
-  selectedIds,
-  disabled,
-  onToggle,
-}: {
-  group: (typeof GROUPS)[number];
-  items: MarketingLibraryItem[];
-  connected: boolean;
-  selectedIds: string[];
-  disabled?: boolean;
-  onToggle: (id: string) => void;
-}) {
-  const [expanded, setExpanded] = useState(true);
-  const resources = withExtras(items, selectedIds);
-  const selectedCount = resources.filter((item) => selectedIds.includes(item.id)).length;
-
-  return (
-    <div>
-      <div className="flex items-center gap-2 py-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          onClick={() => setExpanded((open) => !open)}
-          aria-expanded={expanded}
-          aria-label={`${expanded ? "Collapse" : "Expand"} ${group.label}`}
-        >
-          <CaretRightIcon className={cn("size-4 transition-transform", expanded && "rotate-90")} />
-        </Button>
-        <FolderIcon className={TREE_ICON_CLASS} weight="fill" />
-        <span className="min-w-0 truncate text-sm font-medium">{group.label}</span>
-        <span className="shrink-0 text-xs text-muted-foreground">
-          {selectedCount > 0 ? `${selectedCount} selected` : `${resources.length}`}
-        </span>
-      </div>
-      {expanded ? (
-        <div className="pl-4">
-          {resources.length === 0 ? (
-            <TypographyP size="small" tone="subtle" className="py-1 pl-8">
-              None yet.
-            </TypographyP>
-          ) : (
-            resources.map((resource) => {
-              const checked = selectedIds.includes(resource.id);
-              return (
-                <div key={resource.id} className="flex items-center gap-2 py-1 pl-8">
-                  <Checkbox
-                    checked={checked}
-                    disabled={disabled || !connected}
-                    onCheckedChange={() => onToggle(resource.id)}
-                    aria-label={`Select ${resource.name}`}
-                  />
-                  <FileIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
-                  <span className="min-w-0 truncate text-sm">{resource.name}</span>
-                </div>
-              );
-            })
-          )}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
+/** Loads what HubSpot has for the package's `HubspotContent`. */
 export function HubspotResourceTree({
   organizationSlug,
   enabled,
@@ -167,42 +80,18 @@ export function HubspotResourceTree({
     },
   });
 
-  if (!connected) {
-    return (
-      <TypographyP size="small" tone="subtle">
-        Connect HubSpot in Integrations before choosing content.
-      </TypographyP>
-    );
-  }
-
-  if (libraryQuery.isLoading || (enabled && goSvcLoading)) {
-    return <Skeleton className="h-40 rounded-lg" />;
-  }
-
-  if (libraryQuery.isError || !libraryQuery.data) {
-    return (
-      <TypographyP size="small" tone="subtle">
-        Could not load HubSpot content.
-      </TypographyP>
-    );
-  }
-
-  const library = libraryQuery.data;
+  const { error } = libraryQuery;
 
   return (
-    <div className="max-h-72 overflow-y-auto rounded-lg border bg-canvas py-1">
-      {GROUPS.map((group) => (
-        <div key={group.kind} className="pl-4">
-          <HubspotTreeGroup
-            group={group}
-            items={library[group.itemsKey]}
-            connected={connected}
-            selectedIds={selection[group.kind]}
-            disabled={disabled}
-            onToggle={(id) => onToggle(group.kind, id)}
-          />
-        </div>
-      ))}
-    </div>
+    <HubspotContent
+      library={toLoadedContent(libraryQuery, enabled && goSvcLoading)}
+      connected={connected}
+      mustReconnect={
+        error instanceof GoSvcClientError && error.code === "hubspot_pipes_needs_reauthorization"
+      }
+      selection={selection}
+      disabled={disabled}
+      onToggle={onToggle}
+    />
   );
 }

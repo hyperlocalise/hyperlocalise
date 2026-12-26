@@ -330,29 +330,43 @@ export class NativeContentEditorService extends ProjectServiceBase {
       );
     }
 
-    const isDocument = Boolean(inferSupportedDocumentTranslationFileFormat(input.sourcePath));
-    const isHtml = inferSupportedDocumentTranslationFileFormat(input.sourcePath) === "html";
+    const documentFormat = inferSupportedDocumentTranslationFileFormat(input.sourcePath);
+    const isDocument = Boolean(documentFormat);
+    const isHtml = documentFormat === "html";
     const isPdf = Boolean(inferSupportedPdfTranslationFileFormat(input.sourcePath));
+    // The file view shows what the download writes: the saved file, or the strings once they
+    // changed after it, so a translated string shows in the document.
+    const translationDownloadPath = projectHtmlTranslationDownloadPath({
+      organizationSlug: input.organizationSlug,
+      projectId: input.projectId,
+      sourcePath: input.sourcePath,
+      targetLocale: input.targetLocale,
+      branchName: input.branchName,
+    });
     const loadKeyedFileDocumentView = async () =>
       isHtml
         ? await this.loadGeneratedTranslationFileDocumentView({
             input,
             sourceFileId: sourceFile.id,
-            targetDownloadPath: projectHtmlTranslationDownloadPath({
-              organizationSlug: input.organizationSlug,
-              projectId: input.projectId,
-              sourcePath: input.sourcePath,
-              targetLocale: input.targetLocale,
-            }),
+            targetDownloadPath: translationDownloadPath,
           })
-        : isDocument
-          ? publicDocumentView(await this.loadDocumentView({ input, sourceFileId: sourceFile.id }))
-          : isOffice || isPdf
-            ? await this.loadGeneratedTranslationFileDocumentView({
-                input,
-                sourceFileId: sourceFile.id,
-              })
-            : undefined;
+        : documentFormat === "markdown" || documentFormat === "mdx"
+          ? {
+              ...publicDocumentView(
+                await this.loadDocumentView({ input, sourceFileId: sourceFile.id }),
+              ),
+              targetAssetUrl: translationDownloadPath,
+            }
+          : isDocument
+            ? publicDocumentView(
+                await this.loadDocumentView({ input, sourceFileId: sourceFile.id }),
+              )
+            : isOffice || isPdf
+              ? await this.loadGeneratedTranslationFileDocumentView({
+                  input,
+                  sourceFileId: sourceFile.id,
+                })
+              : undefined;
     const paginationInput = input.pagination ?? {
       offset: 0,
       limit: legacyNativeContentEditorSegmentLimit,
@@ -839,6 +853,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
           projectId: input.input.projectId,
           sourcePath: input.input.sourcePath,
           targetLocale: input.input.targetLocale,
+          branchName: input.input.branchName,
         }),
       imageVariantId: null,
     };

@@ -21,6 +21,9 @@ var (
 	ErrNoText            = errors.New("document contains no extractable text")
 	ErrEncrypted         = errors.New("document is encrypted")
 	ErrMalformed         = errors.New("document is malformed")
+	// ErrVisionOff means only the vision recognizer can read the document, and the caller kept
+	// the document from it. The same document may be readable later.
+	ErrVisionOff = errors.New("document needs vision, which is switched off")
 )
 
 // Format is the detected document type, independent of the declared MIME type.
@@ -56,6 +59,9 @@ type Input struct {
 	Filename    string
 	ContentType string
 	Body        io.Reader
+	// NoVision keeps the document from the vision recognizer. An image, or a PDF whose native text
+	// is blank, then returns ErrVisionOff. Sparse native PDF text is kept.
+	NoVision bool
 }
 
 // Result is normalized UTF-8 text with LF line endings.
@@ -78,7 +84,7 @@ type Media struct {
 // Recognizer transcribes images and scanned PDFs. Implementations must not
 // retain Data after returning.
 type Recognizer interface {
-	Recognize(context.Context, Media) (string, error)
+	Recognize(context.Context, Media) (text string, truncated bool, err error)
 }
 
 // Options bounds untrusted input. Zero values select the package defaults.
@@ -145,6 +151,7 @@ func (e *Extractor) Extract(ctx context.Context, in Input) (Result, error) {
 	}
 	result := Result{Format: format, MediaType: mediaType, Method: MethodNative}
 	var text string
+	cut := false
 	switch format {
 	case FormatMarkdown, FormatText:
 		text = string(data)
@@ -156,38 +163,47 @@ func (e *Extractor) Extract(ctx context.Context, in Input) (Result, error) {
 		// One sparse page is enough: a text-heavy neighbour must not hide it.
 		// Replace the layer only when a recognizer can transcribe the scan.
 		if err == nil && e.vision != nil && scanned {
-			text, err = e.recognize(ctx, in.Filename, mediaType, data)
-			result.Method = MethodVision
+			if !in.NoVision {
+				text, cut, err = e.recognize(ctx, in.Filename, mediaType, data)
+				result.Method = MethodVision
+			} else if strings.TrimSpace(normalize(text)) == "" {
+				return Result{}, ErrVisionOff
+			}
 		}
 	case FormatImage:
-		text, err = e.recognize(ctx, in.Filename, mediaType, data)
+		if in.NoVision && e.vision != nil {
+			return Result{}, ErrVisionOff
+		}
+		text, cut, err = e.recognize(ctx, in.Filename, mediaType, data)
 		result.Method = MethodVision
 	}
 	if err != nil {
 		return Result{}, err
 	}
 	result.Text, result.Truncated = truncateRunes(normalize(text), e.maxRunes)
+	result.Truncated = result.Truncated || cut
 	if strings.TrimSpace(result.Text) == "" {
 		return Result{}, ErrNoText
 	}
 	return result, nil
 }
 
-func (e *Extractor) recognize(ctx context.Context, filename, mediaType string, data []byte) (string, error) {
+func (e *Extractor) recognize(ctx context.Context, filename, mediaType string, data []byte) (string, bool, error) {
 	if e.vision == nil {
-		return "", ErrNoText
+		return "", false, ErrNoText
 	}
-	text, err := e.vision.Recognize(ctx, Media{Filename: path.Base(filename), MediaType: mediaType, Data: data})
+	text, cut, err := e.vision.Recognize(ctx, Media{Filename: path.Base(filename), MediaType: mediaType, Data: data})
 	if err != nil {
-		return "", fmt.Errorf("recognize document: %w", err)
+		return "", false, fmt.Errorf("recognize document: %w", err)
 	}
-	return text, nil
+	return text, cut, nil
 }
 
 var imageMediaTypes = map[string]bool{"image/png": true, "image/jpeg": true, "image/gif": true, "image/webp": true}
 
 // Detect trusts content signatures over hints, so a renamed binary cannot be
-// indexed as text. Hints only choose between markdown and plain text.
+// indexed as text. Hints choose between markdown and plain text, and name a
+// damaged or encrypted DOCX, so that extraction can say what is wrong with it.
 func Detect(filename, contentType string, data []byte) (Format, string, error) {
 	if bytes.HasPrefix(data, []byte("%PDF-")) {
 		return FormatPDF, "application/pdf", nil
@@ -196,17 +212,14 @@ func Detect(filename, contentType string, data []byte) (Format, string, error) {
 	if imageMediaTypes[sniffed] {
 		return FormatImage, sniffed, nil
 	}
-	if sniffed == "application/zip" {
-		if isDOCX(data) {
-			return FormatDOCX, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", nil
-		}
-		return "", "", ErrUnsupportedFormat
+	ext := strings.ToLower(path.Ext(filename))
+	declared := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
+	if (sniffed == "application/zip" && isDOCX(data)) || ((ext == ".docx" || declared == docxMediaType) && isUnreadableDOCX(data)) {
+		return FormatDOCX, docxMediaType, nil
 	}
 	if !strings.HasPrefix(sniffed, "text/plain") || !utf8.Valid(data) {
 		return "", "", ErrUnsupportedFormat
 	}
-	ext := strings.ToLower(path.Ext(filename))
-	declared := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
 	if ext == ".md" || ext == ".markdown" || declared == "text/markdown" || declared == "text/x-markdown" {
 		return FormatMarkdown, "text/markdown", nil
 	}

@@ -19,10 +19,11 @@ import {
   getIntegrationIconForKey,
   getIntegrationIconForSlug,
 } from "@/lib/integrations/integration-icons";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { cn } from "@/lib/primitives/cn";
 
-import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 
 type IntegrationLogoMarkProps = {
   name: string;
@@ -92,7 +93,9 @@ export function IntegrationLogoMark({
             width={32}
           />
         ) : (
-          <span className="text-sm font-semibold text-muted-foreground">{name.slice(0, 1)}</span>
+          <Text tagName="span" size="small" weight="semibold" tone="subtle">
+            {name.slice(0, 1)}
+          </Text>
         )}
       </Box>
     </div>

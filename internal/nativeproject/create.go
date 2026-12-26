@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -26,7 +28,22 @@ const (
 
 	SourceChangeStayApproved = "stay_approved"
 	SourceChangeNeedsReview  = "needs_review"
+
+	// What a project asks of a translation before delivering it (projects.delivery_requirement).
+	DeliveryAny        = "any"
+	DeliveryApproved   = "approved"
+	DeliveryOneReview  = "one_review"
+	DeliveryTwoReviews = "two_reviews"
 )
+
+// ValidDeliveryRequirement is whether projects.delivery_requirement can hold value.
+func ValidDeliveryRequirement(value string) bool {
+	switch value {
+	case DeliveryAny, DeliveryApproved, DeliveryOneReview, DeliveryTwoReviews:
+		return true
+	}
+	return false
+}
 
 var (
 	// ErrTeamNotFound means the team is not in the workspace, or the actor is not a member.
@@ -55,9 +72,13 @@ type Actor struct {
 type Settings struct {
 	AutomaticallyGroupIdenticalStrings bool
 	SourceTextEditable                 bool
+	// SourceReviewRequired asks for source text to be approved before it is translated.
+	SourceReviewRequired bool
 	// ApprovedTranslationsOnSourceChange is SourceChangeStayApproved or SourceChangeNeedsReview
 	// (or "", which means SourceChangeNeedsReview).
 	ApprovedTranslationsOnSourceChange string
+	// DeliveryRequirement is a Delivery constant (or "", which means DeliveryAny).
+	DeliveryRequirement string
 	// Pretranslation nil is DefaultPretranslation.
 	Pretranslation *Pretranslation
 	// QACheckPolicy and QAScoringPolicy are validated JSON policies (see internal/qapolicy).
@@ -78,22 +99,35 @@ type Input struct {
 	TargetLocales      []string
 	// TeamID nil puts the project in the actor's first team, creating a default team if the
 	// workspace has none.
-	TeamID   *string
-	Settings Settings
+	TeamID *string
+	// TeamFromTemplate marks TeamID as a template's team, not one the actor asked for. When the
+	// actor may not use that team, the project goes to their first team instead of failing.
+	TeamFromTemplate bool
+	Settings         Settings
 	// MemoryIDs and GlossaryIDs attach in order: the first has the highest priority, and the
 	// first memory is the one the project writes to (the others are read-only). With no
 	// memories, the project gets its own new, writable translation memory.
 	MemoryIDs   []string
 	GlossaryIDs []string
+	// MemoryRoles sets how the project uses each memory in MemoryIDs, by memory ID. Empty keeps
+	// the default above. A memory missing from a non-empty map is a reference memory, and a role
+	// the memory cannot take (working or master on an external, draft or archived memory) falls
+	// back to reference.
+	MemoryRoles map[string]MemoryRole
 	// DefaultJobTemplateID is the job template the create-job dialog preselects. An ID that is
 	// not an active job template of the workspace is dropped.
 	DefaultJobTemplateID *string
+	// DueAt is when the whole project is due; nil for no date.
+	DueAt *time.Time
 }
 
 // Create inserts a native project and its attachments inside tx, and returns its ID. Callers
 // check the workspace's project limit and record activity.
 func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 	teamID, err := ResolveTeam(ctx, tx, actor, in.TeamID)
+	if in.TeamFromTemplate && errors.Is(err, ErrTeamNotFound) {
+		teamID, err = ResolveTeam(ctx, tx, actor, nil)
+	}
 	if err != nil {
 		return "", err
 	}
@@ -105,6 +139,10 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 	if sourceChange == "" {
 		// A source change takes approval away unless the project chooses to keep it.
 		sourceChange = SourceChangeNeedsReview
+	}
+	delivery := in.Settings.DeliveryRequirement
+	if delivery == "" {
+		delivery = DeliveryAny
 	}
 	pretranslation := DefaultPretranslation()
 	if in.Settings.Pretranslation != nil {
@@ -126,11 +164,12 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 					approved_translations_on_source_change, default_job_template_id,
 					pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
 					pretranslation_lock_exact_matches, pretranslation_ai_fill,
-					pretranslation_strict_terminology
+					pretranslation_strict_terminology, delivery_requirement, due_at, source_review_required,
+					pretranslation_memory_examples
 				) values ($1,$2,$3,$4,$5,$6,$7,$8,'native',$9,$10::jsonb,$11,$12,$13,
 					(select jt.id from job_templates jt
 						where jt.id::text = $14 and jt.organization_id = $2 and jt.archived_at is null),
-					$15,$16,$17,$18,$19)
+					$15,$16,$17,$18,$19,$20,$21,$22,$23)
 				on conflict (organization_id, identifier) do nothing
 				returning id`,
 				projectID, actor.OrganizationID, teamID, actor.UserID, in.Name, identifier,
@@ -139,6 +178,7 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 				in.DefaultJobTemplateID,
 				pretranslation.MemoryThreshold, pretranslation.ConfirmExactMatches,
 				pretranslation.LockExactMatches, pretranslation.AIFill, pretranslation.StrictTerminology,
+				delivery, in.DueAt, in.Settings.SourceReviewRequired, pretranslation.MemoryExamples,
 			).Scan(&id)
 			return id, err
 		},
@@ -151,7 +191,7 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 		return "", err
 	}
 
-	if err := attachMemories(ctx, tx, actor.OrganizationID, createdID, in.MemoryIDs); err != nil {
+	if err := attachMemories(ctx, tx, actor.OrganizationID, createdID, in.MemoryIDs, in.MemoryRoles); err != nil {
 		return "", err
 	}
 	if err := attachGlossaries(ctx, tx, actor.OrganizationID, createdID, in.SourceLocale, in.GlossaryIDs); err != nil {
@@ -300,10 +340,28 @@ func CheckJobTemplate(ctx context.Context, db DB, organizationID, jobTemplateID 
 	return nil
 }
 
-// attachMemories attaches memoryIDs in priority order. The first native, active memory is
-// writable: approved translations and job drafts go into it. The others are read-only, searched
-// only. An external, draft or archived memory is never written to, so it is not the one picked.
-func attachMemories(ctx context.Context, tx DB, organizationID, projectID string, memoryIDs []string) error {
+// MemoryRole is how a new project uses one attached translation memory.
+type MemoryRole struct {
+	// Role is projectmemory.RoleWorking, RoleMaster or RoleReference.
+	Role string `json:"role"`
+	// AutoPromote, for a master, promotes approved translations when a task chain finishes.
+	AutoPromote bool `json:"autoPromote"`
+}
+
+// ValidMemoryRole reports whether role names a memory role.
+func ValidMemoryRole(role string) bool {
+	switch role {
+	case projectmemory.RoleWorking, projectmemory.RoleMaster, projectmemory.RoleReference:
+		return true
+	}
+	return false
+}
+
+// attachMemories attaches memoryIDs in priority order. With no roles, the first native, active
+// memory is writable (working): approved translations and job drafts go into it. The others are
+// read-only, searched only. With roles, each memory takes its role. An external, draft or
+// archived memory is never written to, so it is never working or master.
+func attachMemories(ctx context.Context, tx DB, organizationID, projectID string, memoryIDs []string, roles map[string]MemoryRole) error {
 	writablePicked := false
 	for priority, memoryID := range memoryIDs {
 		var found string
@@ -316,17 +374,50 @@ func attachMemories(ctx context.Context, tx DB, organizationID, projectID string
 		if err != nil {
 			return err
 		}
+		if len(roles) > 0 {
+			writable, masterPromotion := memoryRoleState(roles[memoryID], canWrite)
+			if _, err := tx.Exec(ctx, `
+				insert into project_memories (organization_id, project_id, memory_id, priority, writable, master_promotion)
+				values ($1,$2,$3,$4,$5,$6)
+				on conflict (project_id, memory_id) do update set
+					priority=excluded.priority, writable=excluded.writable,
+					master_promotion=excluded.master_promotion, updated_at=now()`,
+				organizationID, projectID, found, priority, writable, masterPromotion); err != nil {
+				return err
+			}
+			continue
+		}
 		if _, err := tx.Exec(ctx, `
 			insert into project_memories (organization_id, project_id, memory_id, priority, writable)
 			values ($1,$2,$3,$4,$5)
 			on conflict (project_id, memory_id) do update set
-				priority=excluded.priority, writable=project_memories.writable or excluded.writable, updated_at=now()`,
+				priority=excluded.priority,
+				writable=(project_memories.writable or excluded.writable) and project_memories.master_promotion = 'none',
+				updated_at=now()`,
 			organizationID, projectID, found, priority, canWrite && !writablePicked); err != nil {
 			return err
 		}
 		writablePicked = writablePicked || canWrite
 	}
 	return nil
+}
+
+// memoryRoleState is the stored writable flag and master promotion for a role. A memory that
+// cannot be written to is always a reference memory.
+func memoryRoleState(role MemoryRole, canWrite bool) (writable bool, masterPromotion string) {
+	if !canWrite {
+		return false, projectmemory.MasterPromotionNone
+	}
+	switch role.Role {
+	case projectmemory.RoleWorking:
+		return true, projectmemory.MasterPromotionNone
+	case projectmemory.RoleMaster:
+		if role.AutoPromote {
+			return false, projectmemory.MasterPromotionAuto
+		}
+		return false, projectmemory.MasterPromotionManual
+	}
+	return false, projectmemory.MasterPromotionNone
 }
 
 // CheckGlossary returns the glossary's ID, or an error when it cannot attach to a native project

@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,26 +10,27 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { useEffect, useRef } from "react";
-import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
-import { Pipes, WorkOsWidgets } from "@workos-inc/widgets";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { PipesWidget } from "@/components/pipes-widget/pipes-widget";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { GSC_PIPES_SLUG } from "@/lib/gsc/constants";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
+import { searchConsoleMessages as messages } from "@/packages/domains/following-search/search-console.messages";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { reconnectHintMessages } from "@/packages/integrations/browsing-integrations/reconnect-hint.messages";
 
-import { integrationRowMessages } from "../../integrations/_components/integration-row.messages";
-import { pipesConnectionPanelMessages } from "../../integrations/_components/pipes-connection-panel.messages";
 import { usePipesStatus } from "../../integrations/_components/pipes-connection-panel";
-import { domainSearchConsoleViewMessages as messages } from "./domain-search-console-view.messages";
-
-import "@radix-ui/themes/styles.css";
-import "@workos-inc/widgets/styles.css";
+import { pipesConnectionPanelMessages } from "../../integrations/_components/pipes-connection-panel.messages";
 
 export function DomainSearchConsoleConnect({
   organizationSlug,
@@ -88,24 +87,29 @@ export function DomainSearchConsoleConnect({
   }
 
   return (
-    <div className="grid w-full max-w-md justify-items-center gap-3">
+    <Box
+      display="flex"
+      flexDirection="column"
+      alignY="center"
+      width="full"
+      maxWidth="step"
+      spacing="1.5u"
+    >
       {canManageConnection ? (
         statusQuery.isLoading || accessTokenLoading ? (
-          <Spinner className="size-4" />
+          <Spinner />
         ) : (
-          <div className="grid w-full gap-3">
+          <Box display="grid" width="full" spacing="1.5u">
             {statusQuery.data?.needsReauthorization ? (
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage
-                  {...pipesConnectionPanelMessages.reconnectHint}
+                  {...reconnectHintMessages.reconnectHint}
                   values={{ providerName }}
                 />
               </TypographyP>
             ) : null}
-            <WorkOsWidgets queryClient={queryClient}>
-              <Pipes authToken={resolvePipesAuthToken} filter={{ slugs: [GSC_PIPES_SLUG] }} />
-            </WorkOsWidgets>
-          </div>
+            <PipesWidget provider={GSC_PIPES_SLUG} authToken={resolvePipesAuthToken} />
+          </Box>
         )
       ) : (
         <TypographyP size="small" tone="subtle">
@@ -119,6 +123,6 @@ export function DomainSearchConsoleConnect({
       >
         <FormattedMessage {...messages.manageCta} />
       </Button>
-    </div>
+    </Box>
   );
 }

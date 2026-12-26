@@ -15,7 +15,7 @@
 import { reaction } from "mobx";
 import { useEffect } from "react";
 
-import type { ChatDockPageContext } from "@/components/app-shell/chat-dock/chat-dock-store";
+import type { ChatDockPageContext } from "@/components/app-shell/chat-dock/store/chat-dock-store";
 import { useOptionalAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";

@@ -8,6 +8,7 @@ on:
       - proto/**
       - buf.yaml
       - buf.gen.yaml
+      - apps/hyperlocalise-web/src/lib/billing/gen/**
       - apps/hyperlocalise-web/src/lib/harmonia/gen/**
       - apps/hyperlocalise-web/package.json
       - apps/hyperlocalise-web/pnpm-lock.yaml
@@ -25,7 +26,7 @@ concurrency:
 jobs:
   proto:
     name: Protobuf Lint/Breaking/Generate
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2404
 
     steps:
       - name: Checkout
@@ -61,8 +62,9 @@ jobs:
       - name: Verify generated code is up to date
         run: |
           make proto
-          if ! git diff --exit-code -- proto apps/hyperlocalise-web/src/lib/harmonia/gen \
-            || [ -n "$(git status --porcelain -- proto apps/hyperlocalise-web/src/lib/harmonia/gen)" ]; then
+          generated=(proto apps/hyperlocalise-web/src/lib/billing/gen apps/hyperlocalise-web/src/lib/harmonia/gen)
+          if ! git diff --exit-code -- "${generated[@]}" \
+            || [ -n "$(git status --porcelain -- "${generated[@]}")" ]; then
             echo "::error::Generated protocol code is stale. Run 'make proto' and commit the result."
             exit 1
           fi

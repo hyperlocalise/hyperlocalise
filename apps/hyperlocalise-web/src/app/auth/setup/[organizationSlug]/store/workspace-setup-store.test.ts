@@ -25,12 +25,15 @@ function file(name: string, size = 10) {
   return new File(["x".repeat(size)], name);
 }
 
-function storeOnStep(step: "knowledge" | "team", options = ALL_STEPS) {
+function storeOnStep(step: "content" | "knowledge" | "team", options = ALL_STEPS) {
   const store = new WorkspaceSetupStore("acme", options);
   store.setProjectName("Web app");
   store.setTargetLocales(["fr-FR"]);
   store.beginCreateProject();
   store.completeCreateProject(PROJECT);
+  if (step !== "content") {
+    store.skipContent();
+  }
   if (step === "team") {
     store.skipKnowledge();
   }
@@ -40,20 +43,22 @@ function storeOnStep(step: "knowledge" | "team", options = ALL_STEPS) {
 describe("WorkspaceSetupStore", () => {
   it("counts the workspace step and drops steps the person can't do", () => {
     const full = new WorkspaceSetupStore("acme", ALL_STEPS);
-    expect(full.totalSteps).toBe(4);
+    expect(full.totalSteps).toBe(5);
     expect(full.currentStepNumber).toBe(2);
 
     const projectOnly = new WorkspaceSetupStore("acme", {
       canImportKnowledge: false,
       canInvite: false,
     });
-    expect(projectOnly.totalSteps).toBe(2);
+    expect(projectOnly.totalSteps).toBe(3);
     projectOnly.setProjectName("Docs");
     projectOnly.setTargetLocales(["de-DE"]);
     projectOnly.beginCreateProject();
     projectOnly.completeCreateProject(PROJECT);
+    expect(projectOnly.step).toBe("content");
+    projectOnly.finishContentStep();
     expect(projectOnly.step).toBe("done");
-    expect(projectOnly.currentStepNumber).toBe(2);
+    expect(projectOnly.currentStepNumber).toBe(3);
   });
 
   it("asks for a name and a target language before creating a project", () => {
@@ -92,6 +97,52 @@ describe("WorkspaceSetupStore", () => {
     expect(store.step).toBe("project");
   });
 
+  it("uploads only files that are read and in the project's language", () => {
+    const store = storeOnStep("content");
+    const [app, french] = [file("app.json"), file("fr.xliff")];
+    expect(store.addSourceFiles([app, french, app])).toEqual([app, french]);
+    expect(store.addSourceFiles([app])).toEqual([]);
+    expect(store.beginSourceFileUploads()).toEqual([]);
+
+    const [first, second] = store.sourceFiles.map(({ key }) => key);
+    store.completeSourceFileCheck(first!, { sourceLocale: null, hasTranslations: false });
+    store.completeSourceFileCheck(second!, { sourceLocale: "fr", hasTranslations: true });
+    expect(store.sourceFiles[1]).toMatchObject({ wrongLocale: "fr", hasTranslations: true });
+    expect(store.beginSourceFileUploads()).toEqual([{ key: first, file: app }]);
+    store.skipContent();
+    expect(store.step).toBe("content");
+
+    store.completeSourceFileUpload(first!);
+    store.finishContentStep();
+    expect(store.step).toBe("content");
+
+    store.removeSourceFile(first!);
+    store.removeSourceFile(second!);
+    expect(store.uploadedFileCount).toBe(1);
+    store.finishContentStep();
+    expect(store.step).toBe("knowledge");
+    expect(store.hasContent).toBe(true);
+  });
+
+  it("takes ten files at most, and another region of the source language", () => {
+    const store = storeOnStep("content");
+    const files = Array.from({ length: 12 }, (_, index) => file(`${index}.json`));
+    expect(store.addSourceFiles(files)).toHaveLength(10);
+    expect(store.freeFileSlots).toBe(0);
+    const { key } = store.sourceFiles[0]!;
+    store.completeSourceFileCheck(key, { sourceLocale: "en-GB", hasTranslations: false });
+    expect(store.sourceFiles[0]!.wrongLocale).toBeNull();
+  });
+
+  it("can move on while a sync runs", () => {
+    const store = storeOnStep("content");
+    expect(store.hasContent).toBe(false);
+    store.addSync({ id: "s1", provider: "github", name: "acme/app" });
+    expect(store.hasContent).toBe(true);
+    store.finishContentStep();
+    expect(store.step).toBe("knowledge");
+  });
+
   it("rejects files the import can't read", () => {
     const store = storeOnStep("knowledge");
     store.setKnowledgeFile("glossary", file("terms.tmx"));
@@ -122,7 +173,7 @@ describe("WorkspaceSetupStore", () => {
     store.completeKnowledgeImport("memory");
     store.finishKnowledgeStep();
     expect(store.step).toBe("team");
-    expect(store.currentStepNumber).toBe(4);
+    expect(store.currentStepNumber).toBe(5);
   });
 
   it("checks invite emails and lists each once", () => {
@@ -187,5 +238,7 @@ describe("knowledge file helpers", () => {
     Object.defineProperty(big, "size", { value: 200 * 1024 * 1024 });
     expect(validateKnowledgeFile("glossary", big)).toBe("file_too_large");
     expect(validateKnowledgeFile("memory", file("tm.csv"))).toBeNull();
+    expect(validateKnowledgeFile("memory", file("tm.xlsx"))).toBeNull();
+    expect(validateKnowledgeFile("memory", file("tm.xlf"))).toBeNull();
   });
 });

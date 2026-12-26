@@ -67,7 +67,7 @@ func TestParseXLIFFReadsPhPlaceholders(t *testing.T) {
 
 func TestSpreadsheetRoundTripKeepsInlineTags(t *testing.T) {
 	row := inlineTagRow()
-	for _, format := range []Format{FormatCSV, FormatXLSX} {
+	for _, format := range []Format{FormatCSV, FormatDOCX, FormatXLSX} {
 		result, err := Serialize(format, []Row{row})
 		require.NoError(t, err)
 		parsed, err := Parse(format, result.Body)
@@ -164,7 +164,7 @@ func TestSpreadsheetShowsRealTagsAndRoundTrips(t *testing.T) {
 	require.Contains(t, csv, "source_path,inline_tags\n")
 	require.Contains(t, csv, `"Read the <a href=""/terms?x=1&y=2"">terms</a> and <b>agree</b>."`)
 	require.NotContains(t, csv, "{HLHTPH")
-	for _, format := range []Format{FormatCSV, FormatXLSX} {
+	for _, format := range []Format{FormatCSV, FormatDOCX, FormatXLSX} {
 		result, err := Serialize(format, []Row{row})
 		require.NoError(t, err)
 		parsed, err := Parse(format, result.Body)

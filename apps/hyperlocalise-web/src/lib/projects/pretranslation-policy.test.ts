@@ -27,6 +27,7 @@ describe("resolvePretranslationPolicy", () => {
       lockExactMatches: true,
       aiFill: false,
       strictTerminology: true,
+      memoryExamples: true,
     };
     expect(resolvePretranslationPolicy(project)).toEqual(project);
   });
@@ -37,6 +38,7 @@ describe("resolvePretranslationPolicy", () => {
         memoryThreshold: 75,
         aiFill: false,
         strictTerminology: true,
+        memoryExamples: true,
       }),
     ).toEqual({
       memoryThreshold: 75,
@@ -44,6 +46,7 @@ describe("resolvePretranslationPolicy", () => {
       lockExactMatches: false,
       aiFill: false,
       strictTerminology: true,
+      memoryExamples: true,
     });
   });
 
@@ -54,6 +57,20 @@ describe("resolvePretranslationPolicy", () => {
         { confirmExactMatches: false },
       ),
     ).toMatchObject({ confirmExactMatches: false, lockExactMatches: false });
+  });
+
+  it("has the model translate for a job that ignores translation memory", () => {
+    const project = {
+      ...DEFAULT_PRETRANSLATION_POLICY,
+      aiFill: false,
+      strictTerminology: true,
+    };
+    expect(
+      resolvePretranslationPolicy(project, undefined, { ignoreTranslationMemory: true }),
+    ).toEqual({ ...project, aiFill: true });
+    expect(
+      resolvePretranslationPolicy(project, { aiFill: false }, { ignoreTranslationMemory: true }),
+    ).toEqual(project);
   });
 
   it("never locks what it does not confirm", () => {

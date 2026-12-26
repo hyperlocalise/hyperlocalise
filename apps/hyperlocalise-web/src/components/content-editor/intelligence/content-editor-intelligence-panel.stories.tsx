@@ -74,9 +74,9 @@ export const UnicodeTable: Story = {
   },
   play: async ({ canvas, args }) => {
     await expect(canvas.getByRole("heading", { name: "Unicode table" })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Show unicode characters" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Unicode/ }));
     await expect(canvas.getByLabelText("Search unicode symbols")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Insert EURO SIGN (U+20AC)" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Insert EURO SIGN, €, U+20AC" }));
     await expect(args.onInsertCharacter).toHaveBeenCalledWith("€");
   },
 };
@@ -160,14 +160,54 @@ export const CharacterLimit: Story = {
   },
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Set character limit" }));
-    const input = canvas.getByRole("spinbutton", { name: "Character limit" });
-    await expect(input).toHaveValue(32);
-    await expect(canvas.getByText("11 used")).toBeInTheDocument();
+    const input = canvas.getByRole("textbox", { name: "Character limit" });
+    await expect(input).toHaveValue("32");
+    await expect(canvas.getByText("11 /")).toBeInTheDocument();
 
     await userEvent.clear(input);
     await userEvent.type(input, "24");
     await userEvent.tab();
     await expect(args.onSetMaxLength).toHaveBeenCalledWith(24);
+  },
+};
+
+/** A match with the string's own number and tags put in, and entries that translate parts of it. */
+export const MemoryPartsAndAdaptedMatch: Story = {
+  args: {
+    intelligence: {
+      ...contentEditorIntelligenceFixture,
+      translationMemoryMatches: [
+        {
+          id: "tm-adapted",
+          sourceText: "Order <b>1027</b> has shipped to your home address",
+          targetText: "La commande <b>5512</b> est partie vers votre domicile",
+          originalTargetText: "La commande <b>1027</b> est partie vers votre domicile",
+          matchPercent: 92,
+          matchKind: "fuzzy",
+          contextLabel: "Product TM",
+        },
+      ],
+      translationMemoryFragments: [
+        { id: "part-1", sourceText: "has shipped", targetText: "est partie" },
+        {
+          id: "part-2",
+          sourceText: "your home address",
+          targetText: "l’adresse de votre domicile",
+          needsReview: true,
+        },
+      ],
+    },
+    onUseTmMatch: fn(),
+    onInsertCharacter: fn(),
+  },
+  play: async ({ canvas, args }) => {
+    await expect(await canvas.findByText("Numbers and tags updated")).toBeInTheDocument();
+    const parts = within(canvas.getByRole("region", { name: "Parts of this string" }));
+    await expect(parts.getAllByRole("listitem")).toHaveLength(2);
+    await userEvent.click(
+      parts.getByRole("button", { name: "Insert the translation of “has shipped”" }),
+    );
+    await expect(args.onInsertCharacter).toHaveBeenCalledWith("est partie");
   },
 };
 

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -68,8 +68,8 @@ func TestReportingSettingsListProjectsTheViewerCanOpenAndTheWorkspacesDates(t *t
 	_, err = scope.Pool.Exec(ctx, `insert into reporting_workspaces (organization_id, started_at) values ($1, '2026-03-01T08:30:00Z')`, scope.OrganizationID)
 	require.NoError(t, err)
 	_, err = scope.Pool.Exec(ctx, `
-        insert into reporting_summary_queue (organization_id, project_id, day, marked_at)
-        values ($1, $2, '2026-06-14', '2026-06-15T09:30:00Z'), ($1, $2, '2026-06-13', '2026-06-15T08:00:00Z')`, scope.OrganizationID, docs)
+        insert into reporting_summary_strings (organization_id, project_id, segment_id, marked_at)
+        values ($1, $2, 'greeting', '2026-06-15T09:30:00Z'), ($1, $2, 'farewell', '2026-06-15T08:00:00Z')`, scope.OrganizationID, docs)
 	require.NoError(t, err)
 
 	_, body := reportingSend(t, scope, "translator", http.MethodGet, "/reports/settings", "")
@@ -80,7 +80,15 @@ func TestReportingSettingsListProjectsTheViewerCanOpenAndTheWorkspacesDates(t *t
 	require.Equal(t, "2026-03-01T08:30:00.000Z", settings["startedAt"])
 	require.Equal(t, "2026-03-01", settings["startedDay"])
 	require.Equal(t, float64(2), settings["summary"].(map[string]any)["pendingDays"])
-	require.NotEmpty(t, settings["summary"].(map[string]any)["oldestMarkedAt"])
+	require.Contains(t, settings["summary"].(map[string]any)["oldestMarkedAt"], "2026-06-15 08:00:00")
+
+	// A project being counted from the start, and a day marked by an older version, count too.
+	_, err = scope.Pool.Exec(ctx, `insert into reporting_summary_projects (organization_id, project_id, rebuilding) values ($1, $2, true)`, scope.OrganizationID, docs)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(ctx, `insert into reporting_summary_queue (organization_id, project_id, day) values ($1, $2, '2026-06-14')`, scope.OrganizationID, docs)
+	require.NoError(t, err)
+	_, body = reportingSend(t, scope, "translator", http.MethodGet, "/reports/settings", "")
+	require.Equal(t, float64(4), body["settings"].(map[string]any)["summary"].(map[string]any)["pendingDays"])
 
 	// An admin sees every project, in the same shape.
 	_, body = reportingSend(t, scope, "admin", http.MethodGet, "/reports/settings", "")

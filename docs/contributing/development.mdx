@@ -35,6 +35,26 @@ make test
 make check-build
 ```
 
+### Tests and benchmarks for speed
+
+Tests that need Postgres and Valkey use `internal/testenv`. Its pools (`testenv.Seed`, `testenv.NewPool` and `testenv.PoolWithConnections`) fail a test when the code it calls asks for a second database connection while it holds one, in an open transaction or in rows it is still reading. A service task has few connections, so requests that do this at the same time can wait for each other until they time out. Run the query on the open transaction, or read and close the rows first. Open test pools with these helpers, not with `pgxpool.New`. The check does not follow work that a caller hands to other goroutines.
+
+Three helpers catch code that is slow only in production:
+
+- `testenv.PoolWithConnections` gives the test as few database connections as one production task has. Send several requests with `testenv.AtOnce` to find code that waits for a second connection.
+- The same helper counts statements. Check that a page of a large project, or an import, needs only a few.
+- `testgrowth.Require` fails when eight times the data takes far more than eight times as long.
+
+`make bench-database` measures the editor and file lists, saves, QA findings, merges, imports and progress on large projects, and the translation memory library (its counts, search and totals). `make bench-large` adds large files and glossaries. To see whether your change made something slower, run it on `main` and on your branch, on the same machine and a freshly migrated database, and compare the two outputs:
+
+```bash
+make bench-large | tee before.txt   # on main
+make bench-large | tee after.txt    # on your branch
+node scripts/compare-benchmarks.mjs before.txt after.txt
+```
+
+The script fails when a benchmark got more than 20% slower.
+
 ### Run the CLI locally
 
 ```bash
@@ -115,6 +135,10 @@ Job creation (`POST /api/v1/jobs` on the web app) and the Platform **Jobs** UI s
 For local development, start Postgres and Valkey (`docker compose up -d`), run migrations, then run go-svc with matching `WORKOS_*`, `WORKOS_COOKIE_PASSWORD`, and `VALKEY_URL=redis://localhost:6379`. Set `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8080` in `apps/hyperlocalise-web/.env`, plus `GO_SVC_CORS_ORIGINS=http://localhost:3000` on go-svc. Domains research also needs `DATAFORSEO_API_KEY` on go-svc. Full steps: [`apps/go-svc/README.md#local-development`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/go-svc/README.md#local-development).
 
 Design notes: [`docs/adr/2026-09-22-web-go-svc-api-client-design.md`](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-09-22-web-go-svc-api-client-design.md) and [`docs/adr/2026-09-20-go-svc-workos-access-token-design.md`](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-09-20-go-svc-workos-access-token-design.md).
+
+### Harmonia sync service
+
+[`apps/harmonia`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/harmonia/README.md) is the content editor's sync service, at `https://harmonia.hyperlocalise.com` in production and `http://localhost:8082` locally. Start it with `go run ./apps/harmonia`. Set `NEXT_PUBLIC_HARMONIA_BASE_URL=http://localhost:8082` in `apps/hyperlocalise-web/.env` to point the editor at it. The editor connects only in workspaces with the `workspace-harmonia-reads` flag, so you need it only to work on live editing. Deploys, logs and metrics: [Operating Harmonia](/contributing/harmonia).
 
 ### Before opening a web PR
 

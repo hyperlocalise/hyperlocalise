@@ -4,8 +4,8 @@ go_library(
     name = "aisdk",
     srcs = [
         "client.go",
-        "doc.go",
         "decide.go",
+        "doc.go",
         "errors.go",
         "google.go",
         "state.go",
@@ -13,7 +13,7 @@ go_library(
         "validate.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/aisdk",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
 )
 
 go_test(
@@ -21,6 +21,7 @@ go_test(
     srcs = [
         "decide_test.go",
         "google_test.go",
+        "retry_test.go",
         "state_test.go",
     ],
     data = glob(["testdata/**"]),

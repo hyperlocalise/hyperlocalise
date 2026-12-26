@@ -14,24 +14,25 @@ import { and, eq, isNotNull, isNull, ne, notExists, or, sql, type SQL } from "dr
 
 import { db, schema } from "@/lib/database/client";
 
+type OpenTaskInput = {
+  organizationId: string;
+  /** Also match a task that has not opened yet, because it comes after an unfinished job. */
+  includeWaiting?: boolean;
+};
+
 /**
- * A translate, post-edit or proofread task on a file, for a person, that is still open: the one
- * rule for "someone has this file's work". Used for what a task's owner may reach
- * (`task-access.ts`) and for what a workflow should not hand out a second time (the List work to
- * review step, which adds one exception of its own: a task waiting behind a failed job).
+ * A translate, post-edit or proofread task for a person that is still open, on a file or on chosen
+ * strings.
  *
  * Post-edit and proofread tasks are stored as proofread jobs. A translate task is stored as a
  * translation job with its step in its metadata, which any caller can set, so it only counts
  * while it waits for review: no AI translation job is ever in that status
  * (`organization-operation-budget.ts`). A translate task never waits for an earlier job.
  *
- * The Go service keeps the same rule in apps/go-svc/vendor-access.go. Keep them in step.
+ * The Go service keeps the same rule in `FileTaskStepSQL`
+ * (internal/taskaudience/taskaudience.go). Keep them in step.
  */
-export function openFileTaskWhere(input: {
-  organizationId: string;
-  /** Also match a task that has not opened yet, because it comes after an unfinished job. */
-  includeWaiting?: boolean;
-}): SQL {
+export function openPersonTaskWhere(input: OpenTaskInput): SQL {
   const open = eq(schema.jobs.status, "waiting_for_review");
   const openTranslateTask = and(
     eq(schema.jobs.kind, "translation"),
@@ -48,12 +49,26 @@ export function openFileTaskWhere(input: {
     eq(schema.jobs.organizationId, input.organizationId),
     or(reviewTask, openTranslateTask),
     or(isNull(schema.jobs.assigneeType), ne(schema.jobs.assigneeType, "agent")),
-    sql`coalesce(${schema.jobs.inputPayload}->>'sourceFileId', '') <> ''`,
     notExists(
       db
         .select({ jobId: schema.externalJobDetails.jobId })
         .from(schema.externalJobDetails)
         .where(eq(schema.externalJobDetails.jobId, schema.jobs.id)),
     ),
+  )!;
+}
+
+/**
+ * An open task for a person (`openPersonTaskWhere`) that is on a file: the one
+ * rule for "someone has this file's work". Used for what a task's owner may reach
+ * (`task-access.ts`) and for what a workflow should not hand out a second time (the List work to
+ * review step, which adds one exception of its own: a task waiting behind a failed job).
+ *
+ * The Go service keeps the same rule in apps/go-svc/vendor-access.go. Keep them in step.
+ */
+export function openFileTaskWhere(input: OpenTaskInput): SQL {
+  return and(
+    openPersonTaskWhere(input),
+    sql`coalesce(${schema.jobs.inputPayload}->>'sourceFileId', '') <> ''`,
   )!;
 }

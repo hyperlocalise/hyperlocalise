@@ -268,12 +268,14 @@ func fluentValueSpan(lines []fluentLine, index, valueStart int) (int, int) {
 	}
 	valueEnd := lines[index].end
 
-	next := index + 1
-	for next < len(lines) {
+	end := index + 1
+	for next := end; next < len(lines); {
 		line := lines[next]
 		trimmed := strings.TrimSpace(line.text)
 		if trimmed == "" {
-			break
+			// A blank line belongs to the value only when more of the value follows it.
+			next++
+			continue
 		}
 		if !fluentLineIndented(line.text) {
 			break
@@ -283,9 +285,10 @@ func fluentValueSpan(lines []fluentLine, index, valueStart int) (int, int) {
 		}
 		valueEnd = line.end
 		next++
+		end = next
 	}
 
-	return valueEnd, next
+	return valueEnd, end
 }
 
 func scanFluentLines(text string) []fluentLine {
@@ -647,7 +650,9 @@ func encodeFluentValue(value, continuationIndent string, blockValue bool) string
 
 		if !first {
 			b.WriteByte('\n')
-			b.WriteString(continuationIndent)
+			if line != "" {
+				b.WriteString(continuationIndent)
+			}
 		}
 		b.WriteString(line)
 		first = false

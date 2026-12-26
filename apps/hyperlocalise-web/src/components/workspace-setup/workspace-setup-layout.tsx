@@ -12,33 +12,56 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
+import { Box } from "@/components/ui/layout/box";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { BrandLogomark } from "@/components/brand/brand-logomark";
+import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import { workspaceSetupLayoutMessages as messages } from "./workspace-setup-layout.messages";
 
+/** A painted place and the words that name its craft and country, which always go together. */
+export type WorkspaceSetupScene = { src: string; credit: MessageDescriptor };
+
 /** Scenes painted in the styles of crafts from around the world, one per setup step. */
 export const WORKSPACE_SETUP_SCENES = {
-  workspace: "/images/scenes/woodblock-japan.webp",
-  project: "/images/scenes/petrykivka-ukraine.webp",
-  content: "/images/scenes/folk-embroidery-mexico.webp",
-  knowledge: "/images/scenes/minhwa-korea.webp",
-  team: "/images/scenes/iznik-turkiye.webp",
-  done: "/images/scenes/rickshaw-art-bangladesh.webp",
-  join: "/images/scenes/sandstone-relief-cambodia.webp",
-} as const;
+  workspace: {
+    src: "/images/scenes/woodblock-japan.webp",
+    credit: messages.workspaceSceneCredit,
+  },
+  project: {
+    src: "/images/scenes/petrykivka-ukraine.webp",
+    credit: messages.projectSceneCredit,
+  },
+  content: {
+    src: "/images/scenes/folk-embroidery-mexico.webp",
+    credit: messages.contentSceneCredit,
+  },
+  knowledge: {
+    src: "/images/scenes/minhwa-korea.webp",
+    credit: messages.knowledgeSceneCredit,
+  },
+  team: {
+    src: "/images/scenes/iznik-turkiye.webp",
+    credit: messages.teamSceneCredit,
+  },
+  done: {
+    src: "/images/scenes/rickshaw-art-bangladesh.webp",
+    credit: messages.doneSceneCredit,
+  },
+} as const satisfies Record<string, WorkspaceSetupScene>;
 
 /**
- * Steps a new workspace's creator goes through: workspace, project, glossary and memory,
- * team. The setup store drops steps the person can't do, so it can end up shorter.
+ * Steps a new workspace's creator goes through: workspace, project, content, glossary
+ * and memory, team. The setup store drops steps the person can't do, so it can end up shorter.
  */
-export const WORKSPACE_SETUP_STEP_COUNT = 4;
+export const WORKSPACE_SETUP_STEP_COUNT = 5;
 
 const GRAIN_TEXTURE = "/images/scenes/grain.webp";
 
@@ -51,9 +74,11 @@ export type WorkspaceSetupProgress = {
 function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
   const intl = useIntl();
   return (
-    <div className="flex items-center gap-3.5">
+    <Row spacing="1.5u" alignY="center" width="auto">
+      {/* On phones the text beside the bars says it, because five bars leave the logo no room. */}
+      {/* oxlint-disable-next-line hyperlocalise/no-raw-html -- hidden on phones only */}
       <div
-        className="flex gap-1.5"
+        className="flex items-center gap-2 max-sm:hidden"
         role="progressbar"
         aria-valuemin={1}
         aria-valuemax={total}
@@ -64,7 +89,7 @@ function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
           <span
             key={index}
             className={cn(
-              "h-[3px] w-6 rounded-[2px]",
+              "h-[3px] w-6 rounded-xs",
               index < current ? "bg-foreground" : "bg-border",
             )}
           />
@@ -76,19 +101,19 @@ function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
           values={{ current, total }}
         />
       </Text>
-    </div>
+    </Row>
   );
 }
 
 /** The heading every step uses: a statement, then a muted line that says what to do. */
 export function WorkspaceSetupHeadline({ title, detail }: { title: ReactNode; detail: ReactNode }) {
   return (
-    <Title tagName="h1" size="large" wrapStyle="balance" className="leading-[1.1] md:text-4xl">
+    <Title tagName="h1" typographyRole="page-title" wrapStyle="balance">
       {title}
       {detail ? (
         <>
           {" "}
-          <Text tagName="span" tone="subtle" className="text-[length:inherit] leading-[inherit]">
+          <Text size="inherit" tagName="span" tone="subtle">
             {detail}
           </Text>
         </>
@@ -100,13 +125,7 @@ export function WorkspaceSetupHeadline({ title, detail }: { title: ReactNode; de
 /** A small uppercase label over a group in a step, such as "What we set up". */
 export function WorkspaceSetupSectionHeading({ children }: { children: ReactNode }) {
   return (
-    <Title
-      tagName="h2"
-      size="xxsmall"
-      tone="subtlest"
-      capitalization="uppercase"
-      className="text-xs font-medium tracking-wider"
-    >
+    <Title tagName="h2" typographyRole="label-title" tone="subtlest" capitalization="label">
       {children}
     </Title>
   );
@@ -124,7 +143,7 @@ export function WorkspaceSetupLayout({
   children,
 }: {
   progress: WorkspaceSetupProgress | null;
-  scene: string;
+  scene: WorkspaceSetupScene;
   /** Drawn over the scene, such as a window showing the workspace so far. */
   preview?: ReactNode;
   signedInAs?: string;
@@ -133,9 +152,17 @@ export function WorkspaceSetupLayout({
   const intl = useIntl();
   return (
     <main className="flex min-h-svh gap-4 bg-background p-4 text-foreground">
-      <div className="flex min-w-0 grow basis-0 flex-col justify-between gap-10 pt-3 pr-2 pb-6 pl-2 sm:pr-10 sm:pl-8">
-        <header className="flex h-10 shrink-0 items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
+      <div className="flex min-w-0 grow basis-0 flex-col justify-between gap-10 pt-3 pe-2 pb-6 ps-2 sm:pe-10 sm:ps-8">
+        <Box
+          tagName="header"
+          display="flex"
+          minHeight="bar"
+          flexSize="fixed"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="2u"
+        >
+          <Row spacing="1u" alignY="center" width="auto">
             <BrandLogomark
               surface="light"
               width={24}
@@ -147,13 +174,13 @@ export function WorkspaceSetupLayout({
             <Text tagName="span" weight="bold">
               <FormattedMessage {...messages.brandName} />
             </Text>
-          </div>
+          </Row>
           {progress ? <StepProgress {...progress} /> : null}
-        </header>
+        </Box>
 
-        <div className="flex w-full max-w-[500px] flex-col gap-10 sm:pl-8">{children}</div>
+        <div className="flex w-full max-w-[500px] flex-col gap-10 sm:ps-8">{children}</div>
 
-        <footer className="flex items-center justify-between gap-4">
+        <Row tagName="footer" spacing="2u" alignX="spaceBetween" alignY="center">
           <Text size="small" tone="subtle">
             {signedInAs ? (
               <FormattedMessage {...messages.signedInAs} values={{ name: signedInAs }} />
@@ -171,15 +198,15 @@ export function WorkspaceSetupLayout({
               }}
             />
           </Text>
-        </footer>
+        </Row>
       </div>
 
       <div
         aria-hidden
-        className="relative hidden w-[57%] max-w-[820px] shrink-0 overflow-hidden rounded-3xl bg-primary-solid lg:block"
+        className="relative hidden w-[57%] max-w-[820px] shrink-0 overflow-hidden rounded-2xl bg-primary-solid lg:block"
       >
         <Image
-          src={scene}
+          src={scene.src}
           alt=""
           fill
           priority
@@ -190,14 +217,14 @@ export function WorkspaceSetupLayout({
           className="absolute inset-0 opacity-90 mix-blend-overlay"
           style={{ backgroundImage: `url(${GRAIN_TEXTURE})`, backgroundSize: "512px" }}
         />
-        <Text
-          size="small"
-          weight="medium"
-          tone="inherit"
-          className="absolute top-7 left-8 text-white"
-        >
-          <FormattedMessage {...messages.sceneCaption} />
-        </Text>
+        <div className="absolute inset-x-6 top-6 flex items-start justify-between gap-4">
+          <Badge variant="on-picture">
+            <FormattedMessage {...messages.sceneCaption} />
+          </Badge>
+          <Badge variant="on-picture">
+            <FormattedMessage {...scene.credit} />
+          </Badge>
+        </div>
         {preview}
       </div>
     </main>

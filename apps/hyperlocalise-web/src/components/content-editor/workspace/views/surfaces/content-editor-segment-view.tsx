@@ -14,10 +14,16 @@
  */
 import { observer } from "mobx-react-lite";
 
-import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
+import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
+import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
+import { useContentEditorMutationsMessages as mutationMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { ContentEditorEditorPanel } from "@/components/content-editor/editor/content-editor-editor-panel";
-import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import { isContentEditorImageGenerating } from "@/packages/content-editor/translating-media/image-generation-state";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
+import {
+  approveKeyPluralForms,
+  keyPluralFormsOf,
+} from "@/packages/content-editor/translating-plurals/plural-rows";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import {
@@ -25,7 +31,7 @@ import {
   useContentEditorSegmentStore,
   useContentEditorWorkspace,
 } from "../../content-editor-workspace-context";
-import { ContentEditorEditorPanelSkeleton } from "../../content-editor-workspace-skeleton";
+import { ContentEditorEditorPanelSkeleton } from "@/packages/content-editor/arranging-panels/panel-skeletons";
 import {
   readViewInputs,
   selectAiRecommendationFailure,
@@ -40,7 +46,7 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
   const store = useContentEditorWorkspace();
   const segments = useContentEditorSegmentStore();
   const intelligence = useContentEditorIntelligenceStore();
-  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const attemptOnString = useAttemptOnString();
   const inputs = readViewInputs(store);
   const segment = inputs.selectedSegment;
 
@@ -59,13 +65,19 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
     formatChecks,
     segment.id,
   );
+  // An Android <plurals> (a key per form) is edited form by form here too (HL-1410).
+  const pluralForms = keyPluralFormsOf(inputs.queueSegments, segment.id);
+  const approve = (segmentId: string) => {
+    const targetText = store.getSegmentView(segmentId)?.targetText;
+    if (targetText !== undefined) void review.onApprove(segmentId, targetText);
+  };
   const isApproving = store.isApproving;
   const isSavingDraft = store.isSavingDraft;
   const explainGuideline = review.onExplainGuideline
     ? (check: ContentEditorFormatCheck) => {
-        void Promise.resolve(review.onExplainGuideline?.(segment.id, check)).catch((error) => {
-          if (!notifyAiCreditRefusal(error)) throw error;
-        });
+        attemptOnString(segment.id, failureMessages.explain, () =>
+          review.onExplainGuideline?.(segment.id, check),
+        );
       }
     : undefined;
 
@@ -105,6 +117,9 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
         canUseAiRecommendation={canUseAiRecommendation}
         segmentShareUrl={inputs.buildSegmentShareUrl?.(segment) ?? null}
         onTargetChange={(value) => editing.onTargetChange(segment.id, value)}
+        pluralForms={pluralForms}
+        onPluralFormFocus={navigation.onSelectSegment}
+        onPluralFormChange={(formId, value) => editing.onTargetChange(formId, value)}
         onCopySource={() => editing.onTargetChange(segment.id, segment.sourceText)}
         onClearTarget={() => editing.onTargetChange(segment.id, "")}
         onUseAiSuggestion={() => editing.onUseAiSuggestion(segment.id)}
@@ -113,7 +128,13 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
         onMarkMqmError={
           review.onMarkMqmError ? (values) => review.onMarkMqmError!(segment.id, values) : undefined
         }
-        onApprove={() => void review.onApprove(segment.id, segment.targetText)}
+        onApprove={() => {
+          if (pluralForms) {
+            approveKeyPluralForms(pluralForms, { focus: navigation.onSelectSegment, approve });
+          } else {
+            void review.onApprove(segment.id, segment.targetText);
+          }
+        }}
         onSaveDraft={
           review.onSaveDraft
             ? () => void review.onSaveDraft?.(segment.id, segment.targetText)
@@ -137,25 +158,34 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
         }
         onTreatAsImage={
           editing.onTreatAsImage
-            ? (treatAsImage) => void editing.onTreatAsImage?.(segment.id, treatAsImage)
+            ? (treatAsImage) =>
+                attemptOnString(segment.id, mutationMessages.failedToUpdateImageMode, () =>
+                  editing.onTreatAsImage?.(segment.id, treatAsImage),
+                )
             : undefined
         }
         onTreatAsVideo={
           editing.onTreatAsVideo
-            ? (treatAsVideo) => void editing.onTreatAsVideo?.(segment.id, treatAsVideo)
+            ? (treatAsVideo) =>
+                attemptOnString(segment.id, mutationMessages.failedToUpdateVideoMode, () =>
+                  editing.onTreatAsVideo?.(segment.id, treatAsVideo),
+                )
             : undefined
         }
         onRegenerateImage={
           editing.onRegenerateImage
             ? () =>
-                void Promise.resolve(editing.onRegenerateImage?.(segment.id)).catch((error) => {
-                  if (!notifyAiCreditRefusal(error)) throw error;
-                })
+                attemptOnString(segment.id, mutationMessages.failedToRegenerateImage, () =>
+                  editing.onRegenerateImage?.(segment.id),
+                )
             : undefined
         }
         onUploadImage={
           editing.onUploadImage
-            ? (file) => void editing.onUploadImage?.(segment.id, file)
+            ? (file) =>
+                attemptOnString(segment.id, mutationMessages.failedToUploadImage, () =>
+                  editing.onUploadImage?.(segment.id, file),
+                )
             : undefined
         }
         onToggleLocked={

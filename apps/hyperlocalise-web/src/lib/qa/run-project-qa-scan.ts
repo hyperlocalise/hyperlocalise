@@ -10,8 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
 import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 
+import { readAiDisabledBy } from "@/lib/ai/ai-policy";
+import { env } from "@/lib/env";
 import { trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
@@ -26,37 +29,55 @@ import { loadProjectGlossaryTerms } from "@/lib/providers/provider-job-qa/load-g
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 
 import { emptyTranslationQaSummary } from "./qa-report-store";
+import type {
+  TranslationQaRunTrigger,
+  TranslationQaRunSource,
+  TranslationQaScanScope,
+} from "./types";
 import {
   translationQaCheckTypes,
   type TranslationQaCheckType,
-  type TranslationQaRunTrigger,
-  type TranslationQaRunSource,
-  type TranslationQaScanScope,
-} from "./types";
-import { QA_CHECK_VERSION, validateScanSegment } from "./scan-segment-validation";
+} from "@/packages/qa/setting-checks/qa-check";
+import {
+  QA_CHECK_VERSION,
+  runCustomQaChecks,
+  validateScanSegment,
+} from "./scan-segment-validation";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
-import { capResolvedSpellcheckWords } from "@/lib/spellcheck-dictionary/normalize-word";
+import {
+  acceptedSpellcheckWordsByLocale,
+  normalizeSpellcheckLocale,
+  type AcceptedSpellcheckWords,
+  type SpellcheckWordRow,
+} from "@/lib/spellcheck-dictionary/accepted-words";
 import {
   applyQaPolicyForLocale,
   DEFAULT_QA_POLICY,
   qaCheckLevelForLocale,
   qaPolicyForAnyLocale,
   resolveQaPolicy,
-} from "./qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
 import { notifyQaScanFailed } from "./qa-scan-notifications";
 import { loadQeVisualContext, type QeLoadVisualContext } from "./quality-visual-context";
-import { resolveWorkspaceQeVisualContextFlag } from "@/lib/flags/workspace-flags";
-import { qaSeverityForMqm } from "./mqm";
-import { countSourceWords } from "./qa-scoring";
-import { effectiveEstimationThreshold } from "./quality-domains";
+import {
+  resolveWorkspaceQaValidateLambdaFlag,
+  resolveWorkspaceQeVisualContextFlag,
+} from "@/lib/flags/workspace-flags";
+import { qaSeverityForMqm } from "@/packages/qa/setting-checks/mqm";
+import { countSourceWords } from "@/packages/qa/setting-checks/qa-scoring";
+import { effectiveEstimationThreshold } from "@/packages/qa/setting-checks/quality-domains";
 import type { QeDecide, QeVisualContext } from "./quality-decision";
-import { estimateQualityClassifyThenExplain } from "./quality-estimate-pipeline";
+import {
+  estimateQualityClassifyThenExplain,
+  qeEstimateNeedsErrors,
+} from "./quality-estimate-pipeline";
 import {
   isEstimableSegment,
   QE_SEGMENTS_PER_STEP,
   QUALITY_ESTIMATOR_VERSION,
   qualityEstimateFindingMessage,
   type QeEstimate,
+  qualityGenerator,
   type QeGenerate,
 } from "./quality-estimation";
 import {
@@ -66,6 +87,8 @@ import {
   type ScanGuidelineBatch,
   type ScanGuidelineSegment,
 } from "./scan-guideline-check";
+import type { QaPageSegment, QaSegmentResult } from "./qa-validate-report";
+import { validateQaPageInLambda } from "./validate-page-in-lambda";
 import {
   QaCliUnavailableError,
   qaScanSandboxName,
@@ -462,41 +485,55 @@ function withUncheckedKeysAndWords(
   };
 }
 
-type SegmentCheckResult = Awaited<ReturnType<typeof validateQaPageInSandbox>>[number];
+/** The qa-validate Lambda's name when the workspace's scans use it, or null for the sandbox. */
+async function qaValidateLambdaFor(organizationId: string): Promise<string | null> {
+  const functionName = env.QA_VALIDATE_LAMBDA_FUNCTION;
+  if (!functionName) return null;
+  return (await resolveWorkspaceQaValidateLambdaFlag({ organizationId })) ? functionName : null;
+}
 
 /**
- * Runs a page's rule checks. The first attempt uses the sandbox QA CLI, which checks the whole
- * page at once. If the sandbox fails, or this is a retried step, the page is checked one segment
- * at a time through go-svc, so a segment that breaks the checker costs only that segment. Those
- * come back as null: the page publishes without them, up to `MAX_UNCHECKED_SEGMENT_SHARE`.
+ * Runs a page's rule checks. The first attempt uses the qa-validate Lambda or the sandbox QA CLI,
+ * which check the whole page at once. If that fails, or this is a retried step, the page is checked
+ * one segment at a time through go-svc, so a segment that breaks the checker costs only that
+ * segment. Those come back as null: the page publishes without them, up to
+ * `MAX_UNCHECKED_SEGMENT_SHARE`.
+ * `fallback` says that go-svc did the checks.
  */
 async function checkPageSegments(input: {
-  segments: Parameters<typeof validateQaPageInSandbox>[0]["segments"];
+  segments: QaPageSegment[];
   inProcessSegments: Parameters<typeof validateScanSegment>[0][];
   policy: Parameters<typeof validateQaPageInSandbox>[0]["policy"];
   glossaryTerms: Parameters<typeof validateQaPageInSandbox>[0]["glossaryTerms"];
-  acceptedWordsByLocale: Map<string, string[]>;
+  acceptedWordsByLocale: Map<string, AcceptedSpellcheckWords>;
   attempt: number;
-  logContext: { runId: string; projectId: string; page?: number };
-}): Promise<Array<SegmentCheckResult | null>> {
+  logContext: { organizationId: string; runId: string; projectId: string; page?: number };
+}): Promise<{ results: Array<QaSegmentResult | null>; fallback: boolean }> {
   const log = logger.child(input.logContext);
   if (input.attempt <= 1) {
+    const page = {
+      policy: input.policy,
+      glossaryTerms: input.glossaryTerms,
+      acceptedWordsByLocale: Object.fromEntries(input.acceptedWordsByLocale),
+      segments: input.segments,
+      logContext: input.logContext,
+    };
     try {
-      return await validateQaPageInSandbox({
-        policy: input.policy,
-        glossaryTerms: input.glossaryTerms,
-        acceptedWordsByLocale: Object.fromEntries(input.acceptedWordsByLocale),
-        segments: input.segments,
-        sandboxName: qaScanSandboxName(input.logContext.runId),
-        logContext: input.logContext,
-      });
+      const functionName = await qaValidateLambdaFor(input.logContext.organizationId);
+      const results = functionName
+        ? await validateQaPageInLambda({ ...page, functionName })
+        : await validateQaPageInSandbox({
+            ...page,
+            sandboxName: qaScanSandboxName(input.logContext.runId),
+          });
+      return { results, fallback: false };
     } catch (error) {
       if (error instanceof QaCliUnavailableError) {
         log.warn("QA CLI is not available in sandbox");
       } else {
         log.warn(
           { err: serializeErrorForLog(error), segmentCount: input.segments.length },
-          "translation qa scan page sandbox validate failed; checking one segment at a time",
+          "translation qa scan page validate failed; checking one segment at a time",
         );
       }
     }
@@ -505,14 +542,14 @@ async function checkPageSegments(input: {
   }
 
   const startedAt = Date.now();
-  const results: Array<SegmentCheckResult | null> = await mapWithConcurrency(
+  const results: Array<QaSegmentResult | null> = await mapWithConcurrency(
     input.inProcessSegments.map((segment, index) => ({ segment, index })),
     IN_PROCESS_CHECK_CONCURRENCY,
-    async ({ segment, index }): Promise<SegmentCheckResult | null> => {
+    async ({ segment, index }): Promise<QaSegmentResult | null> => {
       try {
         const { checks, skippedChecks } = await validateScanSegment(
           segment,
-          input.acceptedWordsByLocale.get(normalizeQaSpellcheckLocale(segment.targetLocale)) ?? [],
+          input.acceptedWordsByLocale.get(normalizeSpellcheckLocale(segment.targetLocale)),
           input.policy,
         );
         return { id: String(index), checks, skippedChecks };
@@ -537,7 +574,7 @@ async function checkPageSegments(input: {
   if (unchecked > allowance) {
     throw new Error("qa_segment_checks_unavailable");
   }
-  return results;
+  return { results, fallback: true };
 }
 
 /**
@@ -718,13 +755,15 @@ async function scanTranslationQaPageOnce(input: {
       sourceLocale: project.sourceLocale,
       targetLocales: project.targetLocales,
     });
-    const wordRows = await db.execute<{ locale: string; word: string }>(sql`
-      select w.locale, w.word from project_spellcheck_word_libraries p
+    const wordRows = await db.execute<SpellcheckWordRow>(sql`
+      select w.library_id as "dictionaryId", w.locale, w.word, w.match_case as "matchCase",
+        w.locale = any(d.shared_locales) as "shared"
+      from project_spellcheck_word_libraries p
       join spellcheck_word_libraries d on d.id = p.library_id and d.status = 'active'
       join spellcheck_word_library_words w on w.library_id = d.id
       where p.organization_id = ${input.organizationId} and p.project_id = ${input.projectId}
       order by p.priority, w.created_at, w.id`);
-    const acceptedWordsByLocale = acceptedSpellcheckWordsByLocale(wordRows.rows);
+    const acceptedWordsByLocale = acceptedSpellcheckWordsByLocale(wordRows.rows, locales);
     const segments = requests.map(({ key, targetLocale }, index) => {
       const translation = translationByKeyLocale.get(`${key.translationKeyId}\0${targetLocale}`);
       return {
@@ -740,7 +779,7 @@ async function scanTranslationQaPageOnce(input: {
           : {}),
       };
     });
-    const results = await checkPageSegments({
+    const { results, fallback } = await checkPageSegments({
       segments,
       inProcessSegments: segments.map((segment, index) => ({
         ...segment,
@@ -752,8 +791,18 @@ async function scanTranslationQaPageOnce(input: {
       glossaryTerms,
       acceptedWordsByLocale,
       attempt: input.attempt ?? 1,
-      logContext: { runId: input.runId, projectId: input.projectId, page: input.page },
+      logContext: {
+        organizationId: input.organizationId,
+        runId: input.runId,
+        projectId: input.projectId,
+        page: input.page,
+      },
     });
+
+    // Each rule runs whatever the locale's level: `insertFindings` drops what a locale turns off.
+    const customResults = policy.custom_check.enabled
+      ? await runCustomQaChecks(projectPolicy.custom_check.rules ?? [], segments)
+      : [];
 
     const pendingFindings: Array<typeof schema.translationQaFindings.$inferInsert> = [];
     const skippedChecksByLocale: Record<string, string[]> = {};
@@ -770,7 +819,7 @@ async function scanTranslationQaPageOnce(input: {
       }
       const { checks, skippedChecks = [] } = result ?? { checks: [], skippedChecks: [] };
       if (skippedChecks.length) skippedChecksByLocale[targetLocale] = skippedChecks;
-      for (const check of checks) {
+      for (const check of [...checks, ...(customResults[index] ?? [])]) {
         if (!translationQaCheckTypes.includes(check.checkType as TranslationQaCheckType)) {
           throw new Error("QA CLI returned an unknown check type");
         }
@@ -842,6 +891,9 @@ async function scanTranslationQaPageOnce(input: {
             ? {
                 uncheckedSegmentCount: (summary.uncheckedSegmentCount ?? 0) + uncheckedSegmentCount,
               }
+            : {}),
+          ...(fallback && segments.length > 0
+            ? { fallbackSegmentCount: (summary.fallbackSegmentCount ?? 0) + segments.length }
             : {}),
         };
       },
@@ -1013,8 +1065,9 @@ async function commitEstimatePage(
  * Estimates the quality of the next page of translated segments when the run's policy enables
  * `quality_estimate`. Runs after every key page is validated. A segment whose source, translation,
  * domain and estimator version are unchanged reuses its stored estimate instead of calling the
- * model. Segments below the threshold become findings, replacing any this run already wrote for
- * them, so a retried step does not duplicate them.
+ * model, unless a raised threshold now needs its errors. Segments below the threshold become
+ * findings, replacing any this run already wrote for them, so a retried step does not duplicate
+ * them.
  */
 export async function estimateTranslationQaQualityPage(input: {
   runId: string;
@@ -1037,6 +1090,8 @@ export async function estimateTranslationQaQualityPage(input: {
   const projectPolicy = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY);
   const setting = qaPolicyForAnyLocale(projectPolicy).quality_estimate;
   if (!setting.enabled) return commitEstimatePage(input, { done: true });
+  // Estimates come from a model, the rest of the scan does not: without AI it finishes without them.
+  if (await readAiDisabledBy(input)) return commitEstimatePage(input, { done: true });
 
   const project = await loadNativeQaProject(input);
   if (!project.ok) {
@@ -1115,19 +1170,22 @@ export async function estimateTranslationQaQualityPage(input: {
   let incomplete = false;
   for (const row of rows) {
     const previous = storedById.get(row.translationId);
-    if (
-      previous &&
+    const reusable =
+      previous !== undefined &&
       previous.sourceHash === row.sourceHash &&
       previous.targetHash === row.targetHash &&
       previous.domain === domain &&
-      previous.estimatorVersion === QUALITY_ESTIMATOR_VERSION
-    ) {
+      previous.estimatorVersion === QUALITY_ESTIMATOR_VERSION;
+    if (reusable) {
+      // One that needs its errors is also a miss, and keeps this estimate if the model fails.
       estimates.set(row.translationId, {
         score: previous.score,
         reason: previous.reason,
         errors: previous.errors,
       });
-    } else if (isEstimableSegment(row)) {
+      if (!qeEstimateNeedsErrors(previous, threshold)) continue;
+    }
+    if (isEstimableSegment(row)) {
       misses.push({ ...row, id: row.translationId });
     }
   }
@@ -1144,6 +1202,14 @@ export async function estimateTranslationQaQualityPage(input: {
           translationKeyIds: [...new Set(misses.map((miss) => miss.translationKeyId))],
         })
       : new Map<string, QeVisualContext>();
+  const reviewer =
+    !input.generate && misses.length
+      ? await resolveHyperlocaliseAgentLanguageModel({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          capability: "proofreading",
+        })
+      : null;
   const pipeline = await estimateQualityClassifyThenExplain({
     sourceLocale: project.sourceLocale,
     domain,
@@ -1153,7 +1219,7 @@ export async function estimateTranslationQaQualityPage(input: {
       visual: visualByKey.get(miss.translationKeyId) ?? null,
     })),
     decide: input.decide,
-    generate: input.generate,
+    generate: reviewer ? qualityGenerator(reviewer.model) : input.generate,
   });
   const fresh = new Map<string, QeEstimate>();
   for (const miss of misses) {
@@ -1179,8 +1245,8 @@ export async function estimateTranslationQaQualityPage(input: {
     organizationId: input.organizationId,
     source: "translation_qa_quality_estimate",
     tokenUsage: pipeline.generateUsage,
-    modelId: hyperlocaliseManagedGatewayModelId,
-    credentialSource: "gateway",
+    modelId: reviewer?.modelId ?? hyperlocaliseManagedGatewayModelId,
+    credentialSource: reviewer && reviewer.source !== "gateway" ? "byok" : "gateway",
     projectId: input.projectId,
   });
   for (const [modelId, tokenUsage] of pipeline.decisionUsage) {
@@ -1475,35 +1541,6 @@ export async function claimTranslationQaRun(input: {
     }
     throw error;
   }
-}
-
-function normalizeQaSpellcheckLocale(locale: string) {
-  return locale.toLowerCase().replaceAll("_", "-");
-}
-
-function acceptedSpellcheckWordsByLocale(rows: readonly { locale: string; word: string }[]) {
-  const wordsByLocale = new Map<string, string[]>();
-  const seenByLocale = new Map<string, Set<string>>();
-  for (const row of rows) {
-    const locale = normalizeQaSpellcheckLocale(row.locale);
-    let words = wordsByLocale.get(locale);
-    let seen = seenByLocale.get(locale);
-    if (!words || !seen) {
-      words = [];
-      seen = new Set();
-      wordsByLocale.set(locale, words);
-      seenByLocale.set(locale, seen);
-    }
-    if (seen.has(row.word)) continue;
-    seen.add(row.word);
-    words.push(row.word);
-  }
-
-  const accepted = new Map<string, string[]>();
-  for (const [locale, words] of wordsByLocale) {
-    accepted.set(locale, capResolvedSpellcheckWords(words));
-  }
-  return accepted;
 }
 
 function isUniqueViolation(error: unknown) {

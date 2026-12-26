@@ -10,9 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { LookupFunction } from "node:net";
+
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
-import { isBlockedHost, normalizeHostname, type SsrfGuardError } from "./ssrf-guard";
+import {
+  formatSsrfGuardError,
+  isBlockedHost,
+  normalizeHostname,
+  type SsrfGuardError,
+} from "./ssrf-guard";
 
 export type ResolvedPublicHostAddress = {
   address: string;
@@ -73,6 +80,27 @@ export async function resolveResolvablePublicHost(
   }
   return ok(undefined);
 }
+
+/**
+ * A `lookup` for a Node agent that connects only to public addresses, for clients that make their
+ * own requests. Node does not look up a host that is already an IP address: check those first with
+ * `validatePublicHttpUrl`.
+ */
+export const publicHostLookup: LookupFunction = (hostname, options, callback) => {
+  void resolvePublicHostAddress(hostname).then((result) => {
+    if (isErr(result)) {
+      const code = result.error.code === "host_unresolvable" ? "ENOTFOUND" : "EHOSTUNREACH";
+      callback(Object.assign(new Error(formatSsrfGuardError(result.error)), { code }), "", 0);
+      return;
+    }
+    const { address, family } = result.value;
+    if (options.all) {
+      callback(null, [{ address, family }]);
+    } else {
+      callback(null, address, family);
+    }
+  });
+};
 
 function looksLikeIpAddress(hostname: string): boolean {
   return hostname.includes(":") || /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname);

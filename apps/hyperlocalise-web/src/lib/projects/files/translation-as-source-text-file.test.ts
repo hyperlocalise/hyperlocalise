@@ -109,7 +109,7 @@ describe("buildTextTranslationAsSource", () => {
     expect(extractHtmlIngestEntries(built.value.content.toString("utf8"))).toEqual(english);
   });
 
-  it("refuses sentence keys from segmentation, other formats and unreadable JSON", () => {
+  it("refuses split and joined segments, other formats and unreadable JSON", () => {
     const cannotWrite = { code: "file_cannot_be_written" };
     const refused = (
       sourcePath: string,
@@ -126,6 +126,9 @@ describe("buildTextTranslationAsSource", () => {
 
     expect(
       refused("en.json", '{"a":"一。二。"}', { "a#srx.0": "One.", "a#srx.1": "Two." }),
+    ).toEqual(cannotWrite);
+    expect(
+      refused("en.html", "<p>一</p><p>二</p>", { "html.p#join.html.p[1]": "One, two" }),
     ).toEqual(cannotWrite);
     expect(refused("en.yaml", "a: 一", { a: "One" })).toEqual(cannotWrite);
     expect(refused("en.json", '{"a":', { a: "One" })).toEqual(cannotWrite);

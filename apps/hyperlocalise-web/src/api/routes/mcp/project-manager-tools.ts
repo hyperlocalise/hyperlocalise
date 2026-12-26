@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { JOB_DESCRIPTION_MAX_LENGTH } from "@/lib/projects/jobs/job-description-limits";
 import { and, count, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -21,8 +22,10 @@ import {
   buildAccessibleJobsWhere,
   canAccessProject,
   ownedProjectWhere,
+  resolveCallerProjectAccessLevel,
 } from "@/api/auth/team-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
+import { accessAllowsProjectManagement } from "@/api/routes/mcp/mcp-locale-access";
 import {
   MCP_DESTRUCTIVE_TOOL,
   MCP_READ_ONLY_TOOL,
@@ -59,7 +62,7 @@ import {
   AI_ORIGINS,
   AI_USAGE_DIMENSIONS,
   AI_USAGE_MEASURES,
-} from "@/lib/reporting/ai-usage-origins";
+} from "@/packages/reports/measuring-work/ai-usage-origins";
 import {
   RAW_REPORT_INTERVALS,
   REPORT_STEPS,
@@ -68,7 +71,7 @@ import {
   VOLUME_WEIGHT_STEPS,
   WORD_COUNT_INTERVALS,
   WORD_COUNT_SPLITS,
-} from "@/lib/reporting/report-units";
+} from "@/packages/reports/measuring-work/report-units";
 
 const logger = createLogger("mcp-project-manager-tools");
 
@@ -131,7 +134,7 @@ const mcpUpdateJobInputSchema = z
     description: z
       .string()
       .trim()
-      .max(2_048)
+      .max(JOB_DESCRIPTION_MAX_LENGTH)
       .nullable()
       .optional()
       .describe("Replacement job description, or null to clear it."),
@@ -227,7 +230,7 @@ const mcpGetReportInputSchema = z.object({
     .enum(AI_USAGE_MEASURES)
     .optional()
     .describe(
-      "AI only: what the largest groups are by: tokens (default, including cache and reasoning), calls or charge (AI credit used).",
+      "AI only: what the largest groups are by: tokens (default, including cache and reasoning), characters (source characters translated by Lara, which has no tokens), calls or charge (AI credit used).",
     ),
   area: z.enum(AI_ORIGINS).optional().describe("AI only: where the AI was called."),
   feature: z
@@ -395,12 +398,35 @@ function toMcpJobSummary(row: JobSummaryRow, now: Date) {
   };
 }
 
+/**
+ * Whether the caller's access to the job's project leaves out changing its jobs, as go-svc's
+ * `holdJobActionToGrants` decides it. A job they cannot manage is left to the caller to answer.
+ */
+async function isJobProjectManagementRefused(
+  apiAuth: ApiAuthContext,
+  jobId: string,
+  manageWhere: SQL,
+): Promise<boolean> {
+  const [job] = await db
+    .select({ projectId: schema.jobs.projectId })
+    .from(schema.jobs)
+    .where(and(eq(schema.jobs.id, jobId), manageWhere))
+    .limit(1);
+  if (!job?.projectId) {
+    return false;
+  }
+  return !accessAllowsProjectManagement(
+    await resolveCallerProjectAccessLevel(apiAuth, job.projectId),
+  );
+}
+
 export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAuthContext) {
   const organizationId = apiAuth.organization.localOrganizationId;
 
   server.registerTool(
     "list_project_members",
     {
+      title: "List project members",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List active members who can be assigned issues or jobs in a project. Use userId as assigneeUserId on create_issue/update_issue or ownerUserId on update_job.",
@@ -410,7 +436,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
       const [project] = await db
         .select({ id: schema.projects.id })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -437,19 +463,20 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "list_open_jobs",
     {
+      title: "List open jobs",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "List jobs that still need attention (queued, running, waiting for review, and optionally failed) with title, owner, due date, and an overdue flag. Sorted by due date, soonest first, then most recently updated. Use this for status updates and workload questions; use list_jobs to look up translation jobs by source file.",
       inputSchema: mcpListOpenJobsInputSchema,
     },
     async ({ projectId, owner, includeFailed, limit, offset }) => {
-      if (projectId && !(await canAccessProject(apiAuth, projectId))) {
+      if (projectId && !(await canAccessProject(apiAuth, projectId, { includeGrants: true }))) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
       }
 
       const statuses = includeFailed ? overviewTriageJobStatusValues : openJobStatusValues;
       const filters: SQL[] = [
-        await buildAccessibleJobsWhere(apiAuth),
+        await buildAccessibleJobsWhere(apiAuth, { includeGrants: true }),
         inArray(schema.jobs.status, [...statuses]),
       ];
 
@@ -490,9 +517,10 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "update_job",
     {
+      title: "Update job",
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
         openWorldHint: false,
       },
@@ -521,7 +549,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
         ownerWorkosUserId = owner.workosUserId;
       }
 
-      const accessWhere = await buildAccessibleJobsWhere(apiAuth);
+      const accessWhere = await buildAccessibleJobsWhere(apiAuth, { includeGrants: true });
       const manageWhere = and(
         accessWhere,
         jobManagementWhere({
@@ -529,6 +557,12 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
           userId: apiAuth.user.localUserId,
         }),
       )!;
+      if (await isJobProjectManagementRefused(apiAuth, jobId, manageWhere)) {
+        return mcpToolError(
+          "forbidden",
+          "Your access to this project does not include updating jobs",
+        );
+      }
       const body = {
         ...(title !== undefined ? { title } : {}),
         ...(description !== undefined ? { description } : {}),
@@ -573,6 +607,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "cancel_job",
     {
+      title: "Cancel job",
       annotations: MCP_DESTRUCTIVE_TOOL,
       description:
         "Cancel one queued, running, or waiting-for-review native job. This stops further work on it and cannot be undone. Jobs mirrored from an external TMS must be cancelled in that TMS.",
@@ -583,17 +618,25 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
         return mcpToolError("forbidden", "Insufficient permissions to cancel jobs");
       }
 
+      const manageWhere = and(
+        await buildAccessibleJobsWhere(apiAuth, { includeGrants: true }),
+        jobManagementWhere({
+          role: apiAuth.membership.role,
+          userId: apiAuth.user.localUserId,
+        }),
+      )!;
+      if (await isJobProjectManagementRefused(apiAuth, jobId, manageWhere)) {
+        return mcpToolError(
+          "forbidden",
+          "Your access to this project does not include cancelling jobs",
+        );
+      }
+
       const result = await cancelNativeJob({
         organizationId,
         jobId,
         actorUserId: apiAuth.user.localUserId,
-        accessWhere: and(
-          await buildAccessibleJobsWhere(apiAuth),
-          jobManagementWhere({
-            role: apiAuth.membership.role,
-            userId: apiAuth.user.localUserId,
-          }),
-        ),
+        accessWhere: manageWhere,
       });
 
       if (isErr(result)) {
@@ -612,6 +655,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "claim_task",
     {
+      title: "Claim task",
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -653,6 +697,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "release_task",
     {
+      title: "Release task",
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -690,6 +735,7 @@ export function registerProjectManagerMcpTools(server: McpServer, apiAuth: ApiAu
   server.registerTool(
     "get_report",
     {
+      title: "Get report",
       annotations: MCP_READ_ONLY_TOOL,
       description:
         "Get one of the Reports page's reports for accessible projects, with the same fields the page shows: activity (words arrived and finished, by where the text came from), words (word counts by match band), time (logged and automated time), ai (AI calls, tokens and billing's charge), costs (what was spent), contributors, or raw rows for your own calculations: volume, delivery (on-time status of tasks with a due date) and mt-usage. Days are UTC. Figures can lag the latest work by up to about 15 minutes; stillUpdating is true while recent work is still being counted. ai reads billing's records directly, so stillUpdating does not apply to it; calls whose charge billing has not recorded are counted in unrecordedCharges. Needs billing access.",

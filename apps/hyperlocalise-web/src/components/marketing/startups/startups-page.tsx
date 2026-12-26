@@ -18,7 +18,10 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
-import { TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Title, Text, TypographyH1, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
@@ -58,7 +61,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
   } as const;
 
   return (
-    <div className="min-h-screen bg-background text-foreground" data-testid="page-startups">
+    <Box minHeight="screen" background="canvas" textColor="foreground" data-testid="page-startups">
       <section className="relative left-1/2 -mt-16 w-screen min-h-[100svh] -translate-x-1/2 overflow-hidden">
         <Image
           src={startupsHeroImageSrc}
@@ -73,16 +76,15 @@ export function StartupsPage({ locale }: StartupsPageProps) {
           className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/45 to-black/85"
           aria-hidden
         />
-        <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-5xl flex-col items-center justify-center px-5 py-28 text-center sm:px-8 lg:px-10">
-          <TypographyH1 className="max-w-3xl text-white" wrapStyle="balance">
-            {copy.headline}
-          </TypographyH1>
+        <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-5xl flex-col items-center justify-center px-5 py-28 text-center text-white sm:px-8 lg:px-10">
+          <div className="max-w-3xl">
+            <TypographyH1 wrapStyle="balance">{copy.headline}</TypographyH1>
+          </div>
           <p className="mt-5 text-lg text-white/80 sm:text-xl">{copy.offerLine}</p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button
               size="lg"
-              className="bg-white text-ink hover:bg-white/90"
-              nativeButton={false}
+              surface="dark"
               render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
             >
               {copy.applyCta}
@@ -90,8 +92,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
             <Button
               size="lg"
               variant="outline"
-              className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
-              nativeButton={false}
+              surface="dark"
               render={<Link href={rewriteAppLocalePath("/pricing", locale)} />}
             >
               {copy.seePricingCta}
@@ -100,20 +101,17 @@ export function StartupsPage({ locale }: StartupsPageProps) {
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl">
-        <section className="border-t border-border" aria-labelledby="startups-why-heading">
+      <Box centered maxWidth="page">
+        <Box tagName="section" border="top" aria-labelledby="startups-why-heading">
           <div className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
-            <div className="max-w-3xl space-y-4">
-              <TypographyH2
-                id="startups-why-heading"
-                className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
-              >
+            <Box maxWidth="article" display="flex" flexDirection="column" spacing="2u">
+              <Title id="startups-why-heading" tagName="h2" typographyRole="marketing-section">
                 {copy.whyHeading}
-              </TypographyH2>
+              </Title>
               <TypographyP size="large" tone="subtle">
                 {copy.whySubcopy}
               </TypographyP>
-            </div>
+            </Box>
             <ol className="mt-14 grid gap-4 sm:gap-5 md:grid-cols-3 md:gap-6">
               {copy.benefits.map((benefit, index) => {
                 const meshSrc =
@@ -153,52 +151,51 @@ export function StartupsPage({ locale }: StartupsPageProps) {
               })}
             </ol>
           </div>
-        </section>
+        </Box>
 
-        <section className="border-t border-border" aria-labelledby="startups-proof-heading">
-          <div className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
-            <TypographyH2
-              id="startups-proof-heading"
-              className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
-            >
-              {copy.proofHeading}
-            </TypographyH2>
+        <Box tagName="section" border="top" aria-labelledby="startups-proof-heading">
+          <div className="flex flex-col gap-16 px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
+            <Rows spacing="6u">
+              <Title id="startups-proof-heading" tagName="h2" typographyRole="marketing-section">
+                {copy.proofHeading}
+              </Title>
 
-            <div className="mt-12 space-y-8">
-              <ul className="flex flex-wrap items-center gap-2 sm:gap-3">
-                {trustedByLogos.map((logo) => (
-                  <li key={logo.id}>
-                    <a
-                      href={logo.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center rounded-lg px-4 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                    >
-                      <Image
-                        src={logo.src}
-                        alt={logoAltById[logo.id]}
-                        width={logo.width}
-                        height={logo.height}
-                        unoptimized={logo.src.endsWith(".svg")}
-                        className={cn(
-                          "w-auto opacity-70 brightness-0 transition-[opacity,filter] duration-300 group-hover:opacity-100 dark:invert",
-                          logo.className,
-                        )}
-                      />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-              <TypographyP className="max-w-2xl" size="large" tone="subtle">
-                {copy.tourfinderResult}
-              </TypographyP>
-            </div>
+              <div className="space-y-8">
+                <ul className="flex flex-wrap items-center gap-2 sm:gap-3">
+                  {trustedByLogos.map((logo) => (
+                    <li key={logo.id}>
+                      <a
+                        href={logo.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group inline-flex items-center rounded-lg px-4 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      >
+                        <Image
+                          src={logo.src}
+                          alt={logoAltById[logo.id]}
+                          width={logo.width}
+                          height={logo.height}
+                          unoptimized={logo.src.endsWith(".svg")}
+                          className={cn(
+                            "w-auto opacity-70 brightness-0 transition-[opacity,filter] duration-300 group-hover:opacity-100 dark:invert",
+                            logo.className,
+                          )}
+                        />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <TypographyP maxWidth="42rem" size="large" tone="subtle">
+                  {copy.tourfinderResult}
+                </TypographyP>
+              </div>
+            </Rows>
 
-            <div className="mt-16 border-t border-border pt-10">
+            <div className="flex flex-col gap-6 border-t border-border pt-10">
               <p className="text-[0.7rem] font-medium tracking-[0.18em] text-muted-foreground uppercase">
                 {copy.recognitionHeading}
               </p>
-              <ul className="mt-6 grid gap-6 sm:grid-cols-2">
+              <ul className="grid gap-6 sm:grid-cols-2">
                 <li>
                   <a
                     href={startmateUrl}
@@ -214,9 +211,9 @@ export function StartupsPage({ locale }: StartupsPageProps) {
                       unoptimized
                       className="h-9 w-auto opacity-60 brightness-0 dark:invert sm:h-10"
                     />
-                    <span className="text-sm text-muted-foreground">
+                    <Text tagName="span" size="small" tone="subtle">
                       {copy.startmateDescription}
-                    </span>
+                    </Text>
                   </a>
                 </li>
                 <li>
@@ -234,45 +231,44 @@ export function StartupsPage({ locale }: StartupsPageProps) {
                       unoptimized
                       className="h-9 w-auto opacity-60 brightness-0 dark:invert sm:h-10"
                     />
-                    <span className="text-sm text-muted-foreground">{copy.slatorDescription}</span>
+                    <Text tagName="span" size="small" tone="subtle">
+                      {copy.slatorDescription}
+                    </Text>
                   </a>
                 </li>
               </ul>
             </div>
           </div>
-        </section>
+        </Box>
 
-        <section
+        <Box
+          tagName="section"
           id="startup-program"
-          className="border-t border-border"
+          border="top"
           aria-labelledby="startups-program-heading"
         >
           <div className="grid gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-16 lg:px-10">
-            <div className="space-y-5">
-              <TypographyH2
-                id="startups-program-heading"
-                className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
-              >
+            <Rows spacing="2.5u">
+              <Title id="startups-program-heading" tagName="h2" typographyRole="marketing-section">
                 {copy.programHeading}
-              </TypographyH2>
-              <TypographyP className="max-w-xl" size="large" tone="subtle">
+              </Title>
+              <TypographyP maxWidth="36rem" size="large" tone="subtle">
                 {copy.programSubcopy}
               </TypographyP>
-              <div className="pt-2">
+              <Box paddingTop="1u">
                 <Button
                   size="lg"
-                  nativeButton={false}
                   render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
                 >
                   {copy.applyCta}
                 </Button>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-border bg-muted/40 px-6 py-8 sm:px-8">
+              </Box>
+            </Rows>
+            <div className="flex flex-col gap-6 rounded-2xl border border-border bg-muted-faint px-6 py-8 sm:px-8">
               <h3 className="font-heading text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                 {copy.eligibilityHeading}
               </h3>
-              <ul className="mt-6 space-y-4">
+              <List spacing="2u">
                 {copy.eligibility.map((item) => (
                   <li
                     key={item}
@@ -285,10 +281,10 @@ export function StartupsPage({ locale }: StartupsPageProps) {
                     <span>{item}</span>
                   </li>
                 ))}
-              </ul>
+              </List>
             </div>
           </div>
-        </section>
+        </Box>
 
         <section className="border-t border-border scroll-mt-24">
           <div className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
@@ -296,36 +292,38 @@ export function StartupsPage({ locale }: StartupsPageProps) {
           </div>
         </section>
 
-        <section className="border-t border-border" aria-labelledby="startups-final-cta-heading">
+        <Box tagName="section" border="top" aria-labelledby="startups-final-cta-heading">
           <div className="px-5 py-20 text-center sm:px-8 sm:py-24 lg:px-10">
-            <TypographyH2
+            <Title
               id="startups-final-cta-heading"
-              className="pb-0 text-4xl leading-[1.04] tracking-[-0.04em] normal-case sm:text-5xl"
               weight="bold"
+              tagName="h2"
+              typographyRole="marketing-section"
             >
               {copy.finalHeading}
-            </TypographyH2>
-            <TypographyP className="mx-auto mt-4 max-w-xl" size="large" tone="subtle">
-              {copy.finalSubcopy}
-            </TypographyP>
+            </Title>
+            <Box display="flex" justifyContent="center" paddingTop="2u">
+              <TypographyP maxWidth="36rem" size="large" tone="subtle">
+                {copy.finalSubcopy}
+              </TypographyP>
+            </Box>
             <div className="mt-8 flex justify-center">
               <Button
                 size="lg"
-                nativeButton={false}
                 render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
               >
                 {copy.applyCta}
               </Button>
             </div>
           </div>
-        </section>
+        </Box>
 
-        <section className="border-t border-border">
+        <Box tagName="section" border="top">
           <div className="px-5 pt-20 sm:px-8 sm:pt-24 lg:px-10">
             <MarketingFooter columns={footerColumns} />
           </div>
-        </section>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

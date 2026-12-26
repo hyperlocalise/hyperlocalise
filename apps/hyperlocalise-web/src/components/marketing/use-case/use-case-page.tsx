@@ -15,7 +15,8 @@
 import { CaretDownIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import type { HomepageFaqItem } from "@/components/marketing/homepage-faq-content";
 import { HomepageFaqSection } from "@/components/marketing/homepage-faq-section";
@@ -61,20 +62,18 @@ function MoreInfo({
 }) {
   return (
     <details className="group border-t">
-      <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 py-6 marker:hidden sm:py-8 lg:grid-cols-[1fr_2fr_auto] [&::-webkit-details-marker]:hidden">
-        <TypographyP tagName="span" tone="subtlest" className="col-span-2 lg:col-span-1">
-          {label}
-        </TypographyP>
-        <TypographyH2
-          tagName="span"
-          weight="medium"
-          className="pb-0 text-xl tracking-tight group-hover:text-primary md:text-2xl"
-        >
-          {title}
-        </TypographyH2>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 marker:hidden sm:py-8 [&::-webkit-details-marker]:hidden">
+        <span className="grid grow gap-x-6 gap-y-2 lg:grid-cols-[1fr_2fr]">
+          <TypographyP tagName="span" tone="subtlest">
+            {label}
+          </TypographyP>
+          <Title weight="medium" tagName="span" typographyRole="marketing-item">
+            <span className="group-hover:text-primary">{title}</span>
+          </Title>
+        </span>
         <CaretDownIcon aria-hidden className="size-5 text-primary group-open:rotate-180" />
       </summary>
-      <div className="pb-12">{children}</div>
+      <Box paddingBottom="6u">{children}</Box>
     </details>
   );
 }
@@ -139,9 +138,9 @@ export function UseCasePage({
           />
         </div>
         {relatedPosts.length > 0 && (
-          <section className="border-t py-16">
+          <Box tagName="section" border="top" paddingY="8u">
             <UseCaseRelatedPostsSection lang={lang} posts={relatedPosts} />
-          </section>
+          </Box>
         )}
       </div>
       <UseCaseCtaSection {...story.cta} />

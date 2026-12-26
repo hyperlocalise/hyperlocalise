@@ -867,6 +867,40 @@ describe("workspace automations", () => {
     expect(paused?.nextRunAt).toBeNull();
   });
 
+  it("keeps one of two edits made at the same time and refuses the other", async () => {
+    const scope = await seedWorkspaceAutomationScope();
+    const automation = expectOk(
+      await createWorkspaceAutomation({
+        organizationId: scope.organizationId,
+        authorUserId: scope.userId,
+        name: "Edited twice",
+        instructions: "First version.",
+      }),
+    );
+    const save = (instructions: string) =>
+      updateWorkspaceAutomation({
+        automationId: automation.id,
+        organizationId: scope.organizationId,
+        instructions,
+        expectedConfigVersion: 1,
+      });
+
+    const results = await Promise.all([save("From one person."), save("From another.")]);
+
+    const saved = results.filter((result) => result.ok);
+    const refused = results.filter((result) => !result.ok);
+    expect(saved).toHaveLength(1);
+    expect(refused).toMatchObject([{ error: { code: "version_conflict" } }]);
+    const stored = await getWorkspaceAutomationById({
+      automationId: automation.id,
+      organizationId: scope.organizationId,
+    });
+    expect(stored).toMatchObject({
+      configVersion: 2,
+      instructions: expectOk(saved[0]!)?.instructions,
+    });
+  });
+
   it("stores attached skills and versions config when they change", async () => {
     const scope = await seedWorkspaceAutomationScope();
     const automation = expectOk(

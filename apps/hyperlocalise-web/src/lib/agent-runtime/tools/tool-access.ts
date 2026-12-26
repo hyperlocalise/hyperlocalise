@@ -21,6 +21,9 @@ import {
   canAccessMemory,
   canAccessProject,
   canAccessStoredFile,
+  glossaryReadsLocaleWhere,
+  memoryReadsLocaleWhere,
+  type StoredFileAccessInput,
 } from "@/api/auth/team-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import * as schema from "@/lib/database/schema";
@@ -61,35 +64,100 @@ export function apiAuthContextFromToolContext(ctx: ToolContext): ApiAuthContext 
     membership: organization.membership,
     activeTeam: null,
     capabilities: [],
+    readsForAi: true,
+  };
+}
+
+function projectAccessOptions(ctx: ToolContext) {
+  return {
+    includeGrants: ctx.includeProjectGrants === true,
+    ...(ctx.projectGrantLocale ? { grantLocale: ctx.projectGrantLocale } : {}),
   };
 }
 
 export function toolAccessibleProjectsWhere(ctx: ToolContext) {
-  return buildAccessibleProjectsWhere(apiAuthContextFromToolContext(ctx));
+  return buildAccessibleProjectsWhere(
+    apiAuthContextFromToolContext(ctx),
+    projectAccessOptions(ctx),
+  );
 }
 
 export function toolAccessibleJobsWhere(ctx: ToolContext) {
-  return buildAccessibleJobsWhere(apiAuthContextFromToolContext(ctx));
+  return buildAccessibleJobsWhere(apiAuthContextFromToolContext(ctx), projectAccessOptions(ctx));
 }
 
 export function toolProjectLinkedGlossaryWhere(ctx: ToolContext) {
-  return buildProjectLinkedGlossaryWhere(apiAuthContextFromToolContext(ctx));
+  return buildProjectLinkedGlossaryWhere(
+    apiAuthContextFromToolContext(ctx),
+    projectAccessOptions(ctx),
+  );
 }
 
 export function toolProjectLinkedMemoryWhere(ctx: ToolContext) {
-  return buildProjectLinkedMemoryWhere(apiAuthContextFromToolContext(ctx));
+  return buildProjectLinkedMemoryWhere(
+    apiAuthContextFromToolContext(ctx),
+    projectAccessOptions(ctx),
+  );
+}
+
+/** The glossaries the person can open and read in this language. */
+export async function toolReadableGlossaryWhere(ctx: ToolContext, targetLocale: string) {
+  return and(
+    await toolProjectLinkedGlossaryWhere(ctx),
+    glossaryReadsLocaleWhere(apiAuthContextFromToolContext(ctx), targetLocale),
+  )!;
+}
+
+/** The memories the person can open and read in this target language. */
+export async function toolReadableMemoryWhere(ctx: ToolContext, targetLocale: string) {
+  return and(
+    await toolProjectLinkedMemoryWhere(ctx),
+    memoryReadsLocaleWhere(apiAuthContextFromToolContext(ctx), targetLocale),
+  )!;
+}
+
+export async function toolCanReadGlossaryLocale(
+  ctx: ToolContext,
+  glossaryId: string,
+  targetLocale: string,
+) {
+  const [glossary] = await ctx.db
+    .select({ id: schema.glossaries.id })
+    .from(schema.glossaries)
+    .where(
+      and(eq(schema.glossaries.id, glossaryId), await toolReadableGlossaryWhere(ctx, targetLocale)),
+    )
+    .limit(1);
+  return Boolean(glossary);
+}
+
+export async function toolCanReadMemoryLocale(
+  ctx: ToolContext,
+  memoryId: string,
+  targetLocale: string,
+) {
+  const [memory] = await ctx.db
+    .select({ id: schema.memories.id })
+    .from(schema.memories)
+    .where(and(eq(schema.memories.id, memoryId), await toolReadableMemoryWhere(ctx, targetLocale)))
+    .limit(1);
+  return Boolean(memory);
 }
 
 export async function toolCanAccessProject(ctx: ToolContext, projectId: string) {
-  return canAccessProject(apiAuthContextFromToolContext(ctx), projectId);
+  return canAccessProject(apiAuthContextFromToolContext(ctx), projectId, projectAccessOptions(ctx));
 }
 
 export function toolCanAccessGlossary(ctx: ToolContext, glossaryId: string) {
-  return canAccessGlossary(apiAuthContextFromToolContext(ctx), glossaryId);
+  return canAccessGlossary(
+    apiAuthContextFromToolContext(ctx),
+    glossaryId,
+    projectAccessOptions(ctx),
+  );
 }
 
 export function toolCanAccessMemory(ctx: ToolContext, memoryId: string) {
-  return canAccessMemory(apiAuthContextFromToolContext(ctx), memoryId);
+  return canAccessMemory(apiAuthContextFromToolContext(ctx), memoryId, projectAccessOptions(ctx));
 }
 
 /** Single-query glossary fetch with team scoping (replaces check + select). */
@@ -136,14 +204,27 @@ export function toolMemoryOrgMutationWhere(ctx: ToolContext, memoryId: string) {
   );
 }
 
-export async function toolCanAccessStoredFileProject(
-  ctx: ToolContext,
-  projectId: string | null,
-  createdByUserId?: string | null,
-) {
-  return canAccessStoredFile(apiAuthContextFromToolContext(ctx), {
-    organizationId: ctx.organizationId,
-    projectId,
-    createdByUserId,
-  });
+export async function toolCanAccessStoredFile(ctx: ToolContext, file: StoredFileAccessInput) {
+  const auth = apiAuthContextFromToolContext(ctx);
+
+  // A file of the conversation the agent is answering in: the person is already in it.
+  if (!file.sourceInteractionId || file.sourceInteractionId === ctx.conversationId) {
+    return canAccessStoredFile(
+      auth,
+      { ...file, sourceInteractionId: null },
+      projectAccessOptions(ctx),
+    );
+  }
+
+  // Chat ownership goes by email, which the tool context does not carry.
+  const [user] = await ctx.db
+    .select({ email: schema.users.email })
+    .from(schema.users)
+    .where(eq(schema.users.id, ctx.localUserId))
+    .limit(1);
+  return canAccessStoredFile(
+    { ...auth, user: { ...auth.user, email: user?.email ?? auth.user.email } },
+    file,
+    projectAccessOptions(ctx),
+  );
 }

@@ -26,7 +26,10 @@ vi.mock("@/lib/database/client", async () => ({
     update: () => ({ set: () => ({ where: () => ({ returning: mocks.updated }) }) }),
   },
 }));
-vi.mock("@/api/auth/team-access", () => ({ canAccessStoredFile: async () => true }));
+vi.mock("@/api/auth/team-access", () => ({
+  canAccessStoredFile: async () => true,
+  resolveCallerProjectAccessLevel: async () => ({ kind: "full" }),
+}));
 vi.mock("@/api/billing/ai-features-response", () => ({
   rejectIfAiFeaturesUnavailable: async () => null,
 }));

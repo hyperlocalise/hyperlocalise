@@ -53,6 +53,7 @@ export const ACTIVITY_TARGET_KINDS = [
   "webhook_endpoint",
   "cdn_destination",
   "ota_distribution",
+  "hyperlab_experiment",
   "team",
   "guideline_document",
   "project_template",
@@ -92,6 +93,7 @@ export const V1_ACTIVITY_EVENT_TYPES = [
   "translation_memory_entries_deleted",
   "translation_memory_project_attached",
   "translation_memory_project_detached",
+  "translation_memory_promoted",
   "translation_memory_action_rejected",
 ] as const;
 export type V1ActivityEventType = (typeof V1_ACTIVITY_EVENT_TYPES)[number];
@@ -112,8 +114,11 @@ export const LATER_ACTIVITY_EVENT_TYPES = [
   "job_retried",
   "job_completed",
   "job_opened",
+  "job_reopened",
   "job_claimed",
   "job_released",
+  "job_accepted",
+  "job_declined",
   "automation_created",
   "automation_deleted",
   "automation_run_started",
@@ -149,6 +154,7 @@ export const DICTIONARY_ACTIVITY_EVENT_TYPES = [
   "dictionary_words_added",
   "dictionary_words_removed",
   "dictionary_words_moved",
+  "dictionary_word_match_case_changed",
   "dictionary_updated",
   "dictionary_status_changed",
 ] as const;
@@ -170,6 +176,8 @@ export const FILE_SEGMENT_ACTIVITY_EVENT_TYPES = [
   "string_segment_status_changed",
   "string_segment_hidden",
   "string_segment_unhidden",
+  "string_segment_source_approved",
+  "string_segment_source_review_requested",
   "string_segment_locked",
   "string_segment_unlocked",
   "string_segment_commented",
@@ -193,7 +201,12 @@ export const CONFIGURATION_ACTIVITY_EVENT_TYPES = [
   "ota_distribution_updated",
   "ota_distribution_released",
   "ota_distribution_rotated",
+  "ota_distribution_moved",
   "ota_distribution_revoked",
+  "hyperlab_experiment_created",
+  "hyperlab_experiment_updated",
+  "hyperlab_experiment_status_changed",
+  "hyperlab_experiment_deleted",
   "tms_agent_automation_updated",
   "tms_agent_automation_removed",
   "team_created",
@@ -208,6 +221,10 @@ export const CONFIGURATION_ACTIVITY_EVENT_TYPES = [
   "guideline_document_uploaded",
   "guideline_document_updated",
   "guideline_document_deleted",
+  "guideline_document_linked",
+  "guideline_document_unlinked",
+  "guideline_document_source_changed",
+  "guideline_document_source_failed",
   "guideline_document_project_attached",
   "guideline_document_project_detached",
   "project_branch_created",
@@ -308,6 +325,15 @@ type OtaDistributionPayload = {
   resourceId: string;
 };
 
+type HyperlabExperimentPayload = {
+  changedFields?: readonly string[];
+  /** What part of the experiment changed, when it was not the experiment's own settings. */
+  part?: "variants" | "traffic" | "flags" | "packs";
+  resourceId: string;
+  status?: string;
+  previousStatus?: string;
+};
+
 type TmsAgentAutomationPayload = {
   projectId?: string;
   providerCredentialId?: string;
@@ -315,6 +341,7 @@ type TmsAgentAutomationPayload = {
 };
 
 type TeamPayload = {
+  aiDisabled?: boolean;
   changedFields?: readonly string[];
   name?: string;
   teamId: string;
@@ -404,6 +431,7 @@ export type ActivityPayloadByEventType = {
     membershipId: string;
   };
   workspace_updated: {
+    aiDisabled?: boolean;
     changedFields: readonly string[];
     previousName?: string;
     nextName?: string;
@@ -452,6 +480,7 @@ export type ActivityPayloadByEventType = {
   project_created: SafeResourcePayload;
   project_deleted: SafeResourcePayload;
   project_settings_changed: {
+    aiDisabled?: boolean;
     changedFields: readonly string[];
     nextProviderKind?: string;
     nextVisibility?: string;
@@ -483,6 +512,15 @@ export type ActivityPayloadByEventType = {
   };
   translation_memory_project_attached: AttachmentPayload;
   translation_memory_project_detached: AttachmentPayload;
+  /** Approved project translations written into a Master TM, by hand or when a task chain finished. */
+  translation_memory_promoted: {
+    projectId: string;
+    resourceId: string;
+    trigger: "manual" | "auto" | "workflow";
+    translations: number;
+    units: number;
+    jobId?: string;
+  };
   translation_memory_action_rejected: {
     action: string;
     reason: string;
@@ -516,7 +554,14 @@ export type ActivityPayloadByEventType = {
     status: "failed";
   };
   job_updated: {
-    changedFields: readonly ("title" | "description" | "dueAt" | "owner" | "audience")[];
+    changedFields: readonly (
+      | "title"
+      | "description"
+      | "dueAt"
+      | "owner"
+      | "audience"
+      | "afterJobId"
+    )[];
     jobId: string;
     kind: string;
     projectId?: string;
@@ -547,6 +592,19 @@ export type ActivityPayloadByEventType = {
     status: "waiting_for_review";
     taskStep?: ActivityTaskStep;
   };
+  /**
+   * A reviewer sent a string back to its translator, and the translator's done task that held it
+   * opened again (go-svc `editor-cat-send-back.go`).
+   */
+  job_reopened: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    status: "waiting_for_review";
+    taskStep?: ActivityTaskStep;
+    externalStringId?: string;
+    targetLocale?: string;
+  };
   /** A person took a task given to a group they are in (`task-audience.ts`). */
   job_claimed: {
     jobId: string;
@@ -556,6 +614,20 @@ export type ActivityPayloadByEventType = {
   };
   /** The owner gave a task back to its group. */
   job_released: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    taskStep?: ActivityTaskStep;
+  };
+  /** The owner of a task said they will do it (go-svc `project-org-job-answers.go`). */
+  job_accepted: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    taskStep?: ActivityTaskStep;
+  };
+  /** Someone declined a task given or offered to them. Their reason is not logged. */
+  job_declined: {
     jobId: string;
     kind: string;
     projectId?: string;
@@ -587,6 +659,9 @@ export type ActivityPayloadByEventType = {
     automationId: string;
     name: string;
     status: "archived" | "paused";
+    /** Set when the system paused it because the person whose account it signs in with left. */
+    reason?: "member_removed";
+    memberUserId?: string;
   };
   visual_workflow_created: {
     name: string;
@@ -641,7 +716,7 @@ export type ActivityPayloadByEventType = {
     name: string;
     projectId: string;
     queryId: string;
-    source: "manual" | "mcp" | "qa_promote";
+    source: "manual" | "mcp" | "qa_promote" | "slack";
   };
   query_deleted: {
     identifier: string;
@@ -692,6 +767,8 @@ export type ActivityPayloadByEventType = {
   string_segment_hidden: StringSegmentActivityPayload;
   string_segment_unhidden: StringSegmentActivityPayload;
   string_segment_locked: StringSegmentActivityPayload;
+  string_segment_source_approved: StringSegmentActivityPayload;
+  string_segment_source_review_requested: StringSegmentActivityPayload;
   string_segment_unlocked: StringSegmentActivityPayload;
   string_segment_commented: StringSegmentActivityPayload;
   string_segment_qa_finding_ignored: StringSegmentQaActivityPayload;
@@ -722,10 +799,16 @@ export type ActivityPayloadByEventType = {
     locale: string;
     itemCount: number;
   };
+  dictionary_word_match_case_changed: {
+    resourceId: string;
+    locale: string;
+    word: string;
+    matchCase: boolean;
+  };
   dictionary_updated: {
     resourceId: string;
     name: string;
-    fields: Array<"name" | "description">;
+    fields: Array<"name" | "description" | "sharedLocales">;
   };
   dictionary_status_changed: {
     resourceId: string;
@@ -765,7 +848,12 @@ export type ActivityPayloadByEventType = {
   ota_distribution_updated: OtaDistributionPayload;
   ota_distribution_released: OtaDistributionPayload;
   ota_distribution_rotated: OtaDistributionPayload;
+  ota_distribution_moved: OtaDistributionPayload;
   ota_distribution_revoked: OtaDistributionPayload;
+  hyperlab_experiment_created: HyperlabExperimentPayload;
+  hyperlab_experiment_updated: HyperlabExperimentPayload;
+  hyperlab_experiment_status_changed: HyperlabExperimentPayload;
+  hyperlab_experiment_deleted: HyperlabExperimentPayload;
   tms_agent_automation_updated: TmsAgentAutomationPayload;
   tms_agent_automation_removed: TmsAgentAutomationPayload;
   team_created: TeamPayload;
@@ -780,6 +868,10 @@ export type ActivityPayloadByEventType = {
   guideline_document_uploaded: SafeResourcePayload;
   guideline_document_updated: SafeResourcePayload;
   guideline_document_deleted: SafeResourcePayload;
+  guideline_document_linked: SafeResourcePayload;
+  guideline_document_unlinked: SafeResourcePayload;
+  guideline_document_source_changed: SafeResourcePayload;
+  guideline_document_source_failed: SafeResourcePayload;
   guideline_document_project_attached: AttachmentPayload;
   guideline_document_project_detached: AttachmentPayload;
   project_branch_created: ProjectBranchPayload;
@@ -828,6 +920,7 @@ export type ActivityTargetKindByEventType = {
   translation_memory_entries_deleted: "translation_memory";
   translation_memory_project_attached: "project";
   translation_memory_project_detached: "project";
+  translation_memory_promoted: "translation_memory";
   translation_memory_action_rejected: "translation_memory";
   job_created: "job";
   job_cancelled: "job";
@@ -837,8 +930,11 @@ export type ActivityTargetKindByEventType = {
   job_retried: "job";
   job_completed: "job";
   job_opened: "job";
+  job_reopened: "job";
   job_claimed: "job";
   job_released: "job";
+  job_accepted: "job";
+  job_declined: "job";
   automation_created: "automation";
   automation_deleted: "automation";
   automation_run_started: "automation";
@@ -863,6 +959,8 @@ export type ActivityTargetKindByEventType = {
   string_segment_hidden: "string_segment";
   string_segment_unhidden: "string_segment";
   string_segment_locked: "string_segment";
+  string_segment_source_approved: "string_segment";
+  string_segment_source_review_requested: "string_segment";
   string_segment_unlocked: "string_segment";
   string_segment_commented: "string_segment";
   string_segment_qa_finding_ignored: "string_segment";
@@ -877,6 +975,7 @@ export type ActivityTargetKindByEventType = {
   dictionary_words_added: "dictionary";
   dictionary_words_removed: "dictionary";
   dictionary_words_moved: "dictionary";
+  dictionary_word_match_case_changed: "dictionary";
   dictionary_updated: "dictionary";
   dictionary_status_changed: "dictionary";
   linked_domain_created: "linked_domain";
@@ -894,7 +993,12 @@ export type ActivityTargetKindByEventType = {
   ota_distribution_updated: "ota_distribution";
   ota_distribution_released: "ota_distribution";
   ota_distribution_rotated: "ota_distribution";
+  ota_distribution_moved: "ota_distribution";
   ota_distribution_revoked: "ota_distribution";
+  hyperlab_experiment_created: "hyperlab_experiment";
+  hyperlab_experiment_updated: "hyperlab_experiment";
+  hyperlab_experiment_status_changed: "hyperlab_experiment";
+  hyperlab_experiment_deleted: "hyperlab_experiment";
   tms_agent_automation_updated: "organization";
   tms_agent_automation_removed: "organization";
   team_created: "team";
@@ -909,6 +1013,10 @@ export type ActivityTargetKindByEventType = {
   guideline_document_uploaded: "guideline_document";
   guideline_document_updated: "guideline_document";
   guideline_document_deleted: "guideline_document";
+  guideline_document_linked: "guideline_document";
+  guideline_document_unlinked: "guideline_document";
+  guideline_document_source_changed: "guideline_document";
+  guideline_document_source_failed: "guideline_document";
   guideline_document_project_attached: "project";
   guideline_document_project_detached: "project";
   project_branch_created: "project";

@@ -1,0 +1,7 @@
+ALTER TABLE "issue_notifications" DROP CONSTRAINT "issue_notifications_project_or_glossary";--> statement-breakpoint
+ALTER TABLE "issue_notifications" DROP CONSTRAINT "issue_notifications_single_subject";--> statement-breakpoint
+ALTER TABLE "issue_notifications" ADD COLUMN "approval_request_id" uuid;--> statement-breakpoint
+ALTER TABLE "issue_notifications" ADD CONSTRAINT "issue_notifications_approval_request_id_visual_workflow_approval_requests_id_fk" FOREIGN KEY ("approval_request_id") REFERENCES "public"."visual_workflow_approval_requests"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_issue_notifications_approval_request" ON "issue_notifications" USING btree ("approval_request_id");--> statement-breakpoint
+ALTER TABLE "issue_notifications" ADD CONSTRAINT "issue_notifications_project_or_organization_subject" CHECK ("issue_notifications"."project_id" is not null or "issue_notifications"."glossary_id" is not null or "issue_notifications"."approval_request_id" is not null);--> statement-breakpoint
+ALTER TABLE "issue_notifications" ADD CONSTRAINT "issue_notifications_single_subject" CHECK (num_nonnulls("issue_notifications"."issue_id", "issue_notifications"."qa_run_id", "issue_notifications"."job_id", "issue_notifications"."translation_comment_id", "issue_notifications"."glossary_id", "issue_notifications"."approval_request_id") = 1);

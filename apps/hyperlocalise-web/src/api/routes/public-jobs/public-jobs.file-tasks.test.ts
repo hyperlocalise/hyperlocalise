@@ -180,7 +180,7 @@ describe("public file tasks for a person", () => {
       expect(await response.json()).toMatchObject({ error: "after_job_not_found" });
     }
 
-    for (const fileInput of [{ after: elsewhere.id }, { step: "translate" }]) {
+    for (const fileInput of [{ after: elsewhere.id }, { step: "unknown" }]) {
       const response = await post(fileInput);
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({ error: "invalid_job_payload" });

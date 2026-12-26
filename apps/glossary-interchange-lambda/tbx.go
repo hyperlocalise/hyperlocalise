@@ -168,6 +168,7 @@ func applyTBXTermLabels(term *interchangeTerm) {
 	}
 	if labels.CaseSensitive != nil {
 		term.CaseSensitive = *labels.CaseSensitive
+		term.CaseSensitiveSet = true
 	}
 	// Labels hold exact values the TBX-Basic termNotes could only approximate, so they win.
 	for _, field := range []struct {
@@ -239,6 +240,7 @@ func applyTBXTermDescrips(term *interchangeTerm, descrips []tbxDescrip) {
 			applyTBXTermStatus(term, value)
 		case "casesensitive", "case":
 			term.CaseSensitive = isTBXTrue(value)
+			term.CaseSensitiveSet = true
 		case "forbidden":
 			term.Forbidden = isTBXTrue(value)
 		case "preferred":
@@ -273,6 +275,7 @@ func applyTBXTermNote(term *interchangeTerm, note tbxTermNote) {
 		}
 	case "casesensitive", "case":
 		term.CaseSensitive = isTBXTrue(value)
+		term.CaseSensitiveSet = true
 	case "administrativestatus", "normativeauthorization":
 		applyTBXAdministrativeStatus(term, value)
 	case "status":
@@ -322,6 +325,9 @@ func applyTBXTermStatus(term *interchangeTerm, value string) {
 			term.ReviewStatus = "approved"
 		}
 	case "new", "draft":
+		// Phrase's counterpart to "Approved". "Draft" is our own usage status and says nothing
+		// about review.
+		term.Unreviewed = strings.EqualFold(strings.TrimSpace(value), "new")
 		if term.Status == "" || term.Status == "draft" {
 			term.Status = "draft"
 		}

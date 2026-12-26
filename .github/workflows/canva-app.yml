@@ -23,7 +23,7 @@ env:
 jobs:
   canva-check:
     name: Canva App Check
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     defaults:
       run:
         working-directory: apps/canva-app
@@ -52,7 +52,7 @@ jobs:
   # Ready PRs and workflow_dispatch run the full suite and bundle.
   canva-test-build:
     name: Canva App Test/Build
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     defaults:
       run:
         working-directory: apps/canva-app

@@ -6,14 +6,18 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/url"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -823,6 +827,33 @@ func TestGlossaryImportReportGet(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"backupReady":true`)
 }
 
+func TestGlossaryInterchangeDownloadRefusesAnotherGlossarysRun(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	registry, err := objectstore.NewRegistry("primary", map[string]objectstore.Store{"primary": memory.New()})
+	require.NoError(t, err)
+	api.objects = registry
+	opened := scope.MustGlossary(t, "", "Product terms", "en-US")
+	other := scope.MustGlossary(t, "", "Other terms", "en-US")
+	runID := "33333333-3333-4333-8333-333333333333"
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, result_object_location, result_object_key, completed_at)
+        values ($1, $2, $3, $4, 'export', 'csv', 'export', 'completed', 'primary', 'results/other.csv', now())`,
+		runID, scope.OrganizationID, other, scope.UserID)
+	require.NoError(t, err)
+
+	for name, reportID := range map[string]string{
+		"run of another glossary": runID,
+		"unknown run":             uuid.NewString(),
+		"malformed run id":        "not-a-uuid",
+	} {
+		t.Run(name, func(t *testing.T) {
+			rec := glossaryRequest(api, scope, "GET", scope.OrgPath("/glossaries/"+opened+"/import-reports/"+reportID+"/download"), "")
+			require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
+			require.Contains(t, rec.Body.String(), "glossary_not_found")
+		})
+	}
+}
+
 func TestGlossaryInterchangeRunsList(t *testing.T) {
 	api, scope := glossaryTestAPI(t, "admin")
 	id := scope.MustGlossary(t, "", "Product terms", "en-US")
@@ -942,38 +973,49 @@ func TestSampleExportConceptIDsAreStableShape(t *testing.T) {
 	require.WithinDuration(t, testGlossaryTime, concepts[0].CreatedAt, time.Second)
 }
 
-func TestLookupImportGlossaryTermPrefersStableID(t *testing.T) {
+// matchImportTerm returns how an import resolves one term of a stored concept.
+func matchImportTerm(t *testing.T, scope *testenv.Scope, glossaryID, conceptID, termID, text string) glossaryImportTermItem {
+	t.Helper()
+	tx, err := scope.Pool.Begin(t.Context())
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	w := glossaryImportWriter{tx: tx, glossary: glossaryRecord{ID: glossaryID}}
+	require.NoError(t, w.lower(t.Context(), []string{text}))
+	items := []glossaryImportTermItem{{conceptID: conceptID, id: termID, locale: "en-US", text: text}}
+	require.NoError(t, w.matchTerms(t.Context(), items))
+	return items[0]
+}
+
+func TestGlossaryImportTermMatchPrefersStableID(t *testing.T) {
 	_, scope := glossaryTestAPI(t, "admin")
 	glossaryID := scope.MustGlossary(t, "", "Product terms", "en-US")
 	conceptID := mustGlossaryConcept(t, scope, glossaryID, "Checkout", "", "")
 	termID := mustGlossaryTerm(t, scope, glossaryID, conceptID, "en-US", "Checkout")
-	found, matchedByID, err := lookupImportGlossaryTerm(t.Context(), scope.Pool, glossaryID, conceptID, termID, "en-US", "Changed text")
-	require.NoError(t, err)
-	require.True(t, matchedByID)
-	require.Equal(t, termID, found)
+	mustGlossaryTerm(t, scope, glossaryID, conceptID, "en-US", "Changed text")
+	item := matchImportTerm(t, scope, glossaryID, conceptID, termID, "Changed text")
+	require.NotNil(t, item.existing)
+	require.Equal(t, termID, item.existing.id)
 }
 
-func TestLookupImportGlossaryTermFallsBackToLocaleText(t *testing.T) {
+func TestGlossaryImportTermMatchFallsBackToLocaleText(t *testing.T) {
 	_, scope := glossaryTestAPI(t, "admin")
 	glossaryID := scope.MustGlossary(t, "", "Product terms", "en-US")
 	conceptID := mustGlossaryConcept(t, scope, glossaryID, "Checkout", "", "")
 	termID := mustGlossaryTerm(t, scope, glossaryID, conceptID, "en-US", "Checkout")
-	missingID := "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
-	found, matchedByID, err := lookupImportGlossaryTerm(t.Context(), scope.Pool, glossaryID, conceptID, missingID, "en-US", "Checkout")
-	require.NoError(t, err)
-	require.False(t, matchedByID)
-	require.Equal(t, termID, found)
+	item := matchImportTerm(t, scope, glossaryID, conceptID, "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", "CHECKOUT")
+	require.NotNil(t, item.existing)
+	require.Equal(t, termID, item.existing.id)
 }
 
-func TestLookupImportGlossaryTermDetectsCrossConceptConflict(t *testing.T) {
+func TestGlossaryImportTermMatchDetectsCrossConceptConflict(t *testing.T) {
 	_, scope := glossaryTestAPI(t, "admin")
 	glossaryID := scope.MustGlossary(t, "", "Product terms", "en-US")
 	conceptID := mustGlossaryConcept(t, scope, glossaryID, "Checkout", "", "")
 	other := mustGlossaryConcept(t, scope, glossaryID, "Other", "", "")
 	termID := mustGlossaryTerm(t, scope, glossaryID, other, "en-US", "Checkout")
-	_, _, err := lookupImportGlossaryTerm(t.Context(), scope.Pool, glossaryID, conceptID, termID, "en-US", "Checkout")
-	require.Error(t, err)
-	require.True(t, isGlossaryImportTermConflict(err))
+	item := matchImportTerm(t, scope, glossaryID, conceptID, termID, "Checkout")
+	require.Nil(t, item.existing)
+	require.True(t, item.idInAnotherConcept)
 }
 
 func TestCreateGlossaryTermRequiresOwnedConcept(t *testing.T) {
@@ -1019,7 +1061,7 @@ func TestGlossaryImportDeduplicateLookupUsesSourceTermIndex(t *testing.T) {
 	// Small test tables favour a sequential scan; turn it off so the plan shows whether the index can be used.
 	_, err = tx.Exec(t.Context(), `set local enable_seqscan = off`)
 	require.NoError(t, err)
-	rows, err := tx.Query(t.Context(), "explain "+findImportConceptBySourceTermSQL, target, "en-US", "Checkout")
+	rows, err := tx.Query(t.Context(), "explain "+findImportSourceTermsSQL, target, []string{"checkout"}, "en-US")
 	require.NoError(t, err)
 	var plan strings.Builder
 	for rows.Next() {

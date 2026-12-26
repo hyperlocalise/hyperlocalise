@@ -26,7 +26,7 @@ import type {
 } from "@/lib/visual-workflows/schema/types";
 
 import { VisualWorkflowConfigPanel } from "./visual-workflow-config-panel";
-import { DEFAULT_WORK_SCOPE } from "./work-what";
+import { DEFAULT_WORK_SCOPE } from "@/packages/workflows/choosing-work/work-scope";
 import { workStepEdge, workStepNode } from "./work-what.fixture";
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -54,6 +54,8 @@ vi.mock("./visual-workflow-resource-options", () => ({
     defaultModelKey: null,
     modelKeysLoading: false,
     modelKeysKnown: true,
+    machineTranslationEngines: [],
+    defaultTranslationChoice: null,
   }),
 }));
 

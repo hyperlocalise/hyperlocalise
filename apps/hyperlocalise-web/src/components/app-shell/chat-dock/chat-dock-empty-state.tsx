@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import {
-  ChatCircleIcon,
   FileMagnifyingGlassIcon,
   ImageIcon,
   FileVideoIcon,
@@ -22,11 +21,14 @@ import {
 import { FormattedMessage, type MessageDescriptor, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { EmptyScene } from "@/components/ui/empty-scene";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { chatDockMessages } from "./chat-dock.messages";
-import type { ChatDockPageContext } from "./chat-dock-store";
+import type { ChatDockPageContext } from "./store/chat-dock-store";
 import { createElement } from "react";
 
 type Suggestion = {
@@ -42,11 +44,15 @@ const SOURCE_LABEL_MAX_LENGTH = 36;
 
 function truncateLabel(value: string, maxLength: number) {
   const trimmed = value.trim();
-  if (trimmed.length <= maxLength) {
-    return trimmed;
+  const segments = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  const prefix: string[] = [];
+  for (const { segment } of segments.segment(trimmed)) {
+    if (prefix.length === maxLength) {
+      return prefix.slice(0, -1).join("") + "…";
+    }
+    prefix.push(segment);
   }
-
-  return `${trimmed.slice(0, Math.max(0, maxLength - 1))}…`;
+  return trimmed;
 }
 
 export function buildChatDockSuggestions(
@@ -103,30 +109,12 @@ export function ChatDockEmptyState({
   const suggestions = buildChatDockSuggestions(pageContext, intl.formatMessage);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <Box
-        display="flex"
-        flexDirection="column"
-        alignItems="center"
-        justifyContent="center"
-        gap="3u"
-        paddingX="3u"
-        paddingY="4u"
-        height="full"
-      >
-        <Box
-          display="flex"
-          alignItems="center"
-          justifyContent="center"
-          background="muted"
-          borderRadius="standard"
-          padding="1u"
-        >
-          <ChatCircleIcon className="size-5 text-muted-foreground" />
-        </Box>
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="flex min-h-full flex-col items-center justify-center gap-6 px-6 py-8 text-center wrap-anywhere">
+        <EmptyScene scene="hello" size="small" />
 
         <Rows spacing="0.5u" align="center">
-          <h2 className="max-w-sm text-balance text-sm font-semibold text-foreground">
+          <h2 className="max-w-sm text-balance text-sm font-medium text-foreground">
             <FormattedMessage {...chatDockMessages.emptyTitle} />
           </h2>
           <p className="max-w-sm text-pretty text-sm text-muted-foreground">
@@ -143,20 +131,30 @@ export function ChatDockEmptyState({
           width="full"
         >
           {suggestions.map((suggestion) => (
-            <Button
-              key={suggestion.id}
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1.5 rounded-full bg-background text-xs font-medium"
-              onClick={() => onSelectSuggestion(suggestion.prompt)}
-            >
-              {createElement(suggestion.icon, { className: "size-3.5" })}
-              {suggestion.label}
-            </Button>
+            <Tooltip key={suggestion.id}>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="compact"
+                    shape="pill"
+                    width="shrink"
+                    height="content"
+                    onClick={() => onSelectSuggestion(suggestion.prompt)}
+                  />
+                }
+              >
+                {createElement(suggestion.icon, { className: "size-3.5" })}
+                <Text tagName="span" minWidth="0" breakBehavior="anywhere" size="inherit">
+                  {suggestion.label}
+                </Text>
+              </TooltipTrigger>
+              <TooltipContent>{suggestion.prompt}</TooltipContent>
+            </Tooltip>
           ))}
         </Box>
-      </Box>
+      </div>
     </div>
   );
 }

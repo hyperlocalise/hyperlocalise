@@ -19,7 +19,7 @@ memory entries, round-trips
 bilingual files, downloads stored source and translated files, downloads a
 source file rendered in a language (through the web app), creates jobs, updates jobs one at a time or in bulk, completes and cancels jobs, exports
 glossaries, imports and exports glossaries and translation memories, registers job-change
-webhook endpoints, and reads the Reports page's reports. It uploads source files to native
+webhook endpoints, reads the Reports page's reports, and starts and reads evals. It uploads source files to native
 projects itself: the bytes go to object storage or Vercel Blob and the stored file, version, and
 activity rows are written here, then the web app is asked, server to server, to queue the import
 workflow that turns the file into strings. Creating an AI translation job (a string job, or a file
@@ -145,7 +145,7 @@ filters. Missing and inaccessible records both return `404`.
 | Figma attachments | `GET, POST /v1/projects/{projectId}/figma-attachments`, `GET, DELETE .../figma-attachments/{attachmentId}`, `GET, POST, DELETE .../strings` (views over strings' `designUrl`) | `strings:read` / `strings:write`, for admins, localization managers and developers |
 | Batch review | `POST /v1/projects/{projectId}/translations/approve`, `POST .../translations/send-to-review` | `translations:approve` / `strings:write` |
 | Version branches | `GET /v1/projects/{projectId}/branches`, `GET .../branches/{branchName}`, `GET .../merge-preview`, `POST .../merge` (encode `/` in a name as `%2F`) | `projects:read` / `projects:write` |
-| Bilingual files | `GET, POST /v1/projects/{projectId}/bilingual-file` (CSV, TMX, XLF, XLIFF, XLSX; optional `branch`) | `strings:read` / `translations:approve` |
+| Bilingual files | `GET, POST /v1/projects/{projectId}/bilingual-file` (CSV, DOCX, TMX, XLF, XLIFF, XLSX; optional `branch`) | `strings:read` / `translations:approve` |
 | Translations | `GET /v1/projects/{projectId}/translations`, `GET /v1/projects/{projectId}/strings/{stringId}/translations`, `GET, PUT .../translations/{locale}` | `strings:read` / `strings:write`; `translations:approve` to approve or reject |
 | Glossaries | `GET /v1/glossaries`, `GET /v1/glossaries/{glossaryId}`, `GET .../terms`, `GET .../export` (TBX, CSV, XLSX) | `glossaries:read` |
 | Translation memories | `GET /v1/translation-memories`, `GET /v1/translation-memories/{memoryId}`, `GET .../entries`, `GET .../export` (TMX, CSV) | `translation-memories:read` |
@@ -153,6 +153,7 @@ filters. Missing and inaccessible records both return `404`.
 | Translation memory import | `POST /v1/translation-memories/{memoryId}/import` (TMX, CSV) | `translation-memories:write` |
 | Webhook endpoints | `GET, POST /v1/webhook-endpoints`, `PATCH, DELETE /v1/webhook-endpoints/{endpointId}`, `POST .../rotate-secret`, `GET .../deliveries` | `webhooks:read` / `webhooks:write` |
 | Reports | `GET /v1/reports/{report}` (`activity`, `words`, `word-series`, `time`, `ai-usage`, `costs`, `budgets`, `contributors`), `GET /v1/jobs/{jobId}/report`; JSON or `format=csv` | `reports:read` (admins and localization managers) |
+| Evals | `GET, POST /v1/evals`, `GET /v1/evals/{evalId}`, `GET .../results`, `POST .../cancel` | `evals:read` / `evals:write` (admins and localization managers) |
 
 Reports are read from PostgreSQL through the shared `internal/reporting` package,
 as the token's member, so access, project visibility and billing rules match the
@@ -162,8 +163,18 @@ admission limits as go-svc apply. Without `DATABASE_URL` the service does not
 start; report routes answer `503 reports_unavailable` only when the reader is
 not wired.
 
+Evals use the shared `internal/evals` package, as go-svc does; `apps/eval-lambda` does the work.
+Starting one needs `EVAL_QUEUE_URL` (otherwise `503 evals_unavailable`) and the WorkOS flag
+`workspace-evals` for the workspace or the token's owner (`403 feature_unavailable`).
+
 Project lists and nested string routes treat unassigned projects as belonging to
-the workspace default team, matching go-svc. String, translation, and screenshot
+the workspace default team, matching go-svc. A project shared with a person, or
+with a team they are in, opens to them through its share as in go-svc: the
+project, its locales, strings and translations in the shared languages, and
+translation saves, deletes and reviews there as the share's role and their
+workspace role both allow (`403 locale_forbidden` for other languages). Every
+other project route still needs the owning team or an operator role, and a
+vendor never reaches a project through a share. String, translation, and screenshot
 writes apply to native projects only; external TMS projects return
 `409 project_not_native`. String and translation writes take the same key row
 lock as the web app and go-svc editors, skip locked segments with

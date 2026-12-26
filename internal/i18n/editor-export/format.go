@@ -11,6 +11,7 @@ type Format string
 
 const (
 	FormatCSV   Format = "csv"
+	FormatDOCX  Format = "docx"
 	FormatTMX   Format = "tmx"
 	FormatXLF   Format = "xlf"
 	FormatXLIFF Format = "xliff"
@@ -25,6 +26,8 @@ func ParseFormat(raw string) (Format, error) {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "csv":
 		return FormatCSV, nil
+	case "docx":
+		return FormatDOCX, nil
 	case "tmx":
 		return FormatTMX, nil
 	case "xlf":

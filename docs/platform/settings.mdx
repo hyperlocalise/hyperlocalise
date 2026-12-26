@@ -1,7 +1,7 @@
 ---
 title: "Workspace settings: members, API keys, and billing"
 sidebarTitle: "Workspace administration"
-description: "Manage Hyperlocalise workspace members, API keys, personal access tokens, CDN destinations, and billing from workspace settings."
+description: "Manage Hyperlocalise workspace members, API keys, storage destinations, and billing from workspace settings."
 ---
 
 Manage team access, credentials, project settings, and billing from your workspace. Choose the smallest access scope that fits the task.
@@ -12,42 +12,31 @@ Open **Members** in **Settings** to invite teammates and set roles. **Teams** is
 
 ## API Keys
 
-Open **Settings** → **API Keys** for organization-scoped credentials used by CI and shared automation.
+Open **Settings** → **API Keys** to create credentials for the CLI, the API, and connected tools. Other pages also call an API key a personal access token.
 
-1. Click **Create API key**.
-2. Enter a **Key name**.
+Every active member can create keys, except people in a [vendor team](/platform/workspace/roles#vendors). A key acts as **you**: it has your current role, teams, and project access, limited to the permissions you choose. It stops working when you revoke it or leave the workspace.
+
+1. Click **Create key**.
+2. Enter a **Key name** and choose its permissions. You can choose only what your role allows.
 3. Click **Create key**, then **Copy**. You will not be able to see the secret again.
 
-Use that key with the [CLI](/platform/cli) (`HYPERLOCALISE_API_KEY`) or the [public API](/platform/api) (`x-api-key` header). Click **Revoke** when a key should immediately lose access.
+Use a key with:
 
-Creating and revoking organization keys requires an admin or localization manager role.
-
-## Personal access tokens
-
-Open **Settings** → **Personal access tokens** for credentials that act as **you** in the workspace.
-
-Every active member can create tokens. A token inherits your current role, team scope, and project access. It stops working when you leave the organization or revoke it.
-
-1. Click **Create token**.
-2. Name the token and choose permissions (defaults match what your role can grant).
-3. Click **Create**, then **Copy** immediately. You cannot view the secret again.
-
-Use personal access tokens for:
-
-- The [Figma plugin](/platform/connections/design-tools) (`x-api-key`)
-- [Canva connections](/platform/connections/canva) bound to your token
+- The [CLI](/platform/cli) (`HYPERLOCALISE_API_KEY`) and the [public API](/platform/api) (`x-api-key` header)
+- [Design tools](/platform/connections/design-tools), such as a [Canva connection](/platform/connections/canva)
 - [Job-change webhook endpoints](/platform/developers/webhooks) on `https://public-api.hyperlocalise.com`
-- Local scripts when you should not share an organization key
 
-Administrators see all workspace tokens. Other members manage only their own.
+Click **Edit** to change a key's permissions, or **Revoke** to end its access. Both apply to the next request.
+
+Admins and localization managers see every key in the workspace and can edit or revoke any of them. Other members see only their own.
 
 <Note>
-Coding agents connect through the hosted [MCP server](/platform/mcp) with OAuth, not personal access tokens.
+Coding agents connect through the hosted [MCP server](/platform/mcp) with OAuth, not an API key.
 </Note>
 
-## CDN destinations
+## Storage & delivery
 
-Open **Settings** → **CDN** to register a customer-owned S3 bucket for over-the-air releases. Projects still default to the hosted Hyperlocalise CDN. See [CDN distributions](/platform/developers/cdn-distributions).
+Open **Integrations** → **Storage & delivery** to add a customer-owned S3 bucket for over-the-air releases, test its connection, replace its credentials, and see which distributions use it. Projects still default to the hosted Hyperlocalise CDN. See [CDN distributions](/platform/developers/cdn-distributions).
 
 ## Project settings
 
@@ -64,6 +53,7 @@ Open **Settings** → **Account** for profile details. Open **Settings** → **B
 - [Integrations](/platform/integrations)
 - [Teams](/platform/workspace/teams)
 - [AI Engine](/platform/workspace/ai-engine)
+- [Switch AI off](/platform/workspace/turn-off-ai)
 - [Activity logs](/platform/workspace/activity-logs)
 - [Inbox, notifications, and personal preferences](/platform/workspace/notifications)
 

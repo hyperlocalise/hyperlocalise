@@ -14,6 +14,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
 import { ContentEditorSegmentActivityTab } from "@/components/content-editor/activity-log/content-editor-segment-activity-tab";
+import { ContentEditorTranslationChangesPanel } from "@/components/content-editor/changes/content-editor-translation-changes-panel";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { Box } from "@/components/ui/layout/box";
@@ -23,7 +24,7 @@ import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
-import { contentEditorViewToolMessages as messages } from "../content-editor-view-registry.messages";
+import { contentEditorViewToolMessages as messages } from "./content-editor-activity-view.messages";
 import { readViewInputs, selectDetailsSegment } from "../content-editor-workspace-view-model";
 
 /** The history of the string the Details tools follow, from the file's activity log. */
@@ -49,8 +50,16 @@ const ContentEditorActivityView = observer(function ContentEditorActivityView() 
 
   return (
     <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[segment.id]}>
-      <ScrollArea className="h-full min-h-0">
-        <Box paddingX="2u" paddingY="1u" data-inspector-activity>
+      <ScrollArea height="fill">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="1u"
+          paddingX="2u"
+          paddingY="1u"
+          data-inspector-activity
+        >
+          <ContentEditorTranslationChangesPanel segment={segment} />
           {canShowActivity ? (
             <ContentEditorSegmentActivityTab
               key={`${segment.id}:${segment.targetLocale}`}

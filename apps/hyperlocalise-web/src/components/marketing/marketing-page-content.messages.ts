@@ -100,6 +100,11 @@ export const marketingPageMessages = defineMessages({
     id: "A28XuP7g0c",
     description: "Marketing footer resource link label",
   },
+  footerSupport: {
+    defaultMessage: "Support",
+    id: "jiS+2iZGdv",
+    description: "Marketing footer link label for the support page",
+  },
   footerPricing: {
     defaultMessage: "Pricing",
     id: "e18M4A0kqC",

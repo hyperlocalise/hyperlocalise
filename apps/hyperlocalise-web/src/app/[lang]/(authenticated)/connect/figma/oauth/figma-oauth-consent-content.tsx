@@ -21,6 +21,11 @@ import {
   OauthConsentSelectField,
 } from "@/components/oauth-consent/oauth-consent-card";
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { figmaOauthConsentMessages } from "./figma-oauth-consent.messages";
 
@@ -50,26 +55,45 @@ function sortWorkspaces(
 
 function PermissionList() {
   return (
-    <div className="rounded-lg border border-border bg-muted/40 p-3 text-left">
-      <p className="text-xs font-medium text-muted-foreground">
-        <FormattedMessage {...figmaOauthConsentMessages.permissionsTitle} />
-      </p>
-      <ul className="mt-2 flex flex-col gap-1.5">
-        {PERMISSIONS.map((message) => (
-          <li key={message.id} className="flex items-start gap-2 text-sm text-foreground">
-            <CheckIcon
-              aria-hidden
-              weight="bold"
-              className="mt-0.5 size-3.5 shrink-0 text-primary"
-            />
-            <FormattedMessage {...message} />
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-xs text-muted-foreground">
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="1.5u"
+      borderRadius="medium"
+      border="standard"
+      background="faint"
+      padding="1.5u"
+      textAlign="start"
+    >
+      <Rows spacing="1u">
+        <Text size="xsmall" weight="medium" tone="subtle">
+          <FormattedMessage {...figmaOauthConsentMessages.permissionsTitle} />
+        </Text>
+        <List spacing="1u">
+          {PERMISSIONS.map((message) => (
+            <Row
+              tagName="li"
+              key={message.id}
+              spacing="1u"
+              alignY="start"
+              textSize="small"
+              textTone="content"
+              width="auto"
+            >
+              <CheckIcon
+                aria-hidden
+                weight="bold"
+                className="mt-0.5 size-3.5 shrink-0 text-primary"
+              />
+              <FormattedMessage {...message} />
+            </Row>
+          ))}
+        </List>
+      </Rows>
+      <Text size="small" tone="subtle">
         <FormattedMessage {...figmaOauthConsentMessages.roleNote} />
-      </p>
-    </div>
+      </Text>
+    </Box>
   );
 }
 
@@ -108,27 +132,35 @@ export function FigmaOauthConsentContent({
       }
     >
       {hasRequest && sortedWorkspaces.length === 0 ? (
-        <p className="mt-5 text-center text-sm text-muted-foreground">
+        <Box tagName="p" textAlign="center" textSize="small" textTone="subtle" paddingTop="2u">
           <FormattedMessage {...figmaOauthConsentMessages.noWorkspaces} />
-        </p>
+        </Box>
       ) : null}
 
       {hasRequest && sortedWorkspaces.length > 0 ? (
         <form method="post" action="/api/oauth/figma/consent" className="mt-5 flex flex-col gap-4">
           {only ? (
-            <div className="flex flex-col gap-2 text-left">
-              <p className="text-sm font-medium text-foreground">
+            <Rows spacing="1u" textAlign="start">
+              <Text size="small" weight="medium" tone="content">
                 <FormattedMessage {...figmaOauthConsentMessages.singleWorkspaceLabel} />
-              </p>
+              </Text>
               <input type="hidden" name="organizationId" value={only.organizationId} />
-              <div className="rounded-lg border border-border bg-background px-3 py-2">
-                <p className="truncate text-sm font-medium">{only.organizationName}</p>
-              </div>
-            </div>
+              <Box
+                borderRadius="medium"
+                border="standard"
+                background="canvas"
+                paddingX="1.5u"
+                paddingY="1u"
+              >
+                <Text lineClamp={1} size="small" weight="medium">
+                  {only.organizationName}
+                </Text>
+              </Box>
+            </Rows>
           ) : (
             <label
               htmlFor={workspaceFieldId}
-              className="flex flex-col gap-2 text-left text-sm font-medium text-foreground"
+              className="flex flex-col gap-2 text-start text-sm font-medium text-foreground"
             >
               <FormattedMessage {...figmaOauthConsentMessages.workspaceLabel} />
               <OauthConsentSelectField
@@ -143,14 +175,14 @@ export function FigmaOauthConsentContent({
 
           <PermissionList />
 
-          <div className="flex flex-wrap justify-center gap-2">
+          <Row spacing="1u" alignX="center" wrap="wrap" constrainChildren={false}>
             <Button type="submit">
               <FormattedMessage {...figmaOauthConsentMessages.allow} />
             </Button>
             <Button type="submit" variant="outline" formAction="/api/oauth/figma/deny">
               <FormattedMessage {...figmaOauthConsentMessages.deny} />
             </Button>
-          </div>
+          </Row>
         </form>
       ) : null}
     </OauthConsentCard>

@@ -35,6 +35,8 @@ export type PretranslationPolicy = {
    * Off, the answer is saved for review, since a correctly inflected term reads as missing.
    */
   strictTerminology: boolean;
+  /** The model sees approved translations of similar strings from the project's memories. */
+  memoryExamples: boolean;
 };
 
 /** How jobs behaved before the settings existed: exact matches for review, the model for the rest. */
@@ -44,6 +46,7 @@ export const DEFAULT_PRETRANSLATION_POLICY: PretranslationPolicy = {
   lockExactMatches: false,
   aiFill: true,
   strictTerminology: false,
+  memoryExamples: false,
 };
 
 const memoryThresholdSchema = z
@@ -60,6 +63,7 @@ export const pretranslationOverrideSchema = z
     lockExactMatches: z.boolean().optional(),
     aiFill: z.boolean().optional(),
     strictTerminology: z.boolean().optional(),
+    memoryExamples: z.boolean().optional(),
   })
   .strict();
 export type PretranslationOverride = z.infer<typeof pretranslationOverrideSchema>;
@@ -67,12 +71,20 @@ export type PretranslationOverride = z.infer<typeof pretranslationOverrideSchema
 /**
  * The project's settings with a job's overrides on top. Locking needs confirmation, so a job that
  * turns confirmation off does not lock either, and nothing is locked without being confirmed.
+ *
+ * A job that ignores translation memory asks for the model to translate, so the project's AI fill
+ * setting does not hold its strings for people; only the job's own override does.
  */
 export function resolvePretranslationPolicy(
   project: PretranslationPolicy,
   override?: PretranslationOverride | null,
+  { ignoreTranslationMemory = false }: { ignoreTranslationMemory?: boolean } = {},
 ): PretranslationPolicy {
-  const merged = { ...project, ...stripUndefined(override ?? {}) };
+  const merged = {
+    ...project,
+    ...(ignoreTranslationMemory ? { aiFill: true } : {}),
+    ...stripUndefined(override ?? {}),
+  };
   return { ...merged, lockExactMatches: merged.confirmExactMatches && merged.lockExactMatches };
 }
 

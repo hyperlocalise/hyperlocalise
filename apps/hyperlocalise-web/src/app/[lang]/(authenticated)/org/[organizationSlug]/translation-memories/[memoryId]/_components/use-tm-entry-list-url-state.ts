@@ -22,7 +22,7 @@ import {
   parseTmEntryListSearchParams,
   TM_ENTRY_SEARCH_DEBOUNCE_MS,
   type TmEntryListUrlState,
-} from "./tm-entry-list-state";
+} from "../store/tm-entry-list-state";
 
 export function useTmEntryListUrlState() {
   const router = useRouter();
@@ -78,11 +78,18 @@ export function useTmEntryListUrlState() {
     setSearchDraft("");
   }, []);
 
+  /** Shows a saved view's filters from the first page. An open entry stays open. */
+  const openView = useCallback((view: TmEntryListUrlState) => {
+    setState((current) => ({ ...view, entry: current.entry }));
+    setSearchDraft(view.search);
+  }, []);
+
   return {
     state,
     searchDraft,
     setSearchDraft,
     updateState,
     clearFilters,
+    openView,
   };
 }

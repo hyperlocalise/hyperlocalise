@@ -221,11 +221,13 @@ describe("github repository automation jobs", () => {
     const idempotencyPrefix = crypto.randomUUID();
     const oldMain = await claimJob(repository, {
       idempotencyKey: `${idempotencyPrefix}:commit-range-old-main`,
+      triggerMode: "scheduled",
       triggerBranch: "main",
       commitAfter: "old-main",
     });
     const newMain = await claimJob(repository, {
       idempotencyKey: `${idempotencyPrefix}:commit-range-new-main`,
+      triggerMode: "scheduled",
       triggerBranch: "main",
       commitAfter: "new-main",
     });
@@ -261,7 +263,65 @@ describe("github repository automation jobs", () => {
       findLatestSucceededCommitAfter({
         githubInstallationRepositoryId: repository.githubInstallationRepositoryId,
         triggerBranch: "main",
+        configVersion: 1,
+        workflows: { pushSource: false, validation: false },
       }),
     ).resolves.toBe("new-main");
+  });
+
+  it("does not start after a job that left something to upload", async () => {
+    const repository = await seedRepositoryAutomation();
+    const uploads = {
+      pushSource: true,
+      pullTranslations: true,
+      validation: false,
+      validationBlockOnFailure: true,
+      statusCheck: { enabled: false, mode: "advisory" as const },
+    };
+    const start = Date.parse("2026-05-30T10:00:00.000Z");
+    const jobs: {
+      commitAfter: string;
+      input?: Parameters<typeof claimJob>[1];
+      resultSummary?: Record<string, unknown>;
+    }[] = [
+      {
+        commitAfter: "handled",
+        resultSummary: { pushSource: { skipReason: "no_relevant_source_file_changes" } },
+      },
+      {
+        commitAfter: "no-project",
+        resultSummary: { pushSource: { skipReason: "project_not_linked" } },
+      },
+      { commitAfter: "pull-only", input: { workflows: { ...uploads, pushSource: false } } },
+      { commitAfter: "old-settings", input: { configVersion: 2 } },
+      { commitAfter: "one-push", input: { triggerMode: "push" } },
+    ];
+
+    for (const [index, { commitAfter, input, resultSummary }] of jobs.entries()) {
+      const { job } = await claimJob(repository, {
+        triggerMode: "scheduled",
+        workflows: uploads,
+        commitAfter,
+        ...input,
+      });
+      await updateGithubRepositoryAutomationJobStatus({
+        jobId: job.id,
+        status: "succeeded",
+        resultSummary,
+      });
+      await db
+        .update(schema.githubRepositoryAutomationJobs)
+        .set({ createdAt: new Date(start + index * 60_000) })
+        .where(eq(schema.githubRepositoryAutomationJobs.id, job.id));
+    }
+
+    await expect(
+      findLatestSucceededCommitAfter({
+        githubInstallationRepositoryId: repository.githubInstallationRepositoryId,
+        triggerBranch: "main",
+        configVersion: 1,
+        workflows: uploads,
+      }),
+    ).resolves.toBe("handled");
   });
 });

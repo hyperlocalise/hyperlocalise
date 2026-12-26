@@ -398,6 +398,19 @@ type reportingCostEstimate struct {
 	Unit             string                      `json:"unit,omitempty"`
 }
 
+// compareReportingEstimateRows orders lines by language and step, then work with a rate, with a
+// fixed fee and with no price, so an estimate reads the same each time.
+func compareReportingEstimateRows(a, b reportingCostEstimateRow) int {
+	pricings := []string{"rate", "fixed", "none"}
+	return cmp.Or(
+		compareReportingNames(a.TargetLocale, b.TargetLocale),
+		cmp.Compare(slices.Index(reportingStepOptions, a.Step), slices.Index(reportingStepOptions, b.Step)),
+		cmp.Compare(slices.Index(pricings, a.Pricing), slices.Index(pricings, b.Pricing)),
+		compareReportingNames(reportingOptional(a.RateCardName), reportingOptional(b.RateCardName)),
+		strings.Compare(reportingOptional(a.RateID), reportingOptional(b.RateID)),
+	)
+}
+
 // reportingRound rounds as JavaScript's Math.round does: halves up.
 func reportingRound(value float64) float64 {
 	return math.Floor(value + 0.5)
@@ -578,12 +591,7 @@ func queryReportingCostEstimate(ctx context.Context, db DB, scope reportingScope
 		row.PricedBy = pricedBy
 		estimate.Rows = append(estimate.Rows, row)
 	}
-	slices.SortStableFunc(estimate.Rows, func(a, b reportingCostEstimateRow) int {
-		if c := compareReportingNames(a.TargetLocale, b.TargetLocale); c != 0 {
-			return c
-		}
-		return slices.Index(reportingStepOptions, a.Step) - slices.Index(reportingStepOptions, b.Step)
-	})
+	slices.SortStableFunc(estimate.Rows, compareReportingEstimateRows)
 	estimate.FixedFees = fees
 	estimate.FixedFeesLeftOut = len(allFees) - len(fees)
 	return estimate, nil
@@ -784,7 +792,7 @@ func queryReportingSpending(ctx context.Context, db DB, organizationID string, p
         from (%s) charges
         where %s
         group by 1, 2`,
-		reportingAttributedUsageSQL(org, "u.feature_id = 'ai_tokens' and u.credential_source = 'gateway' and u.status <> 'rejected'"+within),
+		reportingAttributedUsageSQL(org, "u.credential_source = 'gateway'"+within),
 		projects), args...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("read AI spending: %w", err)

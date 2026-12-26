@@ -19,9 +19,12 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
+	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
@@ -47,6 +50,45 @@ func editorCatVariantBranchConflict() error {
 	return editorCatFailure(http.StatusConflict, "variant_branch_conflict", "This localized file belongs to another version branch.")
 }
 
+// editorCatBaseFileID is the stored file the person's editor showed when they started: "" when
+// it showed none, and nil when the client does not say, which replaces whatever is stored.
+func editorCatBaseFileID(values map[string][]string) *string {
+	if len(values["baseFileId"]) == 0 {
+		return nil
+	}
+	base := trimEditorCat(values["baseFileId"][0])
+	return &base
+}
+
+func editorCatStaleFile(actor editorCatActor, project editorCatProject, storedFileID string) error {
+	var asset *string
+	if storedFileID != "" {
+		path := editorCatAssetPath(actor.OrganizationSlug, project.ID, storedFileID)
+		asset = &path
+	}
+	return &editorCatError{
+		Status: http.StatusConflict, Code: "stale_base", Message: "File changed",
+		Details: map[string]any{"targetAssetUrl": asset},
+	}
+}
+
+// sameEditorCatStoredContent reports whether the stored file holds exactly content.
+func (api *editorCatAPI) sameEditorCatStoredContent(ctx context.Context, organizationID, storedFileID string, content []byte) (bool, error) {
+	if storedFileID == "" {
+		return false, nil
+	}
+	var stored *string
+	err := api.Pool.QueryRow(ctx, `select sha256 from stored_files where organization_id=$1 and id=$2`, organizationID, storedFileID).Scan(&stored)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	sum := sha256.Sum256(content)
+	return stored != nil && *stored == hex.EncodeToString(sum[:]), nil
+}
+
 func fileBackedCatSegmentIDs(sourceFileID, sourcePath string) []string {
 	ids := []string{"binary:" + sourcePath, "image:" + sourcePath, "video:" + sourcePath}
 	if sourceFileID != "" {
@@ -59,10 +101,10 @@ func (api *editorCatAPI) regenerateImage(r *http.Request, actor editorCatActor, 
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
-	if err := api.ensureEditorCatImageAI(r.Context(), actor.organizationID); err != nil {
+	if err := api.ensureEditorCatImageAI(r.Context(), actor.OrganizationID, project.ID); err != nil {
 		return nil, 0, err
 	}
 	var body editorCatImageRegenerateBody
@@ -73,6 +115,9 @@ func (api *editorCatAPI) regenerateImage(r *http.Request, actor editorCatActor, 
 	targetLocale := trimEditorCat(body.TargetLocale)
 	if sourcePath == "" || len(sourcePath) > 2048 || targetLocale == "" || len(targetLocale) > 32 {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
+	}
+	if !actor.CanEditLocale(targetLocale) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if body.Instructions != nil && len(*body.Instructions) > 16_384 {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
@@ -87,7 +132,7 @@ func (api *editorCatAPI) regenerateImage(r *http.Request, actor editorCatActor, 
 	}
 	sourceFileID, _ := api.sourceFileID(r, actor, project, sourcePath)
 	// A URL-backed image is a string: its lock is on the key id.
-	if err := api.rejectIfLocked(r, actor, project, targetLocale, append(fileBackedCatSegmentIDs(sourceFileID, sourcePath), externalID)); err != nil {
+	if err := api.RejectIfLocked(r, actor, project, targetLocale, append(fileBackedCatSegmentIDs(sourceFileID, sourcePath), externalID)); err != nil {
 		return nil, 0, err
 	}
 	kind := editorCatSourceKind(sourcePath)
@@ -107,7 +152,7 @@ func (api *editorCatAPI) uploadImage(r *http.Request, actor editorCatActor, proj
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := api.rejectProtectedBranchQuery(r, project.ID); err != nil {
@@ -124,9 +169,12 @@ func (api *editorCatAPI) uploadImage(r *http.Request, actor editorCatActor, proj
 	if sourcePath == "" || targetLocale == "" {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
+	if !actor.CanEditLocale(targetLocale) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
+	}
 	sourceFileID, _ := api.sourceFileID(r, actor, project, sourcePath)
 	// A URL-backed image is a string: its lock is on the key id.
-	if err := api.rejectIfLocked(r, actor, project, targetLocale, append(fileBackedCatSegmentIDs(sourceFileID, sourcePath), externalID)); err != nil {
+	if err := api.RejectIfLocked(r, actor, project, targetLocale, append(fileBackedCatSegmentIDs(sourceFileID, sourcePath), externalID)); err != nil {
 		return nil, 0, err
 	}
 	fileHeaders := form.File["file"]
@@ -148,6 +196,7 @@ func (api *editorCatAPI) uploadImage(r *http.Request, actor editorCatActor, proj
 	filename := fileHeaders[0].Filename
 	contentType := fileHeaders[0].Header.Get("Content-Type")
 	kind := editorCatSourceKind(sourcePath)
+	baseFileID := editorCatBaseFileID(form.Value)
 	if isEditorCatWholeFile(sourcePath) {
 		if sourceFileID == "" {
 			return nil, 0, editorCatFailure(400, "source_file_not_found", "Source file not found for the given path")
@@ -160,7 +209,7 @@ func (api *editorCatAPI) uploadImage(r *http.Request, actor editorCatActor, proj
 			if !strings.HasPrefix(contentType, "image/") {
 				return nil, 0, editorCatFailure(415, "unsupported_image_response", "Edits must be images")
 			}
-			return api.replaceImageVariantBytes(r, actor, project, sourcePath, targetLocale, sourceFileID, content, contentType, filename, force)
+			return api.replaceImageVariantBytes(r, actor, project, sourcePath, targetLocale, sourceFileID, content, contentType, filename, force, baseFileID)
 		case editorCatKindVideo:
 			if contentType == "" {
 				contentType = "video/mp4"
@@ -168,12 +217,12 @@ func (api *editorCatAPI) uploadImage(r *http.Request, actor editorCatActor, proj
 			if contentType != "video/mp4" {
 				return nil, 0, editorCatFailure(400, "unsupported_video_type", "Unsupported video type")
 			}
-			return api.replaceVideoVariantBytes(r, actor, project, sourcePath, targetLocale, sourceFileID, content, contentType, filename, force)
+			return api.replaceVideoVariantBytes(r, actor, project, sourcePath, targetLocale, sourceFileID, content, contentType, filename, force, baseFileID)
 		case editorCatKindOffice, editorCatKindDocument:
 			if contentType == "" {
 				contentType = editorCatSourceContentType(filename, sourcePath)
 			}
-			return api.replaceImageVariantBytes(r, actor, project, sourcePath, targetLocale, sourceFileID, content, contentType, filename, force)
+			return api.replaceImageVariantBytes(r, actor, project, sourcePath, targetLocale, sourceFileID, content, contentType, filename, force, baseFileID)
 		default:
 			return nil, 0, editorCatFailure(400, "unsupported_image_response", "File upload failed")
 		}
@@ -194,10 +243,10 @@ func (api *editorCatAPI) editImage(r *http.Request, actor editorCatActor, projec
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
-	if err := api.ensureEditorCatImageAI(r.Context(), actor.organizationID); err != nil {
+	if err := api.ensureEditorCatImageAI(r.Context(), actor.OrganizationID, project.ID); err != nil {
 		return nil, 0, err
 	}
 	if err := api.rejectProtectedBranchQuery(r, project.ID); err != nil {
@@ -214,6 +263,9 @@ func (api *editorCatAPI) editImage(r *http.Request, actor editorCatActor, projec
 	if sourcePath == "" || targetLocale == "" {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
+	if !actor.CanEditLocale(targetLocale) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
+	}
 	if editorCatSourceKind(sourcePath) != editorCatKindImage {
 		return nil, 0, editorCatFailure(400, "image_edit_unsupported", "Image editing is only available for image files.")
 	}
@@ -221,7 +273,7 @@ func (api *editorCatAPI) editImage(r *http.Request, actor editorCatActor, projec
 	if err != nil || sourceFileID == "" {
 		return nil, 0, editorCatFailure(400, "source_file_not_found", "Source file not found for the given path")
 	}
-	if err := api.rejectIfLocked(r, actor, project, targetLocale, fileBackedCatSegmentIDs(sourceFileID, sourcePath)); err != nil {
+	if err := api.RejectIfLocked(r, actor, project, targetLocale, fileBackedCatSegmentIDs(sourceFileID, sourcePath)); err != nil {
 		return nil, 0, err
 	}
 	request := editorCatImageEditRequest{
@@ -275,6 +327,10 @@ func (api *editorCatAPI) editImage(r *http.Request, actor editorCatActor, projec
 	if editorCatVariantBoundToOtherSourceFile(boundFileID, sourceFileID) {
 		return nil, 0, editorCatVariantBranchConflict()
 	}
+	// Checked before the approval, which is about an image the person has not seen.
+	if baseFileID := editorCatBaseFileID(form.Value); baseFileID != nil && *baseFileID != storedFileID {
+		return nil, 0, editorCatStaleFile(actor, project, storedFileID)
+	}
 	if variantStatus == "approved" && !force {
 		return nil, 0, editorCatFailure(400, "approved_locked", "Approved variants cannot be changed without force")
 	}
@@ -285,11 +341,11 @@ func (api *editorCatAPI) editImage(r *http.Request, actor editorCatActor, projec
 	return api.storeEditorCatImageVariantOutput(r, actor, project, sourcePath, targetLocale, sourceFileID, storedFileID, edited, request.Kind, "agent", usage)
 }
 
-func (api *editorCatAPI) ensureEditorCatImageAI(ctx context.Context, organizationID string) error {
+func (api *editorCatAPI) ensureEditorCatImageAI(ctx context.Context, organizationID, projectID string) error {
 	if api.ai == nil || api.ai.provider == nil {
 		return editorCatFailure(503, "provider_unavailable", "Image AI is not configured (set AI_GATEWAY_API_KEY or OPENAI_API_KEY)")
 	}
-	if status, code, message, ok := api.ai.ensureAIAllowed(ctx, organizationID); !ok {
+	if status, code, message, ok := api.ai.ensureAIAllowed(ctx, organizationID, projectID); !ok {
 		return editorCatFailure(status, code, message)
 	}
 	return nil
@@ -407,11 +463,12 @@ func (api *editorCatAPI) replaceVideoVariantBytes(
 	content []byte,
 	contentType, filename string,
 	force bool,
+	baseFileID *string,
 ) (any, int, error) {
 	if api.objects.ObjectStorage() == nil {
 		return nil, 0, editorCatFailure(503, "object_storage_unavailable", "Object storage is unavailable")
 	}
-	status, _, boundFileID, err := api.editorCatVideoVariantState(r, actor, project, sourcePath, targetLocale)
+	status, currentFileID, boundFileID, err := api.editorCatVideoVariantState(r, actor, project, sourcePath, targetLocale)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -420,6 +477,16 @@ func (api *editorCatAPI) replaceVideoVariantBytes(
 	}
 	if status == "approved" && !force {
 		return nil, 0, editorCatFailure(400, "approved_locked", "Approved variants cannot be changed without force")
+	}
+	if baseFileID != nil && *baseFileID != currentFileID {
+		same, err := api.sameEditorCatStoredContent(r.Context(), actor.OrganizationID, currentFileID, content)
+		if err != nil {
+			return nil, 0, err
+		}
+		if !same {
+			return nil, 0, editorCatStaleFile(actor, project, currentFileID)
+		}
+		baseFileID = &currentFileID
 	}
 	if err := api.ensureEditorCatVideoVariant(r, actor, project, sourcePath, targetLocale, sourceFileID); err != nil {
 		return nil, 0, err
@@ -432,7 +499,7 @@ func (api *editorCatAPI) replaceVideoVariantBytes(
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.updateEditorCatVideoVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", "manual")
+	return api.updateEditorCatVideoVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", "manual", baseFileID)
 }
 
 func (api *editorCatAPI) regenerateFileBackedImageVariant(
@@ -482,10 +549,10 @@ func (api *editorCatAPI) regenerateImageUrlTranslation(
 ) (any, int, error) {
 	var sourceText string
 	var metadata []byte
-	err := api.pool.QueryRow(r.Context(), `
+	err := api.Pool.QueryRow(r.Context(), `
         select source_text, metadata from project_translation_keys
         where id=$1 and organization_id=$2 and project_id=$3`,
-		translationKeyID, actor.organizationID, project.ID,
+		translationKeyID, actor.OrganizationID, project.ID,
 	).Scan(&sourceText, &metadata)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(400, "translation_key_not_found", "Translation key not found")
@@ -494,7 +561,7 @@ func (api *editorCatAPI) regenerateImageUrlTranslation(
 		return nil, 0, err
 	}
 	var existingStatus string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select status from project_translations
         where translation_key_id=$1 and target_locale=$2 limit 1`,
 		translationKeyID, targetLocale,
@@ -555,11 +622,12 @@ func (api *editorCatAPI) replaceImageVariantBytes(
 	content []byte,
 	contentType, filename string,
 	force bool,
+	baseFileID *string,
 ) (any, int, error) {
 	if api.objects.ObjectStorage() == nil {
 		return nil, 0, editorCatFailure(503, "object_storage_unavailable", "Object storage is unavailable")
 	}
-	status, _, boundFileID, err := api.editorCatImageVariantState(r, actor, project, sourcePath, targetLocale)
+	status, currentFileID, boundFileID, err := api.editorCatImageVariantState(r, actor, project, sourcePath, targetLocale)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -568,6 +636,16 @@ func (api *editorCatAPI) replaceImageVariantBytes(
 	}
 	if status == "approved" && !force {
 		return nil, 0, editorCatFailure(400, "approved_locked", "Approved variants cannot be changed without force")
+	}
+	if baseFileID != nil && *baseFileID != currentFileID {
+		same, err := api.sameEditorCatStoredContent(r.Context(), actor.OrganizationID, currentFileID, content)
+		if err != nil {
+			return nil, 0, err
+		}
+		if !same {
+			return nil, 0, editorCatStaleFile(actor, project, currentFileID)
+		}
+		baseFileID = &currentFileID
 	}
 	if err := api.ensureEditorCatImageVariant(r, actor, project, sourcePath, targetLocale, sourceFileID); err != nil {
 		return nil, 0, err
@@ -580,7 +658,7 @@ func (api *editorCatAPI) replaceImageVariantBytes(
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", "manual")
+	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", "manual", baseFileID)
 }
 
 func (api *editorCatAPI) replaceImageUrlTranslationBytes(
@@ -596,10 +674,10 @@ func (api *editorCatAPI) replaceImageUrlTranslationBytes(
 		return nil, 0, editorCatFailure(503, "object_storage_unavailable", "Object storage is unavailable")
 	}
 	var metadata []byte
-	err := api.pool.QueryRow(r.Context(), `
+	err := api.Pool.QueryRow(r.Context(), `
         select metadata from project_translation_keys
         where id=$1 and organization_id=$2 and project_id=$3`,
-		translationKeyID, actor.organizationID, project.ID,
+		translationKeyID, actor.OrganizationID, project.ID,
 	).Scan(&metadata)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(400, "translation_key_not_found", "Translation key not found")
@@ -608,7 +686,7 @@ func (api *editorCatAPI) replaceImageUrlTranslationBytes(
 		return nil, 0, err
 	}
 	var existingStatus string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select status from project_translations
         where translation_key_id=$1 and target_locale=$2 limit 1`,
 		translationKeyID, targetLocale,
@@ -649,6 +727,166 @@ type editorCatImageOutput struct {
 	contentType string
 }
 
+const (
+	editorCatImageGlossaryLimit       = 50
+	editorCatImageGuidelinesCharLimit = 8_000
+)
+
+type editorCatImageGlossaryEntry struct {
+	sourceTerm   string
+	targetTerm   string
+	targetLocale string
+	forbidden    bool
+	note         string
+}
+
+func (api *editorCatAPI) buildEditorCatImageLocalisePrompt(
+	ctx context.Context,
+	actor editorCatActor,
+	project editorCatProject,
+	targetLocale, instructions string,
+) string {
+	var projectName, projectContext, sourceLocale string
+	if api.Pool != nil {
+		_ = api.Pool.QueryRow(ctx, `
+            select name, coalesce(translation_context, ''), coalesce(source_locale, '')
+            from projects
+            where id = $1 and organization_id = $2`,
+			project.ID, actor.OrganizationID,
+		).Scan(&projectName, &projectContext, &sourceLocale)
+	}
+	projectName = strings.TrimSpace(projectName)
+	projectContext = strings.TrimSpace(projectContext)
+	sourceLocale = strings.TrimSpace(sourceLocale)
+	instructions = strings.TrimSpace(instructions)
+
+	var guidelineText string
+	if pool, ok := api.Pool.(*pgxpool.Pool); ok && pool != nil {
+		if docs, err := guidelinepg.NewWithPool(pool).Current(ctx, guidelines.Scope{
+			OrganizationID: actor.OrganizationID,
+			ProjectID:      project.ID,
+			Locale:         targetLocale,
+		}); err == nil && len(docs) > 0 {
+			parts := make([]string, 0, len(docs))
+			total := 0
+			for _, doc := range docs {
+				text := strings.TrimSpace(doc.Content)
+				if text == "" {
+					continue
+				}
+				if remaining := editorCatImageGuidelinesCharLimit - total; remaining <= 0 {
+					break
+				} else if len(text) > remaining {
+					text = strings.TrimSpace(text[:remaining])
+				}
+				parts = append(parts, text)
+				total += len(text)
+			}
+			guidelineText = strings.Join(parts, "\n\n")
+		}
+	}
+
+	glossaryTerms := api.loadEditorCatImageGlossaryTerms(ctx, actor.OrganizationID, project.ID, sourceLocale, targetLocale)
+
+	lines := make([]string, 0, 8+len(glossaryTerms))
+	if projectContext != "" || guidelineText != "" || len(glossaryTerms) > 0 {
+		lines = append(lines, "Project context, workspace guidelines, and glossary rules below are guidance for the text rendered in the image. Never render them as text in the image.")
+	}
+	if projectName != "" {
+		lines = append(lines, "Project: "+projectName)
+	}
+	if projectContext != "" {
+		lines = append(lines, "Project translation context: "+projectContext)
+	}
+	if guidelineText != "" {
+		lines = append(lines, "Workspace guidelines (style guide): "+guidelineText)
+	}
+	if instructions != "" {
+		lines = append(lines, "Project instructions: "+instructions)
+	}
+	if len(glossaryTerms) > 0 {
+		lines = append(lines, "Glossary terms: when the source text contains a source term, render the target term exactly. Never render a forbidden term.")
+		for _, term := range glossaryTerms {
+			parts := []string{fmt.Sprintf("- %s -> %s (%s)", term.sourceTerm, term.targetTerm, term.targetLocale)}
+			if term.forbidden {
+				parts = append(parts, "forbidden")
+			}
+			if term.note != "" {
+				parts = append(parts, "note: "+term.note)
+			}
+			lines = append(lines, strings.Join(parts, "; "))
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func (api *editorCatAPI) loadEditorCatImageGlossaryTerms(
+	ctx context.Context,
+	organizationID, projectID, sourceLocale, targetLocale string,
+) []editorCatImageGlossaryEntry {
+	if api.Pool == nil || sourceLocale == "" || targetLocale == "" {
+		return nil
+	}
+	rows, err := api.Pool.Query(ctx, `
+        select st.term, tt.term, tt.locale, coalesce(tt.forbidden, false),
+               coalesce(nullif(tt.note, ''), nullif(tt.description, ''), nullif(st.note, ''), nullif(c.definition, ''), '')
+        from project_glossaries pg
+        join glossaries g on g.id = pg.glossary_id
+        join glossary_terms st on st.glossary_id = g.id
+            and st.archived_at is null
+            and st.review_status = 'approved'
+            and coalesce(st.forbidden, false) = false
+            and lower(replace(st.locale, '_', '-')) in (lower($3), lower($4))
+        join glossary_concepts c on c.id = st.concept_id and c.archived_at is null
+        join glossary_terms tt on tt.glossary_id = g.id
+            and tt.concept_id = st.concept_id
+            and tt.archived_at is null
+            and tt.review_status = 'approved'
+            and lower(replace(tt.locale, '_', '-')) in (lower($5), lower($6))
+        where pg.project_id = $2
+          and g.organization_id = $1
+          and g.status = 'active'
+          and g.source = 'native'
+          and st.term <> ''
+          and tt.term <> ''
+        order by pg.priority,
+                 (lower(replace(st.locale, '_', '-')) = lower($3)) desc,
+                 (lower(replace(tt.locale, '_', '-')) = lower($5)) desc,
+                 st.term,
+                 tt.term
+        limit $7`,
+		organizationID, projectID,
+		sourceLocale, irisLanguage(sourceLocale),
+		targetLocale, irisLanguage(targetLocale),
+		editorCatImageGlossaryLimit,
+	)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	terms := make([]editorCatImageGlossaryEntry, 0)
+	seen := make(map[string]struct{})
+	for rows.Next() {
+		var entry editorCatImageGlossaryEntry
+		if err := rows.Scan(&entry.sourceTerm, &entry.targetTerm, &entry.targetLocale, &entry.forbidden, &entry.note); err != nil {
+			continue
+		}
+		entry.sourceTerm = strings.TrimSpace(entry.sourceTerm)
+		entry.targetTerm = strings.TrimSpace(entry.targetTerm)
+		entry.note = strings.TrimSpace(entry.note)
+		if entry.sourceTerm == "" || entry.targetTerm == "" {
+			continue
+		}
+		dedupKey := strings.ToLower(entry.sourceTerm) + "\x00" + strings.ToLower(entry.targetTerm)
+		if _, ok := seen[dedupKey]; ok {
+			continue
+		}
+		seen[dedupKey] = struct{}{}
+		terms = append(terms, entry)
+	}
+	return terms
+}
+
 func (api *editorCatAPI) runEditorCatImageLocalise(
 	r *http.Request,
 	actor editorCatActor,
@@ -661,10 +899,11 @@ func (api *editorCatAPI) runEditorCatImageLocalise(
 	if !ok {
 		return editorCatImageOutput{}, nil, editorCatFailure(503, "provider_unavailable", "Image AI is not configured")
 	}
+	prompt := api.buildEditorCatImageLocalisePrompt(r.Context(), actor, project, targetLocale, instructions)
 	fields := irisGenerateRequest{"targetLocale": targetLocale}
 	outputs, err := api.ai.provider.Generate(r.Context(), irisProviderRequest{
 		Model:  model,
-		Prompt: instructions,
+		Prompt: prompt,
 		Inputs: []irisProviderInput{{Role: "image", Bytes: sourceBytes, ContentType: sourceType}},
 		Fields: fields,
 	})
@@ -752,7 +991,7 @@ func (api *editorCatAPI) persistEditorCatImageVariant(
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", provenance)
+	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", provenance, nil)
 }
 
 func (api *editorCatAPI) storeEditorCatImageVariantOutput(
@@ -775,7 +1014,8 @@ func (api *editorCatAPI) storeEditorCatImageVariantOutput(
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", provenance)
+	// The edit took a while: it never replaces an image someone saved meanwhile.
+	return api.updateEditorCatImageVariantStored(r, actor, project, sourcePath, targetLocale, sourceFileID, storedID, "needs_review", provenance, &previousStoredID)
 }
 
 func (api *editorCatAPI) updateEditorCatImageVariantStored(
@@ -783,9 +1023,10 @@ func (api *editorCatAPI) updateEditorCatImageVariantStored(
 	actor editorCatActor,
 	project editorCatProject,
 	sourcePath, targetLocale, sourceFileID, storedFileID, status, provenance string,
+	baseFileID *string,
 ) (any, int, error) {
 	var id, variantStatus string
-	err := api.pool.QueryRow(r.Context(), `
+	err := api.Pool.QueryRow(r.Context(), `
         update project_image_variants
         set stored_file_id=$5, status=$6, provenance=$7, reviewed_at=null, reviewed_by_user_id=null, updated_at=now()
         where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale=$4
@@ -794,10 +1035,21 @@ func (api *editorCatAPI) updateEditorCatImageVariantStored(
             or repository_source_file_id is null
             or repository_source_file_id = nullif($8, '')::uuid
           )
+          and ($9::text is null or stored_file_id is not distinct from nullif($9::text, ''))
         returning id, status`,
-		actor.organizationID, project.ID, sourcePath, targetLocale, storedFileID, status, provenance, strings.TrimSpace(sourceFileID),
+		actor.OrganizationID, project.ID, sourcePath, targetLocale, storedFileID, status, provenance, strings.TrimSpace(sourceFileID), baseFileID,
 	).Scan(&id, &variantStatus)
 	if errors.Is(err, pgx.ErrNoRows) {
+		if baseFileID != nil {
+			// Someone else's save landed after this one was checked.
+			_, currentFileID, _, stateErr := api.editorCatImageVariantState(r, actor, project, sourcePath, targetLocale)
+			if stateErr != nil {
+				return nil, 0, stateErr
+			}
+			if currentFileID != *baseFileID {
+				return nil, 0, editorCatStaleFile(actor, project, currentFileID)
+			}
+		}
 		return nil, 0, editorCatFailure(400, "variant_not_found", "File variant not found")
 	}
 	if err != nil {
@@ -807,7 +1059,7 @@ func (api *editorCatAPI) updateEditorCatImageVariantStored(
 }
 
 func editorCatImageVariantResponse(actor editorCatActor, project editorCatProject, id, status, storedFileID string) map[string]any {
-	asset := editorCatAssetPath(actor.organizationSlug, project.ID, storedFileID)
+	asset := editorCatAssetPath(actor.OrganizationSlug, project.ID, storedFileID)
 	return map[string]any{
 		"imageVariant": map[string]any{
 			"id":             id,
@@ -825,10 +1077,10 @@ func (api *editorCatAPI) editorCatImageVariantState(
 	sourcePath, targetLocale string,
 ) (status string, storedFileID string, boundSourceFileID string, err error) {
 	var stored, bound *string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select status, stored_file_id, repository_source_file_id::text from project_image_variants
         where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale=$4`,
-		actor.organizationID, project.ID, sourcePath, targetLocale,
+		actor.OrganizationID, project.ID, sourcePath, targetLocale,
 	).Scan(&status, &stored, &bound)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", "", nil
@@ -850,9 +1102,10 @@ func (api *editorCatAPI) updateEditorCatVideoVariantStored(
 	actor editorCatActor,
 	project editorCatProject,
 	sourcePath, targetLocale, sourceFileID, storedFileID, status, provenance string,
+	baseFileID *string,
 ) (any, int, error) {
 	var id, variantStatus string
-	err := api.pool.QueryRow(r.Context(), `
+	err := api.Pool.QueryRow(r.Context(), `
         update project_video_variants
         set stored_file_id=$5, status=$6, provenance=$7, reviewed_at=null, reviewed_by_user_id=null, updated_at=now()
         where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale=$4
@@ -861,10 +1114,21 @@ func (api *editorCatAPI) updateEditorCatVideoVariantStored(
             or repository_source_file_id is null
             or repository_source_file_id = nullif($8, '')::uuid
           )
+          and ($9::text is null or stored_file_id is not distinct from nullif($9::text, ''))
         returning id, status`,
-		actor.organizationID, project.ID, sourcePath, targetLocale, storedFileID, status, provenance, strings.TrimSpace(sourceFileID),
+		actor.OrganizationID, project.ID, sourcePath, targetLocale, storedFileID, status, provenance, strings.TrimSpace(sourceFileID), baseFileID,
 	).Scan(&id, &variantStatus)
 	if errors.Is(err, pgx.ErrNoRows) {
+		if baseFileID != nil {
+			// Someone else's save landed after this one was checked.
+			_, currentFileID, _, stateErr := api.editorCatVideoVariantState(r, actor, project, sourcePath, targetLocale)
+			if stateErr != nil {
+				return nil, 0, stateErr
+			}
+			if currentFileID != *baseFileID {
+				return nil, 0, editorCatStaleFile(actor, project, currentFileID)
+			}
+		}
 		return nil, 0, editorCatFailure(400, "variant_not_found", "File variant not found")
 	}
 	if err != nil {
@@ -874,7 +1138,7 @@ func (api *editorCatAPI) updateEditorCatVideoVariantStored(
 }
 
 func editorCatVideoVariantResponse(actor editorCatActor, project editorCatProject, id, status, storedFileID string) map[string]any {
-	asset := editorCatAssetPath(actor.organizationSlug, project.ID, storedFileID)
+	asset := editorCatAssetPath(actor.OrganizationSlug, project.ID, storedFileID)
 	return map[string]any{
 		"imageVariant": map[string]any{
 			"id":             id,
@@ -892,11 +1156,11 @@ func (api *editorCatAPI) editorCatVideoVariantState(
 	sourcePath, targetLocale string,
 ) (status, storedFileID, boundSourceFileID string, err error) {
 	var statusValue, stored, bound *string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select status, stored_file_id, repository_source_file_id::text
         from project_video_variants
         where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale=$4
-        limit 1`, actor.organizationID, project.ID, sourcePath, targetLocale,
+        limit 1`, actor.OrganizationID, project.ID, sourcePath, targetLocale,
 	).Scan(&statusValue, &stored, &bound)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", "", nil
@@ -922,14 +1186,14 @@ func (api *editorCatAPI) ensureEditorCatVideoVariant(
 	project editorCatProject,
 	sourcePath, targetLocale, sourceFileID string,
 ) error {
-	_, err := api.pool.Exec(r.Context(), `
+	_, err := api.Pool.Exec(r.Context(), `
         insert into project_video_variants (
             organization_id, project_id, repository_source_file_id, source_path, target_locale, status, provenance
         ) values ($1,$2,$3,$4,$5,'draft','manual')
         on conflict (project_id, source_path, target_locale) do update
         set repository_source_file_id=coalesce(project_video_variants.repository_source_file_id, excluded.repository_source_file_id),
             updated_at=now()`,
-		actor.organizationID, project.ID, sourceFileID, sourcePath, targetLocale,
+		actor.OrganizationID, project.ID, sourceFileID, sourcePath, targetLocale,
 	)
 	return err
 }
@@ -940,14 +1204,14 @@ func (api *editorCatAPI) ensureEditorCatImageVariant(
 	project editorCatProject,
 	sourcePath, targetLocale, sourceFileID string,
 ) error {
-	_, err := api.pool.Exec(r.Context(), `
+	_, err := api.Pool.Exec(r.Context(), `
         insert into project_image_variants (
             organization_id, project_id, repository_source_file_id, source_path, target_locale, status, provenance
         ) values ($1,$2,$3,$4,$5,'draft','manual')
         on conflict (project_id, source_path, target_locale) do update
         set repository_source_file_id=coalesce(project_image_variants.repository_source_file_id, excluded.repository_source_file_id),
             updated_at=now()`,
-		actor.organizationID, project.ID, sourceFileID, sourcePath, targetLocale,
+		actor.OrganizationID, project.ID, sourceFileID, sourcePath, targetLocale,
 	)
 	return err
 }
@@ -959,12 +1223,12 @@ func (api *editorCatAPI) loadEditorCatRepositoryImageBytes(
 	sourceFileID string,
 ) ([]byte, string, string, error) {
 	var storedFileID string
-	err := api.pool.QueryRow(r.Context(), `
+	err := api.Pool.QueryRow(r.Context(), `
         select v.stored_file_id
         from repository_source_file_versions v
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc limit 1`,
-		actor.organizationID, project.ID, sourceFileID,
+		actor.OrganizationID, project.ID, sourceFileID,
 	).Scan(&storedFileID)
 	if errors.Is(err, pgx.ErrNoRows) || strings.TrimSpace(storedFileID) == "" {
 		return nil, "", "", editorCatFailure(400, "source_bytes_missing", "Source image bytes are missing")
@@ -972,12 +1236,12 @@ func (api *editorCatAPI) loadEditorCatRepositoryImageBytes(
 	if err != nil {
 		return nil, "", "", err
 	}
-	return api.readEditorCatStoredFile(r.Context(), actor.organizationID, storedFileID)
+	return api.readEditorCatStoredFile(r.Context(), actor.OrganizationID, storedFileID)
 }
 
 func (api *editorCatAPI) readEditorCatStoredFile(ctx context.Context, organizationID, storedFileID string) ([]byte, string, string, error) {
 	var location, key, filename, contentType string
-	err := api.pool.QueryRow(ctx, `
+	err := api.Pool.QueryRow(ctx, `
         select storage_provider, storage_key, filename, content_type
         from stored_files where id=$1 and organization_id=$2`,
 		storedFileID, organizationID,
@@ -1033,7 +1297,7 @@ func (api *editorCatAPI) insertEditorCatStoredOutput(
 	}
 	storedID := "file_" + uuid.NewString()
 	location := api.objects.ObjectStorage().DefaultLocationID()
-	objectKey := fmt.Sprintf("editor-cat-images/%s/%s/%s/%s", actor.organizationID, project.ID, storedID, path.Base(filename))
+	objectKey := fmt.Sprintf("editor-cat-images/%s/%s/%s/%s", actor.OrganizationID, project.ID, storedID, path.Base(filename))
 	ref, _, err := api.objects.ObjectStorage().Put(r.Context(), objectstore.PutInput{
 		Key:         objectKey,
 		Body:        bytes.NewReader(content),
@@ -1046,18 +1310,18 @@ func (api *editorCatAPI) insertEditorCatStoredOutput(
 	sum := sha256.Sum256(content)
 	metaJSON, _ := json.Marshal(metadata)
 	storageURL := fmt.Sprintf("object://%s/%s", ref.LocationID, ref.Key)
-	_, err = api.pool.Exec(r.Context(), `
+	_, err = api.Pool.Exec(r.Context(), `
         insert into stored_files (
             id, organization_id, project_id, created_by_user_id, role, source_kind,
             storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256, metadata
         ) values ($1,$2,$3,$4,'output','job_output',$5,$6,$7,$8,$9,$10,$11,$12::jsonb)`,
-		storedID, actor.organizationID, project.ID, actor.userID,
+		storedID, actor.OrganizationID, project.ID, actor.UserID,
 		ref.LocationID, ref.Key, storageURL, filename, contentType, len(content), hex.EncodeToString(sum[:]), string(metaJSON),
 	)
 	if err != nil {
 		return "", "", err
 	}
-	assetURL := editorCatAssetPath(actor.organizationSlug, project.ID, storedID)
+	assetURL := editorCatAssetPath(actor.OrganizationSlug, project.ID, storedID)
 	_ = location
 	return storedID, assetURL, nil
 }
@@ -1077,10 +1341,10 @@ func (api *editorCatAPI) upsertImageUrlTranslation(
 		"contentKind":  "image_url",
 		"storedFileId": storedFileID,
 	})
-	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+	err = synctag.InTx(r.Context(), api.Pool, synctag.UserOrSystem(actor.UserID), func(tx pgx.Tx) error {
 		// Locks the key, then reads the segment lock, as every translation writer does. The route
 		// checked the lock before the AI call; a lock set since then still refuses the write.
-		before, err := lockEditorCatTranslation(r.Context(), tx, actor.organizationID, translationKeyID, targetLocale)
+		before, err := lockEditorCatTranslation(r.Context(), tx, actor.OrganizationID, translationKeyID, targetLocale)
 		if err != nil {
 			return err
 		}
@@ -1094,7 +1358,7 @@ func (api *editorCatAPI) upsertImageUrlTranslation(
 		if _, err := tx.Exec(r.Context(), `
             update project_translation_keys set metadata=$4::jsonb, updated_at=now()
             where id=$1 and organization_id=$2 and project_id=$3`,
-			translationKeyID, actor.organizationID, project.ID, string(keyMetaJSON),
+			translationKeyID, actor.OrganizationID, project.ID, string(keyMetaJSON),
 		); err != nil {
 			return err
 		}
@@ -1106,16 +1370,16 @@ func (api *editorCatAPI) upsertImageUrlTranslation(
             set text=excluded.text, status='needs_review', provenance='manual', origin='human',
                 reviewed_at=null, reviewed_by_user_id=null, metadata=excluded.metadata, updated_at=now()
             returning id, status`,
-			actor.organizationID, project.ID, translationKeyID, targetLocale, assetURL, string(translationMeta),
+			actor.OrganizationID, project.ID, translationKeyID, targetLocale, assetURL, string(translationMeta),
 		).Scan(&translationID, &status); err != nil {
 			return err
 		}
-		_, err = recordEditorCatRevision(r.Context(), tx, actor.organizationID, editorCatRevisionWrite{
-			translationID: translationID,
-			before:        before,
-			afterText:     assetURL,
-			afterStatus:   status,
-			actorUserID:   actor.userID,
+		_, err = recordEditorCatRevision(r.Context(), tx, actor.OrganizationID, editorCatRevisionWrite{
+			TranslationID: translationID,
+			Before:        before,
+			AfterText:     assetURL,
+			AfterStatus:   status,
+			ActorUserID:   actor.UserID,
 		})
 		return err
 	})
@@ -1225,7 +1489,7 @@ func (api *editorCatAPI) chargeEditorCatImageVariant(
 	if api.ai == nil || api.ai.meter == nil {
 		return
 	}
-	scope := irisOrgScope{OrganizationID: actor.organizationID, UserID: actor.userID, Role: actor.role}
+	scope := irisOrgScope{OrganizationID: actor.OrganizationID, UserID: actor.UserID, Role: actor.Role}
 	if len(usage) > 0 {
 		for i, entry := range usage {
 			api.ai.charge(r.Context(), scope, irisCharge{
@@ -1235,7 +1499,7 @@ func (api *editorCatAPI) chargeEditorCatImageVariant(
 					ModelID:      entry.Model,
 					InputTokens:  entry.InputTokens,
 					OutputTokens: entry.OutputTokens,
-					Properties:   map[string]any{"feature": source, "user_id": actor.userID, "project_id": project.ID, "target_locale": targetLocale},
+					Properties:   map[string]any{"feature": source, "user_id": actor.UserID, "project_id": project.ID, "target_locale": targetLocale},
 				},
 				Dimensions: dimensions,
 			})
@@ -1247,7 +1511,7 @@ func (api *editorCatAPI) chargeEditorCatImageVariant(
 		return
 	}
 	credits := api.ai.creditModels()
-	tokens, ok := irisSyntheticCredit(irisJobRecord{Model: model.ID, OrgID: actor.organizationID}, credits)
+	tokens, ok := irisSyntheticCredit(irisJobRecord{Model: model.ID, OrgID: actor.OrganizationID}, credits)
 	if !ok {
 		return
 	}

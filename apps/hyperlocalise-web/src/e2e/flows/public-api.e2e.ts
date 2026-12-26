@@ -25,6 +25,11 @@ import {
   provisionWorkspaceIdentity,
   useE2eBrowser,
 } from "../fixtures/browser";
+import {
+  readTranslations,
+  seedTranslations,
+  signInMember,
+} from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   BACKGROUND_WORK,
@@ -35,10 +40,12 @@ import {
   uploadSourceFile,
   waitForStrings,
 } from "../helpers/public-api";
+import { readSourceFiles } from "../helpers/project-files";
 
 describe("public API", () => {
   useE2eBrowser();
 
+  // @journey dev.key
   it("accepts a key until it is revoked, and refuses a missing or unknown one", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -62,6 +69,7 @@ describe("public API", () => {
     expect((await publicApiRequest(secret, "/v1/me")).status).toBe(401);
   }, 180_000);
 
+  // @journey dev.key.workspace
   it("shows a key its own workspace's projects only", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -93,6 +101,75 @@ describe("public API", () => {
     expect(upload.status).toBe(404);
   }, 240_000);
 
+  // @journey dev.key.role
+  it("refuses a translator's and a reviewer's key that would change source files", async () => {
+    const page = getE2ePage();
+    await page.context().clearCookies();
+    const admin = await loginAsAdmin(page);
+    const project = await provisionNativeProjectFixture(admin, "API roles E2E");
+    const { secret } = await createApiKey(page, admin);
+    const sourcePath = "locales/en.json";
+    const source = { greeting: "Hello", farewell: "Goodbye" };
+    await uploadSourceFile(secret, project.projectId, sourcePath, JSON.stringify(source));
+    await waitForStrings(secret, project.projectId, sourcePath, 2);
+    const translations = { greeting: { text: "Bonjour", status: "approved" as const } };
+    await seedTranslations(project, "fr-FR", translations);
+    const filesBefore = await readSourceFiles(project.projectId);
+    expect(filesBefore).toHaveLength(1);
+    const filePath = `/v1/projects/${project.projectId}/source-files/${filesBefore[0]!.id}`;
+
+    // Made for each call: a form can be sent only once.
+    const uploadForm = () => {
+      const form = new FormData();
+      form.set("projectId", project.projectId);
+      form.set("sourcePath", sourcePath);
+      form.set("deleteMissingKeys", "true");
+      form.set("file", new Blob(["{}"], { type: "application/json" }), "en.json");
+      return form;
+    };
+    for (const role of ["translator", "reviewer"] as const) {
+      const { identity } = await signInMember(page, admin, role);
+      // The key gets files:write, and its owner is on the project's team.
+      const { secret: memberSecret } = await createApiKey(page, identity);
+      expect((await publicApiRequest(memberSecret, filePath)).status, role).toBe(200);
+
+      const refused = {
+        upload: await publicApiRequest(memberSecret, "/v1/files", {
+          method: "POST",
+          body: uploadForm(),
+        }),
+        // Released CLIs and plugins still upload through the web app's address.
+        "older upload": await fetch(e2eUrl("/api/v1/files"), {
+          method: "POST",
+          headers: { "x-api-key": memberSecret },
+          body: uploadForm(),
+        }),
+        move: await publicApiRequest(memberSecret, filePath, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sourcePath: "locales/moved.json" }),
+        }),
+        delete: await publicApiRequest(memberSecret, filePath, { method: "DELETE" }),
+      };
+      for (const [action, response] of Object.entries(refused)) {
+        expect(response.status, `${role} ${action}`).toBe(403);
+        expect(await response.json(), `${role} ${action}`).toMatchObject({ error: "forbidden" });
+      }
+    }
+
+    expect(await readSourceFiles(project.projectId)).toEqual(filesBefore);
+    expect(await readTranslations(project.projectId, "fr-FR")).toEqual(translations);
+
+    // A developer may change source files.
+    const { identity: developer } = await signInMember(page, admin, "developer");
+    const { secret: developerSecret } = await createApiKey(page, developer);
+    expect((await publicApiRequest(developerSecret, filePath, { method: "DELETE" })).status).toBe(
+      204,
+    );
+    expect(await readSourceFiles(project.projectId)).toEqual([]);
+  }, 300_000);
+
+  // @journey dev.file
   it("imports an uploaded file, returns the same bytes, and shows a saved translation in the editor", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -137,6 +214,7 @@ describe("public API", () => {
     await row.getByText(translation).first().waitFor({ state: "visible", timeout: 30_000 });
   }, 300_000);
 
+  // @journey term.import
   it("imports a glossary file through the worker", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();

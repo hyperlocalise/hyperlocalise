@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -117,12 +118,18 @@ func normalizeEntities(changes []change) []string {
 }
 
 func TestRetentionPrunesOldRowsAndRecordsTheHorizon(t *testing.T) {
+	// Pruning moves the global retention horizon, which would expire cursors that other
+	// packages' tests hold: wait until none does.
+	testenv.LockSyncRetention(t)
 	f := newFixture(t, 3)
 	ctx := t.Context()
 	f.exec(t, `UPDATE project_translations SET text = 'old' WHERE project_id = $1`, f.ProjectID)
+	// Pruning takes the oldest rows first, so everything logged before these must be old too.
+	f.exec(t, `UPDATE sync_changes SET created_at = now() - interval '31 days'
+		WHERE seq <= (SELECT max(seq) FROM sync_changes WHERE project_id = $1)`, f.ProjectID)
 	var oldHorizon uint64
-	require.NoError(t, f.Pool.QueryRow(ctx, `UPDATE sync_changes SET created_at = now() - interval '31 days'
-		WHERE project_id = $1 RETURNING txid::text::bigint`, f.ProjectID).Scan(&oldHorizon))
+	require.NoError(t, f.Pool.QueryRow(ctx, `SELECT max(txid)::text::bigint FROM sync_changes
+		WHERE project_id = $1`, f.ProjectID).Scan(&oldHorizon))
 	f.exec(t, `UPDATE project_translations SET text = 'new' WHERE project_id = $1 AND target_locale = 'fr'`, f.ProjectID)
 
 	// Other integration packages use the same database. A later snapshot can make
@@ -153,4 +160,51 @@ func TestRetentionPrunesOldRowsAndRecordsTheHorizon(t *testing.T) {
 	require.NoError(t, f.Pool.QueryRow(ctx, `SELECT count(*) FROM sync_changes_tx_scopes
 		WHERE project_id = $1 AND txid < $2::text::xid8`, f.ProjectID, scopeCutoff).Scan(&leftover))
 	require.Zero(t, leftover, "bookkeeping eligible before pruning is cleared")
+}
+
+// One call looks at the oldest batch of rows only, however long the log is, and deletes just the
+// expired ones among them.
+func TestRetentionReadsOnlyTheOldestBatch(t *testing.T) {
+	testenv.LockSyncRetention(t)
+	f := newFixture(t, 0)
+	ctx := t.Context()
+	tx, err := f.Pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		_, err := tx.Exec(ctx, sql, args...)
+		require.NoError(t, err)
+	}
+	// Rolled back at the end, so other tests' rows are only out of the way here.
+	exec(`DELETE FROM sync_changes`)
+	// Of the first 10 rows, the third is recent. Every later row is recent too, except the 20th.
+	exec(`INSERT INTO sync_changes (organization_id, project_id, entity_kind, entity_id, version, created_at)
+		SELECT $1, $2, 'translation', gen_random_uuid(), n,
+			CASE WHEN (n <= 10 AND n <> 3) OR n = 20 THEN now() - interval '31 days' ELSE now() END
+		FROM generate_series(1, 500) n ORDER BY n`, f.OrganizationID, f.ProjectID)
+	// The planner may prefer to sort a table this small.
+	exec(`SET LOCAL enable_seqscan = off`)
+
+	rowsRead := func() (read int) {
+		t.Helper()
+		require.NoError(t, tx.QueryRow(ctx, `SELECT seq_tup_read + idx_tup_fetch FROM pg_stat_xact_user_tables
+			WHERE relname = 'sync_changes'`).Scan(&read))
+		return read
+	}
+	prune := func() (deleted int) {
+		t.Helper()
+		require.NoError(t, tx.QueryRow(ctx, `SELECT prune_sync_changes(interval '30 days', 10)`).Scan(&deleted))
+		return deleted
+	}
+
+	before := rowsRead()
+	require.Equal(t, 9, prune(), "the recent row in the batch is kept")
+	// The batch is read once to find rows and about once more to delete them.
+	require.Less(t, rowsRead()-before, 50, "the rest of the log is not read")
+
+	require.Zero(t, prune(), "the next 10 rows are recent")
+	var kept int
+	require.NoError(t, tx.QueryRow(ctx, `SELECT count(*) FROM sync_changes WHERE version IN (3, 20)`).Scan(&kept))
+	require.Equal(t, 2, kept)
 }

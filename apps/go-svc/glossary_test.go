@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
@@ -168,6 +170,34 @@ func TestGlossaryCreateListGet(t *testing.T) {
 		require.Equal(t, 503, rec.Code)
 		require.Contains(t, rec.Body.String(), "object_storage_unavailable")
 	})
+	t.Run("import backup downloads as TBX whatever file was imported", func(t *testing.T) {
+		api, scope := glossaryTestAPI(t, "admin")
+		objects := memory.New()
+		registry, err := objectstore.NewRegistry("primary", map[string]objectstore.Store{"primary": objects})
+		require.NoError(t, err)
+		api.objects = registry
+		id := scope.MustGlossary(t, "", "Product terms", "en-US")
+		_, err = objects.Put(t.Context(), objectstore.PutInput{Key: "backup.tbx", Body: strings.NewReader("<martif/>"), Size: 9, ContentType: "application/xml"})
+		require.NoError(t, err)
+		backup := func(filename *string, key string) *httptest.ResponseRecorder {
+			run := uuid.NewString()
+			_, err := scope.Pool.Exec(t.Context(), `
+                insert into glossary_import_runs (id, organization_id, glossary_id, operation, format, mode, status,
+                    source_filename, backup_object_location, backup_object_key)
+                values ($1, $2, $3, 'import', 'csv', 'replace', 'completed', $4, 'primary', nullif($5, ''))`,
+				run, scope.OrganizationID, id, filename, key)
+			require.NoError(t, err)
+			return glossaryRequest(api, scope, "GET", scope.OrgPath("/glossaries/"+id+"/import-reports/"+run+"/backup"), "")
+		}
+		csv := "terms.v2.csv"
+		rec := backup(&csv, "backup.tbx")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, "<martif/>", rec.Body.String())
+		require.Contains(t, rec.Header().Get("Content-Type"), "application/xml")
+		require.Contains(t, rec.Header().Get("Content-Disposition"), "glossary-backup-terms.v2.tbx")
+		require.Contains(t, backup(nil, "backup.tbx").Header().Get("Content-Disposition"), "glossary-backup.tbx")
+		require.Equal(t, http.StatusConflict, backup(&csv, "").Code, "a merge keeps no backup")
+	})
 	t.Run("concepts page returns envelope", func(t *testing.T) {
 		api, scope := glossaryTestAPI(t, "admin")
 		id := scope.MustGlossary(t, "", "Product terms", "en-US")
@@ -315,4 +345,27 @@ func TestGlossaryCreateUsesTransactionConnection(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDeleteGlossaryRemovesItsProjectLinks(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	projectID := scope.MustProject(t, "", "Website")
+	deleted := scope.MustGlossary(t, "", "Deleted", "en-US")
+	kept := scope.MustGlossary(t, "", "Kept", "en-US")
+	mustAttachGlossary(t, scope, projectID, deleted)
+	mustAttachGlossary(t, scope, projectID, kept)
+
+	glossaryCall(t, api, scope, http.MethodDelete, scope.OrgPath("/glossaries/"+deleted), "", http.StatusNoContent)
+
+	require.Equal(t, []string{kept}, projectLinks(t, scope, "project_glossaries", "glossary_id", projectID))
+}
+
+// projectLinks returns what a link table attaches to a project.
+func projectLinks(t *testing.T, scope *testenv.Scope, table, column, projectID string) []string {
+	t.Helper()
+	rows, err := scope.Pool.Query(t.Context(), `select `+column+`::text from `+table+` where project_id=$1`, projectID)
+	require.NoError(t, err)
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	require.NoError(t, err)
+	return ids
 }

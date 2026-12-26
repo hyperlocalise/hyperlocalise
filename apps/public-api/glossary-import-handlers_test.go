@@ -209,6 +209,7 @@ func TestGlossaryImportRoute(t *testing.T) {
 		}{
 			errGlossaryNotNative:         {http.StatusConflict, "glossary_import_unsupported"},
 			errGlossaryWriteForbidden:    {http.StatusForbidden, "forbidden"},
+			errGlossaryProposalsDisabled: {http.StatusForbidden, "glossary_proposals_disabled"},
 			errGlossaryImportUnavailable: {http.StatusServiceUnavailable, "glossary_import_unavailable"},
 		} {
 			store := &fakeResourceStore{}

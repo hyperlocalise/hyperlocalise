@@ -1,0 +1,136 @@
+{
+  "title": "Guidelines",
+  "order": 6,
+  "about": "The company's style guides and rules: writing them, saying where they count, and having AI follow and check them.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "make",
+      "title": "Write or upload",
+      "steps": [
+        {
+          "id": "guide.upload",
+          "title": "Upload a guideline",
+          "who": "Manager",
+          "steps": [
+            { "id": "guide.upload.format", "title": "PDF, Word and text", "who": "Manager" },
+            {
+              "id": "guide.upload.refused",
+              "title": "It can't be read, or the type is wrong",
+              "who": "Manager"
+            },
+            {
+              "id": "guide.upload.long",
+              "title": "Only the beginning of a very long one is used",
+              "who": "Manager"
+            },
+            {
+              "id": "guide.upload.lost",
+              "title": "Its message is lost, and it is still read once",
+              "who": "System"
+            }
+          ]
+        },
+        { "id": "guide.write", "title": "Write it in the app", "who": "Manager" },
+        {
+          "id": "guide.edit",
+          "title": "Change the text, the file or the title",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "guide.edit.failed",
+              "title": "The edit is cancelled, or the save fails",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "guide.notion",
+          "title": "Use a Notion page",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "guide.notion.change",
+              "title": "The page changes, and the guideline follows",
+              "who": "System"
+            },
+            {
+              "id": "guide.notion.lost",
+              "title": "The page can't be read, and the last text stays",
+              "who": "System"
+            },
+            {
+              "id": "guide.notion.unlink",
+              "title": "Unlink it and edit the text here",
+              "who": "Manager"
+            }
+          ]
+        },
+        { "id": "guide.delete", "title": "Delete it, and AI stops using it", "who": "Manager" }
+      ]
+    },
+    {
+      "id": "use",
+      "title": "Say where it counts",
+      "steps": [
+        {
+          "id": "guide.assign",
+          "title": "Use it in one project",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "guide.assign.all",
+              "title": "In all projects, or only chosen ones",
+              "who": "Manager"
+            },
+            { "id": "guide.assign.language", "title": "In one language", "who": "Manager" },
+            {
+              "id": "guide.assign.always",
+              "title": "Always, or only where it fits the text",
+              "who": "Manager"
+            }
+          ]
+        },
+        { "id": "guide.access", "title": "Only managers can open guidelines", "who": "Manager" }
+      ]
+    },
+    {
+      "id": "follow",
+      "title": "Follow it and check against it",
+      "steps": [
+        {
+          "id": "guide.follow",
+          "title": "AI translates by it",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "guide.follow.image",
+              "title": "Also the text in an image",
+              "who": "Manager"
+            }
+          ]
+        },
+        { "id": "guide.read", "title": "Read it beside the string", "who": "Translator" },
+        {
+          "id": "guide.check",
+          "title": "Check a translation against it",
+          "who": "Translator",
+          "steps": [
+            { "id": "guide.check.scan", "title": "In a QA scan", "who": "Manager" },
+            {
+              "id": "guide.check.failed",
+              "title": "The guideline check fails, and the other checks finish",
+              "who": "Manager"
+            },
+            {
+              "id": "guide.check.assistant",
+              "title": "An AI assistant checks copy against it",
+              "who": "Anyone"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

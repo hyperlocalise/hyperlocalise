@@ -12,16 +12,17 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { DEFAULT_QA_POLICY } from "./qa-policy";
-import { validateScanSegment } from "./scan-segment-validation";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { runCustomQaChecks, validateScanSegment } from "./scan-segment-validation";
 
-const { validateSegment } = vi.hoisted(() => ({
+const { runCustomChecks, validateSegment } = vi.hoisted(() => ({
+  runCustomChecks: vi.fn(),
   validateSegment: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
   createGoSvcServerClient: () => ({
-    qaReport: { validateSegment },
+    qaReport: { runCustomChecks, validateSegment },
   }),
 }));
 
@@ -62,7 +63,7 @@ describe("validateScanSegment", () => {
         targetText: "Hallo",
         targetLocale: "de-DE",
       },
-      [],
+      undefined,
       placeholderPolicy,
     );
 
@@ -72,6 +73,34 @@ describe("validateScanSegment", () => {
         severity: "warning",
         category: "placeholder",
         relatedTokens: ["{name}"],
+      }),
+    ]);
+  });
+
+  it("writes a whitespace difference as a whitespace_mismatch warning by default", async () => {
+    validateSegment.mockResolvedValue({
+      checks: [
+        {
+          id: "format-whitespace-profile",
+          status: "fail",
+          message: "whitespace profile mismatch (leading whitespace differs from source)",
+          category: "syntax",
+        },
+      ],
+      skippedModes: [],
+    });
+
+    const { checks } = await validateScanSegment(
+      { sourceText: "Welcome back.", targetText: " Bon retour.", targetLocale: "fr-FR" },
+      undefined,
+      DEFAULT_QA_POLICY,
+    );
+
+    expect(checks).toEqual([
+      expect.objectContaining({
+        checkType: "whitespace_mismatch",
+        severity: "warning",
+        category: "syntax",
       }),
     ]);
   });
@@ -95,7 +124,7 @@ describe("validateScanSegment", () => {
         targetText: "Hallo",
         targetLocale: "de-DE",
       },
-      [],
+      undefined,
       placeholderPolicy,
     );
 
@@ -127,7 +156,7 @@ describe("validateScanSegment", () => {
         targetText: "Hallo",
         targetLocale: "de-DE",
       },
-      [],
+      undefined,
       {
         ...DEFAULT_QA_POLICY,
         format: { enabled: true, severity: "error" },
@@ -137,5 +166,89 @@ describe("validateScanSegment", () => {
 
     expect(checks.some((check) => check.checkType === "placeholder_mismatch")).toBe(false);
     expect(checks.some((check) => check.checkType === "format")).toBe(false);
+  });
+
+  it("sends case-sensitive words only when there are some", async () => {
+    validateSegment.mockResolvedValue({ checks: [], skippedModes: [] });
+    const segment = { sourceText: "Hi", targetText: "Hallo", targetLocale: "de-DE" };
+
+    await validateScanSegment(
+      segment,
+      { words: ["AuthKit", "iPhone"], caseSensitiveWords: ["iPhone"] },
+      DEFAULT_QA_POLICY,
+    );
+    expect(validateSegment.mock.calls[0]?.[0]).toMatchObject({
+      acceptedWords: ["AuthKit", "iPhone"],
+      caseSensitiveWords: ["iPhone"],
+    });
+
+    await validateScanSegment(
+      segment,
+      { words: ["AuthKit"], caseSensitiveWords: [] },
+      DEFAULT_QA_POLICY,
+    );
+    expect(validateSegment.mock.calls[1]?.[0]).not.toHaveProperty("caseSensitiveWords");
+  });
+
+  it("stops the request when the caller cancels", async () => {
+    validateSegment.mockResolvedValue({ checks: [], skippedModes: [] });
+    const controller = new AbortController();
+    await validateScanSegment(
+      { sourceText: "Hi", targetText: "Hallo", targetLocale: "de-DE" },
+      undefined,
+      DEFAULT_QA_POLICY,
+      { signal: controller.signal },
+    );
+    const signal: AbortSignal = validateSegment.mock.calls[0]![1].signal;
+    expect(signal.aborted).toBe(false);
+    controller.abort();
+    expect(signal.aborted).toBe(true);
+  });
+});
+
+describe("runCustomQaChecks", () => {
+  const rule = { id: "cheap", name: "No cheap", kind: "forbidden" as const, pattern: "pas cher" };
+  const segment = { sourceText: "Cheap", targetText: "Pas cher", targetLocale: "fr-FR" };
+
+  beforeEach(() => {
+    runCustomChecks.mockReset();
+  });
+
+  it("asks nothing when the project has no rules", async () => {
+    await expect(runCustomQaChecks([], [segment, segment])).resolves.toEqual([[], []]);
+    expect(runCustomChecks).not.toHaveBeenCalled();
+  });
+
+  it("splits a large page and keeps the order of its segments", async () => {
+    runCustomChecks.mockImplementation(
+      async ({ segments }: { segments: { targetText: string }[] }) => ({
+        results: segments.map(({ targetText }) => [
+          { id: "qa-custom-check:cheap", status: "warn", message: targetText },
+        ]),
+      }),
+    );
+    const segments = Array.from({ length: 501 }, (_, index) => ({
+      ...segment,
+      targetText: `Text ${index}`,
+    }));
+    const results = await runCustomQaChecks([rule], segments);
+    expect(runCustomChecks).toHaveBeenCalledTimes(2);
+    expect(results.map(([check]) => check!.message)).toEqual(
+      segments.map(({ targetText }) => targetText),
+    );
+    expect(results[500]).toEqual([
+      {
+        checkType: "custom_check",
+        severity: "warning",
+        category: "qa",
+        message: "Text 500",
+        relatedTokens: [],
+      },
+    ]);
+  });
+
+  it("refuses an answer that misses a segment", async () => {
+    runCustomChecks.mockResolvedValue({ results: [] });
+    await expect(runCustomQaChecks([rule], [segment])).rejects.toThrow("invalid response");
   });
 });

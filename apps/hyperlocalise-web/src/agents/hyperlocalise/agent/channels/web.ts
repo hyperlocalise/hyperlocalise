@@ -24,6 +24,7 @@ import {
   PERSISTED_INBOX_CHAT_DATA_PART_TYPES,
   type InboxChatUIMessage,
 } from "@/lib/agent-contracts/inbox-chat-message";
+import type { ChatPageContext } from "@/lib/agent-contracts/chat-page-context";
 import { compactToolOutput } from "@/lib/agent-contracts/tool-output-compaction";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import {
@@ -280,6 +281,8 @@ export function createWebChatAgentUIStreamResponse(input: {
   conversationId: string;
   runId: string;
   messageText: string;
+  /** The string focused in the content editor when the message was sent. */
+  pageContext?: ChatPageContext;
   toolContext: ToolContext;
   hasTranslationAttachments: boolean;
   usageOperationKey?: string;
@@ -324,6 +327,7 @@ export function createWebChatAgentUIStreamResponse(input: {
         membershipRole: input.toolContext.membershipRole,
         projectId: input.toolContext.projectId,
         messageText: input.messageText,
+        pageContext: input.pageContext,
         hasTranslationAttachments: input.hasTranslationAttachments,
         knowledgeMemoryEnabled: input.toolContext.knowledgeMemoryEnabled === true,
         glossarySearchEnabled: input.toolContext.glossarySearchEnabled === true,

@@ -28,6 +28,7 @@ import {
 } from "@/components/marketing/hero-frame-mesh-stage";
 import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 export const COMPARE_BRAND_NAME = "Hyperlocalise";
 
@@ -36,8 +37,6 @@ export const COMPARE_EYEBROW_CLASS =
   "text-xs font-semibold tracking-[0.16em] text-primary uppercase";
 export const COMPARE_SECTION_TITLE_CLASS =
   "font-heading text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.06] tracking-[-0.035em] text-balance";
-export const ON_MESH_SECONDARY_BUTTON_CLASS =
-  "rounded-full border-white/30 bg-white/10 px-5 text-white backdrop-blur-md hover:bg-white/20 hover:text-white dark:border-white/30 dark:bg-white/10 dark:hover:bg-white/20";
 
 const COMPARE_MESH_BY_SLUG: Record<string, { hero: string; accent: string }> = {
   crowdin: { hero: SEAFOAM_MESH_GRADIENT_SRC, accent: LAVENDER_MESH_GRADIENT_SRC },
@@ -264,7 +263,9 @@ export function CompareHeroShell({ meshSrc, children }: { meshSrc: string; child
         aria-hidden
         className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-b from-transparent to-background"
       />
-      <div className="mx-auto max-w-7xl">{children}</div>
+      <Box centered maxWidth="page">
+        {children}
+      </Box>
     </section>
   );
 }

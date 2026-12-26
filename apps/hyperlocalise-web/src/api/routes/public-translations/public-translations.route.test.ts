@@ -677,4 +677,25 @@ describe("publicTranslationRoutes", () => {
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toMatchObject({ error: "forbidden" });
   });
+
+  it.each([
+    { role: "translator" as const, status: 403, error: "forbidden" },
+    // Past the role check, the project is looked up: this developer is not on its team.
+    { role: "developer" as const, status: 404, error: "project_not_found" },
+  ])("answers a translation import by a $role with $status", async ({ role, status, error }) => {
+    const { apiKey, project, user } = await createPublicApiFixture();
+    await allowAllPermissions(apiKey);
+    await db
+      .update(schema.organizationMemberships)
+      .set({ role })
+      .where(eq(schema.organizationMemberships.userId, user.id));
+
+    const response = await client.api.v1.projects[":projectId"].translations.imports.$post(
+      { param: { projectId: project.id } },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(status);
+    await expect(response.json()).resolves.toMatchObject({ error });
+  });
 });

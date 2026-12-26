@@ -25,8 +25,6 @@ const mocks = vi.hoisted(() => ({
   storeActiveOrganizationSlugAction: vi.fn(),
   replace: vi.fn(),
   refresh: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -40,9 +38,6 @@ vi.mock("./workspace-settings-actions", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
-}));
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
 import { WorkspaceSettingsForm } from "./workspace-settings-form";
@@ -66,10 +61,10 @@ describe("WorkspaceSettingsForm", () => {
     mocks.storeActiveOrganizationSlugAction.mockResolvedValue(undefined);
   });
 
-  it("saves through go-svc, then stores the slug cookie and redirects", async () => {
+  it("saves through go-svc, stays on General, then stores the slug cookie", async () => {
     mocks.update.mockResolvedValue({
       workspace: { name: "Acme Localization", slug: "acme" },
-      redirectTo: "/org/acme/settings",
+      redirectTo: "/org/acme/settings/account",
     });
     renderForm();
 
@@ -84,8 +79,12 @@ describe("WorkspaceSettingsForm", () => {
       slug: "acme",
     });
     expect(mocks.storeActiveOrganizationSlugAction).toHaveBeenCalledWith("acme");
+    // Stored from the old address, the cookie could send the person to the workspace picker.
+    expect(mocks.replace.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.storeActiveOrganizationSlugAction.mock.invocationCallOrder[0]!,
+    );
     expect(mocks.refresh).toHaveBeenCalled();
-    expect(mocks.toastSuccess).toHaveBeenCalled();
+    expect(document.querySelector("[data-slot=done-mark]")).toHaveTextContent("Saved");
   });
 
   it("still redirects when the cookie write fails", async () => {
@@ -102,9 +101,32 @@ describe("WorkspaceSettingsForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
-      expect(mocks.replace).toHaveBeenCalledWith("/org/acme-localization/settings/account"),
+      expect(mocks.replace).toHaveBeenCalledWith("/org/acme-localization/settings"),
     );
-    expect(mocks.toastError).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { field: "name", label: "Workspace name", value: "Acme Test", reason: /up to 120 characters/ },
+    { field: "slug", label: "Workspace slug", value: "a--b", reason: /single hyphens/ },
+  ])("says why a $field is refused", async ({ field, label, value, reason }) => {
+    mocks.update.mockRejectedValue(
+      new GoSvcClientError({
+        code: "invalid_workspace_payload",
+        message: "Workspace payload is invalid",
+        status: 400,
+        details: { issues: [{ path: [field], message: "Refused" }] },
+      }),
+    );
+    renderForm();
+
+    await userEvent.click(screen.getByRole("button", { name: `Edit ${label}` }));
+    await userEvent.clear(screen.getByLabelText(label));
+    await userEvent.type(screen.getByLabelText(label), value);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(reason));
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
   it("shows the go-svc error when the update is refused", async () => {
@@ -123,7 +145,7 @@ describe("WorkspaceSettingsForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Workspace slug already exists"),
+      expect(screen.getByRole("alert")).toHaveTextContent("Workspace slug already exists"),
     );
     expect(mocks.replace).not.toHaveBeenCalled();
   });

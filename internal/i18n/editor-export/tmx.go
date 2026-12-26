@@ -3,6 +3,7 @@ package editor_export
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -15,6 +16,10 @@ const (
 	TMX_CONTEXT_PROP_TYPE = "x-context"
 	// TMX_REVIEW_STATUS_PROP_TYPE is the prop that carries a unit's review status.
 	TMX_REVIEW_STATUS_PROP_TYPE = "x-review-status"
+	// TMXStringKeyPropType is the prop that carries the key of the string a unit translates.
+	TMXStringKeyPropType = "x-string-key"
+	// TMXProjectPropType is the prop that names the project a unit came from.
+	TMXProjectPropType = "x-project"
 	// TMX_ALL_SOURCE_LANGUAGES is the TMX 1.4 header srclang for documents whose units use
 	// more than one source language. Each <tu> then names its own srclang.
 	TMX_ALL_SOURCE_LANGUAGES = "*all*"
@@ -91,10 +96,8 @@ func SerializeTMX(rows []Row) []byte {
 	doc.WriteString("  <body>\n")
 
 	for _, row := range rows {
-		tuid := escapeXML(row.Key)
-		doc.WriteString("  <tu tuid=\"")
-		doc.WriteString(tuid)
-		doc.WriteString("\"")
+		doc.WriteString("  <tu")
+		writeTMXAttr(&doc, "tuid", row.Key)
 		if perUnitSourceLocale {
 			writeTMXAttr(&doc, "srclang", row.SourceLocale)
 		}
@@ -109,6 +112,8 @@ func SerializeTMX(rows []Row) []byte {
 		if meta := row.TMX; meta != nil {
 			writeTMXProp(&doc, TMX_CONTEXT_PROP_TYPE, meta.Context)
 			writeTMXProp(&doc, TMX_REVIEW_STATUS_PROP_TYPE, meta.ReviewStatus)
+			writeTMXProp(&doc, TMXStringKeyPropType, meta.StringKey)
+			writeTMXProp(&doc, TMXProjectPropType, meta.Project)
 		}
 		doc.WriteString("    <tuv xml:lang=\"")
 		doc.WriteString(escapeXML(row.SourceLocale))
@@ -180,7 +185,7 @@ func ParseTMX(body []byte) ([]Row, error) {
 	var state tmxParseState
 	for {
 		token, err := decoder.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

@@ -44,7 +44,7 @@ export async function fetchActiveTmsProviderConnection(
   }
 
   if (!response.ok) {
-    throw new Error(`Failed to load TMS connection (${response.status})`);
+    throw new Error(`Couldn't load TMS connection (${response.status})`);
   }
 
   const body = (await response.json()) as { connection: ActiveTmsProviderConnection };
@@ -53,17 +53,20 @@ export async function fetchActiveTmsProviderConnection(
 
 export function useActiveTmsProvider(
   organizationSlug: string,
-  options?: { initialData?: ActiveTmsProviderConnection | null },
+  options?: { initialData?: ActiveTmsProviderConnection | null; enabled?: boolean },
 ) {
   // Provider connections are closed to a vendor, so nothing is asked for.
   const isVendor = useOptionalAppShellSession()?.isVendor ?? false;
-  const enabled = useExternalTmsEnabled() && !isVendor;
+  const externalTmsEnabled = useExternalTmsEnabled();
+  const enabled = externalTmsEnabled && !isVendor && (options?.enabled ?? true);
   return useQuery({
     queryKey: activeTmsProviderQueryKey(organizationSlug),
     queryFn: () => fetchActiveTmsProviderConnection(organizationSlug),
     initialData: options?.initialData,
     staleTime: TMS_PROVIDER_CONNECTION_STALE_TIME_MS,
     enabled,
+    // Without external TMS access the answer is known: nothing is connected.
+    placeholderData: externalTmsEnabled ? undefined : null,
     select: (connection) => (enabled ? connection : null),
   });
 }

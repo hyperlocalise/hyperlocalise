@@ -49,6 +49,12 @@ type memoryEntryAuditEvent struct {
 	ChangedFields    []string        `json:"changedFields"`
 	Attributes       json.RawMessage `json:"attributes"`
 	OccurredAt       string          `json:"occurredAt"`
+	// Before and After are the entry's texts around a change of them, where they are known: the
+	// texts of older versions are kept only since this was added.
+	Before *memoryEntryTexts `json:"before"`
+	After  *memoryEntryTexts `json:"after"`
+	// Restorable says the entry can get the texts of this version back.
+	Restorable bool `json:"restorable"`
 }
 
 type memoryEntryEditCapabilities struct {
@@ -62,7 +68,7 @@ func (api *memoryAPI) memoryEntryDetail(ctx context.Context, m memoryRecord, ent
 
 func memoryEntryDetailFrom(ctx context.Context, db dictionaryDB, m memoryRecord, entryID string) (any, int, error) {
 	var normalized string
-	entry, err := scanMemoryEntry(db.QueryRow(ctx, `select `+memoryEntryColumns+`, e.normalized_source_text from memory_entries e where e.id=$1 and e.memory_id=$2`, entryID, m.ID), &normalized)
+	entry, err := scanMemoryEntry(db.QueryRow(ctx, `select `+memoryEntryColumns+`, e.normalized_source_text from memory_entries e where e.id=$1 and e.memory_id=$2 and ($3::text[] is null or e.target_locale=any($3))`, entryID, m.ID, m.readLocales), &normalized)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, missingMemory()
 	}
@@ -77,7 +83,7 @@ func memoryEntryDetailFrom(ctx context.Context, db dictionaryDB, m memoryRecord,
 	if err != nil {
 		return nil, 0, err
 	}
-	variants, err := memoryEntryVariants(ctx, db, entry, normalized)
+	variants, err := memoryEntryVariants(ctx, db, m, entry, normalized)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -85,8 +91,18 @@ func memoryEntryDetailFrom(ctx context.Context, db dictionaryDB, m memoryRecord,
 	if err != nil {
 		return nil, 0, err
 	}
+	events, err = addMemoryEntryVersions(ctx, db, m, entry, events)
+	if err != nil {
+		return nil, 0, err
+	}
+	entries := []memoryEntryRecord{entry}
+	usage, err := loadMemoryEntryUsage(ctx, db, entries)
+	if err != nil {
+		return nil, 0, err
+	}
 	return map[string]any{
-		"memoryEntry":  entry,
+		"usage":        usage,
+		"memoryEntry":  entries[0],
 		"provenance":   memoryEntryProvenanceFrom(entry, m, names),
 		"variants":     variants,
 		"auditEvents":  events,
@@ -179,7 +195,7 @@ func memoryEntryActorNames(ctx context.Context, db dictionaryDB, userIDs []strin
 	return names, rows.Err()
 }
 
-func memoryEntryVariants(ctx context.Context, db dictionaryDB, entry memoryEntryRecord, normalized string) ([]memoryEntryVariant, error) {
+func memoryEntryVariants(ctx context.Context, db dictionaryDB, m memoryRecord, entry memoryEntryRecord, normalized string) ([]memoryEntryVariant, error) {
 	variantGroupID := memoryEntryMetadataString(entry.Metadata, "variantGroupId")
 	context := memoryEntryMetadataString(entry.Metadata, "context")
 	rows, err := db.Query(ctx, `
@@ -189,9 +205,9 @@ func memoryEntryVariants(ctx context.Context, db dictionaryDB, entry memoryEntry
             (e.source_locale=$3 and e.normalized_source_text=$4)
             or ($5 <> '' and e.metadata->>'variantGroupId'=$5)
             or ($6 <> '' and e.normalized_source_text=$4 and e.metadata->>'context'=$6)
-        )
+        ) and ($7::text[] is null or e.target_locale=any($7))
         order by e.target_locale, e.id`,
-		entry.MemoryID, entry.ID, entry.SourceLocale, normalized, variantGroupID, context)
+		entry.MemoryID, entry.ID, entry.SourceLocale, normalized, variantGroupID, context, m.readLocales)
 	if err != nil {
 		return nil, err
 	}

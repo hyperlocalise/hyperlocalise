@@ -17,22 +17,38 @@ import { canUseGoSvcCat } from "@/components/content-editor/shared/content-edito
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
 import { CAT_QUEUE_GC_TIME, installEditorCacheBudget } from "./content-editor-cache-budget";
-import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import {
+  hashKey,
+  useInfiniteQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { reaction } from "mobx";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useIntl } from "react-intl";
 
-import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
+import type { ProjectFileCatTargetRow } from "@/api/routes/project/project.schema";
+import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
 import type { ProjectFileContentEditorResponse } from "@/api/routes/project/project.schema";
 
 import {
   isServerQueueFilter,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
+import type { NextUntranslatedLookup } from "@/components/content-editor/workspace/controllers/content-editor-navigation-controller";
 import { mergeContentEditorQueuePages } from "@/components/content-editor/queue/merge-content-editor-queue-pages";
 import {
+  clampContentEditorSearch,
   parseCatWorkspaceQueueAdvancedParam,
   parseCatWorkspaceQueueFilterParam,
   parseCatWorkspaceQueueFilterQualifierParam,
@@ -40,7 +56,8 @@ import {
   parseCatWorkspaceSearchParam,
 } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
 import {
-  serializeAdvancedQueueFilter,
+  advancedQueueTimeZoneParam,
+  advancedQueueFilterRequestParam,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
@@ -53,10 +70,16 @@ import {
   type ProjectFileContentEditorQueuePage,
   type ProjectFileContentEditorQueuePageParam,
 } from "./project-file-content-editor-api";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import {
   isSourceFileIngestInProgress,
   sourceFileIngestPollIntervalMs,
 } from "@/lib/projects/files/source-file-ingest-state";
+import { useContentEditorLiveReads } from "./live-sync/use-content-editor-live-reads";
+import {
+  canKeepRowsAfterError,
+  useContentEditorSavedQueue,
+} from "./live-sync/use-content-editor-saved-queue";
 import {
   ContentEditorQueueSync,
   registerContentEditorQueueSync,
@@ -65,6 +88,9 @@ import {
 type ContentEditorFilePagination = NonNullable<
   ProjectFileContentEditorResponse["contentEditorFile"]["pagination"]
 >;
+
+/** How often a list that could not be read is asked for again while its rows stay on screen. */
+const KEPT_ROWS_RETRY_MS = 30_000;
 
 function useDebouncedValue<T>(value: T, delayMs: number) {
   const [debouncedValue, setDebouncedValue] = useState(value);
@@ -150,6 +176,8 @@ export function useContentEditorSegmentQuery(input: {
   grouped?: boolean;
   branch?: string | null;
   goSvcClient?: GoSvcClient;
+  /** Receives the translations a go-svc page carries; asking for them needs this set. */
+  onQueueTargets?: (targets: readonly ProjectFileCatTargetRow[]) => void;
   projectSource?: ContentEditorProjectSource | null;
 }) {
   const intl = useIntl();
@@ -211,7 +239,7 @@ export function useContentEditorSegmentQuery(input: {
     return input.externalResourceId ?? discoveredExternalResourceIdRef.current;
   }, [input.externalResourceId]);
 
-  const serializedQueueAdvanced = serializeAdvancedQueueFilter(queueAdvanced);
+  const serializedQueueAdvanced = advancedQueueFilterRequestParam(queueAdvanced);
   const baseQueryKey = useMemo(
     () =>
       projectFileCatBaseQueryKey({
@@ -250,34 +278,68 @@ export function useContentEditorSegmentQuery(input: {
     ],
   );
 
+  /** The queue's go-svc parameters, for the page or the lookup that starts at `offset`. */
+  const queueQueryAt = useCallback(
+    (offset: number) => ({
+      sourcePath: input.sourcePath,
+      targetLocale: input.targetLocale,
+      // A search longer than the server accepts would fail the read; send the part it takes.
+      search: clampContentEditorSearch(debouncedSearch),
+      queueFilter: serverQueueFilter,
+      queueSort,
+      ...(queueFilterQualifier ? { queueFilterQualifier } : {}),
+      ...(serializedQueueAdvanced ? { queueAdvanced: serializedQueueAdvanced } : {}),
+      // go-svc counts the filter's days in this zone, as the download does.
+      ...advancedQueueTimeZoneParam(serializedQueueAdvanced),
+      limit,
+      offset,
+      ...(input.sourcePaths ? { sourcePaths: input.sourcePaths } : {}),
+      ...(input.grouped ? { grouped: "true" as const } : {}),
+      ...(input.branch ? { branch: input.branch } : {}),
+    }),
+    [
+      debouncedSearch,
+      input.branch,
+      input.grouped,
+      input.sourcePath,
+      input.sourcePaths,
+      input.targetLocale,
+      limit,
+      queueFilterQualifier,
+      queueSort,
+      serializedQueueAdvanced,
+      serverQueueFilter,
+    ],
+  );
+
+  const queueHash = useMemo(() => hashKey(baseQueryKey), [baseQueryKey]);
+  const liveRef = useRef<ReturnType<typeof useContentEditorLiveReads>>(null);
   const fetchQueuePage = useCallback(
     async (
       pageParam: ProjectFileContentEditorQueuePageParam,
       signal?: AbortSignal,
+      options?: { withoutTargets?: boolean },
     ): Promise<ProjectFileContentEditorQueuePage> => {
-      const query = {
-        sourcePath: input.sourcePath,
-        targetLocale: input.targetLocale,
-        search: debouncedSearch,
-        queueFilter: serverQueueFilter,
-        queueSort,
-        ...(queueFilterQualifier ? { queueFilterQualifier } : {}),
-        ...(serializedQueueAdvanced ? { queueAdvanced: serializedQueueAdvanced } : {}),
-        limit,
-        offset: pageParam.offset,
-        ...(input.sourcePaths ? { sourcePaths: input.sourcePaths } : {}),
-        ...(input.grouped ? { grouped: "true" as const } : {}),
-        ...(input.branch ? { branch: input.branch } : {}),
-      };
+      const query = queueQueryAt(pageParam.offset);
       if (input.goSvcClient && useGoSvcCat && !providerFallback.current.has(input.projectId)) {
         try {
-          const { contentEditorQueue: page } = await input.goSvcClient.cat.queue(
+          // A page read only to find a linked string skips the translations and QA read.
+          const onQueueTargets = options?.withoutTargets ? undefined : input.onQueueTargets;
+          const { contentEditorQueue } = await input.goSvcClient.cat.queue(
             input.organizationSlug,
             input.projectId,
-            query,
+            onQueueTargets ? { ...query, includeTargets: "true" as const } : query,
             { signal },
           );
           signal?.throwIfAborted();
+          // The page cache keeps the rows only; their translations live in each row's query.
+          const { targets, ...page } = contentEditorQueue;
+          if (targets && onQueueTargets) {
+            const { sync, savedQueues } = liveRef.current ?? {};
+            if (sync) sync.acceptQueueTargets(targets);
+            else onQueueTargets(targets);
+            if (query.offset === 0) void savedQueues?.save(queueHash, { page, targets });
+          }
           return page;
         } catch (error) {
           if (!isCatDeferredToApp(error)) throw error;
@@ -312,7 +374,7 @@ export function useContentEditorSegmentQuery(input: {
       debouncedSearch,
       input.branch,
       input.goSvcClient,
-      input.grouped,
+      input.onQueueTargets,
       input.organizationSlug,
       input.projectId,
       input.resourceType,
@@ -322,6 +384,8 @@ export function useContentEditorSegmentQuery(input: {
       intl,
       limit,
       queueFilterQualifier,
+      queueHash,
+      queueQueryAt,
       queueSort,
       resolveExternalResourceId,
       serializedQueueAdvanced,
@@ -367,6 +431,22 @@ export function useContentEditorSegmentQuery(input: {
     rowsCanMove,
   ]);
 
+  const live = useContentEditorLiveReads({ queueSync, enabled: useGoSvcCat });
+  const liveSync = live?.sync ?? null;
+  useLayoutEffect(() => {
+    liveRef.current = live;
+  }, [live]);
+  const savedQueues = live?.savedQueues;
+  useContentEditorSavedQueue({
+    queryKey: baseQueryKey,
+    enabled: input.enabled !== false && Boolean(input.targetLocale) && Boolean(input.sourcePath),
+    savedQueues,
+    liveSync,
+  });
+
+  const [isImportLive, setIsImportLive] = useState(false);
+  // The offset of the next page when it is read to find a linked string, not to be shown.
+  const seekPageOffsetRef = useRef<number | null>(null);
   const contentEditorQuery = useInfiniteQuery<
     ProjectFileContentEditorQueuePage,
     Error,
@@ -392,8 +472,11 @@ export function useContentEditorSegmentQuery(input: {
       if (!page) {
         return false;
       }
+      if (liveRef.current && canKeepRowsAfterError(query.state.error)) {
+        return KEPT_ROWS_RETRY_MS;
+      }
       return isSourceFileIngestInProgress(page.ingestState)
-        ? sourceFileIngestPollIntervalMs
+        ? livePollInterval(isImportLive, query, sourceFileIngestPollIntervalMs)
         : false;
     },
     // Infinite scroll keeps every page it has loaded: scrolling back up never
@@ -415,12 +498,23 @@ export function useContentEditorSegmentQuery(input: {
       };
     },
     queryFn: async ({ pageParam, signal, queryKey }) => {
+      const withoutTargets = pageParam.offset > 0 && pageParam.offset === seekPageOffsetRef.current;
+      if (withoutTargets) seekPageOffsetRef.current = null;
       // Rows that left a filtered list move every later row up: start the next page earlier.
       const prepared = queueSync.prepareFetch(queryKey, pageParam);
-      const page = await fetchQueuePage(prepared.param, signal);
+      const page = await fetchQueuePage(prepared.param, signal, { withoutTargets });
       prepared.commit();
       return page;
     },
+  });
+
+  useProjectStatusChanges({
+    projectId: input.projectId,
+    kind: "imports",
+    enabled: isSourceFileIngestInProgress(contentEditorQuery.data?.pages[0]?.ingestState),
+    onChange: () => void queryClient.invalidateQueries({ queryKey: baseQueryKey }),
+    onLive: setIsImportLive,
+    minIntervalMs: sourceFileIngestPollIntervalMs,
   });
 
   // Edits waiting on the server are shown on top of the rows the server last sent.
@@ -457,15 +551,89 @@ export function useContentEditorSegmentQuery(input: {
   // reader stuck at the end of the list. fetchNextPage cancels that refetch instead.
   const isFetchingPage = contentEditorQuery.isFetchingNextPage;
 
+  // With live reads, the rows on screen stay when the list cannot be read again: the feed keeps
+  // them current, and a save from an old text is refused.
+  const keepsRows =
+    contentEditorQuery.isError &&
+    liveSync !== null &&
+    contentEditorQuery.data !== undefined &&
+    canKeepRowsAfterError(contentEditorQuery.error);
+  // Scrolling would ask for a failed page over and over. The next read of the list clears this.
+  const nextPageFailed = keepsRows && contentEditorQuery.isFetchNextPageError;
+
   /** Returns whether a fetch started, so callers can retry a request that was skipped. */
   const loadNextPage = useCallback((): boolean => {
-    if (!contentEditorQuery.hasNextPage || isFetchingPage || isSearchPending) {
+    if (!contentEditorQuery.hasNextPage || isFetchingPage || isSearchPending || nextPageFailed) {
       return false;
     }
 
     void contentEditorQuery.fetchNextPage({ cancelRefetch: true });
     return true;
-  }, [contentEditorQuery, isFetchingPage, isSearchPending]);
+  }, [contentEditorQuery, isFetchingPage, isSearchPending, nextPageFailed]);
+
+  /**
+   * Reads the next page to find a linked string: without its translations and QA, which the
+   * rows the person then sees read for themselves.
+   */
+  const loadNextSeekPage = useCallback((): boolean => {
+    const last = contentEditorQuery.data?.pages.at(-1)?.pagination;
+    const previous = seekPageOffsetRef.current;
+    seekPageOffsetRef.current = last ? last.offset + last.returnedCount : null;
+    const started = loadNextPage();
+    if (!started) seekPageOffsetRef.current = previous;
+    return started;
+  }, [contentEditorQuery.data?.pages, loadNextPage]);
+
+  /**
+   * Asks go-svc where the next untranslated string below the loaded rows is, so Next
+   * untranslated need not read every page to find out. Undefined for a connected TMS, whose
+   * queue go-svc does not hold, and while the rows shown are still the previous list's: their
+   * count is not a place in the new one.
+   */
+  const { goSvcClient, organizationSlug, projectId } = input;
+  const showsPreviousList = contentEditorQuery.isPlaceholderData;
+  const lastPagination = contentEditorQuery.data?.pages.at(-1)?.pagination;
+  const nextOffset = lastPagination ? lastPagination.offset + lastPagination.returnedCount : null;
+  const findNextUntranslated = useCallback(():
+    | Promise<NextUntranslatedLookup | null>
+    | undefined => {
+    if (
+      !goSvcClient ||
+      !useGoSvcCat ||
+      nextOffset === null ||
+      showsPreviousList ||
+      providerFallback.current.has(projectId)
+    ) {
+      return undefined;
+    }
+    if (!isServerQueueFilter(queueFilter)) {
+      // Unsaved and skipped strings are known to this browser alone, and all are loaded.
+      return Promise.resolve(null);
+    }
+    // Start where the next page would, given rows that left the list since it loaded.
+    const { offset } = queueSync.prepareFetch(baseQueryKey, { offset: nextOffset }).param;
+    return goSvcClient.cat
+      .nextUntranslated(organizationSlug, projectId, queueQueryAt(offset))
+      .then(({ nextUntranslated }) =>
+        nextUntranslated
+          ? {
+              segmentId: nextUntranslated.externalStringId,
+              rowsAhead: nextUntranslated.position - offset + 1,
+            }
+          : null,
+      );
+  }, [
+    baseQueryKey,
+    goSvcClient,
+    nextOffset,
+    organizationSlug,
+    projectId,
+    queueFilter,
+    queueQueryAt,
+    queueSync,
+    showsPreviousList,
+    useGoSvcCat,
+  ]);
 
   const queryKey = useMemo(
     () =>
@@ -508,6 +676,8 @@ export function useContentEditorSegmentQuery(input: {
 
   return {
     contentEditorQuery,
+    /** The list could not be read, but the rows loaded before stay on screen. */
+    keepsRows,
     contentEditorFile,
     search,
     setSearch,
@@ -523,8 +693,13 @@ export function useContentEditorSegmentQuery(input: {
     isSearchPending,
     pagination,
     loadNextPage,
+    loadNextSeekPage,
+    findNextUntranslated,
+    queueIdentity: queueHash,
     isFetchingPage,
     queueSync,
+    liveSync,
+    rowsCanMove,
     queryKey,
     baseQueryKey,
     isFetchingNextPage: contentEditorQuery.isFetchingNextPage,

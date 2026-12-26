@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isTranslationImportAllowed } from "@/api/auth/capability-guards";
 import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { isReleaseContentEditorAllFilesEnabled } from "@/lib/flags/release-flags";
@@ -107,7 +108,9 @@ async function ProjectFileContentEditorPageLoader({
       sourcePaths={parsedSearchParams.sourcePaths}
       canWriteDictionaries={hasCapability(auth.membership.role, "dictionaries:write")}
       canReviewQaFindings={hasCapability(auth.membership.role, "write_back:translation")}
+      canImportTranslations={isTranslationImportAllowed(auth.membership.role)}
       canManageAutomations={isWorkspaceOperatorRole(auth.membership.role)}
+      canHideFiles={isWorkspaceOperatorRole(auth.membership.role)}
     />
   );
 }

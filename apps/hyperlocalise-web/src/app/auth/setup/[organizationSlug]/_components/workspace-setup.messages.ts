@@ -36,9 +36,9 @@ export const workspaceSetupMessages = defineMessages({
     description: "Error when importing a translation memory file during workspace setup fails",
   },
   memoryFileUnsupported: {
-    defaultMessage: "Use a TMX or CSV file.",
-    id: "ST7Tm2h0L+",
-    description: "Error when the translation memory file is not TMX or CSV",
+    defaultMessage: "Use a TMX, XLIFF, XLSX, or CSV file.",
+    id: "/BM2cJprBw",
+    description: "Error when the translation memory file is not a supported format",
   },
   glossaryFileUnsupported: {
     defaultMessage: "Use a CSV, TBX or XLSX file.",
@@ -140,6 +140,136 @@ export const workspaceSetupMessages = defineMessages({
     id: "H9VBJEeMpZ",
     description: "Button text while the first project is being created",
   },
+  contentTitle: {
+    defaultMessage: "Add content to {project}.",
+    id: "FiFYOgm+lS",
+    description: "Headline of the setup step that adds source content to the new project",
+  },
+  contentDetail: {
+    defaultMessage: "Upload your source files, or sync them from where they live.",
+    id: "fGFUjGMfDi",
+    description: "Muted second line of the add content step headline",
+  },
+  uploadTitle: {
+    defaultMessage: "Upload source files",
+    id: "dbgYxxoYAT",
+    description: "Title of the area to drop or choose source files in during setup",
+  },
+  uploadHint: {
+    defaultMessage: "JSON, XLIFF, PO, CSV and more. Up to 10 files.",
+    id: "NuWw/YM4Dw",
+    description: "Hint under the title of the area to drop source files in during setup",
+  },
+  uploadFailed: {
+    defaultMessage: "We couldn't upload this file. Try again.",
+    id: "aW3Q3OkK50",
+    description: "Error under a source file whose upload failed during setup",
+  },
+  uploading: {
+    defaultMessage: "Uploading…",
+    id: "ciGhVXtgfL",
+    description: "Shown beside a source file and on the button while files upload during setup",
+  },
+  uploaded: {
+    defaultMessage: "Uploaded",
+    id: "IBtoE7y+LH",
+    description: "Shown beside a source file that is in the project",
+  },
+  checkingFile: {
+    defaultMessage: "Reading…",
+    id: "DKekVPjkeJ",
+    description: "Shown beside a source file while its language is read, before the upload",
+  },
+  fileHasTranslations: {
+    defaultMessage:
+      "Setup uploads the source text only. Import the translations in it from the Files page.",
+    id: "Nlm2YjAH2I",
+    description: "Shown under a source file that also carries translations",
+  },
+  fileWrongLanguage: {
+    defaultMessage:
+      "This file is in {fileLanguage}, but the project's source language is {projectLanguage}. Remove it to go on.",
+    id: "6wpE0tcpWh",
+    description:
+      "Error under a file whose language is not the source language of the project. Both values are language names with a flag",
+  },
+  syncHeading: {
+    defaultMessage: "Or keep it in sync",
+    id: "NSR7F9fnhw",
+    description: "Heading of the list of services that a project can sync its content with",
+  },
+  syncHint: {
+    defaultMessage:
+      "Connecting a service opens Integrations in a new tab. Come back here when you're done.",
+    id: "bR/w2Mn4Nl",
+    description: "Explains under the heading what the Connect buttons in the list of services do",
+  },
+  githubHint: {
+    defaultMessage: "Source files in a repository",
+    id: "a3rid8Cjuw",
+    description: "Describes what a GitHub sync brings in",
+  },
+  gitlabHint: {
+    defaultMessage: "GitLab.com or your own server",
+    id: "9hY+B8GJIG",
+    description: "Describes which GitLab servers a sync works with",
+  },
+  bitbucketHint: {
+    defaultMessage: "Source files in a Bitbucket Cloud repository",
+    id: "HdpunnCMie",
+    description: "Describes what a Bitbucket sync brings in",
+  },
+  otherServices: {
+    defaultMessage: "Another service",
+    id: "q2yDym/dSJ",
+    description: "Name of the row for all services that are not code repositories",
+  },
+  otherServicesHint: {
+    defaultMessage: "Contentful, Notion, Google Drive, Mailchimp and more",
+    id: "JK1NOxVtWq",
+    description: "Examples of the services in the row Another service",
+  },
+  connect: {
+    defaultMessage: "Connect",
+    id: "I+ABJJlDEA",
+    description: "Button that opens Integrations in a new tab to connect a service",
+  },
+  connectService: {
+    defaultMessage: "Connect {service} in a new tab",
+    id: "gzOD0VHVFw",
+    description: "Accessible name of the Connect button of one service",
+  },
+  setUpSync: {
+    defaultMessage: "Set up sync",
+    id: "MbLltzJ+19",
+    description: "Button that opens the form of a new sync with a connected service",
+  },
+  setUpSyncOf: {
+    defaultMessage: "Set up sync: {service}",
+    id: "5eKn6Wu2jg",
+    description: "Accessible name of the Set up sync button of one service",
+  },
+  syncFiles: {
+    defaultMessage: "{count, plural, one {# file} other {# files}}",
+    id: "HxQ60tz+3Q",
+    description: "How many files a sync has brought into the project",
+  },
+  connectionsFailed: {
+    defaultMessage: "Couldn't check which services are connected.",
+    id: "L02paigUcW",
+    description: "Error above the list of services when their connections did not load",
+  },
+  tryAgain: {
+    defaultMessage: "Try again",
+    id: "f9UpOx++3T",
+    description:
+      "Button beside an error of the add content step, which loads the services or starts a sync again",
+  },
+  uploadAndContinue: {
+    defaultMessage: "Upload and continue",
+    id: "jtJSdKz6lA",
+    description: "Button that uploads the picked source files and goes to the next setup step",
+  },
   knowledgeTitle: {
     defaultMessage: "Bring your terminology.",
     id: "QF++ucWAJQ",
@@ -166,8 +296,8 @@ export const workspaceSetupMessages = defineMessages({
     description: "Label for the translation memory file picker",
   },
   memoryHint: {
-    defaultMessage: "TMX or CSV",
-    id: "DEuJp3P/yg",
+    defaultMessage: "TMX, XLIFF, XLSX, or CSV",
+    id: "FwGyJ7zVcl",
     description: "File types accepted for a translation memory",
   },
   chooseFile: {
@@ -302,6 +432,17 @@ export const workspaceSetupMessages = defineMessages({
     id: "ZjfOiAZKge",
     description: "Setup summary line for the created project",
   },
+  activityFiles: {
+    defaultMessage: "{count, plural, one {Uploaded # file} other {Uploaded # files}}",
+    id: "90zYgSmbCy",
+    description: "Line in the setup summary for the source files uploaded",
+  },
+  activitySync: {
+    defaultMessage: "Started syncing {name}",
+    id: "LsdnyxFmsv",
+    description:
+      "Line in the setup summary for a sync that was added. The name is a repository or a connected service",
+  },
   activityGlossary: {
     defaultMessage: "Started importing a glossary",
     id: "evCdCyNRzo",
@@ -323,6 +464,26 @@ export const workspaceSetupMessages = defineMessages({
     defaultMessage: "Next up",
     id: "5GPyfLBHL6",
     description: "Heading above suggested next steps",
+  },
+  nextJobTitle: {
+    defaultMessage: "Start your first job",
+    id: "naWsq6Jmm1",
+    description: "Next step in the setup summary once the project has content",
+  },
+  nextJobDescription: {
+    defaultMessage: "Pick the files and languages, and who translates them.",
+    id: "uSe9C1WTL3",
+    description: "Describes the next step Start your first job",
+  },
+  previewFilesSection: {
+    defaultMessage: "Files",
+    id: "7XSV0/88On",
+    description: "Title of the project files in the setup preview",
+  },
+  previewFilesEmpty: {
+    defaultMessage: "No files yet",
+    id: "4psfnV0U+r",
+    description: "Shown in the setup preview before any content is added",
   },
   nextContentTitle: {
     defaultMessage: "Add content to {project}",

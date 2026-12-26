@@ -65,6 +65,8 @@ export const projectTranslationBuilds = pgTable(
     approvedOnly: boolean("approved_only").notNull().default(false),
     skipUntranslatedStrings: boolean("skip_untranslated_strings").notNull().default(false),
     skipUntranslatedFiles: boolean("skip_untranslated_files").notNull().default(false),
+    /** `locales` are pseudo-locales, and the files have changed source text. */
+    pseudo: boolean("pseudo").notNull().default(false),
     pathTemplate: text("path_template").notNull(),
     progressTotal: integer("progress_total").notNull().default(0),
     progressDone: integer("progress_done").notNull().default(0),

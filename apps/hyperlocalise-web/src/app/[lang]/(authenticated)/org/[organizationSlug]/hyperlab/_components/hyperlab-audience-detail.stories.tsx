@@ -11,9 +11,12 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, screen, waitFor, within } from "storybook/test";
 
-import { hyperlabJapanAudience, hyperlabOrganizationSlug } from "./hyperlab.fixture";
+import {
+  hyperlabJapanAudience,
+  hyperlabOrganizationSlug,
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import { hyperlabPopulatedMswHandlers } from "./hyperlab-msw-handlers";
 import { HyperlabAudienceDetail } from "./hyperlab-audience-detail";
 
@@ -47,13 +50,38 @@ export const Default: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Visitors in Japan" }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByText("Who is in this group")).toBeInTheDocument();
+    await expect(await canvas.findByText("Test a visitor")).toBeInTheDocument();
     await expect(canvas.getByDisplayValue("Visitors in Japan")).toBeInTheDocument();
     await expect(canvas.getByDisplayValue("People browsing from Japan")).toBeInTheDocument();
     await expect(canvas.getByText("Visitor detail")).toBeInTheDocument();
     await expect(canvas.getByText("Match")).toBeInTheDocument();
     await expect(canvas.getByDisplayValue("JP")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Add rule" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(canvas.getByRole("link", { name: "Japan checkout headline" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Review changes" })).toBeDisabled();
+  },
+};
+
+export const New: Story = { args: { audienceId: null } };
+
+/** What a save changes, and which experiments notice. */
+export const ReviewChanges: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByDisplayValue("Visitors in Japan"), " and Korea");
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Review changes" })).toBeEnabled(),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Review changes" }));
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await expect(dialog.getByText("Running now")).toBeInTheDocument();
+  },
+};
+
+export const StillInUse: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Delete audience" }));
+    await expect(
+      await screen.findByRole("alertdialog", { name: "Visitors in Japan is still in use" }),
+    ).toBeInTheDocument();
   },
 };

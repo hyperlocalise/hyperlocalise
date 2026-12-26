@@ -4,8 +4,18 @@ plugins:
   - local: ["go", "tool", "protoc-gen-go"]
     out: proto
     opt: paths=source_relative
+  # Connect clients and handlers, for packages that define a service.
+  - local: ["go", "tool", "protoc-gen-connect-go"]
+    out: proto
+    opt: paths=source_relative
+  # Each package's TypeScript goes next to the code that uses it.
   - local: apps/hyperlocalise-web/node_modules/.bin/protoc-gen-es
     out: apps/hyperlocalise-web/src/lib/harmonia/gen
     opt: target=ts
+    types: ["harmonia.v1"]
+  - local: apps/hyperlocalise-web/node_modules/.bin/protoc-gen-es
+    out: apps/hyperlocalise-web/src/lib/billing/gen
+    opt: target=ts
+    types: ["billing.v1"]
 inputs:
   - directory: proto

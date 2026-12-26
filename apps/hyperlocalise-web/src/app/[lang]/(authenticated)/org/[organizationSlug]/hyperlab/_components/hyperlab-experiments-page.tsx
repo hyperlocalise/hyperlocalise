@@ -13,33 +13,33 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { TypographyP } from "@/components/ui/typography";
-
-import { hyperlabMessages as messages } from "./hyperlab.messages";
+import { HyperlabExperimentsPage as ExperimentsPage } from "@/packages/hyperlab/browsing-experiments/experiments-page";
+import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
+import type { HyperlabOtaDistribution } from "@/packages/hyperlab/running-experiments/experiment";
 import {
-  useHyperlabClient,
-  hyperlabQueryKeys,
-  readHyperlabJson,
-  type HyperlabExperiment,
-} from "./hyperlab-api";
-import { HyperlabWorkspaceProvider } from "../store/hyperlab-workspace-context";
+  EXPERIMENT_STATES,
+  type ExperimentListFilters,
+} from "@/packages/hyperlab/running-experiments/experiment-state";
 
-import { HyperlabCreateExperimentDialog } from "./hyperlab-create-dialogs";
-import { HyperlabPageShell } from "./hyperlab-page-shell";
-import { formatScheduleRange } from "./hyperlab-schedule";
-import { HyperlabStatusBadge } from "./hyperlab-status-badge";
+import { hyperlabLinks } from "./hyperlab-links";
 import {
-  HyperlabEmptyState,
-  HyperlabLoadError,
-  HyperlabLoadingRows,
-  HyperlabTable,
-  HyperlabTableCell,
-  HyperlabTableRow,
-} from "./hyperlab-ui";
+  loadedFrom,
+  useHyperlabDistributionsQuery,
+  useHyperlabExperimentsQuery,
+} from "./hyperlab-queries";
+
+function readFilters(): ExperimentListFilters {
+  const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+  const view = params.get("view");
+  return {
+    state: EXPERIMENT_STATES.find((state) => state === view) ?? "all",
+    projectId: params.get("project"),
+  };
+}
+
+const EMPTY_DISTRIBUTIONS: HyperlabOtaDistribution[] = [];
 
 export function HyperlabExperimentsPage({
   organizationSlug,
@@ -48,110 +48,38 @@ export function HyperlabExperimentsPage({
   organizationSlug: string;
   canWrite: boolean;
 }) {
-  return (
-    <HyperlabWorkspaceProvider>
-      <HyperlabExperimentsPageView organizationSlug={organizationSlug} canWrite={canWrite} />
-    </HyperlabWorkspaceProvider>
-  );
-}
+  // In the URL too, so the chosen view survives opening an experiment and coming back. The toolbar
+  // only shows once the list has loaded, which never happens on the server.
+  const [filters, setFilters] = useState(readFilters);
+  const experimentsQuery = useHyperlabExperimentsQuery(organizationSlug);
+  const distributions = useHyperlabDistributionsQuery(organizationSlug).data ?? EMPTY_DISTRIBUTIONS;
 
-function HyperlabExperimentsPageView({
-  organizationSlug,
-  canWrite,
-}: {
-  organizationSlug: string;
-  canWrite: boolean;
-}) {
-  const intl = useIntl();
-  const client = useHyperlabClient();
-  const experimentsQuery = useQuery({
-    queryKey: hyperlabQueryKeys.experiments(organizationSlug),
-    queryFn: async () => {
-      const response = await client.experiments.$get({ param: { organizationSlug } });
-      const body = await readHyperlabJson<{ experiments: HyperlabExperiment[] }>(
-        response,
-        intl.formatMessage(messages.loadError),
-      );
-      return body.experiments;
-    },
-  });
-  const experiments = experimentsQuery.data ?? [];
-  const createAction = canWrite ? (
-    <HyperlabCreateExperimentDialog organizationSlug={organizationSlug} />
-  ) : null;
+  function updateFilters(next: ExperimentListFilters) {
+    setFilters(next);
+    const url = new URL(window.location.href);
+    for (const [name, value] of [
+      ["view", next.state === "all" ? null : next.state],
+      ["project", next.projectId],
+    ] as const) {
+      if (value) {
+        url.searchParams.set(name, value);
+      } else {
+        url.searchParams.delete(name);
+      }
+    }
+    window.history.replaceState(window.history.state, "", url);
+  }
 
   return (
-    <HyperlabPageShell title={intl.formatMessage(messages.experimentsTitle)} actions={createAction}>
-      {experimentsQuery.isError ? (
-        <HyperlabLoadError
-          error={experimentsQuery.error}
-          onRetry={() => void experimentsQuery.refetch()}
-        />
-      ) : null}
-      {experimentsQuery.isLoading ? <HyperlabLoadingRows /> : null}
-      {!experimentsQuery.isLoading && experiments.length === 0 ? (
-        <HyperlabEmptyState
-          title={<FormattedMessage {...messages.experimentsEmptyTitle} />}
-          description={<FormattedMessage {...messages.experimentsEmpty} />}
-          action={createAction}
-        />
-      ) : null}
-      {experiments.length > 0 ? (
-        <HyperlabTable
-          headers={[
-            intl.formatMessage(messages.experimentNameLabel),
-            intl.formatMessage(messages.experimentStatusLabel),
-            intl.formatMessage(messages.experimentKindLabel),
-            intl.formatMessage(messages.scheduleColumn),
-            "",
-          ]}
-        >
-          {experiments.map((experiment) => (
-            <HyperlabTableRow key={experiment.id}>
-              <HyperlabTableCell>
-                <Link
-                  href={`/org/${organizationSlug}/hyperlab/experiments/${experiment.id}`}
-                  className="font-medium underline-offset-4 hover:underline"
-                >
-                  {experiment.name}
-                </Link>
-              </HyperlabTableCell>
-              <HyperlabTableCell>
-                <HyperlabStatusBadge status={experiment.status} endAt={experiment.endAt} />
-              </HyperlabTableCell>
-              <HyperlabTableCell>
-                <TypographyP size="small" tone="subtle">
-                  {experiment.kind === "toggle"
-                    ? intl.formatMessage(messages.experimentKindToggle)
-                    : intl.formatMessage(messages.experimentKindAb)}
-                </TypographyP>
-              </HyperlabTableCell>
-              <HyperlabTableCell>
-                <TypographyP size="small" tone="subtle">
-                  {formatScheduleRange(
-                    experiment.startAt,
-                    experiment.endAt,
-                    experiment.timezone || "UTC",
-                    intl.locale,
-                  )}
-                </TypographyP>
-              </HyperlabTableCell>
-              <HyperlabTableCell>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  nativeButton={false}
-                  render={
-                    <Link href={`/org/${organizationSlug}/hyperlab/experiments/${experiment.id}`} />
-                  }
-                >
-                  <FormattedMessage {...messages.view} />
-                </Button>
-              </HyperlabTableCell>
-            </HyperlabTableRow>
-          ))}
-        </HyperlabTable>
-      ) : null}
-    </HyperlabPageShell>
+    <ExperimentsPage
+      experiments={loadedFrom(experimentsQuery)}
+      distributions={distributions}
+      filters={filters}
+      onFiltersChange={updateFilters}
+      createLink={
+        canWrite ? <Link href={buildHyperlabPath(organizationSlug, "experiments/new")} /> : null
+      }
+      renderExperimentLink={hyperlabLinks(organizationSlug).renderExperimentLink}
+    />
   );
 }

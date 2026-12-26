@@ -2,26 +2,18 @@ package main
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // These tests run against a migrated database: set DATABASE_URL to one created for tests.
 func integrationPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run file translation chunk database tests")
-	}
-	pool, err := pgxpool.New(context.Background(), url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	return pool
+	return testenv.NewPool(t)
 }
 
 type seededJob struct {
@@ -136,6 +128,13 @@ func TestSettleWritesAnswersOnceAndRequestsFinishOnTheLastChunk(t *testing.T) {
 	if !last.Settled || !last.FinishRequested || last.OrganizationID != job.orgID {
 		t.Fatalf("last settle: %+v", last)
 	}
+	// The page still hears that the last string is settled, but not that it was translated.
+	if err := pool.QueryRow(ctx, `select payload::text from job_events where job_id = $1 and type = 'locale_progress' order by created_at desc limit 1`, job.jobID).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload != `{"heldCount": 1, "totalCount": 2, "translatedCount": 1}` {
+		t.Fatalf("last progress: %s", payload)
+	}
 	var runStatus string
 	var requested bool
 	if err := pool.QueryRow(ctx, `select status, finish_requested_at is not null from file_translation_runs where job_id = $1`, job.jobID).Scan(&runStatus, &requested); err != nil || runStatus != "finishing" || !requested {
@@ -176,7 +175,10 @@ func TestSettleFailsWhatIsLeftOnTheLastDelivery(t *testing.T) {
 	ctx := context.Background()
 
 	// An earlier delivery answered nothing; this final one gives up.
-	if _, err := store.Settle(ctx, chunkOutcome{JobID: job.jobID, ChunkID: job.chunkB, Locale: "fr-FR", RunID: job.runID, Final: false}); err != nil {
+	if _, err := store.Settle(ctx, chunkOutcome{
+		JobID: job.jobID, ChunkID: job.chunkB, Locale: "fr-FR", RunID: job.runID, Final: false,
+		Unanswered: map[string]string{"b": "model_rate_limited"},
+	}); err != nil {
 		t.Fatal(err)
 	}
 	result, err := store.Settle(ctx, chunkOutcome{JobID: job.jobID, ChunkID: job.chunkB, Locale: "fr-FR", RunID: job.runID, Final: true})
@@ -186,13 +188,48 @@ func TestSettleFailsWhatIsLeftOnTheLastDelivery(t *testing.T) {
 	if !result.Settled || !result.ChunkFailed || result.ProgressEvents != 0 {
 		t.Fatalf("final settle: %+v", result)
 	}
-	var status string
+	var status, code string
 	var failed int
-	if err := pool.QueryRow(ctx, `select status from file_translation_segments where job_id = $1 and key = 'b'`, job.jobID).Scan(&status); err != nil || status != "failed" {
-		t.Fatalf("segment: %q %v", status, err)
+	if err := pool.QueryRow(ctx, `select status, failure_code from file_translation_segments where job_id = $1 and key = 'b'`, job.jobID).Scan(&status, &code); err != nil || status != "failed" || code != "model_rate_limited" {
+		t.Fatalf("segment: %q %q %v", status, code, err)
 	}
 	if err := pool.QueryRow(ctx, `select chunks_failed from file_translation_runs where job_id = $1`, job.jobID).Scan(&failed); err != nil || failed != 1 {
 		t.Fatalf("failed chunks: %d %v", failed, err)
+	}
+}
+
+func TestSettleKeepsAFailureOnlyWhileItHolds(t *testing.T) {
+	pool := integrationPool(t)
+	job := seedJob(t, pool)
+	store := &postgresStore{pool: pool}
+	ctx := context.Background()
+	code := func(key string) string {
+		t.Helper()
+		var got string
+		if err := pool.QueryRow(ctx, `select coalesce(failure_code, '') from file_translation_segments where job_id = $1 and key = $2`, job.jobID, key).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	settle := func(outcome chunkOutcome) {
+		t.Helper()
+		outcome.JobID, outcome.Locale, outcome.RunID = job.jobID, "fr-FR", job.runID
+		if _, err := store.Settle(ctx, outcome); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	settle(chunkOutcome{ChunkID: job.chunkA, Unanswered: map[string]string{"a": "model_timeout"}})
+	if got := code("a"); got != "model_timeout" {
+		t.Fatalf("after an unanswered delivery: %q", got)
+	}
+	settle(chunkOutcome{ChunkID: job.chunkA, Decisions: []segmentDecision{accepted("a", "Bonjour")}, Final: true})
+	if got := code("a"); got != "" {
+		t.Fatalf("an answered string has no failure, got %q", got)
+	}
+	settle(chunkOutcome{ChunkID: job.chunkB, Decisions: []segmentDecision{{Key: "b", Status: "failed", FailureCode: "validation_failed", Asked: 1}}, Final: true})
+	if got := code("b"); got != "validation_failed" {
+		t.Fatalf("a failed string keeps its reason, got %q", got)
 	}
 }
 
@@ -213,5 +250,99 @@ func TestSettleWritesNothingForAnotherRun(t *testing.T) {
 	var status string
 	if err := pool.QueryRow(ctx, `select status from file_translation_segments where job_id = $1 and key = 'a'`, job.jobID).Scan(&status); err != nil || status != "pending" {
 		t.Fatalf("segment: %q %v", status, err)
+	}
+}
+
+func TestSettleRecordsARetryOncePerLocaleAndAttempt(t *testing.T) {
+	pool := integrationPool(t)
+	job := seedJob(t, pool)
+	store := &postgresStore{pool: pool}
+	ctx := context.Background()
+	due := time.Date(2026, 12, 23, 10, 2, 0, 500, time.UTC)
+	settle := func(chunkID, key string, attempt int, due time.Time) int {
+		t.Helper()
+		result, err := store.Settle(ctx, chunkOutcome{
+			JobID: job.jobID, ChunkID: chunkID, Locale: "fr-FR", RunID: job.runID,
+			Unanswered: map[string]string{key: "model_rate_limited"},
+			Retry:      &chunkRetry{Cause: "model_rate_limited", Attempt: attempt, MaxAttempts: 3, NextAttemptAt: due},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.RetryEvents
+	}
+
+	if got := settle(job.chunkA, "a", 2, due); got != 1 {
+		t.Fatalf("first chunk: %d events", got)
+	}
+	if got := settle(job.chunkB, "b", 2, due.Add(time.Minute)); got != 0 {
+		t.Fatalf("second chunk of the same attempt: %d events", got)
+	}
+	if got := settle(job.chunkB, "b", 3, due.Add(time.Hour)); got != 1 {
+		t.Fatalf("next attempt: %d events", got)
+	}
+	var matching int
+	if err := pool.QueryRow(ctx, `
+select count(*) from job_events
+where job_id = $1 and workflow_run_id = $2 and type = 'locale_retrying' and locale = 'fr-FR'
+  and payload = '{"cause":"model_rate_limited","attempt":2,"maxAttempts":3,"nextAttemptAt":"2026-12-23T10:02:00Z"}'::jsonb`,
+		job.jobID, job.runID).Scan(&matching); err != nil || matching != 1 {
+		t.Fatalf("attempt 2 events: %d %v", matching, err)
+	}
+
+	// A chunk that another delivery settled does not wait for anything.
+	if _, err := store.Settle(ctx, chunkOutcome{JobID: job.jobID, ChunkID: job.chunkA, Locale: "fr-FR", RunID: job.runID, Decisions: []segmentDecision{accepted("a", "Bonjour")}, Final: true}); err != nil {
+		t.Fatal(err)
+	}
+	if got := settle(job.chunkA, "a", 4, due); got != 0 {
+		t.Fatalf("settled chunk: %d events", got)
+	}
+}
+
+func TestLoadChunkUsesTheModelOfItsLanguage(t *testing.T) {
+	pool := integrationPool(t)
+	job := seedJob(t, pool)
+	store := &postgresStore{pool: pool}
+	for plan, want := range map[string]string{
+		`{}`: "openai/test",
+		`{"localeModels":{"de-DE":"anthropic/claude-sonnet-4.6"}}`: "openai/test",
+		`{"localeModels":{"fr-FR":"anthropic/claude-sonnet-4.6"}}`: "anthropic/claude-sonnet-4.6",
+	} {
+		mustExec(t, pool, `update file_translation_runs set plan = $2::jsonb where job_id = $1`, job.jobID, plan)
+		work, found, err := store.LoadChunk(context.Background(), job.chunkA)
+		if err != nil || !found || work.Model != want {
+			t.Fatalf("plan %s: model %q, found %v, err %v; want %q", plan, work.Model, found, err, want)
+		}
+	}
+}
+
+func TestChunkFindsExamplesOnlyWhenItsProjectAsksForThem(t *testing.T) {
+	pool := integrationPool(t)
+	job := seedJob(t, pool)
+	store := &postgresStore{pool: pool}
+	ctx := context.Background()
+	projectID := "proj_" + job.jobID
+	mustExec(t, pool, `insert into projects (id, organization_id, name, source_locale) values ($1, $2::uuid, 'Shop', 'en-US')`, projectID, job.orgID)
+	mustExec(t, pool, `update jobs set project_id = $2 where id = $1`, job.jobID, projectID)
+	mustExec(t, pool, `with m as (insert into memories (organization_id, name) values ($1::uuid, 'Memory') returning id),
+		a as (insert into project_memories (organization_id, project_id, memory_id, priority, writable) select $1::uuid, $2, id, 0, true from m)
+		insert into memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text)
+		select id, 'en-US', 'fr-FR', 'Hello you', 'hello you', 'Bonjour toi' from m`, job.orgID, projectID)
+
+	for plan, want := range map[string]bool{
+		`{}`: false,
+		`{"pretranslation":{"memoryExamples":false}}`:                               false,
+		`{"pretranslation":{"memoryExamples":true}}`:                                true,
+		`{"pretranslation":{"memoryExamples":true},"ignoreTranslationMemory":true}`: false,
+	} {
+		mustExec(t, pool, `update file_translation_runs set plan = $2::jsonb where job_id = $1`, job.jobID, plan)
+		work, found, err := store.LoadChunk(ctx, job.chunkA)
+		if err != nil || !found || work.MemoryExamples != want {
+			t.Fatalf("plan %s: %v %v %v", plan, work.MemoryExamples, found, err)
+		}
+		examples, err := store.Examples(ctx, work, []pendingString{{Key: "a", SourceText: "Hello"}})
+		if err != nil || len(examples) != 1 || len(examples[0]) != 1 || examples[0][0].Target != "Bonjour toi" {
+			t.Fatalf("examples: %+v %v", examples, err)
+		}
 	}
 }

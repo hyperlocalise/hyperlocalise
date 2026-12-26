@@ -12,19 +12,17 @@
  */
 import { randomUUID } from "node:crypto";
 
-import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { leaveWorkspaceDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/leave-workspace-dialog.messages";
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
-import { membersSettingsViewModelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model.messages";
-import { acceptInvitationFormMessages } from "@/app/auth/select-organization/_components/accept-invitation-form.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { leaveWorkspaceDialogMessages } from "@/packages/workspace/managing-members/leave-dialog.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
+import { inviteMemberDialogMessages } from "@/packages/workspace/managing-members/invite-member-dialog.messages";
+import { membersSettingsViewModelMessages } from "@/packages/workspace/managing-members/members.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
-import { E2E_BASE_URL, e2eUrl, organizationPath } from "../constants";
+import { e2eUrl, organizationPath } from "../constants";
 import {
-  completeEmulatorLogin,
   getE2ePage,
   loginAsAdmin,
   loginAsIdentity,
@@ -34,7 +32,6 @@ import {
   provisionWorkspaceIdentity,
   provisionWorkspaceMember,
   useE2eBrowser,
-  waitForSettledPage,
 } from "../fixtures/browser";
 import {
   approveButton,
@@ -46,16 +43,18 @@ import {
   readTranslations,
 } from "../helpers/content-editor-fixture";
 import { createEmulatorWorkosClient, roleSlugForE2e } from "../helpers/emulator-client";
-import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { createTeam, localIds } from "../helpers/library-fixture";
 import {
+  acceptButton,
   changeMemberRole,
+  expectKeptOut,
   inviteMember,
   memberRow,
   membersRequest,
   openInviteDialog,
   openMemberMenu,
   openMembersPage,
+  openWorkspacePicker,
   readMembership,
   readTeamNames,
   revokeInvitation,
@@ -76,36 +75,6 @@ const MANAGER_ONLY_PERMISSIONS = [
   "translation-memories:write",
   "reports:read",
 ] as const;
-
-/** Signs in as someone and opens the workspace picker, where invitations are accepted. */
-async function openWorkspacePicker(page: Page, person: EmulatorIdentity) {
-  await page.context().clearCookies();
-  const appOrigin = new URL(E2E_BASE_URL).origin;
-  await completeEmulatorLogin(page, person.email);
-  await page.waitForURL(
-    (url) => url.origin === appOrigin && !url.pathname.startsWith("/auth/callback"),
-    { timeout: 30_000 },
-  );
-  await openPage(page, "/auth/select-organization", "page-select-organization");
-  await waitForSettledPage(page);
-}
-
-function acceptButton(page: Page, organizationName: string) {
-  return page.getByRole("button", {
-    name: uiText(acceptInvitationFormMessages.acceptLabel, { name: organizationName }),
-  });
-}
-
-/** Opens a workspace by link and expects to be sent somewhere else. */
-async function expectKeptOut(page: Page, organizationSlug: string) {
-  await page.goto(e2eUrl(organizationPath(organizationSlug, "/dashboard")), {
-    waitUntil: "domcontentloaded",
-    timeout: 60_000,
-  });
-  await page.waitForURL((url) => !url.pathname.includes(`/org/${organizationSlug}/`), {
-    timeout: 30_000,
-  });
-}
 
 /** The state of every WorkOS invitation to this email address in a workspace. */
 async function readInvitationStates(workosOrganizationId: string, email: string) {
@@ -128,6 +97,7 @@ async function keyPermissions(secret: string) {
 describe("members", () => {
   useE2eBrowser();
 
+  // @journey people.invite
   it(
     "invites a person with a role and team, who accepts and is active",
     async () => {
@@ -181,6 +151,65 @@ describe("members", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.invite.many
+  it(
+    "invites several people at once, and keeps only the ones it could not invite",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const [first, second] = [await provisionPerson(), await provisionPerson()];
+      await openMembersPage(page, admin);
+      const dialog = await openInviteDialog(page);
+      const emails = dialog.getByRole("textbox", {
+        name: uiText(inviteMemberDialogMessages.emails),
+        exact: true,
+      });
+      const send = (count: number) =>
+        dialog.getByRole("button", {
+          name: uiText(inviteMemberDialogMessages.send, { count }),
+          exact: true,
+        });
+
+      // Pasted from a list, with one twice. Nobody is invited while an address is wrong.
+      await emails.fill(`${first.email}, ${second.email}\n${first.email}; nobody.example`);
+      await send(2).click();
+      await dialog
+        .getByText(uiText(inviteMemberDialogMessages.emailInvalid, { emails: "nobody.example" }))
+        .waitFor({ state: "visible", timeout: 30_000 });
+      expect(await readMembership(admin.organizationSlug, first.email)).toBeUndefined();
+
+      // The admin is in the workspace already, so that invitation fails.
+      await emails.fill(`${first.email}, ${admin.email}\n${second.email}`);
+      await dialog.getByRole("combobox").first().click();
+      const role = roleOption(page, "translator");
+      await role.click();
+      await role.waitFor({ state: "hidden" });
+      await send(3).click();
+      await dialog
+        .getByText(uiText(inviteMemberDialogMessages.failed, { count: 1 }), { exact: true })
+        .waitFor({ state: "visible", timeout: 30_000 });
+      expect(await emails.inputValue()).toBe(admin.email);
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+
+      for (const { email } of [first, second]) {
+        await memberRow(page, email).waitFor({ state: "visible", timeout: 30_000 });
+        expect(await readMembership(admin.organizationSlug, email)).toMatchObject({
+          role: "translator",
+          accepted: false,
+        });
+        expect(await readInvitationStates(admin.workosOrganizationId, email)).toEqual(["pending"]);
+      }
+      expect(await readMembership(admin.organizationSlug, admin.email)).toMatchObject({
+        role: "admin",
+        accepted: true,
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey people.invite.others
   it(
     "keeps an invitation from another person, and a revoked invitation from anyone",
     async () => {
@@ -221,6 +250,7 @@ describe("members", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.invite.refused
   it(
     "refuses an admin invitation from a localization manager",
     async () => {
@@ -251,6 +281,7 @@ describe("members", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role.change
   it(
     "takes settings, approval and API key permissions away with a lower role",
     async () => {
@@ -273,7 +304,7 @@ describe("members", () => {
 
       // As a localization manager: API keys in settings, every permission a key can have, and
       // Approve in the editor.
-      const { secret } = await createApiKey(page, manager);
+      const { keyName, secret } = await createApiKey(page, manager);
       expect(await keyPermissions(secret)).toEqual(
         expect.arrayContaining([...MANAGER_ONLY_PERMISSIONS, "strings:write"]),
       );
@@ -309,10 +340,19 @@ describe("members", () => {
         }
       }, ROLE_CACHE);
 
-      // As a translator: no API keys in settings, and no Approve in the editor.
+      // As a translator: their own API key, but no webhooks in settings or Approve in the editor.
       await page.context().clearCookies();
       await loginAsIdentity(page, manager);
-      await page.goto(e2eUrl(organizationPath(manager.organizationSlug, "/settings/api-keys")), {
+      await openPage(
+        page,
+        organizationPath(manager.organizationSlug, "/settings/api-keys"),
+        "page-api-keys",
+      );
+      await page
+        .getByRole("row")
+        .filter({ hasText: keyName })
+        .waitFor({ state: "visible", timeout: 30_000 });
+      await page.goto(e2eUrl(organizationPath(manager.organizationSlug, "/settings/webhooks")), {
         waitUntil: "domcontentloaded",
         timeout: 60_000,
       });
@@ -330,6 +370,7 @@ describe("members", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role.last
   it(
     "keeps the last admin from leaving, being removed or being demoted",
     async () => {
@@ -351,7 +392,7 @@ describe("members", () => {
       await menu
         .getByRole("menuitem", { name: uiText(membersPageContentMessages.leaveWorkspaceMenu) })
         .click();
-      const leaveDialog = page.getByRole("dialog", {
+      const leaveDialog = page.getByRole("alertdialog", {
         name: uiText(leaveWorkspaceDialogMessages.title, { name: admin.organizationName }),
       });
       await leaveDialog

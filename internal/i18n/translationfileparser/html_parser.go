@@ -15,6 +15,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -291,9 +292,27 @@ type htmlParseOptions struct {
 	// blocks, and extract <title> and translatable <meta> tags from head.
 	sentences bool
 	skip      map[string]bool
+	skipAttrs map[string]bool
 	// metaNames are the <meta name|property> values whose content is a segment,
 	// as htmlMetaKeyName normalizes them. Nil means htmlHeadMetaNames.
 	metaNames map[string]bool
+}
+
+func htmlSkipAttrSet(extra []string) map[string]bool {
+	if len(extra) == 0 {
+		return nil
+	}
+	attrs := make(map[string]bool, len(extra))
+	for _, raw := range extra {
+		name := strings.ToLower(strings.TrimSpace(raw))
+		if name != "" {
+			attrs[name] = true
+		}
+	}
+	if len(attrs) == 0 {
+		return nil
+	}
+	return attrs
 }
 
 // trimsSurroundingSpace reports whether whitespace around a segment stays in the
@@ -327,6 +346,7 @@ func parseHTMLIngestEntries(content []byte, opts HTMLImportOptions) (map[string]
 		foldInline: true,
 		sentences:  true,
 		skip:       htmlSkipElementSet(opts.ExcludedElements),
+		skipAttrs:  htmlSkipAttrSet(opts.ExcludedAttributes),
 		metaNames:  htmlMetaNameSet(opts.MetaNames),
 	})
 	if err != nil {
@@ -517,7 +537,7 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 		name, attrs := htmlTagAttrs(tag)
 		var slots []htmlAttrSlot
 		for _, attr := range attrs {
-			if !htmlAttrTranslatable(name, attr.name, tag, attrs) {
+			if opts.skipAttrs[attr.name] || !htmlAttrTranslatable(name, attr.name, tag, attrs) {
 				continue
 			}
 			decoded := html.UnescapeString(tag[attr.start:attr.end])
@@ -645,6 +665,10 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 	}
 
 	handleVoidTranslatable := func(raw, tag, attrName string) {
+		if opts.skipAttrs[attrName] {
+			buffer.WriteString(raw)
+			return
+		}
 		prefix, rawVal, suffix, found := splitVoidAttrTag(raw, attrName)
 		decoded := html.UnescapeString(rawVal)
 		if found && isTranslatableChunk(decoded) {
@@ -693,10 +717,13 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 		for {
 			tt := z.Next()
 			if tt == html.ErrorToken {
-				if err := z.Err(); err != nil && err != io.EOF {
+				if err := z.Err(); err != nil && !errors.Is(err, io.EOF) {
 					return err
 				}
 				flushBuffer()
+				// A tag the file never closes, such as one with a missing quote, runs to
+				// the end of the file. It is no token, but a written file must keep it.
+				appendLiteral(string(z.Raw()))
 				return nil
 			}
 
@@ -810,7 +837,10 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 				raw := string(rawBytes)
 				tn, _ := z.TagName()
 				tag := string(tn)
-				if foldInline && isFoldBoundary(tag) {
+				if skip[tag] {
+					flushBuffer()
+					appendLiteral(raw)
+				} else if foldInline && isFoldBoundary(tag) {
 					flushBuffer()
 					appendMarkup(raw)
 				} else if attrName, isVoid := htmlVoidTranslatableAttrs[tag]; isVoid && !opts.sentences {
@@ -1192,7 +1222,7 @@ func replaceHTMLPlaceholderTokens(s string, replace func(token string) string) s
 // placeholders. Sentence layout wins ties. Hashed keys alone render through the
 // sentence layout, whose body segments are the ones CLI 1.13.3 hashed.
 func htmlLayoutForValues(template []byte, values map[string]string) htmlParseOptions {
-	layout, _ := htmlDocumentForValues(template, values)
+	layout, _ := htmlDocumentForValues(template, values, HTMLImportOptions{})
 	return layout
 }
 
@@ -1200,19 +1230,29 @@ func htmlLayoutForValues(template []byte, values map[string]string) htmlParseOpt
 // htmlLayoutForValues does, and returns the template read in that layout, with
 // the meta names the values ask for. Picking the layout already reads the
 // template; that reading is reused when it is the one wanted.
-func htmlDocumentForValues(template []byte, values map[string]string) (htmlParseOptions, htmlDocument) {
+func htmlDocumentForValues(template []byte, values map[string]string, importOpts HTMLImportOptions) (htmlParseOptions, htmlDocument) {
+	skip := htmlSkipElementSet(importOpts.ExcludedElements)
+	skipAttrs := htmlSkipAttrSet(importOpts.ExcludedAttributes)
 	metaNames := htmlMetaNamesForValues(values)
-	sentences := htmlParseOptions{foldInline: true, sentences: true}
+	if len(importOpts.MetaNames) > 0 {
+		merged := htmlMetaNameSet(importOpts.MetaNames)
+		for name := range metaNames {
+			merged[name] = true
+		}
+		metaNames = merged
+	}
+	sentences := htmlParseOptions{foldInline: true, sentences: true, skip: skip, skipAttrs: skipAttrs}
 	if !htmlValuesUsePathKeys(values) {
 		sentences.metaNames = metaNames
 		doc, _, _ := parseHTMLDocumentWithOptions(template, sentences)
 		return sentences, doc
 	}
 	sentenceDoc, _, _ := parseHTMLDocumentWithOptions(template, sentences)
-	splitDoc, _, _ := parseHTMLDocumentSplittingInline(template)
+	splitOpts := htmlParseOptions{skip: skip, skipAttrs: skipAttrs}
+	splitDoc, _, _ := parseHTMLDocumentWithOptions(template, splitOpts)
 	layout, doc := sentences, sentenceDoc
 	if htmlValuesFit(splitDoc, values) > htmlValuesFit(sentenceDoc, values) {
-		layout, doc = htmlParseOptions{}, splitDoc
+		layout, doc = splitOpts, splitDoc
 	}
 	if metaNames != nil {
 		layout.metaNames = metaNames
@@ -1301,7 +1341,13 @@ func ValidateHTMLInternalPlaceholders(source, translated string) error {
 // MarshalHTML reconstructs template with translated values applied.
 // Keys missing from values fall back to source text and are recorded in diagnostics.
 func MarshalHTML(template []byte, values map[string]string) ([]byte, HTMLRenderDiagnostics) {
-	_, doc := htmlDocumentForValues(template, values)
+	return MarshalHTMLWithOptions(template, values, HTMLImportOptions{})
+}
+
+// MarshalHTMLWithOptions reconstructs template with translated values applied while
+// honoring the file's HTML import options (such as ExcludedElements and MetaNames).
+func MarshalHTMLWithOptions(template []byte, values map[string]string, opts HTMLImportOptions) ([]byte, HTMLRenderDiagnostics) {
+	_, doc := htmlDocumentForValues(template, values, opts)
 	return doc.render(values)
 }
 
@@ -1318,7 +1364,7 @@ func MarshalHTML(template []byte, values map[string]string) ([]byte, HTMLRenderD
 // in the source, the fallback may associate the wrong target translation with some
 // segments. Affected segments beyond the end of targetParts fall back to source text.
 func MarshalHTMLWithTargetFallback(sourceTemplate, targetTemplate []byte, values map[string]string) ([]byte, HTMLRenderDiagnostics) {
-	layout, sourceDoc := htmlDocumentForValues(sourceTemplate, values)
+	layout, sourceDoc := htmlDocumentForValues(sourceTemplate, values, HTMLImportOptions{})
 	targetDoc, _, _ := parseHTMLDocumentWithOptions(targetTemplate, layout)
 
 	// Collect target translatable parts in document order.

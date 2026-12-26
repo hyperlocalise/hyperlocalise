@@ -1171,7 +1171,8 @@ func collectCheckFindings(ctx context.Context, index *checkConfigIndex, enabledC
 		return checkReport{}, checkContextError(ctx, err)
 	}
 
-	var findings []checkFinding
+	// Not nil: reports without findings have an empty list in JSON.
+	findings := []checkFinding{}
 	var qaSegments []qavalidate.Segment
 	var qaLocations []cloudQALocation
 	for _, result := range results {
@@ -1498,7 +1499,7 @@ func collectEntryCheckFindings(ctx context.Context, resolver *checkLocationResol
 			diags := validateCheckInvariant(storage.Entry{Key: key, Locale: locale, Value: targetValue}, storage.Entry{Key: key, Locale: locale, Value: sourceValue})
 			if _, ok := checkSet[checkPlaceholder]; ok {
 				for _, diag := range diags {
-					if strings.Contains(diag, "placeholder parity mismatch") {
+					if strings.Contains(diag, "placeholder parity mismatch") || strings.Contains(diag, "placeholder count mismatch") {
 						annotationFile, annotationLine := resolver.resolve(sourcePath, targetPath, key, sourceValue, targetValue, false)
 						findings = append(findings, checkFinding{
 							Type:           checkPlaceholder,
@@ -1944,13 +1945,33 @@ func validateCheckInvariant(candidate, baseline storage.Entry) []string {
 	if err := segmentvalidate.ValidateExtraPlaceholderParity(baseline.Value, candidate.Value); err != nil {
 		diags = append(diags, err.Error())
 	}
-	if !icuparser.SameICUBlocks(baseInv.ICUBlocks, candInv.ICUBlocks) {
+	sameBlocks := icuparser.SameICUBlocks(baseInv.ICUBlocks, candInv.ICUBlocks)
+	if !sameBlocks {
 		diags = append(diags, fmt.Sprintf("ICU parity mismatch (expected %s, got %s)", icuparser.FormatICUBlocks(baseInv.ICUBlocks), icuparser.FormatICUBlocks(candInv.ICUBlocks)))
+	}
+	if len(diags) == 0 && sameBlocks {
+		if diag := placeholderCountDiag(baseline.Value, candidate.Value); diag != "" {
+			diags = append(diags, diag)
+		}
 	}
 	if icuparser.HasDuplicatePounds(candInv.ICUBlocks) {
 		diags = append(diags, fmt.Sprintf("duplicate # tokens in ICU plural/selectordinal branch (got %s)", icuparser.FormatICUBlocks(candInv.ICUBlocks)))
 	}
 	return diags
+}
+
+// placeholderCountDiag reports ICU placeholders and tags the candidate repeats or
+// drops, compared branch by branch with the baseline.
+func placeholderCountDiag(baseline, candidate string) string {
+	mismatches, err := icuparser.PlaceholderCountMismatches(baseline, candidate, icuparser.InvariantOptions{})
+	if err != nil || len(mismatches) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(mismatches))
+	for _, mismatch := range mismatches {
+		parts = append(parts, mismatch.String())
+	}
+	return fmt.Sprintf("placeholder count mismatch (%s; %s)", strings.Join(parts, "; "), segmentvalidate.PLACEHOLDER_COUNT_HINT)
 }
 
 // isMissingOrEmptyTarget reports missing target keys or empty target strings (after trim).

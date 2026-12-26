@@ -1,3 +1,5 @@
+"use client";
+
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -10,29 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-"use client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
 
-import { BracketsCurlyIcon, FloppyDiskIcon } from "@phosphor-icons/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
-
-import {
-  PlaceholderPatternsField,
-  readPlaceholderPatternsText,
-} from "@/components/placeholder-patterns/placeholder-patterns-field";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
-import {
-  MAX_PLACEHOLDER_PATTERNS,
-  normalizePlaceholderPatterns,
-} from "@/lib/i18n/placeholder-patterns";
-
-import { projectPlaceholderPatternsSettingsMessages as messages } from "./project-placeholder-patterns-settings.messages";
-import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
+import { normalizePlaceholderPatterns } from "@/lib/i18n/placeholder-patterns";
+import { PlaceholderPatternsSettings } from "@/packages/projects/setting-editor-behavior/placeholder-patterns-settings";
+import { projectPlaceholderPatternsSettingsMessages as messages } from "@/packages/projects/setting-editor-behavior/placeholder-patterns-settings.messages";
 
 function placeholderPatternsApi() {
   return apiClient.api.orgs[":organizationSlug"].projects[":projectId"]["placeholder-patterns"];
@@ -42,10 +29,7 @@ export function projectPlaceholderPatternsQueryKey(organizationSlug: string, pro
   return ["project-placeholder-patterns", organizationSlug, projectId] as const;
 }
 
-/**
- * The project's default custom placeholder patterns. Files without their own patterns use them,
- * so a change applies to those files right away.
- */
+/** Loads and saves the placeholder patterns of a project of the workspace. */
 export function ProjectPlaceholderPatternsSettings({
   organizationSlug,
   projectId,
@@ -58,7 +42,6 @@ export function ProjectPlaceholderPatternsSettings({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const queryKey = projectPlaceholderPatternsQueryKey(organizationSlug, projectId);
-  const [draft, setDraft] = useState<string | null>(null);
 
   const patternsQuery = useQuery({
     queryKey,
@@ -82,81 +65,25 @@ export function ProjectPlaceholderPatternsSettings({
     },
   });
 
-  const savedText = patternsQuery.data?.join("\n") ?? "";
-  const text = draft ?? savedText;
-  const patterns = useMemo(() => readPlaceholderPatternsText(text), [text]);
-  const dirty = draft !== null && patterns.patterns.join("\n") !== savedText;
-
-  const save = useMutation({
-    mutationFn: async (placeholderPatterns: string[]) => {
-      const response = await placeholderPatternsApi().$put({
-        param: { organizationSlug, projectId },
-        json: { placeholderPatterns },
-      });
-      if (response.status !== 200) {
-        throw await readApiResponseError(response, intl.formatMessage(messages.saveFailed));
-      }
-      const body = await response.json();
-      return normalizePlaceholderPatterns(body.placeholderPatterns);
-    },
-    onSuccess: (saved) => {
-      queryClient.setQueryData(queryKey, saved);
-      setDraft(null);
-      // Files that use the project's patterns change with them.
-      void queryClient.invalidateQueries({ queryKey: ["project-file-message-format"] });
-      toast.success(intl.formatMessage(messages.saved));
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
-
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
-      <ProjectSettingsSectionHeading
-        icon={BracketsCurlyIcon}
-        tone="dew"
-        title={<FormattedMessage {...messages.title} />}
-        description={<FormattedMessage {...messages.description} />}
-      />
-      {patternsQuery.isError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {patternsQuery.error.message}
-        </p>
-      ) : patternsQuery.isPending ? (
-        <Spinner />
-      ) : (
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (canManage && dirty && !patterns.invalid) {
-              save.mutate(patterns.patterns);
-            }
-          }}
-        >
-          <PlaceholderPatternsField
-            label={<FormattedMessage {...messages.label} />}
-            hint={
-              <FormattedMessage {...messages.hint} values={{ max: MAX_PLACEHOLDER_PATTERNS }} />
-            }
-            text={text}
-            onTextChange={setDraft}
-            readOnly={!canManage}
-            disabled={save.isPending}
-          />
-          {canManage ? (
-            <div className="flex justify-end border-t border-border pt-4">
-              <Button
-                type="submit"
-                size="sm"
-                disabled={!dirty || patterns.invalid || save.isPending}
-              >
-                {save.isPending ? <Spinner /> : <FloppyDiskIcon className="size-4" />}
-                <FormattedMessage {...messages.save} />
-              </Button>
-            </div>
-          ) : null}
-        </form>
-      )}
-    </section>
+    <PlaceholderPatternsSettings
+      patterns={patternsQuery.data}
+      loadError={patternsQuery.error?.message ?? null}
+      canManage={canManage}
+      onRetry={() => void patternsQuery.refetch()}
+      onSave={async (placeholderPatterns) => {
+        const response = await placeholderPatternsApi().$put({
+          param: { organizationSlug, projectId },
+          json: { placeholderPatterns },
+        });
+        if (response.status !== 200) {
+          throw await readApiResponseError(response, intl.formatMessage(messages.saveFailed));
+        }
+        const body = await response.json();
+        queryClient.setQueryData(queryKey, normalizePlaceholderPatterns(body.placeholderPatterns));
+        // Files that use the project's patterns change with them.
+        void queryClient.invalidateQueries({ queryKey: ["project-file-message-format"] });
+      }}
+    />
   );
 }

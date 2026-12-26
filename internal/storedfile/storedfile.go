@@ -62,8 +62,10 @@ type Record struct {
 	OrganizationID  string
 	ProjectID       *string
 	CreatedByUserID *string
-	StorageProvider string
-	StorageKey      string
+	// SourceInteractionID is the conversation the file came from, if any.
+	SourceInteractionID *string
+	StorageProvider     string
+	StorageKey          string
 	// Deprecated: a provider URL kept only for rows written to Vercel Blob. Use
 	// Service.DownloadURL to get a link to any row.
 	StorageURL string
@@ -138,13 +140,13 @@ func (s *Service) Load(ctx context.Context, organizationID, storedFileID string)
 	}
 	record := Record{ID: storedFileID, OrganizationID: organizationID}
 	err := s.DB.QueryRow(ctx, `
-        select project_id, created_by_user_id::text, storage_provider, storage_key, storage_url, download_url,
+        select project_id, created_by_user_id::text, source_interaction_id::text, storage_provider, storage_key, storage_url, download_url,
             filename, content_type, byte_size, sha256
         from stored_files
         where id=$1 and organization_id=$2`,
 		storedFileID, organizationID,
 	).Scan(
-		&record.ProjectID, &record.CreatedByUserID, &record.StorageProvider, &record.StorageKey, &record.StorageURL, &record.DownloadURL,
+		&record.ProjectID, &record.CreatedByUserID, &record.SourceInteractionID, &record.StorageProvider, &record.StorageKey, &record.StorageURL, &record.DownloadURL,
 		&record.Filename, &record.ContentType, &record.ByteSize, &record.SHA256,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {

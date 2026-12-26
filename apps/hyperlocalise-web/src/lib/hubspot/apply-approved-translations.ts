@@ -23,6 +23,7 @@ import {
   type HubspotJson,
   type HubspotStringTree,
 } from "./document";
+import { hasSameFieldShape } from "./email-sections";
 
 /**
  * Overlay approved keys onto the remote locale document. Unapproved keys keep
@@ -34,25 +35,27 @@ export function applyApprovedHubspotTranslations(input: {
   remote?: HubspotStringTree | null;
   approved: Record<string, string>;
 }): HubspotStringTree {
-  const sourceFlat = flattenHubspotDocument(input.source);
   const remoteFlat = input.remote ? flattenHubspotDocument(input.remote) : {};
-  const merged: Record<string, string> = {};
-  for (const [key, sourceValue] of Object.entries(sourceFlat)) {
-    const approvedValue = input.approved[key];
-    if (typeof approvedValue === "string") {
-      merged[key] = approvedValue;
-      continue;
-    }
-    const remoteValue = remoteFlat[key];
-    merged[key] = typeof remoteValue === "string" ? remoteValue : sourceValue;
-  }
-  return unflattenHubspotDocument(merged);
+  // Follows the source instead of splitting the keys: the value of a form's option may have a dot.
+  const merge = (source: HubspotStringTree, prefix: string): HubspotStringTree =>
+    Object.fromEntries(
+      Object.entries(source).map(([key, value]) => {
+        const path = `${prefix}${key}`;
+        return [
+          key,
+          typeof value === "string"
+            ? (input.approved[path] ?? remoteFlat[path] ?? value)
+            : merge(value, `${path}.`),
+        ];
+      }),
+    );
+  return merge(input.source, "");
 }
 
 /**
  * Rebuild the stored HTML envelope with remote field values, then apply
- * approved ingest keys. Section order and kinds stay those of the stored
- * source so html.* keys still match.
+ * approved ingest keys. Section order, kinds and tags stay those of the stored
+ * source so html.* keys still match: a remote field with other tags is left out.
  */
 export function applyApprovedHubspotHtmlTranslations(input: {
   storedEnvelopeHtml: string;
@@ -64,14 +67,20 @@ export function applyApprovedHubspotHtmlTranslations(input: {
     return applyHtmlIngestTranslations(input.storedEnvelopeHtml, input.approved);
   }
   const sourceTree = readEmailHtmlDocument(input.storedEnvelopeHtml);
-  const remoteTree = readEmailHtmlDocument(remote);
+  const kinds = emailHtmlKinds(sourceTree);
+  const sourceFlat = flattenHubspotDocument(sourceTree);
+  const remoteFlat = Object.fromEntries(
+    Object.entries(flattenHubspotDocument(readEmailHtmlDocument(remote))).filter(([field, text]) =>
+      hasSameFieldShape(field, sourceFlat[field] ?? "", text, kinds[field] ?? "text"),
+    ),
+  );
   const envelope = applyApprovedHubspotTranslations({
     source: sourceTree,
-    remote: remoteTree,
+    remote: unflattenHubspotDocument(remoteFlat),
     approved: {},
   });
   const rebuilt = buildEmailHtmlDocument(envelope, {
-    kinds: emailHtmlKinds(sourceTree),
+    kinds,
     styleSettings:
       extractEmailStyleSettings(remote) ?? extractEmailStyleSettings(input.storedEnvelopeHtml),
   });

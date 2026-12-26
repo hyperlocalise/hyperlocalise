@@ -12,13 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { useContentEditorEditorHotkeys } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
-import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
+import { useContentEditorEditorHotkeys } from "@/packages/content-editor/editing-one-string/use-editing-shortcuts";
+import type { ContentEditorSegmentStatus } from "@/packages/strings/describing-strings/string-types";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 
 import { contentEditorVisualEditorMessages } from "./content-editor-visual-editor.messages";
 import type {
@@ -112,7 +116,7 @@ export function ContentEditorVisualEditorWorkspace({
 
   const activePage = resolveActivePage(initialState.pagesBySourcePath, selectedSourcePath);
   const activeFileState = fileStates[selectedSourcePath] ?? null;
-  const segments = activeFileState?.segments ?? [];
+  const segments = useMemo(() => activeFileState?.segments ?? [], [activeFileState?.segments]);
   const selectedSegmentId = activeFileState?.selectedSegmentId ?? null;
   const baselineTargets = activeFileState?.baselineTargets ?? {};
 
@@ -173,21 +177,36 @@ export function ContentEditorVisualEditorWorkspace({
     if (!selectedSegment || !intelligence?.aiSuggestion) {
       return;
     }
-    updateSelectedTarget(intelligence.aiSuggestion);
+    applySuggestion(intelligence.aiSuggestion);
   }
 
   function applyTmMatch(targetText: string) {
-    updateSelectedTarget(targetText);
+    applySuggestion(targetText);
   }
 
-  const goToOffset = useEffectEvent((offset: number) => {
+  // A suggestion that lacks plural forms the target needs keeps the forms already written.
+  function applySuggestion(suggestion: string) {
+    updateSelectedTarget(
+      selectedSegment
+        ? mergePluralSuggestion(
+            selectedSegment.sourceText,
+            selectedSegment.messageFormat,
+            selectedSegment.targetText,
+            suggestion,
+            selectedSegment.targetLocale,
+          )
+        : suggestion,
+    );
+  }
+
+  const goToOffset = (offset: number) => {
     if (segments.length === 0) {
       return;
     }
     const nextIndex =
       selectedIndex < 0 ? 0 : Math.min(segments.length - 1, Math.max(0, selectedIndex + offset));
     setSelectedSegmentId(segments[nextIndex]?.id ?? null);
-  });
+  };
 
   const goToNextOpen = useEffectEvent(() => {
     const fromIndex = selectedIndex < 0 ? -1 : selectedIndex;
@@ -294,7 +313,7 @@ export function ContentEditorVisualEditorWorkspace({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [clearActiveSelection, goToNextOpen]);
+  }, []);
 
   const progress = activePage?.progress ?? {
     locale: "de-DE",
@@ -372,45 +391,57 @@ export function ContentEditorVisualEditorWorkspace({
         />
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2 text-xs text-muted-foreground">
-        <p>
+      <Box
+        tagName="footer"
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="top"
+        paddingX="2u"
+        paddingY="1u"
+        textSize="xsmall"
+        textTone="subtle"
+      >
+        <Text size="inherit">
           <FormattedMessage
             {...contentEditorVisualEditorMessages.footerCopyright}
             values={{ year: 2026 }}
           />
-        </p>
-        <div className="flex items-center gap-3">
-          <span>
+        </Text>
+        <Row spacing="1.5u" alignY="center" width="auto">
+          <Text tagName="span" size="inherit">
             <FormattedMessage
               {...contentEditorVisualEditorMessages.statusBarProgress}
               values={{ done: reviewedCount, total: segments.length }}
             />
-          </span>
-          <span>
+          </Text>
+          <Text tagName="span" size="inherit">
             <FormattedMessage
               {...contentEditorVisualEditorMessages.statusBarRemaining}
               values={{ count: remainingCount }}
             />
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5">
+          </Text>
+        </Row>
+        <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
             <KbdGroup>
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
             </KbdGroup>
             <FormattedMessage {...contentEditorVisualEditorMessages.navigateHint} />
-          </span>
-          <span className="inline-flex items-center gap-1.5">
+          </Box>
+          <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
             <Kbd>tab</Kbd>
             <FormattedMessage {...contentEditorVisualEditorMessages.nextOpenHint} />
-          </span>
-          <span className="inline-flex items-center gap-1.5">
+          </Box>
+          <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
             <Kbd>esc</Kbd>
             <FormattedMessage {...contentEditorVisualEditorMessages.deselectHint} />
-          </span>
-        </div>
-      </footer>
+          </Box>
+        </Row>
+      </Box>
     </div>
   );
 }

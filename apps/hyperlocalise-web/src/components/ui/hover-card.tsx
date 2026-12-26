@@ -12,74 +12,85 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext, useMemo } from "react";
-import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
+import type * as React from "react";
+import * as SDK from "@ui-sdk/react/hover-card";
 
+import {
+  type LayoutSpace,
+  paddingClassNames,
+  type WithoutStyling,
+  withoutLayoutOverrides,
+} from "@/components/ui/layout/tokens";
+import { useTopLayerContainer } from "@/components/ui/popout-document";
+import { POPUP_MOTION_CLASS_NAME } from "@/components/ui/popup-motion";
 import { cn } from "@/lib/primitives/cn";
-import { usePopoutPortalContainer } from "@/components/ui/popout-document";
 
-type HoverCardDelayContextValue = {
-  closeDelay?: number;
+type HoverCardProps = Omit<SDK.HoverCardProps, "delay"> & {
+  /** Milliseconds the pointer or keyboard focus rests on the trigger before the card opens. */
   openDelay?: number;
 };
 
-const HoverCardDelayContext = createContext<HoverCardDelayContextValue>({});
-
-type HoverCardProps = PreviewCardPrimitive.Root.Props & HoverCardDelayContextValue;
-
-function HoverCard({ closeDelay, openDelay, ...props }: HoverCardProps) {
-  const delayContext = useMemo(() => ({ closeDelay, openDelay }), [closeDelay, openDelay]);
-
-  return (
-    <HoverCardDelayContext.Provider value={delayContext}>
-      <PreviewCardPrimitive.Root data-slot="hover-card" {...props} />
-    </HoverCardDelayContext.Provider>
-  );
+/**
+ * A preview of what a link or name leads to. Touch screens can't hover, so never put anything here
+ * that can't be found elsewhere. For a few words, use `Tooltip`. For something to press, `Popover`.
+ */
+function HoverCard({ openDelay, ...props }: HoverCardProps) {
+  return <SDK.HoverCard delay={openDelay} {...props} />;
 }
 
-function HoverCardTrigger({ closeDelay, delay, ...props }: PreviewCardPrimitive.Trigger.Props) {
-  const delayContext = useContext(HoverCardDelayContext);
-
-  return (
-    <PreviewCardPrimitive.Trigger
-      data-slot="hover-card-trigger"
-      closeDelay={closeDelay ?? delayContext.closeDelay}
-      delay={delay ?? delayContext.openDelay}
-      {...props}
-    />
-  );
+/** Renders a link. For anything else pass `render`, such as a `Button` that has its own look. */
+function HoverCardTrigger(
+  props: WithoutStyling<React.ComponentProps<typeof SDK.HoverCardTrigger>>,
+) {
+  return <SDK.HoverCardTrigger {...withoutLayoutOverrides(props)} data-slot="hover-card-trigger" />;
 }
 
-function HoverCardContent({
-  className,
+const widthClassNames = {
+  /** As wide as its content, for a line or two. */
+  auto: "w-auto min-w-44",
+  md: "w-72",
+  /** For rows with a name, a detail and a time, such as a `HoverPreview`. */
+  lg: "w-96",
+} as const;
+
+type HoverCardContentProps<Payload> = WithoutStyling<
+  React.ComponentProps<typeof SDK.HoverCardContent<Payload>>
+> & {
+  width?: keyof typeof widthClassNames;
+  padding?: LayoutSpace;
+};
+
+function HoverCardContent<Payload = unknown>({
+  width = "md",
+  padding = "2u",
   side = "bottom",
   sideOffset = 4,
   align = "center",
   alignOffset = 4,
+  container,
   ...props
-}: PreviewCardPrimitive.Popup.Props &
-  Pick<PreviewCardPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) {
-  const popoutContainer = usePopoutPortalContainer();
+}: HoverCardContentProps<Payload>) {
+  const defaultContainer = useTopLayerContainer();
   return (
-    <PreviewCardPrimitive.Portal container={popoutContainer} data-slot="hover-card-portal">
-      <PreviewCardPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-        className="isolate z-50"
-      >
-        <PreviewCardPrimitive.Popup
-          data-slot="hover-card-content"
-          className={cn(
-            "z-50 w-72 origin-(--transform-origin) rounded-2xl bg-popover p-4 text-sm text-popover-foreground shadow-floating ring-1 ring-border outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-start-2 data-[side=inline-start]:slide-in-from-end-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-            className,
-          )}
-          {...props}
-        />
-      </PreviewCardPrimitive.Positioner>
-    </PreviewCardPrimitive.Portal>
+    <SDK.HoverCardContent
+      {...withoutLayoutOverrides(props)}
+      data-slot="hover-card-content"
+      align={align}
+      alignOffset={alignOffset}
+      side={side}
+      sideOffset={sideOffset}
+      container={container ?? defaultContainer}
+      className={cn(
+        "rounded-2xl bg-popover text-sm text-popover-foreground shadow-floating ring-1 ring-border outline-hidden",
+        POPUP_MOTION_CLASS_NAME,
+        widthClassNames[width],
+        paddingClassNames[padding],
+      )}
+    />
   );
 }
 
-export { HoverCard, HoverCardTrigger, HoverCardContent };
+/** Lets several triggers share one card, so moving from one to the next swaps what it shows. */
+const createHoverCardController = SDK.createHoverCardController;
+
+export { HoverCard, HoverCardTrigger, HoverCardContent, createHoverCardController };

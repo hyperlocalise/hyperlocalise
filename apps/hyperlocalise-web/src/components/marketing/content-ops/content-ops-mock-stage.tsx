@@ -32,6 +32,7 @@ import {
 } from "@/components/marketing/hero-frame-mesh-stage";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 
 import {
   ContentOpsAgentTerminal,
@@ -169,7 +170,7 @@ export function ContentOpsMockStage({
 
   return (
     <div className={cn("space-y-4", className)}>
-      <div className="flex items-center gap-2">
+      <Row spacing="1u" alignY="center" width="auto">
         <div className="-mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
           {TABS.map((tab) => (
             <Button
@@ -178,7 +179,6 @@ export function ContentOpsMockStage({
               variant="pill"
               data-active={activeTab === tab.id ? "" : undefined}
               onClick={() => handleTabSelect(tab.id)}
-              className="cursor-pointer px-4 duration-200 data-active:text-foreground data-active:shadow-resting"
             >
               {intl.formatMessage(contentOpsMockStageMessages[tab.labelKey])}
             </Button>
@@ -189,7 +189,6 @@ export function ContentOpsMockStage({
           variant="pill"
           size="icon"
           onClick={handleAutoplayToggle}
-          className="cursor-pointer"
           aria-label={intl.formatMessage(
             autoplayEnabled && !shouldReduceMotion
               ? contentOpsMockStageMessages.autoplayPause
@@ -200,7 +199,7 @@ export function ContentOpsMockStage({
             className: "size-3.5",
           })}
         </Button>
-      </div>
+      </Row>
 
       <MeshStage
         meshSrc={activeMesh.src}

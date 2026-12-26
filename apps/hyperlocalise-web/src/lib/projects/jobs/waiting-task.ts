@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, exists, inArray, isNotNull, not, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { enqueueJobOpenedActivities } from "@/lib/activity-log/job-automation-events";
@@ -27,7 +27,8 @@ import { taskStepOfJob } from "./person-task";
  * the next run of `openWaitingTasks`. A failed or cancelled job leaves it waiting, so nobody gets
  * work whose earlier step was never done: cancelling a step tells its maker (`job-notifications.ts`),
  * who cancels the later tasks too or deletes the cancelled job, which opens them
- * (`project-org-job-bulk.go`). A translate task cannot wait, because Retry starts
+ * (`project-org-job-bulk.go`). An AI translation that failed counts as finished once the follow-up
+ * job it started by itself succeeds. A translate task cannot wait, because Retry starts
  * the AI on a queued translation job. The Go public API creates such tasks by the same rules in
  * `internal/nativejob/budget.go`: keep the two in step.
  */
@@ -40,6 +41,61 @@ export const OPENING_JOB_STATUSES = ["succeeded"] as const;
 
 function opensWaitingTasks(status: string): boolean {
   return (OPENING_JOB_STATUSES as readonly string[]).includes(status);
+}
+
+/** Statuses in which a failed job's follow-up may still open the tasks waiting for that job. */
+const LIVE_FOLLOW_UP_STATUSES = ["queued", "running", ...OPENING_JOB_STATUSES] as const;
+
+const earlierJob = alias(schema.jobs, "earlier_job");
+const followUpJob = alias(schema.jobs, "follow_up_job");
+
+/** Whether `earlierJob` failed and the follow-up it names is in one of these statuses. */
+function hasFollowUpIn(
+  database: Pick<DatabaseClient, "select">,
+  statuses: readonly (typeof LIVE_FOLLOW_UP_STATUSES)[number][],
+): SQL | undefined {
+  return and(
+    eq(earlierJob.status, "failed"),
+    exists(
+      database
+        .select({ id: followUpJob.id })
+        .from(followUpJob)
+        .where(
+          and(
+            eq(followUpJob.id, sql`${earlierJob.outcomePayload}->>'followUpJobId'`),
+            eq(followUpJob.organizationId, earlierJob.organizationId),
+            inArray(followUpJob.status, [...statuses]),
+          ),
+        ),
+    ),
+  );
+}
+
+/** Whether `earlierJob` opens the tasks waiting for it: it is done, or its follow-up is. */
+function earlierJobIsDone(database: Pick<DatabaseClient, "select">): SQL | undefined {
+  return or(
+    inArray(earlierJob.status, [...OPENING_JOB_STATUSES]),
+    hasFollowUpIn(database, OPENING_JOB_STATUSES),
+  );
+}
+
+/**
+ * For a query on `jobs`: whether the task comes after a job that failed, with no follow-up that
+ * did or still may do its work. Such a task never opens by itself.
+ */
+export function waitsForFailedJob(database: Pick<DatabaseClient, "select">): SQL {
+  return exists(
+    database
+      .select({ id: earlierJob.id })
+      .from(earlierJob)
+      .where(
+        and(
+          eq(earlierJob.id, schema.jobs.afterJobId),
+          eq(earlierJob.status, "failed"),
+          not(hasFollowUpIn(database, LIVE_FOLLOW_UP_STATUSES)!),
+        ),
+      ),
+  );
 }
 
 /**
@@ -72,27 +128,26 @@ export async function statusForTaskAfter(
 const OPEN_WAITING_TASKS_BATCH = 500;
 
 /**
- * Opens every waiting task whose earlier job is now marked done. Run once a minute
- * with the job change events, whichever service finished the earlier job; safe to repeat, and a
- * task missed by one run is found by the next. Each opened task records its own status change, so
- * webhooks and Job changed workflows hear that it can start, and the activity log records
- * `job_opened`. Returns how many it opened.
+ * Opens every waiting task whose earlier job is now done, itself or through its follow-up. Run
+ * once a minute with the job change events, whichever service finished the earlier job; safe to
+ * repeat, and a task missed by one run is found by the next. Each opened task records its own
+ * status change, so webhooks and Job changed workflows hear that it can start, and the activity
+ * log records `job_opened`. Returns how many it opened.
  */
 export async function openWaitingTasks(
   database: DatabaseClient,
   input: { organizationId?: string } = {},
 ): Promise<number> {
-  const earlier = alias(schema.jobs, "earlier_job");
   const ready = await database
     .select({ id: schema.jobs.id })
     .from(schema.jobs)
-    .innerJoin(earlier, eq(earlier.id, schema.jobs.afterJobId))
+    .innerJoin(earlierJob, eq(earlierJob.id, schema.jobs.afterJobId))
     .where(
       and(
         isNotNull(schema.jobs.afterJobId),
         eq(schema.jobs.status, "queued"),
         eq(schema.jobs.kind, "proofread"),
-        inArray(earlier.status, [...OPENING_JOB_STATUSES]),
+        earlierJobIsDone(database),
         input.organizationId ? eq(schema.jobs.organizationId, input.organizationId) : undefined,
       ),
     )
@@ -100,6 +155,7 @@ export async function openWaitingTasks(
   return openTasks(
     database,
     ready.map((task) => task.id),
+    { onlyAfterDoneJobs: true },
   );
 }
 
@@ -132,26 +188,65 @@ export async function openTasksWaitingFor(
   );
 }
 
-/** Opens these waiting tasks, logging each and giving out the `auto` ones. */
-async function openTasks(database: DatabaseClient, taskIds: string[]): Promise<number> {
+/**
+ * Opens these waiting tasks, logging each and giving out the `auto` ones. With
+ * `onlyAfterDoneJobs`, a task opens only while the job it comes after is still done: a manager may
+ * have reopened that job since the read (`reopenJob` in go-svc's `project-job-lifecycle.go`).
+ */
+async function openTasks(
+  database: DatabaseClient,
+  taskIds: string[],
+  options: { onlyAfterDoneJobs?: boolean } = {},
+): Promise<number> {
   if (taskIds.length === 0) {
     return 0;
   }
-  // The update checks the status again: a task cancelled since the read stays cancelled.
-  const opened = await updateJobs(database, {
-    set: { status: "waiting_for_review" },
-    where: and(inArray(schema.jobs.id, taskIds), eq(schema.jobs.status, "queued")),
-    returning: {
-      id: schema.jobs.id,
-      organizationId: schema.jobs.organizationId,
-      projectId: schema.jobs.projectId,
-      kind: schema.jobs.kind,
-      afterJobId: schema.jobs.afterJobId,
-      assigneeType: schema.jobs.assigneeType,
-      inputPayload: schema.jobs.inputPayload,
-      assignmentMode: schema.jobs.assignmentMode,
-      ownerUserId: schema.jobs.ownerUserId,
-    },
+  const opened = await database.transaction(async (tx) => {
+    if (options.onlyAfterDoneJobs) {
+      // A reopen holds the earlier job while it sends the steps after it back to waiting. Waiting
+      // for that here means the update below sees the reopen, so the two cannot cross.
+      await tx
+        .select({ id: earlierJob.id })
+        .from(earlierJob)
+        .where(
+          inArray(
+            earlierJob.id,
+            tx
+              .select({ id: schema.jobs.afterJobId })
+              .from(schema.jobs)
+              .where(inArray(schema.jobs.id, taskIds)),
+          ),
+        )
+        .orderBy(earlierJob.id)
+        .for("share");
+    }
+    // The update checks the status again: a task cancelled since the read stays cancelled.
+    return updateJobs(tx, {
+      set: { status: "waiting_for_review" },
+      where: and(
+        inArray(schema.jobs.id, taskIds),
+        eq(schema.jobs.status, "queued"),
+        options.onlyAfterDoneJobs
+          ? exists(
+              tx
+                .select({ id: earlierJob.id })
+                .from(earlierJob)
+                .where(and(eq(earlierJob.id, schema.jobs.afterJobId), earlierJobIsDone(tx))),
+            )
+          : undefined,
+      ),
+      returning: {
+        id: schema.jobs.id,
+        organizationId: schema.jobs.organizationId,
+        projectId: schema.jobs.projectId,
+        kind: schema.jobs.kind,
+        afterJobId: schema.jobs.afterJobId,
+        assigneeType: schema.jobs.assigneeType,
+        inputPayload: schema.jobs.inputPayload,
+        assignmentMode: schema.jobs.assignmentMode,
+        ownerUserId: schema.jobs.ownerUserId,
+      },
+    });
   });
   // Only rows this update opened are logged, so a repeated sweep logs nothing twice.
   await enqueueJobOpenedActivities(

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { execFile } from "node:child_process";
+import { execFile, type ExecFileOptions } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -20,16 +20,45 @@ import type { CommandHandlerContext, CommandResponse } from "@vercel/sandbox-moc
 /** Sandbox folders the app keeps its files in. */
 const SHARED_DIRECTORIES = ["/vercel/sandbox", "/tmp"];
 const CLI_PATH = process.env.E2E_HL_PATH ?? "/usr/local/bin/hl";
-const CLI_TIMEOUT_MS = 10 * 60 * 1000;
-const CLI_MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
+const COMMAND_TIMEOUT_MS = 10 * 60 * 1000;
+const COMMAND_MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
-type SandboxExec = NonNullable<CommandHandlerContext["exec"]>;
+export type SandboxExec = NonNullable<CommandHandlerContext["exec"]>;
 
 export function shellQuote(value: string): string {
   return `'${value.replaceAll("'", `'\\''`)}'`;
 }
 
-async function execOrThrow(exec: SandboxExec, script: string): Promise<string> {
+/** Runs a real command in the web container, outside the mock. `input` is what it reads from stdin. */
+export function runInContainer(
+  file: string,
+  args: string[],
+  options: ExecFileOptions = {},
+  input = "",
+): Promise<CommandResponse> {
+  return new Promise((resolve) => {
+    const child = execFile(
+      file,
+      args,
+      {
+        ...options,
+        encoding: "utf8",
+        maxBuffer: COMMAND_MAX_OUTPUT_BYTES,
+        timeout: COMMAND_TIMEOUT_MS,
+      },
+      (error, stdout, stderr) => {
+        const exitCode = typeof error?.code === "number" ? error.code : error ? 1 : 0;
+        // A command that could not start has no stderr of its own.
+        resolve({ stdout, stderr: stderr || error?.message || "", exitCode });
+      },
+    );
+    // A command that ends before it reads its input is no failure of its own.
+    child.stdin?.on("error", () => undefined);
+    child.stdin?.end(input);
+  });
+}
+
+export async function execOrThrow(exec: SandboxExec, script: string): Promise<string> {
   const result = await exec(script);
   if (result.exitCode !== 0) {
     throw new Error(`sandbox mock command failed: ${result.stderr}`);
@@ -38,9 +67,13 @@ async function execOrThrow(exec: SandboxExec, script: string): Promise<string> {
 }
 
 /** Copies the sandbox's files under `root` and returns their contents by sandbox path. */
-async function copyFromSandbox(exec: SandboxExec, root: string): Promise<Map<string, Buffer>> {
+export async function copyFromSandbox(
+  exec: SandboxExec,
+  root: string,
+  directories = SHARED_DIRECTORIES,
+): Promise<Map<string, Buffer>> {
   const files = new Map<string, Buffer>();
-  for (const directory of SHARED_DIRECTORIES) {
+  for (const directory of directories) {
     await mkdir(join(root, directory), { recursive: true });
     const listing = await exec(`find ${directory} -type f`);
     for (const path of listing.stdout.split("\n").filter(Boolean)) {
@@ -54,14 +87,21 @@ async function copyFromSandbox(exec: SandboxExec, root: string): Promise<Map<str
   return files;
 }
 
-/** Writes the files the CLI added or changed back to the sandbox. */
-async function copyToSandbox(exec: SandboxExec, root: string, before: Map<string, Buffer>) {
-  for (const directory of SHARED_DIRECTORIES) {
+/** Writes the files a command added or changed back to the sandbox, and removes the ones it deleted. */
+export async function copyToSandbox(
+  exec: SandboxExec,
+  root: string,
+  before: Map<string, Buffer>,
+  directories = SHARED_DIRECTORIES,
+) {
+  const deleted = new Set(before.keys());
+  for (const directory of directories) {
     const entries = await readdir(join(root, directory), { recursive: true, withFileTypes: true });
     for (const entry of entries.filter((candidate) => candidate.isFile())) {
       const localPath = join(entry.parentPath, entry.name);
       const path = localPath.slice(root.length);
       const content = await readFile(localPath);
+      deleted.delete(path);
       if (before.get(path)?.equals(content)) {
         continue;
       }
@@ -72,15 +112,19 @@ async function copyToSandbox(exec: SandboxExec, root: string, before: Map<string
       );
     }
   }
+  for (const path of deleted) {
+    await execOrThrow(exec, `rm -f ${shellQuote(path)}`);
+  }
 }
 
 /**
  * Runs the real `hl` for a mock sandbox: copies the sandbox's files to a temporary folder, runs
- * the CLI there with only the sandbox's environment, and copies its output files back.
+ * the CLI there with the sandbox's environment and the stack's certificates, and copies its output
+ * files back.
  */
 export async function runHyperlocaliseCli(
   args: string[],
-  { exec }: CommandHandlerContext,
+  { exec, stdin }: CommandHandlerContext,
 ): Promise<CommandResponse> {
   if (!exec) {
     throw new Error("the sandbox mock did not provide exec");
@@ -100,29 +144,28 @@ export async function runHyperlocaliseCli(
         ? join(root, arg)
         : arg;
 
-    const response = await new Promise<CommandResponse>((resolve) => {
-      execFile(
-        CLI_PATH,
-        args.map(toLocalPath),
-        {
-          cwd: join(root, cwd),
-          env: { ...sandboxEnv, HOME: root, PATH: process.env.PATH, NODE_ENV: "production" },
-          maxBuffer: CLI_MAX_OUTPUT_BYTES,
-          timeout: CLI_TIMEOUT_MS,
+    const { stdout, stderr, exitCode } = await runInContainer(
+      CLI_PATH,
+      args.map(toLocalPath),
+      {
+        cwd: join(root, cwd),
+        env: {
+          ...sandboxEnv,
+          HOME: root,
+          PATH: process.env.PATH,
+          NODE_ENV: "production",
+          // The certificate of the AI mock, which answers for the AI providers.
+          ...(process.env.SSL_CERT_DIR ? { SSL_CERT_DIR: process.env.SSL_CERT_DIR } : {}),
         },
-        (error, stdout, stderr) => {
-          const exitCode = typeof error?.code === "number" ? error.code : error ? 1 : 0;
-          resolve({
-            stdout: stdout.replaceAll(root, ""),
-            // A CLI that could not start has no stderr of its own.
-            stderr: (stderr || error?.message || "").replaceAll(root, ""),
-            exitCode,
-          });
-        },
-      );
-    });
+      },
+      stdin,
+    );
     await copyToSandbox(exec, root, before);
-    return response;
+    return {
+      stdout: stdout?.replaceAll(root, ""),
+      stderr: stderr?.replaceAll(root, ""),
+      exitCode,
+    };
   } finally {
     await rm(root, { recursive: true, force: true });
   }

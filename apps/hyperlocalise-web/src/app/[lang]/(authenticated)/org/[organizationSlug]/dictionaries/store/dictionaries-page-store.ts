@@ -12,38 +12,22 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import type { DictionaryWordSort } from "@/lib/spellcheck-dictionary/client";
+import type { DictionaryCreateForm } from "@/packages/dictionaries/browsing-dictionaries/dictionary-list";
 
-import type { DictionaryImportSummary } from "../[dictionaryId]/_components/dictionary-word-input";
-
-export type DictionaryDetailDialog = "edit" | "add-many" | "import" | "activity";
-
-export type DictionaryCreateForm = {
-  name: string;
-  description: string;
-};
+export type DictionaryCreateErrors = { name?: string; submit?: string };
 
 function emptyDictionaryCreateForm(): DictionaryCreateForm {
   return { name: "", description: "" };
 }
 
+/** The list of dictionaries: its search and the dialog that creates one. */
 export class DictionariesPageStore {
-  readonly organizationSlug: string;
   searchQuery = "";
   createDialogOpen = false;
   createForm: DictionaryCreateForm = emptyDictionaryCreateForm();
-  createErrors: { name?: string; submit?: string } = {};
-  deleteDictionaryDialogOpen = false;
-  /** Empty until someone picks one; the page then shows the locale with the most words. */
-  detailLocale = "";
-  detailWord = "";
-  detailQuery = "";
-  detailSort: DictionaryWordSort = "az";
-  detailDialog: DictionaryDetailDialog | null = null;
-  importResult: { summary: DictionaryImportSummary; fileName: string } | null = null;
+  createErrors: DictionaryCreateErrors = {};
 
-  constructor(organizationSlug: string) {
-    this.organizationSlug = organizationSlug;
+  constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
@@ -51,6 +35,7 @@ export class DictionariesPageStore {
     this.searchQuery = searchQuery;
   }
 
+  /** Closing keeps the typed text, so opening again carries on, but drops old errors. */
   setCreateDialogOpen(open: boolean) {
     this.createDialogOpen = open;
     if (!open) {
@@ -62,7 +47,7 @@ export class DictionariesPageStore {
     this.createForm = form;
   }
 
-  setCreateErrors(errors: { name?: string; submit?: string }) {
+  setCreateErrors(errors: DictionaryCreateErrors) {
     this.createErrors = errors;
   }
 
@@ -70,41 +55,5 @@ export class DictionariesPageStore {
     this.createDialogOpen = false;
     this.createForm = emptyDictionaryCreateForm();
     this.createErrors = {};
-  }
-
-  setDeleteDictionaryDialogOpen(open: boolean) {
-    this.deleteDictionaryDialogOpen = open;
-  }
-
-  setDetailLocale(locale: string) {
-    this.detailLocale = locale;
-  }
-
-  setDetailWord(word: string) {
-    this.detailWord = word;
-  }
-
-  clearDetailWord() {
-    this.detailWord = "";
-  }
-
-  setDetailQuery(query: string) {
-    this.detailQuery = query;
-  }
-
-  setDetailSort(sort: DictionaryWordSort) {
-    this.detailSort = sort;
-  }
-
-  openDetailDialog(dialog: DictionaryDetailDialog) {
-    this.detailDialog = dialog;
-  }
-
-  closeDetailDialog() {
-    this.detailDialog = null;
-  }
-
-  setImportResult(result: { summary: DictionaryImportSummary; fileName: string } | null) {
-    this.importResult = result;
   }
 }

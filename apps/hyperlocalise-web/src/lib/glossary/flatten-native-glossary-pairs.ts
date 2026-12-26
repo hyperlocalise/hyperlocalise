@@ -12,11 +12,16 @@
  */
 import {
   glossaryTermFlagsFromStatus,
+  isBannedGlossaryTerm,
   normalizedGlossaryTermStatusFromStatus,
 } from "@/lib/providers/contracts/glossary-term-status";
 import type { NormalizedGlossaryConceptTerm } from "@/lib/providers/contracts/glossary-match";
 
-import { filterByGlossaryLocale } from "./glossary-term-match";
+import {
+  filterByGlossaryLocale,
+  glossarySourceTermCovers,
+  type GlossarySourceTerm,
+} from "./glossary-term-match";
 import { pickPreferredTermForLocale } from "./native-glossary";
 
 export type GlossaryTermQueryRow = {
@@ -32,6 +37,8 @@ export type GlossaryTermQueryRow = {
   status: string;
   forbidden: boolean;
   caseSensitive: boolean;
+  /** True when word forms are off: only the term as written matches the source text. */
+  exactFormOnly?: boolean;
   provenance: string;
   externalKey: string | null;
   reviewStatus: string;
@@ -40,6 +47,11 @@ export type GlossaryTermQueryRow = {
    * terms. A translation that uses one of them satisfies the preferred term.
    */
   acceptedTargetTerms?: string[];
+  /**
+   * The same source term in glossaries with a higher priority, where it matches less text than
+   * this one. The pair does not apply to text that holds one of them.
+   */
+  overriddenBy?: GlossarySourceTerm[];
 };
 
 export type NativeConceptTermRow = {
@@ -50,6 +62,8 @@ export type NativeConceptTermRow = {
   description: string;
   partOfSpeech: string;
   caseSensitive: boolean;
+  /** True when word forms are off: only the term as written matches the source text. */
+  exactFormOnly?: boolean;
   provenance: string;
   reviewStatus: string;
   forbidden?: boolean;
@@ -68,14 +82,14 @@ export type NativeConceptGroup = {
 };
 
 function toNormalizedConceptTerm(row: NativeConceptTermRow): NormalizedGlossaryConceptTerm {
-  const flags = glossaryTermFlagsFromStatus(row.status);
+  const forbidden = isBannedGlossaryTerm(row);
   return {
     id: row.id,
     locale: row.locale,
     text: row.term,
     status: row.status,
-    preferred: flags.preferred,
-    forbidden: flags.notRecommended,
+    preferred: !forbidden && glossaryTermFlagsFromStatus(row.status).preferred,
+    forbidden,
     termType: null,
     partOfSpeech: row.partOfSpeech,
     gender: null,
@@ -107,6 +121,7 @@ function buildPairRow(input: {
     status: input.status,
     forbidden: input.forbidden,
     caseSensitive: input.sourceTerm.caseSensitive,
+    ...(input.sourceTerm.exactFormOnly ? { exactFormOnly: true } : {}),
     provenance: input.sourceTerm.provenance,
     externalKey: null,
     reviewStatus: input.sourceTerm.reviewStatus,
@@ -169,14 +184,9 @@ export function flattenNativeConceptTermsToPairs(input: {
           const preferredRow = localeTargetTerms.find((term) => term.id === preferred.id);
           if (preferredRow) {
             // Admitted (and other usable) terms satisfy the preferred term; only
-            // not-recommended terms are violations.
+            // not-recommended and forbidden terms are violations.
             const acceptedTargetTerms = localeTargetTerms
-              .filter(
-                (term) =>
-                  term.id !== preferredRow.id &&
-                  !glossaryTermFlagsFromStatus(term.status).notRecommended &&
-                  term.forbidden !== true,
-              )
+              .filter((term) => term.id !== preferredRow.id && !isBannedGlossaryTerm(term))
               .map((term) => term.term);
             pairs.push(
               buildPairRow({
@@ -203,7 +213,7 @@ export function flattenNativeConceptTermsToPairs(input: {
           if (preferred?.id === targetRow.id) {
             continue;
           }
-          if (!glossaryTermFlagsFromStatus(targetRow.status).notRecommended) {
+          if (!isBannedGlossaryTerm(targetRow)) {
             continue;
           }
           pairs.push(
@@ -224,9 +234,54 @@ export function flattenNativeConceptTermsToPairs(input: {
     }
   }
 
-  return pairs.toSorted((left, right) =>
-    compareGlossaryTermQueryRows(left, right, input.glossaryPriority),
+  return dropOverriddenGlossaryPairs(
+    pairs.toSorted((left, right) =>
+      compareGlossaryTermQueryRows(left, right, input.glossaryPriority),
+    ),
+    input.glossaryPriority,
   );
+}
+
+/**
+ * Lets the highest-priority glossary win for a source term several glossaries hold in a target
+ * locale. A pair goes when a higher one matches everything it does. When the higher one matches
+ * less, such as only "Apple" and not "apple", the pair stays and names it in `overriddenBy`.
+ * Glossaries with the same priority all count. `pairs` are sorted by priority. Keep in step with
+ * dropOverriddenPairs in internal/filetranslation/promptctx.
+ */
+export function dropOverriddenGlossaryPairs(
+  pairs: GlossaryTermQueryRow[],
+  glossaryPriority?: Map<string, number>,
+): GlossaryTermQueryRow[] {
+  if (!glossaryPriority || glossaryPriority.size < 2) {
+    return pairs;
+  }
+  const seen = new Map<string, { term: GlossarySourceTerm; priority: number }[]>();
+  return pairs.flatMap((row) => {
+    // Set again below: this also runs on pairs merged from several batches.
+    const pair = { ...row };
+    delete pair.overriddenBy;
+    const key = `${pair.sourceTerm.toLowerCase()}\u0000${pair.targetLocale}`;
+    const priority = glossaryPriority.get(pair.glossaryId) ?? 0;
+    const term: GlossarySourceTerm = {
+      sourceTerm: pair.sourceTerm,
+      caseSensitive: pair.caseSensitive,
+      ...(pair.exactFormOnly ? { exactFormOnly: true } : {}),
+    };
+    const earlier = seen.get(key) ?? [];
+    const higher = earlier.filter((entry) => entry.priority < priority);
+    if (higher.some((entry) => glossarySourceTermCovers(entry.term, term))) {
+      return [];
+    }
+    const isSameTerm = (entry: { term: GlossarySourceTerm }) =>
+      glossarySourceTermCovers(entry.term, term) && glossarySourceTermCovers(term, entry.term);
+    if (!earlier.some((entry) => entry.priority === priority && isSameTerm(entry))) {
+      seen.set(key, [...earlier, { term, priority }]);
+    }
+    return [
+      higher.length > 0 ? { ...pair, overriddenBy: higher.map((entry) => entry.term) } : pair,
+    ];
+  });
 }
 
 export function compareGlossaryTermQueryRows(

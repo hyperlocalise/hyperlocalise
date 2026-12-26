@@ -14,11 +14,13 @@
 // @vitest-environment happy-dom
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { listResearchPrototypeDomains } from "@/lib/domains/research-prototype";
+import { linkedDomainsQueryKey } from "./use-linked-domains";
 import { DomainsPageContent } from "./domains-page-content";
 
 const listLinkedDomains = vi.fn();
@@ -53,13 +55,14 @@ function renderPage({ allowLinkDomains = true }: { allowLinkDomains?: boolean } 
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  render(
     <IntlProvider locale="en">
       <QueryClientProvider client={queryClient}>
         <DomainsPageContent organizationSlug="acme" allowLinkDomains={allowLinkDomains} />
       </QueryClientProvider>
     </IntlProvider>,
   );
+  return queryClient;
 }
 
 describe("domains page content", () => {
@@ -105,6 +108,39 @@ describe("domains page content", () => {
     expect(await screen.findByText("hyperlocalise.com")).toBeInTheDocument();
   });
 
+  it("keeps the loaded domains when a later refresh fails", async () => {
+    const domain = listResearchPrototypeDomains()[0]!;
+    listLinkedDomains.mockResolvedValueOnce({
+      linkedDomains: [
+        {
+          id: domain.id,
+          domainKey: domain.domainKey,
+          domainSlug: domain.id,
+          sourceUrl: domain.sourceUrl,
+          status: domain.status,
+          auditScore: domain.score,
+        },
+      ],
+    });
+    const queryClient = renderPage();
+    expect(await screen.findByText("hyperlocalise.com")).toBeInTheDocument();
+
+    listLinkedDomains.mockRejectedValueOnce(new Error("offline"));
+    await act(() => queryClient.refetchQueries({ queryKey: linkedDomainsQueryKey("acme") }));
+    await waitFor(() =>
+      expect(queryClient.getQueryState(linkedDomainsQueryKey("acme"))?.status).toBe("error"),
+    );
+
+    expect(screen.getByText("hyperlocalise.com")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load linked domains.")).not.toBeInTheDocument();
+  });
+
+  it("shows the error when the first load fails", async () => {
+    listLinkedDomains.mockRejectedValue(new Error("offline"));
+    renderPage();
+    expect(await screen.findByText("Couldn't load linked domains.")).toBeInTheDocument();
+  });
+
   it("shows no locale badges when marketIds is an empty array", async () => {
     const domain = listResearchPrototypeDomains()[0]!;
     listLinkedDomains.mockResolvedValue({
@@ -142,6 +178,36 @@ describe("domains page content", () => {
     });
     renderPage();
     expect(await screen.findByRole("button", { name: "Edit locales" })).toBeInTheDocument();
+  });
+
+  it("opens the dialog on the locales of the chosen domain, and empty for a new one", async () => {
+    const user = userEvent.setup();
+    const domain = listResearchPrototypeDomains()[0]!;
+    listLinkedDomains.mockResolvedValue({
+      linkedDomains: [
+        {
+          id: domain.id,
+          domainKey: domain.domainKey,
+          domainSlug: domain.id,
+          sourceUrl: domain.sourceUrl,
+          status: "verified",
+          auditScore: domain.score,
+          marketIds: ["france-fr"],
+          challenges: { dnsTxt: {}, htmlFile: {}, metaTag: {} },
+        },
+      ],
+    });
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Edit locales" }));
+    const editing = await screen.findByRole("dialog", { name: "Edit locales" });
+    expect(within(editing).getByRole("checkbox", { name: /France/ })).toBeChecked();
+    await user.click(within(editing).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: "Add a domain" }));
+    const adding = await screen.findByRole("dialog", { name: "Add a domain" });
+    expect(within(adding).getByRole("textbox", { name: "Domain" })).toHaveValue("");
   });
 
   it("shows pending direct claims without linking to a removed page", async () => {

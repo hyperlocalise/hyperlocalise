@@ -3,8 +3,12 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -21,6 +25,57 @@ func TestOrgIssueSearchNarrowColumns(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Contains(t, rec.Body.String(), idTitleMatch)
 	require.NotContains(t, rec.Body.String(), idDescOnlyMatch, "search must not match description, only title/external_ref")
+}
+
+// issueSearchServer serves the query searches and mentions, which two APIs own.
+func issueSearchServer(t *testing.T) (func(path string) *httptest.ResponseRecorder, *testenv.Scope) {
+	t.Helper()
+	issues, scope := issueSheetTestAPIRole(t, true, "admin")
+	mentions := &notificationsAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+	return func(path string) *httptest.ResponseRecorder {
+		req := issueSheetAuthedRequest(http.MethodGet, scope.OrgPath(path), "")
+		if strings.HasPrefix(path, "/mentions") {
+			return notificationsServe(mentions, scope.WorkOSUserID, req)
+		}
+		return issueSheetServeOrg(issues, scope.WorkOSUserID, req)
+	}, scope
+}
+
+func TestIssueSearchesReadWildcardsAsText(t *testing.T) {
+	get, scope := issueSearchServer(t)
+	percent, _ := mustOrgIssueFull(t, scope, scope.ProjectID, 1, "Save 50% now", "", "", nil)
+	plain, _ := mustOrgIssueFull(t, scope, scope.ProjectID, 2, "Save 50 now", "", "", nil)
+	underscore, _ := mustOrgIssueFull(t, scope, scope.ProjectID, 3, "Check home_page", "", "", nil)
+	dash, _ := mustOrgIssueFull(t, scope, scope.ProjectID, 4, "Check home-page", "", "", nil)
+
+	for _, path := range []string{
+		"/issue-sheet/search?q=",
+		"/mentions?q=",
+		"/issues?search=",
+	} {
+		search := func(typed string) string {
+			rec := get(path + url.QueryEscape(typed))
+			require.Equal(t, http.StatusOK, rec.Code, path)
+			return rec.Body.String()
+		}
+		body := search("50%")
+		require.Contains(t, body, percent, path)
+		require.NotContains(t, body, plain, path)
+		body = search("home_page")
+		require.Contains(t, body, underscore, path)
+		require.NotContains(t, body, dash, path)
+	}
+}
+
+// A search may have 100 characters in every script, not 100 bytes.
+func TestIssueSearchesCountCharacters(t *testing.T) {
+	get, _ := issueSearchServer(t)
+	for _, path := range []string{"/issue-sheet/search?q=", "/mentions?q="} {
+		for length, status := range map[int]int{100: http.StatusOK, 101: http.StatusBadRequest} {
+			rec := get(path + url.QueryEscape(strings.Repeat("検", length)))
+			require.Equal(t, status, rec.Code, "%s with %d characters", path, length)
+		}
+	}
 }
 
 func TestOrgIssueSearchScopedToAccessibleProjects(t *testing.T) {

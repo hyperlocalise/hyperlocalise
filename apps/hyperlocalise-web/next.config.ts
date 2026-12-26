@@ -23,7 +23,8 @@ import {
 } from "./src/lib/localisation-audit/playwright-trace";
 
 // Set only by Dockerfile.e2e. Replaces Vercel Sandbox with Vercel's in-memory mock, keeps test
-// IDs, and skips the type check, which CI runs.
+// IDs, and skips the type check, which CI runs. src/app/[lang]/(marketing)/prerender-locales.ts
+// also reads it, to pre-render marketing pages in the default locale only.
 const isE2eImage = process.env.E2E_IMAGE_BUILD === "true";
 
 const nextConfig: NextConfig = {
@@ -45,6 +46,25 @@ const nextConfig: NextConfig = {
     // Keeps its sandboxes in module state, so every route must share one copy.
     ...(isE2eImage ? ["@vercel/sandbox-mock"] : []),
   ],
+  experimental: {
+    // Without it, opening a page offline leaves the app for the browser's own error page, and text
+    // that is not saved is lost. With it, Next.js waits and opens the page once we answer.
+    useOffline: true,
+    // Above this size Next.js cuts a request off before our API reads it, and by default that is
+    // 10 MB. Our own largest limit is 25 MB (maxProjectFileUploadBytes), so a larger upload still
+    // reaches the check that says it is too large.
+    proxyClientMaxBodySize: "30mb",
+    ...(isE2eImage
+      ? {
+          // Limits the memory the image build uses.
+          cpus: 4,
+          // The e2e image has no use for server source maps: about 2,500 files and 275 MB, and
+          // build time and memory to write them.
+          serverSourceMaps: false,
+          turbopackSourceMaps: false,
+        }
+      : {}),
+  },
   ...(isE2eImage
     ? {
         turbopack: {
@@ -52,8 +72,6 @@ const nextConfig: NextConfig = {
             "@vercel/sandbox": "./src/e2e/sandbox/vercel-sandbox.ts",
           },
         },
-        // Limits the memory the image build uses.
-        experimental: { cpus: 4 },
       }
     : {}),
   typescript: {

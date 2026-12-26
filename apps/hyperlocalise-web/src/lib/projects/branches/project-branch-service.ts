@@ -485,6 +485,7 @@ async function copyBranchContent(
         normalizedSourceText: key.normalizedSourceText,
         importedSourceText: key.importedSourceText,
         context: key.context,
+        contextEditedAt: key.contextEditedAt,
         type: key.type,
         pluralCategory: key.pluralCategory,
         pluralTargetOnly: key.pluralTargetOnly,
@@ -494,6 +495,8 @@ async function copyBranchContent(
         isHidden: key.isHidden,
         metadata: key.metadata,
         branchBaseSourceText: key.sourceText,
+        sourceApprovedAt: key.sourceApprovedAt,
+        sourceApprovedByUserId: key.sourceApprovedByUserId,
       })),
     )
     .returning({

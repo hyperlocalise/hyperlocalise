@@ -17,7 +17,6 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { useAppShellSidebar } from "@/components/app-shell/store/use-app-shell-sidebar";
 import { ContentEditorPageRoot } from "@/components/content-editor/page/content-editor-page-root";
 import { createContentEditorLoadingWorkspaceState } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { ProjectFileContentEditorWorkspace } from "@/components/content-editor/project-file/project-file-content-editor-workspace";
@@ -28,7 +27,8 @@ import {
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -70,6 +70,7 @@ export function TaskJobContentEditor({
   initialQueueSort = "file_order",
   initialSearch = "",
   aiSuggestionAllowed,
+  canFindReplace = false,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -81,13 +82,14 @@ export function TaskJobContentEditor({
   initialSearch?: string;
   /** Whether the person's role runs AI actions, which decides whether the AI suggestion shows. */
   aiSuggestionAllowed: boolean;
+  /** Whether the person's role may find and replace. Translators may not. */
+  canFindReplace?: boolean;
 }) {
   const intl = useIntl();
   const router = useRouter();
   const { client: goSvcClient } = useGoSvcClient();
   const pageNavigationGuardRef = useRef<ContentEditorPageNavigationGuardRef["current"]>(null);
   const taskHref = `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`;
-  useAppShellSidebar({ forceCollapsed: true });
 
   const jobQuery = useQuery({
     queryKey: ["task-job-content-editor", organizationSlug, projectId, jobId],
@@ -110,12 +112,22 @@ export function TaskJobContentEditor({
   if (jobQuery.isLoading) {
     return (
       <ProjectPageShell>
-        <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+        <Box
+          display="flex"
+          minHeight="section"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="surface"
+          padding="2u"
+        >
           <Spinner />
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -139,8 +151,8 @@ export function TaskJobContentEditor({
   if (jobQuery.isError || !job || !file || !sourceLocale) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="text-destructive" size="small">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
+          <TypographyP tone="critical" size="small">
             {jobQuery.error instanceof Error ? (
               jobQuery.error.message
             ) : job && file ? (
@@ -149,7 +161,7 @@ export function TaskJobContentEditor({
               <FormattedMessage {...jobCatPageContentMessages.noSourceFileLinked} />
             )}
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -157,11 +169,11 @@ export function TaskJobContentEditor({
   if (!activeTargetLocale) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForTaskFile} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -230,6 +242,7 @@ export function TaskJobContentEditor({
         pageNavigationGuardRef={pageNavigationGuardRef}
         taskScoped
         taskAiSuggestionAllowed={aiSuggestionAllowed}
+        taskCanFindReplace={canFindReplace}
       />
     </ContentEditorPageRoot>
   );

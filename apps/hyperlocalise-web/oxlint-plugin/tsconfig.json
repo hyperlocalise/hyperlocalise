@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    // Node loads the plugin's TypeScript as is, so imports need their extension.
+    "allowImportingTsExtensions": true,
+    "incremental": false,
+    "plugins": [],
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"],
+  "exclude": []
+}

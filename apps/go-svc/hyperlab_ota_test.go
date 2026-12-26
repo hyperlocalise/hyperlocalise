@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -125,4 +125,38 @@ func TestHyperlabOtaDistributionHTTP(t *testing.T) {
 	rec = workspaceRequest(t, h, scope, http.MethodGet, base+"/experiments/"+experimentID, "")
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"ota":null`)
+}
+
+func TestHyperlabExperimentListProjects(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+	c := newHyperlabClient(t, scope, "admin")
+	first, _ := insertHyperlabDistribution(t, scope, "First pack", "json", "main", false)
+	second, _ := insertHyperlabDistribution(t, scope, "Second pack", "json", "main", false)
+	otherPack, _ := insertHyperlabDistribution(t, scope, "Other pack", "json", "main", false)
+	otherProjectID := "project_" + uuid.NewString()
+	_, err := scope.Pool.Exec(t.Context(), `
+		insert into projects (id, organization_id, team_id, name, source_locale)
+		select $1, organization_id, team_id, 'Other project', source_locale from projects where id=$2`,
+		otherProjectID, scope.ProjectID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update ota_distributions set project_id=$1 where id=$2`, otherProjectID, otherPack)
+	require.NoError(t, err)
+
+	withPacks := func(name, control, treatment string) string {
+		return c.createExperiment(fmt.Sprintf(`{"name":"%s","kind":"ab","variants":[
+			{"key":"control","isControl":true,"rolloutPercentage":5000,"distributionId":"%s"},
+			{"key":"treatment","rolloutPercentage":5000,"distributionId":"%s"}]}`, name, control, treatment))
+	}
+	want := map[string][]any{
+		c.createExperiment(`{"name":"Flag only"}`):  {},
+		withPacks("One project", first, second):     {scope.ProjectID},
+		withPacks("Two projects", first, otherPack): {scope.ProjectID, otherProjectID},
+	}
+
+	listed := c.do(http.MethodGet, "/experiments", "", http.StatusOK)["experiments"].([]any)
+	require.Len(t, listed, len(want))
+	for _, raw := range listed {
+		experiment := raw.(map[string]any)
+		require.ElementsMatch(t, want[experiment["id"].(string)], experiment["projectIds"], experiment["name"])
+	}
 }

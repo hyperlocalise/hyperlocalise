@@ -18,6 +18,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
@@ -72,9 +76,9 @@ function SectionHeading({
   return (
     <div className="mx-auto mb-10 flex max-w-3xl flex-col items-center gap-4 text-center sm:mb-14">
       {eyebrow ? (
-        <p className="text-xs font-medium text-muted-foreground">
+        <Text size="xsmall" weight="medium" tone="subtle">
           <FormattedMessage {...eyebrow} />
-        </p>
+        </Text>
       ) : null}
       <h2 className="font-heading text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.1] text-balance">
         <FormattedMessage {...title} />
@@ -91,14 +95,10 @@ function SectionHeading({
 function PrimaryCta({ source }: { source: string }) {
   const { user, loading } = useAuth();
   const locale = useAppLocale();
-  if (loading) return <Skeleton className="h-11 w-40" />;
+  if (loading) return <Skeleton height={11} width={40} />;
   if (user) {
     return (
-      <Button
-        size="lg"
-        nativeButton={false}
-        render={<Link href={rewriteAppLocalePath("/dashboard", locale)} />}
-      >
+      <Button size="lg" render={<Link href={rewriteAppLocalePath("/dashboard", locale)} />}>
         <FormattedMessage {...heroSectionMessages.goToDashboard} />
       </Button>
     );
@@ -138,7 +138,6 @@ function BookDemoLink() {
     <Button
       size="lg"
       variant="outline"
-      nativeButton={false}
       render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
       onClick={() => trackMarketingCtaClick("request_demo", "homepage_final_cta")}
     >
@@ -199,10 +198,10 @@ function AgentsSection() {
     <section id="agents" className="scroll-mt-20 bg-muted">
       <div className={SECTION_CLASS}>
         <div className="grid items-start gap-10 lg:grid-cols-[0.8fr_1fr] lg:gap-16">
-          <div className="flex flex-col items-start gap-5">
-            <p className="text-xs font-medium text-muted-foreground">
+          <Rows spacing="2.5u" alignX="start">
+            <Text size="xsmall" weight="medium" tone="subtle">
               <FormattedMessage {...m.agentsEyebrow} />
-            </p>
+            </Text>
             <h2 className="font-heading text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.1] text-balance">
               <FormattedMessage {...m.agentsTitle} />
             </h2>
@@ -215,7 +214,7 @@ function AgentsSection() {
             >
               <FormattedMessage {...m.integrationsLink} /> <span aria-hidden>↗</span>
             </Link>
-          </div>
+          </Rows>
           <div>
             <AgentChannelPreview />
             <p className="mt-4 text-center text-xs text-muted-foreground">
@@ -225,14 +224,14 @@ function AgentsSection() {
         </div>
         <div className="mt-12 flex flex-col gap-5 rounded-xl border border-border bg-background p-6 sm:flex-row sm:items-center sm:gap-8 sm:p-8">
           <McpClientLogos />
-          <div className="min-w-0 flex-1">
-            <h3 className="mb-2 text-lg font-medium">
+          <Box display="flex" flexDirection="column" spacing="1u" minWidth="0" flexSize="grow">
+            <Title tagName="h3" typographyRole="section-title" weight="medium">
               <FormattedMessage {...m.mcpTitle} />
-            </h3>
-            <p className="text-sm leading-6 text-pretty text-muted-foreground">
+            </Title>
+            <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
               <FormattedMessage {...m.mcpBody} />
-            </p>
-          </div>
+            </Text>
+          </Box>
         </div>
       </div>
     </section>
@@ -243,7 +242,7 @@ function WorkflowIllustration() {
   return (
     <div
       aria-hidden
-      className="flex w-[78%] flex-col gap-3 rounded-xl border border-border/70 bg-background p-4 shadow-floating sm:p-5"
+      className="flex w-[78%] flex-col gap-3 rounded-xl border border-border-faint bg-background p-4 shadow-floating sm:p-5"
     >
       <div className="flex items-center justify-between text-xs font-semibold">
         <FormattedMessage {...m.trustWorkflowLabel} />
@@ -251,11 +250,11 @@ function WorkflowIllustration() {
           <FormattedMessage {...m.trustWorkflowActive} />
         </span>
       </div>
-      <div className="flex flex-col gap-2">
+      <Rows spacing="1u">
         <WorkflowStep label={m.trustAiDraft} status={m.trustComplete} />
         <WorkflowStep label={m.trustHumanReview} status={m.trustYourTeam} active />
         <WorkflowStep label={m.trustReadyToPublish} status={m.trustNext} />
-      </div>
+      </Rows>
     </div>
   );
 }
@@ -273,18 +272,18 @@ function WorkflowStep({
     <div
       className={cn(
         "flex items-center gap-2 rounded-md px-2.5 py-2 text-[0.7rem] sm:text-xs",
-        active ? "bg-blue-100" : "bg-muted/70",
+        active ? "bg-blue-100" : "bg-muted-faint",
       )}
     >
       <span className="flex size-4 shrink-0 items-center justify-center text-primary" aria-hidden>
         {active ? "◎" : "✓"}
       </span>
-      <span className="min-w-0 flex-1 font-medium">
+      <Text tagName="span" minWidth="0" flexSize="grow" weight="medium" size="inherit">
         <FormattedMessage {...label} />
-      </span>
-      <span className="shrink-0 text-muted-foreground">
+      </Text>
+      <Text tagName="span" flexSize="fixed" tone="subtle" size="inherit">
         <FormattedMessage {...status} />
-      </span>
+      </Text>
     </div>
   );
 }
@@ -299,7 +298,7 @@ function AccessIllustration() {
   return (
     <div
       aria-hidden
-      className="flex w-[78%] flex-col gap-3 rounded-xl border border-border/70 bg-background p-4 shadow-floating sm:p-5"
+      className="flex w-[78%] flex-col gap-3 rounded-xl border border-border-faint bg-background p-4 shadow-floating sm:p-5"
     >
       <div className="flex items-center gap-2 text-xs font-semibold">
         <svg
@@ -315,19 +314,21 @@ function AccessIllustration() {
         </svg>
         <FormattedMessage {...m.trustWorkspaceAccess} />
       </div>
-      <div className="flex flex-col gap-2">
+      <Rows spacing="1u">
         {roles.map((person) => (
-          <div key={person.initials} className="flex items-center gap-2 text-xs">
+          <Row key={person.initials} spacing="1u" alignY="center" textSize="xsmall">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[0.6rem] font-semibold text-blue-900">
               {person.initials}
             </span>
-            <span className="min-w-0 flex-1 font-medium">{person.name}</span>
+            <Text tagName="span" minWidth="0" flexSize="grow" weight="medium" size="inherit">
+              {person.name}
+            </Text>
             <span className="shrink-0 text-[0.65rem] text-muted-foreground">
               <FormattedMessage {...person.role} />
             </span>
-          </div>
+          </Row>
         ))}
-      </div>
+      </Rows>
     </div>
   );
 }
@@ -346,7 +347,7 @@ function TrustCard({
   visualClassName: string;
 }) {
   return (
-    <article className="flex min-w-0 flex-col gap-5">
+    <Rows tagName="article" spacing="2.5u" minWidth="0">
       <div
         className={cn(
           "relative isolate flex h-64 items-center justify-center overflow-hidden rounded-[1.5rem] sm:h-72",
@@ -363,21 +364,21 @@ function TrustCard({
         <div aria-hidden className="absolute inset-0 -z-10 bg-white/25" />
         {visual}
       </div>
-      <div className="flex flex-col gap-3">
+      <Rows spacing="1.5u">
         <h3 className="text-[1.35rem] font-semibold leading-[1.15] tracking-[-0.035em] text-balance">
           <FormattedMessage {...title} />
         </h3>
         <p className="text-[0.95rem] leading-7 text-pretty text-muted-foreground">
           <FormattedMessage {...body} />
         </p>
-      </div>
-    </article>
+      </Rows>
+    </Rows>
   );
 }
 
 function TrustAndControlSection() {
   return (
-    <section id="trust" aria-labelledby="trust-heading" className="bg-background">
+    <Box tagName="section" id="trust" aria-labelledby="trust-heading" background="canvas">
       <div className={SECTION_CLASS}>
         <div className="mx-auto mb-10 flex max-w-3xl flex-col items-center gap-4 text-center sm:mb-14">
           <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">
@@ -410,7 +411,7 @@ function TrustAndControlSection() {
           />
         </div>
       </div>
-    </section>
+    </Box>
   );
 }
 
@@ -456,9 +457,9 @@ export function PlatformHomepage({
               <FormattedMessage {...m.heroBody} />
             </p>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-4">
-              <div className="text-foreground">
+              <Box textColor="foreground">
                 <PrimaryCta source="homepage_hero" />
-              </div>
+              </Box>
               <a
                 href="#stack"
                 className="rounded-md px-4 py-3 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -497,17 +498,16 @@ export function PlatformHomepage({
         </div>
       </section>
       <TrustAndControlSection />
-      <section id="plans" className="bg-muted/70">
+      <Box tagName="section" id="plans" background="faint">
         <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
           <SectionHeading title={m.pricingTitle} body={m.pricingBody} />
-          <div className="overflow-hidden rounded-xl border border-border bg-background">
+          <Box overflow="hidden" borderRadius="panel" border="standard" background="canvas">
             {plans}
-          </div>
+          </Box>
           <div className="mt-10 flex justify-center">
             <Button
               size="lg"
               variant="outline"
-              nativeButton={false}
               render={<Link href={rewriteAppLocalePath("/pricing", locale)} />}
             >
               <FormattedMessage {...m.pricingLink} />
@@ -515,19 +515,21 @@ export function PlatformHomepage({
             </Button>
           </div>
         </div>
-      </section>
+      </Box>
     </div>
   );
 }
 
 export function HomepageFinalCta() {
   return (
-    <section
+    <Box
+      tagName="section"
       aria-labelledby="homepage-final-cta-heading"
-      className="border-t border-border bg-muted"
+      border="top"
+      background="muted"
     >
       <div className="mx-auto max-w-7xl px-5 py-28 sm:px-8 sm:py-32 lg:px-10">
-        <div className="flex flex-col items-center gap-6 text-center">
+        <Rows spacing="3u" alignX="center" textAlign="center">
           <h2
             id="homepage-final-cta-heading"
             className="max-w-3xl font-heading text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.1] text-balance text-foreground"
@@ -537,15 +539,22 @@ export function HomepageFinalCta() {
           <p className="max-w-xl text-base leading-7 text-pretty text-muted-foreground">
             <FormattedMessage {...m.finalBody} />
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <Row
+            spacing="1.5u"
+            alignX="center"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
             <PrimaryCta source="homepage_final_cta" />
             <BookDemoLink />
-          </div>
+          </Row>
           <SignedOutOnly>
             <IrisAvailabilityNote className="text-muted-foreground" />
           </SignedOutOnly>
-        </div>
+        </Rows>
       </div>
-    </section>
+    </Box>
   );
 }

@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { watchedFetch } from "@/lib/connection/watched-fetch";
+
 import type { GoSvcDownload, GoSvcErrorBody, GoSvcRequestOptions } from "./go-svc-client.types";
 
 export const DEFAULT_GO_SVC_BASE_URL = "https://api.hyperlocalise.com";
@@ -26,6 +28,8 @@ export type GoSvcJsonRequest = Omit<GoSvcRequestOptions, "query"> & {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   query?: object;
   body?: unknown;
+  /** Extra request headers, such as `Idempotency-Key`. Authentication headers are set here. */
+  headers?: Record<string, string>;
 };
 
 export class GoSvcClientError extends Error {
@@ -61,12 +65,11 @@ export class GoSvcRequest {
       throw new TypeError("Choose session or service authentication");
     this.getAccessToken = options.getAccessToken;
     this.getServiceToken = options.getServiceToken;
-    // Called as a method below, and the browser's own fetch refuses to run on anything but window.
-    this.fetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
+    this.fetch = options.fetch ?? watchedFetch;
   }
 
   async response(path: string, request: GoSvcJsonRequest = {}): Promise<Response> {
-    const headers = new Headers({ Accept: "application/json" });
+    const headers = new Headers({ Accept: "application/json", ...request.headers });
     if (this.getServiceToken) {
       if (!path.startsWith("/internal/"))
         throw new TypeError("Service authentication is restricted to internal go-svc routes");

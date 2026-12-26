@@ -5,11 +5,12 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/jackc/pgx/v5"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 // WorkOSProductionAPIURL is the WorkOS API origin outside the local emulator.
@@ -93,15 +94,15 @@ func VendorTeamMemberSQLFor(userID, organizationID string) string {
 // is refused: tokens, agents and the other callers never act for one.
 func ResolveActorByID(ctx context.Context, db DB, lookup MembershipLookup, localUserID, organizationID string) (Actor, error) {
 	var actor Actor
-	var workosUserID, membershipID, workosOrg string
+	var workosUserID, membershipID, workosOrg, localRole string
 	var vendor bool
-	err := db.QueryRow(ctx, `select u.id, o.id, u.workos_user_id, m.workos_membership_id, o.workos_organization_id,
+	err := db.QueryRow(ctx, `select u.id, o.id, u.workos_user_id, m.workos_membership_id, o.workos_organization_id, m.role::text,
             `+VendorTeamMemberSQL+`
         from users u join organization_memberships m on m.user_id=u.id join organizations o on o.id=m.organization_id
         where u.id=$1 and o.id=$2 and o.lifecycle_status='active'
         and m.workos_membership_id is not null and m.workos_membership_id not in ('', 'replacing')
         and m.workos_membership_id not like 'replacing:%'`,
-		localUserID, organizationID).Scan(&actor.UserID, &actor.OrganizationID, &workosUserID, &membershipID, &workosOrg, &vendor)
+		localUserID, organizationID).Scan(&actor.UserID, &actor.OrganizationID, &workosUserID, &membershipID, &workosOrg, &localRole, &vendor)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Actor{}, AccessDenied()
 	}
@@ -111,11 +112,36 @@ func ResolveActorByID(ctx context.Context, db DB, lookup MembershipLookup, local
 	if strings.HasPrefix(workosUserID, "invited_user_") || vendor {
 		return Actor{}, AccessDenied()
 	}
-	actor.Role, err = VerifyLiveMembership(ctx, lookup, membershipID, workosUserID, workosOrg)
+	actor.Role, err = VerifyLiveMembershipWithRole(ctx, lookup, membershipID, workosUserID, workosOrg, localRole)
 	if err != nil {
 		return Actor{}, err
 	}
 	return actor, nil
+}
+
+// VerifyLiveMembershipWithRole is VerifyLiveMembership for a membership whose role the database
+// also holds (organization_memberships.role). The database changes with every role change, in
+// go-svc, the web app and the WorkOS webhook, while the membership lookup may serve a role it
+// cached before the change. So when the two disagree it reads WorkOS live, and if they still
+// disagree (WorkOS not told yet, or the webhook not in yet) it takes the less privileged role.
+// A role change then applies on the person's next request.
+func VerifyLiveMembershipWithRole(ctx context.Context, lookup MembershipLookup, membershipID, workosUserID, workosOrganizationID, localRole string) (string, error) {
+	role, err := VerifyLiveMembership(ctx, lookup, membershipID, workosUserID, workosOrganizationID)
+	if err != nil || localRole == "" || role == localRole || !authz.IsKnownRole(localRole) {
+		return role, err
+	}
+	role, err = VerifyLiveMembership(WithFreshMembership(ctx), lookup, membershipID, workosUserID, workosOrganizationID)
+	if err != nil || role == localRole {
+		return role, err
+	}
+	return lessPrivilegedRole(role, localRole), nil
+}
+
+func lessPrivilegedRole(a, b string) string {
+	if slices.Index(authz.Roles, a) > slices.Index(authz.Roles, b) {
+		return a
+	}
+	return b
 }
 
 // VerifyLiveMembership checks that the WorkOS membership is active and belongs to the user and

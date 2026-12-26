@@ -273,14 +273,16 @@ describe("path builders", () => {
     expect(items.map((item) => [item.label, item.href])).toEqual([
       ["Overview", "/org/acme/projects/proj_1"],
       ["Files", "/org/acme/projects/proj_1/files"],
+      ["Sync", "/org/acme/projects/proj_1/sync"],
       ["Content Editor", "/org/acme/projects/proj_1/strings"],
       ["Branches", "/org/acme/projects/proj_1/branches"],
-      ["Screenshots", "/org/acme/projects/proj_1/screenshots"],
+      ["Releases", "/org/acme/projects/proj_1/releases"],
+      ["Automations", "/org/acme/projects/proj_1/automations"],
       ["QA", "/org/acme/projects/proj_1/qa"],
+      ["Screenshots", "/org/acme/projects/proj_1/screenshots"],
       ["Guideline", "/org/acme/projects/proj_1/knowledge"],
       ["Jobs", "/org/acme/projects/proj_1/jobs"],
       ["Queries", "/org/acme/projects/proj_1/issue-sheet"],
-      ["Automations", "/org/acme/projects/proj_1/automations"],
       ["Reports", "/org/acme/projects/proj_1/reports"],
       ["Settings", "/org/acme/projects/proj_1/settings"],
     ]);
@@ -296,25 +298,43 @@ describe("path builders", () => {
   it("builds project navigation groups scoped to the project", () => {
     const groups = buildProjectNavigationGroups("acme", "proj_1", intl);
 
-    expect(groups.map((group) => group.label)).toEqual([
-      undefined,
-      "Content Studio",
-      "Workspace",
-      undefined,
+    expect(groups.map((group) => [group.label, group.collapsible])).toEqual([
+      [undefined, undefined],
+      ["Content Studio", false],
+      ["Delivery", undefined],
+      ["Review", undefined],
+      ["Management", undefined],
+      [undefined, undefined],
     ]);
-    expect(groups[0]?.items.map((item) => item.label)).toEqual(["Overview"]);
-    expect(groups[1]?.items.map((item) => item.label)).toEqual(["Files", "Content Editor"]);
-    expect(groups[2]?.items.map((item) => item.label)).toEqual([
-      "Branches",
-      "Screenshots",
-      "QA",
-      "Guideline",
-      "Jobs",
-      "Queries",
-      "Automations",
-      "Reports",
+    expect(groups.map((group) => group.items.map((item) => item.label))).toEqual([
+      ["Overview"],
+      ["Files", "Sync", "Content Editor"],
+      ["Branches", "Releases", "Automations"],
+      ["QA", "Screenshots", "Guideline"],
+      ["Jobs", "Queries", "Reports"],
+      ["Settings"],
     ]);
-    expect(groups[3]?.items.map((item) => item.label)).toEqual(["Settings"]);
+  });
+
+  it("keeps native-only items out of external TMS project groups", () => {
+    const groups = buildProjectNavigationGroups("acme", "ext:crowdin:1", intl);
+
+    expect(groups.map((group) => [group.label, group.items.map((item) => item.label)])).toEqual([
+      [undefined, ["Overview"]],
+      ["Content Studio", ["Files", "Content Editor"]],
+      ["Delivery", ["Automations"]],
+      ["Review", ["Guideline"]],
+      ["Management", ["Jobs", "Queries"]],
+      [undefined, ["Settings"]],
+    ]);
+  });
+
+  it("keeps Releases out of external TMS project navigation", () => {
+    const labels = buildProjectNavigationItems("acme", "ext:crowdin:1", intl).map(
+      (item) => item.label,
+    );
+
+    expect(labels).not.toContain("Releases");
   });
 
   it("builds domain navigation items scoped to the linked domain", () => {
@@ -328,6 +348,12 @@ describe("path builders", () => {
       ["Prompt explorer", "/org/acme/domains/ld_1/prompts"],
       ["Search Console", "/org/acme/domains/ld_1/search-console"],
       ["Localisation audit", "/org/acme/domains/ld_1/audit"],
+    ]);
+    // These get their data from DataForSEO. The rest of Domains is on for every workspace.
+    expect(items.filter((item) => item.featureFlagKey).map((item) => item.label)).toEqual([
+      "Overview",
+      "Keyword research",
+      "Rank tracking",
     ]);
   });
 
@@ -569,6 +595,24 @@ describe("buildProjectNavigationItems", () => {
     const guidelineItem = items.find((item) => item.label === "Guideline");
     expect(guidelineItem?.href).toBe("/org/acme/projects/proj_1/knowledge");
     expect(guidelineItem?.featureFlagKey).toBe(WORKSPACE_KNOWLEDGE_FLAG);
+  });
+
+  it("leaves the Guideline items out for people who do not manage guidelines", () => {
+    const audience = { showGuideline: false };
+    for (const groups of [
+      buildGlobalNavigationGroups("acme", intl, audience),
+      buildProjectNavigationGroups("acme", "proj_1", intl, audience),
+    ]) {
+      const labels = groups.flatMap((group) => group.items).map((item) => item.label);
+      expect(labels).toContain("Overview");
+      expect(labels).not.toContain("Guideline");
+    }
+    // Guideline is the only Review page of a project in another TMS, so the group goes too.
+    expect(
+      buildProjectNavigationGroups("acme", "ext:crowdin:1", intl, audience).map(
+        (group) => group.label,
+      ),
+    ).not.toContain("Review");
   });
 
   it("includes an Automations item gated by the workspace automations flag", () => {

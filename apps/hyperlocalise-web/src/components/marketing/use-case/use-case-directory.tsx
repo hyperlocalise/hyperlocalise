@@ -36,13 +36,7 @@ import { homepageMessages } from "@/components/marketing/homepage/homepage.messa
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { marketingPageMessages } from "@/components/marketing/marketing-page-content.messages";
-import {
-  TypographyH1,
-  TypographyH2,
-  TypographyH3,
-  TypographyLead,
-  TypographyP,
-} from "@/components/ui/typography";
+import { Title, TypographyLead, TypographyP } from "@/components/ui/typography";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 
@@ -97,22 +91,17 @@ function FeaturedCampaign() {
       className="group relative isolate flex flex-col overflow-hidden rounded-2xl bg-[#dfebff] md:min-h-[380px] md:justify-center dark:bg-primary-muted"
     >
       <div className="flex flex-col items-start gap-5 p-6 sm:p-10 md:w-[44%] md:pe-0 lg:ps-12">
-        <TypographyP weight="medium" className="text-primary">
+        <TypographyP tone="primary" weight="medium">
           <FormattedMessage {...shared[page.labelKey]} />
         </TypographyP>
-        <TypographyH2
-          weight="medium"
-          className="pb-0 text-4xl leading-[1.04] tracking-tighter md:text-[clamp(2.25rem,4vw,3.5rem)]"
-        >
+        <Title weight="medium" tagName="h2" typographyRole="marketing-section">
           <FormattedMessage {...story.guide.title} />
-        </TypographyH2>
-        <TypographyP
-          weight="medium"
-          size="large"
-          className="inline-flex items-center gap-2 text-primary group-hover:underline"
-        >
-          <FormattedMessage {...shared.guideSectionLabel} />
-          <ArrowRightIcon aria-hidden className="size-5 shrink-0 rtl:rotate-180" />
+        </Title>
+        <TypographyP weight="medium" size="large" tone="primary">
+          <span className="inline-flex items-center gap-2 group-hover:underline">
+            <FormattedMessage {...shared.guideSectionLabel} />
+            <ArrowRightIcon aria-hidden className="size-5 shrink-0 rtl:rotate-180" />
+          </span>
         </TypographyP>
       </div>
       <div className="relative aspect-video md:absolute md:inset-y-0 md:end-0 md:aspect-auto md:w-[60%] md:[clip-path:polygon(25%_0,100%_0,100%_100%,8%_100%)] rtl:md:-scale-x-100">
@@ -135,13 +124,10 @@ export function UseCaseDirectory() {
     <div className="bg-background text-foreground [overflow-wrap:anywhere]">
       <div className="mx-auto max-w-7xl px-5 pb-16 sm:px-8 lg:px-10 lg:pb-[100px]">
         <header className="flex flex-col gap-5 py-12 lg:flex-row lg:items-center lg:justify-between lg:pt-[92px] lg:pb-[62px]">
-          <TypographyH1
-            weight="medium"
-            className="text-5xl leading-[1.04] tracking-tighter lg:text-[5.375rem]"
-          >
+          <Title weight="medium" tagName="h1" typographyRole="marketing-index" wrapStyle="balance">
             <FormattedMessage {...marketingPageMessages.footerUseCasesTitle} />
-          </TypographyH1>
-          <TypographyLead tone="subtlest" className="max-w-[495px] lg:text-[1.3125rem]">
+          </Title>
+          <TypographyLead maxWidth="31rem" tone="subtlest">
             <FormattedMessage {...homepageMessages.useCasesBody} />
           </TypographyLead>
         </header>
@@ -151,12 +137,11 @@ export function UseCaseDirectory() {
             key={heading.id}
             className="mt-12 grid border-t border-foreground/30 lg:mt-[76px] lg:grid-cols-[minmax(0,34fr)_minmax(0,86fr)]"
           >
-            <TypographyH2
-              weight="medium"
-              className="pt-6 tracking-tight md:text-[1.6875rem] lg:pe-8 lg:pt-7"
-            >
-              <FormattedMessage {...heading} />
-            </TypographyH2>
+            <div className="pt-6 pb-2 lg:pe-8 lg:pt-7">
+              <Title weight="medium" tagName="h2" typographyRole="marketing-item">
+                <FormattedMessage {...heading} />
+              </Title>
+            </div>
             <ul className="divide-y">
               {entries.map(([slug, Icon]) => {
                 const page = useCasePagesBySlug[slug];
@@ -168,19 +153,16 @@ export function UseCaseDirectory() {
                       className="group grid min-h-[90px] grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1.5 py-5 sm:grid-cols-[auto_minmax(0,3fr)_minmax(0,7fr)_auto] sm:gap-x-5"
                     >
                       <Icon aria-hidden className="size-6 text-primary" />
-                      <TypographyH3
-                        size="xsmall"
-                        weight="medium"
-                        className="text-xl leading-tight tracking-tight group-hover:text-primary group-focus-visible:text-primary"
-                      >
-                        <FormattedMessage {...shared[page.labelKey]} />
-                      </TypographyH3>
-                      <TypographyP
-                        tone="subtlest"
-                        className="col-start-2 row-start-2 leading-snug sm:col-auto sm:row-auto sm:text-[1.0625rem]"
-                      >
-                        <FormattedMessage {...story.hero.headline} />
-                      </TypographyP>
+                      <Title weight="medium" tagName="h3" typographyRole="section-title">
+                        <span className="group-hover:text-primary group-focus-visible:text-primary">
+                          <FormattedMessage {...shared[page.labelKey]} />
+                        </span>
+                      </Title>
+                      <div className="col-start-2 row-start-2 sm:col-auto sm:row-auto">
+                        <TypographyP tone="subtlest" lineHeight="snug">
+                          <FormattedMessage {...story.hero.headline} />
+                        </TypographyP>
+                      </div>
                       <ArrowRightIcon
                         aria-hidden
                         className="col-start-3 row-start-1 size-6 text-primary sm:col-start-4 rtl:rotate-180"

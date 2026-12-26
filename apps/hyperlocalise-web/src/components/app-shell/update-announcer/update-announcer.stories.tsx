@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { IRIS_LAUNCH_YOUTUBE_WATCH_URL } from "@/lib/iris/iris-launch-film";
 
@@ -110,9 +110,11 @@ export const GuidelinesLaunchTeaser: Story = {
 export const DismissGuidelinesTeaser: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Not now" }));
-    await expect(
-      canvas.queryByRole("heading", { name: "Guidelines: your style guide, finally read" }),
-    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        canvas.queryByRole("heading", { name: "Guidelines: your style guide, finally read" }),
+      ).not.toBeInTheDocument(),
+    );
   },
 };
 

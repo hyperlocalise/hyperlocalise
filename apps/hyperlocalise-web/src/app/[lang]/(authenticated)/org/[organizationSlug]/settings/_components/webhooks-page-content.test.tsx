@@ -21,7 +21,10 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
 import { WebhooksSettingsPageContent } from "./webhooks-page-content";
-import { webhookDeliveriesFixture, webhookEndpointsFixture } from "./webhooks-page-content.fixture";
+import {
+  webhookDeliveriesFixture,
+  webhookEndpointsFixture,
+} from "@/packages/workspace/sending-webhooks/webhooks.fixture";
 
 const mocks = vi.hoisted(() => ({
   session: { loading: false },
@@ -34,8 +37,6 @@ const mocks = vi.hoisted(() => ({
   redeliver: vi.fn(),
   sendTest: vi.fn(),
   projects: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -65,8 +66,6 @@ vi.mock("@/lib/api-client-instance", () => ({
     },
   },
 }));
-
-vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }));
 
 const [endpoint] = webhookEndpointsFixture;
 const endpointId = endpoint!.id;
@@ -129,14 +128,14 @@ describe("WebhooksSettingsPageContent", () => {
     mocks.list.mockResolvedValue([]);
     renderPage();
     expect(
-      await screen.findByText("Give your localization workflow a live event feed."),
+      await screen.findByText("Send localization events to your own tools"),
     ).toBeInTheDocument();
   });
 
   it("says when endpoints do not load", async () => {
     mocks.list.mockRejectedValue(new Error("boom"));
     renderPage();
-    expect(await screen.findByText("Could not load webhook endpoints.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load webhook endpoints.")).toBeInTheDocument();
   });
 
   it("creates an endpoint and shows its secret once", async () => {
@@ -145,7 +144,10 @@ describe("WebhooksSettingsPageContent", () => {
     await user.click(await screen.findByRole("button", { name: "Add endpoint" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Add webhook endpoint" }));
     await user.type(dialog.getByLabelText("Endpoint URL"), "https://hooks.example.com/new");
-    await user.click(dialog.getByRole("checkbox", { name: "Status changed" }));
+    await user.click(dialog.getByRole("button", { name: "Job changes: All job changes" }));
+    await user.click(await screen.findByRole("option", { name: /^Clear/ }));
+    await user.click(screen.getByRole("option", { name: "Status changed" }));
+    await user.keyboard("{Escape}");
     await user.click(dialog.getByRole("button", { name: "Add endpoint" }));
 
     await waitFor(() =>
@@ -156,7 +158,7 @@ describe("WebhooksSettingsPageContent", () => {
         projectId: null,
       }),
     );
-    expect(await screen.findByDisplayValue("new-secret")).toBeInTheDocument();
+    expect(await screen.findByText("new-secret")).toBeInTheDocument();
   });
 
   it("shows go-svc's message and keeps the dialog open when creating fails", async () => {
@@ -172,8 +174,8 @@ describe("WebhooksSettingsPageContent", () => {
     const dialog = within(await screen.findByRole("dialog", { name: "Add webhook endpoint" }));
     await user.type(dialog.getByLabelText("Endpoint URL"), "https://127.0.0.1/in");
     await user.click(dialog.getByRole("button", { name: "Add endpoint" }));
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Use an HTTPS URL on a public host."),
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "Use an HTTPS URL on a public host.",
     );
     expect(screen.getByRole("dialog", { name: "Add webhook endpoint" })).toBeInTheDocument();
   });
@@ -196,7 +198,7 @@ describe("WebhooksSettingsPageContent", () => {
     renderPage();
     await user.click((await endpointRow()).getByRole("button", { name: "Disable endpoint" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Something went wrong. Try again."),
+      expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong. Try again."),
     );
   });
 
@@ -204,7 +206,7 @@ describe("WebhooksSettingsPageContent", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click((await endpointRow()).getByRole("button", { name: "Rotate signing secret" }));
-    expect(await screen.findByDisplayValue("rotated-secret")).toBeInTheDocument();
+    expect(await screen.findByText("rotated-secret")).toBeInTheDocument();
     expect(screen.getByText(/also signed with the old secret/)).toBeInTheDocument();
     expect(mocks.rotate).toHaveBeenCalledWith("acme", endpointId);
   });
@@ -214,10 +216,16 @@ describe("WebhooksSettingsPageContent", () => {
     renderPage();
     await user.click((await endpointRow()).getByRole("button", { name: "Delete endpoint" }));
     expect(mocks.remove).not.toHaveBeenCalled();
-    const dialog = within(await screen.findByRole("dialog", { name: "Delete this endpoint?" }));
+    const dialog = within(
+      await screen.findByRole("alertdialog", { name: "Delete this endpoint?" }),
+    );
     await user.click(dialog.getByRole("button", { name: "Delete endpoint" }));
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("acme", endpointId));
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Endpoint deleted."));
+    await waitFor(() =>
+      expect(document.querySelector("[data-slot=done-mark]")).toHaveTextContent("Removed"),
+    );
+    // Nothing to press in a row that is gone.
+    expect((await endpointRow()).queryAllByRole("button")).toHaveLength(0);
   });
 
   it("sends a test event through the web app", async () => {
@@ -232,7 +240,9 @@ describe("WebhooksSettingsPageContent", () => {
         param: { organizationSlug: "acme", endpointId },
       }),
     );
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Test event delivered."));
+    await waitFor(() =>
+      expect(document.querySelector("[data-ui-sdk-announcer]")).toHaveTextContent("Delivered"),
+    );
   });
 
   it("reports a test event that did not arrive", async () => {
@@ -243,7 +253,9 @@ describe("WebhooksSettingsPageContent", () => {
     renderPage();
     await user.click((await endpointRow()).getByRole("button", { name: "Send test" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Test event failed: http_500"),
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't deliver the test eventReason: http_500",
+      ),
     );
   });
 

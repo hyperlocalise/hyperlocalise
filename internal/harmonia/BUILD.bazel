@@ -2,7 +2,11 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "harmonia",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "codec.go",
+        "cursor.go",
+        "version.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/harmonia",
     visibility = ["//:__subpackages__"],
     deps = [
@@ -15,7 +19,7 @@ go_library(
 
 go_test(
     name = "harmonia_test",
-    srcs = glob(["*_test.go"]),
+    srcs = ["harmonia_test.go"],
     embed = [":harmonia"],
     deps = [
         "//proto/harmonia/v1:harmonia",

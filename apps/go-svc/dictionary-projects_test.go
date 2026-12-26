@@ -165,6 +165,6 @@ func TestDictionaryProjectResolvedWords(t *testing.T) {
 		projectID := scope.MustProject(t, scope.ProjectID, "Project")
 		rec := dictionaryRequest(api, scope, "GET", scope.OrgPath("/projects/"+projectID+"/dictionaries/resolved?locale=en"), "")
 		require.Equal(t, 200, rec.Code)
-		require.JSONEq(t, `{"locale":"en","words":[],"dictionaryIds":[],"wordsVersion":"en"}`, rec.Body.String())
+		require.JSONEq(t, `{"locale":"en","words":[],"caseSensitiveWords":[],"dictionaryIds":[],"wordsVersion":"en"}`, rec.Body.String())
 	})
 }

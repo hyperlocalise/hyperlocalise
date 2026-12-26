@@ -15,66 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const domainResearchSharedMessages = defineMessages({
-  statusVerified: {
-    defaultMessage: "Verified",
-    id: "Ldg/nc2ZNW",
-    description: "Verified linked domain status",
-  },
-  statusPending: {
-    defaultMessage: "Pending verification",
-    id: "4Gs0swvUKr",
-    description: "Pending linked domain status",
-  },
-  intentCommercial: {
-    defaultMessage: "Commercial",
-    id: "1MUKxSsh+U",
-    description: "Commercial keyword intent",
-  },
-  intentInformational: {
-    defaultMessage: "Informational",
-    id: "Cfwqtf2yZL",
-    description: "Informational keyword intent",
-  },
-  intentTransactional: {
-    defaultMessage: "Transactional",
-    id: "Ecdn8DbQSv",
-    description: "Transactional keyword intent",
-  },
-  intentNavigational: {
-    defaultMessage: "Navigational",
-    id: "jtZQ7+L9OR",
-    description: "Navigational keyword intent",
-  },
-  engineChatgpt: {
-    defaultMessage: "ChatGPT",
-    id: "2DTehBHI2r",
-    description: "ChatGPT engine label",
-  },
-  engineClaude: {
-    defaultMessage: "Claude",
-    id: "BWMSk9WXT+",
-    description: "Claude engine label",
-  },
-  engineGemini: {
-    defaultMessage: "Gemini",
-    id: "qMZ6NrKEO8",
-    description: "Gemini engine label",
-  },
-  enginePerplexity: {
-    defaultMessage: "Perplexity",
-    id: "iRxIH6lG2y",
-    description: "Perplexity engine label",
-  },
-  mentioned: {
-    defaultMessage: "Mentioned",
-    id: "xaW1VYfh1p",
-    description: "Brand mentioned in an AI answer",
-  },
-  notMentioned: {
-    defaultMessage: "Not mentioned",
-    id: "23RDpfUwz6",
-    description: "Brand missing from an AI answer",
-  },
   pendingTitle: {
     defaultMessage: "Verify this domain to unlock research",
     id: "pWbRWFseNX",
@@ -105,15 +45,5 @@ export const domainResearchSharedMessages = defineMessages({
     defaultMessage: "Nothing here yet",
     id: "vmnQBcZ7YW",
     description: "Generic empty research title",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "KagGSv+37S",
-    description: "Cancel a domains research dialog",
-  },
-  copied: {
-    defaultMessage: "Copied",
-    id: "GX2g34x0MG",
-    description: "Clipboard copy confirmation",
   },
 });

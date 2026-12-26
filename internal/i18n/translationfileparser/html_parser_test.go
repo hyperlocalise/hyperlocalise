@@ -165,6 +165,39 @@ func TestHTMLIngestEntriesExcludedTitleStaysInHead(t *testing.T) {
 	}
 }
 
+func TestHTMLIngestEntriesExcludedSelfClosingVoidElement(t *testing.T) {
+	content := []byte(`<html><body><div><img src="app.png" alt="App Store" /><img src="play.png" alt="Google Play"><p>Deposit to earn</p></div></body></html>`)
+
+	got, err := parseHTMLIngestEntries(content, HTMLImportOptions{ExcludedElements: []string{"img"}})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(got) != 1 {
+		t.Fatalf("expected only body paragraph, got %v", got)
+	}
+	if got["html.body.div.p"].Text != "Deposit to earn" {
+		t.Fatalf("expected body text, got %v", got)
+	}
+}
+
+func TestHTMLIngestEntriesExcludedAttributes(t *testing.T) {
+	content := []byte(`<html><body><a href="/go" title="Open app"><img src="app.png" alt="App Store" /></a><p>Deposit to earn</p></body></html>`)
+
+	got, err := parseHTMLIngestEntries(content, HTMLImportOptions{ExcludedAttributes: []string{"alt"}})
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if _, ok := got["html.body.a.img.alt"]; ok {
+		t.Fatalf("excluded alt attribute must not be extracted: %v", got)
+	}
+	if got["html.body.a.title"].Text != "Open app" {
+		t.Fatalf("expected title attribute to remain extracted, got %v", got)
+	}
+	if got["html.body.p"].Text != "Deposit to earn" {
+		t.Fatalf("expected body text, got %v", got)
+	}
+}
+
 func TestHTMLParserFoldsInlineTagsIntoOneSentence(t *testing.T) {
 	content := []byte(`<p>Follow a <b>top trader</b> and copy every trade <a>automatically</a>.</p>`)
 

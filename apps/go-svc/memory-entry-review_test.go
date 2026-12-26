@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -72,7 +74,7 @@ func TestBulkReviewMemoryEntriesHandler(t *testing.T) {
 
 	for name, body := range map[string]string{
 		"empty":          `{"entries":[],"reviewStatus":"approved"}`,
-		"bad status":     `{"entries":[{"id":"` + memoryUnitEntryID + `","version":1}],"reviewStatus":"pending"}`,
+		"bad status":     `{"entries":[{"id":"` + memoryUnitEntryID + `","version":1}],"reviewStatus":"draft"}`,
 		"bad id":         `{"entries":[{"id":"nope","version":1}],"reviewStatus":"approved"}`,
 		"bad version":    `{"entries":[{"id":"` + memoryUnitEntryID + `","version":0}],"reviewStatus":"approved"}`,
 		"missing status": `{"entries":[{"id":"` + memoryUnitEntryID + `","version":1}]}`,
@@ -317,6 +319,14 @@ func TestMemoryEntryReviewRoutesIntegration(t *testing.T) {
 	summary = memoryRequest(api, scope, "GET", base+"/review-summary", "")
 	require.JSONEq(t, `{"reviewSummary":{"pending":1,"rejected":2,"sameAsSource":1}}`, summary.Body.String())
 
+	// Pending sends entries back to draft: chosen ones, and every one that matches.
+	draft := memoryRequest(api, scope, "POST", base+"/bulk-review", `{"entries":[{"id":"`+first+`","version":2}],"reviewStatus":"pending"}`)
+	require.JSONEq(t, `{"bulkReview":{"updated":1,"hasMore":false}}`, draft.Body.String())
+	draft = memoryRequest(api, scope, "POST", base+"/bulk-review", `{"filters":{"reviewStatus":"rejected"},"reviewStatus":"pending"}`)
+	require.JSONEq(t, `{"bulkReview":{"updated":1,"hasMore":false}}`, draft.Body.String())
+	summary = memoryRequest(api, scope, "GET", base+"/review-summary", "")
+	require.JSONEq(t, `{"reviewSummary":{"pending":3,"rejected":0,"sameAsSource":1}}`, summary.Body.String())
+
 	deleted := memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"entryIds":["`+second+`","`+third+`","`+uuid.NewString()+`"]}`)
 	require.Equal(t, 200, deleted.Code, deleted.Body.String())
 	require.JSONEq(t, `{"bulkDelete":{"deleted":2,"hasMore":false}}`, deleted.Body.String())
@@ -326,6 +336,69 @@ func TestMemoryEntryReviewRoutesIntegration(t *testing.T) {
 	readOnly := memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"entryIds":["`+first+`"]}`)
 	require.Equal(t, 403, readOnly.Code, readOnly.Body.String())
 	require.JSONEq(t, `{"error":"memory_action_read_only","message":"This translation memory is read-only","details":{"action":"bulk_mutation"}}`, readOnly.Body.String())
+}
+
+func TestMemoryEntryReviewSummaryIntegration(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	id := scope.MustMemory(t, "", "Product TM")
+	other := scope.MustMemory(t, "", "Other TM")
+	empty := scope.MustMemory(t, "", "Empty TM")
+	add := func(memoryID, source, target, status string) {
+		entry := mustMemoryEntry(t, scope, memoryID, "en-US", "fr-FR", source, target)
+		_, err := scope.Pool.Exec(t.Context(), `update memory_entries set review_status=$2 where id=$1`, entry, status)
+		require.NoError(t, err)
+	}
+	add(id, "Hello", "Bonjour", "approved")
+	add(id, "Bye", "Au revoir", "pending")
+	add(id, "Save", "save", "rejected")
+	// These count twice: by status, and as the same as their source.
+	add(id, "OK", "OK", "pending")
+	add(id, "Email", "Email", "rejected")
+	add(id, "Menu", "Menu", "approved")
+	add(other, "Blog", "Blog", "pending")
+	add(other, "Logo", "Logo", "rejected")
+
+	for memoryID, want := range map[string]string{
+		id:    `{"reviewSummary":{"pending":2,"rejected":2,"sameAsSource":3}}`,
+		other: `{"reviewSummary":{"pending":1,"rejected":1,"sameAsSource":2}}`,
+		empty: `{"reviewSummary":{"pending":0,"rejected":0,"sameAsSource":0}}`,
+	} {
+		rec := memoryRequest(api, scope, "GET", scope.OrgPath("/translation-memories/"+memoryID+"/entries/review-summary"), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.JSONEq(t, want, rec.Body.String())
+	}
+}
+
+// statementRecorder keeps the last statement a handler read one row with.
+type statementRecorder struct {
+	dictionaryPool
+	sql  string
+	args []any
+}
+
+func (r *statementRecorder) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	r.sql, r.args = sql, args
+	return r.dictionaryPool.QueryRow(ctx, sql, args...)
+}
+
+// The same-as-source count reads every entry again if its condition and the partial index's drift apart.
+func TestMemoryEntryReviewSummaryUsesSameAsSourceIndex(t *testing.T) {
+	_, scope := memoryTestAPI(t, "admin")
+	m := memoryUnitNative()
+	m.ID = scope.MustMemory(t, "", "Product TM")
+	tx, err := scope.Pool.Begin(t.Context())
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	// A small table is quicker to read whole, so take that choice away from the planner.
+	_, err = tx.Exec(t.Context(), `set local enable_seqscan = off`)
+	require.NoError(t, err)
+
+	recorder := &statementRecorder{dictionaryPool: tx}
+	_, _, err = (&memoryAPI{pool: recorder}).memoryEntryReviewSummaryHandler(memoryUnitRequest(http.MethodGet, ""), memoryUnitActor("viewer"), m)
+	require.NoError(t, err)
+	var plan string
+	require.NoError(t, tx.QueryRow(t.Context(), "explain (format json) "+recorder.sql, recorder.args...).Scan(&plan))
+	require.Contains(t, plan, "idx_memory_entries_memory_same_as_source")
 }
 
 func TestMemoryEntryBulkByFiltersIntegration(t *testing.T) {
@@ -377,4 +450,17 @@ func TestMemoryEntryReviewRoutesReviewerIntegration(t *testing.T) {
 	deleted := memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"entryIds":["`+entry+`"]}`)
 	require.Equal(t, 403, deleted.Code, deleted.Body.String())
 	require.Contains(t, deleted.Body.String(), "memory_action_unauthorized")
+}
+
+func TestDeleteMemoryEntriesKeepsUnreadableLanguages(t *testing.T) {
+	_, scope := memoryTestAPI(t, "admin")
+	id := scope.MustMemory(t, "", "Product TM")
+	french := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "Hello", "Bonjour")
+	german := mustMemoryEntry(t, scope, id, "en-US", "de-DE", "Hello", "Hallo")
+	deleted, err := deleteMemoryEntriesAudited(t.Context(), scope.Pool, id, []string{french, german}, []string{"fr-FR"}, scope.UserID)
+	require.NoError(t, err)
+	require.Equal(t, 1, deleted)
+	var left string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select id::text from memory_entries where memory_id=$1`, id).Scan(&left))
+	require.Equal(t, german, left)
 }

@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -103,6 +102,7 @@ type googleDriveFileMeta struct {
 	ID       string
 	Name     string
 	MimeType string
+	Size     *int64
 	DriveID  string
 }
 
@@ -288,7 +288,7 @@ func (api *pipesAPI) addGoogleDriveFolderMetadata(ctx context.Context, token str
 		group.Go(func() error {
 			meta, err := api.googleGetFile(ctx, token, folder.FolderID)
 			if err != nil {
-				return nil
+				return nil //nolint:nilerr // the file type is extra detail; the list works without it
 			}
 			folder.MimeType = &meta.MimeType
 			folder.IsFolder = meta.MimeType == googleDriveFolderMIME
@@ -324,7 +324,10 @@ func (api *pipesAPI) addGoogleDriveFolder(r *http.Request, actor pipesActor) (an
 		return nil, 0, err
 	}
 	if meta.MimeType != googleDriveFolderMIME && folderID != "root" {
-		return nil, 0, pipesFailure(http.StatusBadRequest, "invalid_payload", "Folder id must reference a folder.")
+		file := classifyGoogleDriveItem(googleDriveItem{name: meta.Name, mimeType: meta.MimeType, size: meta.Size})
+		if file.Status != googleDriveStatusSupported {
+			return nil, 0, pipesFailure(http.StatusBadRequest, "invalid_payload", "This file type or size can't be translated.")
+		}
 	}
 	pathLabel := strings.TrimSpace(body.PathLabel)
 	segments := strings.FieldsFunc(pathLabel, func(r rune) bool { return r == '/' })
@@ -355,13 +358,16 @@ func (api *pipesAPI) addGoogleDriveFolder(r *http.Request, actor pipesActor) (an
         returning id, drive_id, created_at`,
 		actor.organizationID, actor.workosUserID, driveValue, folderID, meta.Name, pathLabel,
 	).Scan(&id, &storedDrive, &createdAt)
-	if isNoRows(err) || err == pgx.ErrNoRows {
+	if isNoRows(err) {
 		return map[string]any{"folder": nil, "alreadyExists": true}, http.StatusOK, nil
 	}
 	if err != nil {
 		return nil, 0, err
 	}
-	mime := googleDriveFolderMIME
+	mime := meta.MimeType
+	if folderID == "root" {
+		mime = googleDriveFolderMIME
+	}
 	return map[string]any{
 		"folder": googleDriveFolderRecord{
 			ID:                      id,
@@ -373,7 +379,7 @@ func (api *pipesAPI) addGoogleDriveFolder(r *http.Request, actor pipesActor) (an
 			PathLabel:               pathLabel,
 			CreatedAt:               formatPipesTime(createdAt),
 			MimeType:                &mime,
-			IsFolder:                true,
+			IsFolder:                mime == googleDriveFolderMIME,
 		},
 		"alreadyExists": false,
 	}, http.StatusCreated, nil
@@ -475,7 +481,7 @@ func (api *pipesAPI) googleListFolderChildren(ctx context.Context, token string,
 
 func (api *pipesAPI) googleGetFile(ctx context.Context, token, fileID string) (googleDriveFileMeta, error) {
 	values := url.Values{
-		"fields":            {"id,name,mimeType,driveId"},
+		"fields":            {"id,name,mimeType,size,driveId"},
 		"supportsAllDrives": {"true"},
 	}
 	body, err := api.googleGET(ctx, token, "/files/"+url.PathEscape(fileID)+"?"+values.Encode())
@@ -486,7 +492,7 @@ func (api *pipesAPI) googleGetFile(ctx context.Context, token, fileID string) (g
 	if err := json.Unmarshal(body, &parsed); err != nil || !parsed.normalize() {
 		return googleDriveFileMeta{}, pipesFailure(http.StatusServiceUnavailable, "google_drive_api_error", "Google Drive did not return that folder.")
 	}
-	return googleDriveFileMeta{ID: parsed.ID, Name: parsed.Name, MimeType: parsed.MimeType, DriveID: parsed.DriveID}, nil
+	return googleDriveFileMeta{ID: parsed.ID, Name: parsed.Name, MimeType: parsed.MimeType, Size: parsed.sizeBytes(), DriveID: parsed.DriveID}, nil
 }
 
 func (api *pipesAPI) googleGET(ctx context.Context, token, path string) ([]byte, error) {

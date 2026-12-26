@@ -16,9 +16,9 @@ import {
   openJobStatusValues,
   overviewTriageJobStatusValues,
 } from "@/api/routes/project/job.schema";
-import { apiClient } from "@/lib/api-client-instance";
 import type { GoSvcJobApi } from "@/lib/go-svc/go-svc-job-api";
-import { readTmsProviderListResponse } from "@/lib/providers/jobs/tms-provider-list-fetch";
+import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
+import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 
 const openJobStatuses = new Set<string>(openJobStatusValues);
 const overviewTriageJobStatuses = new Set<string>(overviewTriageJobStatusValues);
@@ -47,31 +47,37 @@ export async function fetchNativeProjectJobs(
   jobApi: GoSvcJobApi,
   organizationSlug: string,
   projectId: string,
-  options?: { open?: boolean; triage?: boolean; limit?: number },
+  options?: { open?: boolean; triage?: boolean; status?: "failed"; limit?: number },
 ) {
   const { jobs } = await jobApi.listProject(organizationSlug, projectId, {
     limit: options?.limit ?? 50,
-    ...(options?.triage ? { triage: true } : options?.open ? { open: true } : {}),
+    ...(options?.triage
+      ? { triage: true }
+      : options?.open
+        ? { open: true }
+        : options?.status
+          ? { status: options.status }
+          : {}),
   });
   return jobsResponseSchema.parse({ jobs }).jobs;
 }
 
 export async function fetchTmsProjectJobs(
+  tmsApi: GoSvcTmsApi,
   organizationSlug: string,
-  externalProjectId: string,
+  projectId: string,
   options?: { mine?: boolean; recent?: boolean },
 ) {
-  const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-    ":externalProjectId"
-  ].jobs.$get({
-    param: { organizationSlug, externalProjectId },
-    query: {
-      mine: options?.mine ? "true" : "false",
-      recent: options?.recent ? "true" : "false",
-    },
-  });
-
-  return readTmsProviderListResponse<ProjectJobRecord>(response, "jobs", "Failed to load TMS jobs");
+  return loadTmsLiveList(
+    async () =>
+      (
+        await tmsApi.listProjectJobs<ProjectJobRecord>(organizationSlug, projectId, {
+          mine: options?.mine ?? false,
+          recent: options?.recent ?? false,
+        })
+      ).jobs,
+    "Failed to load TMS jobs",
+  );
 }
 
 export function filterOpenProjectJobs<T extends ProjectJobRecord>(jobs: readonly T[]): T[] {

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
+import type { ApiJob } from "../../../jobs/_components/job-row";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
 export const PROJECT_OVERVIEW_JOBS_LIMIT = 5;
@@ -73,20 +73,6 @@ export function buildProjectOverviewJobItems(input: {
   }
 
   return items;
-}
-
-export function formatProjectLocaleRoute(
-  sourceLocale: string | null,
-  targetLocales: readonly string[],
-) {
-  const source = sourceLocale?.trim() || "—";
-  if (targetLocales.length === 0) {
-    return source;
-  }
-
-  const preview = targetLocales.slice(0, 4).join(", ");
-  const suffix = targetLocales.length > 4 ? ` +${targetLocales.length - 4}` : "";
-  return `${source} → ${preview}${suffix}`;
 }
 
 export function projectOverviewMeshTone(jobCount: number): "action" | "calm" {

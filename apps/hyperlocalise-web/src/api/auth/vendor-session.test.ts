@@ -173,7 +173,7 @@ describe("a vendor's session", () => {
     signIn(vendor);
     const base = `http://localhost/api/orgs/${vendor.organization.slug}`;
 
-    for (const path of ["/projects", "/jobs/job_1", "/glossaries", "/tms-provider/connection"]) {
+    for (const path of ["/projects", "/jobs/job_1", "/tms-provider/connection"]) {
       const response = await app.request(`${base}${path}`, { headers: sessionHeaders });
       expect(response.status, path).toBe(403);
       await expect(response.json()).resolves.toMatchObject({ error: "forbidden" });

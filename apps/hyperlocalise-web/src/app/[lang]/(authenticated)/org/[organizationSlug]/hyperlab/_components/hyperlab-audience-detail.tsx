@@ -12,197 +12,142 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import Link from "next/link";
+import { useLayoutEffect, useState } from "react";
+import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Rows } from "@/components/ui/layout/rows";
-import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
-
-import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
-import { HyperlabAudienceQueryBridge } from "../store/hyperlab-query-bridge";
+import { useUnsavedChangesLeaveGuard } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard";
+import type { HyperlabAudience } from "@/packages/hyperlab/building-audiences/audience";
 import {
-  HyperlabWorkspaceProvider,
-  useHyperlabWorkspace,
-} from "../store/hyperlab-workspace-context";
-import { hyperlabMessages as messages } from "./hyperlab.messages";
-import {
-  useHyperlabClient,
-  hyperlabQueryKeys,
-  readHyperlabJson,
-  type HyperlabAudience,
-} from "./hyperlab-api";
-import { ruleGroupToCriterion } from "./hyperlab-criterion";
-import { HyperlabCriterionBuilder } from "./hyperlab-criterion-builder";
-import { HyperlabPageShell } from "./hyperlab-page-shell";
-import { HyperlabLoadError } from "./hyperlab-ui";
+  HyperlabAudiencePage,
+  type AudienceChange,
+} from "@/packages/hyperlab/building-audiences/audience-page";
+import { HyperlabAudienceStore } from "@/packages/hyperlab/building-audiences/audience-store";
+import type { HyperlabUsage } from "@/packages/hyperlab/tracking-usage/usage";
+import { saveErrorAlertMessages } from "@/packages/hyperlab/explaining-failures/save-error-alert.messages";
+import { loadErrorMessages } from "@/packages/hyperlab/showing-pages/load-error.messages";
+import { deleteSharedItemMessages } from "@/packages/hyperlab/tracking-usage/delete-shared-item.messages";
 
-export function HyperlabAudienceDetail({
+import { hyperlabQueryKeys, readHyperlabJson, useHyperlabClient } from "./hyperlab-api";
+import { hyperlabLinks, libraryPaths } from "./hyperlab-links";
+import { createHyperlabAudienceQuerySource, loadedFrom } from "./hyperlab-queries";
+
+type AudienceDetailData = { audience: HyperlabAudience; usage?: HyperlabUsage };
+
+export const HyperlabAudienceDetail = observer(function HyperlabAudienceDetail({
   organizationSlug,
   audienceId,
+  projectId,
   canWrite,
 }: {
   organizationSlug: string;
-  audienceId: string;
-  canWrite: boolean;
-}) {
-  return (
-    <HyperlabWorkspaceProvider>
-      <HyperlabAudienceDetailConnected
-        organizationSlug={organizationSlug}
-        audienceId={audienceId}
-        canWrite={canWrite}
-      />
-    </HyperlabWorkspaceProvider>
-  );
-}
-
-const HyperlabAudienceDetailConnected = observer(function HyperlabAudienceDetailConnected({
-  organizationSlug,
-  audienceId,
-  canWrite,
-}: {
-  organizationSlug: string;
-  audienceId: string;
+  /** Null creates a new audience. */
+  audienceId: string | null;
+  /** Set inside a project's Releases, for the way back. The audience itself is the workspace's. */
+  projectId?: string;
   canWrite: boolean;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const client = useHyperlabClient();
-  const { audience: audienceStore } = useHyperlabWorkspace();
-  const { leaveGuardDialog } = useUnsavedChangesLeaveGuard(audienceStore.isDirty);
+  const [store] = useState(() => new HyperlabAudienceStore());
+  const { leaveGuardDialog, leaveTo } = useUnsavedChangesLeaveGuard(store.isDirty);
+  const paths = libraryPaths(organizationSlug, "audiences", projectId);
+  const isNew = audienceId === null;
+  const queryKey = hyperlabQueryKeys.audience(organizationSlug, audienceId ?? "new");
+
+  useLayoutEffect(() => {
+    if (audienceId === null) {
+      store.startNew();
+      return;
+    }
+    return store.attachSource(
+      createHyperlabAudienceQuerySource(queryClient, { organizationSlug, audienceId }),
+    );
+  }, [audienceId, organizationSlug, queryClient, store]);
 
   const detailQuery = useQuery({
-    queryKey: hyperlabQueryKeys.audience(organizationSlug, audienceId),
+    queryKey,
+    enabled: !isNew,
     queryFn: async () => {
       const response = await client.audiences[":audienceId"].$get({
-        param: { organizationSlug, audienceId },
+        param: { organizationSlug, audienceId: audienceId ?? "" },
       });
-      return readHyperlabJson<{ audience: HyperlabAudience }>(
+      return readHyperlabJson<AudienceDetailData>(
         response,
-        intl.formatMessage(messages.loadError),
+        intl.formatMessage(loadErrorMessages.loadError),
       );
     },
   });
+  const patchDetail = (patch: Partial<AudienceDetailData>) =>
+    queryClient.setQueryData<AudienceDetailData>(queryKey, (current) =>
+      current ? { ...current, ...patch } : current,
+    );
 
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      const response = await client.audiences[":audienceId"].$put({
-        param: { organizationSlug, audienceId },
-        json: {
-          name: audienceStore.name,
-          description: audienceStore.description || null,
-          criterion: ruleGroupToCriterion(audienceStore.group),
-        },
-      });
-      return readHyperlabJson(response, intl.formatMessage(messages.loadError));
-    },
-    onSuccess: async () => {
-      audienceStore.markSaved();
-      toast.success(intl.formatMessage(messages.saveSuccess));
-      await queryClient.invalidateQueries({
-        queryKey: hyperlabQueryKeys.audience(organizationSlug, audienceId),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: hyperlabQueryKeys.audiences(organizationSlug),
-      });
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.loadError));
-    },
-  });
+  const refreshShared = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.audiences(organizationSlug) }),
+      queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.experiments(organizationSlug) }),
+    ]);
 
-  const audience = detailQuery.data?.audience;
+  async function save(json: AudienceChange) {
+    const response = isNew
+      ? await client.audiences.$post({ param: { organizationSlug }, json })
+      : await client.audiences[":audienceId"].$put({
+          param: { organizationSlug, audienceId },
+          json,
+        });
+    const body = await readHyperlabJson<{ audience: HyperlabAudience }>(
+      response,
+      intl.formatMessage(saveErrorAlertMessages.saveFailed),
+    );
+    return body.audience;
+  }
 
   return (
     <>
-      <HyperlabAudienceQueryBridge audience={audience} />
       {leaveGuardDialog}
-      <HyperlabPageShell
-        title={audience?.name ?? intl.formatMessage(messages.audiencesTitle)}
-        backHref={`/org/${organizationSlug}/hyperlab/audiences`}
-      >
-        <Rows spacing="2u">
-          {detailQuery.isError ? (
-            <HyperlabLoadError
-              error={detailQuery.error}
-              onRetry={() => void detailQuery.refetch()}
-            />
-          ) : null}
-          {audience ? (
-            <Card className={audienceStore.isDirty ? "ring-foreground/40" : undefined}>
-              <CardHeader>
-                <CardTitle tagName="h2">
-                  <FormattedMessage {...messages.audienceRulesTitle} />
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Rows spacing="2u">
-                  <FieldGroup>
-                    <Field>
-                      <FieldLabel htmlFor="hyperlab-audience-name">
-                        <FormattedMessage {...messages.audienceNameLabel} />
-                      </FieldLabel>
-                      <Input
-                        id="hyperlab-audience-name"
-                        value={audienceStore.name}
-                        onChange={(event) => audienceStore.setName(event.target.value)}
-                        disabled={!canWrite}
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="hyperlab-audience-note">
-                        <FormattedMessage {...messages.audienceDescriptionLabel} />
-                      </FieldLabel>
-                      <Textarea
-                        id="hyperlab-audience-note"
-                        value={audienceStore.description}
-                        onChange={(event) => audienceStore.setDescription(event.target.value)}
-                        rows={3}
-                        disabled={!canWrite}
-                      />
-                    </Field>
-                  </FieldGroup>
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.audienceRulesHint} />
-                  </TypographyP>
-                  <HyperlabCriterionBuilder
-                    group={audienceStore.group}
-                    onChange={(group) => audienceStore.setGroup(group)}
-                    disabled={!canWrite}
-                  />
-                </Rows>
-              </CardContent>
-              {canWrite ? (
-                <CardFooter className="gap-3">
-                  <Button
-                    type="button"
-                    onClick={() => saveMutation.mutate()}
-                    disabled={saveMutation.isPending || !audienceStore.isDirty}
-                  >
-                    {saveMutation.isPending ? <Spinner data-icon="inline-start" /> : null}
-                    <FormattedMessage
-                      {...(saveMutation.isPending ? messages.saving : messages.save)}
-                    />
-                  </Button>
-                  {audienceStore.isDirty ? (
-                    <TypographyP size="small" tone="subtle">
-                      <FormattedMessage {...messages.unsavedChanges} />
-                    </TypographyP>
-                  ) : null}
-                </CardFooter>
-              ) : null}
-            </Card>
-          ) : null}
-        </Rows>
-      </HyperlabPageShell>
+      <HyperlabAudiencePage
+        store={store}
+        detail={loadedFrom(detailQuery)}
+        isNew={isNew}
+        canWrite={canWrite}
+        onSave={save}
+        onSaved={async (saved) => {
+          if (isNew) {
+            void refreshShared();
+            leaveTo(paths.item(saved.id));
+            return;
+          }
+          patchDetail({ audience: saved });
+          await refreshShared();
+        }}
+        onReload={async () => {
+          const fresh = await detailQuery.refetch();
+          return fresh.isError ? null : (fresh.data ?? null);
+        }}
+        onUsageChange={(usage) => patchDetail({ usage })}
+        onNewer={(audience) => patchDetail({ audience })}
+        onDelete={async () => {
+          const response = await client.audiences[":audienceId"].$delete({
+            param: { organizationSlug, audienceId: audienceId ?? "" },
+          });
+          if (!response.ok) {
+            await readHyperlabJson(
+              response,
+              intl.formatMessage(deleteSharedItemMessages.deleteFailed),
+            );
+          }
+        }}
+        onDeleted={() => {
+          void refreshShared();
+          leaveTo(paths.list);
+        }}
+        listLink={<Link href={paths.list} />}
+        renderExperimentLink={hyperlabLinks(organizationSlug).renderExperimentLink}
+      />
     </>
   );
 });

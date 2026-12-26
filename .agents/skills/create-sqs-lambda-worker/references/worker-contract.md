@@ -62,6 +62,7 @@ Queue workers that connect to the shared Hyperlocalise Postgres secret use the
 | --- | --- | --- |
 | `DATABASE_URL_SECRET_ARN` | yes | Secrets Manager ARN for the runtime secret |
 | `DATABASE_SECRET_KEY` | yes | JSON field name inside the secret (`DATABASE_URL`) |
+| `DATABASE_POOLER_SECRET_KEY` | no | JSON field holding the PgBouncer URL (`DATABASE_POOLER_URL`); `ConfigFromEnv()` prefers it. Session-level features (advisory locks, `LISTEN`) need `DirectConfigFromEnv()` |
 | `DATABASE_URL_SECRET_CACHE_TTL_SECONDS` | no | Warm-cache TTL in seconds (default 300) |
 
 Application bootstrap:

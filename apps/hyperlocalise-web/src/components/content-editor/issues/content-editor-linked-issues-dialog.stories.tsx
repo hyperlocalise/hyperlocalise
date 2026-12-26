@@ -23,6 +23,7 @@ import {
 import {
   contentEditorLinkedIssuesEmptyMswHandlers,
   contentEditorLinkedIssuesErrorMswHandlers,
+  contentEditorLinkedIssuesLinkFailsMswHandlers,
   contentEditorLinkedIssuesLoadingMswHandlers,
   contentEditorLinkedIssuesMswHandlers,
 } from "./content-editor-linked-issues-dialog-msw-handlers";
@@ -81,14 +82,66 @@ export const WithLinkedIssues: Story = {
   },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await expect(body.getByText("Queries")).toBeInTheDocument();
+    await expect(await body.findByText("Queries")).toBeInTheDocument();
     await waitFor(() =>
       expect(body.getByText("Context needed: home.cta.save")).toBeInTheDocument(),
     );
-    await expect(body.getByText("Source wording feels ambiguous")).toBeInTheDocument();
-    await expect(body.getByRole("button", { name: "Create query" })).toBeInTheDocument();
-    await expect(body.getByRole("button", { name: "Link existing query" })).toBeInTheDocument();
-    await expect(body.getAllByRole("button", { name: "Unlink" })).toHaveLength(2);
+    await expect(await body.findByText("Source wording feels ambiguous")).toBeInTheDocument();
+    await expect(await body.findByRole("button", { name: "Create query" })).toBeInTheDocument();
+    await expect(
+      await body.findByRole("button", { name: "Link existing query" }),
+    ).toBeInTheDocument();
+    await waitFor(async () =>
+      expect(await body.findAllByRole("button", { name: "Unlink" })).toHaveLength(2),
+    );
+  },
+};
+
+export const LinkExisting: Story = {
+  parameters: { msw: { handlers: contentEditorLinkedIssuesMswHandlers } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("button", { name: "Link existing query" }));
+    const candidate = await body.findByRole("option", { name: /Checkout pay button too long/ });
+    await expect(candidate).toHaveTextContent("Now linked to checkout.pay.button");
+  },
+};
+
+export const LinkFails: Story = {
+  parameters: { msw: { handlers: contentEditorLinkedIssuesLinkFailsMswHandlers } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("button", { name: "Link existing query" }));
+    await userEvent.click(
+      await body.findByRole("option", { name: /Checkout pay button too long/ }),
+    );
+    await waitFor(() => expect(body.getByText("Couldn't link the query")).toBeVisible());
+  },
+};
+
+/** The row stays where it was, so people can take it back. */
+export const Unlinked: Story = {
+  ...WithLinkedIssues,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const [unlink] = await body.findAllByRole("button", { name: "Unlink" });
+    await userEvent.click(unlink!);
+    const undo = await body.findByRole("button", { name: "Undo" });
+    const row = within(undo.closest("li")!);
+    await waitFor(() => expect(row.getByText("Query unlinked")).toBeVisible());
+  },
+};
+
+/** After Undo it says that it is back. */
+export const LinkedAgain: Story = {
+  ...WithLinkedIssues,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const [unlink] = await body.findAllByRole("button", { name: "Unlink" });
+    await userEvent.click(unlink!);
+    await userEvent.click(await body.findByRole("button", { name: "Undo" }));
+    await expect(await body.findByText("Query linked")).toBeInTheDocument();
+    await expect(await body.findAllByRole("button", { name: "Unlink" })).toHaveLength(2);
   },
 };
 
@@ -103,8 +156,10 @@ export const Empty: Story = {
     await waitFor(() =>
       expect(body.getByText("No queries linked to this string yet.")).toBeInTheDocument(),
     );
-    await expect(body.getByRole("button", { name: "Create query" })).toBeInTheDocument();
-    await expect(body.getByRole("button", { name: "Link existing query" })).toBeInTheDocument();
+    await expect(await body.findByRole("button", { name: "Create query" })).toBeInTheDocument();
+    await expect(
+      await body.findByRole("button", { name: "Link existing query" }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -121,7 +176,7 @@ export const LinkingUnavailable: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await expect(body.getByText("Queries")).toBeInTheDocument();
     await expect(
-      body.getByText("Linking queries requires a native project string."),
+      body.getByText(/Queries can only be linked to strings kept in Hyperlocalise/),
     ).toBeInTheDocument();
     await expect(body.getByRole("button", { name: "Create query" })).toBeInTheDocument();
     await expect(
@@ -140,7 +195,7 @@ export const Loading: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await expect(body.getByText("Queries")).toBeInTheDocument();
     await expect(body.getByRole("button", { name: "Create query" })).toBeInTheDocument();
-    await expect(body.getByRole("status")).toBeInTheDocument();
+    await expect(body.getByRole("status", { name: "Loading" })).toBeInTheDocument();
   },
 };
 
@@ -153,7 +208,7 @@ export const Error: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     await waitFor(() =>
-      expect(body.getByText("Linked queries could not be loaded.")).toBeInTheDocument(),
+      expect(body.getByText("Couldn't load linked queries.")).toBeInTheDocument(),
     );
   },
 };
@@ -170,8 +225,10 @@ export const CreateFromString: Story = {
       expect(body.getByText("No queries linked to this string yet.")).toBeInTheDocument(),
     );
 
-    await userEvent.click(body.getByRole("button", { name: "Create query" }));
+    await userEvent.click(await body.findByRole("button", { name: "Create query" }));
     await waitFor(() => expect(body.getByLabelText("Title")).toBeInTheDocument());
-    await expect(body.getByDisplayValue(/Context needed: home.cta.save/i)).toBeInTheDocument();
+    await expect(
+      await body.findByDisplayValue(/Context needed: home.cta.save/i),
+    ).toBeInTheDocument();
   },
 };

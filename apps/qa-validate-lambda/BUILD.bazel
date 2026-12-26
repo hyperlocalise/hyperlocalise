@@ -1,0 +1,37 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+# Without the `cgo_hunspell` build tag this Lambda has no dictionaries and refuses to start. The
+# deployed one is built by apps/qa-validate-lambda/build/package.sh, not with Bazel.
+go_library(
+    name = "qa-validate-lambda_lib",
+    srcs = [
+        "contract.go",
+        "handler.go",
+        "main.go",
+        "speller_default.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/apps/qa-validate-lambda",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//internal/i18n/qavalidate",
+        "//internal/servicelog",
+        "//internal/servicelog/lambdalog",
+        "@com_github_aws_aws_lambda_go//lambda",
+    ],
+)
+
+go_binary(
+    name = "qa-validate-lambda",
+    embed = [":qa-validate-lambda_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "qa-validate-lambda_test",
+    srcs = ["handler_test.go"],
+    embed = [":qa-validate-lambda_lib"],
+    deps = [
+        "//internal/i18n/qavalidate",
+        "@com_github_stretchr_testify//require",
+    ],
+)

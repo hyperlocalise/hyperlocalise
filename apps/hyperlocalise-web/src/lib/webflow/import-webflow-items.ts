@@ -23,6 +23,7 @@ import {
   createFileTranslationJob,
   enqueueExistingFileTranslationJob,
 } from "@/lib/projects/jobs/enqueue-file-translation-job";
+import { isKnownRemoteText, recordRemoteText } from "@/lib/translation/remote-text";
 import { createTranslationJobEventQueue } from "@/lib/workflow/queues";
 import { waitForSourceFileVersionIngest } from "@/lib/intercom/wait-for-source-file-ingest";
 
@@ -36,6 +37,7 @@ import {
 } from "./document-json";
 import { extractWebflowFieldStrings, listTranslatableWebflowFields } from "./field-detector";
 import { importWebflowTargetTranslation } from "./import-webflow-target-translations";
+import type { WebflowCollectionItem } from "./types";
 import { loadWebflowConnectionWithToken } from "./webflow-connection-access";
 import {
   DEFAULT_WEBFLOW_EXISTING_TRANSLATION_POLICY,
@@ -57,6 +59,33 @@ export type ImportWebflowItemsResult = {
   translationsSkipped: number;
   translationsFailed: number;
 };
+
+/** What a run imports. After a change of it, items that did not change have to be looked at too. */
+function importScopeKey(input: {
+  projectId: string;
+  collectionIds: readonly string[];
+  targetLocales: readonly string[];
+  policy: string;
+}) {
+  return JSON.stringify([
+    input.projectId,
+    input.collectionIds.toSorted(),
+    input.targetLocales.toSorted(),
+    input.policy,
+  ]);
+}
+
+/**
+ * The file name of a new item. An item keeps its file when its slug changes, so another item can come
+ * to have the slug that a file is named after.
+ */
+export function webflowItemFileSlug(input: {
+  slug: string;
+  itemId: string;
+  slugsInUse: ReadonlySet<string>;
+}): string {
+  return input.slugsInUse.has(input.slug) ? `${input.slug}-${input.itemId}` : input.slug;
+}
 
 function parseItemUpdatedAt(value: string | null | undefined): Date | null {
   if (!value?.trim()) {
@@ -193,17 +222,27 @@ export async function runImportWebflowItems(input: {
     .where(eq(schema.webflowSyncCursors.automationId, input.automation.id))
     .limit(1);
 
-  const watermarkIso = cursorRow?.watermarkUpdatedAt?.toISOString();
-
   const collectionIds =
     webflow.collectionIds.length > 0 ? webflow.collectionIds : loaded.connection.collectionIds;
+  const mappedTargets = localeMapping.targets.filter(
+    (entry): entry is WebflowLocaleMappingTarget => entry.webflowLocale !== null,
+  );
+  const scopeKey = importScopeKey({
+    projectId,
+    collectionIds,
+    targetLocales: mappedTargets.map((target) => target.projectLocale),
+    policy: existingTranslationPolicy,
+  });
+  const scopeUnchanged = cursorRow?.listCursor === scopeKey;
+  const previousWatermark = scopeUnchanged ? cursorRow.watermarkUpdatedAt : null;
+  const watermarkIso = previousWatermark?.toISOString();
 
   const client = new WebflowDataClient({ accessToken: loaded.token });
   const succeededUpdatedAt: Date[] = [];
   const failedUpdatedAt: Date[] = [];
   let failedWithoutTimestamp = false;
-  // A collection that fails to load contributes no item timestamps, so the
-  // watermark must not advance past its unseen items on this run.
+  // A collection or a translation that fails to load contributes no item timestamps, so the
+  // watermark must not advance past what this run did not see.
   let collectionFailed = false;
 
   for (const collectionId of collectionIds) {
@@ -217,6 +256,76 @@ export async function runImportWebflowItems(input: {
       continue;
     }
     const translatableFields = listTranslatableWebflowFields(collectionResult.value);
+
+    const syncStates = new Map(
+      (
+        await db
+          .select()
+          .from(schema.webflowItemSyncStates)
+          .where(
+            and(
+              eq(schema.webflowItemSyncStates.automationId, input.automation.id),
+              eq(schema.webflowItemSyncStates.collectionId, collectionId),
+            ),
+          )
+      ).map((state) => [state.itemId, state]),
+    );
+    const slugsInUse = new Set([...syncStates.values()].map((state) => state.slug));
+    const seenItemIds = new Set<string>();
+
+    /**
+     * Takes over the translations that a secondary locale holds, honoring the automation's
+     * existing-translation policy. Returns the record of text that is no news from now on, or null.
+     */
+    const seedTranslations = async (seedInput: {
+      item: WebflowCollectionItem;
+      sourcePath: string;
+      targetLocale: string;
+      /** The hash of the item's own text. */
+      sourceHash: string;
+      /**
+       * The record of what was taken over or pushed last. The same text again is not news: people may
+       * have changed it here since, or it translates an earlier source.
+       */
+      known: string | undefined;
+    }): Promise<string | null> => {
+      const incomingEntries = extractWebflowFieldStrings({
+        fields: translatableFields,
+        fieldData: seedInput.item.fieldData,
+      });
+      if (Object.keys(incomingEntries).length === 0) {
+        result.translationsSkipped += 1;
+        return null;
+      }
+      if (isKnownRemoteText(incomingEntries, seedInput.known)) {
+        result.translationsSkipped += 1;
+        return null;
+      }
+      const record = recordRemoteText(incomingEntries);
+      // Webflow fills a new language with a copy of the item, which nobody has translated yet.
+      if (hashWebflowTranslationMap(incomingEntries) === seedInput.sourceHash) {
+        result.translationsSkipped += 1;
+        return record;
+      }
+      const seed = await importWebflowTargetTranslation({
+        organizationId: input.organizationId,
+        projectId,
+        sourcePath: seedInput.sourcePath,
+        targetLocale: seedInput.targetLocale,
+        incomingEntries,
+        policy: existingTranslationPolicy,
+      });
+      if (seed.status === "imported") {
+        result.translationsImported += 1;
+        return record;
+      }
+      if (seed.status === "failed") {
+        result.translationsFailed += 1;
+      } else {
+        result.translationsSkipped += 1;
+      }
+      return null;
+    };
 
     let offset = 0;
     let total = Number.POSITIVE_INFINITY;
@@ -235,6 +344,7 @@ export async function runImportWebflowItems(input: {
       offset += listResult.value.pagination.limit;
 
       await mapWithConcurrency(listResult.value.items, WEBFLOW_IMPORT_CONCURRENCY, async (item) => {
+        seenItemIds.add(item.id);
         try {
           const fieldStrings = extractWebflowFieldStrings({
             fields: translatableFields,
@@ -245,7 +355,15 @@ export async function runImportWebflowItems(input: {
             return;
           }
 
-          const slug = readWebflowItemSlug(item.fieldData);
+          const existingSync = syncStates.get(item.id);
+          const slug =
+            existingSync?.slug ??
+            webflowItemFileSlug({
+              slug: readWebflowItemSlug(item.fieldData),
+              itemId: item.id,
+              slugsInUse,
+            });
+          slugsInUse.add(slug);
           const sourcePath = buildWebflowItemSourcePath({
             siteId: siteResult.value.id,
             collectionId,
@@ -253,70 +371,48 @@ export async function runImportWebflowItems(input: {
           });
           const contentHash = hashWebflowTranslationMap(fieldStrings);
 
-          const [existingSync] = await db
-            .select()
-            .from(schema.webflowItemSyncStates)
-            .where(
-              and(
-                eq(schema.webflowItemSyncStates.automationId, input.automation.id),
-                eq(schema.webflowItemSyncStates.itemId, item.id),
-              ),
-            )
-            .limit(1);
-
           const latestVersion = await getLatestRepositorySourceFileVersion({
             organizationId: input.organizationId,
             projectId,
             sourcePath,
           });
           const sourceUnchanged =
-            existingSync?.sourceHash === contentHash &&
-            latestVersion !== null &&
-            existingSync !== undefined;
+            existingSync?.sourceHash === contentHash && latestVersion !== null;
 
-          if (sourceUnchanged) {
-            result.skipped += 1;
-            const updatedAt = parseItemUpdatedAt(item.lastUpdated);
-            if (updatedAt) {
-              succeededUpdatedAt.push(updatedAt);
+          let uploadedFileId: string | null = null;
+          if (!sourceUnchanged) {
+            const uploadResult = await uploadSourceFile({
+              organizationId: input.organizationId,
+              project,
+              sourcePath,
+              sourceHash: contentHash,
+              workflowRunId: input.workflowRunId ?? null,
+              uploadSurface: "webflow_automation",
+              file: {
+                filename: sourcePath.slice(sourcePath.lastIndexOf("/") + 1),
+                contentType: "application/json",
+                content: Buffer.from(serializeWebflowTranslationMap(fieldStrings), "utf8"),
+              },
+            });
+            if (!uploadResult.ok || uploadResult.value.destination !== "native") {
+              throw new Error("webflow_source_upload_failed");
             }
-            return;
-          }
+            uploadedFileId = uploadResult.value.file.id;
 
-          const uploadResult = await uploadSourceFile({
-            organizationId: input.organizationId,
-            project,
-            sourcePath,
-            sourceHash: contentHash,
-            workflowRunId: input.workflowRunId ?? null,
-            uploadSurface: "webflow_automation",
-            file: {
-              filename: sourcePath.slice(sourcePath.lastIndexOf("/") + 1),
-              contentType: "application/json",
-              content: Buffer.from(serializeWebflowTranslationMap(fieldStrings), "utf8"),
-            },
-          });
-          if (!uploadResult.ok || uploadResult.value.destination !== "native") {
-            throw new Error("webflow_source_upload_failed");
-          }
-          const sourceFileId = uploadResult.value.file.id;
-
-          const ingestOutcome = await waitForSourceFileVersionIngest({
-            organizationId: input.organizationId,
-            sourceFileVersionId: uploadResult.value.file.sourceFileVersionId,
-          });
-          if (ingestOutcome !== "ingested") {
-            throw new Error("webflow_source_ingest_failed");
-          }
-
-          // Seed translations that already exist in Webflow secondary
-          // locales, honoring the automation's existing-translation policy.
-          // Source keys exist now that ingest completed, so imported entries
-          // match. Seeding never fails the item import itself.
-          for (const target of localeMapping.targets) {
-            if (!target.webflowLocale) {
-              continue;
+            const ingestOutcome = await waitForSourceFileVersionIngest({
+              organizationId: input.organizationId,
+              sourceFileVersionId: uploadResult.value.file.sourceFileVersionId,
+            });
+            if (ingestOutcome !== "ingested") {
+              throw new Error("webflow_source_ingest_failed");
             }
+          }
+
+          // Seed translations that already exist in Webflow secondary locales. Source keys exist now
+          // that ingest completed, so imported entries match. Seeding never fails the item import
+          // itself.
+          const seededRecords = { ...existingSync?.pushRecords };
+          for (const target of mappedTargets) {
             const variantResult = await client.getCollectionItem({
               collectionId,
               itemId: item.id,
@@ -331,48 +427,36 @@ export async function runImportWebflowItems(input: {
                   "webflow_target_variant_load_failed",
                 );
                 result.translationsFailed += 1;
+                collectionFailed = true;
               }
               continue;
             }
-            const incomingEntries = extractWebflowFieldStrings({
-              fields: translatableFields,
-              fieldData: variantResult.value.fieldData,
-            });
-            if (Object.keys(incomingEntries).length === 0) {
-              result.translationsSkipped += 1;
-              continue;
-            }
-            const seed = await importWebflowTargetTranslation({
-              organizationId: input.organizationId,
-              projectId,
+            const record = await seedTranslations({
+              item: variantResult.value,
               sourcePath,
               targetLocale: target.projectLocale,
-              incomingEntries,
-              policy: existingTranslationPolicy,
+              sourceHash: contentHash,
+              known:
+                scopeUnchanged && latestVersion !== null
+                  ? seededRecords[target.projectLocale]
+                  : undefined,
             });
-            if (seed.status === "imported") {
-              result.translationsImported += 1;
-            } else if (seed.status === "failed") {
-              result.translationsFailed += 1;
-            } else {
-              result.translationsSkipped += 1;
+            if (record) {
+              seededRecords[target.projectLocale] = record;
             }
           }
 
-          const jobTargetLocales = localeMapping.targets
-            .filter((entry): entry is WebflowLocaleMappingTarget => entry.webflowLocale !== null)
-            .map((entry) => entry.projectLocale);
-
           if (
-            jobTargetLocales.length > 0 &&
+            uploadedFileId !== null &&
+            mappedTargets.length > 0 &&
             input.automation.toolConfig.createNativeTmsJob?.enabled
           ) {
             const jobResult = await createFileTranslationJob({
               organizationId: input.organizationId,
               projectId,
-              sourceFileId,
+              sourceFileId: uploadedFileId,
               sourceLocale: project.sourceLocale?.trim() || "en",
-              targetLocales: jobTargetLocales,
+              targetLocales: mappedTargets.map((target) => target.projectLocale),
             });
             if (!jobResult.ok) {
               throw new Error(jobResult.code);
@@ -398,6 +482,7 @@ export async function runImportWebflowItems(input: {
               itemId: item.id,
               slug,
               sourceHash: contentHash,
+              pushRecords: seededRecords,
               lastImportedAt: new Date(),
             })
             .onConflictDoUpdate({
@@ -407,13 +492,18 @@ export async function runImportWebflowItems(input: {
               ],
               set: {
                 sourceHash: contentHash,
+                pushRecords: seededRecords,
                 slug,
                 lastImportedAt: new Date(),
                 updatedAt: new Date(),
               },
             });
 
-          result.imported += 1;
+          if (sourceUnchanged) {
+            result.skipped += 1;
+          } else {
+            result.imported += 1;
+          }
           const updatedAt = parseItemUpdatedAt(item.lastUpdated);
           if (updatedAt) {
             succeededUpdatedAt.push(updatedAt);
@@ -430,10 +520,64 @@ export async function runImportWebflowItems(input: {
         }
       });
     }
+
+    // A translation has its own time of change in Webflow, so an item whose source did not change can
+    // still hold a new one.
+    if (!watermarkIso) {
+      continue;
+    }
+    for (const target of mappedTargets) {
+      let variantOffset = 0;
+      let variantTotal = Number.POSITIVE_INFINITY;
+      while (variantOffset < variantTotal) {
+        const variantsResult = await client.listCollectionItems({
+          collectionId,
+          cmsLocaleId: target.webflowLocale.cmsLocaleId,
+          offset: variantOffset,
+          lastUpdatedGte: watermarkIso,
+          sortLastUpdatedAsc: true,
+        });
+        if (isErr(variantsResult)) {
+          logger.warn(
+            { collectionId, error: variantsResult.error },
+            "webflow_target_variants_load_failed",
+          );
+          result.translationsFailed += 1;
+          collectionFailed = true;
+          break;
+        }
+        variantTotal = variantsResult.value.pagination.total;
+        variantOffset += variantsResult.value.pagination.limit;
+        for (const variant of variantsResult.value.items) {
+          const syncState = syncStates.get(variant.id);
+          if (!syncState || seenItemIds.has(variant.id)) {
+            continue;
+          }
+          const record = await seedTranslations({
+            item: variant,
+            sourcePath: buildWebflowItemSourcePath(syncState),
+            targetLocale: target.projectLocale,
+            sourceHash: syncState.sourceHash,
+            known: syncState.pushRecords[target.projectLocale],
+          });
+          if (!record) {
+            continue;
+          }
+          syncState.pushRecords = {
+            ...syncState.pushRecords,
+            [target.projectLocale]: record,
+          };
+          await db
+            .update(schema.webflowItemSyncStates)
+            .set({ pushRecords: syncState.pushRecords })
+            .where(eq(schema.webflowItemSyncStates.id, syncState.id));
+        }
+      }
+    }
   }
 
   const maxWatermark = nextWebflowImportWatermark({
-    previous: cursorRow?.watermarkUpdatedAt ?? null,
+    previous: previousWatermark,
     succeededAt: succeededUpdatedAt,
     failedAt: failedUpdatedAt,
     failedWithoutTimestamp,
@@ -446,13 +590,13 @@ export async function runImportWebflowItems(input: {
       automationId: input.automation.id,
       organizationId: input.organizationId,
       watermarkUpdatedAt: maxWatermark,
-      listCursor: collectionIds.join(","),
+      listCursor: scopeKey,
     })
     .onConflictDoUpdate({
       target: schema.webflowSyncCursors.automationId,
       set: {
         watermarkUpdatedAt: maxWatermark,
-        listCursor: collectionIds.join(","),
+        listCursor: scopeKey,
         updatedAt: new Date(),
       },
     });

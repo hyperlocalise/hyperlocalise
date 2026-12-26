@@ -80,6 +80,36 @@ func TestParseEditorFilteredExportInfersFormatFromFilename(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 }
 
+func TestParseEditorFilteredExportInfersDOCXFromFilename(t *testing.T) {
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie-password-at-least-32-characters")
+	rows := []editor_export.Row{{
+		Key:          "hello",
+		SourceText:   "Hello",
+		TargetText:   "Bonjour",
+		SourceLocale: "en",
+		TargetLocale: "fr",
+		SourcePath:   "a.json",
+	}}
+	serialized, err := editor_export.Serialize(editor_export.FormatDOCX, rows)
+	require.NoError(t, err)
+	body := newEditorFilteredParseMultipart(t, "", "queue-fr.docx", serialized.Body)
+
+	h := newHandler()
+	mux := http.NewServeMux()
+	registerRoutes(mux, h, mockSessionVerifier{})
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/internal/editor-export/filtered/parse", body)
+	req.Header.Set("Content-Type", body.contentType)
+	req.Header.Set(serverCallTokenHeader, serverCallToken())
+	mux.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	var parsed editorFilteredParseResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &parsed))
+	require.Equal(t, rows, parsed.Rows)
+}
+
 func TestParseEditorFilteredExportRejectsEmptyFile(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-cookie-password-at-least-32-characters")
 	body := newEditorFilteredParseMultipart(t, "csv", "queue.csv", []byte{})

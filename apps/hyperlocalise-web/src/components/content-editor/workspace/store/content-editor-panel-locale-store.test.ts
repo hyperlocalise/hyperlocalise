@@ -10,24 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
-import { MultilingualDrafts } from "@/components/content-editor/multilingual/content-editor-multilingual-drafts";
-import type {
-  ContentEditorFormatCheck,
-  ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+import { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorPanelLocaleStore } from "./content-editor-panel-locale-store";
 
-const segment = {
-  id: "seg-1",
-  key: "greeting",
-  sourceText: "Hello",
-  sourceLocale: "en-US",
-  targetLocale: "fr-FR",
-  targetText: "Bonjour",
-} as ContentEditorSegment;
+const spacing: ContentEditorFormatCheck = {
+  id: "qa-1",
+  label: "Spacing",
+  status: "warn",
+  message: "Check spacing",
+};
 
 function focusedStore() {
   const drafts = new MultilingualDrafts();
@@ -37,42 +32,53 @@ function focusedStore() {
 }
 
 describe("panel locale store", () => {
-  it("loads TM and QA for the cell's language once", async () => {
+  it("shows the followed cell's results and keeps other languages apart", () => {
     const { store } = focusedStore();
-    const lookupSegmentConcordance = vi.fn(async () => ({
-      glossaryTerms: [],
-      translationMemoryMatches: [
-        { id: "tm-1", sourceText: "Hello", targetText: "Salut", matchPercent: 90 },
-      ],
-    }));
-    const validateFormat = vi.fn(
-      async () =>
-        [
-          { id: "qa-1", label: "Spacing", status: "warning", message: "Check spacing" },
-        ] as unknown as ContentEditorFormatCheck[],
-    );
-    await store.load(segment, { lookupSegmentConcordance, validateFormat });
-    await store.load(segment, { lookupSegmentConcordance, validateFormat });
+    store.startLookup("seg-1", "fr-FR");
+    store.startCheck("seg-1", "de-DE");
+    expect(store.entry).toMatchObject({ concordanceLoading: true, checking: false });
 
-    expect(lookupSegmentConcordance).toHaveBeenCalledTimes(1);
-    expect(lookupSegmentConcordance).toHaveBeenCalledWith(segment);
-    expect(store.entry?.concordance?.translationMemoryMatches[0]?.targetText).toBe("Salut");
+    store.finishLookup("seg-1", "fr-FR", { glossaryTerms: [], translationMemoryMatches: [] });
+    expect(store.entry).toMatchObject({
+      concordanceLoading: false,
+      concordance: { glossaryTerms: [] },
+    });
+    expect(store.entryFor("seg-1", "de-DE")?.checking).toBe(true);
+  });
+
+  it("keeps the last checks when a check fails", () => {
+    const { store } = focusedStore();
+    store.finishCheck("seg-1", "fr-FR", [spacing]);
+    store.startCheck("seg-1", "fr-FR");
+    store.finishCheck("seg-1", "fr-FR");
+
+    expect(store.entry?.checking).toBe(false);
     expect(store.entry?.formatChecks?.[0]?.id).toBe("qa-1");
   });
 
-  it("writes into the cell's draft and saves it", async () => {
+  it("puts text in the cell's draft without saving it", () => {
     const { drafts, store } = focusedStore();
-    const save = vi.fn(async () => {});
-    await store.writeText("Salut", save);
+    store.changeText("Salut");
 
-    expect(save).toHaveBeenCalledWith("Salut");
-    expect(drafts.cells.get("cell")?.savedText).toBe("Salut");
     expect(store.text).toBe("Salut");
+    expect(store.savedText).toBe("Bonjour");
+    expect(drafts.cells.get("cell")?.dirty).toBe(true);
   });
 
-  it("forgets the cell when the file changes", () => {
+  it("changes nothing when no cell is followed", () => {
+    const { drafts, store } = focusedStore();
+    store.setFocus(null);
+
+    expect(store.changeText("Salut")).toBeNull();
+    expect(drafts.cells.size).toBe(0);
+  });
+
+  it("forgets the cell and its results when the file changes", () => {
     const { store } = focusedStore();
+    store.setCommentCount("seg-1", "fr-FR", 2);
     store.resetForFileScope();
+
     expect(store.focus).toBeNull();
+    expect(store.entries.size).toBe(0);
   });
 });

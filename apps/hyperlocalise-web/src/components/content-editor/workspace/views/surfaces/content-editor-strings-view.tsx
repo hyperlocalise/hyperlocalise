@@ -14,7 +14,8 @@
  */
 import { observer } from "mobx-react-lite";
 
-import { ContentEditorQueuePanel } from "@/components/content-editor/queue/content-editor-queue-panel";
+import { isQueueTagSearchEnabled } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { ContentEditorWorkspaceQueuePanel } from "@/components/content-editor/queue/content-editor-workspace-queue-panel";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import {
@@ -41,7 +42,7 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
           : [queueSearch, queueFilter]
       }
     >
-      <ContentEditorQueuePanel
+      <ContentEditorWorkspaceQueuePanel
         segments={queueSegments}
         selectedSegmentId={selectedSegmentId}
         dirtySegmentIds={selectedSegment ? store.segments.dirtySegmentIds : undefined}
@@ -53,6 +54,12 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
         }}
         search={queueSearch}
         queueFilter={queueFilter}
+        queueFilterQualifier={inputs.queueFilterQualifier}
+        queueAdvanced={inputs.queueAdvanced}
+        tagsShown={isQueueTagSearchEnabled(store.fileContext.providerKind)}
+        onResetFilters={inputs.onResetQueueFilters}
+        organizationSlug={inputs.organizationSlug}
+        projectId={inputs.projectId}
         checkedSegmentIds={store.queue.checkedSegmentIds}
         onToggleSegmentChecked={selectToggleSegmentChecked(store)}
         showSelection={queue.selectionMode}

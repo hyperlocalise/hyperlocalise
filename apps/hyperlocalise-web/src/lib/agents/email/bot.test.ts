@@ -17,6 +17,12 @@ import type { EmailBotState, RawEmailMessage } from "./types";
 import type { EmailRequestIntent } from "./intent";
 import { createEmailHandler, type EmailHandlerDependencies } from "./bot";
 
+vi.mock("@/lib/ai/ai-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/ai-policy")>()),
+  readAiDisabledBy: vi.fn(async () => null),
+  assertAiSwitchedOn: vi.fn(async () => undefined),
+}));
+
 vi.mock("@/lib/env", () => ({
   env: {
     RESEND_API_KEY: "test-key",
@@ -210,8 +216,73 @@ describe("createEmailHandler", () => {
 
     await expect(handler(thread, createMessage({}))).rejects.toThrow("queue unavailable");
 
-    expect(posts.some((post) => String(post).includes("Thanks. I've queued"))).toBe(false);
+    expect(posts).toEqual([expect.stringContaining("something went wrong on our end")]);
     expect(getState().processedEmailAgentTaskKeys).toBeUndefined();
+  });
+
+  it("fails the jobs that will not run when a later file cannot be queued", async () => {
+    const dependencies = createDependencies();
+    const files = ["a.csv", "b.csv", "c.csv"].map((filename) => ({
+      id: filename,
+      filename,
+      contentType: "text/csv",
+      downloadUrl: `https://example.com/${filename}`,
+    }));
+    dependencies.fetchAttachmentDownloadUrls.mockResolvedValueOnce(files);
+    for (const { filename } of files) {
+      dependencies.createTranslationJob.mockResolvedValueOnce({ jobId: `job_${filename}` });
+    }
+    dependencies.queue.enqueue
+      .mockResolvedValueOnce({ ids: ["run_a"] })
+      .mockRejectedValueOnce(new Error("queue unavailable"));
+    const { thread } = createThread();
+    const handler = createEmailHandler(dependencies);
+
+    await expect(handler(thread, createMessage({}))).rejects.toThrow("queue unavailable");
+
+    expect(dependencies.failTranslationJobBeforeRun.mock.calls).toEqual([
+      [expect.objectContaining({ jobId: "job_b.csv" })],
+      [expect.objectContaining({ jobId: "job_c.csv" })],
+    ]);
+  });
+
+  it("asks for the file again when Resend no longer has it", async () => {
+    const dependencies = createDependencies();
+    dependencies.fetchAttachmentDownloadUrls.mockRejectedValueOnce(new Error("not found"));
+    const { thread, posts, getState } = createThread();
+    const handler = createEmailHandler(dependencies);
+
+    await handler(thread, createMessage({}));
+
+    expect(posts).toEqual([expect.stringContaining("Could you resend the file")]);
+    expect(getState().pendingEmailAgentTask).toBeUndefined();
+    expect(dependencies.queue.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("tells the sender which image failed, and goes on with the others", async () => {
+    const dependencies = createDependencies();
+    dependencies.handleImageAttachment.mockRejectedValueOnce(new Error("refused"));
+    const { thread, posts } = createThread();
+    const handler = createEmailHandler(dependencies);
+
+    await handler(
+      thread,
+      createMessage({
+        raw: {
+          attachments: ["one.png", "two.png"].map((filename) => ({
+            id: filename,
+            filename,
+            contentType: "image/png",
+          })),
+        },
+      }),
+    );
+
+    expect(dependencies.handleImageAttachment).toHaveBeenCalledTimes(2);
+    expect(posts).toEqual([
+      expect.stringContaining("I couldn't localize one.png"),
+      expect.objectContaining({ raw: expect.stringContaining("localized version") }),
+    ]);
   });
 
   it("proceeds when only target locale is present (source is optional)", async () => {
@@ -578,7 +649,7 @@ describe("createEmailHandler", () => {
     expect(getState().pendingEmailAgentTask).toMatchObject({
       kind: "translate",
       attachments: [{ id: "file_123", filename: "copy.csv" }],
-      imageAttachments: [expect.objectContaining({ name: "banner.png" })],
+      imageAttachments: [{ id: "img_123", filename: "banner.png", contentType: "image/png" }],
       targetLocale: null,
     });
     expect(dependencies.handleImageAttachment).not.toHaveBeenCalled();
@@ -620,7 +691,7 @@ describe("createEmailHandler", () => {
     expect(getState().pendingEmailAgentTask).toMatchObject({
       kind: "translate",
       attachments: [{ id: "file_123", filename: "copy.csv" }],
-      imageAttachments: [expect.objectContaining({ name: "banner.png" })],
+      imageAttachments: [{ id: "img_123", filename: "banner.png", contentType: "image/png" }],
       sourceLocale: "en",
       targetLocale: "fr",
     });
@@ -687,22 +758,14 @@ describe("createEmailHandler", () => {
     expect(posts[0]).toContain("new.xlsx");
     expect(getState().pendingEmailAgentTask).toBeUndefined();
     expect(dependencies.queue.enqueue).toHaveBeenCalledTimes(2);
+    expect(dependencies.fetchAttachmentDownloadUrls).toHaveBeenCalledWith("email_original", [
+      expect.objectContaining({ id: "att_old" }),
+      expect.objectContaining({ id: "att_new", emailId: "email_reply" }),
+    ]);
   });
 
   it("processes pending mixed images and files after confirmation", async () => {
     const dependencies = createDependencies();
-    const imageMessage = createMessage({
-      raw: {
-        attachments: [
-          { id: "img_123", filename: "banner.png", contentType: "image/png" },
-          { id: "file_123", filename: "copy.csv", contentType: "text/csv" },
-        ],
-      },
-      attachments: [
-        { type: "image", name: "banner.png", mimeType: "image/png" },
-        { type: "file", name: "copy.csv", mimeType: "text/csv" },
-      ],
-    });
     const { thread, posts, getState } = createThread({
       pendingEmailAgentTask: {
         kind: "translate",
@@ -713,18 +776,21 @@ describe("createEmailHandler", () => {
         emailId: "email_original",
         inboundEmailAddress: "example-org@inbox.hyperlocalise.com",
         attachments: [{ id: "file_123", filename: "copy.csv", contentType: "text/csv" }],
-        imageAttachments: [{ type: "image", name: "banner.png", mimeType: "image/png" }],
-        imageMessage,
-        imageRaw: {
-          emailId: "email_original",
-          messageId: "message_original",
-          subject: "Translate",
-        },
+        imageAttachments: [{ id: "img_123", filename: "banner.png", contentType: "image/png" }],
+        imageMessageText: "Keep the logo",
         sourceLocale: "en",
         targetLocale: "fr",
         instructions: null,
       },
     });
+    dependencies.fetchAttachmentDownloadUrls.mockResolvedValueOnce([
+      {
+        id: "img_123",
+        filename: "banner.png",
+        downloadUrl: "https://example.com/banner.png",
+        contentType: "image/png",
+      },
+    ]);
     dependencies.fetchAttachmentDownloadUrls.mockResolvedValueOnce([
       {
         id: "file_123",
@@ -746,8 +812,12 @@ describe("createEmailHandler", () => {
 
     expect(dependencies.handleImageAttachment).toHaveBeenCalledWith(
       thread,
-      imageMessage,
-      expect.objectContaining({ type: "image", name: "banner.png" }),
+      { text: "Keep the logo" },
+      expect.objectContaining({
+        type: "image",
+        name: "banner.png",
+        fetchData: expect.any(Function),
+      }),
       expect.objectContaining({ emailId: "email_original" }),
       expect.objectContaining({ targetLocale: "fr" }),
       expect.objectContaining({ organizationId: "org_123" }),
@@ -757,7 +827,7 @@ describe("createEmailHandler", () => {
     expect(posts.some((post) => String(post).includes("Thanks. I've queued"))).toBe(true);
   });
 
-  it("warns instead of silently dropping pending images when source message data is missing", async () => {
+  it("warns instead of silently dropping pending images that Resend no longer has", async () => {
     const dependencies = createDependencies();
     const { thread, posts, getState } = createThread({
       pendingEmailAgentTask: {
@@ -769,17 +839,13 @@ describe("createEmailHandler", () => {
         emailId: "email_original",
         inboundEmailAddress: "example-org@inbox.hyperlocalise.com",
         attachments: [{ id: "file_123", filename: "copy.csv", contentType: "text/csv" }],
-        imageAttachments: [{ type: "image", name: "banner.png", mimeType: "image/png" }],
-        imageRaw: {
-          emailId: "email_original",
-          messageId: "message_original",
-          subject: "Translate",
-        },
+        imageAttachments: [{ id: "img_123", filename: "banner.png", contentType: "image/png" }],
         sourceLocale: "en",
         targetLocale: "fr",
         instructions: null,
       },
     });
+    dependencies.fetchAttachmentDownloadUrls.mockRejectedValueOnce(new Error("not found"));
     dependencies.fetchAttachmentDownloadUrls.mockResolvedValueOnce([
       {
         id: "file_123",

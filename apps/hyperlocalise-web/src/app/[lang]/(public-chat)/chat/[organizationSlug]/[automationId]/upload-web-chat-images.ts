@@ -39,11 +39,11 @@ export async function uploadWebChatImages(
     },
   );
   if (!response.ok) {
-    throw await readApiResponseError(response, "Failed to upload image");
+    throw await readApiResponseError(response, "Couldn't upload the image");
   }
   const { uploads } = (await response.json()) as { uploads: GoSvcUploadStart[] };
   if (uploads.length !== input.files.length) {
-    throw new Error("Failed to upload image");
+    throw new Error("Couldn't upload the image");
   }
   await Promise.all(
     uploads.map((started, index) =>

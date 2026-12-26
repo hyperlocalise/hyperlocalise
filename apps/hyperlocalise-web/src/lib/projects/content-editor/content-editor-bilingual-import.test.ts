@@ -162,16 +162,18 @@ describe("postCatBilingualImport", () => {
     );
   });
 
-  it("returns the rows skipped for mismatched inline tags", async () => {
+  it("returns the rows skipped for mismatched inline tags and must-fix QA checks", async () => {
     const { client } = bilingualClient({
       import: {
         matched: 2,
         imported: 1,
         unchanged: 0,
-        skipped: 1,
+        skipped: 2,
         files: 1,
         tagMismatch: 1,
         tagMismatchKeys: ["html.p.2"],
+        qaMustFix: 1,
+        qaMustFixKeys: ["html.p.3"],
       },
     });
 
@@ -188,7 +190,12 @@ describe("postCatBilingualImport", () => {
         },
         putOk,
       ),
-    ).resolves.toMatchObject({ tagMismatch: 1, tagMismatchKeys: ["html.p.2"] });
+    ).resolves.toMatchObject({
+      tagMismatch: 1,
+      tagMismatchKeys: ["html.p.2"],
+      qaMustFix: 1,
+      qaMustFixKeys: ["html.p.3"],
+    });
   });
 
   it("throws the go-svc error when the import fails", async () => {

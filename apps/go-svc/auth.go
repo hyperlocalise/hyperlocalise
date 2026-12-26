@@ -2,11 +2,8 @@ package main
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -18,7 +15,8 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/ironsession"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
-	"github.com/workos/workos-go/v10"
+	"github.com/hyperlocalise/hyperlocalise/internal/webworkflow"
+	"github.com/workos/workos-go/v11"
 )
 
 const (
@@ -28,13 +26,7 @@ const (
 
 type authContextKey struct{}
 
-type AuthClaims struct {
-	UserID    string
-	OrgID     string
-	SessionID string
-	// ExpiresAt is when a bearer access token stops being accepted. Zero for a session cookie.
-	ExpiresAt time.Time
-}
+type AuthClaims = publicauth.SessionClaims
 
 type SessionResult struct {
 	Claims       AuthClaims
@@ -46,23 +38,16 @@ type SessionVerifier interface {
 	VerifyAccessToken(ctx context.Context, accessToken string) (AuthClaims, error)
 }
 
-type authError struct {
-	reason  string
-	message string
-}
-
-func (e authError) Error() string {
-	return e.message
-}
+type authError = publicauth.SessionError
 
 func newAuthError(reason, message string) error {
-	return authError{reason: reason, message: message}
+	return publicauth.NewSessionError(reason, message)
 }
 
 func authReason(err error) string {
 	var ae authError
 	if errors.As(err, &ae) {
-		return ae.reason
+		return ae.Reason
 	}
 	return "invalid_session"
 }
@@ -70,11 +55,9 @@ func authReason(err error) string {
 type sessionRefreshFunc func(ctx context.Context, refreshToken, organizationID string) (accessToken, newRefreshToken string, err error)
 
 type WorkOSSessionVerifier struct {
+	*publicauth.AccessTokenVerifier
 	cookiePassword string
 	apiKey         string
-	clientID       string
-	apiBaseURL     string
-	jwks           *publicauth.JWKS
 	refresh        sessionRefreshFunc
 }
 
@@ -104,16 +87,10 @@ func NewWorkOSSessionVerifier(cookiePassword string) (*WorkOSSessionVerifier, er
 	if len(cookiePassword) < 32 {
 		return nil, errors.New("WORKOS_COOKIE_PASSWORD must be at least 32 characters")
 	}
-	clientID := strings.TrimSpace(os.Getenv("WORKOS_CLIENT_ID"))
-	apiBaseURL := publicauth.WorkOSAPIBaseURL()
 	verifier := &WorkOSSessionVerifier{
-		cookiePassword: cookiePassword,
-		apiKey:         strings.TrimSpace(os.Getenv("WORKOS_API_KEY")),
-		clientID:       clientID,
-		apiBaseURL:     apiBaseURL,
-	}
-	if clientID != "" {
-		verifier.jwks = publicauth.NewJWKS(workos.GetJWKSURL(apiBaseURL, clientID))
+		AccessTokenVerifier: publicauth.NewAccessTokenVerifierFromEnv(),
+		cookiePassword:      cookiePassword,
+		apiKey:              strings.TrimSpace(os.Getenv("WORKOS_API_KEY")),
 	}
 	verifier.refresh = verifier.refreshWithWorkOS
 	return verifier, nil
@@ -198,11 +175,11 @@ func (v *WorkOSSessionVerifier) refreshAuthKit(ctx context.Context, session auth
 }
 
 func (v *WorkOSSessionVerifier) refreshWithWorkOS(ctx context.Context, refreshToken, organizationID string) (string, string, error) {
-	if v.apiKey == "" || v.clientID == "" {
+	if v.apiKey == "" || v.ClientID == "" {
 		return "", "", newAuthError("session_expired", "invalid session: session_expired")
 	}
 
-	client := workos.NewClient(v.apiKey, workos.WithClientID(v.clientID), workos.WithBaseURL(v.apiBaseURL))
+	client := workos.NewClient(v.apiKey, workos.WithClientID(v.ClientID), workos.WithBaseURL(v.APIBaseURL))
 	var orgID *string
 	if organizationID != "" {
 		orgID = &organizationID
@@ -223,10 +200,10 @@ func (v *WorkOSSessionVerifier) refreshWithWorkOS(ctx context.Context, refreshTo
 }
 
 func (v *WorkOSSessionVerifier) verifyGoSDK(ctx context.Context, sealedSession string) (SessionResult, error) {
-	if v.apiKey == "" || v.clientID == "" {
+	if v.apiKey == "" || v.ClientID == "" {
 		return SessionResult{}, newAuthError("invalid_session_cookie", "invalid session: invalid_session_cookie")
 	}
-	client := workos.NewClient(v.apiKey, workos.WithClientID(v.clientID), workos.WithBaseURL(v.apiBaseURL))
+	client := workos.NewClient(v.apiKey, workos.WithClientID(v.ClientID), workos.WithBaseURL(v.APIBaseURL))
 	result, err := client.AuthenticateSession(ctx, sealedSession, v.cookiePassword)
 	if err != nil {
 		return SessionResult{}, newAuthError("invalid_session_cookie", "invalid session: invalid_session_cookie")
@@ -260,11 +237,11 @@ func (v *WorkOSSessionVerifier) verifyGoSDK(ctx context.Context, sealedSession s
 }
 
 func (v *WorkOSSessionVerifier) refreshGoSDK(ctx context.Context, sealedSession string) (SessionResult, error) {
-	if v.apiKey == "" || v.clientID == "" {
+	if v.apiKey == "" || v.ClientID == "" {
 		return SessionResult{}, newAuthError("session_expired", "invalid session: session_expired")
 	}
 
-	client := workos.NewClient(v.apiKey, workos.WithClientID(v.clientID), workos.WithBaseURL(v.apiBaseURL))
+	client := workos.NewClient(v.apiKey, workos.WithClientID(v.ClientID), workos.WithBaseURL(v.APIBaseURL))
 	refreshed, err := client.RefreshSession(ctx, sealedSession, v.cookiePassword)
 	if err != nil {
 		reason := "refresh_failed"
@@ -401,7 +378,13 @@ func authMiddleware(verifier SessionVerifier) func(http.Handler) http.Handler {
 				return
 			}
 
-			claims, err := verifier.VerifyAccessToken(r.Context(), accessToken)
+			var claims AuthClaims
+			var err error
+			if isDelegatedUserToken(accessToken) {
+				claims, err = verifyDelegatedUserToken(r, accessToken, time.Now())
+			} else {
+				claims, err = verifier.VerifyAccessToken(r.Context(), accessToken)
+			}
 			if err != nil {
 				logAuthRejected(r, authReason(err))
 				writeUnauthorized(w, err.Error())
@@ -449,10 +432,7 @@ func writeUnauthorized(w http.ResponseWriter, message string) {
 // These credentials are derived from the existing WorkOS cookie password; there
 // is no separately configured service secret. The caller must authorize each
 // resource before forwarding the user's session to a privileged Go route.
-const (
-	serverCallTokenHeader  = "X-Go-Svc-Research-Token"
-	serverCallTokenMessage = "go-svc-research"
-)
+const serverCallTokenHeader = webworkflow.TokenHeader
 
 func serverCallAuthMiddleware(verifier SessionVerifier) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
@@ -466,9 +446,7 @@ func serverCallAuthMiddleware(verifier SessionVerifier) func(http.Handler) http.
 }
 
 func serverCallToken() string {
-	mac := hmac.New(sha256.New, []byte(os.Getenv("WORKOS_COOKIE_PASSWORD")))
-	_, _ = mac.Write([]byte(serverCallTokenMessage))
-	return hex.EncodeToString(mac.Sum(nil))
+	return webworkflow.ServerCallToken()
 }
 
 func requireServerCallToken(w http.ResponseWriter, r *http.Request) bool {

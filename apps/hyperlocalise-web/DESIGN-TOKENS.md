@@ -1,9 +1,13 @@
 # Design tokens
 
 > Status: **color is live** in `src/app/globals.css`: all six intents with their five slots,
-> the eight categories, the four elevation levels, and the palette in oklch. Tailwind's default colors are off, so only
-> the colors declared there become utilities. Typography, radius, elevation, layers and the
-> names marked _new_ are still proposed.
+> the eight categories, the three elevation levels, and the palette in oklch. Tailwind's default colors are off, so only
+> the colors declared there become utilities. **Typography, radius, elevation, overlay layers and
+> motion are live** too: product code uses them, and `cn` merges their class names. The
+> `src/styles/` file split and the lint rules under Enforcement are still proposed.
+>
+> The exceptions are marketing pages, emails, charts and illustrations (such as the visual
+> editor's sample web page), which may use other sizes, radii, shadows and palette steps.
 
 The palette (`--ds-gray-*`, `--ds-blue-*`, `--ds-red-*`, `--ds-amber-*`, `--ds-green-*`,
 `--ds-teal-*`, `--ds-purple-*`, `--ds-pink-*`, `--ds-background-*`) stays as it is. This
@@ -38,18 +42,26 @@ and 900–1000 are text. Semantic tokens follow those roles.
 5. Pick a color by meaning, not by hue. A failed job is `destructive` because it failed,
    not because it should look red.
 
+`hyperlocalise/semantic-colors` checks rules 1, 2 and 4.
+
 ## Neutral tokens
 
 ### Surfaces
 
-| Token        | Use for                                                             | Light          | Dark           |
-| ------------ | ------------------------------------------------------------------- | -------------- | -------------- |
-| `background` | Page canvas                                                         | background-100 | background-100 |
-| `card`       | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100       |
-| `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200       |
-| `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | background-200 | gray-100       |
-| `sidebar`    | App navigation                                                      | background-200 | gray-100       |
-| `overlay`    | Backdrop behind dialogs and sheets                                  | ink at 50%     | ink at 70%     |
+| Token         | Use for                                                             | Light          | Dark            |
+| ------------- | ------------------------------------------------------------------- | -------------- | --------------- |
+| `background`  | Page canvas                                                         | background-100 | background-100  |
+| `card`        | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100        |
+| `popover`     | Floating layers: menus, popovers, toasts                            | background-100 | gray-200        |
+| `muted`       | Recessed areas: wells, table headers, code blocks, disabled fields  | ink at 5%      | gray-1000 at 5% |
+| `muted-faint` | Quiet cards and wells that should barely lift off the page          | `muted` at 40% | `muted` at 40%  |
+| `sidebar`     | App navigation                                                      | background-200 | gray-100        |
+| `overlay`     | Backdrop behind dialogs and sheets                                  | black at 50%   | black at 70%    |
+
+`muted` is translucent, so it stands out by the same amount on the page, a card or a popover. When a
+muted element covers something that must not show through, such as a sticky header or a stacked
+avatar, use `bg-muted-opaque`. For a quieter fill use `bg-muted-faint`. Don't make `muted` fainter with
+opacity like `bg-muted/40`: there is one faint shade, so quiet cards match everywhere.
 
 ### Text
 
@@ -63,14 +75,26 @@ Use those three levels only. Don't make text lighter with `opacity-*` or `text-f
 
 ### Interaction and lines
 
-| Token                                | Use for                                                             | Light                      | Dark                       |
-| ------------------------------------ | ------------------------------------------------------------------- | -------------------------- | -------------------------- |
-| `accent` / `accent-foreground`       | Hover and selected fill: list rows, menu items, ghost buttons, tabs | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
-| `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls            | gray-100 / gray-1000       | gray-100 / gray-1000       |
-| `border`                             | Dividers, card and table borders                                    | gray-alpha-400             | gray-alpha-400             |
-| `input`                              | Form field borders                                                  | gray-alpha-400             | gray-alpha-500             |
-| `ring`                               | Focus ring, and only the focus ring                                 | blue-900                   | blue-900                   |
-| `skeleton`                           | Loading placeholders                                                | gray-200                   | gray-300                   |
+| Token                                | Use for                                                                                                                             | Light                      | Dark                       |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------- |
+| `accent` / `accent-foreground`       | Selected or open fill, and the highlighted item in a menu                                                                           | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
+| `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls                                                                            | gray-100 / gray-1000       | gray-100 / gray-1000       |
+| `border`                             | Dividers, card and table borders                                                                                                    | gray-alpha-400             | gray-alpha-400             |
+| `border-faint`                       | Quieter dividers and cards inside an area that already has a border                                                                 | `border` at 60%            | `border` at 60%            |
+| `input`                              | Form field borders (`border-input`)                                                                                                 | gray-alpha-500             | gray-alpha-500             |
+| `ring`                               | Focus ring, and only the focus ring. On feature screens add `ring-inset`, or a negative outline offset when children cover the edge | blue-900                   | blue-900                   |
+| `accent-muted`                       | Hover on list rows, menu-like items and ghost buttons                                                                               | gray-alpha-100             | gray-alpha-100             |
+| `secondary-hover`                    | Hover on a `secondary` fill                                                                                                         | gray-100, 6% darker        | gray-100, 6% lighter       |
+| `skeleton`                           | Loading placeholders                                                                                                                | gray-200                   | gray-300                   |
+
+Every neutral hover is `hover:bg-accent-muted`. Don't write `hover:bg-muted/40` or `hover:bg-accent/50`: there is one hover
+shade, and it stays weaker than the `accent` of a selected row.
+
+Write the faint line as `border-border-faint` or `divide-border-faint`, not `border-border/60`.
+
+`border-input` is stronger than `border`, so a field does not look like a divider. It is still below the
+3:1 that WCAG 1.4.11 asks for: about 1.6:1 in light mode and 1.9:1 in dark mode. `bg-input/30` fills
+use the separate, fainter `--input` value.
 
 ## Intent tokens
 
@@ -99,25 +123,34 @@ up from 3.94:1 with green-600. The contrast test checks both appearances for eac
 in both themes against the 4.5:1 normal-text minimum. All other pairs passed with
 their existing mappings.
 
+### Hover
+
+Solid and muted fills have a `-hover` token. Use it instead of opacity or a `dark:` override:
+
+- `bg-X-solid hover:bg-X-solid-hover`: 12% darker. `warning` and `neutral` move towards white and the
+  page instead, so their text stays readable.
+- `bg-X-muted hover:bg-X-muted-hover`: palette step 200 (`neutral`: 200 light, 300 dark). In light mode
+  the change is slight, because colored text has to keep 4.5:1. Show `border-X-border` too.
+
 Choosing between tokens:
 
 - **Text, icons, outlines** → the base token: `text-destructive`.
 - **A filled button or solid badge** → `bg-X-solid text-X-foreground`.
 - **An alert or soft badge** → `bg-X-muted text-X border border-X-border`.
-- **Mapping a status:** completed, approved or passed → `success`; failed or rejected →
-  `destructive`; needs review or warning → `warning`; in progress, queued or info →
-  `info`; draft, skipped or archived → `neutral`. Keep one map per domain (for example
-  job status → intent) in code, not one per component.
+- **Showing a status** → [`StatusBadge`](src/components/ui/status-badge.tsx), which picks the
+  color and the icon from what the status means. Keep one map per domain (for example job
+  status → kind) in code, not one per component.
 
 ## Badge and Alert intents
 
 `Badge` and `Alert` share the typed `SemanticIntent` vocabulary in
 `src/components/ui/semantic-intent.ts`: `primary`, `info`, `destructive`, `success`,
-`warning`, and `neutral`. Both support `appearance="solid" | "muted"`.
+`warning`, and `neutral`. Both support `appearance="solid" | "muted"`. Badge also has
+`appearance="outline"`: colored border and text without a fill.
 
 ```tsx
-<Badge intent="success">Approved</Badge>
-<Badge intent="warning" appearance="muted">Needs review</Badge>
+<Badge intent="info" appearance="muted">New</Badge>
+<Badge intent="warning" appearance="outline">Must fix</Badge>
 <Alert intent="info" role="status">
     <AlertTitle>Sync is running</AlertTitle>
     <AlertDescription>New strings will appear when it completes.</AlertDescription>
@@ -132,7 +165,8 @@ Choosing between tokens:
   legacy variant is also supplied.
 - Solid uses `bg-X-solid text-X-foreground` with a matching solid border. Muted uses
   `bg-X-muted text-X border-X-border`. Alert titles, descriptions, icons, and links
-  inherit the intent's text color. Layout overrides still go in `className`.
+  inherit the intent's text color. Alert's layout overrides still go in `className`. Badge
+  takes no `className` or `style`: use its props, and put margins on the parent.
 - With neither new prop, existing `variant` calls and defaults retain their appearance.
   This includes Badge's solid `success` and muted `warning`/`destructive`, and Alert's
   card surface for both `default` and `destructive`. Nonsemantic Badge variants such as
@@ -185,30 +219,41 @@ the intent tokens.
 
 ## Brand (marketing only)
 
-`dew-*`, `ice`, `ink`, `navy`, `slate`, `steel` and `fog` are fixed brand colors that don't
+`ink`, `navy`, `slate`, `steel` and `fog` are fixed brand colors that don't
 change with the theme. Marketing pages, OG images and emails may use them. Product UI may not.
-`ink` is also the fixed dark used for `warning-foreground`, `overlay`, and text on fixed light
+`ink` is also the fixed dark used for `warning-foreground` and text on fixed light
 marketing surfaces (`bg-white text-ink`).
 
 ## Typography
 
 Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (`font-mono`) for code and keys.
 
-| Role                       | Classes                                                          |
-| -------------------------- | ---------------------------------------------------------------- |
-| Page title                 | `text-2xl font-semibold`                                         |
-| Section title              | `text-lg font-semibold`                                          |
-| Card / dialog title        | `text-base font-semibold`                                        |
-| Body                       | `text-sm`                                                        |
-| Label, control, button     | `text-sm font-medium`                                            |
-| Meta, caption, helper text | `text-xs text-muted-foreground`                                  |
-| Micro: badges, counts, kbd | `text-2xs font-medium` _new_ (11px / 16px)                       |
-| Marketing display          | `text-3xl md:text-6xl font-semibold` for the shared display role |
+Google Sans Flex has only Latin letters, with those of Vietnamese. Google Sans comes next and has Arabic, Cyrillic, Greek,
+Hebrew, Thai, the scripts of India and more. Chinese, Japanese and Korean are in neither, so they
+use the device's font. A browser downloads only the scripts a page shows.
+
+| Role                       | Classes                                                               |
+| -------------------------- | --------------------------------------------------------------------- |
+| Page title                 | `text-2xl font-semibold`                                              |
+| Section title              | `text-lg font-semibold`                                               |
+| Card / dialog title        | `text-base font-semibold`                                             |
+| Group title                | `text-sm font-semibold`                                               |
+| Body                       | `text-sm`                                                             |
+| Label, control, button     | `text-sm font-medium`                                                 |
+| Meta, caption, helper text | `text-xs text-muted-foreground`                                       |
+| Micro: badges, counts, kbd | `text-2xs font-medium` (11px / 16px), or `Text` with `size="xxsmall"` |
+| Marketing display          | `text-3xl md:text-6xl font-semibold` for the shared display role      |
 
 Use `Title` with `tagName` for the document outline and `typographyRole` for the visual scale.
 The product roles `page-title`, `section-title`, and `card-title` use the same size across
-viewport widths. Use `card-title` for card and dialog typography. The marketing `display`
+viewport widths. Use `card-title` for card and dialog typography, `group-title` for a part of a
+section or form, and `label-title` for the quiet heading over a small group inside a panel. The marketing `display`
 role grows at the `md` breakpoint and balances wrapping by default.
+
+The other marketing roles also grow with the window: `marketing-index` for the one or two words over
+an index, `marketing-page` for the headline of an article or use case, `marketing-section` and
+`marketing-subsection` for its sections, and `marketing-item` for one of several things in a
+section. Set `weight` on them where the page needs a lighter or bolder heading.
 
 ```tsx
 <Title tagName="h1" typographyRole="page-title">Dictionaries</Title>
@@ -216,6 +261,9 @@ role grows at the `md` breakpoint and balances wrapping by default.
 <Title tagName="h3" typographyRole="card-title">Project glossary</Title>
 <Title tagName="h1" typographyRole="display">Talk with the Hyperlocalise team</Title>
 ```
+
+[`DESIGN.md`](../../DESIGN.md#typography) says which text and which gap go with each title.
+[`Section`](src/components/ui/section.tsx) and [`PageHeader`](src/components/ui/page-header.tsx) set both.
 
 Role-based titles require an explicit `tagName`. Set either `typographyRole` or the legacy
 `size` prop. Without a role, `Title` keeps its existing size classes and infers its tag
@@ -226,23 +274,30 @@ level and replacing size overrides with the appropriate role.
 
 - Use the `normal`, `medium` and `semibold` weights only.
 - Don't use arbitrary sizes (`text-[10px]`, `text-[0.68rem]`, `text-[13px]`). Use `text-2xs`,
-  `text-xs` or `text-sm`. The content editor's density tokens (`--editor-font-size`) are the
-  one exception.
+  `text-xs` or `text-sm`. The exceptions are the content editor's density tokens
+  (`--editor-font-size`) and inline code sized in `em`, which has to follow the text around it.
+- Use `Text` props before classes: `font="mono"` for keys and code, `numeric="tabular"` for
+  numbers that line up or change, and `breakBehavior` for long emails, keys and hashes.
+- Set `lang` with `contentLang(locale)` on sources and translations. In the languages of
+  `LARGER_TEXT_LANGUAGES`, `text-2xs` is then 12px / 16px, `text-xs` is 13px / 18px and the content
+  editor's text is 14px / 20px (Compact) or 15px / 22px (Comfortable). In CSS, the
+  `larger-text` variant matches the same languages.
 
 ## Radius
 
 | Token          | Size | Use for                                                    |
 | -------------- | ---- | ---------------------------------------------------------- |
+| `rounded-xs`   | 2px  | Legend swatches, progress segments, tiny thumbnails        |
 | `rounded-sm`   | 4px  | Inline marks: kbd, inline code, highlights                 |
 | `rounded-md`   | 6px  | Small controls inside controls: checkbox, tags in an input |
 | `rounded-lg`   | 8px  | Controls: button, input, select trigger, dialog            |
-| `rounded-xl`   | 12px | Menu items, list items in floating layers                  |
+| `rounded-xl`   | 12px | Menu items, list items in floating layers, table frames    |
 | `rounded-2xl`  | 16px | Containers: card, popover, menu, select content            |
 | `rounded-full` | —    | Pills, badges, avatars, dots                               |
 
 Don't use `rounded-[1.75rem]`, `rounded-[1.5rem]`, `rounded-3xl` or arbitrary radii in
-product UI. `--radius` (0.625rem) is set today but nothing reads it: either drive the scale
-above from it, or delete it.
+product UI. There is no plain `--radius` variable: in styles that can't use a class, read
+`var(--radius-lg)` and the other steps.
 
 ## Elevation
 
@@ -250,51 +305,65 @@ Elevation is a background and a shadow used together. In light mode the backgrou
 white and the shadow does the work. In dark mode shadows barely show, so each level up gets a
 lighter background.
 
-| Level    | Use for                                    | Background            | Shadow            | Light bg       | Dark bg                    |
-| -------- | ------------------------------------------ | --------------------- | ----------------- | -------------- | -------------------------- |
-| Floating | Popovers, menus, selects, tooltips, toasts | `bg-surface-floating` | `shadow-floating` | background-100 | gray-200                   |
-| Raised   | Dialogs, sheets, toolbars, panels          | `bg-surface-raised`   | `shadow-raised`   | background-100 | gray-100                   |
-| Page     | The page itself, cards in the flow         | `bg-surface`          | `shadow-resting`  | background-100 | background-100             |
-| Sunken   | Editor canvas, empty space behind content  | `bg-surface-sunken`   | none              | background-200 | background-100, 35% darker |
+| Level    | Use for                                    | Background          | Shadow            | Light bg       | Dark bg        |
+| -------- | ------------------------------------------ | ------------------- | ----------------- | -------------- | -------------- |
+| Floating | Popovers, menus, selects, tooltips, toasts | `bg-popover`        | `shadow-floating` | background-100 | gray-200       |
+| Raised   | Dialogs, sheets, toolbars, panels          | `bg-surface-raised` | `shadow-raised`   | background-100 | gray-100       |
+| Page     | The page itself, cards in the flow         | `bg-surface`        | `shadow-resting`  | background-100 | background-100 |
 
 - `shadow-resting` is optional: use it for cards that can be picked up or clicked as a
   whole. Cards that only group content keep `border` and no shadow.
 - The shadcn names are aliases of these levels: `background` is `surface`, `card` is
-  `surface-raised`, `popover` is `surface-floating`. Use whichever reads better in the
+  `surface-raised`. Use whichever reads better in the
   component. The `bg-surface-*` names say how high it sits.
-- `accent` (hover and selected fill) is a translucent overlay (`gray-alpha-200`), so it shows
+- `accent` (selected fill) is a translucent overlay (`gray-alpha-200`), so it shows
   on every level.
 - Don't use `shadow-sm`, `shadow-lg`, `shadow-2xl` or arbitrary `shadow-[…rgba…]` values for
   elevation. A raised surface uses `shadow-raised`, a floating one `shadow-floating`.
+- A 1px or 3px outline is not elevation: use `ring-*` or `inset-ring-*`.
 
-## Overlay layers
+## Layers
 
-| Utility     | Value | Use for                                 |
-| ----------- | ----- | --------------------------------------- |
-| `z-overlay` | 40    | Backdrop inside a modal portal          |
-| `z-dialog`  | 45    | Panel inside a modal portal             |
-| `z-popover` | 50    | Floating Select and Popover positioners |
-| `z-modal`   | 55    | Modal portal stacking context           |
-| `z-toast`   | 60    | Toast viewport                          |
+| Utility     | Value | Use for                                                                   |
+| ----------- | ----- | ------------------------------------------------------------------------- |
+| `z-notice`  | 35    | Cards that report something from a corner: announcements, upload progress |
+| `z-docked`  | 40    | Bars fixed to the edge of the window: the app footer                      |
+| `z-panel`   | 45    | Panels opened over the page: the chat dock, and a side panel on phones    |
+| `z-popover` | 50    | Floating content outside the top layer                                    |
 
-Each modal portal keeps its backdrop, panel, and nested floating content together. A nested
-modal portal stacks above its parent panel and floating content. Use `bg-overlay` for the
-backdrop. When a surface pins its theme, pass a container inside that surface to the modal
-so the backdrop and panel inherit the pinned palette.
+Use a named layer for anything placed against the window. Inside one component, such as a sticky table
+header, `z-10` to `z-30` is fine. In a style that can't use a class, read `var(--layer-popover)`.
+
+Dialogs, sheets, menus, selects, tooltips, popovers, hover cards and toasts open in the browser's
+top layer, above every z-index. The one opened last is in front, and toasts stay above them all.
+Something that must show over an open dialog has to render inside it: a dialog covers the rest of
+the page and makes it inert. Use `bg-overlay` for the backdrop.
+
+Dialogs and sheets render at the end of the page. When a surface pins its theme, pass an element
+inside that surface to `Dialog`, `AlertDialog` or `Sheet` as `container`, so the backdrop and panel
+inherit the pinned palette.
 
 ## Motion
 
-| Token              | Value | Use for                     |
-| ------------------ | ----- | --------------------------- |
-| `--duration-exit`  | 120ms | Elements leaving            |
-| `--duration-enter` | 160ms | Elements entering           |
-| `--duration-move`  | 400ms | Layout and position changes |
+| Token                 | Value                            | Use for                                                 |
+| --------------------- | -------------------------------- | ------------------------------------------------------- |
+| `--duration-exit`     | 120ms                            | Elements leaving                                        |
+| `--duration-enter`    | 160ms                            | Elements entering                                       |
+| `--duration-feedback` | 150ms                            | Hover, press and selected states                        |
+| `--duration-move`     | 200ms                            | Things that change size or position: accordion, sidebar |
+| `--duration-progress` | 300ms                            | Progress bars, meters and rings filling up              |
+| `--ease-out-quint`    | `cubic-bezier(0.23, 1, 0.32, 1)` | The default curve for all of the above                  |
 
-Use `duration-enter` and `duration-exit` for overlay entry and exit. With reduced motion, keep the opacity change and drop movement.
+Use `duration-enter` and `duration-exit` for overlay entry and exit. DropdownMenu (100ms) and Tooltip (125ms)
+stay faster on purpose, because people open them all day. Things that follow the pointer, such as a drag preview or zoom, may use
+75ms, and marketing pages may run longer. Never use `ease-in`. With reduced motion, keep the opacity change and drop movement.
 
 ## Spacing and layout
 
 - Use Tailwind's 4px spacing scale. Don't write arbitrary `p-[13px]` or `gap-[0.35rem]`.
+- Features use seven steps: `0.25u`, `0.5u`, `1u`, `1.5u`, `2u`, `3u` and `4u` (2, 4, 8, 12, 16, 24 and
+  32px). [`DESIGN.md`](../../DESIGN.md#spacing--layout) says what each one is for. `0.75u`, `1.25u` and
+  `2.5u` are for the inside of design system components.
 - Layout tokens: `--app-shell-header-height`. Component tokens: `--editor-*` (density).
 
 ## Where tokens live
@@ -328,7 +397,8 @@ src/app/globals.css  imports, base layer, keyframes only
 | `zinc-*`, `neutral-*`, `stone-*`, `slate-*` _(done)_                   | `gray-*` palette steps; next, the neutral tokens above         |
 | `violet-*`, `fuchsia-*` _(done)_                                       | `purple-*` palette steps                                       |
 | `bud-*`, `spruce-*`, `clay-*`, categorical hues _(done)_               | `category-*`                                                   |
-| `text-[10px]`, `text-[11px]`, `text-[0.68rem]` …                       | `text-2xs`                                                     |
+| `text-[9px]`–`text-[11px]`, `text-[0.68rem]` … _(done)_                | `text-2xs`                                                     |
+| `text-[13px]`, `text-[15px]` _(done)_                                  | `text-sm`                                                      |
 
 ## Enforcement
 
@@ -339,3 +409,16 @@ src/app/globals.css  imports, base layer, keyframes only
 - Load `eslint-plugin-better-tailwindcss` through `vp lint` `jsPlugins` with
   `no-unregistered-classes` and an arbitrary-value ban for color, font size, radius and
   shadow. Allow palette steps only under chart, illustration and marketing paths.
+
+## Right-to-left languages
+
+`<html dir>` follows the app locale. To see a story in RTL, use the Direction toolbar in Storybook or
+set `globals: { direction: "rtl" }` on the story.
+
+- Use start/end classes (`ms-`, `pe-`, `start-`, `text-start`, `border-s`), not left/right.
+- Add `rtl:rotate-180` to arrows and carets that point forward or back.
+- In JavaScript, read the direction with `useDirection` from
+  [`direction.tsx`](src/components/ui/direction.tsx).
+- Wrap key sequences in `KbdGroup`, which keeps them left to right.
+- Put `dir="auto"` and `lang` on fields and text that hold a translation. Arabic and Hebrew text then
+  runs the right way with no letter spacing, also on an English page.

@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/locales"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const (
@@ -64,19 +64,14 @@ type TranslationMemoryImportResult struct {
 	WordCount   int    `json:"wordCount"`
 }
 
-type translationMemoryListPayload struct {
-	TotalCount int                            `json:"totalCount"`
-	Items      []translationMemoryListItemRaw `json:"items"`
-}
-
-type translationMemoryListItemRaw struct {
-	TranslationMemoryUID  string   `json:"translationMemoryUid"`
-	TranslationMemoryUID2 string   `json:"translationMemoryUID"`
-	UID                   string   `json:"uid"`
-	Name                  string   `json:"name"`
-	Description           string   `json:"description"`
-	SourceLocaleID        string   `json:"sourceLocaleId"`
-	LocaleIDs             []string `json:"localeIds"`
+type memorySearchResult struct {
+	TmUID          string `json:"tmUid"`
+	Name           string `json:"name"`
+	Description    string `json:"description"`
+	SourceLocaleID string `json:"sourceLocaleId"`
+	LocaleSummary  []struct {
+		TranslationLocaleID string `json:"translationLocaleId"`
+	} `json:"localeSummary"`
 }
 
 type translationMemoryImportPayload struct {
@@ -87,19 +82,17 @@ type translationMemoryImportPayload struct {
 }
 
 type graphqlEnvelope struct {
-	Data   json.RawMessage `json:"data"`
+	Data   map[string]json.RawMessage `json:"data"`
 	Errors []struct {
 		Message string `json:"message"`
 	} `json:"errors"`
 }
 
-type createTmGraphQLData struct {
-	CreateTm struct {
-		TmUID          string `json:"tmUid"`
-		Name           string `json:"name"`
-		Description    string `json:"description"`
-		SourceLocaleID string `json:"sourceLocaleId"`
-	} `json:"createTm"`
+type createTmResult struct {
+	TmUID          string `json:"tmUid"`
+	Name           string `json:"name"`
+	Description    string `json:"description"`
+	SourceLocaleID string `json:"sourceLocaleId"`
 }
 
 const createTmGraphQLQuery = `mutation createTm($createTm: CreateTm!) {
@@ -111,70 +104,57 @@ const createTmGraphQLQuery = `mutation createTm($createTm: CreateTm!) {
   }
 }`
 
-// ListTranslationMemories pages GET /translation-memory-api/v2/accounts/{accountUid}/translation-memories.
+const searchTmsGraphQLQuery = `query searchTms($searchTmFilter: SearchTmFilter!) {
+  searchTms(searchTmFilter: $searchTmFilter) {
+    tmUid
+    name
+    description
+    sourceLocaleId
+    localeSummary {
+      translationLocaleId
+    }
+  }
+}`
+
+// ListTranslationMemories pages the Translation Memory GraphQL searchTms query.
 func (c *HTTPClient) ListTranslationMemories(ctx context.Context, in TranslationMemoryListInput) ([]TranslationMemorySummary, error) {
 	accountUID := strings.TrimSpace(in.AccountUID)
 	if accountUID == "" {
 		return nil, fmt.Errorf("smartling tm list: account uid is required")
 	}
 
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return nil, err
-	}
-
 	query := strings.ToLower(strings.TrimSpace(in.Query))
-	limit := translationMemoryListPageLimit
-	if limit <= 0 {
-		limit = 100
-	}
-	maxPages := translationMemoryListMaxPages
-	if maxPages <= 0 {
-		maxPages = 1000
-	}
-
-	var all []TranslationMemorySummary
-	offset := 0
-	for page := 1; ; page++ {
-		if page > maxPages {
-			return nil, fmt.Errorf("smartling tm list: exceeded maximum page count")
+	seen := make(map[string]bool)
+	var out []TranslationMemorySummary
+	for page, offset := 0, 0; ; page++ {
+		if page >= translationMemoryListMaxPages {
+			return nil, fmt.Errorf("smartling tm list: pagination exceeded %d pages", translationMemoryListMaxPages)
 		}
-		params := url.Values{}
-		params.Set("limit", fmt.Sprintf("%d", limit))
-		params.Set("offset", fmt.Sprintf("%d", offset))
-		endpoint := fmt.Sprintf("%s/accounts/%s/translation-memories?%s", c.tmBaseURL, url.PathEscape(accountUID), params.Encode())
-
-		var envelope smartlingDataEnvelope
-		if err := c.getJSON(ctx, endpoint, token, &envelope); err != nil {
-			return nil, fmt.Errorf("smartling tm list: %w", err)
-		}
-		var payload translationMemoryListPayload
-		if err := decodeSmartlingData(envelope, "smartling tm list", &payload); err != nil {
+		// Items can be null.
+		var items []*memorySearchResult
+		if err := c.memoryGraphQL(ctx, "smartling tm list", accountUID, "searchTms", searchTmsGraphQLQuery, map[string]any{
+			"searchTmFilter": map[string]any{"first": translationMemoryListPageLimit, "offset": offset, "sortBy": "BY_NAME_ASC"},
+		}, &items); err != nil {
 			return nil, err
 		}
-		if len(payload.Items) == 0 {
-			break
-		}
-		for _, item := range payload.Items {
-			summary := item.summary()
-			if query != "" && !strings.Contains(strings.ToLower(summary.Name), query) {
+		// Smartling doesn't say how large a page can be, so only a page with
+		// nothing new is the end.
+		found := false
+		for _, item := range items {
+			if item == nil || seen[item.TmUID] {
 				continue
 			}
-			all = append(all, summary)
+			found = true
+			seen[item.TmUID] = true
+			if summary := item.summary(); strings.Contains(strings.ToLower(summary.Name), query) {
+				out = append(out, summary)
+			}
 		}
-		if len(payload.Items) < limit {
-			break
+		if !found {
+			return out, nil
 		}
-		if payload.TotalCount > 0 && offset+len(payload.Items) >= payload.TotalCount {
-			break
-		}
-		next := offset + limit
-		if next <= offset {
-			return nil, fmt.Errorf("smartling tm list: pagination offset did not advance")
-		}
-		offset = next
+		offset += len(items)
 	}
-	return all, nil
 }
 
 // CreateTranslationMemory posts the Translation Memory GraphQL createTm mutation.
@@ -193,11 +173,6 @@ func (c *HTTPClient) CreateTranslationMemory(ctx context.Context, in Translation
 	}
 	sourceLocaleID := localeIDs[0]
 
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return TranslationMemoryCreateResult{}, err
-	}
-
 	createInput := map[string]any{
 		"name":           name,
 		"sourceLocaleId": sourceLocaleID,
@@ -206,35 +181,20 @@ func (c *HTTPClient) CreateTranslationMemory(ctx context.Context, in Translation
 		createInput["description"] = description
 	}
 
-	endpoint := fmt.Sprintf("%s/accounts/%s/graphql", c.tmGraphQLBaseURL, url.PathEscape(accountUID))
-	var envelope graphqlEnvelope
-	if err := c.postJSON(ctx, endpoint, token, map[string]any{
-		"query": createTmGraphQLQuery,
-		"variables": map[string]any{
-			"createTm": createInput,
-		},
-	}, &envelope); err != nil {
-		return TranslationMemoryCreateResult{}, fmt.Errorf("smartling tm create: %w", err)
-	}
-	if err := envelope.err("smartling tm create"); err != nil {
+	var created createTmResult
+	if err := c.memoryGraphQL(ctx, "smartling tm create", accountUID, "createTm", createTmGraphQLQuery,
+		map[string]any{"createTm": createInput}, &created); err != nil {
 		return TranslationMemoryCreateResult{}, err
 	}
-	var payload createTmGraphQLData
-	if len(envelope.Data) == 0 || string(envelope.Data) == "null" {
-		return TranslationMemoryCreateResult{}, fmt.Errorf("smartling tm create: empty response data")
-	}
-	if err := json.Unmarshal(envelope.Data, &payload); err != nil {
-		return TranslationMemoryCreateResult{}, fmt.Errorf("smartling tm create: decode response data: %w", err)
-	}
-	tmUID := strings.TrimSpace(payload.CreateTm.TmUID)
+	tmUID := strings.TrimSpace(created.TmUID)
 	if tmUID == "" {
 		return TranslationMemoryCreateResult{}, fmt.Errorf("smartling tm create: missing translation memory uid in response")
 	}
 	return TranslationMemoryCreateResult{
 		TranslationMemoryUID: tmUID,
-		Name:                 strings.TrimSpace(payload.CreateTm.Name),
-		Description:          strings.TrimSpace(payload.CreateTm.Description),
-		SourceLocaleID:       strings.TrimSpace(payload.CreateTm.SourceLocaleID),
+		Name:                 strings.TrimSpace(created.Name),
+		Description:          strings.TrimSpace(created.Description),
+		SourceLocaleID:       strings.TrimSpace(created.SourceLocaleID),
 	}, nil
 }
 
@@ -267,21 +227,9 @@ func (c *HTTPClient) ImportTranslationMemory(ctx context.Context, in Translation
 		fileURI = filepath.Base(filePath)
 	}
 
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return TranslationMemoryImportResult{}, err
-	}
-
-	endpoint := fmt.Sprintf("%s/accounts/%s/tmx/file", c.tmxBaseURL, url.PathEscape(accountUID))
-	var envelope smartlingDataEnvelope
-	if err := c.postMultipart(ctx, endpoint, token, map[string]string{
-		"tmUid":   tmUID,
-		"fileUri": fileURI,
-	}, "file", filePath, &envelope); err != nil {
-		return TranslationMemoryImportResult{}, fmt.Errorf("smartling tm import: %w", err)
-	}
 	var payload translationMemoryImportPayload
-	if err := decodeSmartlingData(envelope, "smartling tm import", &payload); err != nil {
+	if err := c.postForm(ctx, "smartling tm import", tmsapi.SmartlingMemoryTMX.Account(accountUID, "tmx", "file"),
+		map[string]string{"tmUid": tmUID, "fileUri": fileURI}, "file", filePath, &payload); err != nil {
 		return TranslationMemoryImportResult{}, err
 	}
 	if strings.TrimSpace(payload.JobUID) == "" && strings.TrimSpace(payload.TmxUID) == "" {
@@ -295,20 +243,17 @@ func (c *HTTPClient) ImportTranslationMemory(ctx context.Context, in Translation
 	}, nil
 }
 
-func (item translationMemoryListItemRaw) summary() TranslationMemorySummary {
-	uid := strings.TrimSpace(item.TranslationMemoryUID)
-	if uid == "" {
-		uid = strings.TrimSpace(item.TranslationMemoryUID2)
-	}
-	if uid == "" {
-		uid = strings.TrimSpace(item.UID)
+func (item memorySearchResult) summary() TranslationMemorySummary {
+	localeIDs := make([]string, 0, len(item.LocaleSummary))
+	for _, locale := range item.LocaleSummary {
+		localeIDs = append(localeIDs, locale.TranslationLocaleID)
 	}
 	return TranslationMemorySummary{
-		TranslationMemoryUID: uid,
+		TranslationMemoryUID: strings.TrimSpace(item.TmUID),
 		Name:                 strings.TrimSpace(item.Name),
 		Description:          strings.TrimSpace(item.Description),
 		SourceLocaleID:       strings.TrimSpace(item.SourceLocaleID),
-		LocaleIDs:            locales.NormalizeList(item.LocaleIDs),
+		LocaleIDs:            locales.NormalizeList(localeIDs),
 	}
 }
 

@@ -22,14 +22,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { AppShellHeaderActions } from "@/components/app-shell/store/app-shell-header-actions";
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 
-import type { ProjectListRow } from "../../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 const {
   useProjectPageQueryMock,
   patchMock,
   updateMock,
-  toastErrorMock,
-  toastSuccessMock,
   searchParamsState,
   routerPushMock,
   routerReplaceMock,
@@ -37,8 +35,6 @@ const {
   useProjectPageQueryMock: vi.fn(),
   patchMock: vi.fn(),
   updateMock: vi.fn(),
-  toastErrorMock: vi.fn(),
-  toastSuccessMock: vi.fn(),
   searchParamsState: { value: new URLSearchParams() },
   routerPushMock: vi.fn(),
   routerReplaceMock: vi.fn(),
@@ -54,13 +50,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/en/org/acme/projects/project_1/settings",
   useSearchParams: () => searchParamsState.value,
   useRouter: () => ({ push: routerPushMock, replace: routerReplaceMock }),
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: (...args: unknown[]) => toastSuccessMock(...args),
-    error: (...args: unknown[]) => toastErrorMock(...args),
-  },
 }));
 
 vi.mock("../../_components/project-page-shell", async (importOriginal) => {
@@ -107,12 +96,8 @@ vi.mock("./project-issue-templates-panel", () => ({
   ),
 }));
 
-vi.mock("./project-native-connect-cli-panel", () => ({
+vi.mock("@/packages/projects/editing-project-settings/project-native-connect-cli-panel", () => ({
   ProjectNativeConnectCliPanel: () => null,
-}));
-
-vi.mock("./project-cdn-distributions-panel", () => ({
-  ProjectCdnDistributionsPanel: () => null,
 }));
 
 vi.mock("./project-content-editor-behavior-settings", () => ({
@@ -127,7 +112,7 @@ vi.mock("./project-issue-columns-settings", () => ({
   ProjectIssueColumnsSettings: () => null,
 }));
 
-vi.mock("@/components/markdown-editor/markdown-editor", () => ({
+vi.mock("@/packages/documents/editing-markdown/markdown-editor", () => ({
   MarkdownEditor: ({
     id,
     value,
@@ -219,6 +204,7 @@ function renderSettings(project: ProjectListRow = createProject()) {
       organizationSlug="acme"
       projectId={project.id}
       canManageCatBehavior
+      canManageQueries
     />,
     { wrapper: Wrapper },
   );
@@ -243,6 +229,20 @@ beforeEach(() => {
     json: async () => ({ project: createProject({ identifier: "NEW" }) }),
   });
 });
+
+/** The Save button of a section says "Saved" itself, under the same name. */
+function expectSaved(button: string) {
+  expect(
+    screen.getByRole("button", { name: button }).querySelector("[data-slot=button-done]"),
+  ).toHaveTextContent("Saved");
+}
+
+/** Ticks or unticks a target locale in the list of the open locales section. */
+async function toggleTargetLocale(user: ReturnType<typeof userEvent.setup>, locale: string) {
+  await user.click(await screen.findByRole("button", { name: /^Target locales:/ }));
+  await user.click(await screen.findByRole("option", { name: new RegExp(locale) }));
+  await user.keyboard("{Escape}");
+}
 
 describe("ProjectSettingsPageContent", () => {
   it("renders when the shared project query returns a raw API row", async () => {
@@ -299,13 +299,13 @@ describe("ProjectSettingsPageContent", () => {
     renderSettings();
 
     const nav = await screen.findByRole("navigation", { name: "Project settings sections" });
-    expect(within(nav).queryByText("Unsaved changes")).not.toBeInTheDocument();
+    expect(within(nav).queryByRole("img", { name: "Unsaved changes" })).not.toBeInTheDocument();
 
     const identifier = await screen.findByLabelText("Identifier");
     await user.type(identifier, "x");
 
     expect(
-      within(within(nav).getByRole("button", { name: /^General/ })).getByText("Unsaved changes"),
+      within(nav).getByRole("button", { name: /^General.*Unsaved changes$/ }),
     ).toBeInTheDocument();
 
     await openSection(user, "Locales");
@@ -332,7 +332,7 @@ describe("ProjectSettingsPageContent", () => {
       identifier: "NEW",
     });
     expect(patchMock).not.toHaveBeenCalled();
-    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith("General settings saved"));
+    await waitFor(() => expectSaved("Save general settings"));
   });
 
   it("saves locale changes from the locales section", async () => {
@@ -340,7 +340,7 @@ describe("ProjectSettingsPageContent", () => {
     renderSettings();
 
     await openSection(user, "Locales");
-    await user.click(await screen.findByRole("button", { name: /Japanese \(Japan\) \(ja-JP\)/i }));
+    await toggleTargetLocale(user, "ja-JP");
     expect(screen.getByRole("button", { name: "Save locales" })).toBeEnabled();
 
     await user.click(screen.getByRole("button", { name: "Save locales" }));
@@ -350,7 +350,46 @@ describe("ProjectSettingsPageContent", () => {
       sourceLocale: "en-US",
       targetLocales: ["de-DE", "fr-FR", "ja-JP"],
     });
-    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith("Locales saved"));
+    await waitFor(() => expectSaved("Save locales"));
+  });
+
+  it("takes a new source locale out of the target locales", async () => {
+    const user = userEvent.setup();
+    renderSettings(createProject({ sourceLocaleLocked: false }));
+
+    await openSection(user, "Locales");
+    await user.click(await screen.findByRole("button", { name: /^Source locale:/ }));
+    await user.click(await screen.findByRole("option", { name: /fr-FR/ }));
+    await user.click(screen.getByRole("button", { name: "Save locales" }));
+    await user.click(await screen.findByRole("button", { name: "Remove and save" }));
+
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("acme", "project_1", {
+        sourceLocale: "fr-FR",
+        targetLocales: ["de-DE"],
+      }),
+    );
+  });
+
+  it("shows no languages for a project without any, and saves the first ones", async () => {
+    const user = userEvent.setup();
+    renderSettings(createProject({ sourceLocale: null, targetLocales: [] }));
+
+    await openSection(user, "Locales");
+    expect(await screen.findByText(/None yet/)).toBeInTheDocument();
+    expect(screen.queryByText("fr-FR")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^Source locale:/ }));
+    await user.click(await screen.findByRole("option", { name: /en-US/ }));
+    await toggleTargetLocale(user, "fr-FR");
+    await user.click(screen.getByRole("button", { name: "Save locales" }));
+
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("acme", "project_1", {
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR"],
+      }),
+    );
   });
 
   it("asks before saving locales that remove a target locale", async () => {
@@ -358,7 +397,7 @@ describe("ProjectSettingsPageContent", () => {
     renderSettings();
 
     await openSection(user, "Locales");
-    await user.click(await screen.findByRole("button", { name: /French \(France\) \(fr-FR\)/i }));
+    await toggleTargetLocale(user, "fr-FR");
     await user.click(screen.getByRole("button", { name: "Save locales" }));
 
     const dialog = await screen.findByRole("alertdialog");
@@ -378,18 +417,18 @@ describe("ProjectSettingsPageContent", () => {
       sourceLocale: "en-US",
       targetLocales: ["de-DE"],
     });
-    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith("Locales saved"));
+    await waitFor(() => expectSaved("Save locales"));
   });
 
-  it("disables the source locale picker once the project has content", async () => {
+  it("says why the source locale is fixed once the project has content", async () => {
     const user = userEvent.setup();
     renderSettings(createProject({ sourceLocaleLocked: true }));
 
     await openSection(user, "Locales");
-    expect(await screen.findByLabelText("Source locale")).toBeDisabled();
     expect(
-      screen.getByText(/The source locale can't change once the project has strings/),
+      await screen.findByText(/Can't change once the project has content/),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Source locale:/ })).not.toBeInTheDocument();
   });
 
   it("keeps the source locale picker editable for an empty project", async () => {
@@ -397,13 +436,11 @@ describe("ProjectSettingsPageContent", () => {
     renderSettings(createProject({ sourceLocaleLocked: false }));
 
     await openSection(user, "Locales");
-    expect(await screen.findByLabelText("Source locale")).toBeEnabled();
-    expect(
-      screen.queryByText(/The source locale can't change once the project has strings/),
-    ).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Source locale:/ })).toBeEnabled();
+    expect(screen.queryByText(/Can't change once the project has content/)).not.toBeInTheDocument();
   });
 
-  it("shows a toast and skips PATCH when the identifier is invalid", async () => {
+  it("says so under the field and skips PATCH when the identifier is invalid", async () => {
     const user = userEvent.setup();
     renderSettings();
 
@@ -413,16 +450,25 @@ describe("ProjectSettingsPageContent", () => {
 
     await user.click(screen.getByRole("button", { name: "Save general settings" }));
 
-    await waitFor(() =>
-      expect(toastErrorMock).toHaveBeenCalledWith(
-        "Use 1–10 letters or numbers, starting with a letter (e.g. HL).",
-      ),
-    );
+    await waitFor(() => expect(identifier).toHaveFocus());
     expect(updateMock).not.toHaveBeenCalled();
     expect(patchMock).not.toHaveBeenCalled();
     expect(
       screen.getByText("Use 1–10 letters or numbers, starting with a letter (e.g. HL)."),
     ).toBeInTheDocument();
+  });
+
+  it("shows a failed save under the section it belongs to", async () => {
+    const user = userEvent.setup();
+    updateMock.mockRejectedValue(new Error("down"));
+    renderSettings();
+
+    await user.type(await screen.findByLabelText("Identifier"), "2");
+    await user.click(screen.getByRole("button", { name: "Save general settings" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't save the project settings",
+    );
   });
 
   it("does not wipe in-progress identifier edits when the same project data is refetched", async () => {
@@ -445,6 +491,25 @@ describe("ProjectSettingsPageContent", () => {
     );
 
     expect(await screen.findByLabelText("Identifier")).toHaveValue("EDIT");
+  });
+
+  it("shows query columns and templates only to people who may change them", async () => {
+    const project = createProject();
+    const view = renderSettings(project);
+    const nav = await screen.findByRole("navigation", { name: "Project settings sections" });
+    const section = (name: RegExp) => within(nav).queryByRole("button", { name });
+    expect(section(/^Issue columns/)).toBeInTheDocument();
+    expect(section(/^Issue templates/)).toBeInTheDocument();
+
+    view.rerender(
+      <ProjectSettingsPageContent
+        organizationSlug="acme"
+        projectId={project.id}
+        canManageCatBehavior={false}
+      />,
+    );
+    expect(section(/^Issue columns/)).not.toBeInTheDocument();
+    expect(section(/^Issue templates/)).not.toBeInTheDocument();
   });
 
   it("keeps dirty general edits when a newer locale snapshot arrives", async () => {
@@ -519,7 +584,7 @@ describe("ProjectSettingsPageContent", () => {
     expect(updateMock).toHaveBeenCalledWith("acme", "project_1", {
       translationContext: "Keep product names in English.",
     });
-    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith("Style guide saved"));
+    await waitFor(() => expectSaved("Save style guide"));
   });
 
   it("keeps a pending general save locked while another section saves", async () => {
@@ -551,7 +616,7 @@ describe("ProjectSettingsPageContent", () => {
     expect(identifier).toBeDisabled();
 
     await openSection(user, "Locales");
-    await user.click(await screen.findByRole("button", { name: /Japanese \(Japan\) \(ja-JP\)/i }));
+    await toggleTargetLocale(user, "ja-JP");
     await user.click(screen.getByRole("button", { name: "Save locales" }));
 
     expect(updateMock).toHaveBeenCalledTimes(2);
@@ -559,13 +624,13 @@ describe("ProjectSettingsPageContent", () => {
     resolveLocales({
       project: createProject({ identifier: "NEW", targetLocales: ["de-DE", "fr-FR", "ja-JP"] }),
     });
-    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith("Locales saved"));
+    await waitFor(() => expectSaved("Save locales"));
     await openSection(user, "General");
     expect(screen.getByLabelText("Identifier")).toBeDisabled();
     expect(screen.getByLabelText("Identifier")).toHaveValue("NEW");
 
     resolveGeneral({ project: createProject({ identifier: "NEW" }) });
-    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith("General settings saved"));
+    await waitFor(() => expectSaved("Save general settings"));
     expect(screen.getByLabelText("Identifier")).toBeEnabled();
     expect(screen.getByLabelText("Identifier")).toHaveValue("NEW");
   });

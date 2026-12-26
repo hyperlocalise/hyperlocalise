@@ -12,30 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FormattedMessage } from "react-intl";
+
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
+import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
 
 import {
   CustomerIoResourceTree,
   toggleCustomerIoTreeActionSelection,
   toggleCustomerIoTreeSelection,
 } from "./customer-io-resource-tree";
-
-type ExistingTranslationPolicy = "seed_empty" | "refresh_imported" | "overwrite_all";
-
-const POLICY_LABELS: Record<ExistingTranslationPolicy, string> = {
-  seed_empty: "Only empty locales",
-  refresh_imported: "Refresh imported locales",
-  overwrite_all: "Overwrite all locales",
-};
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 export function WorkspaceAutomationCustomerIoSettings({
   organizationSlug,
@@ -51,15 +41,14 @@ export function WorkspaceAutomationCustomerIoSettings({
   const pickersEnabled = form.customerIoEnabled && customerIoConnected;
 
   return (
-    <div className="space-y-4">
-      <p className="text-xs text-muted-foreground">
-        Email (including drag-and-drop), in-app, push, SMS (including Twilio), WhatsApp, and Slack
-        actions are eligible. Multilingual A/B variants and webhook actions are skipped. Locales
-        must already exist on the Customer.io action, except on Design Studio emails, where push
-        creates missing languages automatically.
-      </p>
-      <div className="space-y-2">
-        <span className="text-sm font-medium">Content to translate (optional)</span>
+    <Rows spacing="2u">
+      <Text size="small" tone="subtle">
+        <FormattedMessage {...connectorSettingsMessages.customerIoScope} />
+      </Text>
+      <Rows spacing="1u">
+        <Text tagName="span" size="small" weight="medium">
+          <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
+        </Text>
         <CustomerIoResourceTree
           organizationSlug={organizationSlug}
           enabled={pickersEnabled}
@@ -91,46 +80,20 @@ export function WorkspaceAutomationCustomerIoSettings({
             );
           }}
         />
-        <p className="text-xs text-muted-foreground">
-          Leave everything unchecked to discover all broadcasts, campaigns, newsletters, and
-          transactional messages. Tick a resource for all its actions, or expand it to pick
-          individual actions. Push only updates content — it never sends.
-        </p>
-      </div>
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.customerIoContentHint} />
+        </Text>
+      </Rows>
 
-      <div className="space-y-2">
-        <Label htmlFor="customer-io-existing-translation-policy">Existing translations</Label>
-        <Select
-          value={form.customerIoExistingTranslationPolicy}
-          onValueChange={(policy) => {
-            if (
-              policy !== "seed_empty" &&
-              policy !== "refresh_imported" &&
-              policy !== "overwrite_all"
-            ) {
-              return;
-            }
-            onChange({ ...form, customerIoExistingTranslationPolicy: policy });
-          }}
-        >
-          <SelectTrigger id="customer-io-existing-translation-policy" className="w-full">
-            <SelectValue>{POLICY_LABELS[form.customerIoExistingTranslationPolicy]}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(Object.entries(POLICY_LABELS) as Array<[ExistingTranslationPolicy, string]>).map(
-              ([policy, label]) => (
-                <SelectItem key={policy} value={policy} label={label}>
-                  {label}
-                </SelectItem>
-              ),
-            )}
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">
-          When Customer.io already has a locale, import it into the project. The default never
-          overwrites work already in Hyperlocalise.
-        </p>
-      </div>
+      <ExistingTranslationsField
+        id="customer-io-existing-translation-policy"
+        label={<FormattedMessage {...connectorSettingsMessages.existingTranslations} />}
+        hint={
+          <FormattedMessage {...connectorSettingsMessages.existingCustomerIoTranslationsHint} />
+        }
+        value={form.customerIoExistingTranslationPolicy}
+        onChange={(policy) => onChange({ ...form, customerIoExistingTranslationPolicy: policy })}
+      />
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
@@ -139,8 +102,8 @@ export function WorkspaceAutomationCustomerIoSettings({
             onChange({ ...form, customerIoOverwriteWhenRemoteNewer: checked === true })
           }
         />
-        Overwrite translations when the remote locale is newer
+        <FormattedMessage {...connectorSettingsMessages.overwriteCustomerIoTranslations} />
       </label>
-    </div>
+    </Rows>
   );
 }

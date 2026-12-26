@@ -22,14 +22,17 @@ import {
 } from "@xyflow/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { visualWorkflowEditorMessages as editorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
-import { VisualWorkflowCanvasActionsProvider } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas-actions";
-import { VISUAL_WORKFLOW_NODE_TYPES } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas";
+import { editingWorkflowsMessages as editorMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
+import { WorkflowCanvasActionsProvider } from "@/packages/workflows/arranging-steps/canvas-actions";
+import { VISUAL_WORKFLOW_NODE_TYPES } from "@/packages/workflows/arranging-steps/canvas";
 import { Canvas } from "@/components/ai-elements/canvas";
 import { Controls } from "@/components/ai-elements/controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { VisualWorkflowRfNode } from "@/lib/visual-workflows/schema/types";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 
 import {
   buildContentOpsFlowGraph,
@@ -164,25 +167,34 @@ export function ContentOpsFlowPanel({
 
   return (
     <div className={CONTENT_OPS_MOCK_INNER_CLASSNAME}>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
-        <div className="min-w-0 space-y-0.5">
-          <div className="flex items-center gap-2">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="bottom"
+        paddingX="2.5u"
+        paddingY="2u"
+      >
+        <Rows spacing="0.25u" minWidth="0">
+          <Row spacing="1u" alignY="center">
             <p className="text-sm font-semibold tracking-[-0.02em] text-foreground">
               <FormattedMessage {...meta.title} />
             </p>
-            <Badge variant="outline" className="rounded-full">
+            <Badge variant="outline">
               <FormattedMessage {...editorMessages.previewBadge} />
             </Badge>
-          </div>
+          </Row>
           <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
             <FormattedMessage {...meta.description} />
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+        </Rows>
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <span className="hidden text-[10px] text-muted-foreground sm:inline">
             <FormattedMessage {...contentOpsMockStageMessages.flowDragHint} />
           </span>
-          <div className="flex flex-wrap gap-1.5">
+          <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
             {templates.map((template) => (
               <Button
                 key={template.id}
@@ -195,12 +207,12 @@ export function ContentOpsFlowPanel({
                 <FormattedMessage {...template.label} />
               </Button>
             ))}
-          </div>
-        </div>
-      </div>
+          </Row>
+        </Row>
+      </Box>
 
       <div className="relative min-h-0 min-h-[28rem] w-full flex-1">
-        <VisualWorkflowCanvasActionsProvider onAddFromNode={IGNORE_ADD_FROM_NODE}>
+        <WorkflowCanvasActionsProvider onAddFromNode={IGNORE_ADD_FROM_NODE}>
           <Canvas
             className="h-full w-full"
             defaultEdgeOptions={{
@@ -232,7 +244,7 @@ export function ContentOpsFlowPanel({
           >
             <Controls showInteractive={false} position="bottom-left" />
           </Canvas>
-        </VisualWorkflowCanvasActionsProvider>
+        </WorkflowCanvasActionsProvider>
       </div>
     </div>
   );

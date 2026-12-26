@@ -1,4 +1,4 @@
-# Harmonia sync protocol. See docs/contributing/protobuf.mdx.
+# Harmonia sync protocol and billing meter API. See docs/contributing/protobuf.mdx.
 version: v2
 modules:
   - path: proto
@@ -8,5 +8,6 @@ lint:
 breaking:
   # Old Iris builds replay weeks-old queues against a newer server, and the
   # JSON debug mode uses field names, so both encodings must stay compatible.
+  # The usage outbox stores billing records as protobuf JSON for the same reason.
   use:
     - WIRE_JSON

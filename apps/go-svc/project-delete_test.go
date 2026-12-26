@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -64,6 +64,8 @@ func TestDeleteProjectHappyPath(t *testing.T) {
 	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
 	publisher := &recordingActivityLogPublisher{}
 	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin"), activityLog: publisher}
+	var projectName string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select name from projects where id=$1`, scope.ProjectID).Scan(&projectName))
 
 	rec := confirmedProjectDeleteRequest(t, api, scope, scope.ProjectID)
 	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
@@ -77,6 +79,7 @@ func TestDeleteProjectHappyPath(t *testing.T) {
 	require.Len(t, events, 1)
 	require.Equal(t, "project_deleted", events[0].EventType)
 	require.Equal(t, scope.ProjectID, events[0].Payload["resourceId"])
+	require.Equal(t, projectName, events[0].Payload["name"], "the log can only name a deleted project from its event")
 }
 
 func TestDeleteProjectAuthorizationMatrix(t *testing.T) {

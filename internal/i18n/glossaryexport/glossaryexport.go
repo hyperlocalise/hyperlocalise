@@ -345,11 +345,10 @@ func writeTBXTermFields(b *strings.Builder, term Term) {
 	if term.Lemma != nil && strings.TrimSpace(*term.Lemma) != "" {
 		labels = append(labels, tbxLabel("lemma", strings.TrimSpace(*term.Lemma)))
 	}
-	lines := make([]string, 0, len(labels)+1)
+	lines := labels
 	if note := strings.TrimSpace(term.Note); note != "" {
-		lines = append(lines, escapeTBXNoteLabels(note))
+		lines = append([]string{escapeTBXNoteLabels(note)}, labels...)
 	}
-	lines = append(lines, labels...)
 	if len(lines) == 0 {
 		return
 	}

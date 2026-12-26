@@ -18,8 +18,10 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 
 import { syncContentEditorQueuesAfterChange } from "./queue-sync/content-editor-queue-sync";
 import { useContentEditorSegmentQuery } from "./use-content-editor-segment-query";
@@ -28,6 +30,11 @@ const fetchQueuePage = vi.hoisted(() => vi.fn());
 vi.mock("./project-file-content-editor-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./project-file-content-editor-api")>()),
   fetchProjectFileContentEditorQueuePage: fetchQueuePage,
+}));
+
+const harmoniaReads = vi.hoisted(() => ({ current: null as HarmoniaReads | null }));
+vi.mock("@/lib/harmonia/harmonia-provider", () => ({
+  useHarmoniaReads: () => harmoniaReads.current,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -185,6 +192,163 @@ describe("useContentEditorSegmentQuery paging", () => {
     expect(started).toBe(true);
     await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(4));
     expect(fetchQueuePage).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 2 }));
+  });
+});
+
+describe("useContentEditorSegmentQuery go-svc reads", () => {
+  it("names the browser's time zone with an advanced filter, as the download does", async () => {
+    const queue = vi.fn(
+      async (_org: string, _project: string, _query: object, _options: object) => ({
+        contentEditorQueue: {
+          segments: [{ externalStringId: "s-0" }],
+          pagination: { offset: 0, limit: 20, returnedCount: 1, totalCount: 1, hasMore: false },
+        },
+      }),
+    );
+    const goSvcClient = { cat: { queue } } as unknown as GoSvcClient;
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    const { result } = renderQuery({
+      ...baseInput,
+      enabled: true,
+      initialQueueAdvanced: { stringType: "plain" },
+      goSvcClient,
+    } as typeof baseInput);
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(1));
+    expect(queue).toHaveBeenCalledWith(
+      "acme",
+      "proj_1",
+      expect.objectContaining({ queueAdvanced: expect.any(String), timeZone: zone }),
+      expect.anything(),
+    );
+
+    queue.mockClear();
+    act(() => {
+      result.current.setQueueAdvanced(undefined);
+    });
+    await waitFor(() => expect(queue).toHaveBeenCalled());
+    expect(queue.mock.lastCall?.[2]).not.toHaveProperty("timeZone");
+  });
+
+  it("reads a page for a linked string without its translations, and a shown page with them", async () => {
+    const queue = vi.fn(
+      async (_org: string, _project: string, query: { offset: number }, _options: object) => ({
+        contentEditorQueue: {
+          segments: [{ externalStringId: `s-${query.offset}` }],
+          pagination: {
+            offset: query.offset,
+            limit: 1,
+            returnedCount: 1,
+            totalCount: 10,
+            hasMore: true,
+          },
+          targets: [],
+        },
+      }),
+    );
+    const goSvcClient = { cat: { queue } } as unknown as GoSvcClient;
+    const onQueueTargets = vi.fn();
+
+    const { result } = renderQuery({
+      ...baseInput,
+      enabled: true,
+      goSvcClient,
+      onQueueTargets,
+    } as typeof baseInput);
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(1));
+    expect(queue.mock.lastCall?.[2]).toMatchObject({ offset: 0, includeTargets: "true" });
+
+    act(() => {
+      result.current.loadNextSeekPage();
+    });
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(2));
+    expect(queue.mock.lastCall?.[2]).toMatchObject({ offset: 1 });
+    expect(queue.mock.lastCall?.[2]).not.toHaveProperty("includeTargets");
+
+    act(() => {
+      result.current.loadNextPage();
+    });
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(3));
+    expect(queue.mock.lastCall?.[2]).toMatchObject({ offset: 2, includeTargets: "true" });
+    expect(onQueueTargets).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("useContentEditorSegmentQuery next untranslated", () => {
+  function goSvc(nextUntranslated: { externalStringId: string; position: number } | null) {
+    const queue = vi.fn(async () => ({
+      contentEditorQueue: {
+        segments: [{ externalStringId: "s-0" }, { externalStringId: "s-1" }],
+        pagination: { offset: 0, limit: 2, returnedCount: 2, totalCount: 90, hasMore: true },
+      },
+    }));
+    const lookup = vi.fn(async () => ({ nextUntranslated }));
+    return {
+      queue,
+      lookup,
+      goSvcClient: { cat: { queue, nextUntranslated: lookup } } as unknown as GoSvcClient,
+    };
+  }
+
+  it("asks from the end of the loaded rows, with the list's filters", async () => {
+    const { goSvcClient, lookup } = goSvc({ externalStringId: "s-41", position: 41 });
+    const { result } = renderQuery({
+      ...baseInput,
+      enabled: true,
+      initialSearch: "checkout",
+      goSvcClient,
+    } as typeof baseInput);
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(2));
+
+    await expect(result.current.findNextUntranslated()).resolves.toEqual({
+      segmentId: "s-41",
+      rowsAhead: 40,
+    });
+    expect(lookup).toHaveBeenCalledWith(
+      "acme",
+      "proj_1",
+      expect.objectContaining({ offset: 2, search: "checkout", sourcePath: "en.json" }),
+    );
+  });
+
+  it("asks nothing in a list only this browser can filter", async () => {
+    const { goSvcClient, lookup } = goSvc({ externalStringId: "s-41", position: 41 });
+    const { result } = renderQuery({
+      ...baseInput,
+      enabled: true,
+      initialQueueFilter: "unsaved",
+      goSvcClient,
+    } as typeof baseInput);
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(2));
+
+    await expect(result.current.findNextUntranslated()).resolves.toBeNull();
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("names another queue, and asks nothing until its rows arrive, after a new sort", async () => {
+    const { goSvcClient, lookup, queue } = goSvc({ externalStringId: "s-41", position: 41 });
+    const { result } = renderQuery({
+      ...baseInput,
+      enabled: true,
+      goSvcClient,
+    } as typeof baseInput);
+    await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(2));
+    const identity = result.current.queueIdentity;
+
+    queue.mockImplementation(() => new Promise(() => {}));
+    act(() => result.current.setQueueSort("file_order_desc"));
+
+    expect(result.current.queueIdentity).not.toBe(identity);
+    expect(result.current.contentEditorQuery.isPlaceholderData).toBe(true);
+    expect(result.current.findNextUntranslated()).toBeUndefined();
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("cannot ask for a connected TMS", async () => {
+    fetchQueuePage.mockResolvedValue({ segments: [], pagination: null });
+    const { result } = renderQuery({ ...baseInput, enabled: true });
+    await waitFor(() => expect(result.current.contentEditorQuery.isSuccess).toBe(true));
+    expect(result.current.findNextUntranslated()).toBeUndefined();
   });
 });
 
@@ -438,5 +602,110 @@ describe("useContentEditorSegmentQuery queue rows", () => {
       projectId: baseInput.projectId,
     });
     expect(fetchQueuePage).not.toHaveBeenCalled();
+  });
+});
+
+describe("useContentEditorSegmentQuery when the list cannot be read again", () => {
+  afterEach(() => {
+    harmoniaReads.current = null;
+  });
+
+  const page = {
+    segments: [{ externalStringId: "a" }],
+    pagination: { hasMore: true, offset: 0, returnedCount: 1 },
+  };
+  const failure = (status: number | null) =>
+    new GoSvcClientError({ code: "failed", message: "Failed", status });
+
+  function renderLoaded(live: boolean) {
+    harmoniaReads.current = live
+      ? {
+          owner: { userId: "user", organizationId: "org" },
+          subscribe: () => () => {},
+          subscribeToStatus: () => () => {},
+          subscribeToQueries: () => () => {},
+          subscribeToLanguage: () => () => {},
+          subscribeToList: () => () => {},
+          canEditQueries: () => false,
+          editQueries: async () => "",
+          setFocus: () => {},
+          userName: "Me",
+          edit: () => Promise.reject(new Error("Not stored")),
+          dismiss: () => Promise.resolve(),
+          watchEdits: () => () => {},
+          wake: () => {},
+          onSettled: () => () => {},
+        }
+      : null;
+    const queue = vi.fn().mockResolvedValueOnce({ contentEditorQueue: page });
+    const goSvcClient = { cat: { queue } } as unknown as GoSvcClient;
+    const props = {
+      ...baseInput,
+      enabled: true,
+      goSvcClient,
+      projectSource: "native" as never,
+    };
+    const { result } = renderHook(() => useContentEditorSegmentQuery(props), {
+      wrapper: ContentEditorTestProviders,
+    });
+    return { queue, result };
+  }
+
+  it.each([
+    { live: true, status: null, keeps: true },
+    { live: true, status: 503, keeps: true },
+    { live: true, status: 401, keeps: false },
+    { live: true, status: 403, keeps: false },
+    { live: true, status: 404, keeps: false },
+    { live: false, status: 503, keeps: false },
+  ])("live $live, status $status: keeps the rows $keeps", async ({ live, status, keeps }) => {
+    const { queue, result } = renderLoaded(live);
+    await waitFor(() => expect(result.current.contentEditorQuery.isSuccess).toBe(true));
+    queue.mockRejectedValue(failure(status));
+    await act(async () => {
+      await result.current.contentEditorQuery.refetch();
+    });
+    await waitFor(() => expect(result.current.contentEditorQuery.isError).toBe(true));
+    expect(result.current.keepsRows).toBe(keeps);
+    expect(result.current.contentEditorFile?.segments).toHaveLength(1);
+  });
+
+  it("asks for the list again by itself, and shows it when the server answers", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { queue, result } = renderLoaded(true);
+      await waitFor(() => expect(result.current.contentEditorQuery.isSuccess).toBe(true));
+      queue.mockRejectedValueOnce(failure(503));
+      await act(async () => {
+        await result.current.contentEditorQuery.refetch();
+      });
+      await waitFor(() => expect(result.current.keepsRows).toBe(true));
+      queue.mockResolvedValue({ contentEditorQueue: page });
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      await waitFor(() => expect(result.current.contentEditorQuery.isSuccess).toBe(true));
+      expect(result.current.keepsRows).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not ask for a failed next page again until the list is read", async () => {
+    const { queue, result } = renderLoaded(true);
+    await waitFor(() => expect(result.current.contentEditorQuery.isSuccess).toBe(true));
+    queue.mockRejectedValue(failure(503));
+    act(() => {
+      expect(result.current.loadNextPage()).toBe(true);
+    });
+    await waitFor(() => expect(result.current.contentEditorQuery.isError).toBe(true));
+    expect(result.current.keepsRows).toBe(true);
+    expect(result.current.loadNextPage()).toBe(false);
+    queue.mockResolvedValue({ contentEditorQueue: page });
+    await act(async () => {
+      await result.current.contentEditorQuery.refetch();
+    });
+    await waitFor(() => expect(result.current.keepsRows).toBe(false));
+    act(() => {
+      expect(result.current.loadNextPage()).toBe(true);
+    });
   });
 });

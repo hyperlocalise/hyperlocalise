@@ -12,12 +12,32 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useHotkeys } from "react-hotkeys-hook";
+import { readSelectedText } from "@/packages/content-editor/using-shortcuts/selected-text";
+import { useIntl, type MessageDescriptor } from "react-intl";
 
-import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 
-import { focusContentEditorLayoutTab } from "./content-editor-workspace-dom";
+import {
+  CONTENT_EDITOR_SHORTCUT_GROUPS,
+  getCatShortcutDialogRows,
+  getCatShortcutHotkey,
+  type ContentEditorShortcutGroup,
+} from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { contentEditorShortcutsDialogMessages as messages } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
+import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
+import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
+
+import {
+  focusContentEditorLayoutTab,
+  hasFocusableContentEditorLayoutTab,
+} from "./content-editor-workspace-dom";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
+
+const GROUP_LABELS: Record<ContentEditorShortcutGroup, MessageDescriptor> = {
+  editing: messages.groupEditing,
+  navigation: messages.groupNavigation,
+  workspace: messages.groupWorkspace,
+};
 
 const STRING_SEARCH_SELECTOR = "[data-content-editor-string-search='true']";
 const COMMENT_INPUT_SELECTOR = "[data-cat-comment-input='true']";
@@ -52,19 +72,6 @@ function focusFirstEnabled<T extends HTMLInputElement | HTMLTextAreaElement>(
   if (options.select) {
     field.select();
   }
-}
-
-/** Text the translator has selected on the page or inside a text field. */
-export function readSelectedText(): string {
-  const active = document.activeElement;
-  if (
-    (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) &&
-    active.selectionStart !== null &&
-    active.selectionEnd !== null
-  ) {
-    return active.value.slice(active.selectionStart, active.selectionEnd).trim();
-  }
-  return window.getSelection()?.toString().trim() ?? "";
 }
 
 /** The panel number from a Ctrl/⌘+Alt+digit press; Alt changes `key` on macOS, so read `code`. */
@@ -127,7 +134,11 @@ export function useContentEditorChromeHotkeys({
     getCatShortcutHotkey("focusPanel"),
     (event) => {
       const number = panelNumberFromEvent(event);
-      const view = number ? layout.visibleViews[number - 1] : undefined;
+      // Numbered among the panels whose tab is on screen: a hidden tab can't take focus, so
+      // counting it would leave its number doing nothing.
+      const view = number
+        ? layout.visibleViews.filter((id) => hasFocusableContentEditorLayoutTab(id))[number - 1]
+        : undefined;
       if (view) {
         focusContentEditorLayoutTab(view);
       }
@@ -157,10 +168,28 @@ export function useContentEditorChromeHotkeys({
     [],
   );
 
-  useHotkeys(
-    getCatShortcutHotkey("openShortcuts"),
-    () => ui.openChromeDialog("shortcuts"),
-    { enableOnFormTags: true, enableOnContentEditable: true, preventDefault: true },
-    [ui],
-  );
+  const intl = useIntl();
+  const groups = CONTENT_EDITOR_SHORTCUT_GROUPS.map((group) => ({
+    id: `content-editor-${group}`,
+    label: intl.formatMessage(GROUP_LABELS[group]),
+    priority: SHORTCUT_PRIORITY.page,
+    shortcuts: getCatShortcutDialogRows(false, group, { isDocked }).map((row) => ({
+      id: row.id,
+      label: intl.formatMessage(row.label),
+      keys: row.binding,
+    })),
+  }));
+  useShortcutGroup(groups[0]!);
+  useShortcutGroup(groups[1]!);
+  useShortcutGroup({
+    ...groups[2]!,
+    settings: [
+      {
+        id: "content-editor-hint-bar",
+        label: intl.formatMessage(messages.showHintBar),
+        checked: !ui.shortcutHintsHidden,
+        onCheckedChange: (checked) => ui.setShortcutHintsHidden(!checked),
+      },
+    ],
+  });
 }

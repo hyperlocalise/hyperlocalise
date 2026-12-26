@@ -13,7 +13,7 @@
 
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { createIntercomMswHandlers } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/cms-msw-handlers";
 import {
@@ -62,30 +62,38 @@ type Story = StoryObj<typeof meta>;
 
 export const Loaded: Story = {
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Customer Support")).toBeVisible();
+    await expect(await canvas.findByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+      "Customer Support",
+    );
   },
 };
 
 export const Empty: Story = {
   parameters: { msw: { handlers: createIntercomMswHandlers({ state: "empty" }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Select a help center first.")).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText("Select a help center first.")).toBeVisible(),
+    );
   },
 };
 
 export const Loading: Story = {
   parameters: { msw: { handlers: createIntercomMswHandlers({ state: "loading" }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Loading help centers…")).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText("Loading help centers…")).toBeVisible(),
+    );
   },
 };
 
 export const LoadFailed: Story = {
   parameters: { msw: { handlers: createIntercomMswHandlers({ state: "error" }) } },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("Failed to load Intercom help centers.", {}, { timeout: 15_000 }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByText("Couldn't load Intercom help centers.", {}, { timeout: 15_000 }),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -93,6 +101,8 @@ export const NotConnected: Story = {
   args: { connected: false, errors: { intercomHelpCenterId: "Choose a Help Center." } },
   parameters: { msw: { handlers: [] } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Choose a Help Center.")).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText("Choose a Help Center.")).toBeVisible(),
+    );
   },
 };

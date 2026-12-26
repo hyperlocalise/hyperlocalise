@@ -14,7 +14,8 @@ import { HomepageFaqSection } from "@/components/marketing/homepage-faq-section"
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import type { HomepageFaqItem } from "@/components/marketing/homepage-faq-content";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Text, TypographyH1, TypographyP } from "@/components/ui/typography";
 
 import { PricingCustomerLogos } from "./pricing-customer-logos";
 import { PricingHeroVisual } from "./pricing-hero-visual";
@@ -53,12 +54,14 @@ export function PricingPage({ locale, faqItems }: PricingPageProps) {
   const heroAmount = heroPlan ? Number.parseFloat(heroPlan.price.replace(/[^\d.]/g, "")) : NaN;
 
   return (
-    <div className="min-h-screen bg-background text-foreground" data-testid="page-pricing">
-      <div className="mx-auto max-w-7xl">
+    <Box minHeight="screen" background="canvas" textColor="foreground" data-testid="page-pricing">
+      <Box centered maxWidth="page">
         <section className="grid items-center gap-10 px-5 pt-14 pb-12 sm:px-8 sm:pt-20 sm:pb-16 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-14 lg:px-10">
           <div className="max-w-2xl space-y-5">
-            <TypographyH1 className="text-balance">
-              <span className="block">{headlineLead}</span>
+            <TypographyH1 wrapStyle="balance">
+              <Text tagName="span" display="block" size="inherit">
+                {headlineLead}
+              </Text>
               {headlineRest ? (
                 <span className="block text-primary/55 dark:text-primary/70">{headlineRest}</span>
               ) : null}
@@ -126,12 +129,12 @@ export function PricingPage({ locale, faqItems }: PricingPageProps) {
           </div>
         </section>
 
-        <section className="border-t border-border">
+        <Box tagName="section" border="top">
           <div className="px-5 pt-20 sm:px-8 sm:pt-24 lg:px-10">
             <MarketingFooter columns={footerColumns} />
           </div>
-        </section>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

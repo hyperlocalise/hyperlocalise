@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -186,6 +186,25 @@ func TestNativeJobCreate(t *testing.T) {
 		require.Equal(t, 1, jobChangeCount(t, f.scope, jobs[0]["id"], "job.created"))
 	})
 
+	t.Run("refuses an archived project until it is restored", func(t *testing.T) {
+		f, api := setUp(t)
+		calls := captureJobActions(t, nil)
+		before := count(t, f)
+		setActive := func(active bool) {
+			_, err := f.scope.Pool.Exec(t.Context(), `update projects set is_active = $2 where id = $1`, f.scope.ProjectID, active)
+			require.NoError(t, err)
+		}
+		body := `{"fileIds":["` + f.path + `"],"targetLocales":["fr"],"assignToAgent":true}`
+		setActive(false)
+		_, err := createJobs(t, api, f.scope, body)
+		requireWorkflowFailure(t, err, http.StatusConflict, "project_archived")
+		require.Equal(t, before, count(t, f))
+		require.Empty(t, calls.all())
+		setActive(true)
+		_, err = createJobs(t, api, f.scope, body)
+		require.NoError(t, err)
+	})
+
 	t.Run("leaves no job behind when one of them is refused", func(t *testing.T) {
 		f, api := setUp(t)
 		calls := captureJobActions(t, nil)
@@ -223,6 +242,107 @@ func TestNativeJobCreate(t *testing.T) {
 
 		_, err = createJobs(t, api, f.scope, strings.Replace(body, `,"`+f.otherPath+`"`, "", 1))
 		requireWorkflowFailure(t, err, http.StatusBadRequest, "no_strings_matched")
+	})
+
+	t.Run("takes only the strings that the named file versions changed", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		var version, otherVersion string
+		for key, id := range map[string]*string{f.keyID: &version, f.otherKey: &otherVersion} {
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+                update project_translation_keys k set source_changed_version_id = (
+                    select v.id from repository_source_file_versions v
+                    where v.repository_source_file_id = k.repository_source_file_id limit 1)
+                where k.id = $1 returning source_changed_version_id::text`, key).Scan(id))
+		}
+		body := `{"scope":"untranslated","fileIds":["` + f.path + `","` + f.otherPath + `"],"targetLocales":["fr"],"assignToAgent":true,"sourceVersionIds":["` + version + `"]}`
+		jobs, err := createJobs(t, api, f.scope, body)
+		require.NoError(t, err)
+		require.Len(t, jobs, 1)
+		var keys []string
+		var replacesRejected bool
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+            select (select array_agg(translation_key_id::text) from translation_job_keys where job_id = $1),
+                (select input_payload ? 'replaceRejected' from jobs where id = $1)`, jobs[0]["id"]).Scan(&keys, &replacesRejected))
+		require.Equal(t, []string{f.keyID}, keys)
+		require.False(t, replacesRejected)
+
+		_, err = createJobs(t, api, f.scope, strings.Replace(body, version, uuid.NewString(), 1))
+		requireWorkflowFailure(t, err, http.StatusBadRequest, "no_strings_matched")
+		for _, bad := range []string{
+			strings.Replace(body, version, "nope", 1),
+			strings.Replace(body, `"scope":"untranslated",`, "", 1),
+			strings.Replace(body, `"assignToAgent":true`, `"assignToAgent":false`, 1),
+			strings.Replace(body, `"assignToAgent":true`, `"assignToAgent":true,"reviewStep":true`, 1),
+		} {
+			_, err = createJobs(t, api, f.scope, bad)
+			requireWorkflowFailure(t, err, http.StatusBadRequest, "invalid_request_body")
+		}
+	})
+
+	t.Run("takes rejected strings as untranslated, and has the agent replace them", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "rejected")
+		jobs, err := createJobs(t, api, f.scope, `{"scope":"untranslated","fileIds":["`+f.path+`"],"targetLocales":["fr"],"assignToAgent":true}`)
+		require.NoError(t, err)
+		require.Equal(t, []string{f.keyID}, jobStringIDs(t, f, jobs[0]["id"]))
+		var replaces bool
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select (input_payload->>'replaceRejected')::boolean from jobs where id = $1`, jobs[0]["id"]).Scan(&replaces))
+		require.True(t, replaces)
+	})
+
+	t.Run("leaves out strings an open task already has, unless that leaves none", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		first := `{"scope":"untranslated","fileIds":["` + f.path + `"],"targetLocales":["fr"]}`
+		both := `{"scope":"untranslated","fileIds":["` + f.path + `","` + f.otherPath + `"],"targetLocales":["fr"]}`
+		jobs, err := createJobs(t, api, f.scope, first)
+		require.NoError(t, err)
+		require.Equal(t, []string{f.keyID}, jobStringIDs(t, f, jobs[0]["id"]))
+
+		_, err = createJobs(t, api, f.scope, first)
+		requireWorkflowFailure(t, err, http.StatusConflict, nativejob.StringsInActiveTaskCode)
+
+		jobs, err = createJobs(t, api, f.scope, both)
+		require.NoError(t, err)
+		require.Equal(t, []string{f.otherKey}, jobStringIDs(t, f, jobs[0]["id"]))
+	})
+
+	t.Run("gives the review no strings another open task still has to translate", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		_, err := createJobs(t, api, f.scope, `{"scope":"untranslated","fileIds":["`+f.path+`"],"targetLocales":["fr"]}`)
+		require.NoError(t, err)
+
+		jobs, err := createJobs(t, api, f.scope,
+			`{"scope":"untranslated","fileIds":["`+f.path+`","`+f.otherPath+`"],"targetLocales":["fr"],"reviewStep":true}`)
+		require.NoError(t, err)
+		require.Equal(t, []string{f.otherKey}, jobStringIDs(t, f, jobs[0]["id"]))
+		var reviewID string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select id from jobs where after_job_id = $1`, jobs[0]["id"]).Scan(&reviewID))
+		require.Equal(t, []string{f.otherKey}, jobStringIDs(t, f, reviewID))
+	})
+
+	t.Run("keeps a string in the review for a language no other task translates", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		_, err := f.scope.Pool.Exec(t.Context(), `update projects set target_locales = '["fr","de"]'::jsonb where id = $1`, f.scope.ProjectID)
+		require.NoError(t, err)
+		_, err = createJobs(t, api, f.scope, `{"scope":"untranslated","fileIds":["`+f.path+`"],"targetLocales":["fr"]}`)
+		require.NoError(t, err)
+		mustEditorCatTranslation(t, f.scope, f.keyID, "de", "Hallo", "needs_review")
+
+		jobs, err := createJobs(t, api, f.scope,
+			`{"scope":"untranslated","fileIds":["`+f.path+`","`+f.otherPath+`"],"targetLocales":["fr","de"],"reviewStep":true}`)
+		require.NoError(t, err)
+		require.Equal(t, []string{f.otherKey}, jobStringIDs(t, f, jobs[0]["id"]))
+		var reviewID string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select id from jobs where after_job_id = $1`, jobs[0]["id"]).Scan(&reviewID))
+		require.ElementsMatch(t, []string{f.keyID, f.otherKey}, jobStringIDs(t, f, reviewID))
 	})
 
 	t.Run("refuses a workbook with no header row and no target column for a language", func(t *testing.T) {
@@ -308,4 +428,11 @@ func TestNativeJobCreate(t *testing.T) {
 		require.Equal(t, "user", *assignee)
 		require.Equal(t, f.scope.UserID, *owner)
 	})
+}
+
+func jobStringIDs(t *testing.T, f taskFixture, jobID string) (ids []string) {
+	t.Helper()
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+		`select array_agg(translation_key_id::text) from translation_job_keys where job_id = $1`, jobID).Scan(&ids))
+	return ids
 }

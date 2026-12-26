@@ -10,7 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hashKey, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import {
+  hashKey,
+  type Query,
+  type QueryCacheNotifyEvent,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
@@ -18,6 +24,7 @@ import type {
   ProjectFileContentEditorQueuePage,
   ProjectFileContentEditorQueuePageParam,
 } from "../project-file-content-editor-api";
+import { liveRowMutations, type ContentEditorLiveRow } from "./content-editor-live-row";
 import { ContentEditorPendingRowMutations } from "./content-editor-pending-row-mutations";
 import {
   applyRowMutationsToQueueData,
@@ -117,28 +124,46 @@ export function writeRowMutationToCachedQueues(
 ) {
   queryClient.setQueriesData<unknown>(
     { queryKey: contentEditorQueueScopeKey(scope) },
-    (data: unknown) => {
-      if (isQueueData(data)) {
-        return applyRowMutationsToQueueData(data, [mutation]);
-      }
-      if (isQueuePage(data)) {
-        const segments = applyRowMutationsToRows(data.segments, [mutation]);
-        return segments === data.segments ? data : { ...data, segments: [...segments] };
-      }
-      return data;
-    },
+    (data: unknown) => applyRowMutationToCachedQueue(data, mutation),
   );
 }
+
+/** A mutation applied to one cached queue value: an infinite list or a single page. */
+function applyRowMutationToCachedQueue(data: unknown, mutation: ContentEditorRowMutation): unknown {
+  if (isQueueData(data)) {
+    return applyRowMutationsToQueueData(data, [mutation]);
+  }
+  if (isQueuePage(data)) {
+    const segments = applyRowMutationsToRows(data.segments, [mutation]);
+    return segments === data.segments ? data : { ...data, segments: [...segments] };
+  }
+  return data;
+}
+
+/**
+ * A local write made while a read of the same list was in flight. TanStack Query builds a read's
+ * result from the pages it started with and then replaces the cache, so the write is lost when
+ * the read lands. It is applied again, in order with the other late writes, to each list whose
+ * read was in flight, once that read has ended.
+ */
+type ContentEditorLateWrite = {
+  apply: (data: unknown) => unknown;
+  /** Hashes of the lists whose read was in flight when the write was made. */
+  queryHashes: Set<string>;
+  /** Runs once the write has been applied again to every one of them. */
+  done?: () => void;
+};
 
 /** Removes the project's cached queues that nothing on screen reads. */
 export function dropInactiveContentEditorQueues(
   queryClient: QueryClient,
   scope: ContentEditorQueueSyncScope,
+  options: { keepQueryHash?: string | null } = {},
 ) {
   for (const query of queryClient
     .getQueryCache()
     .findAll({ queryKey: contentEditorQueueScopeKey(scope) })) {
-    if (query.getObserversCount() === 0) {
+    if (query.getObserversCount() === 0 && query.queryHash !== options.keepQueryHash) {
       queryClient.removeQueries({ queryKey: query.queryKey, exact: true });
     }
   }
@@ -167,8 +192,18 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
   private batchedRefreshIds = new Set<string>();
   private batchedRefresh: Promise<void> | null = null;
   private unknownRefresh: Promise<void> | null = null;
+  /** A read asked for while {@link unknownRefresh} ran, which may predate the change. */
+  private followingUnknownRefresh: Promise<void> | null = null;
+  /**
+   * What the last complete read of the open list's pages found and left out, to keep its rows in
+   * place: rows on those pages, and whether rows now follow a list that had ended.
+   */
+  unlisted: { rowIds: ReadonlySet<string>; hasMoreRows: boolean } | null = null;
   private lastUnknownRefreshAt = Number.NEGATIVE_INFINITY;
   private disposed = false;
+  /** Writes to apply again when the reads in flight at the time they were made end. */
+  private lateWrites: ContentEditorLateWrite[] = [];
+  private unsubscribeQueryCache: (() => void) | null = null;
 
   constructor(
     private readonly queryClient: QueryClient,
@@ -205,6 +240,9 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
     this.pending.resetForFileScope();
     this.movedRows.clear();
     this.batchedRefreshIds.clear();
+    this.lateWrites = [];
+    this.unsubscribeQueryCache?.();
+    this.unsubscribeQueryCache = null;
   }
 
   beginRowMutation(mutation: ContentEditorRowMutation): ContentEditorPendingRowMutationHandle {
@@ -216,12 +254,30 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
       confirm: (confirmed = mutation) => {
         if (settled) return;
         settled = true;
-        if (scope && !this.disposed) {
-          this.writeRows(scope, confirmed);
-          this.noteRowsChanged(confirmed.segmentIds);
+        if (!scope || this.disposed) {
+          this.pending.settle(id);
+          return;
         }
-        // The re-render this causes reads the query's cache, which already holds the write.
-        this.pending.settle(id);
+        this.writeRows(scope, confirmed);
+        this.noteRowsChanged(confirmed.segmentIds);
+        // Another list nothing shows can't take the row in or out with the write above: a
+        // filter the row now matches would miss it. Drop them, so going back to one reads it
+        // again instead of showing it as it was for the next 30 seconds.
+        dropInactiveContentEditorQueues(this.queryClient, scope, { keepQueryHash: this.keyHash });
+        const inFlight = this.fetchingQueues(contentEditorQueueScopeKey(scope));
+        if (inFlight.length === 0) {
+          // The re-render this causes reads the query's cache, which already holds the write.
+          this.pending.settle(id);
+          return;
+        }
+        // A read in flight would put back the rows it started with. Keep showing the change as
+        // pending until every such read has ended and the change has been written again.
+        this.pending.replace(id, confirmed);
+        this.addLateWrite({
+          apply: (data) => applyRowMutationToCachedQueue(data, confirmed),
+          queryHashes: new Set(inFlight.map((query) => query.queryHash)),
+          done: () => this.pending.settle(id),
+        });
       },
       reject: () => {
         if (settled) return;
@@ -231,6 +287,43 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
     };
   }
 
+  /**
+   * Writes what the live feed says about loaded rows of the open list. Rows that already say so
+   * keep their object. Edits still waiting on the server stay on top of them.
+   */
+  applyLiveRows(live: ReadonlyMap<string, ContentEditorLiveRow>) {
+    const ports = this.ports;
+    if (!ports || this.disposed || live.size === 0) {
+      return;
+    }
+    const data = this.queryClient.getQueryData<ContentEditorQueueData>(ports.queryKey);
+    const mutations = (data?.pages ?? []).flatMap((page) =>
+      page.segments.flatMap((row) => {
+        const values = live.get(row.externalStringId);
+        return values ? liveRowMutations(row, values) : [];
+      }),
+    );
+    if (mutations.length === 0) {
+      return;
+    }
+    const inFlight = this.fetchingQueues(contentEditorQueueScopeKey(ports.scope));
+    for (const mutation of mutations) {
+      this.writeRows(ports.scope, mutation);
+      if (inFlight.length > 0) {
+        this.addLateWrite({
+          apply: (cached) => applyRowMutationToCachedQueue(cached, mutation),
+          queryHashes: new Set(inFlight.map((query) => query.queryHash)),
+        });
+      }
+    }
+    this.noteRowsChanged(mutations.flatMap((mutation) => mutation.segmentIds));
+    // How often a source repeats, and whether it can be edited, follow from its text.
+    const resourced = mutations.filter((mutation) => mutation.kind === "set_source_text");
+    if (resourced.length > 0) {
+      void this.refreshRows(resourced.flatMap((mutation) => mutation.segmentIds));
+    }
+  }
+
   noteRowsChanged(segmentIds: readonly string[]) {
     if (!this.ports?.rowsCanMove) {
       return;
@@ -238,6 +331,11 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
     for (const segmentId of segmentIds) {
       this.movedRows.add(segmentId);
     }
+    // The open list keeps these rows in place while it shows, but its cache no longer matches
+    // its filter: mark it stale without reading it, so going back to it later reads it again.
+    void this.queryClient
+      .invalidateQueries({ queryKey: this.ports.queryKey, exact: true, refetchType: "none" })
+      .catch(() => undefined);
   }
 
   /**
@@ -294,10 +392,19 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
     if (!ports || !(ports.rowsCanMove || ports.grouped)) {
       return;
     }
-    if (this.unknownRefresh) {
-      return this.unknownRefresh;
-    }
     const throttleMs = options?.throttleMs ?? 0;
+    if (this.unknownRefresh) {
+      if (throttleMs > 0) {
+        return this.unknownRefresh;
+      }
+      // The read running may have started before the change it is asked for (a job's last
+      // writes): read once more when it ends. Calls made meanwhile share that read.
+      this.followingUnknownRefresh ??= this.unknownRefresh.then(() => {
+        this.followingUnknownRefresh = null;
+        return this.refreshAfterUnknownChanges();
+      });
+      return this.followingUnknownRefresh;
+    }
     if (throttleMs > 0 && this.now() - this.lastUnknownRefreshAt < throttleMs) {
       return;
     }
@@ -325,6 +432,58 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
     if (this.ports) {
       dropInactiveContentEditorQueues(this.queryClient, this.ports.scope);
     }
+  }
+
+  /** The cached queues under this key whose read is in flight, or paused until back online. */
+  private fetchingQueues(queryKey: QueryKey): Query[] {
+    return this.queryClient
+      .getQueryCache()
+      .findAll({ queryKey })
+      .filter((query) => query.state.fetchStatus !== "idle");
+  }
+
+  private addLateWrite(write: ContentEditorLateWrite) {
+    this.lateWrites.push(write);
+    this.unsubscribeQueryCache ??= this.queryClient
+      .getQueryCache()
+      .subscribe((event) => this.onQueryCacheEvent(event));
+  }
+
+  private onQueryCacheEvent(event: QueryCacheNotifyEvent) {
+    const { query } = event;
+    const removed = event.type === "removed";
+    if (!removed && query.state.fetchStatus !== "idle") {
+      return;
+    }
+    const writes = this.lateWrites.filter((write) => write.queryHashes.has(query.queryHash));
+    if (writes.length === 0) {
+      return;
+    }
+    // The read has ended and replaced the list: apply the writes it lost again, in order. This
+    // runs before observers are told, since TanStack Query tells them on a later task.
+    for (const write of writes) {
+      write.queryHashes.delete(query.queryHash);
+    }
+    void Promise.resolve().then(() => {
+      if (this.disposed) {
+        return;
+      }
+      if (!removed) {
+        this.queryClient.setQueryData<unknown>(query.queryKey, (data: unknown) =>
+          writes.reduce((current, write) => write.apply(current), data),
+        );
+      }
+      for (const write of writes) {
+        if (write.queryHashes.size === 0) {
+          this.lateWrites = this.lateWrites.filter((other) => other !== write);
+          write.done?.();
+        }
+      }
+      if (this.lateWrites.length === 0) {
+        this.unsubscribeQueryCache?.();
+        this.unsubscribeQueryCache = null;
+      }
+    });
   }
 
   private writeRows(scope: ContentEditorQueueSyncScope, mutation: ContentEditorRowMutation) {
@@ -357,6 +516,7 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
     const keepLocal = (segmentId: string) => (this.rowWrites.get(segmentId) ?? 0) > startSequence;
     const freshIds = new Set<string>();
     let complete = true;
+    let hasMoreRows = false;
 
     await mapWithConcurrency(indexes, QUEUE_REFRESH_CONCURRENCY, async (index) => {
       const pageParam = data.pageParams[index];
@@ -371,11 +531,14 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
       for (const segment of fresh.segments) {
         freshIds.add(segment.externalStringId);
       }
+      if (index === data.pages.length - 1) {
+        hasMoreRows = Boolean(fresh.pagination?.hasMore && !data.pages[index].pagination?.hasMore);
+      }
       if (this.disposed || this.keyHash !== keyHash) {
         complete = false;
         return;
       }
-      this.queryClient.setQueryData<ContentEditorQueueData>(queryKey, (current) => {
+      const merge = (current: ContentEditorQueueData | undefined) => {
         if (!current) {
           return current;
         }
@@ -385,8 +548,7 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
         const at = current.pageParams.indexOf(pageParam as ProjectFileContentEditorQueuePageParam);
         const page = at >= 0 ? current.pages[at] : undefined;
         if (!page) {
-          complete = false;
-          return current;
+          return undefined;
         }
         const merged = mergeRefreshedQueuePage(page, fresh, keepLocal);
         if (merged === page) {
@@ -395,14 +557,37 @@ export class ContentEditorQueueSync implements ContentEditorQueueRowSync {
         const pages = [...current.pages];
         pages[at] = merged;
         return { ...current, pages };
+      };
+      this.queryClient.setQueryData<ContentEditorQueueData>(queryKey, (current) => {
+        const next = merge(current);
+        if (current && !next) {
+          complete = false;
+          return current;
+        }
+        return next;
       });
+      // A page read in flight would put back the rows it started with: merge again once it ends.
+      const inFlight = this.fetchingQueues(queryKey).filter(
+        (query) => query.queryHash === hashKey(queryKey),
+      );
+      if (inFlight.length > 0) {
+        this.addLateWrite({
+          apply: (data) => (isQueueData(data) ? (merge(data) ?? data) : data),
+          queryHashes: new Set(inFlight.map((query) => query.queryHash)),
+        });
+      }
     });
 
+    if (options?.allPages) this.unlisted = null;
     if (options?.allPages && complete && this.keyHash === keyHash) {
       // Every loaded page was read in today's order, so the rows the list holds but the server
       // no longer lists are exactly the ones that left: the next page makes up for those.
       const loaded = loadedQueueRowIds(this.queryClient.getQueryData(queryKey));
       const readIds = loadedQueueRowIds(data);
+      this.unlisted = {
+        rowIds: new Set([...freshIds].filter((segmentId) => !loaded.has(segmentId))),
+        hasMoreRows,
+      };
       this.movedRows.clear();
       if (ports.rowsCanMove) {
         for (const segmentId of readIds) {
@@ -444,6 +629,12 @@ export async function syncContentEditorQueuesAfterChange(
   options?: {
     /** The rows that changed, when known. */
     segmentIds?: readonly string[];
+    /**
+     * Rows that may have changed, or may change while the list is read, such as the strings a
+     * running job translates. A filtered list starts its next page earlier by those it has
+     * loaded, so the rows that move up when they leave are not skipped.
+     */
+    maybeChangedSegmentIds?: readonly string[];
     /** Skip the read when the last one was this recent; for changes that keep coming. */
     throttleMs?: number;
   },
@@ -457,6 +648,9 @@ export async function syncContentEditorQueuesAfterChange(
   await Promise.all(
     syncs.map(async (sync) => {
       const segmentIds = options?.segmentIds;
+      if (options?.maybeChangedSegmentIds) {
+        sync.noteRowsChanged(options.maybeChangedSegmentIds);
+      }
       if (segmentIds) {
         await sync.afterRowsChangedElsewhere(segmentIds);
         return;

@@ -20,6 +20,7 @@ import {
   trackAiCreditUsageInAutumn,
   usageFeatureIds,
   type AiTokenUsage,
+  type ModelTokenUsage,
 } from "@/lib/billing/usage-control";
 import type { AiCreditCredentialSource } from "@/lib/billing/managed-ai-credit";
 import { serializeErrorForLog } from "@/lib/log";
@@ -207,12 +208,17 @@ export async function trackSucceededAgentRuntimeUsage(input: {
  */
 export async function beginAgentRuntimeUsage(input: {
   organizationId: string;
+  /** The project the run is about, or null: its AI switch decides whether it may run. */
+  projectId: string | null;
   operationKey: string;
   source: string;
   interactionId?: string | null;
   dimensions?: AgentRuntimeUsageDimensions;
 }) {
-  const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
+  const aiFeatures = await ensureAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+  });
   if (!aiFeatures.ok) {
     throw new AiFeaturesRequiredError(aiFeatures.error);
   }
@@ -255,6 +261,8 @@ export async function completeAgentRuntimeUsage(input: {
  */
 export async function withAgentRuntimeUsageMetering<T>(input: {
   organizationId: string;
+  /** The project the run is about, or null: its AI switch decides whether it may run. */
+  projectId: string | null;
   operationKey: string;
   source: string;
   interactionId?: string | null;
@@ -267,6 +275,7 @@ export async function withAgentRuntimeUsageMetering<T>(input: {
 }): Promise<T> {
   await beginAgentRuntimeUsage({
     organizationId: input.organizationId,
+    projectId: input.projectId,
     operationKey: input.operationKey,
     source: input.source,
     interactionId: input.interactionId,
@@ -352,29 +361,26 @@ export async function trackAiCallTokenUsage(
   await recordAiCallTokenUsage({ ...input, tokenUsage });
 }
 
-/** Bills a string translation result, whose token usage carries the model that served it. */
+/** Bills a string translation result, whose token usages carry the models that served it. */
 export async function trackStringTranslationTokenUsage(input: {
   organizationId: string;
   source: string;
   projectId?: string | null;
-  tokenUsage:
-    | (AiTokenUsage & { modelId?: string; credentialSource?: AiCreditCredentialSource })
-    | null
-    | undefined;
+  tokenUsage: ModelTokenUsage | null | undefined;
+  /** Tokens of the other models, when the languages used more than one. */
+  otherModelUsage?: readonly ModelTokenUsage[];
 }) {
-  const { tokenUsage } = input;
-  if (!tokenUsage?.modelId || !tokenUsage.credentialSource) {
-    return;
+  for (const tokenUsage of [input.tokenUsage, ...(input.otherModelUsage ?? [])]) {
+    if (!tokenUsage?.modelId || !tokenUsage.credentialSource) continue;
+    await trackAiCallTokenUsage({
+      organizationId: input.organizationId,
+      source: input.source,
+      tokenUsage,
+      modelId: tokenUsage.modelId,
+      credentialSource: tokenUsage.credentialSource,
+      projectId: input.projectId,
+    });
   }
-
-  await trackAiCallTokenUsage({
-    organizationId: input.organizationId,
-    source: input.source,
-    tokenUsage,
-    modelId: tokenUsage.modelId,
-    credentialSource: tokenUsage.credentialSource,
-    projectId: input.projectId,
-  });
 }
 
 async function recordAiCallTokenUsage(input: AiCallTokenUsageInput & { tokenUsage: AiTokenUsage }) {

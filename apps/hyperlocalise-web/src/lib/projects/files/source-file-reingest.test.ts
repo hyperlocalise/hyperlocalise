@@ -52,7 +52,11 @@ afterEach(async () => {
   await cleanup();
 });
 
-async function uploadVersion(organizationId: string, projectId: string) {
+async function uploadVersion(
+  organizationId: string,
+  projectId: string,
+  options: { deleteMissingKeys?: boolean } = {},
+) {
   const storedFile = await insertStoredSourceFile({
     organizationId,
     projectId,
@@ -66,6 +70,7 @@ async function uploadVersion(organizationId: string, projectId: string) {
     sourcePath: SOURCE_PATH,
     sourceHash: `sha256:${randomUUID()}`,
     uploadSurface: "test",
+    ...options,
   });
 }
 
@@ -177,6 +182,56 @@ describe("re-reading a file after its import settings change", () => {
       ]),
     );
     expect(translations).toHaveLength(2);
+  });
+
+  it("hides the keys new settings leave out, even after an upload that deleted missing keys", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const scope = { organizationId: organization.id, projectId: project.id };
+    const first = await uploadVersion(organization.id, project.id);
+    await ingest(first, { ...scope, workflowRunId: "run_first" }, [
+      { key: "keep", text: "Keep" },
+      { key: "filtered", text: "Filtered" },
+      { key: "removed", text: "Removed" },
+    ]);
+    await importApprovedProjectTranslationsFromEntries({
+      ...scope,
+      sourcePath: SOURCE_PATH,
+      targetLocale: "fr",
+      entries: { keep: "Garder", filtered: "Filtré", removed: "Retiré" },
+    });
+    const readStrings = async () =>
+      db
+        .select({
+          key: schema.projectTranslationKeys.key,
+          isHidden: schema.projectTranslationKeys.isHidden,
+          text: schema.projectTranslations.text,
+        })
+        .from(schema.projectTranslationKeys)
+        .leftJoin(
+          schema.projectTranslations,
+          eq(schema.projectTranslations.translationKeyId, schema.projectTranslationKeys.id),
+        )
+        .where(eq(schema.projectTranslationKeys.projectId, project.id))
+        .orderBy(schema.projectTranslationKeys.key);
+
+    const second = await uploadVersion(organization.id, project.id, { deleteMissingKeys: true });
+    await ingest(second, { ...scope, workflowRunId: "run_second" }, [
+      { key: "keep", text: "Keep" },
+      { key: "filtered", text: "Filtered" },
+    ]);
+    expect(await readStrings()).toEqual([
+      { key: "filtered", isHidden: false, text: "Filtré" },
+      { key: "keep", isHidden: false, text: "Garder" },
+    ]);
+
+    await saveSettings(organization.id, project.id);
+    await ingest(second, { ...scope, workflowRunId: "run_reread" }, [
+      { key: "keep", text: "Keep" },
+    ]);
+    expect(await readStrings()).toEqual([
+      { key: "filtered", isHidden: true, text: "Filtré" },
+      { key: "keep", isHidden: false, text: "Garder" },
+    ]);
   });
 
   it("re-reads the newest upload when it failed under the old settings", async () => {

@@ -58,7 +58,8 @@ var (
 		"not_localized": {}, "whitespace_only": {}, "same_as_source": {}, "escaped_char_mismatch": {},
 		"length": {}, "placeholder_mismatch": {}, "glossary_violation": {}, "format": {}, "spelling": {},
 		"numbers_mismatch": {}, "punctuation_mismatch": {}, "character_case_mismatch": {},
-		"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {},
+		"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {}, "whitespace_mismatch": {},
+		"custom_check":                {},
 		qaReviewerAnnotationCheckType: {},
 	}
 	translationQaSeverities = map[string]struct{}{"error": {}, "warning": {}}
@@ -88,6 +89,10 @@ func emptyQaSummary() qaSummary {
 		ByLocale:    map[string]int{},
 	}
 }
+
+// qaFindingsMaxLimit is the most findings one page holds. A page costs a sort of every finding
+// whatever its size, so exports ask for large ones: QA_EXPORT_PAGE_SIZE in the web app.
+const qaFindingsMaxLimit = 1_000
 
 func parseWorkspaceFindingsQuery(r *http.Request) (projectID, locale, checkType, severity string, limit, offset int, err error) {
 	limit, offset = 50, 0
@@ -157,7 +162,7 @@ func parseWorkspaceFindingsQuery(r *http.Request) (projectID, locale, checkType,
 			gotLimit = true
 			if val != "" {
 				n, parseErr := strconv.Atoi(val)
-				if parseErr != nil || n < 1 || n > 100 {
+				if parseErr != nil || n < 1 || n > qaFindingsMaxLimit {
 					return "", "", "", "", 0, 0, qaReportFailure(400, "invalid_qa_report_query", "Invalid QA findings query")
 				}
 				limit = n
@@ -193,7 +198,8 @@ func (api *qaReportAPI) listWorkspaceReports(ctx context.Context, actor qaReport
             p.id, p.name, p.qa_scan_cadence, p.qa_scan_last_run_at,
             r.id, r.status, r.trigger, r.segment_count, r.finding_count, r.error_count, r.warning_count,
             r.summary, r.error_code, r.started_at, r.completed_at, r.created_at,
-            last_success.completed_at, previous_success.error_count, previous_success.warning_count
+            last_success.completed_at, previous_success.id, previous_success.error_count, previous_success.warning_count,
+            `+qaReadLocalesSQL(2, 3, 1)+`
         from projects p
         left join latest_qa_run r on r.project_id = p.id
         left join lateral (
@@ -205,7 +211,7 @@ func (api *qaReportAPI) listWorkspaceReports(ctx context.Context, actor qaReport
             limit 1
         ) last_success on true
         left join lateral (
-            select error_count, warning_count
+            select id, error_count, warning_count
             from translation_qa_runs
             where organization_id = $1 and project_id = p.id and status = 'succeeded'
               and id <> r.id and created_at < r.created_at and `+qaProjectWideRunSQL+`
@@ -237,10 +243,20 @@ func (api *qaReportAPI) listWorkspaceReports(ctx context.Context, actor qaReport
 		CreatedAt    string    `json:"createdAt"`
 	}
 
+	// limitedRow is a project the person reads in some languages: its numbers are recounted.
+	type limitedRow struct {
+		row               map[string]any
+		report            *reportPayload
+		runID, previousID *uuid.UUID
+		locales           []string
+	}
+	limited := []limitedRow{}
 	reports := []map[string]any{}
 	for rows.Next() {
 		var projectID, projectName, cadence string
-		var runID, status, trigger, errorCode *string
+		var runID, previousID *uuid.UUID
+		var readLocales []string
+		var status, trigger, errorCode *string
 		var segmentCount, findingCount, errorCount, warningCount *int
 		var previousErrorCount, previousWarningCount *int
 		var summaryRaw []byte
@@ -249,7 +265,7 @@ func (api *qaReportAPI) listWorkspaceReports(ctx context.Context, actor qaReport
 			&projectID, &projectName, &cadence, &lastRunAt,
 			&runID, &status, &trigger, &segmentCount, &findingCount, &errorCount, &warningCount,
 			&summaryRaw, &errorCode, &startedAt, &completedAt, &runCreatedAt, &lastSuccessfulAt,
-			&previousErrorCount, &previousWarningCount,
+			&previousID, &previousErrorCount, &previousWarningCount, &readLocales,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -274,11 +290,8 @@ func (api *qaReportAPI) listWorkspaceReports(ctx context.Context, actor qaReport
 				"warningCount": *previousWarningCount,
 			}
 		}
+		var report *reportPayload
 		if runID != nil && status != nil {
-			summary := emptyQaSummary()
-			if len(summaryRaw) > 0 {
-				_ = json.Unmarshal(summaryRaw, &summary)
-			}
 			created := time.Time{}
 			if runCreatedAt != nil {
 				created = *runCreatedAt
@@ -290,8 +303,8 @@ func (api *qaReportAPI) listWorkspaceReports(ctx context.Context, actor qaReport
 			if trigger != nil {
 				triggerVal = *trigger
 			}
-			row["report"] = reportPayload{
-				ID:           *runID,
+			report = &reportPayload{
+				ID:           runID.String(),
 				ProjectID:    projectID,
 				Trigger:      triggerVal,
 				Status:       *status,
@@ -299,18 +312,47 @@ func (api *qaReportAPI) listWorkspaceReports(ctx context.Context, actor qaReport
 				FindingCount: derefInt(findingCount),
 				ErrorCount:   derefInt(errorCount),
 				WarningCount: derefInt(warningCount),
-				Summary:      summary,
+				Summary:      decodeQaSummary(summaryRaw),
 				ErrorCode:    errorCode,
 				ErrorMessage: nil,
 				StartedAt:    formatQaReportTime(startedAt),
 				CompletedAt:  formatQaReportTime(completedAt),
 				CreatedAt:    created.UTC().Format("2006-01-02T15:04:05.000Z"),
 			}
+			row["report"] = report
+		}
+		if readLocales != nil {
+			limited = append(limited, limitedRow{row: row, report: report, runID: runID, previousID: previousID, locales: readLocales})
 		}
 		reports = append(reports, row)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
+	}
+	rows.Close()
+
+	localesByRun := map[uuid.UUID][]string{}
+	for _, project := range limited {
+		for _, id := range []*uuid.UUID{project.runID, project.previousID} {
+			if id != nil {
+				localesByRun[*id] = project.locales
+			}
+		}
+	}
+	counts, err := api.countQaRunsInLocales(ctx, localesByRun)
+	if err != nil {
+		return nil, 0, err
+	}
+	for _, project := range limited {
+		if project.report != nil {
+			run := counts[*project.runID]
+			project.report.FindingCount, project.report.ErrorCount, project.report.WarningCount = run.totals()
+			project.report.Summary.limitTo(project.locales, run)
+		}
+		if project.previousID != nil {
+			_, errorCount, warningCount := counts[*project.previousID].totals()
+			project.row["previousSuccessful"] = map[string]int{"errorCount": errorCount, "warningCount": warningCount}
+		}
 	}
 	return map[string]any{"reports": reports}, 200, nil
 }
@@ -329,6 +371,10 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
 	}
 
 	status, err := qaFindingStatus(r)
+	if err != nil {
+		return nil, 0, err
+	}
+	search, err := qaFindingSearch(r)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -366,6 +412,13 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
             where organization_id = $1 and status = 'succeeded' and ` + qaProjectWideRunSQL + `
             and ($2::text is null or project_id = $2::text)
             order by project_id, completed_at desc nulls last, created_at desc
+        ),
+        -- Reads who may see what once per project, not once per finding.
+        readable_project as materialized (
+            select p.id, p.name, ` + qaReadLocalesSQL(6, 7, 1) + ` as read_locales
+            from projects p
+            where p.organization_id = $1 and ($2::text is null or p.id = $2::text)
+            and ` + formatQaProjectTeamAccessSQL(6, 7, 1) + `
         )`
 
 	filterSQL := `
@@ -375,33 +428,44 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
         and ($4::text is null or f.check_type = $4::text)
         and ($5::text is null or f.severity = $5::text)
         and f.run_id = lr.id
-        and ` + formatQaProjectTeamAccessSQL(6, 7, 1)
+        and (p.read_locales is null or f.target_locale = any(p.read_locales))`
 
 	if status != "" && status != "all" {
 		queryArgs = append(queryArgs, status)
 		filterSQL += " and f.status = $8"
 	}
+	if search != "" {
+		queryArgs = append(queryArgs, search)
+		filterSQL += " and " + qaFindingSearchSQL("f.", len(queryArgs))
+	}
 	countSQL := `with ` + latestRunSQL + `
         select count(*)::int
         from translation_qa_findings f
         inner join latest_succeeded_qa_run lr on lr.id = f.run_id
-        inner join projects p on p.id = f.project_id
+        inner join readable_project p on p.id = f.project_id
         where ` + filterSQL
 
-	listSQL := `with ` + latestRunSQL + `
+	listSQL := `with ` + latestRunSQL + `,
+        -- Sorts ids only, and reads the texts of this page's findings after it.
+        page as materialized (
+            select f.id, p.name as project_name,
+                -- Rank each key's group by its worst finding so errors come first and a
+                -- group's findings stay together across pages.
+                min(f.severity) over (partition by f.project_id, f.source_path, f.key, f.target_locale) as worst
+            from translation_qa_findings f
+            inner join latest_succeeded_qa_run lr on lr.id = f.run_id
+            inner join readable_project p on p.id = f.project_id
+            where ` + filterSQL + `
+            order by worst, p.name, f.target_locale, f.key, f.source_path, f.severity, f.id
+            limit $` + strconv.Itoa(len(queryArgs)+1) + ` offset $` + strconv.Itoa(len(queryArgs)+2) + `
+        )
         select
-            f.id, f.run_id, f.project_id, p.name, f.translation_key_id, f.key, f.source_path,
+            f.id, f.run_id, f.project_id, page.project_name, f.translation_key_id, f.key, f.source_path,
             f.target_locale, f.check_type, f.severity, f.category, f.message, f.related_tokens,
-            f.source_text, f.target_text, f.passage_id, f.reasoning_available
-        from translation_qa_findings f
-        inner join latest_succeeded_qa_run lr on lr.id = f.run_id
-        inner join projects p on p.id = f.project_id
-        where ` + filterSQL + `
-        -- Rank each key's group by its worst finding so errors come first and a
-        -- group's findings stay together across pages.
-        order by min(f.severity) over (partition by f.project_id, f.source_path, f.key, f.target_locale),
-            p.name, f.target_locale, f.key, f.source_path, f.severity, f.id
-        limit $` + strconv.Itoa(len(queryArgs)+1) + ` offset $` + strconv.Itoa(len(queryArgs)+2)
+            f.source_text, f.target_text, f.passage_id, f.passage_text, f.reasoning_available
+        from page
+        inner join translation_qa_findings f on f.id = page.id
+        order by page.worst, page.project_name, f.target_locale, f.key, f.source_path, f.severity, f.id`
 
 	var total int
 	if err := api.pool.QueryRow(ctx, countSQL, queryArgs...).Scan(&total); err != nil {
@@ -420,14 +484,14 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
 		var (
 			id, runID, projectID, projectName, key, targetLocale, checkType, severity, category, message string
 			sourceText, targetText                                                                       string
-			translationKeyID, sourcePath, passageID                                                      *string
+			translationKeyID, sourcePath, passageID, passageText                                         *string
 			relatedTokensRaw                                                                             []byte
 			reasoningAvailable                                                                           bool
 		)
 		if err := rows.Scan(
 			&id, &runID, &projectID, &projectName, &translationKeyID, &key, &sourcePath,
 			&targetLocale, &checkType, &severity, &category, &message, &relatedTokensRaw,
-			&sourceText, &targetText, &passageID, &reasoningAvailable,
+			&sourceText, &targetText, &passageID, &passageText, &reasoningAvailable,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -453,6 +517,7 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
 			"sourceText":         sourceText,
 			"targetText":         targetText,
 			"passageId":          passageID,
+			"passageText":        passageText,
 			"reasoningAvailable": reasoningAvailable,
 			"editorHref":         editorHref,
 		})

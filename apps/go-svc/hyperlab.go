@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -21,6 +22,9 @@ import (
 
 const experimentBucketCount = 10000
 
+// hyperlabConfigPreviewLength is how much of an always-on JSON value the flag list carries.
+const hyperlabConfigPreviewLength = 160
+
 var experimentFlagKeyPattern = regexp.MustCompile(`^[a-z0-9._-]+$`)
 
 func (h *handler) registerHyperlab(mux *http.ServeMux, verifier SessionVerifier) {
@@ -28,7 +32,7 @@ func (h *handler) registerHyperlab(mux *http.ServeMux, verifier SessionVerifier)
 	read := func(actor workspaceActor) bool { return actor.canReadExperiments() }
 	write := func(actor workspaceActor) bool { return actor.canWriteExperiments() }
 	route := func(pattern string, allow func(workspaceActor) bool, denied string, fn func(*http.Request, workspaceActor) (any, int, error)) {
-		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle(workspaceHyperlabFlag, "Hyperlab is not enabled for this workspace", denied, allow, fn))
+		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle(denied, allow, fn))
 	}
 	get := func(path string, fn func(*http.Request, workspaceActor) (any, int, error)) {
 		route("GET "+base+path, read, "Missing experiments:read", fn)
@@ -58,6 +62,9 @@ func (h *handler) registerHyperlab(mux *http.ServeMux, verifier SessionVerifier)
 	get("/experiments/{experimentId}", h.getHyperlabExperiment)
 	put("/experiments/{experimentId}", h.updateHyperlabExperiment)
 	del("/experiments/{experimentId}", h.deleteHyperlabExperiment)
+	get("/experiments/{experimentId}/readiness", h.getHyperlabReadiness)
+	// Changes nothing, so people who can only read experiments can test a visitor too.
+	route("POST "+base+"/experiments/{experimentId}/test-visitor", read, "Missing experiments:read", h.testHyperlabVisitor)
 	post("/experiments/{experimentId}/variants", h.createHyperlabVariant)
 	put("/experiments/{experimentId}/rollouts", h.updateHyperlabRollouts)
 	put("/variants/{variantId}", h.updateHyperlabVariant)
@@ -74,20 +81,31 @@ func (h *handler) registerHyperlab(mux *http.ServeMux, verifier SessionVerifier)
 }
 
 func (h *handler) listHyperlabFlags(r *http.Request, actor workspaceActor) (any, int, error) {
+	usages, err := loadHyperlabUsage(r.Context(), h.workspace.pool, actor, hyperlabFlagLinksSQL, nil)
+	if err != nil {
+		return nil, 0, err
+	}
 	rows, err := h.workspace.pool.Query(r.Context(), `
-		select id, organization_id, key, description, kind, created_at, updated_at
-		from experiment_flags where organization_id=$1 order by created_at desc`, actor.organizationID)
+		select f.id, f.organization_id, f.key, f.description, f.kind, f.created_at, greatest(f.updated_at, c.updated_at),
+			left(c.value::text, $2)
+		from experiment_flags f
+		left join experiment_flag_configs c on c.flag_id = f.id
+		where f.organization_id=$1 order by f.created_at desc, f.id`, actor.organizationID, hyperlabConfigPreviewLength)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer rows.Close()
 	flags := []any{}
 	for rows.Next() {
-		flag, err := scanFlag(rows)
-		if err != nil {
+		var flag hyperlabFlag
+		var preview *string
+		if err := rows.Scan(&flag.ID, &flag.OrganizationID, &flag.Key, &flag.Description, &flag.Kind, &flag.CreatedAt, &flag.UpdatedAt, &preview); err != nil {
 			return nil, 0, err
 		}
-		flags = append(flags, flag.public())
+		body := flag.public()
+		body["usage"] = usageOrEmpty(usages, flag.ID)
+		body["configPreview"] = nullableString(preview)
+		flags = append(flags, body)
 	}
 	return map[string]any{"flags": flags}, http.StatusOK, rows.Err()
 }
@@ -147,7 +165,11 @@ func (h *handler) getHyperlabFlag(r *http.Request, actor workspaceActor) (any, i
 	} else if !isNoRows(err) {
 		return nil, 0, err
 	}
-	return map[string]any{"flag": flag.public(), "config": config}, http.StatusOK, nil
+	usage, err := loadHyperlabItemUsage(r.Context(), h.workspace.pool, actor, hyperlabFlagLinksSQL, flag.ID)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"flag": flag.public(), "config": config, "usage": usage}, http.StatusOK, nil
 }
 
 func (h *handler) updateHyperlabFlag(r *http.Request, actor workspaceActor) (any, int, error) {
@@ -192,8 +214,8 @@ func (h *handler) upsertHyperlabFlagConfig(r *http.Request, actor workspaceActor
 	if err != nil || fields["value"] == nil {
 		return nil, 0, workspaceFailure(400, "invalid_flag_config_payload", "Request payload is invalid")
 	}
-	if !json.Valid(fields["value"]) {
-		return nil, 0, workspaceFailure(400, "invalid_flag_config_payload", "Request payload is invalid")
+	if err := jsonValueFailure(fields["value"], "invalid_flag_config_payload"); err != nil {
+		return nil, 0, err
 	}
 	flag, err := h.findFlag(r.Context(), actor.organizationID, flagID)
 	if err != nil {
@@ -218,14 +240,30 @@ func (h *handler) upsertHyperlabFlagConfig(r *http.Request, actor workspaceActor
 }
 
 func (h *handler) deleteHyperlabFlag(r *http.Request, actor workspaceActor) (any, int, error) {
-	return h.deleteScoped(r, actor, "flagId", "flag_not_found", "Flag was not found.", `
-		delete from experiment_flags where id=$1 and organization_id=$2`)
+	flagID, err := pathUUID(r, "flagId")
+	if err != nil {
+		return nil, 0, err
+	}
+	// Deleting it would remove it from every variant that uses it.
+	err = h.deleteUnlessUsed(r.Context(), actor, flagID, usageGuard{
+		links:     hyperlabFlagLinksSQL,
+		lock:      `select id from experiment_flags where id=$1 and organization_id=$2 for update`,
+		remove:    `delete from experiment_flags where id=$1`,
+		notFound:  workspaceFailure(404, "flag_not_found", "Flag was not found."),
+		inUseCode: "flag_in_use",
+		inUse:     "Experiments use this flag. Remove it from their variants first.",
+	})
+	return nil, http.StatusNoContent, err
 }
 
 func (h *handler) listHyperlabAudiences(r *http.Request, actor workspaceActor) (any, int, error) {
+	usages, err := loadHyperlabUsage(r.Context(), h.workspace.pool, actor, hyperlabAudienceLinksSQL, nil)
+	if err != nil {
+		return nil, 0, err
+	}
 	rows, err := h.workspace.pool.Query(r.Context(), `
 		select id, organization_id, name, description, criterion, created_at, updated_at
-		from experiment_audiences where organization_id=$1 order by created_at desc`, actor.organizationID)
+		from experiment_audiences where organization_id=$1 order by created_at desc, id`, actor.organizationID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -236,7 +274,9 @@ func (h *handler) listHyperlabAudiences(r *http.Request, actor workspaceActor) (
 		if err != nil {
 			return nil, 0, err
 		}
-		audiences = append(audiences, audience.public())
+		body := audience.public()
+		body["usage"] = usageOrEmpty(usages, audience.ID)
+		audiences = append(audiences, body)
 	}
 	return map[string]any{"audiences": audiences}, http.StatusOK, rows.Err()
 }
@@ -279,7 +319,11 @@ func (h *handler) getHyperlabAudience(r *http.Request, actor workspaceActor) (an
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"audience": audience.public()}, http.StatusOK, nil
+	usage, err := loadHyperlabItemUsage(r.Context(), h.workspace.pool, actor, hyperlabAudienceLinksSQL, audience.ID)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"audience": audience.public(), "usage": usage}, http.StatusOK, nil
 }
 
 func (h *handler) updateHyperlabAudience(r *http.Request, actor workspaceActor) (any, int, error) {
@@ -313,7 +357,11 @@ func (h *handler) updateHyperlabAudience(r *http.Request, actor workspaceActor) 
 		}
 		update.setRaw("criterion", criterion)
 	}
-	audience, err := h.updateAudience(r.Context(), actor.organizationID, audienceID, update)
+	review, err := parseAudienceReview(fields)
+	if err != nil {
+		return nil, 0, workspaceFailure(400, "invalid_audience_payload", "Request payload is invalid")
+	}
+	audience, err := h.updateAudience(r.Context(), actor, audienceID, update, review)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -321,12 +369,28 @@ func (h *handler) updateHyperlabAudience(r *http.Request, actor workspaceActor) 
 }
 
 func (h *handler) deleteHyperlabAudience(r *http.Request, actor workspaceActor) (any, int, error) {
-	return h.deleteScoped(r, actor, "audienceId", "audience_not_found", "Audience was not found.", `
-		delete from experiment_audiences where id=$1 and organization_id=$2`)
+	audienceID, err := pathUUID(r, "audienceId")
+	if err != nil {
+		return nil, 0, err
+	}
+	// Deleting it would clear the audience of what uses it, which opens that experiment to everyone.
+	err = h.deleteUnlessUsed(r.Context(), actor, audienceID, usageGuard{
+		links:     hyperlabAudienceLinksSQL,
+		lock:      `select id from experiment_audiences where id=$1 and organization_id=$2 for update`,
+		remove:    `delete from experiment_audiences where id=$1`,
+		notFound:  workspaceFailure(404, "audience_not_found", "Audience was not found."),
+		inUseCode: "audience_in_use",
+		inUse:     "Experiments use this audience. Pick another audience for them first.",
+	})
+	return nil, http.StatusNoContent, err
 }
 
 func (h *handler) listHyperlabExperiments(r *http.Request, actor workspaceActor) (any, int, error) {
-	rows, err := h.workspace.pool.Query(r.Context(), experimentSelect+` where organization_id=$1 order by created_at desc`, actor.organizationID)
+	summaries, err := h.loadExperimentSummaries(r.Context(), actor.organizationID)
+	if err != nil {
+		return nil, 0, err
+	}
+	rows, err := h.workspace.pool.Query(r.Context(), experimentSelect+` where organization_id=$1 order by created_at desc, id`, actor.organizationID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -337,9 +401,73 @@ func (h *handler) listHyperlabExperiments(r *http.Request, actor workspaceActor)
 		if err != nil {
 			return nil, 0, err
 		}
-		experiments = append(experiments, item.public())
+		summary := summaries[item.ID]
+		if summary == nil {
+			summary = newExperimentSummary()
+		}
+		body := item.public()
+		body["projectIds"] = summary.projectIDs
+		body["controlDistributionName"] = nullableString(summary.controlDistributionName)
+		body["audienceName"] = nullableString(summary.audienceName)
+		body["variants"] = summary.variants
+		experiments = append(experiments, body)
 	}
 	return map[string]any{"experiments": experiments}, http.StatusOK, rows.Err()
+}
+
+type experimentSummary struct {
+	projectIDs                            []string
+	controlDistributionName, audienceName *string
+	variants                              []map[string]any
+}
+
+func newExperimentSummary() *experimentSummary {
+	return &experimentSummary{projectIDs: []string{}, variants: []map[string]any{}}
+}
+
+// loadExperimentSummaries reads what the list shows about each experiment's variants. An
+// experiment belongs to every project one of its variants delivers translations from; one that
+// only switches flags belongs to none, and is found under all workspace experiments.
+func (h *handler) loadExperimentSummaries(ctx context.Context, organizationID string) (map[string]*experimentSummary, error) {
+	rows, err := h.workspace.pool.Query(ctx, `
+		select e.id::text, ea.name, v.key, v.is_control, v.rollout_percentage, d.name, d.project_id::text
+		from experiments e
+		inner join experiment_variants v on v.experiment_id = e.id
+		left join experiment_audiences ea on ea.id = e.audience_id
+		left join ota_experiment_bindings b on b.variant_id = v.id
+		left join ota_distributions d on d.id = b.distribution_id
+		where e.organization_id = $1
+		order by v.created_at, v.id`, organizationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	summaries := map[string]*experimentSummary{}
+	for rows.Next() {
+		var id, key string
+		var audience, distribution, projectID *string
+		var isControl bool
+		var rollout int
+		if err := rows.Scan(&id, &audience, &key, &isControl, &rollout, &distribution, &projectID); err != nil {
+			return nil, err
+		}
+		summary := summaries[id]
+		if summary == nil {
+			summary = newExperimentSummary()
+			summary.audienceName = audience
+			summaries[id] = summary
+		}
+		if isControl {
+			summary.controlDistributionName = distribution
+		}
+		if projectID != nil && !slices.Contains(summary.projectIDs, *projectID) {
+			summary.projectIDs = append(summary.projectIDs, *projectID)
+		}
+		summary.variants = append(summary.variants, map[string]any{
+			"key": key, "isControl": isControl, "rolloutPercentage": rollout,
+		})
+	}
+	return summaries, rows.Err()
 }
 
 func (h *handler) createHyperlabExperiment(r *http.Request, actor workspaceActor) (any, int, error) {
@@ -360,9 +488,6 @@ func (h *handler) createHyperlabExperiment(r *http.Request, actor workspaceActor
 	audienceID, err := optionalUUID(fields, "audienceId")
 	if err != nil {
 		return nil, 0, workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
-	}
-	if err := h.assertAudience(r.Context(), actor.organizationID, audienceID); err != nil {
-		return nil, 0, err
 	}
 	rollout := 10000
 	if _, ok := fields["rolloutPercentage"]; ok {
@@ -392,23 +517,37 @@ func (h *handler) createHyperlabExperiment(r *http.Request, actor workspaceActor
 	timezone := "UTC"
 	if _, ok := fields["timezone"]; ok {
 		timezone, err = requiredText(fields, "timezone", 64)
-		if err != nil {
+		if err != nil || validTimezone(timezone) != nil {
 			return nil, 0, workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
 		}
+	}
+	variants, err := parseVariantInputs(fields["variants"])
+	if err != nil {
+		var failure *workspaceError
+		if errors.As(err, &failure) {
+			return nil, 0, err
+		}
+		return nil, 0, workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
 	}
 	seed, err := newExperimentSeed()
 	if err != nil {
 		return nil, 0, err
 	}
-	controlRollout := 10000
-	if kind != "toggle" {
-		controlRollout = 5000
+	if variants == nil {
+		controlRollout := 10000
+		if kind != "toggle" {
+			controlRollout = 5000
+		}
+		variants = []variantInput{{Key: "control", IsControl: true, RolloutPercentage: controlRollout}}
 	}
 	tx, err := h.workspace.pool.Begin(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
+	if err := assertAudienceIn(r.Context(), tx, actor.organizationID, audienceID); err != nil {
+		return nil, 0, err
+	}
 	item, err := scanExperiment(tx.QueryRow(r.Context(), `
 		insert into experiments (
 			organization_id, name, kind, audience_id, rollout_percentage, seed, start_at, end_at, timezone
@@ -418,9 +557,7 @@ func (h *handler) createHyperlabExperiment(r *http.Request, actor workspaceActor
 	if err != nil {
 		return nil, 0, err
 	}
-	if _, err = tx.Exec(r.Context(), `
-		insert into experiment_variants (experiment_id, key, is_control, rollout_percentage)
-		values ($1,'control',true,$2)`, item.ID, controlRollout); err != nil {
+	if err = h.insertVariants(r.Context(), tx, actor, item.ID, variants); err != nil {
 		return nil, 0, err
 	}
 	if err = recomputeExperimentAllocations(r.Context(), tx, item.ID); err != nil {
@@ -429,6 +566,7 @@ func (h *handler) createHyperlabExperiment(r *http.Request, actor workspaceActor
 	if err = tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
+	h.publishExperimentActivity(r.Context(), actor, "hyperlab_experiment_created", item.ID, map[string]any{"status": item.Status})
 	return map[string]any{"experiment": item.public()}, http.StatusCreated, nil
 }
 
@@ -463,112 +601,121 @@ func (h *handler) updateHyperlabExperiment(r *http.Request, actor workspaceActor
 	if err != nil {
 		return nil, 0, err
 	}
+	invalid := workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
 	fields, err := readWorkspaceObject(r)
 	if err != nil {
-		return nil, 0, workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
-	}
-	current, err := h.findExperiment(r.Context(), actor.organizationID, experimentID)
-	if err != nil {
-		return nil, 0, err
-	}
-	if _, ok := fields["audienceId"]; ok {
-		audienceID, err := optionalUUID(fields, "audienceId")
-		if err != nil {
-			return nil, 0, workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
-		}
-		if err := h.assertAudience(r.Context(), actor.organizationID, audienceID); err != nil {
-			return nil, 0, err
-		}
-	}
-	startAt, endAt := current.StartAt, current.EndAt
-	if raw, ok := fields["startAt"]; ok {
-		startAt, err = requiredTime(raw)
-		if err != nil {
-			return nil, 0, workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
-		}
-	}
-	if raw, ok := fields["endAt"]; ok {
-		endAt, err = requiredTime(raw)
-		if err != nil {
-			return nil, 0, workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
-		}
-	}
-	if !endAt.After(startAt) {
-		return nil, 0, workspaceFailure(400, "invalid_experiment_window", "endAt must be after startAt")
-	}
-	update := sqlSet{}
-	if _, ok := fields["name"]; ok {
-		name, err := requiredText(fields, "name", 255)
-		if err != nil {
-			return nil, 0, workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
-		}
-		update.set("name", name)
-	}
-	if raw, ok := fields["status"]; ok {
-		var status string
-		if err := json.Unmarshal(raw, &status); err != nil || (status != "draft" && status != "active" && status != "archived") {
-			return nil, 0, workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
-		}
-		update.set("status", status)
-		if status == "archived" {
-			if current.ArchivedAt != nil {
-				update.set("archived_at", *current.ArchivedAt)
-			} else {
-				update.set("archived_at", time.Now().UTC())
-			}
-		} else {
-			update.set("archived_at", nil)
-		}
-	}
-	if _, ok := fields["audienceId"]; ok {
-		audienceID, _ := optionalUUID(fields, "audienceId")
-		update.set("audience_id", audienceID)
+		return nil, 0, invalid
 	}
 	recompute := false
-	if _, ok := fields["rolloutPercentage"]; ok {
-		rollout, err := requiredInt(fields, "rolloutPercentage", 0, 10000)
-		if err != nil {
-			return nil, 0, workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
+	var changed []string
+	before, item, err := h.mutateExperiment(r.Context(), actor.organizationID, experimentID, func(tx pgx.Tx, current hyperlabExperiment) error {
+		update := sqlSet{}
+		if _, ok := fields["name"]; ok {
+			name, err := requiredText(fields, "name", 255)
+			if err != nil {
+				return invalid
+			}
+			update.set("name", name)
+			changed = append(changed, "name")
 		}
-		update.set("rollout_percentage", rollout)
-		recompute = true
-	}
-	if _, ok := fields["startAt"]; ok {
-		update.set("start_at", startAt)
-	}
-	if _, ok := fields["endAt"]; ok {
-		update.set("end_at", endAt)
-	}
-	if _, ok := fields["timezone"]; ok {
-		timezone, err := requiredText(fields, "timezone", 64)
-		if err != nil {
-			return nil, 0, workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
+		if raw, ok := fields["status"]; ok {
+			var status string
+			if err := json.Unmarshal(raw, &status); err != nil || (status != "draft" && status != "active" && status != "archived") {
+				return invalid
+			}
+			update.set("status", status)
+			switch {
+			case status != "archived":
+				update.set("archived_at", nil)
+			case current.ArchivedAt == nil:
+				update.set("archived_at", time.Now().UTC())
+			}
 		}
-		update.set("timezone", timezone)
-	}
-	item, err := h.updateExperiment(r.Context(), current.ID, update)
+		if _, ok := fields["audienceId"]; ok {
+			audienceID, err := optionalUUID(fields, "audienceId")
+			if err != nil {
+				return invalid
+			}
+			if err := assertAudienceIn(r.Context(), tx, actor.organizationID, audienceID); err != nil {
+				return err
+			}
+			update.set("audience_id", audienceID)
+			changed = append(changed, "audienceId")
+		}
+		if _, ok := fields["rolloutPercentage"]; ok {
+			rollout, err := requiredInt(fields, "rolloutPercentage", 0, 10000)
+			if err != nil {
+				return invalid
+			}
+			update.set("rollout_percentage", rollout)
+			changed = append(changed, "rolloutPercentage")
+			recompute = rollout != current.RolloutPercentage
+		}
+		startAt, endAt := current.StartAt, current.EndAt
+		if raw, ok := fields["startAt"]; ok {
+			if startAt, err = requiredTime(raw); err != nil {
+				return invalid
+			}
+			update.set("start_at", startAt)
+			changed = append(changed, "startAt")
+		}
+		if raw, ok := fields["endAt"]; ok {
+			if endAt, err = requiredTime(raw); err != nil {
+				return invalid
+			}
+			update.set("end_at", endAt)
+			changed = append(changed, "endAt")
+		}
+		if !endAt.After(startAt) {
+			return workspaceFailure(400, "invalid_experiment_window", "endAt must be after startAt")
+		}
+		if _, ok := fields["timezone"]; ok {
+			timezone, err := requiredText(fields, "timezone", 64)
+			if err != nil || validTimezone(timezone) != nil {
+				return invalid
+			}
+			update.set("timezone", timezone)
+			changed = append(changed, "timezone")
+		}
+		if len(update.sets) == 0 {
+			return nil
+		}
+		update.set("updated_at", time.Now().UTC())
+		query := fmt.Sprintf(`update experiments set %s where id=$%d`, strings.Join(update.sets, ", "), len(update.args)+1)
+		if _, err := tx.Exec(r.Context(), query, append(update.args, current.ID)...); err != nil {
+			return err
+		}
+		if recompute {
+			return recomputeExperimentAllocations(r.Context(), tx, current.ID)
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, 0, err
 	}
-	if recompute {
-		if err := recomputeExperimentAllocations(r.Context(), h.workspace.pool, item.ID); err != nil {
-			return nil, 0, err
-		}
+	if before.Status != item.Status {
+		h.publishExperimentActivity(r.Context(), actor, "hyperlab_experiment_status_changed", item.ID,
+			map[string]any{"previousStatus": before.Status, "status": item.Status})
+	}
+	if len(changed) > 0 {
+		h.publishExperimentActivity(r.Context(), actor, "hyperlab_experiment_updated", item.ID,
+			map[string]any{"changedFields": changed})
 	}
 	return map[string]any{"experiment": item.public()}, http.StatusOK, nil
 }
 
 func (h *handler) deleteHyperlabExperiment(r *http.Request, actor workspaceActor) (any, int, error) {
-	return h.deleteScoped(r, actor, "experimentId", "experiment_not_found", "Experiment was not found.", `
+	value, status, err := h.deleteScoped(r, actor, "experimentId", "experiment_not_found", "Experiment was not found.", `
 		delete from experiments where id=$1 and organization_id=$2`)
+	if err == nil {
+		h.publishExperimentActivity(r.Context(), actor, "hyperlab_experiment_deleted", r.PathValue("experimentId"), map[string]any{})
+	}
+	return value, status, err
 }
 
 func (h *handler) createHyperlabVariant(r *http.Request, actor workspaceActor) (any, int, error) {
 	experimentID, err := pathUUID(r, "experimentId")
 	if err != nil {
-		return nil, 0, err
-	}
-	if _, err = h.findExperiment(r.Context(), actor.organizationID, experimentID); err != nil {
 		return nil, 0, err
 	}
 	fields, err := readWorkspaceObject(r)
@@ -582,9 +729,6 @@ func (h *handler) createHyperlabVariant(r *http.Request, actor workspaceActor) (
 	audienceID, err := optionalUUID(fields, "audienceId")
 	if err != nil {
 		return nil, 0, workspaceFailure(400, "invalid_variant_payload", "Request payload is invalid")
-	}
-	if err = h.assertAudience(r.Context(), actor.organizationID, audienceID); err != nil {
-		return nil, 0, err
 	}
 	rollout := 10000
 	if _, ok := fields["rolloutPercentage"]; ok {
@@ -603,58 +747,69 @@ func (h *handler) createHyperlabVariant(r *http.Request, actor workspaceActor) (
 	if err != nil {
 		return nil, 0, workspaceFailure(400, "invalid_variant_payload", "Request payload is invalid")
 	}
-	existing, err := h.listVariants(r.Context(), experimentID)
-	if err != nil {
-		return nil, 0, err
-	}
-	if siblings != nil {
-		if !rolloutsCover(existing, siblings) {
-			return nil, 0, workspaceFailure(400, "invalid_variant_rollouts", "Sibling rollouts must include every existing variant once")
+	var variant hyperlabVariant
+	_, _, err = h.mutateExperiment(r.Context(), actor.organizationID, experimentID, func(tx pgx.Tx, _ hyperlabExperiment) error {
+		if err := assertAudienceIn(r.Context(), tx, actor.organizationID, audienceID); err != nil {
+			return err
 		}
-		total := rollout
+		existing, err := listVariantsIn(r.Context(), tx, experimentID)
+		if err != nil {
+			return err
+		}
+		if siblings != nil {
+			if !rolloutsCover(existing, siblings) {
+				return workspaceFailure(400, "invalid_variant_rollouts", "Sibling rollouts must include every existing variant once")
+			}
+			total := rollout
+			for _, sibling := range siblings {
+				total += sibling.percentage
+			}
+			if total != experimentBucketCount {
+				return workspaceFailure(400, "invalid_variant_rollouts", "Variant rollouts must add up to 100%")
+			}
+		}
+		if isControl {
+			if err := clearControl(r.Context(), tx, experimentID); err != nil {
+				return err
+			}
+		}
+		variant, err = scanVariant(tx.QueryRow(r.Context(), `
+			insert into experiment_variants (experiment_id, key, audience_id, rollout_percentage, is_control)
+			values ($1,$2,$3,$4,$5)
+			returning id, experiment_id, key, audience_id, rollout_percentage, is_control, created_at, updated_at`,
+			experimentID, key, audienceID, rollout, isControl))
+		if isUniqueViolation(err) {
+			return workspaceFailure(409, "variant_key_taken", "A variant with this key already exists")
+		}
+		if err != nil {
+			return err
+		}
 		for _, sibling := range siblings {
-			total += sibling.percentage
+			if _, err := tx.Exec(r.Context(), `update experiment_variants set rollout_percentage=$2, updated_at=now() where id=$1`, sibling.id, sibling.percentage); err != nil {
+				return err
+			}
 		}
-		if total != 10000 {
-			return nil, 0, workspaceFailure(400, "invalid_variant_rollouts", "Variant rollouts must add up to 100%")
+		if rollout == 0 && sameRollouts(existing, siblings) {
+			return nil
 		}
-	}
-	tx, err := h.workspace.pool.Begin(r.Context())
+		return recomputeExperimentAllocations(r.Context(), tx, experimentID)
+	})
 	if err != nil {
 		return nil, 0, err
 	}
-	defer func() { _ = tx.Rollback(r.Context()) }()
-	variant, err := scanVariant(tx.QueryRow(r.Context(), `
-		insert into experiment_variants (experiment_id, key, audience_id, rollout_percentage, is_control)
-		values ($1,$2,$3,$4,$5)
-		returning id, experiment_id, key, audience_id, rollout_percentage, is_control, created_at, updated_at`,
-		experimentID, key, audienceID, rollout, isControl))
-	if isUniqueViolation(err) {
-		return nil, 0, workspaceFailure(409, "variant_key_taken", "A variant with this key already exists")
-	}
-	if err != nil {
-		return nil, 0, err
-	}
-	for _, sibling := range siblings {
-		if _, err = tx.Exec(r.Context(), `update experiment_variants set rollout_percentage=$2, updated_at=now() where id=$1`, sibling.id, sibling.percentage); err != nil {
-			return nil, 0, err
-		}
-	}
-	if err = recomputeExperimentAllocations(r.Context(), tx, experimentID); err != nil {
-		return nil, 0, err
-	}
-	if err = tx.Commit(r.Context()); err != nil {
-		return nil, 0, err
-	}
+	h.publishExperimentPartActivity(r.Context(), actor, experimentID, "variants")
 	return map[string]any{"variant": variant.public()}, http.StatusCreated, nil
+}
+
+func clearControl(ctx context.Context, tx pgx.Tx, experimentID string) error {
+	_, err := tx.Exec(ctx, `update experiment_variants set is_control=false, updated_at=now()
+		where experiment_id=$1 and is_control`, experimentID)
+	return err
 }
 
 func (h *handler) updateHyperlabRollouts(r *http.Request, actor workspaceActor) (any, int, error) {
 	experimentID, err := pathUUID(r, "experimentId")
 	if err != nil {
-		return nil, 0, err
-	}
-	if _, err = h.findExperiment(r.Context(), actor.organizationID, experimentID); err != nil {
 		return nil, 0, err
 	}
 	fields, err := readWorkspaceObject(r)
@@ -665,13 +820,6 @@ func (h *handler) updateHyperlabRollouts(r *http.Request, actor workspaceActor) 
 	if err != nil || len(rollouts) == 0 {
 		return nil, 0, workspaceFailure(400, "invalid_variant_rollouts_payload", "Request payload is invalid")
 	}
-	existing, err := h.listVariants(r.Context(), experimentID)
-	if err != nil {
-		return nil, 0, err
-	}
-	if !rolloutsCover(existing, rollouts) {
-		return nil, 0, workspaceFailure(400, "invalid_variant_rollouts", "Rollouts must include every variant once")
-	}
 	total := 0
 	for _, rollout := range rollouts {
 		total += rollout.percentage
@@ -679,28 +827,34 @@ func (h *handler) updateHyperlabRollouts(r *http.Request, actor workspaceActor) 
 	if total != 10000 {
 		return nil, 0, workspaceFailure(400, "invalid_variant_rollouts", "Variant rollouts must add up to 100%")
 	}
-	tx, err := h.workspace.pool.Begin(r.Context())
+	updated := []any{}
+	_, _, err = h.mutateExperiment(r.Context(), actor.organizationID, experimentID, func(tx pgx.Tx, _ hyperlabExperiment) error {
+		existing, err := listVariantsIn(r.Context(), tx, experimentID)
+		if err != nil {
+			return err
+		}
+		if !rolloutsCover(existing, rollouts) {
+			return workspaceFailure(400, "invalid_variant_rollouts", "Rollouts must include every variant once")
+		}
+		for _, rollout := range rollouts {
+			variant, err := scanVariant(tx.QueryRow(r.Context(), `
+				update experiment_variants set rollout_percentage=$2, updated_at=now() where id=$1
+				returning id, experiment_id, key, audience_id, rollout_percentage, is_control, created_at, updated_at`,
+				rollout.id, rollout.percentage))
+			if err != nil {
+				return err
+			}
+			updated = append(updated, variant.public())
+		}
+		if sameRollouts(existing, rollouts) {
+			return nil
+		}
+		return recomputeExperimentAllocations(r.Context(), tx, experimentID)
+	})
 	if err != nil {
 		return nil, 0, err
 	}
-	defer func() { _ = tx.Rollback(r.Context()) }()
-	updated := []any{}
-	for _, rollout := range rollouts {
-		variant, err := scanVariant(tx.QueryRow(r.Context(), `
-			update experiment_variants set rollout_percentage=$2, updated_at=now() where id=$1
-			returning id, experiment_id, key, audience_id, rollout_percentage, is_control, created_at, updated_at`,
-			rollout.id, rollout.percentage))
-		if err != nil {
-			return nil, 0, err
-		}
-		updated = append(updated, variant.public())
-	}
-	if err = recomputeExperimentAllocations(r.Context(), tx, experimentID); err != nil {
-		return nil, 0, err
-	}
-	if err = tx.Commit(r.Context()); err != nil {
-		return nil, 0, err
-	}
+	h.publishExperimentPartActivity(r.Context(), actor, experimentID, "traffic")
 	return map[string]any{"variants": updated}, http.StatusOK, nil
 }
 
@@ -713,29 +867,31 @@ func (h *handler) updateHyperlabVariant(r *http.Request, actor workspaceActor) (
 	if err != nil {
 		return nil, 0, err
 	}
+	invalid := workspaceFailure(400, "invalid_variant_payload", "Request payload is invalid")
 	fields, err := readWorkspaceObject(r)
 	if err != nil {
-		return nil, 0, workspaceFailure(400, "invalid_variant_payload", "Request payload is invalid")
-	}
-	if _, ok := fields["audienceId"]; ok {
-		audienceID, err := optionalUUID(fields, "audienceId")
-		if err != nil {
-			return nil, 0, workspaceFailure(400, "invalid_variant_payload", "Request payload is invalid")
-		}
-		if err = h.assertAudience(r.Context(), actor.organizationID, audienceID); err != nil {
-			return nil, 0, err
-		}
+		return nil, 0, invalid
 	}
 	update := sqlSet{}
+	recompute, makeControl := false, false
+	if _, ok := fields["key"]; ok {
+		key, err := requiredFlagKey(fields, "key")
+		if err != nil {
+			return nil, 0, invalid
+		}
+		update.set("key", key)
+	}
+	audienceID, err := optionalUUID(fields, "audienceId")
+	if err != nil {
+		return nil, 0, invalid
+	}
 	if _, ok := fields["audienceId"]; ok {
-		audienceID, _ := optionalUUID(fields, "audienceId")
 		update.set("audience_id", audienceID)
 	}
-	recompute := false
 	if _, ok := fields["rolloutPercentage"]; ok {
 		rollout, err := requiredInt(fields, "rolloutPercentage", 0, 10000)
 		if err != nil {
-			return nil, 0, workspaceFailure(400, "invalid_variant_payload", "Request payload is invalid")
+			return nil, 0, invalid
 		}
 		update.set("rollout_percentage", rollout)
 		recompute = true
@@ -743,27 +899,53 @@ func (h *handler) updateHyperlabVariant(r *http.Request, actor workspaceActor) (
 	if raw, ok := fields["isControl"]; ok {
 		var isControl bool
 		if err = json.Unmarshal(raw, &isControl); err != nil {
-			return nil, 0, workspaceFailure(400, "invalid_variant_payload", "Request payload is invalid")
+			return nil, 0, invalid
 		}
 		update.set("is_control", isControl)
+		makeControl = isControl
+	}
+	if len(update.sets) == 0 {
+		return map[string]any{"variant": current.public()}, http.StatusOK, nil
 	}
 	variant := current
-	if len(update.sets) > 0 {
+	_, _, err = h.mutateExperiment(r.Context(), actor.organizationID, experimentID, func(tx pgx.Tx, _ hyperlabExperiment) error {
+		if err := assertAudienceIn(r.Context(), tx, actor.organizationID, audienceID); err != nil {
+			return err
+		}
+		if makeControl {
+			if err := clearControl(r.Context(), tx, experimentID); err != nil {
+				return err
+			}
+		}
+		// Read again under the experiment's lock: the share may have changed since the check above.
+		previousRollout := 0
+		err := tx.QueryRow(r.Context(), `select rollout_percentage from experiment_variants where id=$1`, variantID).Scan(&previousRollout)
+		if err != nil && !isNoRows(err) {
+			return err
+		}
 		update.set("updated_at", time.Now().UTC())
 		query := fmt.Sprintf(`update experiment_variants set %s where id=$%d returning id, experiment_id, key, audience_id, rollout_percentage, is_control, created_at, updated_at`, strings.Join(update.sets, ", "), len(update.args)+1)
-		variant, err = scanVariant(h.workspace.pool.QueryRow(r.Context(), query, append(update.args, variantID)...))
-		if err != nil {
-			return nil, 0, err
+		variant, err = scanVariant(tx.QueryRow(r.Context(), query, append(update.args, variantID)...))
+		if isNoRows(err) {
+			return workspaceFailure(404, "variant_not_found", "Variant was not found.")
 		}
-	}
-	if recompute {
-		if err = recomputeExperimentAllocations(r.Context(), h.workspace.pool, experimentID); err != nil {
-			return nil, 0, err
+		if isUniqueViolation(err) {
+			return workspaceFailure(409, "variant_key_taken", "A variant with this key already exists")
 		}
+		if err != nil || !recompute || variant.RolloutPercentage == previousRollout {
+			return err
+		}
+		return recomputeExperimentAllocations(r.Context(), tx, experimentID)
+	})
+	if err != nil {
+		return nil, 0, err
 	}
+	h.publishExperimentPartActivity(r.Context(), actor, experimentID, "variants")
 	return map[string]any{"variant": variant.public()}, http.StatusOK, nil
 }
 
+// deleteHyperlabVariant gives the deleted variant's share of visitors to the control, so the split
+// still adds up. The control itself can go only once another variant has taken its place.
 func (h *handler) deleteHyperlabVariant(r *http.Request, actor workspaceActor) (any, int, error) {
 	variantID, err := pathUUID(r, "variantId")
 	if err != nil {
@@ -773,36 +955,53 @@ func (h *handler) deleteHyperlabVariant(r *http.Request, actor workspaceActor) (
 	if err != nil {
 		return nil, 0, err
 	}
-	if _, err = h.workspace.pool.Exec(r.Context(), `delete from experiment_variants where id=$1`, variantID); err != nil {
+	_, _, err = h.mutateExperiment(r.Context(), actor.organizationID, experimentID, func(tx pgx.Tx, _ hyperlabExperiment) error {
+		// Hand over the buckets themselves: dividing them again would move the visitors of the
+		// variants that stay, and spoil the results of a running test.
+		if _, err := tx.Exec(r.Context(), `update experiment_allocations set variant_id=control.id, updated_at=now()
+			from experiment_variants control
+			where experiment_allocations.variant_id=$1 and control.experiment_id=$2
+				and control.is_control and control.id<>$1`, variantID, experimentID); err != nil {
+			return err
+		}
+		deleted, err := scanVariant(tx.QueryRow(r.Context(), `
+			delete from experiment_variants where id=$1
+			returning id, experiment_id, key, audience_id, rollout_percentage, is_control, created_at, updated_at`, variantID))
+		if isNoRows(err) {
+			return workspaceFailure(404, "variant_not_found", "Variant was not found.")
+		}
+		if err != nil {
+			return err
+		}
+		if deleted.IsControl {
+			var others bool
+			if err := tx.QueryRow(r.Context(), `select exists(select 1 from experiment_variants where experiment_id=$1)`,
+				experimentID).Scan(&others); err != nil {
+				return err
+			}
+			if others {
+				return workspaceFailure(409, "variant_is_control", "Make another variant the control before deleting this one.")
+			}
+		}
+		_, err = tx.Exec(r.Context(), `update experiment_variants
+			set rollout_percentage=least(rollout_percentage + $2, 10000), updated_at=now()
+			where experiment_id=$1 and is_control`, experimentID, deleted.RolloutPercentage)
+		return err
+	})
+	if err != nil {
 		return nil, 0, err
 	}
-	if err = recomputeExperimentAllocations(r.Context(), h.workspace.pool, experimentID); err != nil {
-		return nil, 0, err
-	}
+	h.publishExperimentPartActivity(r.Context(), actor, experimentID, "variants")
 	return nil, http.StatusNoContent, nil
 }
 
 func (h *handler) listHyperlabAssignments(r *http.Request, actor workspaceActor) (any, int, error) {
-	flags, err := h.workspace.pool.Query(r.Context(), `select id from experiment_flags where organization_id=$1`, actor.organizationID)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer flags.Close()
-	ids := []string{}
-	for flags.Next() {
-		var id string
-		if err = flags.Scan(&id); err != nil {
-			return nil, 0, err
-		}
-		ids = append(ids, id)
-	}
-	if err = flags.Err(); err != nil || len(ids) == 0 {
-		return map[string]any{"assignments": []any{}}, http.StatusOK, err
-	}
 	rows, err := h.workspace.pool.Query(r.Context(), `
-		select id, flag_id, variant_id, enabled, payload, created_at, updated_at
-		from experiment_flag_assignments where flag_id = any($1::uuid[])
-		order by created_at desc`, ids)
+		select a.id, a.flag_id, a.variant_id, a.enabled, a.payload, a.created_at, a.updated_at
+		from experiment_flag_assignments a
+		inner join experiment_flags f on f.id = a.flag_id
+		where f.organization_id = $1
+		order by a.created_at desc, a.id`, actor.organizationID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -831,10 +1030,8 @@ func (h *handler) createHyperlabAssignment(r *http.Request, actor workspaceActor
 	if err != nil {
 		return nil, 0, workspaceFailure(400, "invalid_assignment_payload", "Request payload is invalid")
 	}
-	if _, err = h.findFlag(r.Context(), actor.organizationID, flagID); err != nil {
-		return nil, 0, err
-	}
-	if _, _, err = h.findOwnedVariant(r.Context(), actor.organizationID, variantID); err != nil {
+	_, experimentID, err := h.findOwnedVariant(r.Context(), actor.organizationID, variantID)
+	if err != nil {
 		return nil, 0, err
 	}
 	enabled := true
@@ -845,23 +1042,36 @@ func (h *handler) createHyperlabAssignment(r *http.Request, actor workspaceActor
 	}
 	var payload any
 	if raw, ok := fields["payload"]; ok {
-		if !json.Valid(raw) {
-			return nil, 0, workspaceFailure(400, "invalid_assignment_payload", "Request payload is invalid")
+		if err := jsonValueFailure(raw, "invalid_assignment_payload"); err != nil {
+			return nil, 0, err
 		}
-		payload = string(raw)
+		if string(raw) != "null" {
+			payload = string(raw)
+		}
 	}
-	row := h.workspace.pool.QueryRow(r.Context(), `
-		insert into experiment_flag_assignments (flag_id, variant_id, enabled, payload)
-		values ($1,$2,$3,$4::jsonb)
-		returning id, flag_id, variant_id, enabled, payload, created_at, updated_at`,
-		flagID, variantID, enabled, payload)
-	assignment, err := scanAssignment(row)
-	if isUniqueViolation(err) {
-		return nil, 0, workspaceFailure(409, "assignment_exists", "This flag is already attached to the variant")
-	}
+	var assignment hyperlabAssignment
+	_, _, err = h.mutateExperiment(r.Context(), actor.organizationID, experimentID, func(tx pgx.Tx, _ hyperlabExperiment) error {
+		if _, err := lockExperimentFlag(r.Context(), tx, actor.organizationID, flagID); err != nil {
+			return err
+		}
+		var err error
+		assignment, err = scanAssignment(tx.QueryRow(r.Context(), `
+			insert into experiment_flag_assignments (flag_id, variant_id, enabled, payload)
+			select $1, v.id, $3, $4::jsonb from experiment_variants v where v.id = $2
+			returning id, flag_id, variant_id, enabled, payload, created_at, updated_at`,
+			flagID, variantID, enabled, payload))
+		if isUniqueViolation(err) {
+			return workspaceFailure(409, "assignment_exists", "This flag is already attached to the variant")
+		}
+		if isNoRows(err) {
+			return workspaceFailure(404, "variant_not_found", "Variant was not found.")
+		}
+		return err
+	})
 	if err != nil {
 		return nil, 0, err
 	}
+	h.publishExperimentPartActivity(r.Context(), actor, experimentID, "flags")
 	return map[string]any{"assignment": assignment.public()}, http.StatusCreated, nil
 }
 
@@ -895,20 +1105,32 @@ func (h *handler) updateHyperlabAssignment(r *http.Request, actor workspaceActor
 	if raw, ok := fields["payload"]; ok {
 		if string(raw) == "null" {
 			update.set("payload", nil)
-		} else if json.Valid(raw) {
-			update.setRaw("payload", string(raw))
+		} else if err := jsonValueFailure(raw, "invalid_assignment_payload"); err != nil {
+			return nil, 0, err
 		} else {
-			return nil, 0, workspaceFailure(400, "invalid_assignment_payload", "Request payload is invalid")
+			update.setRaw("payload", string(raw))
 		}
 	}
 	item := current
 	if len(update.sets) > 0 {
-		update.set("updated_at", time.Now().UTC())
-		query := fmt.Sprintf(`update experiment_flag_assignments set %s where id=$%d returning id, flag_id, variant_id, enabled, payload, created_at, updated_at`, strings.Join(update.sets, ", "), len(update.args)+1)
-		item, err = scanAssignment(h.workspace.pool.QueryRow(r.Context(), query, append(update.args, assignmentID)...))
+		_, experimentID, err := h.findOwnedVariant(r.Context(), actor.organizationID, current.VariantID)
 		if err != nil {
 			return nil, 0, err
 		}
+		_, _, err = h.mutateExperiment(r.Context(), actor.organizationID, experimentID, func(tx pgx.Tx, _ hyperlabExperiment) error {
+			update.set("updated_at", time.Now().UTC())
+			query := fmt.Sprintf(`update experiment_flag_assignments set %s where id=$%d returning id, flag_id, variant_id, enabled, payload, created_at, updated_at`, strings.Join(update.sets, ", "), len(update.args)+1)
+			var err error
+			item, err = scanAssignment(tx.QueryRow(r.Context(), query, append(update.args, assignmentID)...))
+			if isNoRows(err) {
+				return workspaceFailure(404, "assignment_not_found", "Assignment was not found.")
+			}
+			return err
+		})
+		if err != nil {
+			return nil, 0, err
+		}
+		h.publishExperimentPartActivity(r.Context(), actor, experimentID, "flags")
 	}
 	return map[string]any{"assignment": item.public()}, http.StatusOK, nil
 }
@@ -928,9 +1150,18 @@ func (h *handler) deleteHyperlabAssignment(r *http.Request, actor workspaceActor
 		}
 		return nil, 0, err
 	}
-	if _, err = h.workspace.pool.Exec(r.Context(), `delete from experiment_flag_assignments where id=$1`, assignmentID); err != nil {
+	_, experimentID, err := h.findOwnedVariant(r.Context(), actor.organizationID, current.VariantID)
+	if err != nil {
 		return nil, 0, err
 	}
+	_, _, err = h.mutateExperiment(r.Context(), actor.organizationID, experimentID, func(tx pgx.Tx, _ hyperlabExperiment) error {
+		_, err := tx.Exec(r.Context(), `delete from experiment_flag_assignments where id=$1`, assignmentID)
+		return err
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	h.publishExperimentPartActivity(r.Context(), actor, experimentID, "flags")
 	return nil, http.StatusNoContent, nil
 }
 
@@ -985,7 +1216,7 @@ func (h *handler) revokeHyperlabKey(r *http.Request, actor workspaceActor) (any,
 		return nil, 0, err
 	}
 	item, err := scanClientKey(h.workspace.pool.QueryRow(r.Context(), `
-		update experiment_client_keys set revoked_at=now(), updated_at=now()
+		update experiment_client_keys set revoked_at=coalesce(revoked_at, now()), updated_at=now()
 		where id=$1 and organization_id=$2
 		returning id, organization_id, name, key_prefix, last_used_at, revoked_at, created_at`,
 		keyID, actor.organizationID))
@@ -1179,22 +1410,14 @@ func (h *handler) findOwnedVariant(ctx context.Context, organizationID, variantI
 	return item, item.ExperimentID, err
 }
 
-func (h *handler) assertAudience(ctx context.Context, organizationID string, audienceID *string) error {
-	if audienceID == nil {
-		return nil
-	}
-	var id string
-	err := h.workspace.pool.QueryRow(ctx, `select id from experiment_audiences where id=$1 and organization_id=$2`, *audienceID, organizationID).Scan(&id)
-	if isNoRows(err) {
-		return workspaceFailure(404, "audience_not_found", "Audience was not found.")
-	}
-	return err
+func (h *handler) listVariants(ctx context.Context, experimentID string) ([]hyperlabVariant, error) {
+	return listVariantsIn(ctx, h.workspace.pool, experimentID)
 }
 
-func (h *handler) listVariants(ctx context.Context, experimentID string) ([]hyperlabVariant, error) {
-	rows, err := h.workspace.pool.Query(ctx, `
+func listVariantsIn(ctx context.Context, db hyperlabQueryer, experimentID string) ([]hyperlabVariant, error) {
+	rows, err := db.Query(ctx, `
 		select id, experiment_id, key, audience_id, rollout_percentage, is_control, created_at, updated_at
-		from experiment_variants where experiment_id=$1 order by created_at`, experimentID)
+		from experiment_variants where experiment_id=$1 order by created_at, id`, experimentID)
 	if err != nil {
 		return nil, err
 	}
@@ -1263,29 +1486,6 @@ func (h *handler) deleteScoped(r *http.Request, actor workspaceActor, param, cod
 	return nil, http.StatusNoContent, nil
 }
 
-func (h *handler) updateAudience(ctx context.Context, organizationID, audienceID string, update sqlSet) (hyperlabAudience, error) {
-	if len(update.sets) == 0 {
-		return h.findAudience(ctx, organizationID, audienceID)
-	}
-	update.set("updated_at", time.Now().UTC())
-	args := append(update.args, audienceID, organizationID)
-	query := fmt.Sprintf(`update experiment_audiences set %s where id=$%d and organization_id=$%d returning id, organization_id, name, description, criterion, created_at, updated_at`, strings.Join(update.sets, ", "), len(update.args)+1, len(update.args)+2)
-	audience, err := scanAudience(h.workspace.pool.QueryRow(ctx, query, args...))
-	if isNoRows(err) {
-		return audience, workspaceFailure(404, "audience_not_found", "Audience was not found.")
-	}
-	return audience, err
-}
-
-func (h *handler) updateExperiment(ctx context.Context, experimentID string, update sqlSet) (hyperlabExperiment, error) {
-	if len(update.sets) == 0 {
-		return scanExperiment(h.workspace.pool.QueryRow(ctx, experimentSelect+` where id=$1`, experimentID))
-	}
-	update.set("updated_at", time.Now().UTC())
-	query := fmt.Sprintf(`update experiments set %s where id=$%d returning %s`, strings.Join(update.sets, ", "), len(update.args)+1, experimentColumns)
-	return scanExperiment(h.workspace.pool.QueryRow(ctx, query, append(update.args, experimentID)...))
-}
-
 type sqlSet struct {
 	sets []string
 	args []any
@@ -1307,6 +1507,8 @@ type allocationDB interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
+// recomputeExperimentAllocations divides the buckets again from the start, which moves visitors
+// between variants. Call it only when a share changed.
 func recomputeExperimentAllocations(ctx context.Context, db allocationDB, experimentID string) error {
 	if _, isTx := db.(pgx.Tx); !isTx {
 		if pool, ok := db.(dictionaryPool); ok {
@@ -1329,7 +1531,7 @@ func recomputeExperimentAllocations(ctx context.Context, db allocationDB, experi
 	if err != nil {
 		return err
 	}
-	rows, err := db.Query(ctx, `select id, rollout_percentage from experiment_variants where experiment_id=$1 order by created_at`, experimentID)
+	rows, err := db.Query(ctx, `select id, rollout_percentage from experiment_variants where experiment_id=$1 order by created_at, id`, experimentID)
 	if err != nil {
 		return err
 	}
@@ -1410,6 +1612,18 @@ func calculateAllocationRanges(experimentRollout int, variantRollouts []int) []*
 type variantRollout struct {
 	id         string
 	percentage int
+}
+
+// sameRollouts reports whether rollouts leave every existing variant's share as it is.
+func sameRollouts(existing []hyperlabVariant, rollouts []variantRollout) bool {
+	for _, rollout := range rollouts {
+		if slices.ContainsFunc(existing, func(variant hyperlabVariant) bool {
+			return variant.ID == rollout.id && variant.RolloutPercentage != rollout.percentage
+		}) {
+			return false
+		}
+	}
+	return true
 }
 
 func parseRollouts(raw json.RawMessage) ([]variantRollout, error) {
@@ -1580,7 +1794,8 @@ func validCriterion(raw json.RawMessage) bool {
 	}
 	switch node.Type {
 	case "and", "or", "not":
-		if len(node.Children) == 0 {
+		// "not" reads one rule, so a second one would be ignored without a word.
+		if len(node.Children) == 0 || (node.Type == "not" && len(node.Children) > 1) {
 			return false
 		}
 		for _, child := range node.Children {
@@ -1594,7 +1809,7 @@ func validCriterion(raw json.RawMessage) bool {
 		if name == "" || len(name) > 255 || !validCriterionMatch(node.Match) {
 			return false
 		}
-		return len(node.Value) == 0 || validCriterionValue(node.Value)
+		return validCriterionValue(node.Match, node.Value)
 	default:
 		return false
 	}
@@ -1609,21 +1824,41 @@ func validCriterionMatch(value string) bool {
 	}
 }
 
-func validCriterionValue(raw json.RawMessage) bool {
-	var text string
-	if json.Unmarshal(raw, &text) == nil {
-		return true
+// validCriterionValue refuses a value its condition can never match, such as text for "is greater
+// than": the audience would save and then quietly reach nobody.
+func validCriterionValue(match string, raw json.RawMessage) bool {
+	var value any
+	if len(raw) > 0 && json.Unmarshal(raw, &value) != nil {
+		return false
 	}
-	var number float64
-	if json.Unmarshal(raw, &number) == nil && !strings.Contains(string(raw), "\"") {
+	switch match {
+	case "is_null", "is_not_null":
 		return true
+	case "gt", "gte", "lt", "lte":
+		_, ok := value.(float64)
+		return ok
+	case "contains_substring":
+		text, ok := value.(string)
+		return ok && text != ""
+	case "in", "contains_any", "contains_substring_any":
+		if text, ok := value.(string); ok {
+			return text != ""
+		}
+		list, ok := value.([]any)
+		return ok && len(list) > 0 && !slices.ContainsFunc(list, func(item any) bool {
+			text, ok := item.(string)
+			return !ok || text == ""
+		})
+	default:
+		switch typed := value.(type) {
+		case string:
+			return typed != ""
+		case float64, bool:
+			return true
+		default:
+			return false
+		}
 	}
-	var flag bool
-	if json.Unmarshal(raw, &flag) == nil && (string(raw) == "true" || string(raw) == "false") {
-		return true
-	}
-	var list []string
-	return json.Unmarshal(raw, &list) == nil
 }
 
 func jsonValue(raw json.RawMessage) any {

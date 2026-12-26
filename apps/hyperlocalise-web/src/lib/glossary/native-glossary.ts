@@ -19,6 +19,7 @@ import type { Glossary as GlossaryRecord } from "@/lib/database/types";
 import { queryNativeGlossaryHasTermsAtLocale } from "@/lib/glossary/query-glossary-term-counts";
 import {
   glossaryTermFlagsFromStatus,
+  isBannedGlossaryTerm,
   normalizedGlossaryTermStatusFromStatus,
 } from "@/lib/providers/contracts/glossary-term-status";
 import {
@@ -28,6 +29,7 @@ import {
   type NormalizedGlossaryConceptTerm,
   type NormalizedGlossaryMatch,
 } from "@/lib/providers/contracts/glossary-match";
+import { recordGlossaryConceptChanges } from "@/lib/sync/language-changes";
 import { buildGlossaryTsQuery } from "./glossary";
 import { concordanceSourceContainsTerm, filterByGlossaryLocale } from "./glossary-term-match";
 
@@ -37,17 +39,17 @@ import {
   diffGlossaryFields,
   historyActorFromUser,
 } from "./glossary-history";
-import type { GlossaryProviderContext } from "./glossary-provider";
+import type { GlossaryProviderContext } from "./glossary-provider-context";
 import {
   Glossary,
   normalizeGlossaryGender,
   normalizeGlossaryPartOfSpeech,
   normalizeGlossaryTermStatus,
   normalizeGlossaryTermType,
-  selectGlossaryPrimaryTerm,
   type GlossaryConcordanceContext,
   type GlossaryConcordanceQuery,
 } from "./glossary";
+import { selectGlossaryPrimaryTerm } from "./glossary-primary-term";
 import type {
   GlossaryConceptImportEntry,
   GlossaryConcept,
@@ -124,26 +126,23 @@ export function pickPreferredTermForLocale(
     return undefined;
   }
 
+  // An imported term can be both admitted and forbidden: it is never the one to use.
+  const usableTerms = localeTerms.filter((term) => !isBannedGlossaryTerm(term));
   const byStatus = (status: string) =>
-    localeTerms.find((term) => term.status?.trim().toLowerCase().replaceAll("_", " ") === status);
+    usableTerms.find((term) => term.status?.trim().toLowerCase().replaceAll("_", " ") === status);
 
-  return (
-    byStatus("preferred") ??
-    byStatus("admitted") ??
-    localeTerms.find((term) => !glossaryTermFlagsFromStatus(term.status).notRecommended) ??
-    localeTerms[0]
-  );
+  return byStatus("preferred") ?? byStatus("admitted") ?? usableTerms[0] ?? localeTerms[0];
 }
 
 function toNativeConcordanceConceptTerm(row: GlossaryTermRow): NormalizedGlossaryConceptTerm {
-  const flags = glossaryTermFlagsFromStatus(row.status);
+  const forbidden = isBannedGlossaryTerm(row);
   return {
     id: row.id,
     locale: row.locale ?? "",
     text: row.term ?? row.sourceTerm,
     status: row.status,
-    preferred: flags.preferred,
-    forbidden: flags.notRecommended,
+    preferred: !forbidden && glossaryTermFlagsFromStatus(row.status).preferred,
+    forbidden,
     termType: row.termType,
     partOfSpeech: row.partOfSpeech,
     gender: row.gender,
@@ -541,6 +540,14 @@ export class NativeGlossary extends Glossary {
     });
   }
 
+  /** go-svc keys its cached reads of a glossary to this time, so a change to its terms moves it. */
+  private async touchGlossary(tx: DatabaseClient) {
+    await tx
+      .update(schema.glossaries)
+      .set({ updatedAt: sql`now()` })
+      .where(eq(schema.glossaries.id, this.input.glossary.id));
+  }
+
   private async lockGlossaryRow(database: DatabaseClient = db) {
     const [glossaryRow] = await database
       .select({
@@ -814,6 +821,7 @@ export class NativeGlossary extends Glossary {
           ),
         });
       }
+      await this.touchGlossary(tx);
       return concept;
     });
     if (!created) {
@@ -1051,6 +1059,7 @@ export class NativeGlossary extends Glossary {
       }
 
       const importedIds: string[] = [];
+      const changedIds = new Set<string>();
       let skipped = 0;
       const grouped = new Map<string, GlossaryConceptImportEntry[]>();
       for (const entry of entries) {
@@ -1089,7 +1098,10 @@ export class NativeGlossary extends Glossary {
               .returning()
           )[0];
         if (!concept) continue;
-        if (!existing) importedIds.push(concept.id);
+        if (!existing) {
+          importedIds.push(concept.id);
+          changedIds.add(concept.id);
+        }
 
         for (const entry of group) {
           const [duplicate] = await tx
@@ -1125,7 +1137,17 @@ export class NativeGlossary extends Glossary {
             caseSensitive: false,
             forbidden: false,
           });
+          changedIds.add(concept.id);
         }
+      }
+      if (changedIds.size > 0) {
+        await recordGlossaryConceptChanges(tx, {
+          organizationId: this.input.auth.organization.localOrganizationId,
+          glossaryId: this.input.glossary.id,
+          conceptIds: [...changedIds],
+          actorUserId: this.input.actorUserId ?? this.input.auth.user.localUserId,
+        });
+        await this.touchGlossary(tx);
       }
       return { importedIds, skipped };
     });
@@ -1534,6 +1556,7 @@ export class NativeGlossary extends Glossary {
           matchedSourceTermId: concordanceSourceTerms.id,
           matchedSourceTerm: sql<string>`${concordanceSourceTerms.term}`,
           caseSensitive: concordanceSourceTerms.caseSensitive,
+          includeWordForms: concordanceSourceTerms.includeWordForms,
           sourceStatus: concordanceSourceTerms.status,
           rank: sql<number>`ts_rank(${concordanceSourceTerms.searchVector}, to_tsquery('simple', ${tsQuery}))`.as(
             "rank",
@@ -1575,6 +1598,7 @@ export class NativeGlossary extends Glossary {
           !concordanceSourceContainsTerm(query.sourceText, {
             sourceTerm: row.matchedSourceTerm,
             caseSensitive: row.caseSensitive ?? false,
+            exactFormOnly: row.includeWordForms === false,
           })
         ) {
           continue;
@@ -1693,8 +1717,6 @@ export class NativeGlossary extends Glossary {
         }
 
         if (preferredTarget) {
-          const targetStatus = normalizedGlossaryTermStatusFromStatus(preferredTarget.status);
-
           matches.push(
             normalizeSyncedDatabaseGlossaryMatch({
               id: `${hit.matchedSourceTermId}:${targetLocale}`,
@@ -1705,8 +1727,8 @@ export class NativeGlossary extends Glossary {
               sourceLocale,
               targetLocale,
               description: concept.definition || null,
-              forbidden: sourceStatus.forbidden || targetStatus.forbidden,
-              preferred: targetStatus.preferred,
+              forbidden: sourceStatus.forbidden || preferredTarget.forbidden === true,
+              preferred: preferredTarget.preferred === true,
               caseSensitive: hit.caseSensitive ?? false,
               rank: hit.rank || 1,
               providerKind: null,

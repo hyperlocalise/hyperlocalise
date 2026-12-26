@@ -21,7 +21,8 @@ import { blogMessages } from "@/components/marketing/blog/blog.messages";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import { recentBlogPostsSectionMessages } from "./recent-blog-posts-section.messages";
 
@@ -40,23 +41,17 @@ export function RecentBlogPostsSection({ posts, lang }: RecentBlogPostsSectionPr
         <Columns spacing="3u" alignY="end" collapseBelow="small">
           <Column width="fluid">
             <Rows spacing="1u">
-              <TypographyP
-                className="text-[0.68rem] tracking-[0.22em]"
-                weight="bold"
-                capitalization="uppercase"
-                tone="subtle"
-              >
+              <TypographyP size="xsmall" capitalization="label" weight="bold" tone="subtle">
                 <FormattedMessage {...recentBlogPostsSectionMessages.eyebrow} />
               </TypographyP>
-              <TypographyH2
-                className="pt-3 pb-0 text-4xl tracking-[-0.04em] normal-case sm:text-5xl md:text-5xl"
-                weight="bold"
-                tone="content"
-              >
-                <FormattedMessage {...recentBlogPostsSectionMessages.heading} />
-              </TypographyH2>
+              <Box paddingTop="1.5u">
+                <Title weight="bold" tone="content" tagName="h2" typographyRole="marketing-section">
+                  <FormattedMessage {...recentBlogPostsSectionMessages.heading} />
+                </Title>
+              </Box>
               <TypographyP
-                className="max-w-xl leading-6 sm:text-[0.95rem]"
+                maxWidth="36rem"
+                lineHeight="loose"
                 wrapStyle="pretty"
                 size="small"
                 tone="subtle"
@@ -81,7 +76,7 @@ export function RecentBlogPostsSection({ posts, lang }: RecentBlogPostsSectionPr
         {posts.length > 0 ? (
           <BlogPostGrid columns={4} lang={lang} posts={posts} />
         ) : (
-          <TypographyP className="text-center" size="small" tone="subtle">
+          <TypographyP alignment="center" size="small" tone="subtle">
             {intl.formatMessage(blogMessages.indexEmptyState)}
           </TypographyP>
         )}

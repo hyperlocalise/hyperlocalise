@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -20,26 +21,33 @@ func TestHTTPClientListTranslationMemories(t *testing.T) {
 				"response": map[string]any{"code": "success"},
 				"data":     map[string]any{"accessToken": "test-token", "expiresIn": 3600},
 			})
-		case strings.HasSuffix(r.URL.Path, "/translation-memories"):
-			_ = json.NewEncoder(w).Encode(map[string]any{
-				"response": map[string]any{"code": "SUCCESS"},
-				"data": map[string]any{
-					"totalCount": 2,
-					"items": []map[string]any{
-						{"translationMemoryUid": "tm-1", "name": "Product TM", "sourceLocaleId": "en-US", "localeIds": []string{"en-US", "fr-FR"}},
-						{"uid": "tm-2", "name": "Legal TM", "sourceLocaleId": "en-US"},
-					},
-				},
-			})
+		case strings.HasSuffix(r.URL.Path, "/graphql"):
+			var body struct {
+				Variables struct {
+					Filter struct{ First, Offset int } `json:"searchTmFilter"`
+				} `json:"variables"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			// One memory a page, whatever the asked size is.
+			memories := []any{
+				map[string]any{"tmUid": "tm-1", "name": "Product TM", "sourceLocaleId": "en-US", "localeSummary": []any{map[string]any{"translationLocaleId": "fr-FR"}}},
+				map[string]any{"tmUid": "tm-2", "name": "Product and legal TM", "sourceLocaleId": "en-US", "localeSummary": nil},
+				map[string]any{"tmUid": "tm-3", "name": "Marketing", "sourceLocaleId": "en-US"},
+			}
+			start := min(body.Variables.Filter.Offset, len(memories))
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{
+				"searchTms": memories[start:min(start+1, len(memories))],
+			}})
 		default:
 			http.NotFound(w, r)
 		}
 	}))
 	defer server.Close()
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.tmBaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	memories, err := client.ListTranslationMemories(context.Background(), TranslationMemoryListInput{
 		AccountUID: "acc-1",
@@ -48,7 +56,8 @@ func TestHTTPClientListTranslationMemories(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListTranslationMemories: %v", err)
 	}
-	if len(memories) != 1 || memories[0].TranslationMemoryUID != "tm-1" || memories[0].Name != "Product TM" {
+	if len(memories) != 2 || memories[0].TranslationMemoryUID != "tm-1" || memories[0].Name != "Product TM" ||
+		!slices.Equal(memories[0].LocaleIDs, []string{"fr-FR"}) || memories[1].TranslationMemoryUID != "tm-2" {
 		t.Fatalf("unexpected memories: %#v", memories)
 	}
 }
@@ -84,9 +93,7 @@ func TestHTTPClientCreateTranslationMemory(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.tmGraphQLBaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	result, err := client.CreateTranslationMemory(context.Background(), TranslationMemoryCreateInput{
 		AccountUID:     "acc-1",
@@ -126,9 +133,7 @@ func TestHTTPClientCreateTranslationMemoryGraphQLError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.tmGraphQLBaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	_, err := client.CreateTranslationMemory(context.Background(), TranslationMemoryCreateInput{
 		AccountUID:     "acc-1",
@@ -158,13 +163,12 @@ func TestHTTPClientImportTranslationMemory(t *testing.T) {
 			gotTmUID = r.FormValue("tmUid")
 			gotFileURI = r.FormValue("fileUri")
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"response": map[string]any{"code": "SUCCESS"},
-				"data": map[string]any{
+				"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
 					"jobUid":      "job-1",
 					"tmxUid":      "tmx-1",
 					"stringCount": 12,
 					"wordCount":   34,
-				},
+				}},
 			})
 		default:
 			http.NotFound(w, r)
@@ -172,9 +176,7 @@ func TestHTTPClientImportTranslationMemory(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.tmxBaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	tmxPath := filepath.Join(t.TempDir(), "memory.tmx")
 	if err := os.WriteFile(tmxPath, []byte("<tmx/>"), 0o644); err != nil {
@@ -198,7 +200,7 @@ func TestHTTPClientImportTranslationMemory(t *testing.T) {
 }
 
 func TestHTTPClientImportTranslationMemoryRejectsNonTMX(t *testing.T) {
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
+	client := &HTTPClient{}
 	_, err := client.ImportTranslationMemory(context.Background(), TranslationMemoryImportInput{
 		AccountUID:           "acc-1",
 		TranslationMemoryUID: "tm-1",

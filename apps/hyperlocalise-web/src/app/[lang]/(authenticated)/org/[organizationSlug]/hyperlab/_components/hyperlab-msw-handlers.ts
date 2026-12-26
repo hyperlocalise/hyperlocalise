@@ -17,26 +17,34 @@ import {
   hyperlabAbExperimentDetail,
   hyperlabAssignmentsFixture,
   hyperlabAudiencesFixture,
+  hyperlabAudienceUsage,
   hyperlabCheckoutFlag,
+  hyperlabDistributionsFixture,
   hyperlabExperimentsFixture,
   hyperlabFlagsFixture,
+  hyperlabFlagUsage,
   hyperlabJapanAudience,
   hyperlabKeysFixture,
+  hyperlabNoUsage,
   hyperlabPaidAudience,
   hyperlabProductionKey,
   hyperlabThemeConfig,
   hyperlabThemeFlag,
   hyperlabToggleExperiment,
   hyperlabToggleExperimentDetail,
-} from "./hyperlab.fixture";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import type {
   HyperlabAssignment,
-  HyperlabAudience,
-  HyperlabClientKey,
-  HyperlabExperiment,
   HyperlabFlag,
   HyperlabFlagConfig,
-} from "./hyperlab-api";
+} from "@/packages/hyperlab/editing-flags/flag";
+import type {
+  HyperlabAudienceListItem,
+  HyperlabFlagListItem,
+} from "@/packages/hyperlab/browsing-library/library-item";
+import type { HyperlabClientKey } from "@/packages/hyperlab/managing-keys/key";
+import type { HyperlabExperimentListItem } from "@/packages/hyperlab/running-experiments/experiment";
+import type { HyperlabUsage } from "@/packages/hyperlab/tracking-usage/usage";
 
 const experimentDetails = {
   [hyperlabAbExperiment.id]: hyperlabAbExperimentDetail,
@@ -44,18 +52,23 @@ const experimentDetails = {
 };
 
 const audienceDetails = {
-  [hyperlabJapanAudience.id]: hyperlabJapanAudience,
-  [hyperlabPaidAudience.id]: hyperlabPaidAudience,
+  [hyperlabJapanAudience.id]: { audience: hyperlabJapanAudience, usage: hyperlabAudienceUsage },
+  [hyperlabPaidAudience.id]: { audience: hyperlabPaidAudience, usage: hyperlabNoUsage },
 };
 
-const flagDetails: Record<string, { flag: HyperlabFlag; config: HyperlabFlagConfig }> = {
+const flagDetails: Record<
+  string,
+  { flag: HyperlabFlag; config: HyperlabFlagConfig; usage: HyperlabUsage }
+> = {
   [hyperlabCheckoutFlag.id]: {
     flag: hyperlabCheckoutFlag,
     config: { flagId: hyperlabCheckoutFlag.id, value: null },
+    usage: hyperlabFlagUsage,
   },
   [hyperlabThemeFlag.id]: {
     flag: hyperlabThemeFlag,
     config: hyperlabThemeConfig,
+    usage: hyperlabNoUsage,
   },
 };
 
@@ -68,9 +81,9 @@ export function createHyperlabMswHandlers({
   wait,
   errorMessage,
 }: {
-  experiments?: HyperlabExperiment[];
-  audiences?: HyperlabAudience[];
-  flags?: HyperlabFlag[];
+  experiments?: HyperlabExperimentListItem[];
+  audiences?: HyperlabAudienceListItem[];
+  flags?: HyperlabFlagListItem[];
   assignments?: HyperlabAssignment[];
   keys?: HyperlabClientKey[];
   wait?: "infinite";
@@ -108,6 +121,15 @@ export function createHyperlabMswHandlers({
         return HttpResponse.json(detail);
       },
     ),
+    http.get(
+      "*/v1/orgs/:organizationSlug/hyperlab/experiments/:experimentId/readiness",
+      async () => {
+        await maybeWait();
+        return errorMessage
+          ? fail()
+          : HttpResponse.json({ readiness: { ready: true, issues: [] } });
+      },
+    ),
     http.get("*/v1/orgs/:organizationSlug/hyperlab/audiences", async () => {
       await maybeWait();
       if (errorMessage) {
@@ -120,11 +142,11 @@ export function createHyperlabMswHandlers({
       if (errorMessage) {
         return fail();
       }
-      const audience = audienceDetails[String(params.audienceId)];
-      if (!audience) {
+      const detail = audienceDetails[String(params.audienceId)];
+      if (!detail) {
         return HttpResponse.json({ message: "audience_not_found" }, { status: 404 });
       }
-      return HttpResponse.json({ audience });
+      return HttpResponse.json(detail);
     }),
     http.get("*/v1/orgs/:organizationSlug/hyperlab/flags", async () => {
       await maybeWait();
@@ -163,7 +185,7 @@ export function createHyperlabMswHandlers({
       if (errorMessage) {
         return fail();
       }
-      return HttpResponse.json({ distributions: [] });
+      return HttpResponse.json({ distributions: hyperlabDistributionsFixture });
     }),
     http.post("*/v1/orgs/:organizationSlug/hyperlab/experiments", async ({ request }) => {
       const body = (await request.json()) as { name?: string; kind?: "toggle" | "ab" };

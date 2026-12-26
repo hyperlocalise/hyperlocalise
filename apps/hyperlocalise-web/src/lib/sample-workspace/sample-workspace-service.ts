@@ -12,7 +12,7 @@
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
 
-import type { DatabaseTransaction } from "@/lib/database/client";
+import type { DatabaseClient, DatabaseTransaction } from "@/lib/database/client";
 import { db, schema } from "@/lib/database/client";
 import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import {
@@ -40,6 +40,7 @@ import {
   type SampleProject,
   type SampleTargetLocale,
 } from "./sample-workspace-content";
+import { recordDictionaryChange, recordGlossaryReset } from "@/lib/sync/language-changes";
 import { tagSyncChanges, userOrSystemSyncActor } from "@/lib/sync/sync-changes";
 
 const logger = createLogger("sample-workspace-service");
@@ -90,8 +91,8 @@ function sampleProjectsWhere(organizationId: string) {
   );
 }
 
-async function listSampleProjects(organizationId: string) {
-  return db
+async function listSampleProjects(organizationId: string, database: DatabaseClient = db) {
+  return database
     .select({
       id: schema.projects.id,
       name: schema.projects.name,
@@ -119,16 +120,18 @@ export async function getSampleWorkspaceStatus(
 export async function seedSampleWorkspace(
   input: SeedInput,
 ): Promise<Result<SampleWorkspaceSeedResult, SampleWorkspaceSeedError>> {
-  const existing = await listSampleProjects(input.organizationId);
-  if (existing.length > 0) {
-    return err({ code: "sample_workspace_exists" });
-  }
-
   const teamId = input.teamId ?? (await ensureDefaultWorkspaceTeam(input.organizationId)).id;
 
   // Sample projects skip the plan's project limit: they are created once per workspace with
   // fixed content, and a trial on a one-project plan still needs to see a full workspace.
-  const created = await db.transaction((tx) => insertSampleResources(tx, { ...input, teamId }));
+  const created = await db.transaction(async (tx) => {
+    await lockSampleWorkspace(tx, input.organizationId);
+    const existing = await listSampleProjects(input.organizationId, tx);
+    return existing.length > 0 ? null : insertSampleResources(tx, { ...input, teamId });
+  });
+  if (!created) {
+    return err({ code: "sample_workspace_exists" });
+  }
 
   try {
     let fileCount = 0;
@@ -165,6 +168,16 @@ export async function seedSampleWorkspace(
     }).catch(() => {});
     throw error;
   }
+}
+
+/**
+ * Holds the workspace's sample data lock until the transaction ends, so two loads at once give one
+ * set. go-svc takes the same lock (`apps/go-svc/sample-workspace-seed.go`).
+ */
+async function lockSampleWorkspace(tx: DatabaseTransaction, organizationId: string) {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${`sample_workspace:${organizationId}`}, 0))`,
+  );
 }
 
 async function insertSampleResources(
@@ -584,6 +597,15 @@ export async function removeSampleWorkspace(input: {
         ),
       );
     if (glossaryIds.length > 0) {
+      // A real project can use it too, and this link has no foreign key to remove it.
+      await tx
+        .delete(schema.projectGlossaries)
+        .where(
+          and(
+            eq(schema.projectGlossaries.organizationId, input.organizationId),
+            inArray(schema.projectGlossaries.glossaryId, glossaryIds),
+          ),
+        );
       await tx
         .delete(schema.glossaries)
         .where(
@@ -594,6 +616,15 @@ export async function removeSampleWorkspace(input: {
         );
     }
     if (memoryIds.length > 0) {
+      // A real project can use it too, and this link has no foreign key to remove it.
+      await tx
+        .delete(schema.projectMemories)
+        .where(
+          and(
+            eq(schema.projectMemories.organizationId, input.organizationId),
+            inArray(schema.projectMemories.memoryId, memoryIds),
+          ),
+        );
       await tx
         .delete(schema.memories)
         .where(
@@ -613,6 +644,10 @@ export async function removeSampleWorkspace(input: {
           ),
         );
     }
+    const change = { organizationId: input.organizationId, actorUserId: input.actorUserId };
+    for (const glossaryId of glossaryIds) await recordGlossaryReset(tx, { ...change, glossaryId });
+    for (const dictionaryId of dictionaryIds)
+      await recordDictionaryChange(tx, { ...change, dictionaryId });
   });
 
   // Best effort: a file another record still points at (for example a job output) stays.

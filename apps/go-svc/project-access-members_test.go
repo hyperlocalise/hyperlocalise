@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -98,7 +98,8 @@ func TestOwningTeamLocales(t *testing.T) {
 
 	rec = teamRequest(api, scope, http.MethodPut, path, `{"locales":["ja"]}`)
 	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
-	require.Contains(t, rec.Body.String(), "invalid_project_grant_locale")
+	require.Contains(t, rec.Body.String(), `"error":"invalid_owning_team_locales"`)
+	require.Contains(t, rec.Body.String(), "The project does not translate into ja")
 
 	rec = teamRequest(api, scope, http.MethodPut, path, `{}`)
 	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
@@ -22,6 +23,28 @@ func TestTMSFailureError(t *testing.T) {
 	}
 }
 
+func TestTMSHTTPClientStaysOnPublicAddresses(t *testing.T) {
+	t.Parallel()
+	reached := false
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }))
+	t.Cleanup(srv.Close)
+	client := newTMSHTTPClient()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := client.Do(req)
+	if err == nil {
+		_ = res.Body.Close()
+	}
+	if err == nil || reached {
+		t.Fatalf("a loopback address was reached: err = %v", err)
+	}
+	if err := client.CheckRedirect(req, []*http.Request{req}); !errors.Is(err, http.ErrUseLastResponse) {
+		t.Fatalf("CheckRedirect() = %v, want the redirect not to be followed", err)
+	}
+}
+
 func TestNewTMSImportsFromEnv(t *testing.T) {
 	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", "")
 	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
@@ -35,24 +58,6 @@ func TestNewTMSImportsFromEnv(t *testing.T) {
 	got := newTMSImportsFromEnv()
 	if got == nil || got.tokens == nil || got.http == nil {
 		t.Fatalf("configured: %#v", got)
-	}
-}
-
-func TestTMSImportContextDetachesFromRequest(t *testing.T) {
-	t.Parallel()
-
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, "/from-tms", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := tmsImportContext(req)
-	defer cancel()
-	if ctx.Err() != nil {
-		t.Fatalf("detached context: %v", ctx.Err())
-	}
-	deadline, ok := ctx.Deadline()
-	if !ok || deadline.IsZero() {
-		t.Fatal("expected an export timeout")
 	}
 }
 
@@ -130,6 +135,13 @@ func TestTMSTokenFailure(t *testing.T) {
 			wantStatus: http.StatusConflict,
 			wantCode:   "tms_not_connected",
 			wantMsg:    "Reconnect Crowdin in Integrations, then try again",
+		},
+		{
+			name:       "refused credentials are not a missing connection",
+			err:        &tmsauth.Error{Status: http.StatusBadRequest, Code: "smartling_auth_invalid", Message: "Smartling refused the saved credentials."},
+			wantStatus: http.StatusConflict,
+			wantCode:   "smartling_auth_invalid",
+			wantMsg:    "Smartling refused the saved credentials.",
 		},
 		{
 			name:       "server mint error is unreachable",
@@ -236,7 +248,7 @@ func TestAsGlossaryAndMemoryFailure(t *testing.T) {
 		t.Fatalf("memory = %#v from %v", memory, wrapped)
 	}
 	plain := errors.New("db down")
-	if asGlossaryFailure(plain) != plain || asMemoryFailure(plain) != plain {
+	if !errors.Is(asGlossaryFailure(plain), plain) || !errors.Is(asMemoryFailure(plain), plain) {
 		t.Fatal("plain errors should pass through")
 	}
 }

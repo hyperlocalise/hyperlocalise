@@ -14,9 +14,13 @@ import type {
   OverviewActivityItem,
   OverviewAutomationItem,
   OverviewBoardItem,
+  OverviewPersonal,
   OverviewProjectItem,
+  OverviewRisks,
+  OverviewSummary,
+  OverviewWorkload,
   WorkspaceOverviewSnapshot,
-} from "@/lib/workspace/overview-snapshot-model";
+} from "@/packages/workspace/viewing-overview/overview";
 
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import { orgPath, type GoSvcJsonRequest, type GoSvcRequest } from "./go-svc-request";
@@ -56,6 +60,38 @@ export class GoSvcOverviewApi {
     return this.request.json<{ automations: OverviewAutomationItem[] }>(
       orgPath(organizationSlug, "overview", "automations"),
       options,
+    );
+  }
+
+  /** Open work, setup steps and outcomes of the whole workspace. */
+  summary(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ summary: OverviewSummary }>(
+      orgPath(organizationSlug, "overview", "summary"),
+      options,
+    );
+  }
+
+  /** Unresolved late or failed work, whatever its age. */
+  risks(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ risks: OverviewRisks }>(
+      orgPath(organizationSlug, "overview", "risks"),
+      options,
+    );
+  }
+
+  /** The reader's own results, and their queries nobody has answered. */
+  personal(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ personal: OverviewPersonal }>(
+      orgPath(organizationSlug, "overview", "personal"),
+      options,
+    );
+  }
+
+  /** What is left in the reader's own open tasks. Tasks it cannot count are left out. */
+  workload(organizationSlug: string, jobIds: readonly string[], options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ workload: OverviewWorkload[] }>(
+      orgPath(organizationSlug, "overview", "workload"),
+      { ...options, query: { job: [...jobIds] } },
     );
   }
 }

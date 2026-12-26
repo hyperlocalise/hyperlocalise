@@ -50,6 +50,7 @@ export function useIrisDownloadStartedNotice() {
   const intl = useIntl();
 
   return useCallback(() => {
+    // oxlint-disable-next-line hyperlocalise/no-success-toast -- The file lands quietly in Downloads, so this says what to do with it.
     toast.success(intl.formatMessage(downloadIrisButtonMessages.downloadStartedTitle), {
       description: intl.formatMessage(downloadIrisButtonMessages.downloadStartedBody),
     });
@@ -87,7 +88,7 @@ export function DownloadIrisLabel({ showBadge = true }: { showBadge?: boolean })
     <>
       <FormattedMessage {...downloadIrisButtonMessages.downloadIris} />
       {showBadge ? (
-        <Badge className="h-4.5 bg-primary-foreground/20 px-1.5 text-[0.65rem] tracking-wide text-primary-foreground uppercase">
+        <Badge variant="secondary" size="sm" capitalization="uppercase">
           <FormattedMessage {...downloadIrisButtonMessages.freeBadge} />
         </Badge>
       ) : null}
@@ -99,26 +100,18 @@ type DownloadIrisButtonProps = {
   source: string;
   size?: "default" | "lg";
   showBadge?: boolean;
-  className?: string;
 };
 
 export function DownloadIrisButton({
   source,
   size = "default",
   showBadge = true,
-  className,
 }: DownloadIrisButtonProps) {
   const linkElement = useDownloadIrisLinkElement();
   const handleClick = useDownloadIrisClick(source);
 
   return (
-    <Button
-      className={cn("gap-2", className)}
-      size={size}
-      nativeButton={false}
-      render={linkElement}
-      onClick={handleClick}
-    >
+    <Button size={size} render={linkElement} onClick={handleClick}>
       <DownloadIrisLabel showBadge={showBadge} />
     </Button>
   );

@@ -127,7 +127,7 @@ describe("importBilingualFile", () => {
       importBilingualFile(importInput("queue.csv", { locale: "de" })),
     ).resolves.toMatchObject({ error: { status: 400, code: "invalid_target_locale" } });
 
-    await expect(importBilingualFile(importInput("queue.docx"))).resolves.toMatchObject({
+    await expect(importBilingualFile(importInput("queue.pdf"))).resolves.toMatchObject({
       error: { status: 400, code: "unsupported_bilingual_format" },
     });
 

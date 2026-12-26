@@ -95,6 +95,7 @@ export const updateWorkspaceAutomationBodySchema = workspaceAutomationConfigSche
     nextRunAt: z.string().datetime().nullable().optional(),
     syncConfig: contentSyncConfigSchema.optional(),
     authorUserId: z.string().uuid().optional(),
+    expectedConfigVersion: z.number().int().positive().optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, {

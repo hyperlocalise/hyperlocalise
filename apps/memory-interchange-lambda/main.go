@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"log/slog"
 	"os"
 	"strings"
@@ -88,8 +89,11 @@ func (h *memoryInterchangeHandler) interchangeRecord(ctx context.Context, pool *
 	}
 	switch outcome {
 	case runNotClaimed:
-		// Another delivery holds the run, or it has already ended.
 		return lambdalog.Skipped("memory_interchange_run_skipped", "not_claimed")
+	case runHeld:
+		// The other delivery may have died or lost the database before it could say how the run
+		// ended. Without another delivery nothing would ever pick the run up again.
+		return lambdalog.Skipped("memory_interchange_run_skipped", "held").Again()
 	default:
 		return lambdalog.Completed("memory_interchange_run_completed")
 	}
@@ -113,7 +117,9 @@ func decodeMemoryInterchangeMessage(body string, message *memoryInterchangeMessa
 	if err := jsonUnmarshal([]byte(body), message); err != nil {
 		return errors.New("invalid memory interchange message")
 	}
-	if message.SchemaVersion != 1 || message.AttemptID == "" || (message.Operation != "import" && message.Operation != "export") {
+	knownVersion := message.SchemaVersion == 1 ||
+		(message.SchemaVersion == memoryinterchange.ExportSelectionSchemaVersion && message.Operation == "export")
+	if !knownVersion || message.AttemptID == "" || (message.Operation != "import" && message.Operation != "export") {
 		return errors.New("unsupported memory interchange message")
 	}
 	return nil

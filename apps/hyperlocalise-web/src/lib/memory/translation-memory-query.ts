@@ -11,11 +11,17 @@
  * Version 2.0 or later.
  */
 import type { MemoryRecord } from "@/api/routes/memory/memory.schema";
-import { readApiError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { parseLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
+
+/** The id in a memory page's address. A live one, such as `crowdin:tm:42`, arrives encoded. */
+export function decodeMemoryRouteId(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
 
 export function translationMemoryQueryKey(organizationSlug: string, memoryId: string) {
   return ["translation-memory", organizationSlug, memoryId] as const;
@@ -23,8 +29,8 @@ export function translationMemoryQueryKey(organizationSlug: string, memoryId: st
 
 /**
  * Loads one translation memory. Every query under translationMemoryQueryKey must
- * use this, so they share one shape: go-svc counts segments and locales for
- * workspace memories, and only live provider memories go through Hono.
+ * use this, so they share one shape. go-svc serves workspace memories and live
+ * provider ones alike.
  */
 export async function fetchTranslationMemory(input: {
   client: GoSvcClient;
@@ -34,16 +40,6 @@ export async function fetchTranslationMemory(input: {
   signal?: AbortSignal;
 }): Promise<MemoryRecord> {
   const { client, organizationSlug, memoryId, fallbackMessage, signal } = input;
-  if (parseLiveProviderMemoryId(memoryId)) {
-    const response = await apiClient.api.orgs[":organizationSlug"]["translation-memories"][
-      ":memoryId"
-    ].$get({ param: { organizationSlug, memoryId } }, { init: { signal } });
-    if (!response.ok) {
-      throw new Error(await readApiError(response, fallbackMessage));
-    }
-    const body = await response.json();
-    return body.memory as MemoryRecord;
-  }
   try {
     const body = await client.memory.get(organizationSlug, memoryId, { signal });
     return body.memory as MemoryRecord;

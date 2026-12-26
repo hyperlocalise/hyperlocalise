@@ -12,78 +12,88 @@
  */
 import type { ComponentProps } from "react";
 
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 
-export function MessageGroup({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("flex min-w-0 flex-col gap-2", className)} {...props} />;
+type DivProps = WithoutStyling<ComponentProps<"div">>;
+
+/** The messages of a conversation, oldest first. */
+export function MessageGroup(props: DivProps) {
+  return <div {...withoutLayoutOverrides(props)} className="flex min-w-0 flex-col gap-6" />;
 }
 
+/**
+ * One message in a conversation, from a person or an assistant. For comments in a list of records,
+ * use `List`. For an event between messages, use `Marker`.
+ */
 export function Message({
   align = "start",
-  className,
   ...props
-}: ComponentProps<"div"> & { align?: "start" | "end" }) {
+}: DivProps & {
+  /** `end` for the reader's own messages. They leave some room at the start of the row. */
+  align?: "start" | "end";
+}) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-align={align}
       data-slot="message"
       className={cn(
-        "group/message relative flex w-full min-w-0 gap-2 text-sm data-[align=end]:ms-auto data-[align=end]:flex-row-reverse",
-        className,
+        "group/message relative flex w-full min-w-0 gap-2 text-sm",
+        align === "end" && "ms-auto max-w-[85%] flex-row-reverse",
       )}
-      {...props}
     />
   );
 }
 
-export function MessageAvatar({ className, ...props }: ComponentProps<"div">) {
+/** Beside the first line of the message. Holds an `Avatar`, or a logo. */
+export function MessageAvatar(props: DivProps) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="message-avatar"
-      className={cn(
-        "flex w-fit min-w-8 shrink-0 items-center justify-center self-end overflow-hidden rounded-full bg-muted group-has-data-[slot=message-footer]/message:-translate-y-8",
-        className,
-      )}
-      {...props}
+      className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-xs"
     />
   );
 }
 
-export function MessageContent({ className, ...props }: ComponentProps<"div">) {
+export function MessageContent(props: DivProps) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="message-content"
-      className={cn(
-        "flex w-full min-w-0 flex-col gap-2.5 wrap-break-word group-data-[align=end]/message:items-end",
-        className,
-      )}
-      {...props}
+      className="flex w-full min-w-0 flex-col gap-2.5 leading-6 wrap-break-word group-data-[align=end]/message:items-end"
     />
   );
 }
 
-export function MessageHeader({ className, ...props }: ComponentProps<"div">) {
+/** The filled shape around a short message. Blue at the end, grey at the start. */
+export function MessageBubble(props: DivProps) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
+      data-slot="message-bubble"
+      className="w-fit max-w-full rounded-2xl bg-muted px-4 py-3 group-data-[align=end]/message:bg-primary-solid group-data-[align=end]/message:text-primary-foreground"
+    />
+  );
+}
+
+export function MessageHeader(props: DivProps) {
+  return (
+    <div
+      {...withoutLayoutOverrides(props)}
       data-slot="message-header"
-      className={cn(
-        "flex max-w-full min-w-0 items-center px-3.5 text-xs font-medium text-muted-foreground group-has-data-[variant=ghost]/message:px-0",
-        className,
-      )}
-      {...props}
+      className="flex max-w-full min-w-0 items-center text-xs font-medium wrap-anywhere text-muted-foreground"
     />
   );
 }
 
-export function MessageFooter({ className, ...props }: ComponentProps<"div">) {
+export function MessageFooter(props: DivProps) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="message-footer"
-      className={cn(
-        "flex max-w-full min-w-0 items-center px-3.5 text-xs font-medium text-muted-foreground group-has-data-[variant=ghost]/message:px-0 group-data-[align=end]/message:justify-end",
-        className,
-      )}
-      {...props}
+      className="flex max-w-full min-w-0 items-center text-xs font-medium wrap-anywhere text-muted-foreground group-data-[align=end]/message:justify-end"
     />
   );
 }

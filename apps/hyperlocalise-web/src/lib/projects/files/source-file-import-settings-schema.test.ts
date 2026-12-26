@@ -36,9 +36,17 @@ describe("repositorySourceFileImportSettingsSchema", () => {
     });
     expect(parsed.html).toEqual({
       excludedElements: ["nav", "footer"],
+      excludedAttributes: [],
       metaNames: [],
       icuSubfilter: true,
     });
+  });
+
+  it("accepts HTML excluded attributes", () => {
+    const parsed = repositorySourceFileImportSettingsSchema.parse({
+      html: { excludedAttributes: [" alt ", "aria-label"] },
+    });
+    expect(parsed.html.excludedAttributes).toEqual(["alt", "aria-label"]);
   });
 
   it("rejects invalid HTML tag names", () => {

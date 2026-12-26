@@ -1,0 +1,26 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+go_library(
+    name = "crowdin-ota-glossary-fixture_lib",
+    srcs = [
+        "fixture.go",
+        "main.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/tools/crowdin-ota-glossary-fixture",
+    visibility = ["//visibility:private"],
+)
+
+go_binary(
+    name = "crowdin-ota-glossary-fixture",
+    embed = [":crowdin-ota-glossary-fixture_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "crowdin-ota-glossary-fixture_test",
+    srcs = ["fixture_test.go"],
+    data = [
+        "//apps/hyperlocalise-web/src/lib/glossary/fixtures:fixture.json",  # keep
+    ],
+    embed = [":crowdin-ota-glossary-fixture_lib"],
+)

@@ -42,6 +42,7 @@ import type { RepositorySourceFileSegmentationSettings } from "@/lib/projects/fi
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { SourceFileSyncReport } from "@/lib/projects/files/source-file-sync-report";
 import type { MessageFormat } from "@/lib/i18n/message-format";
+import type { SegmentEdit } from "@/lib/projects/files/segment-edits";
 
 export type { RepositorySourceFileSegmentationSettings } from "@/lib/projects/files/source-file-segmentation-schema";
 export { defaultRepositorySourceFileSegmentationSettings } from "@/lib/projects/files/source-file-segmentation-schema";
@@ -127,6 +128,57 @@ export const storedFiles = pgTable(
 );
 
 /**
+ * The text an AI model read from a scanned PDF, which has no text of its own. Saved so that every
+ * ingest, job and download of the same scan uses the same strings, and the scan is read only once.
+ * Look rows up by the workspace and the file's `sha256`: a copy of a scan, such as on another
+ * branch, is a stored file of its own.
+ */
+export const scannedPdfTexts = pgTable(
+  "scanned_pdf_texts",
+  {
+    storedFileId: text("stored_file_id")
+      .primaryKey()
+      .references(() => storedFiles.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    sha256: text("sha256").notNull(),
+    // The text blocks of each page, in reading order. A page without text has an empty list.
+    pages: jsonb("pages").$type<string[][]>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_scanned_pdf_texts_org_sha256").on(table.organizationId, table.sha256)],
+);
+
+/**
+ * Files that go with a job for the people who do it to read, such as a brief or a layout. They are
+ * not translated. One file can be on several jobs, such as every step of the work.
+ */
+export const jobReferenceFiles = pgTable(
+  "job_reference_files",
+  {
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    storedFileId: text("stored_file_id")
+      .notNull()
+      .references(() => storedFiles.id, { onDelete: "cascade" }),
+    // Who added it. They may remove it again.
+    addedByUserId: uuid("added_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.jobId, table.storedFileId] }),
+    index("idx_job_reference_files_stored_file").on(table.storedFileId),
+    index("idx_job_reference_files_organization").on(table.organizationId),
+    index("idx_job_reference_files_added_by_user").on(table.addedByUserId),
+  ],
+);
+
+/**
  * Stores source file paths tracked for repository-backed projects. Each row represents the stable file identity within a project.
  */
 export const repositorySourceFiles = pgTable(
@@ -149,6 +201,14 @@ export const repositorySourceFiles = pgTable(
       .$type<RepositorySourceFileSegmentationSettings>()
       .notNull()
       .default(sql`'{"enabled":false,"template":"default"}'::jsonb`),
+    /**
+     * Segments translators split or joined in the content editor, applied again on each ingest
+     * so a new upload keeps them. See `lib/projects/files/segment-edits.ts`.
+     */
+    segmentEdits: jsonb("segment_edits")
+      .$type<SegmentEdit[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     /** Placeholder syntax used by validation: auto, icu, or i18next. */
     messageFormat: text("message_format").$type<MessageFormat>().notNull().default("auto"),
     /**
@@ -161,6 +221,11 @@ export const repositorySourceFiles = pgTable(
       .$type<RepositorySourceFileImportSettings>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    /**
+     * A manager hid this file from the content editor's files panel for everyone on the project.
+     * View → Show hidden files brings it back. Its strings stay as they are.
+     */
+    isHidden: boolean("is_hidden").notNull().default(false),
     reconciledSourceFileVersionId: uuid("reconciled_source_file_version_id").references(
       (): AnyPgColumn => repositorySourceFileVersions.id,
       { onDelete: "set null" },
@@ -221,7 +286,8 @@ export const repositorySourceFileVersions = pgTable(
     keepApprovedTranslations: boolean("keep_approved_translations").notNull().default(false),
     /**
      * The uploader asked to delete the file's keys this version no longer has, with their
-     * translations. Otherwise ingest hides them and shows them again when they come back.
+     * translations. Otherwise ingest hides them and shows them again when they come back. Reading
+     * the version again after its file settings change only hides keys.
      */
     deleteMissingKeys: boolean("delete_missing_keys").notNull().default(false),
     ingestState: repositorySourceFileIngestStateEnum("ingest_state").notNull().default("pending"),
@@ -249,6 +315,12 @@ export const repositorySourceFileVersions = pgTable(
     automationBatchClaimId: uuid("automation_batch_claim_id"),
     /** When the claim was taken; a claim older than its lease is retried by the next caller. */
     automationBatchClaimedAt: timestamp("automation_batch_claimed_at", { withTimezone: true }),
+    /**
+     * Set while the automations that start on upload wait for people to approve this version's
+     * source text (`projects.sourceReviewRequired`). A sweep starts them and clears it once no
+     * string of the file waits: `lib/projects/source-review/held-source-uploads.ts`.
+     */
+    sourceReviewHold: jsonb("source_review_hold").$type<{ targetAutomationId?: string }>(),
     /** What a repository sync's ingest could not settle on its own: see `SourceFileSyncReport`. */
     syncReport: jsonb("sync_report").$type<SourceFileSyncReport>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -265,6 +337,10 @@ export const repositorySourceFileVersions = pgTable(
       table.createdAt,
     ),
     index("idx_repository_source_file_versions_workflow_run").on(table.workflowRunId),
+    // Harmonia reads what is importing in the projects people have open, every second.
+    index("idx_repository_source_file_versions_project_importing")
+      .on(table.projectId)
+      .where(sql`${table.ingestState} in ('pending', 'ingesting')`),
     // The sweep that enqueues ingest again for uploads whose enqueue was lost.
     index("idx_repository_source_file_versions_pending_created")
       .on(table.createdAt)
@@ -283,6 +359,10 @@ export const repositorySourceFileVersions = pgTable(
       .where(
         sql`${table.automationBatchDispatchedAt} is null and ${table.automationBatchClaimId} is not null`,
       ),
+    // The sweep for uploads whose automations wait for the source text to be approved.
+    index("idx_repository_source_file_versions_source_review_hold")
+      .on(table.createdAt)
+      .where(sql`${table.sourceReviewHold} is not null`),
     index("idx_repository_source_file_versions_api_key").on(table.uploadedByApiKeyId),
     index("idx_repository_source_file_versions_ingest_state").on(
       table.projectId,

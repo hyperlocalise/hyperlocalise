@@ -8,8 +8,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -197,6 +197,7 @@ func TestPublicJobComplete(t *testing.T) {
 		f := newTaskFixture(t, "translator")
 		me := f.scope.UserID
 		task := f.mustTask(t, taskSeed{owner: &me})
+		mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "draft")
 		api := &publicJobWritesAPI{auth: &publicAPIAuth{}, projects: f.jobs}
 
 		rec := publicJobWrite(api, complete, publicPrincipalOf(f.scope, "translator"), task)
@@ -223,5 +224,100 @@ func TestPublicJobComplete(t *testing.T) {
 		rec := publicJobWrite(api, complete, publicPrincipalOf(f.scope, "admin"), finished)
 		requireJobError(t, rec, http.StatusConflict, "job_action_unavailable")
 		require.Equal(t, "Only an open task for people can be completed", decodePublicJobWrite(t, rec)["message"])
+	})
+}
+
+func TestPublicJobRestartAnalysis(t *testing.T) {
+	restart := func(a *publicJobWritesAPI) func(*http.Request, projectActor) (any, int, error) {
+		return a.restartAnalysis
+	}
+	setup := func(t *testing.T) (taskFixture, *publicJobWritesAPI, publicAPIPrincipal, *jobActionCalls) {
+		calls := captureJobActions(t, nil)
+		f := newTaskFixture(t, "admin")
+		return f, &publicJobWritesAPI{auth: &publicAPIAuth{}, projects: f.jobs}, publicPrincipalOf(f.scope, "admin"), calls
+	}
+	setAnalysis := func(t *testing.T, f taskFixture, jobID, step, status, age string) {
+		t.Helper()
+		_, err := f.scope.Pool.Exec(t.Context(), `
+            insert into reporting_task_analyses (organization_id, job_id, step, status, updated_at)
+            values ($1, $2, $3, $4, now() - $5::interval)
+            on conflict (organization_id, job_id, step) do update set status = excluded.status, updated_at = excluded.updated_at`,
+			f.scope.OrganizationID, jobID, step, status, age)
+		require.NoError(t, err)
+	}
+
+	t.Run("starts the analysis of a file task", func(t *testing.T) {
+		f, api, principal, calls := setup(t)
+		job := f.mustTask(t, taskSeed{locales: `["fr","de"]`})
+		setAnalysis(t, f, job, "review", "succeeded", "1 minute")
+
+		rec := publicJobWrite(api, restart, principal, job)
+		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+		require.JSONEq(t, `{"analysis":{"jobId":"`+job+`","step":"review","status":"pending"}}`, rec.Body.String())
+		require.Len(t, calls.all(), 1)
+		require.Equal(t, "task_analysis_start", calls.all()[0]["action"])
+		payload := jobActionPayload(t, calls.all()[0])
+		require.NotEmpty(t, payload["repositorySourceFileId"])
+		delete(payload, "repositorySourceFileId")
+		require.Equal(t, map[string]any{
+			"organizationId": f.scope.OrganizationID, "userId": f.scope.UserID, "projectId": f.scope.ProjectID,
+			"jobId": job, "step": "review", "sourceLocale": "en", "targetLocales": []any{"fr", "de"},
+		}, payload)
+	})
+
+	t.Run("analyses a translate task on chosen strings without a file", func(t *testing.T) {
+		f, api, principal, calls := setup(t)
+		job := f.mustTask(t, taskSeed{kind: "translation", step: "translate"})
+		_, err := f.scope.Pool.Exec(t.Context(), `update translation_job_details set type = 'keys' where job_id = $1`, job)
+		require.NoError(t, err)
+
+		rec := publicJobWrite(api, restart, principal, job)
+		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+		payload := jobActionPayload(t, calls.all()[0])
+		require.Equal(t, "translation", payload["step"])
+		require.Nil(t, payload["repositorySourceFileId"])
+	})
+
+	t.Run("waits for a running analysis, but not for one that stopped", func(t *testing.T) {
+		f, api, principal, calls := setup(t)
+		job := f.mustTask(t, taskSeed{})
+		setAnalysis(t, f, job, "review", "pending", "1 minute")
+		rec := publicJobWrite(api, restart, principal, job)
+		require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+		require.Equal(t, "analysis_in_progress", decodePublicJobWrite(t, rec)["error"])
+		require.Empty(t, calls.all())
+
+		setAnalysis(t, f, job, "review", "pending", "2 hours")
+		require.Equal(t, http.StatusAccepted, publicJobWrite(api, restart, principal, job).Code)
+	})
+
+	t.Run("refuses a job it cannot analyse", func(t *testing.T) {
+		f, api, principal, calls := setup(t)
+		for name, change := range map[string]string{
+			"an agent's job":     `update jobs set assignee_type = 'agent' where id = $1`,
+			"no target language": `update jobs set input_payload = input_payload - 'targetLocales' where id = $1`,
+			"no source language": `update jobs set input_payload = input_payload - 'sourceLocale' where id = $1`,
+			"no strings":         `update translation_job_details set source_file_version_id = null where job_id = $1`,
+			"another kind":       `update jobs set kind = 'translation' where id = $1`,
+			"a provider's job": `insert into external_job_details (job_id, organization_id, provider_kind, external_job_id, external_status, sync_state)
+                select id, organization_id, 'crowdin', id, 'todo', 'synced' from jobs where id = $1`,
+		} {
+			job := f.mustTask(t, taskSeed{})
+			_, err := f.scope.Pool.Exec(t.Context(), change, job)
+			require.NoError(t, err, name)
+			rec := publicJobWrite(api, restart, principal, job)
+			require.Equal(t, http.StatusConflict, rec.Code, name+": "+rec.Body.String())
+			require.Equal(t, "job_action_unavailable", decodePublicJobWrite(t, rec)["error"], name)
+		}
+		require.Empty(t, calls.all())
+	})
+
+	t.Run("hides a job of another workspace", func(t *testing.T) {
+		f, api, principal, _ := setup(t)
+		job := f.mustTask(t, taskSeed{})
+		other := newTaskFixture(t, "admin")
+		principal.OrganizationID, principal.UserID = other.scope.OrganizationID, other.scope.UserID
+		rec := publicJobWrite(api, restart, principal, job)
+		require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
 	})
 }

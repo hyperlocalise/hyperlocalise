@@ -21,9 +21,9 @@ import {
 
 import {
   groupCatBilingualImportEntries,
-  maxReportedTagMismatchKeys,
-  type CatBilingualImportCounts,
+  maxReportedImportKeys,
 } from "./content-editor-bilingual-import";
+import { type CatBilingualImportCounts } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
 import {
   maxCatFilteredExportSegments,
   type ContentEditorFilteredExportRow,
@@ -59,6 +59,7 @@ export async function importCatBilingualRows(input: {
   let skipped = grouped.skipped;
   let tagMismatch = 0;
   const tagMismatchKeys: string[] = [];
+  const qaMustFixKeys: string[] = [];
   const protectedCounts = {
     hidden: 0,
     locked: 0,
@@ -79,6 +80,7 @@ export async function importCatBilingualRows(input: {
       status: input.status ?? "needs_review",
       // A translation whose inline tags differ from the source would never reach the file.
       requireMatchingInlineTags: true,
+      ignoreLineBreakStyle: true,
       ...(input.protections ? { protections: input.protections } : {}),
     });
     protectedCounts.hidden += result.hidden ?? 0;
@@ -86,13 +88,16 @@ export async function importCatBilingualRows(input: {
     protectedCounts.equalToSource += result.equalToSource ?? 0;
     protectedCounts.keptApproved += result.keptApproved ?? 0;
     protectedCounts.qaMustFix += result.qaMustFix ?? 0;
+    qaMustFixKeys.push(
+      ...(result.qaMustFixKeys ?? []).slice(0, maxReportedImportKeys - qaMustFixKeys.length),
+    );
     matched += result.matched;
     imported += result.imported;
     unchanged += result.unchanged;
     skipped += result.skipped;
     for (const key of result.tagMismatchKeys ?? []) {
       tagMismatch += 1;
-      if (tagMismatchKeys.length < maxReportedTagMismatchKeys) {
+      if (tagMismatchKeys.length < maxReportedImportKeys) {
         tagMismatchKeys.push(key);
       }
     }
@@ -117,6 +122,6 @@ export async function importCatBilingualRows(input: {
     files: grouped.entriesByPath.size,
     tagMismatch,
     tagMismatchKeys,
-    ...(input.protections ? protectedCounts : {}),
+    ...(input.protections ? { ...protectedCounts, qaMustFixKeys } : {}),
   };
 }

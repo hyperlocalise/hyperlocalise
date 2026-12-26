@@ -1,0 +1,125 @@
+name: E2E Base Images
+
+# Publishes the base images of the local e2e stack to ECR, so a developer's first build does not
+# download every dependency. A tag is a hash of the dependency files, so a run builds an image only
+# when its dependencies changed since the last one. This builds images only: the e2e tests run on
+# developers' machines. Guide: docs/contributing/e2e-testing.mdx.
+on:
+  schedule:
+    # Monday at 02:00 UTC.
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-base-images
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  AWS_E2E_BASE_ROLE_ARN: ${{ vars.AWS_E2E_BASE_ROLE_ARN }}
+
+jobs:
+  plan:
+    name: Find images to publish
+    # The AWS role trusts main only, so developers never pull an image built from another branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      missing: ${{ steps.missing.outputs.images }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Authenticate with AWS and ECR
+        id: auth
+        uses: ./.github/actions/aws-auth
+        with:
+          role-to-assume: ${{ env.AWS_E2E_BASE_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-e2e-base-images
+
+      - name: Find missing images
+        id: missing
+        env:
+          REGISTRY: ${{ steps.auth.outputs.registry }}
+        run: |
+          set -euo pipefail
+          images="$(./scripts/e2e-base-images.sh missing "$REGISTRY")"
+          echo "images=${images}" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.image }} (${{ matrix.arch }})
+    needs: plan
+    if: needs.plan.outputs.missing != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.plan.outputs.missing) }}
+        # Each on its own hardware: emulating arm64 is many times slower.
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'blacksmith-4vcpu-ubuntu-2404-arm' || 'blacksmith-4vcpu-ubuntu-2404' }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Authenticate with AWS and ECR
+        id: auth
+        uses: ./.github/actions/aws-auth
+        with:
+          role-to-assume: ${{ env.AWS_E2E_BASE_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-e2e-base-images
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build and push
+        env:
+          REGISTRY: ${{ steps.auth.outputs.registry }}
+          IMAGE: ${{ matrix.image }}
+          ARCH: ${{ matrix.arch }}
+        run: ./scripts/e2e-base-images.sh push "$IMAGE" "$REGISTRY" "$ARCH"
+
+  publish:
+    name: Publish ${{ matrix.image }}
+    needs: [plan, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.plan.outputs.missing) }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Authenticate with AWS and ECR
+        id: auth
+        uses: ./.github/actions/aws-auth
+        with:
+          role-to-assume: ${{ env.AWS_E2E_BASE_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-e2e-base-images
+
+      - name: Publish one tag for both architectures
+        env:
+          REGISTRY: ${{ steps.auth.outputs.registry }}
+          IMAGE: ${{ matrix.image }}
+        run: ./scripts/e2e-base-images.sh merge "$IMAGE" "$REGISTRY"

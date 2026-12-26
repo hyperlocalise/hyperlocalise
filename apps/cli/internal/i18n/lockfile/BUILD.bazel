@@ -1,9 +1,20 @@
 load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
 
 go_library(
     name = "lockfile",
     srcs = ["lockfile.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/lockfile",
-    visibility = ["//visibility:public"],
+    visibility = ["//apps/cli:__subpackages__"],
     deps = ["//apps/cli/internal/atomicfile"],
+)
+
+go_race_test(
+    name = "lockfile_test",
+    srcs = [
+        "lockfile_bench_test.go",
+        "lockfile_scout_test.go",
+        "lockfile_test.go",
+    ],
+    embed = [":lockfile"],
 )

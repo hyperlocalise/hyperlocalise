@@ -10,9 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { getJobName, taskDetailSummary, type ApiJob } from "./jobs-page-view";
+import { formatJobTime, getJobName, type ApiJob } from "./job-row";
 import { getJobDisplayStatusMessage } from "./jobs-page-view.messages";
 
 function createJob(overrides: Partial<ApiJob> = {}): ApiJob {
@@ -90,62 +91,6 @@ describe("getJobName", () => {
   });
 });
 
-describe("taskDetailSummary", () => {
-  it("includes unfinished locales on a partially succeeded file job", () => {
-    const summary = taskDetailSummary(
-      createJob({
-        assigneeType: "agent",
-        status: "succeeded",
-        outcomePayload: {
-          outputFiles: [{ locale: "de-DE" }],
-          failedLocales: ["ja-JP"],
-          followUpJobId: "job_retry",
-        },
-      }),
-    );
-
-    expect(summary).toContain("Unfinished: ja-JP");
-  });
-
-  it("appends the stored failure reason for failed jobs", () => {
-    const summary = taskDetailSummary(
-      createJob({
-        assigneeType: "agent",
-        status: "failed",
-        lastError: "translating the json file failed. This is usually temporary — try again.",
-        inputPayload: {
-          sourceFileId: "file_abc",
-          targetLocales: ["ja-JP", "ko-KR"],
-        },
-        outcomePayload: {
-          failedLocales: ["ja-JP"],
-        },
-      }),
-    );
-
-    expect(summary).toContain(
-      "Translating the json file failed. This is usually temporary — try again.",
-    );
-    expect(summary).toContain("Unfinished: ja-JP");
-  });
-
-  it("does not append failure details for human-assigned jobs", () => {
-    const summary = taskDetailSummary(
-      createJob({
-        assigneeType: "user",
-        status: "failed",
-        lastError: "Marked failed by user",
-        inputPayload: {
-          sourceFileId: "file_abc",
-          targetLocales: ["ja-JP"],
-        },
-      }),
-    );
-
-    expect(summary).not.toContain("Marked failed by user");
-  });
-});
-
 describe("getJobDisplayStatusMessage", () => {
   const label = (job: Partial<ApiJob>) => getJobDisplayStatusMessage(createJob(job)).defaultMessage;
   const translateTask = {
@@ -178,5 +123,16 @@ describe("getJobDisplayStatusMessage", () => {
     expect(
       label({ ...proofreadTask, status: "waiting_for_review", externalProviderKind: "crowdin" }),
     ).toBe("Waiting for review");
+  });
+});
+
+describe("formatJobTime", () => {
+  const spanish = createIntl({ locale: "es-ES" });
+  const now = Date.parse("2026-06-01T00:00:00Z");
+
+  it("speaks the chosen language, and counts far due dates in months and years", () => {
+    expect(formatJobTime("2026-06-02T00:00:00Z", spanish, now)).toBe("mañana");
+    expect(formatJobTime("2026-08-01T00:00:00Z", spanish, now)).toBe("dentro de 2 meses");
+    expect(formatJobTime("2028-06-01T00:00:00Z", spanish, now)).toBe("dentro de 2 años");
   });
 });

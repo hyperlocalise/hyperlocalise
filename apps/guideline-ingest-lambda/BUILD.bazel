@@ -1,17 +1,67 @@
-go_binary(
-    name = "guideline-ingest",
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "guideline-ingest-lambda_lib",
     srcs = [
         "main.go",
         "store.go",
         "worker.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/guideline-ingest-lambda",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//internal/aipolicy",
+        "//internal/guidelines",
+        "//internal/guidelines/ingest",
+        "//internal/guidelines/postgres",
+        "//internal/guidelines/turbopuffer",
+        "//internal/objectstore",
+        "//internal/objectstore/s3compat",
+        "//internal/secretsmanager",
+        "//internal/servicelog",
+        "//internal/servicelog/lambdalog",
+        "//internal/textextract",
+        "@com_github_aws_aws_lambda_go//events",
+        "@com_github_aws_aws_lambda_go//lambda",
+        "@com_github_aws_aws_sdk_go_v2_config//:config",
+        "@com_github_aws_aws_sdk_go_v2_service_secretsmanager//:secretsmanager",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)
+
+go_binary(
+    name = "guideline-ingest-lambda",
+    embed = [":guideline-ingest-lambda_lib"],
     visibility = ["//visibility:public"],
 )
 
-go_test(
-    name = "guideline-ingest-test",
-    srcs = ["worker_test.go"],
-    embed = [":guideline-ingest"],
-    visibility = ["//visibility:public"],
+go_integration_test(
+    name = "guideline-ingest-lambda_test",
+    srcs = [
+        "log_test.go",
+        "main_test.go",
+        "store_test.go",
+        "worker_test.go",
+    ],
+    embed = [":guideline-ingest-lambda_lib"],
+    deps = [
+        "//internal/guidelines",
+        "//internal/guidelines/ingest",
+        "//internal/objectstore",
+        "//internal/objectstore/memory",
+        "//internal/testenv",
+        "//internal/textextract",
+        "@com_github_aws_aws_lambda_go//events",
+        "@com_github_aws_aws_sdk_go_v2//aws",
+        "@com_github_aws_aws_sdk_go_v2_service_secretsmanager//:secretsmanager",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
+    ],
 )

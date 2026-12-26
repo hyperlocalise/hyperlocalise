@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
@@ -26,6 +27,7 @@ type sweepStore interface {
 	FinishesToResend(ctx context.Context) ([]pipeline.RunRef, error)
 	RunsToFail(ctx context.Context) ([]stuckRun, error)
 	MarkRun(ctx context.Context, jobID, runID, status string) error
+	FailedJobs(ctx context.Context, window time.Duration) ([]failedJobs, error)
 }
 
 // stuckRun is a run that can no longer end on its own.
@@ -54,6 +56,7 @@ type sweepResult struct {
 	Stalled        int   `json:"stalled"`
 	FinishesResent int   `json:"finishesResent"`
 	Failed         int   `json:"failed"`
+	RecentlyFailed int   `json:"recentlyFailed"`
 }
 
 // Handle runs one sweep. Each part runs even when an earlier one failed; the sweep reports an
@@ -70,6 +73,7 @@ func (h *sweepHandler) Handle(ctx context.Context) (sweepResult, error) {
 			"stalled", result.Stalled,
 			"finishes_resent", result.FinishesResent,
 			"failed", result.Failed,
+			"recently_failed", result.RecentlyFailed,
 		}
 		if err != nil {
 			// The errors' text may quote customer content.
@@ -116,6 +120,9 @@ func (h *sweepHandler) sweep(ctx context.Context) (sweepResult, []string, error)
 			result.Failed++
 		}
 	}
+
+	result.RecentlyFailed, err = h.reportFailingJobs(ctx)
+	note("count_failed_jobs", err)
 	return result, failedPhases, errors.Join(errs...)
 }
 
@@ -125,8 +132,8 @@ func runAttrs(run pipeline.RunRef, attrs ...any) []any {
 }
 
 // sendChunks sends each claimed chunk to the chunk queue, grouped by workspace. A chunk whose
-// send fails was already stamped as sent: the next sweep after ResendChunkAfter tries again,
-// because it is never picked up.
+// send fails was already stamped as sent and is never picked up, so ChunksToResend claims it
+// again once ResendChunkAfter has passed since that stamp.
 func (h *sweepHandler) sendChunks(ctx context.Context, chunks []pipeline.ChunkRef) (int, error) {
 	byOrg := map[string][]string{}
 	var order []string

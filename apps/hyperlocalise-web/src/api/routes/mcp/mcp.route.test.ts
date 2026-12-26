@@ -19,6 +19,7 @@ import { testClient } from "hono/testing";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { OAuthProtectedResourceMetadataSchema } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { ListToolsResult } from "@modelcontextprotocol/sdk/types.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -115,9 +116,14 @@ const loadUploadedGuidelinesContextMock = vi.hoisted(() =>
   vi.fn(async (): Promise<UploadedGuidelinesContext> => ({ text: "", documents: [] })),
 );
 
-vi.mock("@/lib/knowledge-memory/uploaded-guidelines-context", () => ({
-  loadUploadedGuidelinesContext: loadUploadedGuidelinesContextMock,
-}));
+vi.mock("@/lib/knowledge-memory/uploaded-guidelines-context", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/knowledge-memory/uploaded-guidelines-context")>();
+  return {
+    ...actual,
+    loadUploadedGuidelinesContext: loadUploadedGuidelinesContextMock,
+  };
+});
 
 const { resolveMcpClientMetadataMock } = vi.hoisted(() => ({
   resolveMcpClientMetadataMock: vi.fn(),
@@ -183,6 +189,11 @@ const apiApp = createApp();
 const fixture = createProjectTestFixture();
 const originalMcpAuthEnabled = env.MCP_AUTH_ENABLED;
 const originalMcpAllowDynamicRegistration = env.MCP_ALLOW_DYNAMIC_REGISTRATION;
+const originalMcpZernioToolsEnabled = env.MCP_ZERNIO_TOOLS_ENABLED;
+
+function setMcpZernioToolsEnabled(value: boolean) {
+  Object.defineProperty(env, "MCP_ZERNIO_TOOLS_ENABLED", { configurable: true, value });
+}
 
 function setMcpAllowDynamicRegistration(value: boolean) {
   Object.defineProperty(env, "MCP_ALLOW_DYNAMIC_REGISTRATION", {
@@ -354,6 +365,7 @@ describe("mcpRoutes", () => {
     resolveMcpClientMetadataMock.mockReset();
     setMcpAuthEnabled(originalMcpAuthEnabled);
     setMcpAllowDynamicRegistration(originalMcpAllowDynamicRegistration);
+    setMcpZernioToolsEnabled(originalMcpZernioToolsEnabled);
     await fixture.cleanup();
     await db.delete(schema.usedAuthorizationCodes);
     await db.delete(schema.mcpOAuthClients);
@@ -368,6 +380,7 @@ describe("mcpRoutes", () => {
       authorization_endpoint: "http://localhost/mcp/authorize",
       token_endpoint: "http://localhost/mcp/token",
       code_challenge_methods_supported: ["S256"],
+      authorization_response_iss_parameter_supported: true,
       client_id_metadata_document_supported: true,
     });
   });
@@ -596,6 +609,70 @@ describe("mcpRoutes", () => {
     await expect(response.json()).resolves.toEqual({ error: "invalid_client" });
   });
 
+  it.each(["localhost", "127.0.0.1", "[::1]"])(
+    "keeps the requested port on %s through sign-in",
+    async (host) => {
+      const registerResponse = await app.request("http://localhost/mcp/register", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          redirect_uris: [`http://${host}/callback`],
+        }),
+      });
+      expect(registerResponse.status).toBe(201);
+      const { client_id: clientId } = await registerResponse.json();
+      const redirectUri = `http://${host}:60351/callback`;
+      const authorizeUrl = new URL("http://localhost/mcp/authorize");
+      authorizeUrl.searchParams.set("response_type", "code");
+      authorizeUrl.searchParams.set("client_id", clientId);
+      authorizeUrl.searchParams.set("redirect_uri", redirectUri);
+      authorizeUrl.searchParams.set("code_challenge", pkceChallenge("a".repeat(64)));
+      authorizeUrl.searchParams.set("code_challenge_method", "S256");
+
+      const response = await app.request(authorizeUrl);
+
+      expect(response.status).toBe(302);
+      const signInUrl = new URL(response.headers.get("location") ?? "");
+      const callbackUrl = new URL(signInUrl.searchParams.get("returnTo") ?? "", signInUrl);
+      expect(callbackUrl.searchParams.get("redirect_uri")).toBe(redirectUri);
+    },
+  );
+
+  it.each([
+    "http://client.example/callback",
+    "http://[::2]/callback",
+    "http://[::1].attacker.example/callback",
+    "http://localhost.attacker.example/callback",
+    "http://[::1]@attacker.example/callback",
+    "example-app://callback",
+  ])("refuses to register or authorize %s", async (redirectUri) => {
+    const registerResponse = await app.request("http://localhost/mcp/register", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ redirect_uris: [redirectUri] }),
+    });
+
+    expect(registerResponse.status).toBe(400);
+
+    // Even a client that already has the address saved must not sign in with it.
+    const clientId = `mcp_${randomUUID()}`;
+    await db.insert(schema.mcpOAuthClients).values({ clientId, redirectUris: [redirectUri] });
+    const authorizeUrl = new URL("http://localhost/mcp/authorize");
+    authorizeUrl.searchParams.set("response_type", "code");
+    authorizeUrl.searchParams.set("client_id", clientId);
+    authorizeUrl.searchParams.set("redirect_uri", redirectUri);
+    authorizeUrl.searchParams.set("code_challenge", pkceChallenge("a".repeat(64)));
+    authorizeUrl.searchParams.set("code_challenge_method", "S256");
+
+    const response = await app.request(authorizeUrl);
+
+    expect(response.status).toBe(400);
+  });
+
   it("does not expose MCP through the API alias", async () => {
     const response = await apiApp.request("http://localhost/api/mcp");
 
@@ -775,6 +852,8 @@ describe("mcpRoutes", () => {
     expect(response.status).toBe(302);
     const location = response.headers.get("location");
     expect(location).toMatch(/^http:\/\/localhost:8787\/callback\?code=/);
+    // Clients compare this with the issuer in the server metadata, character for character.
+    expect(new URL(location!).searchParams.get("iss")).toBe("http://localhost");
   });
 
   it("returns the persisted session scope when refreshing tokens", async () => {
@@ -924,6 +1003,373 @@ describe("mcpRoutes", () => {
 
     expect(response.status).toBe(405);
     expect(response.headers.get("allow")).toBe("POST");
+  });
+
+  describe("sign-in binding", () => {
+    const verifier = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~";
+    const redirectUri = "http://localhost:8787/callback";
+
+    async function signInFixture() {
+      const headers = await fixture.authHeadersFor(fixture.createWorkosIdentity());
+      const auth = globalThis.__testApiAuthContext;
+      if (!auth) {
+        throw new Error("expected test auth context");
+      }
+      await db.insert(schema.mcpOAuthClients).values({
+        clientId: "test-client",
+        redirectUris: [redirectUri],
+        grantTypes: ["authorization_code", "refresh_token"],
+        responseTypes: ["code"],
+        scope: "mcp",
+      });
+      return { headers, auth };
+    }
+
+    function authorize(params: Record<string, string> = {}) {
+      const url = new URL("http://localhost/mcp/authorize");
+      for (const [key, value] of Object.entries({
+        response_type: "code",
+        client_id: "test-client",
+        redirect_uri: redirectUri,
+        code_challenge: pkceChallenge(verifier),
+        code_challenge_method: "S256",
+        ...params,
+      })) {
+        url.searchParams.set(key, value);
+      }
+      return app.request(url);
+    }
+
+    function cookieFrom(response: Response, name: string) {
+      const cookie = response.headers
+        .getSetCookie()
+        .map((value) => value.split(";")[0])
+        .find((value) => value?.startsWith(`${name}=`));
+      expect(cookie).toBeDefined();
+      return cookie!;
+    }
+
+    async function startSignIn(params: Record<string, string> = {}) {
+      const response = await authorize(params);
+      expect(response.status).toBe(302);
+      const signInUrl = new URL(response.headers.get("location")!);
+      return {
+        callbackUrl: new URL(signInUrl.searchParams.get("returnTo")!, signInUrl),
+        requestCookie: cookieFrom(response, MCP_AUTH_REQUEST_COOKIE),
+      };
+    }
+
+    function postConsent(url: URL, headers: Record<string, string>, organizationId: string) {
+      return app.request(url, {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ organizationId }),
+      });
+    }
+
+    function consentUrlFor(callbackUrl: URL) {
+      const url = new URL(callbackUrl);
+      url.pathname = "/mcp/consent";
+      return url;
+    }
+
+    function postToken(params: Record<string, string>, origin = "http://localhost") {
+      return app.request(`${origin}/mcp/token`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(params),
+      });
+    }
+
+    function codeFor(auth: NonNullable<typeof globalThis.__testApiAuthContext>, resource?: string) {
+      return createAuthorizationCode({
+        clientId: "test-client",
+        redirectUri,
+        codeChallenge: pkceChallenge(verifier),
+        codeChallengeMethod: "S256",
+        scope: "mcp",
+        resource,
+        userId: auth.user.localUserId,
+        organizationId: auth.organization.localOrganizationId,
+      });
+    }
+
+    const codeParams = (code: string) => ({
+      grant_type: "authorization_code",
+      code,
+      client_id: "test-client",
+      redirect_uri: redirectUri,
+      code_verifier: verifier,
+    });
+
+    it.each([
+      ["the resource it sent", { resource: "http://localhost/mcp" }],
+      ["the server's resource when it sent none", {} as Record<string, string>],
+    ])("completes sign-in with %s", async (_label, resourceParam) => {
+      const { headers, auth } = await signInFixture();
+      const state = "a+b/c=& %2B é";
+      const { callbackUrl, requestCookie } = await startSignIn({ state, ...resourceParam });
+      const signedHeaders = { ...headers, cookie: requestCookie };
+
+      const toConsent = await app.request(callbackUrl, { headers: signedHeaders });
+      const consentUrl = new URL(toConsent.headers.get("location")!);
+      expect(consentUrl.pathname).toBe("/mcp/consent");
+      const page = await (await app.request(consentUrl, { headers: signedHeaders })).text();
+      expect(page).toContain(auth.organization.name);
+      expect(page).toContain("Scope: mcp<");
+
+      const approved = await postConsent(
+        consentUrl,
+        signedHeaders,
+        auth.organization.localOrganizationId,
+      );
+      const finished = await app.request(approved.headers.get("location")!, {
+        headers: {
+          ...headers,
+          cookie: `${requestCookie}; ${cookieFrom(approved, MCP_CONSENT_COOKIE)}`,
+        },
+      });
+      const clientUrl = new URL(finished.headers.get("location")!);
+      expect(clientUrl.searchParams.get("state")).toBe(state);
+
+      const tokens = await postToken({
+        ...codeParams(clientUrl.searchParams.get("code")!),
+        ...resourceParam,
+      });
+      expect(tokens.status).toBe(200);
+      const { access_token: accessToken } = await tokens.json();
+      const [session] = await db
+        .select()
+        .from(schema.mcpSessions)
+        .where(eq(schema.mcpSessions.accessTokenHash, hashMcpToken(accessToken)));
+      expect(session).toMatchObject({ resource: "http://localhost/mcp", scope: "mcp" });
+    });
+
+    describe.each([
+      ["state", "changed"],
+      ["scope", "mcp admin"],
+      ["organizationSlug", "another-workspace"],
+      ["resource", "http://localhost/other"],
+      ["code_challenge", "b".repeat(43)],
+      ["code_challenge_method", "plain"],
+      ["response_type", "token"],
+      ["client_id", "another-client"],
+      ["redirect_uri", "http://localhost:9999/callback"],
+    ])("when %s changes after sign-in starts", (field, value) => {
+      it.each(["changed", "removed"])("refuses it on every page when %s", async (kind) => {
+        const { headers, auth } = await signInFixture();
+        const { callbackUrl, requestCookie } = await startSignIn({
+          state: "original",
+          organizationSlug: auth.organization.slug!,
+          resource: "http://localhost/mcp",
+        });
+        if (kind === "removed") {
+          // A missing scope means the default, which is what was signed.
+          if (field === "scope") return;
+          callbackUrl.searchParams.delete(field);
+        } else {
+          callbackUrl.searchParams.set(field, value);
+        }
+        const nonce = parseMcpAuthorizationRequest(requestCookie.split("=")[1]!)!.nonce;
+        const consent = createMcpConsentGrant({
+          requestNonce: nonce,
+          userId: auth.user.localUserId,
+          organizationId: auth.organization.localOrganizationId,
+        });
+        const signedHeaders = {
+          ...headers,
+          cookie: `${requestCookie}; ${MCP_CONSENT_COOKIE}=${consent}`,
+        };
+        const consentUrl = consentUrlFor(callbackUrl);
+
+        for (const response of [
+          await app.request(callbackUrl, { headers: signedHeaders }),
+          await app.request(consentUrl, { headers: signedHeaders }),
+          await postConsent(consentUrl, signedHeaders, auth.organization.localOrganizationId),
+        ]) {
+          expect(response.status).toBe(400);
+          await expect(response.json()).resolves.toEqual({ error: "invalid_request" });
+        }
+      });
+    });
+
+    it("shows consent again when the active workspace is not the one that was shown", async () => {
+      const { headers } = await signInFixture();
+      const { callbackUrl, requestCookie } = await startSignIn();
+
+      const response = await postConsent(
+        consentUrlFor(callbackUrl),
+        { ...headers, cookie: requestCookie },
+        "00000000-0000-4000-8000-000000000000",
+      );
+
+      expect(response.status).toBe(303);
+      expect(new URL(response.headers.get("location")!).pathname).toBe("/mcp/consent");
+      expect(response.headers.getSetCookie()).toEqual([]);
+    });
+
+    it.each([
+      ["invalid_scope", { scope: "mcp admin" }],
+      ["invalid_target", { resource: "https://attacker.example/mcp" }],
+    ])("answers %s at authorize", async (error, params) => {
+      await signInFixture();
+
+      const response = await authorize(params as unknown as Record<string, string>);
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toEqual({ error });
+      expect(response.headers.getSetCookie()).toEqual([]);
+    });
+
+    it("refuses to exchange a code for another resource, and keeps the code usable", async () => {
+      const { auth } = await signInFixture();
+      const code = codeFor(auth, "http://localhost/mcp");
+
+      const wrongTarget = await postToken({
+        ...codeParams(code),
+        resource: "https://attacker.example/mcp",
+      });
+      expect(wrongTarget.status).toBe(400);
+      await expect(wrongTarget.json()).resolves.toEqual({ error: "invalid_target" });
+      const wrongServer = await postToken(codeParams(code), "http://other.localhost");
+      expect(wrongServer.status).toBe(400);
+      await expect(wrongServer.json()).resolves.toEqual({ error: "invalid_grant" });
+
+      expect((await postToken(codeParams(code))).status).toBe(200);
+    });
+
+    it("keeps tokens to the server they were issued for", async () => {
+      const { auth } = await signInFixture();
+      const tokens = await (
+        await postToken(codeParams(codeFor(auth, "http://localhost/mcp")))
+      ).json();
+      const get = (origin: string) =>
+        app.request(`${origin}/mcp`, {
+          headers: { authorization: `Bearer ${tokens.access_token}` },
+        });
+      const refresh = {
+        grant_type: "refresh_token",
+        refresh_token: tokens.refresh_token,
+        client_id: "test-client",
+      };
+
+      // 405 is the answer to an authenticated GET.
+      expect((await get("http://localhost")).status).toBe(405);
+      expect((await get("http://other.localhost")).status).toBe(401);
+      expect((await postToken(refresh, "http://other.localhost")).status).toBe(400);
+      const wrongTarget = await postToken({ ...refresh, resource: "https://attacker.example/mcp" });
+      await expect(wrongTarget.json()).resolves.toEqual({ error: "invalid_target" });
+      expect((await postToken({ ...refresh, resource: "http://localhost/mcp" })).status).toBe(200);
+    });
+
+    it("refreshes tokens only for the client they were issued to", async () => {
+      const { auth } = await signInFixture();
+      const tokens = await (
+        await postToken(codeParams(codeFor(auth, "http://localhost/mcp")))
+      ).json();
+      const refresh = { grant_type: "refresh_token", refresh_token: tokens.refresh_token };
+
+      for (const params of [refresh, { ...refresh, client_id: "another-client" }]) {
+        const refused = await postToken(params);
+        expect(refused.status).toBe(400);
+        await expect(refused.json()).resolves.toEqual({ error: "invalid_grant" });
+      }
+
+      const refreshed = await postToken({ ...refresh, client_id: "test-client" });
+      expect(refreshed.status).toBe(200);
+      const next = { ...refresh, refresh_token: (await refreshed.json()).refresh_token };
+      expect((await postToken({ ...next, client_id: "another-client" })).status).toBe(400);
+      expect((await postToken({ ...next, client_id: "test-client" })).status).toBe(200);
+    });
+
+    it("keeps an older session signed in and ties it to the resource and client on refresh", async () => {
+      const { auth } = await signInFixture();
+      const accessToken = generateMcpToken();
+      const oldRefreshToken = generateMcpToken();
+      await db.insert(schema.mcpSessions).values({
+        userId: auth.user.localUserId,
+        organizationId: auth.organization.localOrganizationId,
+        accessTokenHash: hashMcpToken(accessToken),
+        refreshTokenHash: hashMcpToken(oldRefreshToken),
+        expiresAt: new Date(Date.now() + 60_000),
+        refreshExpiresAt: new Date(Date.now() + 120_000),
+      });
+
+      const before = await app.request("http://localhost/mcp", {
+        headers: { authorization: `Bearer ${accessToken}` },
+      });
+      expect(before.status).toBe(405);
+      const refreshed = await refreshToken(oldRefreshToken);
+      expect(refreshed.status).toBe(200);
+      const { access_token: newAccessToken } = await refreshed.json();
+
+      const [session] = await db
+        .select({ resource: schema.mcpSessions.resource, clientId: schema.mcpSessions.clientId })
+        .from(schema.mcpSessions)
+        .where(eq(schema.mcpSessions.accessTokenHash, hashMcpToken(newAccessToken)));
+      expect(session).toEqual({ resource: "http://localhost/mcp", clientId: "test-client" });
+    });
+  });
+
+  describe("tool labels", () => {
+    async function listTools() {
+      const headers = await authenticatedMcpHeaders();
+      const response = await app.request("http://localhost/mcp", {
+        method: "POST",
+        headers: {
+          ...headers,
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      });
+      const body = (await response.json()) as { result: ListToolsResult };
+      return body.result.tools;
+    }
+
+    // The Claude and ChatGPT directories refuse a server whose tools miss any of these.
+    it("gives every tool a unique title and explicit hints", async () => {
+      setMcpZernioToolsEnabled(true);
+      const tools = await listTools();
+
+      expect(tools.length).toBeGreaterThan(0);
+      for (const tool of tools) {
+        expect(tool, tool.name).toMatchObject({
+          title: expect.stringMatching(/\S/),
+          description: expect.stringMatching(/\S/),
+          annotations: {
+            readOnlyHint: expect.any(Boolean),
+            destructiveHint: expect.any(Boolean),
+            openWorldHint: expect.any(Boolean),
+          },
+        });
+      }
+      expect(new Set(tools.map((tool) => tool.title)).size).toBe(tools.length);
+    });
+
+    it("marks tools that can replace or stop existing work as destructive", async () => {
+      const destructive = (await listTools()).filter((tool) => tool.annotations?.destructiveHint);
+
+      expect(destructive.map((tool) => tool.name)).toEqual(
+        expect.arrayContaining([
+          "cancel_job",
+          "run_workflow",
+          "set_translation_status",
+          "update_issue",
+          "update_job",
+          "update_translation",
+          "update_translations",
+          "upload_sources",
+        ]),
+      );
+      expect(destructive.filter((tool) => tool.annotations?.readOnlyHint)).toEqual([]);
+    });
+
+    it("leaves out the Zernio tools unless they are turned on", async () => {
+      const names = (await listTools()).map((tool) => tool.name);
+
+      expect(names.filter((name) => name.startsWith("zernio_"))).toEqual([]);
+    });
   });
 
   it("closes the MCP server when POST handling fails", async () => {
@@ -4729,6 +5175,8 @@ describe("mcpRoutes", () => {
       completedAt: jobState.completedAt ? expect.any(String) : null,
       lastError: jobState.lastError,
       outputFiles: null,
+      failedLocales: [],
+      followUpJobId: null,
     });
     expect(output.job).not.toHaveProperty("inputPayload");
     expect(output.job).not.toHaveProperty("outcomePayload");
@@ -7749,6 +8197,55 @@ describe("mcpRoutes", () => {
     });
   });
 
+  it.each(["translator", "reviewer"] as const)(
+    "refuses a source upload from a %s",
+    async (role) => {
+      const stored = await fixture.createStoredProjectFixture();
+      const member = fixture.createWorkosIdentityForOrganization(
+        stored.identity.organization,
+        role,
+      );
+      const headers = await authenticatedMcpHeaders(member);
+
+      const response = await app.request("http://localhost/mcp", {
+        method: "POST",
+        headers: {
+          ...headers,
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: {
+            name: "upload_sources",
+            arguments: {
+              projectId: stored.project.id,
+              sourcePath: "locales/refused.json",
+              content: '{"hello":"Hello"}',
+            },
+          },
+        }),
+      });
+
+      const body = (await response.json()) as {
+        result?: { isError?: boolean; content?: Array<{ text?: string }> };
+      };
+      expect(body.result?.isError).toBe(true);
+      expect(JSON.parse(body.result?.content?.[0]?.text ?? "{}")).toEqual({
+        error: "forbidden",
+        message: "Insufficient permissions to upload source files",
+      });
+      expect(
+        await db.$count(
+          schema.repositorySourceFiles,
+          eq(schema.repositorySourceFiles.projectId, stored.project.id),
+        ),
+      ).toBe(0);
+    },
+  );
+
   it("returns unsupported_file for unsupported source extensions", async () => {
     const stored = await fixture.createStoredProjectFixture();
     const headers = await authenticatedMcpHeaders(stored.identity);
@@ -10190,6 +10687,22 @@ describe("mcpRoutes", () => {
       documents: [],
     });
   });
+
+  it.each(["developer", "reviewer", "translator", "member"] as const)(
+    "refuses to read guidelines out to a %s",
+    async (role) => {
+      const headers = await authenticatedMcpHeaders(fixture.createWorkosIdentityWithRole(role));
+      loadUploadedGuidelinesContextMock.mockClear();
+
+      const result = await readMcpToolResult(
+        await callMcpTool(headers, "get_knowledge_memory", { query: "tone" }),
+      );
+
+      expect(result.isError).toBe(true);
+      expect(result.output).toMatchObject({ error: "forbidden" });
+      expect(loadUploadedGuidelinesContextMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects project guideline requests without a project ID", async () => {
     const headers = await authenticatedMcpHeaders();

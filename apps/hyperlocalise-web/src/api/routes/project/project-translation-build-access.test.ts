@@ -15,7 +15,11 @@ import { describe, expect, it } from "vite-plus/test";
 import type { ProjectGrantScope } from "@/lib/projects/access/project-grant-policy";
 import type { TaskRouteProjectAccess } from "@/lib/projects/jobs/task-access";
 
-import { scopedTranslationBuildLocales } from "./project-translation-build-access";
+import {
+  scopedTranslationBuildLocales,
+  translationBuildAccessCoversSource,
+  type TranslationBuildAccess,
+} from "./project-translation-build-access";
 
 function grantScope(readLocales: string[]): ProjectGrantScope {
   const none = { allLocales: false, locales: new Set<string>() };
@@ -95,5 +99,18 @@ describe("scopedTranslationBuildLocales", () => {
         sourcePaths: undefined,
       }),
     ).toBeNull();
+  });
+
+  it("lets people make a pseudo-translation of the files whose source text they may read", () => {
+    const covers = (scoped: TaskRouteProjectAccess | null, sourcePaths?: string[]) =>
+      translationBuildAccessCoversSource(
+        { project: { targetLocales: projectTargetLocales }, scoped } as TranslationBuildAccess,
+        sourcePaths,
+      );
+    expect(covers(null)).toBe(true);
+    expect(covers(grant)).toBe(true);
+    expect(covers(task, ["a.json"])).toBe(true);
+    expect(covers(task, ["a.json", "b.json"])).toBe(false);
+    expect(covers(task)).toBe(false);
   });
 });

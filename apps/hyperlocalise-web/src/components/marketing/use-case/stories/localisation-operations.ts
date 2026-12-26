@@ -100,8 +100,8 @@ const m = defineMessages({
   },
   heroVisualFloatingMessages1Text: {
     defaultMessage:
-      "Japanese and Korean are waiting on legal review. Everything else is approved and synced to Phrase.",
-    id: "CRnmMfCR/b",
+      "Japanese and Korean are waiting on legal review. Everything else is approved and synced to Crowdin.",
+    id: "sHjsd0qVXl",
     description:
       "localisation-operations use case page: hero › visual › floating › messages › #2 › text",
   },

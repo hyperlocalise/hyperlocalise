@@ -13,10 +13,17 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
+import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
+import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
+import { useContentEditorMutationsMessages as mutationMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 
-import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorSideBySidePanel } from "@/components/content-editor/side-by-side/content-editor-side-by-side-panel";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import { useTmBestMatches } from "@/components/content-editor/side-by-side/use-tm-best-matches";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import {
@@ -31,6 +38,7 @@ import {
   selectEditorNavigation,
   selectSegmentFormatChecks,
   selectSegmentIntelligence,
+  selectRowSelectGesture,
   selectToggleSegmentChecked,
   selectWorkspacePermissions,
 } from "../content-editor-workspace-view-model";
@@ -38,12 +46,46 @@ import {
 /** Source and translation side by side, one row per string; the tools dock in their own panels. */
 const ContentEditorGridView = observer(function ContentEditorGridView() {
   const store = useContentEditorWorkspace();
+  const isNativeProject = isNativeContentEditorProviderKind(store.fileContext.providerKind);
+  // Only the Match % column calls go-svc, which needs a signed-in session. Grids without it,
+  // such as the homepage demo, must render with no session at all.
+  return isNativeProject && store.ui.showTmMatchColumn ? (
+    <ContentEditorGridWithTmMatches />
+  ) : (
+    <ContentEditorGrid />
+  );
+});
+
+/** The grid with each string's best TM match score in its Match % column. */
+const ContentEditorGridWithTmMatches = observer(function ContentEditorGridWithTmMatches() {
+  const store = useContentEditorWorkspace();
+  const { client: goSvcClient } = useGoSvcClient();
+  const inputs = readViewInputs(store);
+  const tmMatchPercentBySegmentId = useTmBestMatches({
+    client: goSvcClient,
+    organizationSlug: inputs.organizationSlug,
+    projectId: inputs.projectId,
+    sourceLocale: store.fileContext.sourceLocale,
+    targetLocale: store.fileContext.targetLocale,
+    segments: inputs.queueSegments,
+    enabled: Boolean(inputs.selectedSegment),
+  });
+  return <ContentEditorGrid tmMatchPercentBySegmentId={tmMatchPercentBySegmentId} />;
+});
+
+const ContentEditorGrid = observer(function ContentEditorGrid({
+  tmMatchPercentBySegmentId,
+}: {
+  tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+}) {
+  const store = useContentEditorWorkspace();
   const queue = useContentEditorQueueStore();
   const segments = useContentEditorSegmentStore();
   const intelligence = useContentEditorIntelligenceStore();
-  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const attemptOnString = useAttemptOnString();
   const inputs = readViewInputs(store);
   const focusedSegment = inputs.selectedSegment;
+  const showTmMatchColumn = Boolean(tmMatchPercentBySegmentId);
   if (!focusedSegment) {
     return null;
   }
@@ -60,9 +102,9 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
   );
   const explainGuideline = review.onExplainGuideline
     ? (segmentId: string, check: ContentEditorFormatCheck) => {
-        void Promise.resolve(review.onExplainGuideline?.(segmentId, check)).catch((error) => {
-          if (!notifyAiCreditRefusal(error)) throw error;
-        });
+        attemptOnString(segmentId, failureMessages.explain, () =>
+          review.onExplainGuideline?.(segmentId, check),
+        );
       }
     : undefined;
 
@@ -96,6 +138,11 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
         formatCheckLoadingSegmentIds={intelligence.formatCheckLoadingSegmentIds}
         search={queueSearch}
         queueFilter={queueFilter}
+        queueFilterQualifier={inputs.queueFilterQualifier}
+        queueAdvanced={inputs.queueAdvanced}
+        onResetFilters={inputs.onResetQueueFilters}
+        organizationSlug={inputs.organizationSlug}
+        projectId={inputs.projectId}
         isFetchingPage={inputs.isQueueFetchingPage ?? false}
         isTranslationViewLoading={store.ui.translationViewLoading}
         pagination={inputs.queuePagination ?? null}
@@ -103,6 +150,7 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
         onLoadMoreQueue={inputs.onLoadMoreQueue}
         checkedSegmentIds={store.queue.checkedSegmentIds}
         onToggleSegmentChecked={selectToggleSegmentChecked(store)}
+        onRowSelectGesture={selectRowSelectGesture(store)}
         showSelection={queue.selectionMode}
         hasPreviousSegment={hasPreviousSegment}
         hasNextSegment={hasNextSegment}
@@ -145,25 +193,34 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
         }
         onTreatAsImage={
           editing.onTreatAsImage
-            ? (segmentId, treatAsImage) => void editing.onTreatAsImage?.(segmentId, treatAsImage)
+            ? (segmentId, treatAsImage) =>
+                attemptOnString(segmentId, mutationMessages.failedToUpdateImageMode, () =>
+                  editing.onTreatAsImage?.(segmentId, treatAsImage),
+                )
             : undefined
         }
         onTreatAsVideo={
           editing.onTreatAsVideo
-            ? (segmentId, treatAsVideo) => void editing.onTreatAsVideo?.(segmentId, treatAsVideo)
+            ? (segmentId, treatAsVideo) =>
+                attemptOnString(segmentId, mutationMessages.failedToUpdateVideoMode, () =>
+                  editing.onTreatAsVideo?.(segmentId, treatAsVideo),
+                )
             : undefined
         }
         onRegenerateImage={
           editing.onRegenerateImage
             ? (segmentId) =>
-                void Promise.resolve(editing.onRegenerateImage?.(segmentId)).catch((error) => {
-                  if (!notifyAiCreditRefusal(error)) throw error;
-                })
+                attemptOnString(segmentId, mutationMessages.failedToRegenerateImage, () =>
+                  editing.onRegenerateImage?.(segmentId),
+                )
             : undefined
         }
         onUploadImage={
           editing.onUploadImage
-            ? (segmentId, file) => void editing.onUploadImage?.(segmentId, file)
+            ? (segmentId, file) =>
+                attemptOnString(segmentId, mutationMessages.failedToUploadImage, () =>
+                  editing.onUploadImage?.(segmentId, file),
+                )
             : undefined
         }
         onToggleLocked={
@@ -173,11 +230,59 @@ const ContentEditorGridView = observer(function ContentEditorGridView() {
             : undefined
         }
         onUseTmMatch={(segmentId, match) => editing.onUseTmMatch(segmentId, match)}
+        showTmMatchColumn={showTmMatchColumn}
+        tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
         primaryActionLabel={shell.primaryActionLabel}
         segmentShareUrl={inputs.buildSegmentShareUrl?.(focusedSegment) ?? null}
+      />
+      <ContentEditorGridUntranslatedHotkeys
+        onPreviousUntranslated={navigation.onPreviousUntranslatedSegment}
+        onNextUntranslated={navigation.onNextUntranslatedSegment}
       />
     </ContentEditorPanelErrorBoundary>
   );
 });
+
+/**
+ * ⌘⇧↑ / ⌘⇧↓ move to the previous or next untranslated string from the grid. The Edit string
+ * panel binds them itself, so they stay off while it is on screen and never fire twice. Like
+ * the panel's, they do not fire while typing.
+ */
+const ContentEditorGridUntranslatedHotkeys = observer(
+  function ContentEditorGridUntranslatedHotkeys({
+    onPreviousUntranslated,
+    onNextUntranslated,
+  }: {
+    onPreviousUntranslated?: () => void;
+    onNextUntranslated?: () => void;
+  }) {
+    const store = useContentEditorWorkspace();
+    const segmentPanelShown = store.visibleViews.has("segment");
+
+    useHotkeys(
+      getCatShortcutHotkey("previousUntranslated"),
+      () => onPreviousUntranslated?.(),
+      {
+        enabled: !segmentPanelShown && Boolean(onPreviousUntranslated),
+        enableOnFormTags: false,
+        preventDefault: true,
+      },
+      [onPreviousUntranslated, segmentPanelShown],
+    );
+
+    useHotkeys(
+      getCatShortcutHotkey("nextUntranslated"),
+      () => onNextUntranslated?.(),
+      {
+        enabled: !segmentPanelShown && Boolean(onNextUntranslated),
+        enableOnFormTags: false,
+        preventDefault: true,
+      },
+      [onNextUntranslated, segmentPanelShown],
+    );
+
+    return null;
+  },
+);
 
 export default ContentEditorGridView;

@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
@@ -30,6 +31,7 @@ var (
 	errStringKeyConflict     = errors.New("string key already exists")
 	errLocaleNotInProject    = errors.New("locale is not a project target locale")
 	errSegmentLocked         = errors.New("segment is locked")
+	errSourceReviewPending   = errors.New("source text waits for review")
 	errSourceTextNotEditable = errors.New("source text is not editable in this project")
 	errSourceTextInvalid     = errors.New("source text holds a control character")
 	errSourceTextForbidden   = errors.New("source text of strings in files is edited by admins, localization managers and developers")
@@ -148,6 +150,13 @@ type projectScope struct {
 	// SourceTextEditable is the project setting that lets source text be edited in the platform;
 	// off, a file's next import would replace an edit, so strings in files refuse one.
 	SourceTextEditable bool
+	// Grant is what the person may do when they reach the project only through project access
+	// grants (project-grants.go), or nil when they reach it in full.
+	Grant *projectGrantScope
+	// LanguageLimit is set by loadProjectScope when the person reaches the project through an
+	// owning team limited to some languages: they manage the project as a whole, but read, translate
+	// and approve only in those languages. It is nil when no limit applies.
+	LanguageLimit *projectGrantScope
 }
 
 type queryRower interface {
@@ -156,13 +165,21 @@ type queryRower interface {
 
 func loadProjectScope(ctx context.Context, db queryRower, actor principal, projectID string) (projectScope, error) {
 	var scope projectScope
-	var targetLocales []byte
+	var targetLocales, grants []byte
+	var access owningTeamAccess
+	targets := []any{
+		&scope.ID, &scope.Source, &scope.SourceLocale, &targetLocales, &scope.SourceChangeNeedsReview,
+		&scope.SourceTextEditable,
+	}
+	targets = append(targets, access.scanTargets()...)
+	targets = append(targets, &grants)
 	err := db.QueryRow(ctx, `SELECT p.id, p.source, p.source_locale, p.target_locales,
-			p.approved_translations_on_source_change = 'needs_review', p.source_text_editable
+			p.approved_translations_on_source_change = 'needs_review', p.source_text_editable,
+			`+owningTeamColumns(actor)+`, `+projectGrantsJSON+`
 		FROM projects p
 		WHERE `+accessibleProjectPredicate(actor)+` AND p.id = $3`,
 		actor.OrganizationID, actor.UserID, projectID,
-	).Scan(&scope.ID, &scope.Source, &scope.SourceLocale, &targetLocales, &scope.SourceChangeNeedsReview, &scope.SourceTextEditable)
+	).Scan(targets...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return projectScope{}, errProjectNotFound
 	}
@@ -175,7 +192,34 @@ func loadProjectScope(ctx context.Context, db queryRower, actor principal, proje
 	if scope.TargetLocales == nil {
 		scope.TargetLocales = []string{}
 	}
+	if access.languageLimited() {
+		// The team's languages plus what the person's own grants add, as loadSharedProjectScope
+		// merges them (HL-1438).
+		var entries []projectGrantEntry
+		if err := json.Unmarshal(grants, &entries); err != nil {
+			return projectScope{}, fmt.Errorf("decode project grants: %w", err)
+		}
+		scope.LanguageLimit = buildProjectGrantScope(actor.Role, append(entries, access.teamEntry()))
+	}
 	return scope, nil
+}
+
+// requireAllLanguages fails unless the person may do action in every language of a project loaded by
+// loadProjectScope. A change that names no language, such as to a screenshot, needs that.
+func (scope projectScope) requireAllLanguages(action projectGrantAction) error {
+	if scope.LanguageLimit != nil && !scope.LanguageLimit.allowsAllLocales(action) {
+		return errLocaleForbidden
+	}
+	return nil
+}
+
+// requireLanguage fails unless the person may do action in locale on a project loaded by
+// loadProjectScope, whose owning team may be limited to some languages.
+func (scope projectScope) requireLanguage(action projectGrantAction, locale string) error {
+	if scope.LanguageLimit != nil && !scope.LanguageLimit.allowsLocale(action, locale) {
+		return errLocaleForbidden
+	}
+	return nil
 }
 
 func (scope projectScope) requireNative() error {
@@ -198,7 +242,7 @@ func normalizeSourceText(sourceText string) string {
 }
 
 func (s *postgresStore) getProjectLocales(ctx context.Context, actor principal, projectID string) (projectLocales, error) {
-	scope, err := loadProjectScope(ctx, s.pool, actor, projectID)
+	scope, err := loadSharedProjectScope(ctx, s.pool, actor, projectID)
 	if err != nil {
 		return projectLocales{}, err
 	}
@@ -232,8 +276,9 @@ func (s *postgresStore) getProjectLocales(ctx context.Context, actor principal, 
 	if err := rows.Err(); err != nil {
 		return projectLocales{}, fmt.Errorf("iterate locale progress: %w", err)
 	}
-	locales := make([]localeProgress, 0, len(scope.TargetLocales))
-	for _, locale := range scope.TargetLocales {
+	readable := scope.readableLocales()
+	locales := make([]localeProgress, 0, len(readable))
+	for _, locale := range readable {
 		item := counts[locale]
 		item.Locale = locale
 		item.TotalStrings = total
@@ -271,7 +316,7 @@ func scanString(row rowScanner) (translationString, error) {
 }
 
 func (s *postgresStore) listStrings(ctx context.Context, actor principal, projectID string, filters stringFilters) ([]translationString, int, error) {
-	scope, err := loadProjectScope(ctx, s.pool, actor, projectID)
+	scope, err := loadSharedProjectScope(ctx, s.pool, actor, projectID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -309,7 +354,7 @@ func (s *postgresStore) listStrings(ctx context.Context, actor principal, projec
 }
 
 func (s *postgresStore) getString(ctx context.Context, actor principal, projectID, stringID string) (translationString, error) {
-	scope, err := loadProjectScope(ctx, s.pool, actor, projectID)
+	scope, err := loadSharedProjectScope(ctx, s.pool, actor, projectID)
 	if err != nil {
 		return translationString{}, err
 	}
@@ -351,6 +396,18 @@ func lockString(ctx context.Context, tx pgx.Tx, actor principal, scope projectSc
 // transaction is tagged with the token's person, so its writes to synced tables name them in the
 // sync change log.
 func (s *postgresStore) withNativeProject(ctx context.Context, actor principal, projectID string, fn func(pgx.Tx, projectScope) error) error {
+	return s.withNativeProjectLoadedBy(ctx, actor, projectID, loadProjectScope, fn)
+}
+
+// withSharedNativeProject is withNativeProject for a write a project access grant may also make:
+// fn must hold the person to scope.Grant when it is set.
+func (s *postgresStore) withSharedNativeProject(ctx context.Context, actor principal, projectID string, fn func(pgx.Tx, projectScope) error) error {
+	return s.withNativeProjectLoadedBy(ctx, actor, projectID, loadSharedProjectScope, fn)
+}
+
+type projectScopeLoader func(context.Context, queryRower, principal, string) (projectScope, error)
+
+func (s *postgresStore) withNativeProjectLoadedBy(ctx context.Context, actor principal, projectID string, load projectScopeLoader, fn func(pgx.Tx, projectScope) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin transaction: %w", err)
@@ -359,7 +416,7 @@ func (s *postgresStore) withNativeProject(ctx context.Context, actor principal, 
 	if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.UserID)); err != nil {
 		return fmt.Errorf("tag transaction: %w", err)
 	}
-	scope, err := loadProjectScope(ctx, tx, actor, projectID)
+	scope, err := load(ctx, tx, actor, projectID)
 	if err != nil {
 		return err
 	}
@@ -625,7 +682,7 @@ func scanTranslation(row rowScanner) (translationRecord, error) {
 }
 
 func (s *postgresStore) listTranslations(ctx context.Context, actor principal, projectID string, filters translationFilters) ([]translationRecord, int, error) {
-	scope, err := loadProjectScope(ctx, s.pool, actor, projectID)
+	scope, err := loadSharedProjectScope(ctx, s.pool, actor, projectID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -635,6 +692,10 @@ func (s *postgresStore) listTranslations(ctx context.Context, actor principal, p
 	}
 	if filters.Locale != "" {
 		where.add("t.target_locale = ?", filters.Locale)
+	}
+	if !scope.readsAllLocales() {
+		// Shared for some languages only: the others are not theirs to read.
+		where.add("t.target_locale = ANY(?::text[])", scope.readableLocales())
 	}
 	if filters.Origin != "" {
 		where.add("t.origin::text = ?", filters.Origin)
@@ -663,7 +724,7 @@ func (s *postgresStore) listTranslations(ctx context.Context, actor principal, p
 }
 
 func (s *postgresStore) listStringTranslations(ctx context.Context, actor principal, projectID, stringID string) ([]translationRecord, error) {
-	scope, err := loadProjectScope(ctx, s.pool, actor, projectID)
+	scope, err := loadSharedProjectScope(ctx, s.pool, actor, projectID)
 	if err != nil {
 		return nil, err
 	}
@@ -672,7 +733,9 @@ func (s *postgresStore) listStringTranslations(ctx context.Context, actor princi
 	}
 	rows, err := s.pool.Query(ctx, `SELECT `+translationColumns+translationFrom+`
 		WHERE t.organization_id = $1 AND t.project_id = $2 AND t.translation_key_id = $3
-		ORDER BY t.target_locale ASC`, actor.OrganizationID, scope.ID, stringID)
+			AND ($4::boolean OR t.target_locale = ANY($5::text[]))
+		ORDER BY t.target_locale ASC`, actor.OrganizationID, scope.ID, stringID,
+		scope.readsAllLocales(), scope.readableLocales())
 	if err != nil {
 		return nil, fmt.Errorf("list string translations: %w", err)
 	}
@@ -680,9 +743,12 @@ func (s *postgresStore) listStringTranslations(ctx context.Context, actor princi
 }
 
 func (s *postgresStore) getStringTranslation(ctx context.Context, actor principal, projectID, stringID, locale string) (translationRecord, error) {
-	scope, err := loadProjectScope(ctx, s.pool, actor, projectID)
+	scope, err := loadSharedProjectScope(ctx, s.pool, actor, projectID)
 	if err != nil {
 		return translationRecord{}, err
+	}
+	if !scope.allows(projectGrantRead, locale) {
+		return translationRecord{}, errLocaleForbidden
 	}
 	if _, err := loadString(ctx, s.pool, actor, scope, stringID); err != nil {
 		return translationRecord{}, err
@@ -718,12 +784,18 @@ func (input translationWrite) originAfter(before *translationSnapshot) string {
 
 func (s *postgresStore) putTranslation(ctx context.Context, actor principal, projectID, stringID, locale string, input translationWrite) (translationRecord, error) {
 	var saved translationRecord
-	err := s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	err := s.withSharedNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
 		if !slices.Contains(scope.TargetLocales, locale) {
 			return errLocaleNotInProject
 		}
+		if !scope.allows(projectGrantEdit, locale) {
+			return errLocaleForbidden
+		}
 		maxLength, err := lockString(ctx, tx, actor, scope, stringID)
 		if err != nil {
+			return err
+		}
+		if err := requireOwnTask(ctx, tx, actor, scope, stringID, locale); err != nil {
 			return err
 		}
 		if err := rejectProtectedStrings(ctx, tx, scope, []string{stringID}); err != nil {
@@ -734,6 +806,13 @@ func (s *postgresStore) putTranslation(ctx context.Context, actor principal, pro
 		}
 		if err := rejectIfStringLocked(ctx, tx, actor, scope, stringID, locale); err != nil {
 			return err
+		}
+		waiting, err := sourcereview.Awaiting(ctx, tx, scope.ID, []string{stringID})
+		if err != nil {
+			return err
+		}
+		if len(waiting) > 0 {
+			return errSourceReviewPending
 		}
 		var before *translationSnapshot
 		var snapshot translationSnapshot
@@ -753,8 +832,12 @@ func (s *postgresStore) putTranslation(ctx context.Context, actor principal, pro
 			return err
 		}
 		// Editing an approved translation, or moving it out of approved, is a review decision.
-		if before != nil && before.status == "approved" && (before.text != input.Text || input.Status != "approved") &&
-			!contains(actor.Permissions, "translations:approve") {
+		reviewsApproved := before != nil && before.status == "approved" && (before.text != input.Text || input.Status != "approved")
+		if reviewsApproved && !contains(actor.Permissions, "translations:approve") {
+			return errApprovalForbidden
+		}
+		// A grant that does not let them approve in this language refuses approving here too.
+		if (reviewsApproved || input.Status == "approved" || input.Status == "rejected") && !scope.allows(projectGrantApprove, locale) {
 			return errApprovalForbidden
 		}
 		failures, err := mustFixFailures(ctx, tx, actor.OrganizationID, scope.ID,

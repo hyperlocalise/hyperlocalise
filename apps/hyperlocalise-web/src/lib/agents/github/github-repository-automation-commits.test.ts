@@ -79,6 +79,13 @@ describe("github repository automation commits", () => {
         paths: ["locales/**"],
       }),
     ).toEqual(["diff", "--name-status", "parent..child", "--", "locales/**"]);
+    expect(
+      buildCommitScopedNameStatusDiffArgs({
+        parentSha: "parent merged",
+        commitSha: "merge",
+        paths: [],
+      }),
+    ).toEqual(["diff", "--name-status", "parent..merge", "--"]);
 
     expect(
       buildCommitScopedPatchArgs({

@@ -25,7 +25,7 @@ var unsupportedPlaceholderSyntax = regexp.MustCompile(`(?:^|[^\\])(?:\\\\)*(?:\(
 
 // internalMarkupSentinel matches the ingest sentinels for markup the file writer restores. They
 // are removed first, so a broad pattern cannot match inside one.
-var internalMarkupSentinel = regexp.MustCompile("\x1eHL(?:MD|HT|LQ|UE|OX)PH_[A-Za-z0-9]+_\\d+\x1f")
+var internalMarkupSentinel = regexp.MustCompile("\x1eHL(?:MD|HT|LQ|UE|OX|JN)PH_[A-Za-z0-9]+_\\d+\x1f")
 
 var (
 	compiledPatternsMu    sync.Mutex

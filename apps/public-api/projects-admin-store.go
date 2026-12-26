@@ -150,10 +150,11 @@ func (s *postgresStore) updateProject(ctx context.Context, actor principal, proj
 		if patch.Pretranslation != nil {
 			var current nativeproject.Pretranslation
 			if err := tx.QueryRow(ctx, `SELECT pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
-				pretranslation_lock_exact_matches, pretranslation_ai_fill, pretranslation_strict_terminology
+				pretranslation_lock_exact_matches, pretranslation_ai_fill, pretranslation_strict_terminology,
+				pretranslation_memory_examples
 				FROM projects WHERE id = $1`, scope.ID).Scan(
 				&current.MemoryThreshold, &current.ConfirmExactMatches, &current.LockExactMatches, &current.AIFill,
-				&current.StrictTerminology,
+				&current.StrictTerminology, &current.MemoryExamples,
 			); err != nil {
 				return fmt.Errorf("load pre-translation settings: %w", err)
 			}
@@ -166,6 +167,7 @@ func (s *postgresStore) updateProject(ctx context.Context, actor principal, proj
 			set.add("pretranslation_lock_exact_matches = ?", next.LockExactMatches)
 			set.add("pretranslation_ai_fill = ?", next.AIFill)
 			set.add("pretranslation_strict_terminology = ?", next.StrictTerminology)
+			set.add("pretranslation_memory_examples = ?", next.MemoryExamples)
 		}
 		if patch.LocaleCodeMapping != nil {
 			encoded, err := json.Marshal(patch.LocaleCodeMapping)
@@ -449,7 +451,11 @@ var errTeamGlossaryNeedsProject = errors.New("team glossary needs another native
 // with it.
 func (s *postgresStore) deleteProject(ctx context.Context, actor principal, projectID string) error {
 	return s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
-		if _, err := tx.Exec(ctx, `SELECT 1 FROM projects WHERE id = $1 FOR UPDATE`, scope.ID); err != nil {
+		var projectName string
+		if err := tx.QueryRow(ctx, `SELECT name FROM projects WHERE id = $1 FOR UPDATE`, scope.ID).Scan(&projectName); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return errProjectNotFound
+			}
 			return fmt.Errorf("lock project: %w", err)
 		}
 		// Locked in ID order, so concurrent deletes of projects sharing a glossary cannot deadlock
@@ -493,7 +499,7 @@ func (s *postgresStore) deleteProject(ctx context.Context, actor principal, proj
 			EventType:  "project_deleted",
 			TargetID:   scope.ID,
 			TargetKind: "project",
-			Payload:    map[string]any{"resourceId": scope.ID},
+			Payload:    map[string]any{"name": projectName, "resourceId": scope.ID},
 		})
 	})
 }

@@ -12,12 +12,14 @@
  */
 // @vitest-environment happy-dom
 
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { observable } from "mobx";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import type { ContentEditorSegmentStatus } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorEditorPanelProps } from "@/components/content-editor/editor/content-editor-editor-panel.types";
 
 import { ContentEditorEditorPanel } from "./content-editor-editor-panel";
@@ -60,7 +62,10 @@ describe("ContentEditorEditorPanel UI", () => {
   it("disables approve while another action is in flight", () => {
     renderEditorPanel({ isApproving: true });
 
-    expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Approve/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("disables approve when the target string is empty", () => {
@@ -86,14 +91,86 @@ describe("ContentEditorEditorPanel UI", () => {
     expect(onSaveDraft).toHaveBeenCalled();
   });
 
+  it("lets someone who cannot approve save a draft, with the button and Mod+S", async () => {
+    const user = userEvent.setup();
+    const onSaveDraft = vi.fn();
+
+    renderEditorPanel({ canApprove: false, onSaveDraft });
+
+    expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: /Save draft/i }));
+    expect(onSaveDraft).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document, { key: "s", code: "KeyS", ctrlKey: true });
+    expect(onSaveDraft).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not save a draft of blank text", async () => {
+    const onSaveDraft = vi.fn();
+    const segment = createContentEditorWorkspaceState({
+      selectedSegmentId: "seg-02",
+    }).segments!.find((item) => item.id === "seg-02")!;
+
+    renderEditorPanel({
+      canApprove: false,
+      onSaveDraft,
+      segment: { ...segment, targetText: "   " },
+    });
+
+    expect(screen.getByRole("button", { name: /Save draft/i })).toBeDisabled();
+    fireEvent.keyDown(document, { key: "s", code: "KeyS", ctrlKey: true });
+    expect(onSaveDraft).not.toHaveBeenCalled();
+  });
+
+  it("shows a translation and status that reach the store while the string stays open", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = state.segments!.find((item) => item.id === "seg-02")!;
+    const store = observable({ targetText: "", status: "pending" as ContentEditorSegmentStatus });
+    // As the workspace's own view: one object whose getters read the store.
+    const view = Object.defineProperties(
+      { ...segment },
+      {
+        targetText: { get: () => store.targetText },
+        status: { get: () => store.status },
+      },
+    );
+    renderEditorPanel({ segment: view });
+    expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+    act(() => {
+      store.targetText = "Votre panier";
+      store.status = "reviewed";
+    });
+    expect(screen.getByRole("textbox", { name: /target/i })).toHaveTextContent("Votre panier");
+    expect(screen.getByText("Approved")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Approve/i })).toBeEnabled();
+  });
+
+  it("offers Save draft once text is typed into a segment that keeps its identity", () => {
+    const segment = createContentEditorWorkspaceState({
+      selectedSegmentId: "seg-02",
+    }).segments!.find((item) => item.id === "seg-02")!;
+    // The workspace passes a cached view whose targetText reads the live draft.
+    const view = { ...segment, targetText: "" };
+    const { props, rerender } = renderEditorPanel({
+      canApprove: false,
+      onSaveDraft: vi.fn(),
+      segment: view,
+    });
+    expect(screen.getByRole("button", { name: /Save draft/i })).toBeDisabled();
+
+    view.targetText = "Bonjour";
+    rerender(<ContentEditorEditorPanel {...props} />);
+
+    expect(screen.getByRole("button", { name: /Save draft/i })).toBeEnabled();
+  });
+
   it("surfaces comment post errors in the comments section", () => {
     renderEditorPanel({
       canAddComment: true,
       providerKind: "crowdin",
-      commentPostError: "Failed to post comment.",
+      commentPostError: "Couldn't post the comment.",
     });
 
-    expect(screen.getByText("Failed to post comment.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't post the comment.")).toBeInTheDocument();
   });
 
   it("opens the linked Issue Sheet from Crowdin comments section", async () => {
@@ -260,5 +337,25 @@ describe("ContentEditorEditorPanel MQM errors", () => {
 
     renderEditorPanel({ onMarkMqmError, isTargetDirty: true });
     expect(screen.queryByRole("button", { name: "Mark an error" })).toBeNull();
+  });
+
+  it("fires copySource and clearTarget shortcuts while focused in a contenteditable textbox", () => {
+    const onCopySource = vi.fn();
+    const onClearTarget = vi.fn();
+    renderEditorPanel({ onCopySource, onClearTarget });
+
+    const textbox = screen.getByRole("textbox", { name: "Target translation" });
+    textbox.focus();
+
+    fireEvent.keyDown(textbox, { key: "v", code: "KeyV", ctrlKey: true, shiftKey: true });
+    expect(onCopySource).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(textbox, {
+      key: "Backspace",
+      code: "Backspace",
+      ctrlKey: true,
+      shiftKey: true,
+    });
+    expect(onClearTarget).toHaveBeenCalledTimes(1);
   });
 });

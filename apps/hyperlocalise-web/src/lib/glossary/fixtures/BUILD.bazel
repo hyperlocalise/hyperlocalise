@@ -1,0 +1,5 @@
+# tools/crowdin-ota-glossary-fixture reads the glossary fixture the web app tests use.
+exports_files(
+    ["fixture.json"],
+    visibility = ["//tools/crowdin-ota-glossary-fixture:__pkg__"],
+)

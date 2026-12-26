@@ -28,9 +28,11 @@ type teamRecord struct {
 	Slug           string `json:"slug"`
 	Name           string `json:"name"`
 	// IsVendor marks an outside vendor's team (vendor-access.go). Set when the team is made.
-	IsVendor  bool   `json:"isVendor"`
-	CreatedAt string `json:"createdAt"`
-	UpdatedAt string `json:"updatedAt"`
+	IsVendor bool `json:"isVendor"`
+	// AIDisabled stops AI on every project the team owns; see internal/aipolicy.
+	AIDisabled bool   `json:"aiDisabled"`
+	CreatedAt  string `json:"createdAt"`
+	UpdatedAt  string `json:"updatedAt"`
 }
 
 type teamSummary struct {
@@ -38,6 +40,7 @@ type teamSummary struct {
 	Slug            string  `json:"slug"`
 	Name            string  `json:"name"`
 	IsVendor        bool    `json:"isVendor"`
+	AIDisabled      bool    `json:"aiDisabled"`
 	CreatedAt       string  `json:"createdAt"`
 	UpdatedAt       string  `json:"updatedAt"`
 	MemberCount     int     `json:"memberCount"`
@@ -68,6 +71,25 @@ func slugifyTeamName(name string) string {
 func isTeamUniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == teamUniqueViolation
+}
+
+// teamNameTaken reports whether another team in the organization already has this name,
+// ignoring case, so two teams can always be told apart in pickers. Only the slug has a unique
+// index (teams_org_slug_key), so the name is checked here. excludeTeamID skips the team being
+// renamed; pass "" on create.
+func teamNameTaken(ctx context.Context, db teamQueryRower, organizationID, name, excludeTeamID string) (bool, error) {
+	var taken bool
+	err := db.QueryRow(ctx, `
+        select exists (
+            select 1 from teams
+            where organization_id=$1 and lower(name)=lower($2)
+              and ($3='' or id::text<>$3)
+        )`, organizationID, name, excludeTeamID).Scan(&taken)
+	return taken, err
+}
+
+type teamQueryRower interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
 func (api *teamAPI) visibleTeamIDs(ctx context.Context, actor teamActor) ([]string, error) {
@@ -106,8 +128,8 @@ func (api *teamAPI) visibleTeamIDs(ctx context.Context, actor teamActor) ([]stri
 func (api *teamAPI) accessibleTeam(ctx context.Context, actor teamActor, teamID string) (teamRecord, error) {
 	var record teamRecord
 	var created, updated time.Time
-	err := api.pool.QueryRow(ctx, `select id, organization_id, slug, name, is_vendor, created_at, updated_at from teams where id=$1 and organization_id=$2`,
-		teamID, actor.organizationID).Scan(&record.ID, &record.OrganizationID, &record.Slug, &record.Name, &record.IsVendor, &created, &updated)
+	err := api.pool.QueryRow(ctx, `select id, organization_id, slug, name, is_vendor, ai_disabled, created_at, updated_at from teams where id=$1 and organization_id=$2`,
+		teamID, actor.organizationID).Scan(&record.ID, &record.OrganizationID, &record.Slug, &record.Name, &record.IsVendor, &record.AIDisabled, &created, &updated)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return record, teamFailure(404, "team_not_found")
 	}
@@ -154,13 +176,13 @@ func (api *teamAPI) listTeams(ctx context.Context, actor teamActor) (any, int, e
 		return map[string]any{"teams": []teamSummary{}}, 200, nil
 	}
 	rows, err := api.pool.Query(ctx, `
-        select t.id, t.slug, t.name, t.is_vendor, t.created_at, t.updated_at,
+        select t.id, t.slug, t.name, t.is_vendor, t.ai_disabled, t.created_at, t.updated_at,
                count(tm.id) as member_count, cum.role
         from teams t
         left join team_memberships tm on tm.team_id=t.id
         left join team_memberships cum on cum.team_id=t.id and cum.user_id=$1
         where t.organization_id=$2 and t.id = any($3)
-        group by t.id, t.slug, t.name, t.is_vendor, t.created_at, t.updated_at, cum.role
+        group by t.id, t.slug, t.name, t.is_vendor, t.ai_disabled, t.created_at, t.updated_at, cum.role
         order by t.created_at desc`, actor.userID, actor.organizationID, ids)
 	if err != nil {
 		return nil, 0, err
@@ -171,7 +193,7 @@ func (api *teamAPI) listTeams(ctx context.Context, actor teamActor) (any, int, e
 		var summary teamSummary
 		var created, updated time.Time
 		var currentRole *string
-		if err := rows.Scan(&summary.ID, &summary.Slug, &summary.Name, &summary.IsVendor, &created, &updated, &summary.MemberCount, &currentRole); err != nil {
+		if err := rows.Scan(&summary.ID, &summary.Slug, &summary.Name, &summary.IsVendor, &summary.AIDisabled, &created, &updated, &summary.MemberCount, &currentRole); err != nil {
 			return nil, 0, err
 		}
 		summary.CreatedAt = formatTeamTime(created)
@@ -185,7 +207,31 @@ func (api *teamAPI) listTeams(ctx context.Context, actor teamActor) (any, int, e
 	return map[string]any{"teams": teams}, 200, nil
 }
 
+// managesAnyTeam reports whether the actor can add people to at least one team.
+func (api *teamAPI) managesAnyTeam(ctx context.Context, actor teamActor) (bool, error) {
+	if actor.canManageTeams() {
+		return true, nil
+	}
+	var manages bool
+	err := api.pool.QueryRow(ctx, `
+        select exists (
+            select 1 from team_memberships m
+            join teams t on t.id = m.team_id
+            where m.user_id = $1 and m.role = 'manager' and t.organization_id = $2
+        )`, actor.userID, actor.organizationID).Scan(&manages)
+	return manages, err
+}
+
+// listMemberDirectory lists every workspace member's email, so only people who
+// pick members for a team or a project share can read it.
 func (api *teamAPI) listMemberDirectory(ctx context.Context, actor teamActor) (any, int, error) {
+	manages, err := api.managesAnyTeam(ctx, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	if !manages {
+		return nil, 0, teamFailure(403, "forbidden")
+	}
 	rows, err := api.pool.Query(ctx, `
         select u.workos_user_id, u.email
         from users u
@@ -275,11 +321,20 @@ func (api *teamAPI) createTeam(ctx context.Context, actor teamActor, r *http.Req
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// A duplicate name is refused like a duplicate slug, which it usually is: the slug comes
+	// from the name unless one is given.
+	taken, err := teamNameTaken(ctx, tx, actor.organizationID, name, "")
+	if err != nil {
+		return nil, 0, err
+	}
+	if taken {
+		return nil, 0, teamFailure(409, "team_slug_already_exists")
+	}
 	var record teamRecord
 	var created, updated time.Time
 	err = tx.QueryRow(ctx, `insert into teams (organization_id, name, slug, is_vendor) values ($1,$2,$3,$4)
-        returning id, organization_id, slug, name, is_vendor, created_at, updated_at`,
-		actor.organizationID, name, slug, body.IsVendor).Scan(&record.ID, &record.OrganizationID, &record.Slug, &record.Name, &record.IsVendor, &created, &updated)
+        returning id, organization_id, slug, name, is_vendor, ai_disabled, created_at, updated_at`,
+		actor.organizationID, name, slug, body.IsVendor).Scan(&record.ID, &record.OrganizationID, &record.Slug, &record.Name, &record.IsVendor, &record.AIDisabled, &created, &updated)
 	if err != nil {
 		if isTeamUniqueViolation(err) {
 			return nil, 0, teamFailure(409, "team_slug_already_exists")
@@ -337,6 +392,7 @@ func (api *teamAPI) getTeam(ctx context.Context, actor teamActor, teamID string)
 		"slug":           record.Slug,
 		"name":           record.Name,
 		"isVendor":       record.IsVendor,
+		"aiDisabled":     record.AIDisabled,
 		"createdAt":      record.CreatedAt,
 		"updatedAt":      record.UpdatedAt,
 		"members":        members,
@@ -344,8 +400,9 @@ func (api *teamAPI) getTeam(ctx context.Context, actor teamActor, teamID string)
 }
 
 type updateTeamBody struct {
-	Name *string `json:"name"`
-	Slug *string `json:"slug"`
+	Name       *string `json:"name"`
+	Slug       *string `json:"slug"`
+	AIDisabled *bool   `json:"aiDisabled"`
 }
 
 func parseUpdateTeamBody(r *http.Request) (updateTeamBody, error) {
@@ -357,7 +414,7 @@ func parseUpdateTeamBody(r *http.Request) (updateTeamBody, error) {
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
 		return body, teamFailure(400, "invalid_team_payload")
 	}
-	if body.Name == nil && body.Slug == nil {
+	if body.Name == nil && body.Slug == nil && body.AIDisabled == nil {
 		return body, teamFailure(400, "invalid_team_payload")
 	}
 	return body, nil
@@ -395,9 +452,23 @@ func (api *teamAPI) updateTeam(ctx context.Context, actor teamActor, teamID stri
 		slug = validated
 		setSlug = true
 	}
+	// A vendor team owns no projects, so the switch would do nothing there.
+	if existing.IsVendor && body.AIDisabled != nil {
+		return nil, 0, teamFailure(400, "invalid_team_payload")
+	}
 	// The default team takes projects that name no team, which a vendor team never does.
 	if existing.IsVendor && setSlug && slug == defaultWorkspaceTeamSlug {
 		return nil, 0, teamFailure(409, "team_slug_already_exists")
+	}
+	// Refused with the same code as a duplicate name on create.
+	if setName && !strings.EqualFold(name, existing.Name) {
+		taken, err := teamNameTaken(ctx, api.pool, actor.organizationID, name, teamID)
+		if err != nil {
+			return nil, 0, err
+		}
+		if taken {
+			return nil, 0, teamFailure(409, "team_slug_already_exists")
+		}
 	}
 	var record teamRecord
 	var created, updated time.Time
@@ -405,11 +476,12 @@ func (api *teamAPI) updateTeam(ctx context.Context, actor teamActor, teamID stri
         update teams set
             name = case when $3 then $4 else name end,
             slug = case when $5 then $6 else slug end,
+            ai_disabled = coalesce($7, ai_disabled),
             updated_at = now()
         where id=$1 and organization_id=$2
-        returning id, organization_id, slug, name, is_vendor, created_at, updated_at`,
-		teamID, actor.organizationID, setName, name, setSlug, slug).
-		Scan(&record.ID, &record.OrganizationID, &record.Slug, &record.Name, &record.IsVendor, &created, &updated)
+        returning id, organization_id, slug, name, is_vendor, ai_disabled, created_at, updated_at`,
+		teamID, actor.organizationID, setName, name, setSlug, slug, body.AIDisabled).
+		Scan(&record.ID, &record.OrganizationID, &record.Slug, &record.Name, &record.IsVendor, &record.AIDisabled, &created, &updated)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, teamFailure(404, "team_not_found")
 	}
@@ -428,10 +500,13 @@ func (api *teamAPI) updateTeam(ctx context.Context, actor teamActor, teamID stri
 	if setSlug {
 		changedFields = append(changedFields, "slug")
 	}
-	api.publishTeamActivity(ctx, actor, "team_updated", record.ID, map[string]any{
-		"changedFields": changedFields,
-		"name":          record.Name,
-	})
+	payload := map[string]any{"name": record.Name}
+	if body.AIDisabled != nil {
+		changedFields = append(changedFields, "aiDisabled")
+		payload["aiDisabled"] = record.AIDisabled
+	}
+	payload["changedFields"] = changedFields
+	api.publishTeamActivity(ctx, actor, "team_updated", record.ID, payload)
 	return map[string]any{"team": record}, 200, nil
 }
 

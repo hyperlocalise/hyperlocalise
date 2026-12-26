@@ -21,7 +21,8 @@ import {
   normalizeDifferentReviewer,
   type DifferentReviewer,
 } from "@/lib/projects/jobs/different-reviewer";
-import type { TranslationQaCheckType, TranslationQaScanScope } from "@/lib/qa/types";
+import type { TranslationQaScanScope } from "@/lib/qa/types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
 
 import type {
@@ -50,6 +51,7 @@ import {
   type WorkUnit,
   type WorkUnitPart,
 } from "./work-plan";
+import { SOURCE_REVIEW_PENDING_CODE } from "@/lib/projects/source-review/source-review";
 import {
   resolveWorkScope,
   resolveWorkStrings,
@@ -650,7 +652,11 @@ export async function runScopedMachineTranslateAction(
           branchName: branchOf(work),
           jobQueue,
         });
-        if (!result.ok) return failure(result.code, result.message);
+        if (!result.ok) {
+          // Nothing to translate until a person approves the source text.
+          if (result.code === SOURCE_REVIEW_PENDING_CODE) continue;
+          return failure(result.code, result.message);
+        }
         jobs.push({ jobId: result.jobId, languages: unit.languages, fileCount });
         continue;
       }
@@ -671,7 +677,11 @@ export async function runScopedMachineTranslateAction(
         },
         jobQueue,
       });
-      if (isErr(result)) return failure(result.error.code, result.error.message);
+      if (isErr(result)) {
+        // Nothing to translate until a person approves the source text.
+        if (result.error.code === SOURCE_REVIEW_PENDING_CODE) continue;
+        return failure(result.error.code, result.error.message);
+      }
       jobs.push({ jobId: result.value.jobId, languages: unit.languages, fileCount });
     }
   }

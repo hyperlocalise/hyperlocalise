@@ -13,11 +13,11 @@
  * Version 2.0 or later.
  */
 import { usePathname, useRouter } from "next/navigation";
-import { addTransitionType, startTransition } from "react";
+import { startTransition } from "react";
 
 import { navigateThroughLeaveGuard } from "@/lib/navigation/leave-guard";
 import { localizeOrgHref } from "@/lib/navigation/localize-org-href";
-import { getOrgNavigationTransitionTypes } from "@/lib/navigation/org-nav-transition";
+import { signOutIfLeadsThere } from "@/lib/navigation/sign-out";
 
 type OrgRouterNavigateOptions = {
   replace?: boolean;
@@ -34,15 +34,11 @@ export function useOrgRouter() {
 
   function navigate(orgHref: string, options?: OrgRouterNavigateOptions) {
     const href = localizeOrgHref(orgHref, pathname);
-    const transitionTypes = getOrgNavigationTransitionTypes(pathname, href);
 
     // A page with unsaved changes may ask first, and may need its extra history entry replaced.
     navigateThroughLeaveGuard(href, ({ replace }) => {
+      if (signOutIfLeadsThere(href)) return;
       startTransition(() => {
-        for (const transitionType of transitionTypes ?? []) {
-          addTransitionType(transitionType);
-        }
-
         if (options?.replace || replace) {
           router.replace(href, { scroll: options?.scroll });
           return;

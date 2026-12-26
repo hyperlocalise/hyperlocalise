@@ -13,18 +13,27 @@ import (
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/chunktranslate"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
 
 type fakeStore struct {
-	mu       sync.Mutex
-	work     chunkWork
-	found    bool
-	items    []pendingString
-	result   settleResult
-	received int
-	outcomes []chunkOutcome
+	// AI is switched off after this many reads of the switch; 0 leaves it on.
+	offAfterReads int
+	policyReads   int
+	policyErr     error
+	mu            sync.Mutex
+	work          chunkWork
+	found         bool
+	items         []pendingString
+	result        settleResult
+	received      int
+	outcomes      []chunkOutcome
+	examples      [][]promptctx.TranslationExample
+	examplesErr   error
+	exampleReads  int
 }
 
 func (s *fakeStore) LoadChunk(context.Context, string) (chunkWork, bool, error) {
@@ -38,6 +47,21 @@ func (s *fakeStore) MarkReceived(context.Context, string) error {
 
 func (s *fakeStore) PendingStrings(context.Context, chunkWork) ([]pendingString, error) {
 	return s.items, nil
+}
+
+func (s *fakeStore) Examples(context.Context, chunkWork, []pendingString) ([][]promptctx.TranslationExample, error) {
+	s.exampleReads++
+	return s.examples, s.examplesErr
+}
+
+func (s *fakeStore) AIDisabledBy(context.Context, chunkWork) (aipolicy.DisabledBy, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.policyReads++
+	if s.offAfterReads > 0 && s.policyReads > s.offAfterReads {
+		return aipolicy.Project, nil
+	}
+	return aipolicy.On, s.policyErr
 }
 
 func (s *fakeStore) Settle(_ context.Context, outcome chunkOutcome) (settleResult, error) {
@@ -62,7 +86,7 @@ func (q *fakeQueue) Send(_ context.Context, groupID string, bodies []string) err
 }
 
 func init() {
-	sleepWithContext = func(context.Context, time.Duration) error { return nil }
+	chunktranslate.Sleep = func(context.Context, time.Duration) error { return nil }
 }
 
 func testWork() chunkWork {
@@ -257,7 +281,7 @@ func TestHandleRetriesUnansweredStringsBeforeTheLastDelivery(t *testing.T) {
 	var logs bytes.Buffer
 	handler := testHandler(store, &fakeQueue{}, func(_ context.Context, req translator.Request) (string, error) {
 		if req.Source == "Goodbye" {
-			return "", errors.New("status code 503")
+			return "", &translator.ResponseError{Code: translator.FailureUnavailable, StatusCode: 503}
 		}
 		return "Bonjour", nil
 	}, &logs)
@@ -274,6 +298,60 @@ func TestHandleRetriesUnansweredStringsBeforeTheLastDelivery(t *testing.T) {
 	if outcome.Final || got["a"].Text != "Bonjour" || len(outcome.Decisions) != 1 {
 		t.Fatalf("expected the answer saved without settling, got %+v", outcome)
 	}
+	if len(outcome.Unanswered) != 1 || outcome.Unanswered["b"] != "model_unavailable" {
+		t.Fatalf("expected why b has no answer, got %+v", outcome.Unanswered)
+	}
+	if !strings.Contains(logs.String(), `"failure_codes":{"model_unavailable":1}`) || !strings.Contains(logs.String(), `"model_http_status":503`) {
+		t.Fatalf("expected the reason in the log line, got %s", logs.String())
+	}
+}
+
+func TestHandlePlansTheNextAttempt(t *testing.T) {
+	now := time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name       string
+		receives   string
+		code       translator.FailureCode
+		noQueue    bool
+		queueErr   error
+		wantCalled bool
+		want       chunkRetry
+	}{
+		{name: "a busy provider is tried again soon", receives: "1", code: translator.FailureRateLimited, wantCalled: true, want: chunkRetry{"model_rate_limited", 2, 3, now.Add(shortRetryWait)}},
+		{name: "the last attempt keeps the queue's wait", receives: "2", code: translator.FailureRateLimited, want: chunkRetry{"model_rate_limited", 3, 3, now.Add(queueRetryWait)}},
+		{name: "another error keeps the queue's wait", receives: "1", code: translator.FailureRequestRejected, want: chunkRetry{"model_request_rejected", 2, 3, now.Add(queueRetryWait)}},
+		{name: "not set up to change the wait", receives: "1", code: translator.FailureRateLimited, noQueue: true, want: chunkRetry{"model_rate_limited", 2, 3, now.Add(queueRetryWait)}},
+		{name: "the queue refuses the change", receives: "1", code: translator.FailureRateLimited, queueErr: errors.New("denied"), wantCalled: true, want: chunkRetry{"model_rate_limited", 2, 3, now.Add(queueRetryWait)}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			store := &fakeStore{work: testWork(), found: true, items: []pendingString{{Key: "a", SourceText: "Hello"}}, result: settleResult{Lease: true}}
+			var logs bytes.Buffer
+			handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+				return "", &translator.ResponseError{Code: tc.code}
+			}, &logs)
+			handler.now = func() time.Time { return now }
+			called := false
+			if !tc.noQueue {
+				handler.retrySoon = func(_ context.Context, receiptHandle string, wait time.Duration) error {
+					called = true
+					if receiptHandle != "receipt-1" || wait != shortRetryWait {
+						t.Errorf("got %q %v", receiptHandle, wait)
+					}
+					return tc.queueErr
+				}
+			}
+			message := record(validBody, tc.receives)
+			message.ReceiptHandle = "receipt-1"
+			response, _ := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{message}})
+			if len(response.BatchItemFailures) != 1 || called != tc.wantCalled {
+				t.Fatalf("retries %v, changed the wait: %v", response.BatchItemFailures, called)
+			}
+			if got := store.outcomes[0].Retry; got == nil || *got != tc.want {
+				t.Fatalf("got %+v, want %+v", got, tc.want)
+			}
+		})
+	}
 }
 
 func TestHandleSettlesOnTheLastDeliveryWhateverHappens(t *testing.T) {
@@ -285,14 +363,14 @@ func TestHandleSettlesOnTheLastDeliveryWhateverHappens(t *testing.T) {
 	}
 	var logs bytes.Buffer
 	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
-		return "", errors.New("status code 503")
+		return "", &translator.ResponseError{Code: translator.FailureUnavailable, StatusCode: 503}
 	}, &logs)
 
 	response, _ := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "3")}})
 	if len(response.BatchItemFailures) != 0 {
 		t.Fatalf("the last delivery must not be retried, got %v", response.BatchItemFailures)
 	}
-	if !store.outcomes[0].Final {
+	if !store.outcomes[0].Final || store.outcomes[0].Retry != nil {
 		t.Fatalf("expected the chunk to settle, got %+v", store.outcomes[0])
 	}
 	if !strings.Contains(logs.String(), `"error_code":"no_answers"`) || !strings.Contains(logs.String(), `"level":"ERROR"`) {
@@ -316,11 +394,76 @@ func TestHandleRejectsAnswersThatKeepBreakingPlaceholders(t *testing.T) {
 
 	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
 	outcome := store.outcomes[0]
-	if got := decisionsByKey(outcome)["a"]; got.Status != "failed" || !outcome.Final {
+	if got := decisionsByKey(outcome)["a"]; got.Status != "failed" || got.FailureCode != "validation_failed" || !outcome.Final {
 		t.Fatalf("expected the string to fail and the chunk to settle, got %+v", outcome)
 	}
-	if calls.Load() != translationValidationMaxAttempts {
-		t.Fatalf("expected %d attempts, got %d", translationValidationMaxAttempts, calls.Load())
+	if calls.Load() != chunktranslate.MaxValidationAttempts {
+		t.Fatalf("expected %d attempts, got %d", chunktranslate.MaxValidationAttempts, calls.Load())
+	}
+}
+
+func TestHandleSaysWhyWhenBothAnswersDropACustomPlaceholder(t *testing.T) {
+	work := testWork()
+	work.Prompt.PlaceholderPatterns = []string{`\[\[\w+\]\]`}
+	store := &fakeStore{
+		work:   work,
+		found:  true,
+		items:  []pendingString{{Key: "a", SourceText: "Hello [[name]]"}},
+		result: settleResult{Lease: true, Settled: true, ChunkFailed: true, ChunksSettled: 1, ChunksTotal: 2},
+	}
+	var calls atomic.Int32
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		calls.Add(1)
+		return "Bonjour", nil
+	}, &logs)
+
+	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	outcome := store.outcomes[0]
+	if got := decisionsByKey(outcome)["a"]; got.Status != "failed" || got.FailureCode != "validation_failed" || !outcome.Final {
+		t.Fatalf("expected the string to fail with its reason, got %+v", outcome)
+	}
+	if calls.Load() != 2 {
+		t.Fatalf("expected the string to be sent back once, got %d calls", calls.Load())
+	}
+}
+
+func TestHandleFailsAtOnceWhenAskingAgainCannotHelp(t *testing.T) {
+	store := &fakeStore{
+		work:   testWork(),
+		found:  true,
+		items:  []pendingString{{Key: "a", SourceText: "Hello"}},
+		result: settleResult{Lease: true, Settled: true, ChunkFailed: true, ChunksSettled: 1, ChunksTotal: 1},
+	}
+	var calls atomic.Int32
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		calls.Add(1)
+		return "", &translator.ResponseError{Code: translator.FailureAuth, StatusCode: 401}
+	}, &logs)
+
+	response, _ := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if len(response.BatchItemFailures) != 0 || calls.Load() != 1 {
+		t.Fatalf("expected one call and no retry, got %d calls, %v", calls.Load(), response.BatchItemFailures)
+	}
+	outcome := store.outcomes[0]
+	if got := decisionsByKey(outcome)["a"]; got.Status != "failed" || got.FailureCode != "model_auth_failed" || !outcome.Final {
+		t.Fatalf("expected the string to fail with its reason, got %+v", outcome)
+	}
+}
+
+func TestHandleKeepsTheModelsErrorWhenTimeRunsOutWaiting(t *testing.T) {
+	sleep := chunktranslate.Sleep
+	chunktranslate.Sleep = func(context.Context, time.Duration) error { return context.DeadlineExceeded }
+	defer func() { chunktranslate.Sleep = sleep }()
+	store := &fakeStore{work: testWork(), found: true, items: []pendingString{{Key: "a", SourceText: "Hello"}}, result: settleResult{Lease: true}}
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		return "", &translator.ResponseError{Code: translator.FailureRateLimited, StatusCode: 429}
+	}, &logs)
+	_, _ = handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if got := store.outcomes[0].Unanswered["a"]; got != "model_rate_limited" {
+		t.Fatalf("got %q", got)
 	}
 }
 
@@ -384,10 +527,155 @@ func TestShouldReportProgress(t *testing.T) {
 }
 
 func TestEntryKeyContextStripsControlCharacters(t *testing.T) {
-	if got := entryKeyContext("  menu.\x00title "); got != "Entry key: menu.title" {
+	if got := chunktranslate.EntryKeyContext("  menu.\x00title "); got != "Entry key: menu.title" {
 		t.Fatalf("got %q", got)
 	}
-	if got := entryKeyContext(" "); got != "" {
+	if got := chunktranslate.EntryKeyContext(" "); got != "" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func TestHandleStopsAtTheNextCallWhenAIIsSwitchedOffMidway(t *testing.T) {
+	for _, test := range []struct {
+		name  string
+		items []pendingString
+		// answer is what the model gives before the switch.
+		answer      string
+		wantAnswers int
+	}{
+		{
+			name:   "between strings",
+			items:  []pendingString{{Key: "a", SourceText: "Hello"}, {Key: "b", SourceText: "Hello"}, {Key: "c", SourceText: "Hello"}},
+			answer: "Bonjour", wantAnswers: 1,
+		},
+		{
+			name:   "before a correction",
+			items:  []pendingString{{Key: "a", SourceText: "Hello {name}"}},
+			answer: "Bonjour {", wantAnswers: 0,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			store := &fakeStore{work: testWork(), found: true, items: test.items, result: settleResult{Lease: true, Settled: true}, offAfterReads: 1}
+			calls := 0
+			handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+				calls++
+				return test.answer, nil
+			}, &bytes.Buffer{})
+			handler.concurrency = 1
+
+			response, err := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+			if err != nil || len(response.BatchItemFailures) != 0 {
+				t.Fatalf("response = %+v, err = %v; want the message settled at once", response, err)
+			}
+			if calls != 1 {
+				t.Errorf("model calls = %d, want only the one before the switch", calls)
+			}
+			accepted, refused := 0, 0
+			for _, decision := range decisionsByKey(store.outcomes[0]) {
+				switch {
+				case decision.Status == promptctx.SegmentAccepted:
+					accepted++
+				case decision.Status == promptctx.SegmentFailed && decision.FailureCode == aipolicy.CodeDisabled:
+					refused++
+				}
+			}
+			if accepted != test.wantAnswers || refused != len(test.items)-test.wantAnswers {
+				t.Errorf("accepted %d and refused %d of %d strings, want %d accepted", accepted, refused, len(test.items), test.wantAnswers)
+			}
+		})
+	}
+}
+
+func TestHandleAsksNoModelWhenTheSwitchCannotBeRead(t *testing.T) {
+	store := &fakeStore{
+		work: testWork(), found: true, items: []pendingString{{Key: "a", SourceText: "Hello"}},
+		result: settleResult{Lease: true}, policyErr: errors.New("database unavailable"),
+	}
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		t.Error("asked the model without knowing the switch")
+		return "", nil
+	}, &bytes.Buffer{})
+	response, err := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if err != nil || len(response.BatchItemFailures) != 1 {
+		t.Fatalf("response = %+v, err = %v; want the message delivered again", response, err)
+	}
+}
+
+func TestHandleStopsWhenAIWasSwitchedOff(t *testing.T) {
+	work := testWork()
+	work.AIDisabledBy = aipolicy.Team
+	store := &fakeStore{
+		work: work, found: true, items: []pendingString{{Key: "a", SourceText: "Hello"}, {Key: "b", SourceText: "Goodbye"}},
+		result: settleResult{Lease: true, Settled: true, ChunkFailed: true},
+	}
+	var logs bytes.Buffer
+	handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+		t.Error("asked the model while AI is switched off")
+		return "", nil
+	}, &logs)
+
+	response, err := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+	if err != nil || len(response.BatchItemFailures) != 0 {
+		t.Fatalf("response = %+v, err = %v; want the message settled at once", response, err)
+	}
+	if len(store.outcomes) != 1 || !store.outcomes[0].Final {
+		t.Fatalf("outcomes = %+v, want one final outcome", store.outcomes)
+	}
+	for key, decision := range decisionsByKey(store.outcomes[0]) {
+		if decision.Status != promptctx.SegmentFailed || decision.FailureCode != aipolicy.CodeDisabled {
+			t.Errorf("%s = %+v, want failed with %s", key, decision, aipolicy.CodeDisabled)
+		}
+	}
+}
+
+func TestHandleShowsTheModelSimilarTranslations(t *testing.T) {
+	example := promptctx.TranslationExample{Source: "Hello there", Target: "Bonjour à tous"}
+	for name, tc := range map[string]struct {
+		on        bool
+		err       error
+		reads     int
+		wantShown bool
+	}{
+		"off":           {},
+		"on":            {on: true, reads: 1, wantShown: true},
+		"search failed": {on: true, err: errors.New("select 'Hello there'"), reads: 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			work := testWork()
+			work.MemoryExamples = tc.on
+			store := &fakeStore{
+				work: work, found: true,
+				items:       []pendingString{{Key: "a", SourceText: "Hello"}, {Key: "b", SourceText: "Goodbye"}},
+				examples:    [][]promptctx.TranslationExample{{example}, nil},
+				examplesErr: tc.err,
+				result:      settleResult{Lease: true, Settled: true, ChunksSettled: 1, ChunksTotal: 2},
+			}
+			var mu sync.Mutex
+			contexts := map[string]string{}
+			var logs bytes.Buffer
+			handler := testHandler(store, &fakeQueue{}, func(_ context.Context, request translator.Request) (string, error) {
+				mu.Lock()
+				defer mu.Unlock()
+				contexts[request.Source] = request.RuntimeContext
+				return "Texte", nil
+			}, &logs)
+
+			response, _ := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{record(validBody, "1")}})
+			if len(response.BatchItemFailures) != 0 || len(store.outcomes[0].Decisions) != 2 {
+				t.Fatalf("the chunk must be translated whatever the search does: %+v", store.outcomes)
+			}
+			if store.exampleReads != tc.reads {
+				t.Fatalf("searched %d times, want %d", store.exampleReads, tc.reads)
+			}
+			if got := strings.Contains(contexts["Hello"], `"Hello there" -> "Bonjour à tous"`); got != tc.wantShown {
+				t.Fatalf("shown %v, want %v: %q", got, tc.wantShown, contexts["Hello"])
+			}
+			if strings.Contains(contexts["Goodbye"], "Approved translations") {
+				t.Fatalf("a string without examples got some: %q", contexts["Goodbye"])
+			}
+			if strings.Contains(logs.String(), "Hello there") {
+				t.Fatalf("customer text in the logs: %s", logs.String())
+			}
+		})
 	}
 }

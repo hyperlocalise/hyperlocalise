@@ -129,7 +129,7 @@ func (api *irisGenerationAPI) charge(ctx context.Context, scope irisOrgScope, ch
 			append(logArgs, "cost_usd", charge.CostUSD, "charged_usd", res.Value)...)
 	}
 	if err == nil {
-		if err := api.settleCharge(chargeCtx, charge.OperationKey, res.Value, trackErr); err != nil {
+		if err := api.settleCharge(chargeCtx, charge.OperationKey, res.ChargedUSD(), trackErr); err != nil {
 			slog.WarnContext(chargeCtx, "iris_usage_settle_failed", append(logArgs, "error", err)...)
 		}
 	}

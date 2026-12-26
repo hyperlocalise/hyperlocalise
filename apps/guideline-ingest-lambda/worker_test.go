@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/ingest"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/textextract"
 	"github.com/stretchr/testify/require"
 )
@@ -29,7 +31,10 @@ type fakeStore struct {
 	failed   []string
 	indexed  []string
 	readyHit bool
+	aiOff    bool
 }
+
+func (s *fakeStore) AIDisabled(context.Context, string, string) (bool, error) { return s.aiOff, nil }
 
 func (s *fakeStore) Load(_ context.Context, organizationID, documentID string) (storedDocument, bool, error) {
 	if s.loadErr != nil {
@@ -79,11 +84,15 @@ func (f *fakeIndexer) Delete(_ context.Context, scope guidelines.Scope, id strin
 }
 
 type fakeExtractor struct {
-	text string
-	err  error
+	text  string
+	err   error
+	input *textextract.Input
 }
 
-func (f fakeExtractor) Extract(context.Context, textextract.Input) (textextract.Result, error) {
+func (f fakeExtractor) Extract(_ context.Context, input textextract.Input) (textextract.Result, error) {
+	if f.input != nil {
+		*f.input = input
+	}
 	return textextract.Result{Text: f.text}, f.err
 }
 
@@ -191,9 +200,17 @@ func TestExtractIndexPermanentAndTransientFailures(t *testing.T) {
 	require.Error(t, err)
 	require.Empty(t, store.failed)
 
+	p.objects = fakeObjects{err: fmt.Errorf("get object: %w", objectstore.ErrNotFound)}
+	result, err := p.process(context.Background(), extractMessage())
+	require.NoError(t, err)
+	require.Equal(t, outcomeFailed, result)
+	require.Equal(t, []string{"file_missing"}, store.failed)
+
+	store.failed = nil
 	p.objects = fakeObjects{err: errors.New("s3 unavailable")}
 	_, err = p.process(context.Background(), extractMessage())
 	require.Error(t, err)
+	require.Empty(t, store.failed)
 }
 
 func TestSyncAndDelete(t *testing.T) {
@@ -232,4 +249,32 @@ func TestHandleReportsOnlyFailedRecords(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []batchItemFailure{{ItemIdentifier: "invalid"}, {ItemIdentifier: "retry"}}, response.BatchItemFailures)
 	require.Len(t, indexer.syncs, 1)
+}
+
+// An image or a scan has no text without a model. It isn't an empty document: the sweep tries it
+// again after AI is switched on.
+func TestExtractIndexKeepsAScanForWhenAIIsBackOn(t *testing.T) {
+	store := &fakeStore{doc: processingDoc(), aiOff: true}
+	indexer := &fakeIndexer{}
+	p := &processor{store: store, indexer: indexer, extractor: fakeExtractor{err: textextract.ErrVisionOff}, objects: fakeObjects{}}
+	result, err := p.process(t.Context(), extractMessage())
+	require.NoError(t, err)
+	require.Equal(t, outcomeFailed, result)
+	require.Equal(t, []string{"ai_disabled"}, store.failed)
+	require.Empty(t, indexer.docs)
+}
+
+func TestExtractIndexWhileAIIsSwitchedOff(t *testing.T) {
+	store := &fakeStore{doc: processingDoc(), readyHit: true, aiOff: true}
+	var input textextract.Input
+	indexer := &fakeIndexer{err: guidelines.ErrAIDisabled}
+	p := &processor{store: store, indexer: indexer, extractor: fakeExtractor{text: "rules", input: &input}, objects: fakeObjects{}}
+	result, err := p.process(t.Context(), extractMessage())
+	require.NoError(t, err)
+	require.Equal(t, outcomeNotIndexed, result)
+	require.True(t, input.NoVision)
+	require.True(t, indexer.docs[0].AIDisabled)
+	require.Equal(t, []string{testRevID + ":rules"}, store.ready)
+	// Left unindexed, so that the sweep indexes it after AI is switched on again.
+	require.Empty(t, store.indexed)
 }

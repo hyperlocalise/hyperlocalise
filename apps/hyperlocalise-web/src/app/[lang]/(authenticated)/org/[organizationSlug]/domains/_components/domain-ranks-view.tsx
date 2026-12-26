@@ -12,216 +12,53 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { observer } from "mobx-react-lite";
-import { PlusIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { useDomainResearchCatalog } from "./domain-research-context";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
+import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
+import { KeywordRanks } from "@/packages/domains/researching-keywords/keyword-ranks";
 
-import { DomainResearchEmpty } from "./domain-research-empty";
-import { formatSignedDelta } from "./domain-research-format";
-import { DomainResearchTextareaDialog } from "./domain-research-textarea-dialog";
-import { domainRanksViewMessages as messages } from "./domain-ranks-view.messages";
-import { liveDomainResearchQueryKey, useLiveDomainResearch } from "./use-live-domain-research";
-import { useDomainResearchShellStore } from "../store/domains-store-context";
+import { useDomainResearchCatalog } from "./domain-research-context";
+import { liveDomainResearchQueryKey } from "./use-live-domain-research";
 
-const RANK_GRID =
-  "grid grid-cols-[minmax(12rem,1.2fr)_repeat(2,minmax(4rem,0.4fr))_minmax(10rem,1fr)_minmax(4.5rem,0.45fr)_minmax(5rem,0.4fr)] items-center gap-3 px-3 py-2.5";
-
-function parseKeywordLines(value: string) {
-  const unique = new Map<string, string>();
-  for (const line of value.split(/\n/)) {
-    const keyword = line.trim();
-    if (!keyword) {
-      continue;
-    }
-    unique.set(keyword.toLowerCase(), keyword);
-  }
-  return [...unique.values()].slice(0, 20).map((keyword) => ({ keyword }));
-}
-
-export const DomainRanksView = observer(function DomainRanksView({
+export function DomainRanksView({
   linkedDomainId,
   organizationSlug,
 }: {
   linkedDomainId: string;
   organizationSlug?: string;
 }) {
-  const intl = useIntl();
   const queryClient = useQueryClient();
-  const { client: goSvcClient } = useGoSvcClient();
+  const {
+    client: { domains },
+  } = useGoSvcClient();
   const catalog = useDomainResearchCatalog(linkedDomainId);
-  const liveResearch = useLiveDomainResearch(organizationSlug, linkedDomainId);
-  const { ui } = useDomainResearchShellStore();
-
-  if (!catalog) {
-    return null;
+  if (!catalog) return null;
+  if (!organizationSlug || !isLiveDomainResearchId(linkedDomainId)) {
+    return <KeywordRanks ranks={catalog.ranks} onAdd={async () => {}} />;
   }
 
-  const marketId = catalog.market.id;
-  const ranks = catalog.ranks;
-
-  async function addKeywords(value: string) {
-    const keywords = parseKeywordLines(value);
-    if (keywords.length === 0) {
-      return false;
-    }
-    if (!organizationSlug || !liveResearch.live) {
-      toast.success(intl.formatMessage(messages.addSuccess));
-      return true;
-    }
-    ui.setRanksAddPending(true);
-    try {
-      await goSvcClient.domains.trackRanks(organizationSlug, linkedDomainId, {
-        marketId,
-        keywords,
-      });
-      await queryClient.invalidateQueries({
-        queryKey: liveDomainResearchQueryKey(organizationSlug, linkedDomainId),
-      });
-      toast.success(intl.formatMessage(messages.addSuccess));
-      return true;
-    } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.addError)));
-      return false;
-    } finally {
-      ui.setRanksAddPending(false);
-    }
-  }
-
-  async function refreshRanks() {
-    if (!organizationSlug || !liveResearch.live) {
-      return;
-    }
-    ui.setRanksRefreshPending(true);
-    try {
-      await goSvcClient.domains.refreshRanks(organizationSlug, linkedDomainId);
-      await queryClient.invalidateQueries({
-        queryKey: liveDomainResearchQueryKey(organizationSlug, linkedDomainId),
-      });
-      toast.success(intl.formatMessage(messages.refreshSuccess));
-    } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.refreshError)));
-    } finally {
-      ui.setRanksRefreshPending(false);
-    }
-  }
-
+  const reloadResearch = () =>
+    queryClient.invalidateQueries({
+      queryKey: liveDomainResearchQueryKey(organizationSlug, linkedDomainId),
+    });
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap justify-end gap-2">
-        {liveResearch.live ? (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={ui.ranksRefreshPending || ranks.length === 0}
-            onClick={() => {
-              void refreshRanks();
-            }}
-          >
-            {ui.ranksRefreshPending ? <Spinner className="size-3.5" /> : <ArrowClockwiseIcon />}
-            <FormattedMessage {...messages.refreshCta} />
-          </Button>
-        ) : null}
-        <Button size="sm" variant="outline" onClick={() => ui.setRanksAddOpen(true)}>
-          <PlusIcon />
-          <FormattedMessage {...messages.addCta} />
-        </Button>
-      </div>
-
-      {ranks.length === 0 ? (
-        <DomainResearchEmpty
-          title={<FormattedMessage {...messages.emptyTitle} />}
-          description={<FormattedMessage {...messages.emptyDescription} />}
-          action={
-            <Button size="sm" onClick={() => ui.setRanksAddOpen(true)}>
-              <FormattedMessage {...messages.addCta} />
-            </Button>
-          }
-        />
-      ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
-          <div
-            className={cn(
-              RANK_GRID,
-              "border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground",
-            )}
-          >
-            <span>
-              <FormattedMessage {...messages.columnKeyword} />
-            </span>
-            <span className="text-end">
-              <FormattedMessage {...messages.columnPosition} />
-            </span>
-            <span className="text-end">
-              <FormattedMessage {...messages.columnChange} />
-            </span>
-            <span>
-              <FormattedMessage {...messages.columnUrl} />
-            </span>
-            <span className="text-end">
-              <FormattedMessage {...messages.columnVolume} />
-            </span>
-            <span className="text-end">
-              <FormattedMessage {...messages.columnDevice} />
-            </span>
-          </div>
-          <div className="divide-y divide-border">
-            {ranks.map((row) => {
-              const delta =
-                row.position != null && row.previousPosition != null
-                  ? row.previousPosition - row.position
-                  : 0;
-              return (
-                <div key={row.id} className={RANK_GRID}>
-                  <span className="truncate font-medium">{row.keyword}</span>
-                  <span className="text-end tabular-nums text-sm text-muted-foreground">
-                    {row.position ?? intl.formatMessage(messages.unranked)}
-                  </span>
-                  <span
-                    className={cn(
-                      "text-end tabular-nums text-sm",
-                      delta > 0 && "text-success",
-                      delta < 0 && "text-destructive",
-                      delta === 0 && "text-muted-foreground",
-                    )}
-                  >
-                    {formatSignedDelta(delta)}
-                  </span>
-                  <span className="truncate font-mono text-xs text-muted-foreground">
-                    {row.url}
-                  </span>
-                  <span className="text-end tabular-nums text-sm text-muted-foreground">
-                    {intl.formatNumber(row.volume)}
-                  </span>
-                  <span className="text-end text-sm capitalize text-muted-foreground">
-                    {row.device ?? "desktop"}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <DomainResearchTextareaDialog
-        open={ui.ranksAddOpen}
-        title={intl.formatMessage(messages.addTitle)}
-        description={intl.formatMessage(messages.addDescription)}
-        label={intl.formatMessage(messages.addLabel)}
-        placeholder={intl.formatMessage(messages.addPlaceholder)}
-        submitLabel={intl.formatMessage(messages.addSubmit)}
-        pending={ui.ranksAddPending}
-        onOpenChange={(open) => ui.setRanksAddOpen(open)}
-        onSubmit={addKeywords}
-      />
-    </div>
+    <KeywordRanks
+      ranks={catalog.ranks}
+      onAdd={async (keywords) => {
+        await withGoSvcErrorReason(
+          domains.trackRanks(organizationSlug, linkedDomainId, {
+            marketId: catalog.market.id,
+            keywords: keywords.map((keyword) => ({ keyword })),
+          }),
+        );
+        await reloadResearch();
+      }}
+      onRefresh={async () => {
+        await withGoSvcErrorReason(domains.refreshRanks(organizationSlug, linkedDomainId));
+        await reloadResearch();
+      }}
+    />
   );
-});
+}

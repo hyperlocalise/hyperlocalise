@@ -12,26 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FormattedMessage } from "react-intl";
+
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
-import type { HubspotExistingTranslationPolicy } from "@/lib/hubspot/existing-translation-policy";
+import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
 
 import { HubspotResourceTree, toggleHubspotTreeSelection } from "./hubspot-resource-tree";
-
-const HUBSPOT_EXISTING_TRANSLATION_POLICY_LABELS: Record<HubspotExistingTranslationPolicy, string> =
-  {
-    seed_empty: "Only empty locales",
-    refresh_imported: "Refresh imported locales",
-    overwrite_all: "Overwrite all locales",
-  };
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 export function WorkspaceAutomationHubspotSettings({
   organizationSlug,
@@ -47,65 +37,37 @@ export function WorkspaceAutomationHubspotSettings({
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
   return (
-    <div className="space-y-2">
-      <span className="text-sm font-medium">Content to translate (optional)</span>
-      <HubspotResourceTree
-        organizationSlug={organizationSlug}
-        enabled={form.hubspotEnabled && hubspotConnected}
-        connected={hubspotConnected}
-        disabled={disabled}
-        selection={{
-          email: form.hubspotEmailIds,
-          form: form.hubspotFormIds,
-          blog: form.hubspotBlogPostIds,
-          "landing-page": form.hubspotLandingPageIds,
-          "website-page": form.hubspotWebsitePageIds,
-          "message-template": form.hubspotMessageTemplateIds,
-        }}
-        onToggle={(kind, id) => onChange(toggleHubspotTreeSelection(form, kind, id))}
-      />
-      <p className="text-xs text-muted-foreground">
-        Tick the blog posts to translate. Nothing is imported until at least one post is ticked.
-        Push writes unpublished drafts — it never publishes.
-      </p>
-
-      <div className="space-y-2">
-        <Label htmlFor="hubspot-existing-translation-policy">Existing HubSpot translations</Label>
-        <Select
-          value={form.hubspotExistingTranslationPolicy}
-          onValueChange={(policy) => {
-            if (
-              policy !== "seed_empty" &&
-              policy !== "refresh_imported" &&
-              policy !== "overwrite_all"
-            ) {
-              return;
-            }
-            onChange({ ...form, hubspotExistingTranslationPolicy: policy });
+    <Rows spacing="2u">
+      <Rows spacing="1u">
+        <Text tagName="span" size="small" weight="medium">
+          <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
+        </Text>
+        <HubspotResourceTree
+          organizationSlug={organizationSlug}
+          enabled={form.hubspotEnabled && hubspotConnected}
+          connected={hubspotConnected}
+          disabled={disabled}
+          selection={{
+            email: form.hubspotEmailIds,
+            form: form.hubspotFormIds,
+            blog: form.hubspotBlogPostIds,
+            "landing-page": form.hubspotLandingPageIds,
+            "website-page": form.hubspotWebsitePageIds,
+            "message-template": form.hubspotMessageTemplateIds,
           }}
-        >
-          <SelectTrigger id="hubspot-existing-translation-policy" className="w-full">
-            <SelectValue>
-              {HUBSPOT_EXISTING_TRANSLATION_POLICY_LABELS[form.hubspotExistingTranslationPolicy]}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(
-              Object.entries(HUBSPOT_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [HubspotExistingTranslationPolicy, string]
-              >
-            ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={label}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">
-          When a HubSpot locale copy already exists, import it into the project. The default never
-          overwrites work already in Hyperlocalise.
-        </p>
-      </div>
+          onToggle={(kind, id) => onChange(toggleHubspotTreeSelection(form, kind, id))}
+        />
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.hubspotContentHint} />
+        </Text>
+      </Rows>
+      <ExistingTranslationsField
+        id="hubspot-existing-translation-policy"
+        label={<FormattedMessage {...connectorSettingsMessages.existingHubspotTranslations} />}
+        hint={<FormattedMessage {...connectorSettingsMessages.existingHubspotTranslationsHint} />}
+        value={form.hubspotExistingTranslationPolicy}
+        onChange={(policy) => onChange({ ...form, hubspotExistingTranslationPolicy: policy })}
+      />
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
@@ -114,8 +76,8 @@ export function WorkspaceAutomationHubspotSettings({
             onChange({ ...form, hubspotOverwriteWhenRemoteNewer: checked === true })
           }
         />
-        Overwrite HubSpot copies when the remote copy is newer
+        <FormattedMessage {...connectorSettingsMessages.overwriteHubspotCopies} />
       </label>
-    </div>
+    </Rows>
   );
 }

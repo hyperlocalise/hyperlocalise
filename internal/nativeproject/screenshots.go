@@ -7,8 +7,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ScreenshotObject is a visual-context image in object storage that no screenshot
-// points at any more. The caller deletes it after the transaction commits.
+// ScreenshotObject is a visual-context object (a screenshot image, a capture revision's
+// bytes, its sanitized preview or its thumbnail) in object storage that nothing points at any more. The caller deletes it after the transaction commits.
 type ScreenshotObject struct {
 	Location string
 	Key      string
@@ -29,8 +29,8 @@ func screenshotBranchID(row *branchRow) any {
 // name is replaced the way an image replacement does it: the target row keeps its id
 // and bindings and takes the branch's image, the branch's bindings win for the strings
 // both bind, and the target's other bindings are flagged missing from the new image.
-func moveBranchScreenshots(ctx context.Context, db DB, projectID string, source, target *branchRow) ([]ScreenshotObject, error) {
-	if err := moveBranchBindings(ctx, db, projectID, source.Name, target.Name); err != nil {
+func moveBranchScreenshots(ctx context.Context, db DB, projectID string, source, target *branchRow, pairs branchKeyPairs) ([]ScreenshotObject, error) {
+	if err := moveBranchBindings(ctx, db, projectID, pairs); err != nil {
 		return nil, err
 	}
 	targetBranchID := screenshotBranchID(target)
@@ -48,7 +48,7 @@ func moveBranchScreenshots(ctx context.Context, db DB, projectID string, source,
 		return nil, fmt.Errorf("find replaced screenshots: %w", err)
 	}
 	type pair struct{ branchID, targetID string }
-	pairs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (pair, error) {
+	replaced, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (pair, error) {
 		var p pair
 		err := row.Scan(&p.branchID, &p.targetID)
 		return p, err
@@ -56,8 +56,8 @@ func moveBranchScreenshots(ctx context.Context, db DB, projectID string, source,
 	if err != nil {
 		return nil, fmt.Errorf("scan replaced screenshots: %w", err)
 	}
-	removed := make([]ScreenshotObject, 0, len(pairs))
-	for _, p := range pairs {
+	removed := make([]ScreenshotObject, 0, len(replaced))
+	for _, p := range replaced {
 		object, err := replaceScreenshotFromBranch(ctx, db, p.branchID, p.targetID)
 		if err != nil {
 			return nil, err
@@ -76,31 +76,26 @@ func moveBranchScreenshots(ctx context.Context, db DB, projectID string, source,
 // moveBranchBindings points bindings at the target's string with the same key in the
 // same file. A screenshot already bound to that target string keeps its own binding.
 // A binding whose string the target lacks stays where it is.
-func moveBranchBindings(ctx context.Context, db DB, projectID, fromName, toName string) error {
+func moveBranchBindings(ctx context.Context, db DB, projectID string, pairs branchKeyPairs) error {
 	moved := `
-		select b.id, b.screenshot_id, tk.id as to_key
-		from project_visual_context_bindings b
-		join project_translation_keys sk on sk.id = b.translation_key_id
-		left join repository_source_files sf on sf.id = sk.repository_source_file_id
-		join project_translation_keys tk on tk.project_id = sk.project_id
-			and tk.branch_name = $3 and tk.key = sk.key
-		left join repository_source_files tf on tf.id = tk.repository_source_file_id
-		where b.project_id = $1 and sk.project_id = $1 and sk.branch_name = $2
-			and sf.source_path is not distinct from tf.source_path`
+		select b.id, b.screenshot_id, p.to_key_id as to_key
+		from (` + branchKeyPairsSQL + `) p
+		join project_visual_context_bindings b on b.translation_key_id = p.from_key_id
+		where b.project_id = $3`
 	if _, err := db.Exec(ctx, `
 		delete from project_visual_context_bindings d
 		using (`+moved+`) m
 		where d.id = m.id and exists (
 			select 1 from project_visual_context_bindings e
 			where e.screenshot_id = m.screenshot_id and e.translation_key_id = m.to_key
-		)`, projectID, fromName, toName); err != nil {
+		)`, pairs.from, pairs.to, projectID); err != nil {
 		return fmt.Errorf("drop duplicate branch screenshot bindings: %w", err)
 	}
 	if _, err := db.Exec(ctx, `
 		update project_visual_context_bindings b
 		set translation_key_id = m.to_key, updated_at = now()
 		from (`+moved+`) m
-		where b.id = m.id`, projectID, fromName, toName); err != nil {
+		where b.id = m.id`, pairs.from, pairs.to, projectID); err != nil {
 		return fmt.Errorf("move branch screenshot bindings: %w", err)
 	}
 	return nil
@@ -198,5 +193,74 @@ func deleteBranchScreenshots(ctx context.Context, db DB, branchID string) ([]Scr
 			return nil, fmt.Errorf("delete branch screenshot files: %w", err)
 		}
 	}
+	captureObjects, err := deleteBranchCaptures(ctx, db, branchID)
+	if err != nil {
+		return nil, err
+	}
+	return append(removed, captureObjects...), nil
+}
+
+// deleteBranchCaptures removes a deleted branch's visual context captures and returns the
+// bytes of their revisions. Occurrences go with the revisions.
+func deleteBranchCaptures(ctx context.Context, db DB, branchID string) ([]ScreenshotObject, error) {
+	removed, err := deleteScans(ctx, db, `c.branch_id = $1`, branchID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.Query(ctx, `
+		delete from project_visual_context_asset_revisions v
+		using project_visual_context_captures c
+		where v.capture_id = c.id and c.branch_id = $1
+		returning v.object_location, v.object_key, v.preview_object_key, v.thumbnail_object_key`, branchID)
+	if err != nil {
+		return nil, fmt.Errorf("delete branch capture revisions: %w", err)
+	}
+	// An HTML revision also has its sanitized preview and thumbnail next to the upload.
+	objects, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) ([]ScreenshotObject, error) {
+		var location, key string
+		var previewKey, thumbnailKey *string
+		if err := row.Scan(&location, &key, &previewKey, &thumbnailKey); err != nil {
+			return nil, err
+		}
+		found := []ScreenshotObject{{Location: location, Key: key}}
+		for _, extra := range []*string{previewKey, thumbnailKey} {
+			if extra != nil {
+				found = append(found, ScreenshotObject{Location: location, Key: *extra})
+			}
+		}
+		return found, nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("scan branch capture revisions: %w", err)
+	}
+	for _, found := range objects {
+		removed = append(removed, found...)
+	}
+	if _, err := db.Exec(ctx, `delete from project_visual_context_captures where branch_id = $1`, branchID); err != nil {
+		return nil, fmt.Errorf("delete branch captures: %w", err)
+	}
 	return removed, nil
+}
+
+// DeleteCaptureScans removes the string scans of a capture's videos and returns the uploaded
+// frames for the caller to delete after the commit.
+func DeleteCaptureScans(ctx context.Context, db DB, organizationID, projectID, captureID string) ([]ScreenshotObject, error) {
+	return deleteScans(ctx, db, `c.organization_id = $1 and c.project_id = $2 and c.id = $3`, organizationID, projectID, captureID)
+}
+
+func deleteScans(ctx context.Context, db DB, where string, args ...any) ([]ScreenshotObject, error) {
+	rows, err := db.Query(ctx, `
+		delete from project_visual_context_video_scans s
+		using project_visual_context_asset_revisions v
+		join project_visual_context_captures c on c.id = v.capture_id
+		where s.revision_id = v.id and `+where+`
+		returning s.object_location, s.object_key`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("delete video scans: %w", err)
+	}
+	frames, err := pgx.CollectRows(rows, pgx.RowToStructByPos[ScreenshotObject])
+	if err != nil {
+		return nil, fmt.Errorf("read deleted video scans: %w", err)
+	}
+	return frames, nil
 }

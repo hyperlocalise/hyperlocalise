@@ -12,26 +12,20 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ok } from "@/lib/primitives/result/results";
-
 const {
   createGithubRepositoryAutomationSandboxMock,
   resolveGithubPullRequestReviewBaseShaMock,
   runGitDiffInSandboxMock,
   runGithubPullRequestReviewAgentMock,
   disposeGithubRepositoryAutomationSandboxMock,
-  upsertWorkspaceAutomationPullRequestCommentMock,
+  postGithubPullRequestReviewCommentMock,
 } = vi.hoisted(() => ({
   createGithubRepositoryAutomationSandboxMock: vi.fn(),
   resolveGithubPullRequestReviewBaseShaMock: vi.fn(),
   runGitDiffInSandboxMock: vi.fn(),
   runGithubPullRequestReviewAgentMock: vi.fn(),
   disposeGithubRepositoryAutomationSandboxMock: vi.fn(),
-  upsertWorkspaceAutomationPullRequestCommentMock: vi.fn(),
-}));
-
-vi.mock("@/lib/agents/github/github-auto-review-settings", () => ({
-  GITHUB_AUTO_REVIEW_COMMENT_AUTOMATION_ID: "auto-review",
+  postGithubPullRequestReviewCommentMock: vi.fn(),
 }));
 
 vi.mock("@/lib/agents/github/github-pull-request-merge-base", () => ({
@@ -48,8 +42,8 @@ vi.mock("@/lib/agents/github/github-repository-automation-sandbox", () => ({
   disposeGithubRepositoryAutomationSandbox: disposeGithubRepositoryAutomationSandboxMock,
 }));
 
-vi.mock("@/lib/agents/github/upsert-workspace-automation-pull-request-comment", () => ({
-  upsertWorkspaceAutomationPullRequestComment: upsertWorkspaceAutomationPullRequestCommentMock,
+vi.mock("@/lib/agents/github/github-pull-request-review-comment", () => ({
+  postGithubPullRequestReviewComment: postGithubPullRequestReviewCommentMock,
 }));
 
 import { runGithubPullRequestReviewJob } from "./github-pull-request-review-job";
@@ -62,9 +56,7 @@ describe("runGithubPullRequestReviewJob", () => {
       .mockResolvedValueOnce({ output: "locales/en.json" })
       .mockResolvedValueOnce({ output: "diff --git a/locales/en.json" });
     runGithubPullRequestReviewAgentMock.mockResolvedValue("P0: missing translation.");
-    upsertWorkspaceAutomationPullRequestCommentMock.mockResolvedValue(
-      ok({ status: "updated", pullRequestNumber: 42, commentId: 1, url: "https://example" }),
-    );
+    postGithubPullRequestReviewCommentMock.mockResolvedValue(true);
   });
 
   it("reviews the pull request diff and upserts the sticky comment", async () => {
@@ -95,11 +87,9 @@ describe("runGithubPullRequestReviewJob", () => {
         baseSha: "base",
       }),
     );
-    expect(upsertWorkspaceAutomationPullRequestCommentMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        automationId: "auto-review",
-        message: "P0: missing translation.",
-      }),
+    expect(postGithubPullRequestReviewCommentMock).toHaveBeenCalledWith(
+      expect.objectContaining({ pullRequestNumber: 42, headSha: "head" }),
+      "P0: missing translation.",
     );
     expect(disposeGithubRepositoryAutomationSandboxMock).toHaveBeenCalledWith("sandbox_123");
   });

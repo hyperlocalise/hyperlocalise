@@ -18,8 +18,12 @@ import type { AiTokenUsage } from "@/lib/billing/usage-control";
 import { createLogger } from "@/lib/log";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 
-import { mqmDimensions, type MqmDimension, type QeAnnotatedError } from "./mqm";
-import { QA_DOMAIN_PROFILES, type QaDomain } from "./quality-domains";
+import {
+  mqmDimensions,
+  type MqmDimension,
+  type QeAnnotatedError,
+} from "@/packages/qa/setting-checks/mqm";
+import { QA_DOMAIN_PROFILES, type QaDomain } from "@/packages/qa/setting-checks/quality-domains";
 import type { QeSegment } from "./quality-estimation";
 
 /**
@@ -395,7 +399,9 @@ export function qeNeedsExplanation(classification: QeClassification, threshold: 
   );
 }
 
+/** Also the reason of an estimate that was above the threshold, so nobody asked for its errors. */
 export const QE_CLEAN_REASON = "No issues found.";
+export const QE_NO_ERROR_REASON = "The estimate is low, but no single error was marked.";
 export const QE_UNEXPLAINED_REASON =
   "Flagged by the quality classifier; no explanation is available yet.";
 

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
+import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
 import { countProjectTranslationKeysForProject } from "@/lib/projects/translations/project-translation-service";
 
 export const MCP_PROJECT_STATUS_COVERAGE_SOURCE = "native_overlay" as const;
@@ -70,7 +70,7 @@ async function countLocaleStatus(input: {
   return {
     locale: input.locale,
     total,
-    translated: total - untranslated,
+    translated: needsReview + approved,
     untranslated,
     needsReview,
     approved,

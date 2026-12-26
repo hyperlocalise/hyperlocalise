@@ -184,7 +184,9 @@ func (api *teamAPI) updateOwningTeamLocalesHandler(r *http.Request, actor teamAc
 	locales, err := normalizeGrantLocales(*body.Locales, project.targetLocales)
 	if err != nil {
 		var failure *teamError
-		if errors.As(err, &failure) && failure.code == "invalid_project_grant" {
+		// Every invalid language is refused under this route's own code, including one the
+		// project does not translate into (invalid_project_grant_locale on the grant routes).
+		if errors.As(err, &failure) && (failure.code == "invalid_project_grant" || failure.code == "invalid_project_grant_locale") {
 			return nil, 0, teamFailureWithMessage(400, "invalid_owning_team_locales", failure.message)
 		}
 		return nil, 0, err

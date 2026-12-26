@@ -3,11 +3,18 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"golang.org/x/text/unicode/norm"
 )
+
+// qaFindingSearchMaxLen counts characters, the limit of the web app's search field.
+const qaFindingSearchMaxLen = 256
 
 func qaFindingStatus(r *http.Request) (string, error) {
 	status := strings.TrimSpace(r.URL.Query().Get("status"))
@@ -17,6 +24,30 @@ func qaFindingStatus(r *http.Request) (string, error) {
 	default:
 		return "", qaReportFailure(400, "invalid_qa_report_query", "Invalid finding status")
 	}
+}
+
+// qaFindingSearch is the ilike pattern of a findings list's search, or "" without one.
+func qaFindingSearch(r *http.Request) (string, error) {
+	// NFC so text typed with combining accents matches the same letters stored precomposed.
+	search := norm.NFC.String(strings.TrimSpace(r.URL.Query().Get("search")))
+	if search == "" {
+		return "", nil
+	}
+	// PostgreSQL text holds neither invalid UTF-8 nor NUL.
+	if !utf8.ValidString(search) || strings.Contains(search, "\x00") || utf8.RuneCountInString(search) > qaFindingSearchMaxLen {
+		return "", qaReportFailure(400, "invalid_qa_report_query", "Invalid findings search")
+	}
+	return "%" + escapeEditorCatIlike(search) + "%", nil
+}
+
+// qaFindingSearchSQL matches the pattern in argument arg against the texts a findings list shows.
+// Every list reads one scan's findings by run, so the match runs on those rows alone.
+func qaFindingSearchSQL(alias string, arg int) string {
+	conditions := make([]string, 0, 4)
+	for _, column := range []string{"key", "source_text", "target_text", "message"} {
+		conditions = append(conditions, editorCatNFCTextSQL(alias+column)+fmt.Sprintf(` ilike $%d escape '\'`, arg))
+	}
+	return "(" + strings.Join(conditions, " or ") + ")"
 }
 
 type qaReviewBody struct {
@@ -119,15 +150,26 @@ func (api *qaReportAPI) applyQaFindingReview(ctx context.Context, actor qaReport
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	_, err = tx.Exec(ctx, `update translation_qa_findings f set status = $3,
-        ignore_reason = nullif($4, ''), reviewed_by_user_id = $5, reviewed_at = now()
-        from translation_qa_findings selected
-        where selected.id = any($2::uuid[]) and selected.organization_id = $1
-        and `+qaSameFindingSQL, actor.organizationID, ids, body.Status, body.Reason, actor.userID)
+	// The review also changes the same findings in older scans. Those keep their stored score, but
+	// their findings may cost something else now, so their updated_at changes too.
+	_, err = tx.Exec(ctx, `with reviewed as (
+            update translation_qa_findings f set status = $3,
+            ignore_reason = nullif($4, ''), reviewed_by_user_id = $5, reviewed_at = now()
+            from translation_qa_findings selected
+            where selected.id = any($2::uuid[]) and selected.organization_id = $1
+            and `+qaSameFindingSQL+`
+            returning f.run_id
+        ), scored as (
+            select id from translation_qa_runs
+            where id in (select run_id from reviewed) and summary ? 'quality'
+            order by id
+            for no key update
+        )
+        update translation_qa_runs r set updated_at = now() from scored where r.id = scored.id`, actor.organizationID, ids, body.Status, body.Reason, actor.userID)
 	if err != nil {
 		return err
 	}
-	if err := rescoreQaRunsForFindings(ctx, tx, actor.organizationID, ids); err != nil {
+	if err := api.rescoreQaRunsForFindings(ctx, tx, actor.organizationID, ids); err != nil {
 		return err
 	}
 	eventType := qaActivityFindingReopened
@@ -157,12 +199,15 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
           and i.project_id = f.project_id and i.metadata->'qaFinding'->>'findingId' = f.id::text limit 1),
         f.check_type, f.severity, f.origin, coalesce(f.mqm_dimension, ''), coalesce(f.mqm_subcategory, ''),
         coalesce(f.mqm_severity, ''), f.span_start, f.span_end, f.classified_at is not null,
-        r.id, r.summary->'quality', p.qa_scoring_policy
+        r.id, r.updated_at, r.summary->'quality', p.qa_scoring_policy, linear.identifier, linear.url,
+        jira.identifier, jira.url
         from translation_qa_findings f
         join translation_qa_runs r on r.id = f.run_id
         join projects p on p.id = f.project_id and p.organization_id = f.organization_id
         left join project_translation_keys k on k.id = f.translation_key_id
         left join project_translations t on t.translation_key_id = f.translation_key_id and t.target_locale = f.target_locale
+        left join lateral (`+trackerFindingIssueSQL(linearTracker)+`) linear on true
+        left join lateral (`+trackerFindingIssueSQL(jiraTracker)+`) jira on true
         where f.organization_id = $1 and f.id = any($2::uuid[])`, organizationID, ids)
 	if err != nil {
 		return err
@@ -173,14 +218,17 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 		spanStart, spanEnd                                                           *int
 		changed, classified                                                          bool
 		runID                                                                        uuid.UUID
+		runUpdatedAt                                                                 time.Time
 		quality, policy                                                              []byte
+		linearIdentifier, linearURL, jiraIdentifier, jiraURL                         *string
 	}
 	var enriched []enrichedRow
 	for rows.Next() {
 		var row enrichedRow
 		if err := rows.Scan(&row.id, &row.status, &row.reason, &row.changed, &row.issueIdentifier,
 			&row.checkType, &row.severity, &row.origin, &row.dimension, &row.subcategory, &row.mqmSeverity,
-			&row.spanStart, &row.spanEnd, &row.classified, &row.runID, &row.quality, &row.policy); err != nil {
+			&row.spanStart, &row.spanEnd, &row.classified, &row.runID, &row.runUpdatedAt, &row.quality, &row.policy,
+			&row.linearIdentifier, &row.linearURL, &row.jiraIdentifier, &row.jiraURL); err != nil {
 			rows.Close()
 			return err
 		}
@@ -194,9 +242,9 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 	// A scored run's findings report what they cost in its score: a repeat, a duplicate or a
 	// missing translation costs nothing.
 	type runScoring struct {
-		rules   qaScoringRules
-		scored  bool
-		charges map[string]qaFindingCharge
+		rules     qaScoringRules
+		scored    bool
+		uncounted map[string]string
 	}
 	runs := map[uuid.UUID]*runScoring{}
 	for _, row := range enriched {
@@ -208,11 +256,11 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 		// The run's snapshot, else the project's current policy, as rescoring reads it.
 		run := &runScoring{scored: scored, rules: qaQualityRules(quality, resolveQaScoringSetting(row.policy).Penalties)}
 		if scored {
-			charges, err := qaRunCharges(ctx, api.pool, row.runID, run.rules)
+			uncounted, err := api.uncountedQaFindings(ctx, row.runID, row.runUpdatedAt, run.rules)
 			if err != nil {
 				return err
 			}
-			run.charges = charges
+			run.uncounted = uncounted
 		}
 		runs[row.runID] = run
 	}
@@ -223,6 +271,8 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 		f["ignoreReason"] = row.reason
 		f["needsRecheck"] = row.changed
 		f["issueIdentifier"] = row.issueIdentifier
+		f["linearIssue"] = trackerIssueReference(row.linearIdentifier, row.linearURL)
+		f["jiraIssue"] = trackerIssueReference(row.jiraIdentifier, row.jiraURL)
 		run := runs[row.runID]
 		effective := qaEffectiveSeverity(row.checkType, row.severity, row.mqmSeverity, run.rules.Penalties)
 		dimension := qaEffectiveDimension(row.checkType, row.dimension)
@@ -232,8 +282,8 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 			(row.checkType == "quality_estimate" && row.mqmSeverity == "") {
 			charge, points = qaChargeUnscored, 0
 		}
-		if found, ok := run.charges[row.id]; ok {
-			charge, points = found.Status, found.Charged
+		if status, ok := run.uncounted[row.id]; ok {
+			charge, points = status, 0
 		}
 		f["mqm"] = map[string]any{
 			"dimension":   qaOptionalString(dimension),
@@ -266,7 +316,7 @@ func (api *qaReportAPI) assertFindingsDismissible(ctx context.Context, organizat
 			checks = qaChecksFromPolicy(raw)
 			policies[finding.ProjectID] = checks
 		}
-		if checks[finding.CheckType].mustFix(finding.TargetLocale) {
+		if checks[finding.CheckType].MustFix(finding.TargetLocale) {
 			return qaReportFailure(403, "qa_finding_must_fix", "Only a project manager can ignore a finding from a must-fix check")
 		}
 	}

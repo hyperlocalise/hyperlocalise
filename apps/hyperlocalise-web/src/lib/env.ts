@@ -13,6 +13,7 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
+import { parseMeterModes } from "@/lib/billing/meter-modes";
 import { assertWorkosApiHostnameSafe } from "@/lib/workos/api-hostname";
 
 const isTestEnv = process.env.VITEST === "true" || process.env.NODE_ENV === "test";
@@ -29,8 +30,14 @@ export const env = createEnv({
     /** Runtime environment: development, test, or production. */
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 
-    /** Postgres connection string for Drizzle ORM. */
+    /** Direct Postgres connection string. Drizzle Kit migrations always use it. */
     DATABASE_URL: z.string().min(1),
+
+    /**
+     * PgBouncer connection string (transaction pooling). When set, the app's queries use it
+     * instead of DATABASE_URL; migrations keep DATABASE_URL.
+     */
+    DATABASE_POOLER_URL: z.string().min(1).optional(),
 
     /** SQS queue used for asynchronous organization activity-log events. */
     ACTIVITY_LOG_SQS_QUEUE_URL: z.url(),
@@ -49,6 +56,14 @@ export const env = createEnv({
 
     /** Optional Vercel AI Gateway base URL override for CLI sandbox translation. */
     AI_GATEWAY_BASE_URL: z.string().min(1).optional(),
+
+    /**
+     * Access key of Hyperlocalise's own Lara Translate account, used for managed Lara
+     * translations. Optional: without both values, managed Lara is unavailable. Use separate keys
+     * for production and staging.
+     */
+    LARA_ACCESS_KEY_ID: z.string().min(1).optional(),
+    LARA_ACCESS_KEY_SECRET: z.string().min(1).optional(),
 
     /** Master encryption key for provider credentials. Must be a high-entropy 32-byte base64 value. */
     PROVIDER_CREDENTIALS_MASTER_KEY: z.string().min(1),
@@ -100,6 +115,13 @@ export const env = createEnv({
 
     /** Optional WorkOS API port override (e.g. `4100` for workos-emulate). */
     WORKOS_API_PORT: z.coerce.number().int().positive().optional(),
+
+    /**
+     * How often the WorkOS feature-flag client downloads flags, in milliseconds. Unset keeps the
+     * SDK's 30 seconds; the SDK will not poll more often than every 5 seconds. The e2e stack sets
+     * it low so a test that turns a flag on waits seconds, not half a minute.
+     */
+    WORKOS_FEATURE_FLAGS_POLLING_INTERVAL_MS: z.coerce.number().int().positive().optional(),
 
     /**
      * AuthKit domain for agent registration (host only, no scheme).
@@ -163,6 +185,18 @@ export const env = createEnv({
     /** Optional Autumn API URL override, for a local stand-in. */
     AUTUMN_API_URL: z.url().optional(),
 
+    /** Which call sites report usage to the meter, such as `web-chat=shadow`. See `meter-modes.ts`. */
+    USAGE_METER_MODES: z
+      .string()
+      .default("")
+      .superRefine((value, context) => {
+        try {
+          parseMeterModes(value);
+        } catch (error) {
+          context.addIssue({ code: "custom", message: (error as Error).message });
+        }
+      }),
+
     /** Autumn custom model ID used to price one generated image as one synthetic token. */
     AI_CREDIT_IMAGE_MODEL_ID: z.string().min(1).default("custom/hyperlocalise-gpt-image-2"),
 
@@ -171,6 +205,16 @@ export const env = createEnv({
 
     /** Version recorded with each managed AI price calculation. */
     AI_CREDIT_PRICING_VERSION: z.string().min(1).default("2026-09-01"),
+
+    /**
+     * What a customer pays in USD for 1,000,000 source characters translated by Lara, shown as the
+     * estimated cost before a job. It only informs: the billing service and Autumn set the charge,
+     * so change this by hand whenever the rate or the markup there changes. Never commit a value,
+     * because this repository is public. Without it, dialogs show the counts and no cost.
+     */
+    LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS: z.coerce.number().positive().optional(),
+    /** The same for Lara Think at low effort, which has its own price. Never commit a value. */
+    LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS: z.coerce.number().positive().optional(),
 
     /**
      * GA4 Measurement Protocol API secret. Optional — without it, server-side
@@ -186,6 +230,15 @@ export const env = createEnv({
 
     /** Allows public dynamic MCP OAuth client registration. Opt in for development. */
     MCP_ALLOW_DYNAMIC_REGISTRATION: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
+
+    /** Token OpenAI issues to verify our domain for the ChatGPT plugin directory. */
+    OPENAI_APPS_CHALLENGE_TOKEN: z.string().trim().min(1).optional(),
+
+    /** Adds the Zernio paid ads tools to the hosted MCP server. Automations do not need it. */
+    MCP_ZERNIO_TOOLS_ENABLED: z
       .enum(["true", "false"])
       .default("false")
       .transform((value) => value === "true"),
@@ -309,6 +362,12 @@ export const env = createEnv({
      */
     MEMORY_MATCH_LAMBDA_FUNCTION: z.string().optional(),
     /**
+     * Name or ARN of the qa-validate Lambda, which QA scans use for workspaces with
+     * `workspace-qa-validate-lambda` on. Defaults to the production Lambda on the production
+     * deployment only. Unset or empty, every scan uses the sandbox.
+     */
+    QA_VALIDATE_LAMBDA_FUNCTION: z.string().optional(),
+    /**
      * SQS queue of the file-translation-prepare Lambda. When set, key-value file jobs on the
      * managed model in workspaces with `workspace-file-translation-pipeline` on run on the
      * queued Go pipeline. Unset, every file job uses the sandbox workflow.
@@ -347,6 +406,12 @@ export const env = createEnv({
      */
     NEXT_PUBLIC_API_BASE_URL: z.url().optional(),
 
+    /**
+     * Origin of Harmonia, the content editor's sync service, for calls from the browser. Optional:
+     * defaults to `https://harmonia.hyperlocalise.com`. Local dev uses `http://localhost:8082`.
+     */
+    NEXT_PUBLIC_HARMONIA_BASE_URL: z.url().optional(),
+
     /** Public WorkOS OAuth redirect URI exposed to the browser. Optional — falls back to WORKOS_REDIRECT_URI. */
     NEXT_PUBLIC_WORKOS_REDIRECT_URI: z.url().optional(),
 
@@ -367,7 +432,9 @@ export const env = createEnv({
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
     NEXT_PUBLIC_API_BASE_URL:
       process.env.NEXT_PUBLIC_API_BASE_URL ?? (isTestEnv ? "http://127.0.0.1:8080" : undefined),
+    NEXT_PUBLIC_HARMONIA_BASE_URL: process.env.NEXT_PUBLIC_HARMONIA_BASE_URL,
     DATABASE_URL: process.env.DATABASE_URL,
+    DATABASE_POOLER_URL: process.env.DATABASE_POOLER_URL || undefined,
     ACTIVITY_LOG_SQS_QUEUE_URL:
       process.env.ACTIVITY_LOG_SQS_QUEUE_URL ??
       (isTestEnv ? "https://sqs.test.local/123456789012/activity-log" : undefined),
@@ -376,6 +443,8 @@ export const env = createEnv({
     OPENAI_API_KEY: process.env.OPENAI_API_KEY ?? (isTestEnv ? "test-openai-api-key" : undefined),
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
     AI_GATEWAY_BASE_URL: process.env.AI_GATEWAY_BASE_URL,
+    LARA_ACCESS_KEY_ID: process.env.LARA_ACCESS_KEY_ID,
+    LARA_ACCESS_KEY_SECRET: process.env.LARA_ACCESS_KEY_SECRET,
     PROVIDER_CREDENTIALS_MASTER_KEY:
       process.env.PROVIDER_CREDENTIALS_MASTER_KEY ??
       (isTestEnv ? "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" : undefined),
@@ -402,6 +471,7 @@ export const env = createEnv({
     WORKOS_API_HOSTNAME: process.env.WORKOS_API_HOSTNAME,
     WORKOS_API_HTTPS: process.env.WORKOS_API_HTTPS as "true" | "false" | undefined,
     WORKOS_API_PORT: process.env.WORKOS_API_PORT,
+    WORKOS_FEATURE_FLAGS_POLLING_INTERVAL_MS: process.env.WORKOS_FEATURE_FLAGS_POLLING_INTERVAL_MS,
     WORKOS_AUTHKIT_DOMAIN:
       process.env.WORKOS_AUTHKIT_DOMAIN ?? (isTestEnv ? "authkit.test" : undefined),
     FLAGS_SECRET:
@@ -428,15 +498,22 @@ export const env = createEnv({
     SLACK_CONNECT_CHANNEL_PREFIX: process.env.SLACK_CONNECT_CHANNEL_PREFIX,
     AUTUMN_API_KEY: process.env.AUTUMN_API_KEY,
     AUTUMN_API_URL: process.env.AUTUMN_API_URL,
+    USAGE_METER_MODES: process.env.USAGE_METER_MODES ?? "",
     AI_CREDIT_IMAGE_MODEL_ID:
       process.env.AI_CREDIT_IMAGE_MODEL_ID ?? "custom/hyperlocalise-gpt-image-2",
     AI_CREDIT_VIDEO_MODEL_ID:
       process.env.AI_CREDIT_VIDEO_MODEL_ID ?? "custom/hyperlocalise-seedance-2-5",
     AI_CREDIT_PRICING_VERSION: process.env.AI_CREDIT_PRICING_VERSION ?? "2026-09-01",
+    LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS:
+      process.env.LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS || undefined,
+    LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS:
+      process.env.LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS || undefined,
     GA_MEASUREMENT_PROTOCOL_API_SECRET: process.env.GA_MEASUREMENT_PROTOCOL_API_SECRET,
     MCP_AUTH_ENABLED: process.env.MCP_AUTH_ENABLED ?? "true",
     MCP_ALLOW_DYNAMIC_REGISTRATION:
       process.env.MCP_ALLOW_DYNAMIC_REGISTRATION ?? (isTestEnv ? "true" : "false"),
+    OPENAI_APPS_CHALLENGE_TOKEN: process.env.OPENAI_APPS_CHALLENGE_TOKEN,
+    MCP_ZERNIO_TOOLS_ENABLED: process.env.MCP_ZERNIO_TOOLS_ENABLED,
     MCP_TOKEN_LIFETIME_MINUTES: process.env.MCP_TOKEN_LIFETIME_MINUTES,
     MCP_REFRESH_TOKEN_LIFETIME_DAYS: process.env.MCP_REFRESH_TOKEN_LIFETIME_DAYS,
     MCP_ENCRYPTION_KEY:
@@ -483,6 +560,9 @@ export const env = createEnv({
     MEMORY_MATCH_LAMBDA_FUNCTION:
       process.env.MEMORY_MATCH_LAMBDA_FUNCTION ??
       (isProductionDeployment ? "hyperlocalise-prod-memory-match" : undefined),
+    QA_VALIDATE_LAMBDA_FUNCTION:
+      process.env.QA_VALIDATE_LAMBDA_FUNCTION ??
+      (isProductionDeployment ? "hyperlocalise-prod-qa-validate" : undefined),
     FILE_TRANSLATION_PREPARE_QUEUE_URL: process.env.FILE_TRANSLATION_PREPARE_QUEUE_URL,
     OTA_S3_BUCKET: process.env.OTA_S3_BUCKET,
     OTA_S3_REGION: process.env.OTA_S3_REGION,

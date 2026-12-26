@@ -6,15 +6,28 @@ import (
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/chunktranslate"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 )
 
 const (
-	// chunkTimeout leaves the Lambda's 2-minute timeout room to write what was answered. The
-	// queue's visibility timeout (12 minutes) follows from that timeout.
-	chunkTimeout       = 90 * time.Second
+	// chunkTimeout leaves the Lambda's 2-minute timeout room to write what was answered.
+	chunkTimeout = 90 * time.Second
+	// queueRetryWait is the queue's visibility timeout, which follows from the Lambda's timeout:
+	// a message that fails comes back this long after it was received.
+	queueRetryWait = 12 * time.Minute
+	// shortRetryWait is the wait before the second attempt when the model's errors usually pass
+	// quickly. The third attempt keeps the queue's wait, to outlast a longer outage.
+	shortRetryWait = 2 * time.Minute
+	// examplesTimeout bounds the search for similar translations, which counts towards chunkTimeout.
+	examplesTimeout    = 15 * time.Second
+	retrySoonTimeout   = 3 * time.Second
 	settleTimeout      = 20 * time.Second
 	defaultConcurrency = 8
 	// defaultMaxReceives matches the queue's maxReceiveCount: the last delivery settles the
@@ -38,7 +51,10 @@ type chunkHandler struct {
 	translate   translateFunc
 	concurrency int
 	maxReceives int
-	now         func() time.Time
+	// retrySoon makes a message come back after wait instead of the queue's own wait. It is nil
+	// when the worker is not set up to change it.
+	retrySoon func(ctx context.Context, receiptHandle string, wait time.Duration) error
+	now       func() time.Time
 }
 
 func (h *chunkHandler) Handle(ctx context.Context, event events.SQSEvent) (batchResponse, error) {
@@ -56,6 +72,7 @@ func (h *chunkHandler) Handle(ctx context.Context, event events.SQSEvent) (batch
 
 // handleRecord translates one chunk. The result says whether the message should be delivered again.
 func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessage) lambdalog.Result {
+	received := h.now()
 	message, err := pipeline.DecodeChunk(record.Body)
 	if err != nil {
 		// A message this worker cannot read will never be readable: drop it.
@@ -96,10 +113,17 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		return chunkFailed("load_strings", "database", err).AgainUnless(final)
 	}
 
-	translateCtx, cancel := context.WithTimeout(ctx, chunkTimeout)
 	modelStarted := h.now()
-	answers := translateAndReview(translateCtx, h.translate, work, items, h.concurrency)
-	cancel()
+	var answers chunkResult
+	if work.AIDisabledBy != aipolicy.On {
+		answers = refuseStrings(items, aipolicy.CodeDisabled)
+	} else {
+		translateCtx, cancel := context.WithTimeout(ctx, chunkTimeout)
+		h.addExamples(translateCtx, work, items)
+		modelStarted = h.now()
+		answers = chunktranslate.Run(translateCtx, h.translateWhileOn(work), work.translation(), items, h.concurrency)
+		cancel()
+	}
 	modelDuration := h.now().Sub(modelStarted)
 
 	counts := map[string]int{}
@@ -120,8 +144,14 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		"model_ms", modelDuration.Milliseconds(),
 	)
 
+	noteModelFailure(ctx, answers)
+
 	// The chunk settles once every string has a final answer, or on the last delivery.
 	settles := final || answers.Unanswered == 0
+	var retry *chunkRetry
+	if !settles {
+		retry = h.planRetry(ctx, record, received, answers.UnansweredCodes)
+	}
 	settleCtx, cancelSettle := context.WithTimeout(context.WithoutCancel(ctx), settleTimeout)
 	defer cancelSettle()
 	result, err := h.store.Settle(settleCtx, chunkOutcome{
@@ -130,8 +160,10 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		Locale:        work.Locale,
 		RunID:         message.RunID,
 		Decisions:     answers.Decisions,
+		Unanswered:    answers.UnansweredCodes,
 		RetryFeedback: answers.Feedback,
 		Final:         settles,
+		Retry:         retry,
 		InputTokens:   answers.InputTokens,
 		OutputTokens:  answers.OutputTokens,
 	})
@@ -146,6 +178,7 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		"chunks_settled", result.ChunksSettled,
 		"chunks_total", result.ChunksTotal,
 		"progress_events", result.ProgressEvents,
+		"retry_events", result.RetryEvents,
 		"finish_requested", result.FinishRequested,
 	)
 	if !settles {
@@ -161,6 +194,93 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 	return lambdalog.Completed("file_translation.chunk.completed")
 }
 
+// addExamples gives each string the similar translations the model sees with it, when the project
+// asks for them. They only help: when the search fails, the strings are translated without.
+func (h *chunkHandler) addExamples(ctx context.Context, work chunkWork, items []pendingString) {
+	if !work.MemoryExamples || work.ProjectID == "" || len(items) == 0 {
+		return
+	}
+	searchCtx, cancel := context.WithTimeout(ctx, examplesTimeout)
+	defer cancel()
+	started := h.now()
+	examples, err := h.store.Examples(searchCtx, work, items)
+	if err != nil {
+		h.logger.WarnContext(ctx, "file_translation.chunk.examples_failed",
+			append([]any{"error_code", "database"}, servicelog.ErrorAttrs(err)...)...)
+		return
+	}
+	withExamples := 0
+	for i := range items {
+		items[i].Examples = examples[i]
+		if len(examples[i]) > 0 {
+			withExamples++
+		}
+	}
+	servicelog.NoteContext(ctx, "strings_with_examples", withExamples, "examples_ms", h.now().Sub(started).Milliseconds())
+}
+
+// planRetry says why the chunk is tried again and when. The first retry comes sooner when every
+// unanswered string hit an error that usually passes quickly.
+func (h *chunkHandler) planRetry(ctx context.Context, record events.SQSMessage, received time.Time, unanswered map[string]string) *chunkRetry {
+	attempt := lambdalog.ReceiveCount(record)
+	counts := joblifecycle.FailureCounts{}
+	transient := len(unanswered) > 0
+	for _, code := range unanswered {
+		counts[code]++
+		transient = transient && translator.Failure{Code: translator.FailureCode(code)}.Transient()
+	}
+	retry := &chunkRetry{
+		Cause:         counts.Main(),
+		Attempt:       attempt + 1,
+		MaxAttempts:   h.maxReceives,
+		NextAttemptAt: received.Add(queueRetryWait),
+	}
+	if retry.Cause == "" {
+		retry.Cause = joblifecycle.CauseNoAnswer
+	}
+	if h.retrySoon == nil || !transient || attempt > 1 {
+		return retry
+	}
+	soonCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), retrySoonTimeout)
+	defer cancel()
+	if err := h.retrySoon(soonCtx, record.ReceiptHandle, shortRetryWait); err != nil {
+		// The message still comes back, after the queue's own wait.
+		h.logger.WarnContext(ctx, "file_translation.chunk.retry_soon_failed", "error_code", "sqs")
+		return retry
+	}
+	retry.NextAttemptAt = h.now().Add(shortRetryWait)
+	return retry
+}
+
+// noteModelFailure adds why strings failed to the chunk's log line: codes and counts, with the
+// status and the provider's request ID of one failed call. The provider's message may quote
+// customer content, so it is left out.
+func noteModelFailure(ctx context.Context, answers chunkResult) {
+	codes := map[string]int{}
+	for _, decision := range answers.Decisions {
+		if decision.FailureCode != "" {
+			codes[decision.FailureCode]++
+		}
+	}
+	for _, code := range answers.UnansweredCodes {
+		codes[code]++
+	}
+	if len(codes) == 0 {
+		return
+	}
+	servicelog.NoteContext(ctx, "failure_codes", codes)
+	if answers.Failure.Code == "" {
+		return
+	}
+	servicelog.NoteContext(ctx, "model_failure_code", string(answers.Failure.Code))
+	if answers.Failure.HTTPStatus != 0 {
+		servicelog.NoteContext(ctx, "model_http_status", answers.Failure.HTTPStatus)
+	}
+	if answers.Failure.RequestID != "" {
+		servicelog.NoteContext(ctx, "model_request_id", answers.Failure.RequestID)
+	}
+}
+
 func (h *chunkHandler) sendFinish(ctx context.Context, jobID, runID, organizationID string) {
 	body, err := pipeline.Encode(pipeline.FinishMessage{Version: pipeline.MessageVersion, JobID: jobID, RunID: runID})
 	if err == nil {
@@ -170,6 +290,30 @@ func (h *chunkHandler) sendFinish(ctx context.Context, jobID, runID, organizatio
 		// The finish request is saved: the sweeper sends it again.
 		h.logger.WarnContext(ctx, "file_translation.run.finish_send_failed", "error_code", "sqs")
 	}
+}
+
+// translateWhileOn reads the switches before every call to the model, so that a chunk in progress
+// stops at its next call: the next string, retry or correction.
+func (h *chunkHandler) translateWhileOn(work chunkWork) translateFunc {
+	return func(ctx context.Context, req translator.Request) (string, error) {
+		disabledBy, err := h.store.AIDisabledBy(ctx, work)
+		if err != nil {
+			return "", err
+		}
+		if disabledBy != aipolicy.On {
+			return "", chunktranslate.ErrAIDisabled
+		}
+		return h.translate(ctx, req)
+	}
+}
+
+// refuseStrings fails every pending string without asking the model.
+func refuseStrings(items []pendingString, code string) chunkResult {
+	var result chunkResult
+	for _, item := range items {
+		result.Decisions = append(result.Decisions, segmentDecision{Key: item.Key, Status: promptctx.SegmentFailed, FailureCode: code})
+	}
+	return result
 }
 
 func chunkSkipped(reason string, attrs ...any) lambdalog.Result {

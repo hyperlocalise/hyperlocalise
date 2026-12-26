@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import { Hono } from "hono";
 
 import {
@@ -56,6 +58,8 @@ import {
   startLocalisationAuditBodySchema,
   unlockLocalisationAuditBodySchema,
 } from "./localisation-audit.schema";
+
+const logger = createLogger("localisation-audit");
 
 type LocalisationAuditRouteOptions = {
   localisationAuditQueue?: LocalisationAuditQueue;
@@ -176,7 +180,11 @@ export function createLocalisationAuditRoutes(options: LocalisationAuditRouteOpt
             workflowRunId,
           });
         }
-      } catch {
+      } catch (error) {
+        logger.error(
+          { auditId: claim.audit.id, ...safeErrorLogFields(error) },
+          "localisation audit could not be queued",
+        );
         await failLocalisationAudit({
           auditId: claim.audit.id,
           attemptNumber: claim.audit.attemptNumber,
@@ -298,7 +306,11 @@ export function createLocalisationAuditRoutes(options: LocalisationAuditRouteOpt
             leadId: upsert.lead.id,
             token: upsert.token,
           });
-        } catch {
+        } catch (error) {
+          logger.error(
+            { auditId: audit.id, leadId: upsert.lead.id, ...safeErrorLogFields(error) },
+            "localisation audit report email could not be queued",
+          );
           await markLocalisationAuditLeadEmailFailed({
             leadId: upsert.lead.id,
             error: "localisation_audit_email_enqueue_failed",

@@ -58,7 +58,25 @@ vi.mock("@/api/billing/ai-features-response", async (importOriginal) => ({
 const fileStorageAdapter = createMemoryFileStorageAdapter();
 const app = createApp({ fileStorageAdapter });
 const projectFixture = createProjectTestFixture();
-const { authHeadersFor, cleanup, createStoredProjectFixture } = projectFixture;
+const { authHeadersFor, cleanup, createStoredProjectFixture, createWorkosIdentityForOrganization } =
+  projectFixture;
+
+/** Someone the project is shared with for French: they are not in the team that owns it. */
+async function shareInFrench(
+  { identity, organization, project }: Awaited<ReturnType<typeof createStoredProjectFixture>>,
+  role: "viewer" | "translator" = "translator",
+) {
+  const person = createWorkosIdentityForOrganization(identity.organization, "translator");
+  const headers = await authHeadersFor(person);
+  await db.insert(schema.projectAccessGrants).values({
+    organizationId: organization.id,
+    projectId: project.id,
+    userId: globalThis.__testApiAuthContext!.user.localUserId,
+    role,
+    locales: ["fr-FR"],
+  });
+  return headers;
+}
 
 beforeAll(async () => {
   await db.$client.query("select 1");
@@ -103,6 +121,63 @@ describe("project asset route", () => {
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("cache-control")).toContain("private");
     expect(Buffer.from(await response.arrayBuffer()).toString()).toBe("fake-png-bytes");
+  });
+
+  it("sends the part of a video that the browser asks for", async () => {
+    const { identity, organization, user, project } = await createStoredProjectFixture();
+    const headers = await authHeadersFor(identity);
+    const file = await createStoredFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      createdByUserId: user.id,
+      role: "source",
+      sourceKind: "repository_file",
+      filename: "tour.mp4",
+      contentType: "video/mp4",
+      content: Buffer.from("0123456789"),
+      adapter: fileStorageAdapter,
+    });
+    const request = (range: string) =>
+      app.request(
+        `/api/orgs/${identity.organization.slug}/projects/${project.id}/assets/${file.id}`,
+        { headers: { ...headers, Range: range } },
+      );
+
+    const part = await request("bytes=2-5");
+    expect(part.status).toBe(206);
+    expect(part.headers.get("accept-ranges")).toBe("bytes");
+    expect(part.headers.get("content-range")).toBe("bytes 2-5/10");
+    expect(part.headers.get("content-length")).toBe("4");
+    expect(await part.text()).toBe("2345");
+    expect((await request("bytes=10-")).status).toBe(416);
+  });
+
+  it("serves someone the project is shared with the source and their own languages", async () => {
+    const fixture = await createStoredProjectFixture();
+    const { identity, organization, project } = fixture;
+    const headers = await shareInFrench(fixture, "viewer");
+    const read = async (metadata: Record<string, unknown>) => {
+      const file = await createStoredFile({
+        organizationId: organization.id,
+        projectId: project.id,
+        role: "output",
+        sourceKind: "job_output",
+        filename: "banner.png",
+        contentType: "image/png",
+        content: Buffer.from("image"),
+        adapter: fileStorageAdapter,
+        metadata,
+      });
+      const response = await app.request(
+        `/api/orgs/${identity.organization.slug}/projects/${project.id}/assets/${file.id}`,
+        { headers },
+      );
+      return response.status;
+    };
+
+    expect(await read({})).toBe(200);
+    expect(await read({ targetLocale: "fr-FR" })).toBe(200);
+    expect(await read({ targetLocale: "de-DE" })).toBe(404);
   });
 });
 
@@ -358,5 +433,51 @@ describe("project image text layers", () => {
     const response = await app.request(path, { method: "POST", headers });
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({ error: "text_layers_conflict" });
+  });
+
+  it("keeps someone the project is shared with to the wording of their own languages", async () => {
+    const fixture = await imageFixture();
+    const { headers, path } = fixture;
+    vi.mocked(extractImageText).mockResolvedValue(ok(extractedRegions));
+    const save = (as: typeof headers, layers: unknown) =>
+      app.request(path, {
+        method: "PATCH",
+        headers: { ...as, "content-type": "application/json" },
+        body: JSON.stringify(layers),
+      });
+    type Layers = { revision: string; regions: typeof extractedRegions };
+    const layersOf = async (response: Response) =>
+      ((await response.json()) as { textLayers: Layers }).textLayers;
+    const wording = (layers: Layers, translations: Record<string, string>) => ({
+      ...layers,
+      regions: layers.regions.map((region) => ({
+        ...region,
+        translations: Object.fromEntries(
+          Object.entries(translations).map(([locale, text]) => [
+            locale,
+            { text, instructions: "" },
+          ]),
+        ),
+      })),
+    });
+    const extracted = await layersOf(await app.request(path, { method: "POST", headers }));
+    const german = await layersOf(await save(headers, wording(extracted, { "de-DE": "Näher" })));
+
+    const theirs = await shareInFrench(fixture);
+    const french = await save(
+      theirs,
+      wording(german, { "de-DE": "Näher", "fr-FR": "Un peu plus près" }),
+    );
+    expect(french.status).toBe(200);
+    const current = await layersOf(french);
+
+    for (const refused of [
+      wording(current, { "de-DE": "Weiter weg", "fr-FR": "Un peu plus près" }),
+      { ...current, regions: [] },
+    ]) {
+      expect((await save(theirs, refused)).status).toBe(403);
+    }
+    const kept = await layersOf(await app.request(path, { headers: theirs }));
+    expect(kept).toEqual(current);
   });
 });

@@ -18,6 +18,7 @@ import {
   type LayoutSpace,
   alignItemsClassNames,
   gapClassNames,
+  layoutTextClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
@@ -28,13 +29,37 @@ export type RowsProps = LayoutProps & {
   /** @deprecated Use alignX. */
   align?: RowsAlign;
   alignX?: RowsAlign;
+  /** `0` lets the stack shrink inside a flex or grid parent, so its content can truncate. */
+  minWidth?: "0";
+  /**
+   * Draws a line between the children. Give them their own padding, and the stack no spacing.
+   * `faint` is for rows inside another bordered area.
+   */
+  dividers?: boolean | "faint";
 };
 
-function Rows({ spacing, align = "stretch", alignX, tagName = "div", ...props }: RowsProps) {
+/** Things in a stack, with an even gap. For things people read as a list, use `List`. */
+function Rows({
+  spacing,
+  align = "stretch",
+  alignX,
+  minWidth,
+  dividers,
+  tagName = "div",
+  ...props
+}: RowsProps) {
   return React.createElement(tagName, {
     ...withoutLayoutOverrides(props),
     "data-slot": "rows",
-    className: cn("flex flex-col", gapClassNames[spacing], alignItemsClassNames[alignX ?? align]),
+    className: cn(
+      "flex flex-col",
+      minWidth === "0" && "min-w-0",
+      dividers && "divide-y",
+      dividers && (dividers === "faint" ? "divide-border-faint" : "divide-border"),
+      gapClassNames[spacing],
+      alignItemsClassNames[alignX ?? align],
+      layoutTextClassNames(props),
+    ),
   });
 }
 

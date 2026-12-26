@@ -1,24 +1,18 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
 	"net/http"
-	"os"
 	"strings"
-	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/webworkflow"
 )
 
 const (
 	projectWorkflowPath    = "/api/internal/iris/project-action"
-	jobWorkflowPath        = "/api/internal/iris/job-action"
-	projectWorkflowTimeout = 2 * time.Minute
+	jobWorkflowPath        = webworkflow.JobActionPath
+	projectWorkflowTimeout = webworkflow.Timeout
 )
 
 // callProjectWorkflow asks the web app to run a file action with the signed-in member. The web
@@ -41,64 +35,15 @@ func callJobWorkflow(ctx context.Context, actor projectActor, action string, ext
 }
 
 func callWebWorkflow(ctx context.Context, path, action string, payload map[string]any) (any, int, error) {
-	baseURL := strings.TrimRight(tmsauth.BaseURLFromEnv(), "/")
-	if baseURL == "" || strings.TrimSpace(os.Getenv("WORKOS_COOKIE_PASSWORD")) == "" {
+	result, status, err := webworkflow.Call(ctx, path, action, payload)
+	var failure *webworkflow.Error
+	if errors.As(err, &failure) {
 		return nil, 0, &projectError{
-			status: http.StatusServiceUnavailable, code: "project_workflow_unconfigured",
-			message: "This action needs the web app workflow service.", workflowRejected: true,
+			status: failure.Status, code: failure.Code, message: failure.Message, details: failure.Details,
+			workflowRejected: failure.Rejected,
 		}
 	}
-	body, err := json.Marshal(map[string]any{"action": action, "payload": payload})
-	if err != nil {
-		return nil, 0, err
-	}
-	ctx, cancel := context.WithTimeout(ctx, projectWorkflowTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+path, bytes.NewReader(body))
-	if err != nil {
-		return nil, 0, err
-	}
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set(serverCallTokenHeader, serverCallToken())
-	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, 0, projectFailure(http.StatusBadGateway, "project_workflow_unavailable", "The web app workflow service did not respond.")
-	}
-	defer func() { _ = resp.Body.Close() }()
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
-	if err != nil {
-		return nil, 0, err
-	}
-	var decoded map[string]any
-	decodeErr := error(nil)
-	if len(raw) > 0 {
-		decodeErr = json.Unmarshal(raw, &decoded)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		// A non-2xx status is an answer even when its body is not JSON.
-		code, _ := decoded["error"].(string)
-		message, _ := decoded["message"].(string)
-		if code == "" {
-			code = "project_workflow_failed"
-		}
-		if message == "" {
-			message = "The web app workflow service rejected the action."
-		}
-		details, _ := decoded["details"].(map[string]any)
-		return nil, 0, &projectError{
-			status: resp.StatusCode, code: code, message: message, details: details,
-			workflowRejected: resp.StatusCode >= 400 && resp.StatusCode < 500,
-		}
-	}
-	if decodeErr != nil {
-		return nil, 0, fmt.Errorf("project workflow: %w", decodeErr)
-	}
-	if result, ok := decoded["result"]; ok {
-		return result, resp.StatusCode, nil
-	}
-	return decoded, resp.StatusCode, nil
+	return result, status, err
 }
 
 // workflowRejected reports whether err says the web app definitely did not run a workflow
@@ -138,7 +83,92 @@ func (api *projectAPI) downloadFileHandler(r *http.Request, actor projectActor) 
 	}
 	query := r.URL.Query()
 	return callProjectWorkflow(r.Context(), "download_file", workflowPayload(actor, projectID, map[string]any{
-		"sourcePath": query.Get("sourcePath"),
-		"locale":     query.Get("locale"),
+		"sourcePath":              query.Get("sourcePath"),
+		"locale":                  query.Get("locale"),
+		"branch":                  query.Get("branch"),
+		"pseudo":                  query.Get("pseudo") == "true",
+		"approvedOnly":            query.Get("approvedOnly") == "true",
+		"skipUntranslatedStrings": query.Get("skipUntranslatedStrings") == "true",
+		"skipUntranslatedFiles":   query.Get("skipUntranslatedFiles") == "true",
 	}))
+}
+
+// createTranslationBuildHandler starts a zip of several files or languages. The web app builds it
+// in the background and holds people to the languages their grants share with them.
+func (api *projectAPI) createTranslationBuildHandler(r *http.Request, actor projectActor) (any, int, error) {
+	projectID, err := api.accessibleWorkflowProject(r, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	var body map[string]any
+	if err := decodeProjectBody(r, &body); err != nil {
+		return nil, 0, err
+	}
+	return callProjectWorkflow(r.Context(), "translation_build_create", workflowPayload(actor, projectID, body))
+}
+
+func (api *projectAPI) translationBuildHandler(r *http.Request, actor projectActor) (any, int, error) {
+	return api.callTranslationBuild(r, actor, "translation_build_get")
+}
+
+// translationBuildDownloadHandler answers with a short-lived link to a finished build's zip.
+func (api *projectAPI) translationBuildDownloadHandler(r *http.Request, actor projectActor) (any, int, error) {
+	if api.storedFiles == nil {
+		return nil, 0, projectFailure(http.StatusServiceUnavailable, "object_storage_unavailable", "Object storage is unavailable")
+	}
+	result, _, err := api.callTranslationBuild(r, actor, "translation_build_archive")
+	if err != nil {
+		return nil, 0, err
+	}
+	archive, _ := result.(map[string]any)
+	record, err := api.storedFiles.Load(r.Context(), actor.organizationID, bodyString(archive, "storedFileId"))
+	if errors.Is(err, errStoredFileNotFound) {
+		return nil, 0, storedFileNotFound()
+	}
+	if err != nil {
+		return nil, 0, err
+	}
+	return api.storedFileLink(r.Context(), record, 0)
+}
+
+func (api *projectAPI) callTranslationBuild(r *http.Request, actor projectActor, action string) (any, int, error) {
+	projectID, err := api.accessibleWorkflowProject(r, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	return callProjectWorkflow(r.Context(), action, workflowPayload(actor, projectID, map[string]any{
+		"buildId": strings.TrimSpace(r.PathValue("buildId")),
+	}))
+}
+
+// deleteFileHandler deletes a file from one branch, with its strings and translations.
+func (api *projectAPI) deleteFileHandler(r *http.Request, actor projectActor) (any, int, error) {
+	if !actor.canMutateProjects() {
+		return nil, 0, projectForbidden()
+	}
+	projectID, _, err := api.managedWorkflowProject(r, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	payload := map[string]any{"sourcePath": r.URL.Query().Get("sourcePath")}
+	if branch := strings.TrimSpace(r.URL.Query().Get("branch")); branch != "" {
+		payload["branch"] = branch
+	}
+	return callProjectWorkflow(r.Context(), "delete_file", workflowPayload(actor, projectID, payload))
+}
+
+// moveFileHandler renames or moves a file, which keeps its strings, translations and jobs.
+func (api *projectAPI) moveFileHandler(r *http.Request, actor projectActor) (any, int, error) {
+	if !actor.canMutateProjects() {
+		return nil, 0, projectForbidden()
+	}
+	projectID, _, err := api.managedWorkflowProject(r, actor)
+	if err != nil {
+		return nil, 0, err
+	}
+	var body map[string]any
+	if err := decodeProjectBody(r, &body); err != nil {
+		return nil, 0, err
+	}
+	return callProjectWorkflow(r.Context(), "move_file", workflowPayload(actor, projectID, body))
 }

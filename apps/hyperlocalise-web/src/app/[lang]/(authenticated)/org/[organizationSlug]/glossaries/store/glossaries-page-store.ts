@@ -12,21 +12,24 @@
  */
 import { makeAutoObservable } from "mobx";
 
+import type {
+  GlossaryCreateErrors,
+  GlossaryCreateForm,
+  GlossaryFilterField,
+  GlossaryFilterValues,
+  GlossarySort,
+} from "@/packages/glossaries/browsing-glossaries/glossary-list";
+
 export const CROWDIN_GLOSSARIES_DEFAULT_ORDER = "createdAt desc,name";
 
-export type GlossaryCreateForm = {
-  name: string;
-  description: string;
-  sourceLocale: string;
-  projectIds: string[];
-};
+/** Crowdin cannot order glossaries by when they changed, so those sorts use its default. */
+export function crowdinGlossariesOrder(sort: GlossarySort) {
+  if (sort === "name_asc") return "name asc";
+  if (sort === "name_desc") return "name desc";
+  return CROWDIN_GLOSSARIES_DEFAULT_ORDER;
+}
 
-export type GlossaryCreateErrors = {
-  name?: string;
-  projectIds?: string;
-};
-
-export type GlossaryListFilters = {
+export type GlossaryListFilters = GlossaryFilterValues & {
   searchQuery: string;
 };
 
@@ -42,7 +45,10 @@ export function emptyGlossaryCreateForm(): GlossaryCreateForm {
 export class GlossariesPageStore {
   readonly organizationSlug: string;
   searchQuery = "";
-  crowdinOrderBy = CROWDIN_GLOSSARIES_DEFAULT_ORDER;
+  projectId: string | null = null;
+  locale: string | null = null;
+  source: GlossaryFilterValues["source"] = null;
+  sort: GlossarySort = "updated_desc";
   selectedExternalProjectId = "";
   createDialogOpen = false;
   createForm: GlossaryCreateForm = emptyGlossaryCreateForm();
@@ -54,11 +60,17 @@ export class GlossariesPageStore {
   }
 
   get filters(): GlossaryListFilters {
-    return { searchQuery: this.searchQuery };
+    return {
+      searchQuery: this.searchQuery,
+      projectId: this.projectId,
+      locale: this.locale,
+      source: this.source,
+    };
   }
 
   get activeFilterCount() {
-    return this.searchQuery.trim() ? 1 : 0;
+    return [this.searchQuery.trim(), this.projectId, this.locale, this.source].filter(Boolean)
+      .length;
   }
 
   get hasActiveFilters() {
@@ -69,8 +81,16 @@ export class GlossariesPageStore {
     this.searchQuery = searchQuery;
   }
 
-  setCrowdinOrderBy(crowdinOrderBy: string) {
-    this.crowdinOrderBy = crowdinOrderBy;
+  setFilter(field: GlossaryFilterField, value: string | null) {
+    if (field === "source") {
+      this.source = value === "native" || value === "external_tms" ? value : null;
+    } else {
+      this[field] = value;
+    }
+  }
+
+  setSort(sort: GlossarySort) {
+    this.sort = sort;
   }
 
   setSelectedExternalProjectId(selectedExternalProjectId: string) {
@@ -83,6 +103,9 @@ export class GlossariesPageStore {
 
   clearFilters() {
     this.searchQuery = "";
+    this.projectId = null;
+    this.locale = null;
+    this.source = null;
   }
 
   setCreateDialogOpen(open: boolean) {

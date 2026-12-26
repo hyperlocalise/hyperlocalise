@@ -4,77 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
-	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
-	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
-
-type editorCatTranslation struct {
-	// Version is the translation row's sync version, the base version for the next write.
-	Version *int64 `json:"version,omitempty"`
-	// Revision is Version as a string, kept until clients read Version.
-	Revision              *string `json:"revision,omitempty"`
-	Text                  string  `json:"text"`
-	ExternalTranslationID *string `json:"externalTranslationId"`
-	IsApproved            bool    `json:"isApproved"`
-	ContentKind           *string `json:"contentKind,omitempty"`
-	TargetAssetURL        *string `json:"targetAssetUrl,omitempty"`
-	ImageVariantID        *string `json:"imageVariantId,omitempty"`
-	Status                string  `json:"status,omitempty"`
-	// Origin says whether a machine or a person wrote Text (translationorigin values).
-	Origin string `json:"origin,omitempty"`
-	// SourceOutdated: the source text changed after Text was written or approved.
-	SourceOutdated bool `json:"sourceOutdated,omitempty"`
-}
-
-// setVersion sets the translation's sync version and the legacy revision string that mirrors it.
-func (t *editorCatTranslation) setVersion(version int64) {
-	revision := strconv.FormatInt(version, 10)
-	t.Version = &version
-	t.Revision = &revision
-}
-
-// addEditorCatVersionFields records the translation's version before and after a write on an
-// activity payload. before is nil when the write created the translation. beforeRevision and
-// afterRevision repeat the versions as strings until readers move to the version fields.
-func addEditorCatVersionFields(payload map[string]any, before *editorCatTranslationSnapshot, afterVersion int64) {
-	payload["afterVersion"] = afterVersion
-	payload["afterRevision"] = strconv.FormatInt(afterVersion, 10)
-	if before == nil {
-		payload["beforeRevision"] = "missing"
-		return
-	}
-	payload["beforeVersion"] = before.version
-	payload["beforeRevision"] = strconv.FormatInt(before.version, 10)
-}
-
-type editorCatComment struct {
-	ExternalCommentID string  `json:"externalCommentId"`
-	Type              string  `json:"type"`
-	Status            *string `json:"status"`
-	Text              string  `json:"text"`
-	CreatedAt         *string `json:"createdAt"`
-	Locale            *string `json:"locale"`
-	Author            *string `json:"author,omitempty"`
-	AuthorUserID      *string `json:"authorUserId,omitempty"`
-	// Replies name the root comment of their thread; root comments leave it null.
-	ParentCommentID  *string  `json:"parentCommentId"`
-	MentionedUserIDs []string `json:"mentionedUserIds"`
-	// Set on a resolved root comment.
-	ResolvedAt *string `json:"resolvedAt"`
-	ResolvedBy *string `json:"resolvedBy,omitempty"`
-}
 
 func (api *editorCatAPI) getSegmentTarget(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
@@ -129,10 +67,11 @@ func (api *editorCatAPI) wholeFileTarget(r *http.Request, actor editorCatActor, 
 	}
 	var id, status string
 	var storedFileID *string
-	err := api.pool.QueryRow(r.Context(), `
-        select id, status, stored_file_id from `+table+`
+	var sourceOutdated bool
+	err := api.Pool.QueryRow(r.Context(), `
+        select id, status, stored_file_id, source_outdated from `+table+`
         where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale=$4
-        limit 1`, actor.organizationID, project.ID, sourcePath, targetLocale).Scan(&id, &status, &storedFileID)
+        limit 1`, actor.OrganizationID, project.ID, sourcePath, targetLocale).Scan(&id, &status, &storedFileID, &sourceOutdated)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -142,7 +81,7 @@ func (api *editorCatAPI) wholeFileTarget(r *http.Request, actor editorCatActor, 
 	contentKind := string(kind)
 	var asset *string
 	if storedFileID != nil && *storedFileID != "" {
-		url := editorCatAssetPath(actor.organizationSlug, project.ID, *storedFileID)
+		url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *storedFileID)
 		asset = &url
 	}
 	return &editorCatTranslation{
@@ -153,21 +92,22 @@ func (api *editorCatAPI) wholeFileTarget(r *http.Request, actor editorCatActor, 
 		TargetAssetURL:        asset,
 		ImageVariantID:        &id,
 		Status:                status,
+		SourceOutdated:        sourceOutdated,
 	}, nil
 }
 
 func (api *editorCatAPI) loadTextTarget(r *http.Request, actor editorCatActor, project editorCatProject, sourcePath, targetLocale, externalStringID string) (*editorCatTranslation, error) {
-	keyID, err := api.requireTranslationKey(r, actor, project, sourcePath, externalStringID)
+	keyID, err := api.RequireTranslationKey(r, actor, project, sourcePath, externalStringID)
 	if err != nil {
 		return nil, err
 	}
 	var id, text, status, origin string
 	var version int64
 	var sourceOutdated bool
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select id, text, status, version, origin::text, source_outdated from project_translations
         where organization_id=$1 and project_id=$2 and translation_key_id=$3 and target_locale=$4
-        limit 1`, actor.organizationID, project.ID, keyID, targetLocale).Scan(&id, &text, &status, &version, &origin, &sourceOutdated)
+        limit 1`, actor.OrganizationID, project.ID, keyID, targetLocale).Scan(&id, &text, &status, &version, &origin, &sourceOutdated)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -182,39 +122,8 @@ func (api *editorCatAPI) loadTextTarget(r *http.Request, actor editorCatActor, p
 		Origin:                origin,
 		SourceOutdated:        sourceOutdated,
 	}
-	translation.setVersion(version)
+	translation.SetVersion(version)
 	return translation, nil
-}
-
-func (api *editorCatAPI) requireTranslationKey(r *http.Request, actor editorCatActor, project editorCatProject, sourcePath, externalStringID string) (string, error) {
-	keyID, err := parseEditorCatUUID(externalStringID)
-	if err != nil {
-		return "", editorCatFailure(404, "cat_segment_not_found", "CAT segment not found")
-	}
-	sql := `select k.id from project_translation_keys k
-        where k.id=$1 and k.organization_id=$2 and k.project_id=$3`
-	args := []any{keyID, actor.organizationID, project.ID}
-	if !isEditorCatAllFiles(sourcePath) {
-		// Match the key's own file path. Resolving a single file id from ?branch=
-		// (default main) 404s version-branch keys when the client omits the query.
-		sql = `select k.id from project_translation_keys k
-            join repository_source_files f on f.id = k.repository_source_file_id
-                and f.organization_id = k.organization_id and f.project_id = k.project_id
-            where k.id=$1 and k.organization_id=$2 and k.project_id=$3 and f.source_path=$4`
-		args = append(args, trimEditorCat(sourcePath))
-		if actor.taskScope != nil {
-			// A person here through a task is held to the task's branch of the file, which the
-			// path alone does not name.
-			sql += ` and f.branch_name=$5`
-			args = append(args, actor.branch)
-		}
-	}
-	var found string
-	err = api.pool.QueryRow(r.Context(), sql, args...).Scan(&found)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", editorCatFailure(404, "cat_segment_not_found", "CAT segment not found")
-	}
-	return found, err
 }
 
 func (api *editorCatAPI) getSegmentComments(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
@@ -230,27 +139,22 @@ func (api *editorCatAPI) getSegmentComments(r *http.Request, actor editorCatActo
 	if err != nil {
 		return nil, 0, err
 	}
-	keyID, err := api.requireTranslationKey(r, actor, project, sourcePath, r.PathValue("externalStringId"))
+	target, err := api.RequireCommentTarget(r, actor, project, sourcePath, r.PathValue("externalStringId"))
 	if err != nil {
 		return nil, 0, err
 	}
-	comments, err := api.listCommentsForKeys(r, actor, project, targetLocale, []string{keyID})
+	comments, err := api.listSegmentComments(r, actor, project, targetLocale, target.SegmentID())
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"comments": comments[keyID]}, 200, nil
+	return map[string]any{"comments": comments}, 200, nil
 }
 
-func (api *editorCatAPI) listCommentsForKeys(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale string, keyIDs []string) (map[string][]editorCatComment, error) {
-	result := map[string][]editorCatComment{}
-	for _, id := range keyIDs {
-		result[id] = []editorCatComment{}
-	}
-	if len(keyIDs) == 0 {
-		return result, nil
-	}
-	rows, err := api.pool.Query(r.Context(), `
-        select c.id, c.translation_key_id, c.type, c.status, c.text, c.created_at, c.target_locale,
+// listSegmentComments reads the comments on one string or whole file, oldest first.
+func (api *editorCatAPI) listSegmentComments(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale, segmentID string) ([]editorCatComment, error) {
+	result := []editorCatComment{}
+	rows, err := api.Pool.Query(r.Context(), `
+        select c.id, c.type, c.status, c.text, c.created_at, c.target_locale,
                u.first_name, u.last_name, u.email,
                c.author_user_id::text, c.parent_id::text, c.mentioned_user_ids, c.resolved_at,
                ru.first_name, ru.last_name
@@ -258,27 +162,27 @@ func (api *editorCatAPI) listCommentsForKeys(r *http.Request, actor editorCatAct
         left join users u on u.id = c.author_user_id
         left join users ru on ru.id = c.resolved_by_user_id
         where c.organization_id=$1 and c.project_id=$2 and c.target_locale=$3
-          and c.translation_key_id = any($4::uuid[])
+          and (c.translation_key_id = $4 or c.repository_source_file_id = $4)
           and (
             c.type='comment'
             or (c.type='issue' and not exists (
                 select 1 from issue_sheet_issues i where i.linked_comment_id = c.id
             ))
           )
-        order by c.created_at`, actor.organizationID, project.ID, targetLocale, keyIDs)
+        order by c.created_at`, actor.OrganizationID, project.ID, targetLocale, segmentID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var keyID, commentType, text, locale string
+		var commentType, text, locale string
 		var status, first, last, email *string
 		var authorUserID, parentID, resolvedFirst, resolvedLast *string
 		var mentionedRaw []byte
 		var resolvedAt *time.Time
 		var created time.Time
 		var comment editorCatComment
-		if err := rows.Scan(&comment.ExternalCommentID, &keyID, &commentType, &status, &text, &created, &locale, &first, &last, &email,
+		if err := rows.Scan(&comment.ExternalCommentID, &commentType, &status, &text, &created, &locale, &first, &last, &email,
 			&authorUserID, &parentID, &mentionedRaw, &resolvedAt, &resolvedFirst, &resolvedLast); err != nil {
 			return nil, err
 		}
@@ -296,50 +200,19 @@ func (api *editorCatAPI) listCommentsForKeys(r *http.Request, actor editorCatAct
 		comment.Text = text
 		comment.CreatedAt = &createdAt
 		comment.Locale = &locale
-		if actor.taskScope != nil {
+		comment.CanResolve = actor.CanResolveComment(commentType, authorUserID, parentID, locale)
+		if actor.TaskScope != nil {
 			// Names only: a member's email address is not for someone here through a task.
 			email = nil
 		}
 		comment.Author = formatEditorCatAuthor(first, last, email)
-		result[keyID] = append(result[keyID], comment)
+		result = append(result, comment)
 	}
 	return result, rows.Err()
 }
 
-func formatEditorCatAuthor(first, last, email *string) *string {
-	parts := make([]string, 0, 2)
-	if first != nil && trimEditorCat(*first) != "" {
-		parts = append(parts, trimEditorCat(*first))
-	}
-	if last != nil && trimEditorCat(*last) != "" {
-		parts = append(parts, trimEditorCat(*last))
-	}
-	name := strings.TrimSpace(strings.Join(parts, " "))
-	if name == "" && email != nil {
-		name = trimEditorCat(*email)
-	}
-	if name == "" {
-		return nil
-	}
-	return &name
-}
-
-type editorCatTranslationInput struct {
-	SourcePath       string `json:"sourcePath"`
-	TargetLocale     string `json:"targetLocale"`
-	ExternalStringID string `json:"externalStringId"`
-	Text             string `json:"text"`
-	Approve          *bool  `json:"approve"`
-	// Group writes the translation to every identical source string in this queue scope.
-	Group *editorCatSaveGroupScope `json:"group"`
-	// QA is the editor's save-gate outcome: saved anyway, and failing checks it ran that
-	// go-svc cannot re-run. Optional; older clients omit it.
-	QA          *editorCatQaReport `json:"qa"`
-	baseVersion *int64
-}
-
 func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEditAnyLocale() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -349,283 +222,11 @@ func (api *editorCatAPI) saveTranslation(r *http.Request, actor editorCatActor, 
 	if err := readEditorCatJSON(r, &body); err != nil {
 		return nil, 0, err
 	}
-	return api.applyTranslation(r, actor, project, body)
-}
-
-func (api *editorCatAPI) applyTranslation(r *http.Request, actor editorCatActor, project editorCatProject, body editorCatTranslationInput) (any, int, error) {
-	sourcePath := trimEditorCat(body.SourcePath)
-	targetLocale := trimEditorCat(body.TargetLocale)
-	if sourcePath == "" || targetLocale == "" || len(body.Text) > 100_000 {
-		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
-	}
-	if !actor.canEditLocale(targetLocale) || (body.Approve != nil && *body.Approve && !actor.canApproveLocale(targetLocale)) {
-		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
-	}
-	if body.Group != nil && (trimEditorCat(body.Group.SourcePath) == "" || len(body.Group.SourcePaths) > editorCatMaxGroupSaveOccurrences || len(body.Group.OccurrenceIDs) > editorCatMaxGroupSaveOccurrences) {
-		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
-	}
-	if body.Group == nil {
-		if err := api.rejectIfLocked(r, actor, project, targetLocale, []string{trimEditorCat(body.ExternalStringID)}); err != nil {
-			return nil, 0, err
-		}
-	}
-	keyID, err := api.requireTranslationKey(r, actor, project, sourcePath, body.ExternalStringID)
-	if err != nil {
-		if catErr, ok := err.(*editorCatError); ok && catErr.code == "cat_segment_not_found" {
-			return nil, 0, editorCatFailure(400, "translation_key_not_found", "Translation key not found")
-		}
-		return nil, 0, err
-	}
-	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
-		return nil, 0, err
-	}
-	tx, err := api.pool.Begin(r.Context())
-	if err != nil {
-		return nil, 0, err
-	}
-	defer func() { _ = tx.Rollback(r.Context()) }()
-	keyIDs := []string{keyID}
-	if body.Group != nil {
-		keyIDs, err = api.editorCatGroupOccurrenceIDs(r, actor, project, keyID, *body.Group, tx)
-		if err != nil {
-			return nil, 0, err
-		}
-		keyIDs = uniqueEditorCatIDs(keyIDs, editorCatMaxGroupSaveOccurrences)
-	}
-	if err = lockEditorCatKeys(r.Context(), tx, actor, project, keyIDs); err != nil {
-		return nil, 0, err
-	}
-	if body.Group != nil {
-		current, err := api.editorCatGroupOccurrenceIDs(r, actor, project, keyID, *body.Group, tx)
-		if err != nil {
-			return nil, 0, err
-		}
-		keyIDs = uniqueEditorCatIDs(intersectEditorCatIDs(keyIDs, current), editorCatMaxGroupSaveOccurrences)
-		if len(keyIDs) == 0 {
-			keyIDs = []string{keyID}
-		}
-	}
-	if err := api.rejectProtectedKeys(r.Context(), project.ID, keyIDs); err != nil {
-		return nil, 0, err
-	}
-	lockedIDs, err := editorCatLockedKeyIDs(r, tx, actor, project, targetLocale, keyIDs)
-	if err != nil {
-		return nil, 0, err
-	}
-	if body.Group == nil && lockedIDs[canonicalEditorCatID(keyID)] {
-		return nil, 0, editorCatFailure(409, "cat_segment_locked", "Segment is locked")
-	}
-	status := "draft"
-	var reviewedAt *time.Time
-	var reviewedBy *string
-	if body.Approve != nil && *body.Approve {
-		status = "approved"
-		now := time.Now().UTC()
-		reviewedAt = &now
-		reviewedBy = &actor.userID
-	}
-	groupID, err := queryEditorCatGroupID(r.Context(), tx, actor.organizationID, project.ID, keyID)
-	if err != nil {
-		return nil, 0, err
-	}
-	operationID := ""
-	if len(keyIDs) > 1 {
-		operationID = uuid.NewString()
-	}
-	tags := actor.syncTags()
-	if operationID != "" {
-		tags = tags.WithOperation(operationID)
-	}
-	if err = synctag.Tag(r.Context(), tx, tags); err != nil {
-		return nil, 0, err
-	}
-	qaPolicy, err := loadEditorCatQaPolicy(r.Context(), tx, actor.organizationID, project.ID)
-	if err != nil {
-		return nil, 0, err
-	}
-	qaTrigger := "editor_save"
-	if body.Approve != nil && *body.Approve {
-		qaTrigger = "editor_approve"
-	}
-	var saved editorCatTranslation
-	skippedApproved := false
-	savedIDs := make([]string, 0, len(keyIDs))
-	activities := make([]editorCatActivityRow, 0, len(keyIDs))
-	savedPaths := make([]string, 0, len(keyIDs))
-	approvedTranslationIDs := []string{}
-	for _, occurrenceID := range keyIDs {
-		if lockedIDs[canonicalEditorCatID(occurrenceID)] {
-			continue
-		}
-		var occurrenceSourceText, occurrencePath, occurrenceMessageFormat string
-		var occurrenceMaxLength *int
-		var occurrencePlaceholderPatterns []string
-		err = tx.QueryRow(r.Context(), `
-            select k.source_text, coalesce(f.source_path, $4), k.max_length, coalesce(f.message_format, 'auto'), `+segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")+`
-            from project_translation_keys k
-            left join repository_source_files f on f.id=k.repository_source_file_id
-                and f.organization_id=k.organization_id and f.project_id=k.project_id
-            where k.organization_id=$1 and k.project_id=$2 and k.id=$3`,
-			actor.organizationID, project.ID, occurrenceID, sourcePath,
-		).Scan(&occurrenceSourceText, &occurrencePath, &occurrenceMaxLength, &occurrenceMessageFormat, &occurrencePlaceholderPatterns)
-		if err != nil {
-			return nil, 0, err
-		}
-		validation := editorCatValidationInput{
-			sourceText:    occurrenceSourceText,
-			sourcePath:    occurrencePath,
-			targetText:    body.Text,
-			targetLocale:  targetLocale,
-			maxLength:     occurrenceMaxLength,
-			messageFormat: occurrenceMessageFormat,
-
-			placeholderPatterns: occurrencePlaceholderPatterns,
-		}
-		if body.Group != nil {
-			if err = editorCatValidateTargetText(validation, body.QA != nil && body.QA.Overridden); err != nil {
-				return nil, 0, err
-			}
-		}
-		if err = editorCatRejectMustFix(qaPolicy, validation); err != nil {
-			return nil, 0, err
-		}
-		qaCheck := runEditorCatQaCheck(editorCatQaCheckInput{
-			validation: validation,
-			policy:     qaPolicy,
-			trigger:    qaTrigger,
-			report:     body.QA,
-		})
-		var before *editorCatTranslationSnapshot
-		before, err = lockEditorCatTranslation(r.Context(), tx, actor.organizationID, occurrenceID, targetLocale)
-		if err != nil {
-			return nil, 0, err
-		}
-		if base := body.baseVersion; base != nil {
-			if before == nil && *base != 0 {
-				return nil, 0, editorCatFailure(404, "translation_key_not_found", "Translation deleted")
-			}
-			if before != nil && *base != before.version && before.text != body.Text {
-				return nil, 0, editorCatFailure(409, "stale_base", "Translation changed")
-			}
-		}
-		approving := body.Approve != nil && *body.Approve
-		switch editorCatSaveOverExisting(before, body.Text, approving, actor.canApproveLocale(targetLocale)) {
-		case editorCatSaveUnchanged:
-			// Identical text: keep the row, its status and its review as they are.
-			savedIDs = append(savedIDs, occurrenceID)
-			savedPaths = append(savedPaths, occurrencePath)
-			if occurrenceID == keyID || saved.ExternalTranslationID == nil {
-				saved = editorCatTranslationFromSnapshot(before)
-			}
-			continue
-		case editorCatSaveApprovedRefused:
-			if body.Group != nil {
-				// Grouped saves leave approved occurrences alone unless the actor can approve.
-				skippedApproved = true
-				continue
-			}
-			return nil, 0, editorCatFailure(409, "cat_translation_approved", "This translation is approved. Ask a reviewer for this language to change it.")
-		}
-		var written editorCatManualTranslationRow
-		written, err = writeEditorCatManualTranslation(r.Context(), tx, editorCatManualTranslationWrite{
-			organizationID: actor.organizationID,
-			projectID:      project.ID,
-			keyID:          occurrenceID,
-			targetLocale:   targetLocale,
-			text:           body.Text,
-			status:         status,
-			reviewedBy:     reviewedBy,
-			reviewedAt:     reviewedAt,
-			sourcePath:     sourcePath,
-			before:         before,
-		})
-		if err != nil {
-			return nil, 0, err
-		}
-		id, text, savedStatus, afterVersion := written.id, written.text, written.status, written.version
-		occurrencePath = written.sourcePath
-		var revisionID string
-		revisionID, err = recordEditorCatRevision(r.Context(), tx, actor.organizationID, editorCatRevisionWrite{
-			translationID: id,
-			before:        before,
-			afterText:     text,
-			afterStatus:   savedStatus,
-			actorUserID:   actor.userID,
-			operationID:   operationID,
-			qaCheck:       encodeRevisionQaCheck(qaCheck),
-		})
-		if err != nil {
-			return nil, 0, err
-		}
-		payload := map[string]any{
-			"projectId": project.ID, "segmentId": occurrenceID, "sourcePath": occurrencePath, "targetLocale": targetLocale,
-			"groupId": groupID, "nextStatus": savedStatus,
-		}
-		addEditorCatVersionFields(payload, before, afterVersion)
-		if revisionID != "" {
-			payload["revisionId"] = revisionID
-			qaCheck.qaActivityFields(payload)
-		}
-		activities = append(activities, editorCatActivityRow{segmentID: occurrenceID, payload: payload})
-		if savedStatus == "approved" {
-			approvedTranslationIDs = append(approvedTranslationIDs, id)
-		}
-		savedIDs = append(savedIDs, occurrenceID)
-		savedPaths = append(savedPaths, occurrencePath)
-		if occurrenceID == keyID || saved.ExternalTranslationID == nil {
-			saved = editorCatTranslation{
-				Text:                  text,
-				ExternalTranslationID: &id,
-				IsApproved:            savedStatus == "approved",
-				Status:                savedStatus,
-			}
-			saved.setVersion(afterVersion)
-		}
-	}
-	if len(savedIDs) == 0 {
-		if skippedApproved {
-			return nil, 0, editorCatFailure(409, "cat_translation_approved", "These translations are approved or locked. Ask a reviewer for this language to change them.")
-		}
-		return nil, 0, editorCatFailure(409, "cat_segment_locked", "Segment is locked")
-	}
-	// Each event carries the operation's size, not its members: undo finds them through
-	// revisions.operation_id, and a list on every event would grow with the square of the count.
-	if operationID != "" {
-		for _, activity := range activities {
-			activity.payload["operationId"] = operationID
-			activity.payload["operationMemberCount"] = len(activities)
-		}
-	}
-	insertEditorCatActivities(r.Context(), tx, actor, "string_segment_translation_updated", activities)
-	// Approved text goes into the project's writable memories with the approval; a memory
-	// failure is logged and never fails the save.
-	projectmemory.WriteApprovedTranslationsBestEffort(r.Context(), tx, actor.organizationID, project.ID, approvedTranslationIDs)
-	if err = tx.Commit(r.Context()); err != nil {
-		return nil, 0, err
-	}
-	if body.Approve != nil && *body.Approve {
-		for i, occurrenceID := range savedIDs {
-			api.recordEditorCatSegmentActivity(r, actor, project, editorCatSegmentActivity{
-				eventType:    "string_segment_approved",
-				segmentID:    occurrenceID,
-				sourcePath:   savedPaths[i],
-				targetLocale: targetLocale,
-			})
-		}
-	}
-	noteRequest(r, "target_locale", targetLocale, "translation_status", saved.Status, "occurrences", len(savedIDs))
-	return map[string]any{"translation": saved, "updatedCount": len(savedIDs)}, 200, nil
-}
-
-type editorCatStatusInput struct {
-	SourcePath       string `json:"sourcePath"`
-	TargetLocale     string `json:"targetLocale"`
-	ExternalStringID string `json:"externalStringId"`
-	Status           string `json:"status"`
+	return api.ApplyTranslation(r, actor, project, body)
 }
 
 func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEditAnyLocale() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -635,137 +236,11 @@ func (api *editorCatAPI) updateTranslationStatus(r *http.Request, actor editorCa
 	if err := readEditorCatJSON(r, &body); err != nil {
 		return nil, 0, err
 	}
-	return api.applyStatus(r, actor, project, body)
-}
-
-func (api *editorCatAPI) applyStatus(r *http.Request, actor editorCatActor, project editorCatProject, body editorCatStatusInput) (any, int, error) {
-	switch body.Status {
-	case "needs_review", "approved", "rejected":
-	default:
-		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
-	}
-	statusLocale := trimEditorCat(body.TargetLocale)
-	if !actor.canEditLocale(statusLocale) || ((body.Status == "approved" || body.Status == "rejected") && !actor.canApproveLocale(statusLocale)) {
-		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
-	}
-	if err := api.rejectIfLocked(r, actor, project, trimEditorCat(body.TargetLocale), []string{trimEditorCat(body.ExternalStringID)}); err != nil {
-		return nil, 0, err
-	}
-	keyID, err := api.requireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
-	if err != nil {
-		return nil, 0, err
-	}
-	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
-		return nil, 0, err
-	}
-	var reviewedAt *time.Time
-	var reviewedBy *string
-	if body.Status == "approved" || body.Status == "rejected" {
-		now := time.Now().UTC()
-		reviewedAt = &now
-		reviewedBy = &actor.userID
-	}
-	tx, err := api.pool.Begin(r.Context())
-	if err != nil {
-		return nil, 0, err
-	}
-	defer func() { _ = tx.Rollback(r.Context()) }()
-	if err = synctag.Tag(r.Context(), tx, actor.syncTags()); err != nil {
-		return nil, 0, err
-	}
-	before, err := lockEditorCatTranslation(r.Context(), tx, actor.organizationID, keyID, trimEditorCat(body.TargetLocale))
-	if err != nil {
-		return nil, 0, err
-	}
-	var id, text, status string
-	err = tx.QueryRow(r.Context(), `
-        update project_translations
-        set status=$5, reviewed_at=$6, reviewed_by_user_id=$7, updated_at=now()
-        where organization_id=$1 and project_id=$2 and translation_key_id=$3 and target_locale=$4
-        returning id, text, status`,
-		actor.organizationID, project.ID, keyID, trimEditorCat(body.TargetLocale), body.Status, reviewedAt, reviewedBy,
-	).Scan(&id, &text, &status)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, 0, editorCatFailure(400, "translation_key_not_found", "Translation key not found")
-	}
-	if err != nil {
-		return nil, 0, err
-	}
-	qaPolicy, err := loadEditorCatQaPolicy(r.Context(), tx, actor.organizationID, project.ID)
-	if err != nil {
-		return nil, 0, err
-	}
-	validation, err := loadEditorCatValidationInput(r.Context(), tx, actor.organizationID, project.ID, keyID, trimEditorCat(body.SourcePath), text, trimEditorCat(body.TargetLocale))
-	if err != nil {
-		return nil, 0, err
-	}
-	// Approving needs the text to pass the must-fix checks, whoever saved it.
-	if status == "approved" {
-		if err = editorCatRejectMustFix(qaPolicy, validation); err != nil {
-			return nil, 0, err
-		}
-	}
-	if _, err = recordEditorCatRevision(r.Context(), tx, actor.organizationID, editorCatRevisionWrite{
-		translationID: id,
-		before:        before,
-		afterText:     text,
-		afterStatus:   status,
-		actorUserID:   actor.userID,
-		qaCheck: encodeRevisionQaCheck(runEditorCatQaCheck(editorCatQaCheckInput{
-			validation: validation,
-			policy:     qaPolicy,
-			trigger:    "editor_status",
-		})),
-	}); err != nil {
-		return nil, 0, err
-	}
-	if status == "approved" {
-		projectmemory.WriteApprovedTranslationsBestEffort(r.Context(), tx, actor.organizationID, project.ID, []string{id})
-	}
-	if err = tx.Commit(r.Context()); err != nil {
-		return nil, 0, err
-	}
-	sourcePath := trimEditorCat(body.SourcePath)
-	targetLocale := trimEditorCat(body.TargetLocale)
-	if status == "approved" {
-		api.recordEditorCatSegmentActivity(r, actor, project, editorCatSegmentActivity{
-			eventType:    "string_segment_approved",
-			segmentID:    keyID,
-			sourcePath:   sourcePath,
-			targetLocale: targetLocale,
-		})
-	} else {
-		api.recordEditorCatSegmentActivity(r, actor, project, editorCatSegmentActivity{
-			eventType:    "string_segment_status_changed",
-			segmentID:    keyID,
-			sourcePath:   sourcePath,
-			targetLocale: targetLocale,
-			extra:        map[string]any{"nextStatus": status},
-		})
-	}
-	noteRequest(r, "target_locale", targetLocale, "translation_status", status)
-	return map[string]any{"translation": editorCatTranslation{
-		Text:                  text,
-		ExternalTranslationID: &id,
-		IsApproved:            status == "approved",
-		Status:                status,
-	}}, 200, nil
-}
-
-type editorCatCommentInput struct {
-	SourcePath       string  `json:"sourcePath"`
-	TargetLocale     string  `json:"targetLocale"`
-	ExternalStringID string  `json:"externalStringId"`
-	Text             string  `json:"text"`
-	Type             *string `json:"type"`
-	// Reply to this root comment's thread.
-	ParentCommentID  *string  `json:"parentCommentId"`
-	MentionedUserIDs []string `json:"mentionedUserIds"`
-	commentID        string
+	return api.ApplyStatus(r, actor, project, body)
 }
 
 func (api *editorCatAPI) saveComment(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEditAnyLocale() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -775,91 +250,11 @@ func (api *editorCatAPI) saveComment(r *http.Request, actor editorCatActor, proj
 	if err := readEditorCatJSON(r, &body); err != nil {
 		return nil, 0, err
 	}
-	return api.applyComment(r, actor, project, body)
-}
-
-func (api *editorCatAPI) applyComment(r *http.Request, actor editorCatActor, project editorCatProject, body editorCatCommentInput) (any, int, error) {
-	if body.Type != nil && *body.Type == "issue" {
-		return nil, 0, editorCatFailure(400, "native_cat_issue_unsupported", "Native CAT issues are tracked in Issues.")
-	}
-	if !actor.canEditLocale(trimEditorCat(body.TargetLocale)) {
-		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
-	}
-	text := trimEditorCat(body.Text)
-	if text == "" || len(text) > 16384 {
-		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
-	}
-	keyID, err := api.requireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
-	if err != nil {
-		return nil, 0, err
-	}
-	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
-		return nil, 0, err
-	}
-	targetLocale := trimEditorCat(body.TargetLocale)
-	parentID, err := api.requireCommentThreadRoot(r.Context(), actor, project, keyID, targetLocale, body.ParentCommentID)
-	if err != nil {
-		return nil, 0, err
-	}
-	mentionedUserIDs := normalizeEditorCatMentionIDs(body.MentionedUserIDs)
-	mentionedJSON, err := json.Marshal(mentionedUserIDs)
-	if err != nil {
-		return nil, 0, err
-	}
-	if body.commentID == "" {
-		body.commentID = uuid.NewString()
-	}
-	var comment editorCatComment
-	var created time.Time
-	var locale string
-	err = synctag.InTx(r.Context(), api.pool, actor.syncTags(), func(tx pgx.Tx) error {
-		return tx.QueryRow(r.Context(), `
-            insert into project_translation_comments (
-                organization_id, project_id, translation_key_id, target_locale, type, status, text, author_user_id,
-                parent_id, mentioned_user_ids, id
-            ) values ($1,$2,$3,$4,'comment',null,$5,$6,$7,$8::jsonb,$9) on conflict (id) do nothing
-            returning id, type, status, text, created_at, target_locale`,
-			actor.organizationID, project.ID, keyID, targetLocale, text, actor.userID, parentID, string(mentionedJSON), body.commentID,
-		).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale)
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, 0, editorCatFailure(400, "invalid_comment_id", "Comment already exists")
-	}
-	if err != nil {
-		return nil, 0, err
-	}
-	comment.AuthorUserID = &actor.userID
-	comment.ParentCommentID = parentID
-	comment.MentionedUserIDs = mentionedUserIDs
-	createdAt := formatGlossaryTime(created)
-	comment.CreatedAt = &createdAt
-	comment.Locale = &locale
-	var first, last, email *string
-	_ = api.pool.QueryRow(r.Context(), `select first_name, last_name, email from users where id=$1`, actor.userID).Scan(&first, &last, &email)
-	comment.Author = formatEditorCatAuthor(first, last, email)
-	api.recordEditorCatSegmentActivity(r, actor, project, editorCatSegmentActivity{
-		eventType:    "string_segment_commented",
-		segmentID:    keyID,
-		sourcePath:   trimEditorCat(body.SourcePath),
-		targetLocale: trimEditorCat(body.TargetLocale),
-	})
-	api.notifyStringComment(r, stringCommentNotification{
-		organizationID:   actor.organizationID,
-		projectID:        project.ID,
-		actorUserID:      actor.userID,
-		commentID:        comment.ExternalCommentID,
-		threadRootID:     threadRootID(parentID, comment.ExternalCommentID),
-		translationKeyID: keyID,
-		sourcePath:       trimEditorCat(body.SourcePath),
-		targetLocale:     targetLocale,
-		text:             text,
-		mentionedUserIDs: mentionedUserIDs,
-	})
-	return map[string]any{"comment": comment}, 200, nil
+	return api.ApplyComment(r, actor, project, body)
 }
 
 func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -869,16 +264,16 @@ func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, p
 	if err != nil {
 		return nil, 0, editorCatFailure(400, "native_cat_issue_unsupported", "Native CAT issues are tracked in Issues. Resolve them from the Issues section.")
 	}
-	var existingType, status string
+	var existingType, status, commentLocale string
 	var authorID *string
 	var translationKeyID string
-	err = api.pool.QueryRow(r.Context(), `
-        select type, coalesce(status,''), author_user_id, translation_key_id
+	err = api.Pool.QueryRow(r.Context(), `
+        select type, coalesce(status,''), author_user_id, coalesce(translation_key_id::text, ''), target_locale
         from project_translation_comments
-        where id=$1 and organization_id=$2 and project_id=$3`, commentID, actor.organizationID, project.ID,
-	).Scan(&existingType, &status, &authorID, &translationKeyID)
+        where id=$1 and organization_id=$2 and project_id=$3`, commentID, actor.OrganizationID, project.ID,
+	).Scan(&existingType, &status, &authorID, &translationKeyID, &commentLocale)
 	if err == nil && existingType == "comment" {
-		return api.setCommentThreadResolved(r, actor, project, commentID, true)
+		return api.SetCommentThreadResolved(r, actor, project, commentID, true)
 	}
 	if errors.Is(err, pgx.ErrNoRows) || existingType != "issue" || status == "resolved" {
 		return nil, 0, editorCatFailure(400, "native_cat_issue_unsupported", "Native CAT issues are tracked in Issues. Resolve them from the Issues section.")
@@ -886,17 +281,17 @@ func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, p
 	if err != nil {
 		return nil, 0, err
 	}
-	if authorID != nil && *authorID != actor.userID && !actor.canReviewApprove() {
+	if !actor.CanResolveComment(existingType, authorID, nil, commentLocale) {
 		return nil, 0, editorCatFailure(400, "native_cat_issue_unsupported", "Native CAT issues are tracked in Issues. Resolve them from the Issues section.")
 	}
-	if err := api.rejectProtectedKey(r.Context(), project.ID, translationKeyID); err != nil {
+	if err := api.RejectProtectedKey(r.Context(), project.ID, translationKeyID); err != nil {
 		return nil, 0, err
 	}
 	var comment editorCatComment
 	var created time.Time
 	var locale string
 	var first, last, email *string
-	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+	err = synctag.InTx(r.Context(), api.Pool, synctag.UserOrSystem(actor.UserID), func(tx pgx.Tx) error {
 		return tx.QueryRow(r.Context(), `
             update project_translation_comments
             set status='resolved', updated_at=now()
@@ -910,7 +305,8 @@ func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, p
 	createdAt := formatGlossaryTime(created)
 	comment.CreatedAt = &createdAt
 	comment.Locale = &locale
-	_ = api.pool.QueryRow(r.Context(), `
+	comment.CanResolve = true
+	_ = api.Pool.QueryRow(r.Context(), `
         select u.first_name, u.last_name, u.email
         from project_translation_comments c
         left join users u on u.id = c.author_user_id
@@ -920,7 +316,7 @@ func (api *editorCatAPI) resolveComment(r *http.Request, actor editorCatActor, p
 }
 
 func (api *editorCatAPI) setHidden(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canManageSegments() {
+	if !actor.CanManageSegments() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -938,19 +334,19 @@ func (api *editorCatAPI) setHidden(r *http.Request, actor editorCatActor, projec
 	if len(ids) == 0 {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	if err := api.rejectProtectedKeys(r.Context(), project.ID, ids); err != nil {
+	if err := rejectProtectedEditorCatKeys(r.Context(), api.Pool, project.ID, ids); err != nil {
 		return nil, 0, err
 	}
 	// A person's choice, so a repository sync no longer owns the hidden state.
 	sql := `update project_translation_keys set is_hidden=$4, hidden_by_sync_at=null, updated_at=now()
         where organization_id=$1 and project_id=$2 and id = any($3::uuid[])`
-	args := []any{actor.organizationID, project.ID, ids, body.IsHidden}
+	args := []any{actor.OrganizationID, project.ID, ids, body.IsHidden}
 	if !isEditorCatAllFiles(body.SourcePath) {
 		args = append(args, trimEditorCat(body.SourcePath))
 		sql += editorCatSourcePathScopeSQL("project_translation_keys", 5)
 	}
 	var tag pgconn.CommandTag
-	err := synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+	err := synctag.InTx(r.Context(), api.Pool, synctag.UserOrSystem(actor.UserID), func(tx pgx.Tx) error {
 		var err error
 		tag, err = tx.Exec(r.Context(), sql, args...)
 		return err
@@ -962,12 +358,12 @@ func (api *editorCatAPI) setHidden(r *http.Request, actor editorCatActor, projec
 	if body.IsHidden {
 		eventType = "string_segment_hidden"
 	}
-	api.recordEditorCatSegmentActivity(r, actor, project, editorCatSegmentActivity{
-		eventType:  eventType,
-		segmentID:  ids[0],
-		segmentIDs: ids,
-		sourcePath: trimEditorCat(body.SourcePath),
-		itemCount:  int(tag.RowsAffected()),
+	api.RecordSegmentActivity(r, actor, project, editorCatSegmentActivity{
+		EventType:  eventType,
+		SegmentID:  ids[0],
+		SegmentIDs: ids,
+		SourcePath: trimEditorCat(body.SourcePath),
+		ItemCount:  int(tag.RowsAffected()),
 	})
 	return map[string]any{"updatedCount": tag.RowsAffected(), "isHidden": body.IsHidden}, 200, nil
 }
@@ -1004,7 +400,7 @@ func deleteEditorCatSegmentLocks(ctx context.Context, tx pgx.Tx, organizationID,
 }
 
 func (api *editorCatAPI) setLocked(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canManageSegments() {
+	if !actor.CanManageSegments() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	var body struct {
@@ -1021,12 +417,12 @@ func (api *editorCatAPI) setLocked(r *http.Request, actor editorCatActor, projec
 	if targetLocale == "" || len(ids) == 0 {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	tx, err := api.pool.Begin(r.Context())
+	tx, err := api.Pool.Begin(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
-	if err = synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.userID)); err != nil {
+	if err = synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.UserID)); err != nil {
 		return nil, 0, err
 	}
 	if project.Source == "native" {
@@ -1035,7 +431,7 @@ func (api *editorCatAPI) setLocked(r *http.Request, actor editorCatActor, projec
 		}
 	}
 	if !body.IsLocked {
-		unlocked, err := deleteEditorCatSegmentLocks(r.Context(), tx, actor.organizationID, project.ID, targetLocale, ids)
+		unlocked, err := deleteEditorCatSegmentLocks(r.Context(), tx, actor.OrganizationID, project.ID, targetLocale, ids)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -1043,13 +439,13 @@ func (api *editorCatAPI) setLocked(r *http.Request, actor editorCatActor, projec
 			return nil, 0, err
 		}
 		if len(unlocked) > 0 {
-			api.recordEditorCatSegmentActivity(r, actor, project, editorCatSegmentActivity{
-				eventType:    "string_segment_unlocked",
-				segmentID:    unlocked[0],
-				segmentIDs:   unlocked,
-				sourcePath:   trimEditorCat(body.SourcePath),
-				targetLocale: targetLocale,
-				itemCount:    len(unlocked),
+			api.RecordSegmentActivity(r, actor, project, editorCatSegmentActivity{
+				EventType:    "string_segment_unlocked",
+				SegmentID:    unlocked[0],
+				SegmentIDs:   unlocked,
+				SourcePath:   trimEditorCat(body.SourcePath),
+				TargetLocale: targetLocale,
+				ItemCount:    len(unlocked),
 			})
 		}
 		return map[string]any{"contentEditorSegmentLock": map[string]any{"updatedCount": len(unlocked), "isLocked": false}}, 200, nil
@@ -1062,26 +458,26 @@ func (api *editorCatAPI) setLocked(r *http.Request, actor editorCatActor, projec
         from unnest($4::text[]) as id
         on conflict (organization_id, project_id, target_locale, external_string_id)
         do update set locked_by_user_id=excluded.locked_by_user_id, updated_at=now()`,
-		actor.organizationID, project.ID, targetLocale, ids, actor.userID)
+		actor.OrganizationID, project.ID, targetLocale, ids, actor.UserID)
 	if err != nil {
 		return nil, 0, err
 	}
 	if err = tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
-	api.recordEditorCatSegmentActivity(r, actor, project, editorCatSegmentActivity{
-		eventType:    "string_segment_locked",
-		segmentID:    ids[0],
-		segmentIDs:   ids,
-		sourcePath:   trimEditorCat(body.SourcePath),
-		targetLocale: targetLocale,
-		itemCount:    len(ids),
+	api.RecordSegmentActivity(r, actor, project, editorCatSegmentActivity{
+		EventType:    "string_segment_locked",
+		SegmentID:    ids[0],
+		SegmentIDs:   ids,
+		SourcePath:   trimEditorCat(body.SourcePath),
+		TargetLocale: targetLocale,
+		ItemCount:    len(ids),
 	})
 	return map[string]any{"contentEditorSegmentLock": map[string]any{"updatedCount": len(ids), "isLocked": true}}, 200, nil
 }
 
 func (api *editorCatAPI) setMaxLength(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canManageSegments() {
+	if !actor.CanManageSegments() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -1101,15 +497,15 @@ func (api *editorCatAPI) setMaxLength(r *http.Request, actor editorCatActor, pro
 	if body.MaxLength != nil && (*body.MaxLength < 1 || *body.MaxLength > 100_000) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	keyID, err := api.requireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
+	keyID, err := api.RequireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)
 	if err != nil {
 		return nil, 0, editorCatFailure(404, "translation_key_not_found", "Translation key not found")
 	}
-	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
+	if err := api.RejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return nil, 0, err
 	}
 	var saved *int
-	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+	err = synctag.InTx(r.Context(), api.Pool, synctag.UserOrSystem(actor.UserID), func(tx pgx.Tx) error {
 		return tx.QueryRow(r.Context(), `
             update project_translation_keys set max_length=$2, updated_at=now()
             where id=$1 returning max_length`, keyID, body.MaxLength).Scan(&saved)
@@ -1136,7 +532,7 @@ func (api *editorCatAPI) treatAsVideo(r *http.Request, actor editorCatActor, pro
 }
 
 func (api *editorCatAPI) setContentKind(r *http.Request, actor editorCatActor, project editorCatProject, flagField, kind string) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -1156,16 +552,16 @@ func (api *editorCatAPI) setContentKind(r *http.Request, actor editorCatActor, p
 	if r.PathValue("externalStringId") != trimEditorCat(externalStringID) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	keyID, err := api.requireTranslationKey(r, actor, project, trimEditorCat(sourcePath), externalStringID)
+	keyID, err := api.RequireTranslationKey(r, actor, project, trimEditorCat(sourcePath), externalStringID)
 	if err != nil {
 		return nil, 0, editorCatFailure(400, "key_not_found", "Translation key not found")
 	}
-	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
+	if err := api.RejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return nil, 0, err
 	}
 	var metadata []byte
 	var key, sourceText string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select key, source_text, metadata from project_translation_keys where id=$1`, keyID,
 	).Scan(&key, &sourceText, &metadata)
 	if err != nil {
@@ -1184,7 +580,7 @@ func (api *editorCatAPI) setContentKind(r *http.Request, actor editorCatActor, p
 	if err != nil {
 		return nil, 0, err
 	}
-	err = synctag.InTx(r.Context(), api.pool, synctag.UserOrSystem(actor.userID), func(tx pgx.Tx) error {
+	err = synctag.InTx(r.Context(), api.Pool, synctag.UserOrSystem(actor.UserID), func(tx pgx.Tx) error {
 		_, err := tx.Exec(r.Context(), `update project_translation_keys set metadata=$2::jsonb, updated_at=now() where id=$1`, keyID, encoded)
 		return err
 	})
@@ -1217,7 +613,7 @@ func (api *editorCatAPI) setContentKind(r *http.Request, actor editorCatActor, p
 }
 
 func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -1238,7 +634,10 @@ func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor
 	}
 	sourcePath := trimEditorCat(body.SourcePath)
 	targetLocale := trimEditorCat(body.TargetLocale)
-	if (body.Status == "approved" || body.Status == "rejected") && !actor.canApproveLocale(targetLocale) {
+	if !actor.CanEditLocale(targetLocale) {
+		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
+	}
+	if (body.Status == "approved" || body.Status == "rejected") && !actor.CanApproveLocale(targetLocale) {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := api.rejectProtectedBranchQuery(r, project.ID); err != nil {
@@ -1246,7 +645,7 @@ func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor
 	}
 	sourceFile, _ := api.sourceFileID(r, actor, project, sourcePath)
 	ids := []string{binaryEditorCatStringID(sourceFile, sourcePath), "binary:" + sourcePath, "image:" + sourcePath, "video:" + sourcePath}
-	if err := api.rejectIfLocked(r, actor, project, targetLocale, ids); err != nil {
+	if err := api.RejectIfLocked(r, actor, project, targetLocale, ids); err != nil {
 		return nil, 0, err
 	}
 	table := "project_image_variants"
@@ -1254,10 +653,10 @@ func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor
 		table = "project_video_variants"
 	}
 	var boundFileID *string
-	boundErr := api.pool.QueryRow(r.Context(), `
+	boundErr := api.Pool.QueryRow(r.Context(), `
         select repository_source_file_id::text from `+table+`
         where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale=$4`,
-		actor.organizationID, project.ID, sourcePath, targetLocale,
+		actor.OrganizationID, project.ID, sourcePath, targetLocale,
 	).Scan(&boundFileID)
 	if boundErr != nil && !errors.Is(boundErr, pgx.ErrNoRows) {
 		return nil, 0, boundErr
@@ -1270,11 +669,11 @@ func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor
 	if body.Status == "approved" || body.Status == "rejected" {
 		now := time.Now().UTC()
 		reviewedAt = &now
-		reviewedBy = &actor.userID
+		reviewedBy = &actor.UserID
 	}
 	var id, status string
 	var storedFileID *string
-	err := api.pool.QueryRow(r.Context(), `
+	err := api.Pool.QueryRow(r.Context(), `
         update `+table+`
         set status=$5, reviewed_at=$6, reviewed_by_user_id=$7, updated_at=now()
         where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale=$4
@@ -1284,7 +683,7 @@ func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor
             or repository_source_file_id = nullif($8, '')::uuid
           )
         returning id, status, stored_file_id`,
-		actor.organizationID, project.ID, sourcePath, targetLocale, body.Status, reviewedAt, reviewedBy, strings.TrimSpace(sourceFile),
+		actor.OrganizationID, project.ID, sourcePath, targetLocale, body.Status, reviewedAt, reviewedBy, strings.TrimSpace(sourceFile),
 	).Scan(&id, &status, &storedFileID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(400, "variant_not_found", "File variant not found")
@@ -1294,7 +693,7 @@ func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor
 	}
 	var asset *string
 	if storedFileID != nil && *storedFileID != "" {
-		url := editorCatAssetPath(actor.organizationSlug, project.ID, *storedFileID)
+		url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *storedFileID)
 		asset = &url
 	}
 	tmEntriesWritten := 0
@@ -1312,123 +711,10 @@ func (api *editorCatAPI) updateImageStatus(r *http.Request, actor editorCatActor
 	}, 200, nil
 }
 
-func (api *editorCatAPI) rejectIfLocked(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale string, ids []string) error {
-	ids = uniqueEditorCatIDs(ids, editorCatMaxHiddenBatch)
-	if targetLocale == "" || len(ids) == 0 {
-		return nil
-	}
-	var count int
-	err := api.pool.QueryRow(r.Context(), `
-        select count(*) from project_cat_segment_locks
-        where organization_id=$1 and project_id=$2 and target_locale=$3 and external_string_id = any($4::text[])`,
-		actor.organizationID, project.ID, targetLocale, ids).Scan(&count)
-	if err != nil {
-		return err
-	}
-	if count > 0 {
-		return editorCatFailure(409, "cat_segment_locked", "This string is locked")
-	}
-	return nil
-}
-
-type editorCatSegmentActivity struct {
-	eventType    string
-	segmentID    string
-	segmentIDs   []string
-	sourcePath   string
-	targetLocale string
-	itemCount    int
-	extra        map[string]any
-}
-
-func (api *editorCatAPI) recordEditorCatSegmentActivity(r *http.Request, actor editorCatActor, project editorCatProject, activity editorCatSegmentActivity) {
-	sourcePath := trimEditorCat(activity.sourcePath)
-	fileName := filenameFromSourcePath(sourcePath)
-	payload := map[string]any{
-		"fileName":   fileName,
-		"name":       fileName,
-		"projectId":  project.ID,
-		"segmentId":  activity.segmentID,
-		"sourcePath": sourcePath,
-	}
-	if locale := trimEditorCat(activity.targetLocale); locale != "" {
-		payload["targetLocale"] = locale
-	}
-	if activity.itemCount > 1 {
-		payload["itemCount"] = activity.itemCount
-	}
-	if len(activity.segmentIDs) > 1 {
-		payload["segmentIds"] = activity.segmentIDs
-	}
-	for key, value := range activity.extra {
-		payload[key] = value
-	}
-	if groupID, err := queryEditorCatGroupID(r.Context(), api.pool, actor.organizationID, project.ID, activity.segmentID); err == nil && groupID != "" {
-		payload["groupId"] = groupID
-	} else if err != nil {
-		slog.ErrorContext(r.Context(), "editor_cat_activity_group_id_failed", "event_type", activity.eventType)
-	}
-	encoded, err := json.Marshal(payload)
-	if err != nil {
-		slog.ErrorContext(r.Context(), "editor_cat_activity_encode_failed", "event_type", activity.eventType)
-		return
-	}
-	_, err = api.pool.Exec(r.Context(), `
-        insert into organization_activity_events (
-            organization_id, actor_kind, actor_user_id, event_type, target_kind, target_id, payload
-        ) values ($1,'user',$2,$3,'string_segment',$4,$5::jsonb)`,
-		actor.organizationID, actor.userID, activity.eventType, activity.segmentID, encoded,
-	)
-	if err != nil {
-		slog.ErrorContext(r.Context(), "editor_cat_activity_insert_failed", "event_type", activity.eventType)
-	}
-}
-
-func uniqueEditorCatIDs(values []string, max int) []string {
-	seen := map[string]bool{}
-	ids := make([]string, 0, len(values))
-	for _, value := range values {
-		id := canonicalEditorCatID(value)
-		if id == "" || seen[id] {
-			continue
-		}
-		seen[id] = true
-		ids = append(ids, id)
-		if len(ids) >= max {
-			break
-		}
-	}
-	return ids
-}
-
-func (api *editorCatAPI) rejectProtectedKey(ctx context.Context, projectID, keyID string) error {
-	return api.rejectProtectedKeys(ctx, projectID, []string{keyID})
-}
-
-func (api *editorCatAPI) rejectProtectedKeys(ctx context.Context, projectID string, keyIDs []string) error {
-	if len(keyIDs) == 0 {
-		return nil
-	}
-	var protected bool
-	err := api.pool.QueryRow(ctx, `
-		select exists (
-			select 1
-			from project_translation_keys k
-			join project_branches b
-				on b.project_id = k.project_id and b.name = k.branch_name
-				and b.status = 'active' and b.is_protected
-			where k.project_id = $1 and k.id = any($2::uuid[])
-		)`, projectID, keyIDs).Scan(&protected)
-	if err != nil || !protected {
-		return err
-	}
-	return editorCatFailure(http.StatusConflict, "protected_branch", "This branch is protected.")
-}
-
 func (api *editorCatAPI) rejectProtectedBranchQuery(r *http.Request, projectID string) error {
 	name := nativeproject.ResolveBranchName(r.URL.Query().Get("branch"))
 	var protected bool
-	err := api.pool.QueryRow(r.Context(), `
+	err := api.Pool.QueryRow(r.Context(), `
 		select coalesce((
 			select is_protected from project_branches
 			where project_id = $1 and name = $2 and status = 'active'
@@ -1449,95 +735,4 @@ func ioReadAllLimited(r *http.Request) ([]byte, error) {
 		return nil, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	return payload, nil
-}
-
-type editorCatManualTranslationWrite struct {
-	organizationID, projectID, keyID, targetLocale string
-	text, status                                   string
-	reviewedBy                                     *string
-	reviewedAt                                     *time.Time
-	// sourcePath is returned when the key has no source file.
-	sourcePath string
-	// before is the locked row the write replaces, or nil when there is none.
-	before *editorCatTranslationSnapshot
-}
-
-type editorCatManualTranslationRow struct {
-	id, text, status, sourcePath string
-	version                      int64
-}
-
-// writeEditorCatManualTranslation writes a person's translation of a key, creating the row
-// when the key has none in the locale. The caller holds the row lock from
-// lockEditorCatTranslation and records the revision.
-func writeEditorCatManualTranslation(ctx context.Context, tx pgx.Tx, write editorCatManualTranslationWrite) (editorCatManualTranslationRow, error) {
-	var row editorCatManualTranslationRow
-	err := tx.QueryRow(ctx, `
-            with saved as (
-                insert into project_translations (
-                    organization_id, project_id, translation_key_id, target_locale, text, status, provenance,
-                    reviewed_by_user_id, reviewed_at
-                    , origin
-                ) values ($1,$2,$3,$4,$5,$6,'manual',$7,$8,$10::text::project_translation_origin)
-                on conflict (translation_key_id, target_locale) do update set
-                    text=excluded.text,
-                    status=excluded.status,
-                    provenance=excluded.provenance,
-                    origin=excluded.origin,
-                    reviewed_by_user_id=excluded.reviewed_by_user_id,
-                    reviewed_at=excluded.reviewed_at,
-                    updated_at=now()
-                returning id, text, status, version
-            )
-            select saved.id, saved.text, saved.status, saved.version, coalesce(f.source_path, $9)
-            from saved
-            join project_translation_keys k on k.id=$3
-            left join repository_source_files f on f.id=k.repository_source_file_id`,
-		write.organizationID, write.projectID, write.keyID, write.targetLocale, write.text, write.status,
-		write.reviewedBy, write.reviewedAt, write.sourcePath,
-		translationorigin.Next(write.before.originPrevious(), translationorigin.WriterPerson, write.text),
-	).Scan(&row.id, &row.text, &row.status, &row.version, &row.sourcePath)
-	return row, err
-}
-
-type editorCatSaveDecision int
-
-const (
-	editorCatSaveWrite editorCatSaveDecision = iota
-	// editorCatSaveUnchanged: the text is what the row already holds and the save does not
-	// approve, so nothing is written and the status stays.
-	editorCatSaveUnchanged
-	// editorCatSaveApprovedRefused: the row is approved and the actor cannot approve in the
-	// locale, so new text would replace reviewed text. Approved text stays live.
-	editorCatSaveApprovedRefused
-)
-
-// editorCatSaveOverExisting decides how an editor save treats the translation it lands on.
-func editorCatSaveOverExisting(before *editorCatTranslationSnapshot, text string, approving, canApprove bool) editorCatSaveDecision {
-	if before == nil {
-		return editorCatSaveWrite
-	}
-	if before.text == text && !approving {
-		return editorCatSaveUnchanged
-	}
-	if before.status == "approved" && !canApprove {
-		return editorCatSaveApprovedRefused
-	}
-	return editorCatSaveWrite
-}
-
-func editorCatTranslationFromSnapshot(before *editorCatTranslationSnapshot) editorCatTranslation {
-	id := before.id
-	translation := editorCatTranslation{
-		Text:                  before.text,
-		ExternalTranslationID: &id,
-		IsApproved:            before.status == "approved",
-		Status:                before.status,
-	}
-	translation.setVersion(before.version)
-	return translation
-}
-
-func (a editorCatActor) syncTags() synctag.Tags {
-	return synctag.UserOrSystem(a.userID).WithOperation(a.mutationID)
 }

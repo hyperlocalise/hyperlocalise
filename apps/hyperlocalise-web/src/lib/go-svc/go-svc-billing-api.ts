@@ -22,4 +22,16 @@ export class GoSvcBillingApi {
       options,
     );
   }
+
+  /**
+   * Server only, with a service token. Takes and returns protobuf JSON: call `authorizeUsage` in
+   * `lib/billing/meter.ts` instead, which has the message types.
+   */
+  authorizeUsage(request: unknown, options: GoSvcRequestOptions = {}) {
+    return this.request.json<unknown>("/internal/billing/authorize", {
+      method: "POST",
+      body: request,
+      ...options,
+    });
+  }
 }

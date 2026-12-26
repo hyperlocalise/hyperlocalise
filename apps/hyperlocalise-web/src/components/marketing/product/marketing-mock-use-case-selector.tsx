@@ -16,6 +16,8 @@ import type { ReactNode } from "react";
 import { FormattedMessage, type MessageDescriptor } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 
 export type MarketingMockUseCase = {
   id: string;
@@ -39,22 +41,31 @@ export function MarketingMockUseCaseSelector({
   cta?: ReactNode;
 }) {
   return (
-    <div className="flex h-full flex-col justify-between px-6 py-5">
-      <div>
-        <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-primary uppercase">
-          <FormattedMessage {...eyebrow} />
-        </p>
-        <h3 className="mb-6 font-heading text-xl leading-snug font-semibold tracking-normal text-foreground sm:text-2xl">
-          <FormattedMessage {...headline} />
-        </h3>
-        <div className="flex flex-col gap-2">
+    <Box
+      display="flex"
+      height="full"
+      flexDirection="column"
+      alignX="spaceBetween"
+      paddingX="3u"
+      paddingY="2.5u"
+    >
+      <Rows spacing="3u">
+        <Rows spacing="1u">
+          <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
+            <FormattedMessage {...eyebrow} />
+          </p>
+          <h3 className="font-heading text-xl leading-snug font-semibold tracking-normal text-foreground sm:text-2xl">
+            <FormattedMessage {...headline} />
+          </h3>
+        </Rows>
+        <Rows spacing="1u">
           {useCases.map((useCase) => (
             <button
               key={useCase.id}
               type="button"
               onClick={() => onSelect(useCase.id)}
               className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-sm border px-4 py-3.5 text-left transition-all duration-200",
+                "flex cursor-pointer items-start gap-3 rounded-sm border px-4 py-3.5 text-start transition-colors duration-200",
                 useCase.id === activeId
                   ? "border-primary-border bg-primary-muted"
                   : "border-transparent hover:border-border/60 hover:bg-muted/30",
@@ -62,11 +73,11 @@ export function MarketingMockUseCaseSelector({
             >
               <div
                 className={cn(
-                  "mt-1 w-0.5 self-stretch rounded-full transition-all duration-200",
+                  "mt-1 w-0.5 self-stretch rounded-full transition-colors duration-200",
                   useCase.id === activeId ? "bg-primary-solid" : "bg-transparent",
                 )}
               />
-              <div className="min-w-0">
+              <Box minWidth="0">
                 <p
                   className={cn(
                     "text-sm leading-snug font-semibold transition-colors",
@@ -75,21 +86,16 @@ export function MarketingMockUseCaseSelector({
                 >
                   {useCase.title}
                 </p>
-                <p
-                  className={cn(
-                    "mt-0.5 text-xs leading-relaxed transition-colors",
-                    useCase.id === activeId ? "text-muted-foreground" : "text-muted-foreground/50",
-                  )}
-                >
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                   {useCase.description}
                 </p>
-              </div>
+              </Box>
             </button>
           ))}
-        </div>
-      </div>
+        </Rows>
+      </Rows>
 
       {cta ? <div className="mt-4 flex items-center">{cta}</div> : null}
-    </div>
+    </Box>
   );
 }

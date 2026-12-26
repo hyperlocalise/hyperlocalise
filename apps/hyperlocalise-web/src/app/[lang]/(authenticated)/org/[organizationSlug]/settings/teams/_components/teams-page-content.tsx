@@ -12,23 +12,36 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
 import { useMemo, useState } from "react";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { createTeamsApi, type TeamsApi, type TeamSummaryRow } from "./teams-api";
-import { toCreateTeamPayload, toUpdateTeamPayload, type TeamFormValues } from "./team-form";
-import { TeamsPageView } from "./teams-page-view";
+import { createTeamsApi, type TeamsApi } from "./teams-api";
+import type { TeamSummaryRow } from "@/packages/workspace/organizing-teams/teams";
+import {
+  toCreateTeamPayload,
+  toUpdateTeamPayload,
+  type TeamFormValues,
+} from "@/packages/workspace/organizing-teams/team-form";
+import { TeamsPageView } from "@/packages/workspace/organizing-teams/teams-page-view";
 import { teamsPageContentMessages } from "./teams-page-content.messages";
 
 function teamsQueryKey(organizationSlug: string) {
   return ["workspace-teams", organizationSlug] as const;
 }
+
+const NO_TEAMS: TeamSummaryRow[] = [];
+const teamKey = (team: TeamSummaryRow) => team.id;
 
 export function TeamsPageContent({
   organizationSlug,
@@ -67,23 +80,26 @@ export function TeamsPageContent({
     await queryClient.invalidateQueries({ queryKey: teamsQueryKey(organizationSlug) });
   };
 
+  const done = useDoneMark();
+  const removed = useRemovedRow(teamsQuery.data ?? NO_TEAMS, teamKey);
+  const teamFailure = useFailureNotice();
   const createTeam = useMutation({
+    onMutate: teamFailure.clear,
     mutationFn: (values: TeamFormValues) =>
       activeTeamsApi.createTeam(organizationSlug, toCreateTeamPayload(values)),
     onSuccess: async (team) => {
       setIsCreateOpen(false);
       await invalidateTeams();
-      toast.success(intl.formatMessage(teamsPageContentMessages.teamCreated));
       router.push(`/org/${organizationSlug}/settings/teams/${team.id}`);
     },
     onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(teamsPageContentMessages.createFailed)),
-      );
+      const title = intl.formatMessage(teamsPageContentMessages.createFailed);
+      teamFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
   const updateTeam = useMutation({
+    onMutate: teamFailure.clear,
     mutationFn: (values: { name: string; slug: string }) => {
       if (!editingTeam) {
         throw new Error("No team selected for update.");
@@ -95,15 +111,14 @@ export function TeamsPageContent({
         toUpdateTeamPayload(values),
       );
     },
-    onSuccess: async () => {
+    onSuccess: async (team) => {
       setEditingTeam(null);
       await invalidateTeams();
-      toast.success(intl.formatMessage(teamsPageContentMessages.teamUpdated));
+      done.show(intl.formatMessage(doneMarkMessages.saved), team.id);
     },
     onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(teamsPageContentMessages.updateFailed)),
-      );
+      const title = intl.formatMessage(teamsPageContentMessages.updateFailed);
+      teamFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -116,21 +131,26 @@ export function TeamsPageContent({
       return activeTeamsApi.deleteTeam(organizationSlug, deletingTeam.id);
     },
     onSuccess: async () => {
+      if (deletingTeam) {
+        removed.remove(deletingTeam, intl.formatMessage(doneMarkMessages.removed));
+      }
       setDeletingTeam(null);
       await invalidateTeams();
-      toast.success(intl.formatMessage(teamsPageContentMessages.teamDeleted));
-    },
-    onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(teamsPageContentMessages.deleteFailed)),
-      );
     },
   });
 
   return (
     <TeamsPageView
-      organizationSlug={organizationSlug}
-      teams={teamsQuery.data ?? []}
+      navigation={<WorkspacePeopleNav organizationSlug={organizationSlug} />}
+      renderTeamLink={(teamId, props) => (
+        <OrgNavLink {...props} href={`/org/${organizationSlug}/settings/teams/${teamId}`} />
+      )}
+      renderMembersLink={(props) => (
+        <OrgNavLink {...props} href={`/org/${organizationSlug}/settings/members`} />
+      )}
+      teams={removed.rows}
+      done={done}
+      removedMarkAt={removed.markAt}
       canManageTeams={canManageTeams}
       isLoading={teamsQuery.isLoading}
       error={teamsQuery.error}
@@ -138,13 +158,31 @@ export function TeamsPageContent({
       isCreating={createTeam.isPending}
       editingTeam={editingTeam}
       isUpdatingTeam={updateTeam.isPending}
+      teamFailure={teamFailure.notice}
       deletingTeam={deletingTeam}
       isDeletingTeam={deleteTeam.isPending}
-      onCreateOpenChange={setIsCreateOpen}
+      deleteFailure={
+        deleteTeam.error ? (
+          <FailureNotice
+            title={intl.formatMessage(teamsPageContentMessages.deleteFailed)}
+            reason={goSvcErrorMessage(deleteTeam.error, "")}
+          />
+        ) : null
+      }
+      onCreateOpenChange={(open) => {
+        teamFailure.clear();
+        setIsCreateOpen(open);
+      }}
       onCreateTeam={(values) => createTeam.mutate(values)}
-      onEditingTeamChange={setEditingTeam}
+      onEditingTeamChange={(team) => {
+        teamFailure.clear();
+        setEditingTeam(team);
+      }}
       onUpdateTeam={(values) => updateTeam.mutate(values)}
-      onDeletingTeamChange={setDeletingTeam}
+      onDeletingTeamChange={(team) => {
+        setDeletingTeam(team);
+        deleteTeam.reset();
+      }}
       onDeleteTeam={() => deleteTeam.mutate()}
     />
   );

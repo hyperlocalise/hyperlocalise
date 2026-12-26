@@ -152,6 +152,10 @@ vi.mock("@/lib/projects/translations/project-translation-service", () => ({
 
 vi.mock("@/lib/memory/ensure-default-native-project-memory", () => ({
   ensureDefaultNativeProjectMemoryForProject: ensureDefaultMemoryIdsMock,
+  listAttachedProjectMemories: async () => ({
+    memoryIds: await listAttachedMemoryIdsMock(),
+    penalties: {},
+  }),
   listAttachedProjectMemoryIds: listAttachedMemoryIdsMock,
   listWritableProjectMemoryIds: listWritableMemoryIdsMock,
 }));
@@ -349,6 +353,7 @@ describe("persistFileTranslationMemoryEntries", () => {
     expect(listHiddenKeysMock).toHaveBeenCalledWith({
       projectId: "project_1",
       sourcePath: "locales/en.json",
+      jobId: "job_1",
       keys: ["greeting", "hidden.copy"],
     });
 

@@ -1,0 +1,25 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "projecttemplate",
+    srcs = ["projecttemplate.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/projecttemplate",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/segmentvalidate",
+        "//internal/nativeproject",
+        "//internal/projectmemory",
+        "//internal/qapolicy",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+        "@org_golang_x_text//language",
+    ],
+)
+
+go_test(
+    name = "projecttemplate_test",
+    srcs = ["projecttemplate_test.go"],
+    embed = [":projecttemplate"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

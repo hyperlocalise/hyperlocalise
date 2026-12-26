@@ -24,8 +24,8 @@ import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-st
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 
 import { ChatDockErrorBoundary } from "./chat-dock-error-boundary";
-import { clearChatDockState } from "./chat-dock-persistence";
-import { disposeChatStreamManager } from "./chat-stream-manager";
+import { clearChatDockState } from "./store/chat-dock-persistence";
+import { disposeChatStreamController } from "./chat-stream-controllers";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/org/acme/dashboard",
@@ -130,12 +130,12 @@ function renderBoundary(throwWhenLastError: boolean, { withProbe = false } = {})
 describe("ChatDockErrorBoundary", () => {
   beforeEach(() => {
     clearChatDockState("acme");
-    disposeChatStreamManager("acme");
+    disposeChatStreamController("acme");
   });
 
   afterEach(() => {
     clearChatDockState("acme");
-    disposeChatStreamManager("acme");
+    disposeChatStreamController("acme");
     vi.restoreAllMocks();
   });
 
@@ -145,7 +145,7 @@ describe("ChatDockErrorBoundary", () => {
     renderBoundary(true);
 
     expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.getByText("Chat could not be displayed")).toBeTruthy();
+    expect(screen.getByText("Couldn't show the chat")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Email support" })).toBeTruthy();
   });
 

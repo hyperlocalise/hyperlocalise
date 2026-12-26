@@ -1,0 +1,8 @@
+{
+  "name": "hyperlocalise-sanity-mock-e2e",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "groq-js": "2.0.4"
+  }
+}

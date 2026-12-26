@@ -33,13 +33,17 @@ export function buildIntercomArticleSourcePath(input: {
   helpCenterId: string;
   articleId: string;
   helpCenterName?: string | null;
+  /** Used in place of a folder named after the Help Center. */
+  projectFolder?: string;
   articleTitle?: string | null;
 }): string {
   const helpCenterId = input.helpCenterId.trim();
   const articleId = input.articleId.trim();
-  const helpCenterSlug = slugifyIntercomPathSegment(input.helpCenterName ?? "", helpCenterId);
+  const folder =
+    input.projectFolder ??
+    `intercom/${slugifyIntercomPathSegment(input.helpCenterName ?? "", helpCenterId)}`;
   const articleSlug = slugifyIntercomPathSegment(input.articleTitle ?? "", articleId);
-  return normalizeSourcePath(`intercom/${helpCenterSlug}/${articleSlug}.md`);
+  return normalizeSourcePath(`${folder}/${articleSlug}.md`);
 }
 
 export function intercomArticleTitleFromSourcePath(sourcePath: string): string {
@@ -67,6 +71,8 @@ function nextUnusedIntercomArticleSourcePath(input: {
   helpCenterId: string;
   articleId: string;
   helpCenterName?: string | null;
+  /** Used in place of a folder named after the Help Center. */
+  projectFolder?: string;
   articleTitle?: string | null;
   usedPaths: ReadonlySet<string>;
 }): string {
@@ -76,6 +82,7 @@ function nextUnusedIntercomArticleSourcePath(input: {
       helpCenterId: input.helpCenterId,
       articleId: input.articleId,
       helpCenterName: input.helpCenterName,
+      projectFolder: input.projectFolder,
       articleTitle,
     });
     if (!input.usedPaths.has(sourcePath)) {
@@ -88,6 +95,7 @@ function nextUnusedIntercomArticleSourcePath(input: {
       helpCenterId: input.helpCenterId,
       articleId: input.articleId,
       helpCenterName: input.helpCenterName,
+      projectFolder: input.projectFolder,
       articleTitle: `${input.articleTitle ?? ""}-${input.articleId}-${suffix}`,
     });
     if (!input.usedPaths.has(sourcePath)) {
@@ -99,6 +107,8 @@ function nextUnusedIntercomArticleSourcePath(input: {
 export function assignIntercomArticleSourcePaths(input: {
   helpCenterId: string;
   helpCenterName?: string | null;
+  /** Used in place of a folder named after the Help Center. */
+  projectFolder?: string;
   articles: readonly IntercomArticlePathAssignment[];
   existingMappings?: readonly IntercomPersistedArticlePath[];
 }): Map<string, string> {
@@ -128,6 +138,7 @@ export function assignIntercomArticleSourcePaths(input: {
       helpCenterId: input.helpCenterId,
       articleId: article.id,
       helpCenterName: input.helpCenterName,
+      projectFolder: input.projectFolder,
       articleTitle: article.title,
       usedPaths,
     });
@@ -220,10 +231,9 @@ export function hashIntercomTranslationValues(values: {
   return createHash("sha256").update(canonical, "utf8").digest("hex");
 }
 
-const INTERCOM_CONTENT_HASH_PATTERN = /^[0-9a-f]{64}$/;
-
-export function encodeIntercomLastPushRecord(hash: string, pushedAtSeconds: number): string {
-  return `${hash}:${pushedAtSeconds}`;
+/** `remoteHash` is of the text that Intercom made of the push, which can differ from what was sent. */
+export function encodeIntercomLastPushRecord(hash: string, remoteHash: string): string {
+  return `${hash}:${remoteHash}`;
 }
 
 export function shouldSkipUnchangedIntercomHash(input: {
@@ -236,20 +246,20 @@ export function shouldSkipUnchangedIntercomHash(input: {
 
 export function parseIntercomLastPushRecord(value: string | undefined): {
   hash: string;
-  pushedAtSeconds: number | null;
+  remoteHash: string;
 } {
-  if (!value) {
-    return { hash: "", pushedAtSeconds: null };
-  }
-  const separatorIndex = value.indexOf(":");
-  if (separatorIndex === 64 && INTERCOM_CONTENT_HASH_PATTERN.test(value.slice(0, 64))) {
-    const pushedAtSeconds = Number(value.slice(65));
-    return {
-      hash: value.slice(0, 64),
-      pushedAtSeconds: Number.isFinite(pushedAtSeconds) ? pushedAtSeconds : null,
-    };
-  }
-  return { hash: value, pushedAtSeconds: null };
+  const [hash = "", remoteHash = hash] = (value ?? "").split(":");
+  return { hash, remoteHash };
+}
+
+/** Whether Intercom's text is one that was imported or pushed last, so nobody edited it there since. */
+export function isKnownIntercomText(input: {
+  hash: string;
+  importedHash: string | undefined;
+  lastPush: string | undefined;
+}): boolean {
+  const lastPush = parseIntercomLastPushRecord(input.lastPush);
+  return [input.importedHash, lastPush.hash, lastPush.remoteHash].includes(input.hash);
 }
 
 export function mergeIntercomLocalePushPayload(input: {
@@ -268,7 +278,7 @@ export function mergeIntercomLocalePushPayload(input: {
 
   return {
     title,
-    description: input.approved.description ?? input.remote?.description ?? "",
+    description: input.approved.description || input.remote?.description || "",
     body: input.approved.body ?? "",
   };
 }

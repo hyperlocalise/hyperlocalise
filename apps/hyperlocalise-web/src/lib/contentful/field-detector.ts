@@ -389,52 +389,35 @@ function readLocaleValue(input: {
   return input.entry.fields[input.fieldId]?.[resolvedLocale];
 }
 
+/** What a field holds in exactly this locale. Text in another region is not its translation. */
 function existingTranslationForLocale(input: {
   entry: ContentfulEntry;
   fieldId: string;
   locale: string;
-  defaultLocale?: string | null;
 }) {
-  const resolvedLocale =
-    resolveFieldLocaleKey({
-      preferredLocale: input.locale,
-      entry: input.entry,
-      fieldId: input.fieldId,
-      defaultLocale: input.defaultLocale,
-    }) ?? input.locale;
-  const value = input.entry.fields[input.fieldId]?.[resolvedLocale];
+  const value = input.entry.fields[input.fieldId]?.[input.locale];
   const text = valueToSourceText(value);
   if (!text.trim()) {
     return null;
   }
-  return { locale: resolvedLocale, text, value };
+  return { locale: input.locale, text, value };
 }
 
 function existingImageLocalesForField(input: {
   entry: ContentfulEntry;
   fieldId: string;
   targetLocales: string[];
-  defaultLocale?: string | null;
 }) {
-  return input.targetLocales.flatMap((locale) => {
-    const resolvedLocale = resolveFieldLocaleKey({
-      preferredLocale: locale,
-      entry: input.entry,
-      fieldId: input.fieldId,
-      defaultLocale: input.defaultLocale,
-    });
-    if (!resolvedLocale) {
-      return [];
-    }
-    const value = input.entry.fields[input.fieldId]?.[resolvedLocale];
-    return readAssetLink(value) !== null ? [resolvedLocale] : [];
-  });
+  return input.targetLocales.filter(
+    (locale) => readAssetLink(input.entry.fields[input.fieldId]?.[locale]) !== null,
+  );
 }
 
 export function detectContentfulTranslatableFields(input: {
   entry: ContentfulEntry;
   contentType: ContentfulContentType;
   sourceLocale: string;
+  /** Locales of the space, spelled as it spells them. */
   targetLocales: string[];
   fieldConfig: ContentfulConnectionFieldConfig;
   overwriteDraftLocales?: boolean;
@@ -479,7 +462,6 @@ export function detectContentfulTranslatableFields(input: {
             entry: input.entry,
             fieldId: field.id,
             targetLocales: input.targetLocales,
-            defaultLocale: input.defaultLocale,
           });
 
       if (!input.overwriteDraftLocales && existingLocales.length === input.targetLocales.length) {
@@ -528,7 +510,6 @@ export function detectContentfulTranslatableFields(input: {
         entry: input.entry,
         fieldId: field.id,
         locale,
-        defaultLocale: input.defaultLocale,
       });
       if (!translation) {
         return [];

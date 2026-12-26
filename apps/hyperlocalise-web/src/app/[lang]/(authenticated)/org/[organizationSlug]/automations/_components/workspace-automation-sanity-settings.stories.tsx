@@ -13,7 +13,7 @@
 
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { createSanityMswHandlers } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/cms-msw-handlers";
 import {
@@ -65,7 +65,9 @@ type Story = StoryObj<typeof meta>;
 export const Loaded: Story = {
   args: { form: DATASET },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("2 locales from locale")).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText("2 locales from locale")).toBeVisible(),
+    );
   },
 };
 
@@ -73,7 +75,9 @@ export const Empty: Story = {
   args: { form: DATASET },
   parameters: { msw: { handlers: createSanityMswHandlers({ state: "empty" }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(/No translatable document types found/)).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText(/No translatable document types found/)).toBeVisible(),
+    );
   },
 };
 
@@ -81,7 +85,7 @@ export const Loading: Story = {
   args: { form: DATASET },
   parameters: { msw: { handlers: createSanityMswHandlers({ state: "loading" }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Loading projects…")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("Loading projects…")).toBeVisible());
   },
 };
 
@@ -89,9 +93,11 @@ export const LoadFailed: Story = {
   args: { form: DATASET },
   parameters: { msw: { handlers: createSanityMswHandlers({ state: "error" }) } },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("Failed to load document types.", {}, { timeout: 15_000 }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByText("Couldn't load document types.", {}, { timeout: 15_000 }),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -99,6 +105,6 @@ export const NotConnected: Story = {
   args: { connected: false, errors: { sanityProjectId: "Choose a project." } },
   parameters: { msw: { handlers: [] } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Choose a project.")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("Choose a project.")).toBeVisible());
   },
 };

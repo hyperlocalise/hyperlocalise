@@ -17,7 +17,8 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { JobsPageView, type JobsStatusFilter } from "./jobs-page-view";
+import { type JobsStatusFilter } from "./job-row";
+import { JobsPageView } from "./jobs-page-view";
 import { writeJobsViewMode } from "./jobs-view-helpers";
 
 function renderProjectJobs(
@@ -48,12 +49,12 @@ describe("project jobs board status", () => {
     const onStatusFilterChange = vi.fn();
     const view = renderProjectJobs("failed", onStatusFilterChange);
 
-    expect(screen.getByRole("button", { name: "Filter (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter 1" })).toBeInTheDocument();
     expect(onStatusFilterChange).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button", { name: "Board" }));
     expect(onStatusFilterChange).toHaveBeenCalledWith("all");
-    expect(screen.getByRole("button", { name: /Filter/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter 1" })).toBeInTheDocument();
 
     view.rerender(
       <IntlProvider locale="en" messages={{}}>
@@ -76,6 +77,6 @@ describe("project jobs board status", () => {
     renderProjectJobs("failed", onStatusFilterChange);
 
     await waitFor(() => expect(onStatusFilterChange).toHaveBeenCalledWith("all"));
-    expect(screen.getByRole("button", { name: /Filter/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter 1" })).toBeInTheDocument();
   });
 });

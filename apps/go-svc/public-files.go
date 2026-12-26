@@ -118,6 +118,11 @@ func publicProjectNotFound() error {
 	return &projectError{status: http.StatusNotFound, code: "project_not_found"}
 }
 
+// publicProjectWriteForbidden refuses a credential whose owner's role may not change projects.
+func publicProjectWriteForbidden() error {
+	return projectFailure(http.StatusForbidden, "forbidden", "Missing required role permission: projects:write")
+}
+
 func (api *publicFilesAPI) project(ctx context.Context, actor projectActor, raw string, notFound error) (publicProject, error) {
 	projectID, ok := jobProjectIDParam(raw)
 	if !ok {
@@ -259,7 +264,12 @@ func publicUploadInvalid() error {
 // upload stores a source file. A native project records it as the newest version of its path and
 // starts reading its strings; a project of another TMS sends it there, through the web app, which
 // holds those providers' clients and credentials.
+//
+// It needs the role the Files page asks for: a translator's or reviewer's key may hold files:write.
 func (api *publicFilesAPI) upload(w http.ResponseWriter, r *http.Request, actor projectActor) error {
+	if !actor.canMutateProjects() {
+		return publicProjectWriteForbidden()
+	}
 	if r.ContentLength > publicUploadBodyBytes {
 		return publicUploadTooLarge()
 	}
@@ -309,6 +319,9 @@ func uploadedBy(actor projectActor) *string {
 }
 
 func (api *publicFilesAPI) uploadNative(ctx context.Context, actor projectActor, project publicProject, files *storedFileService, upload publicSourceUpload) (map[string]any, error) {
+	if err := refuseArchivedProject(ctx, api.projects.pool, project.id); err != nil {
+		return nil, err
+	}
 	if _, err := api.projects.writableProjectBranch(ctx, actor, project.id, upload.branch); err != nil {
 		return nil, err
 	}
@@ -417,6 +430,13 @@ func (api *publicFilesAPI) downloadStoredFile(w http.ResponseWriter, r *http.Req
 		}
 		return err
 	}
+	held, err := jobOutputHeldForReview(r.Context(), api.projects.pool, actor.organizationID, fileID)
+	if err != nil {
+		return err
+	}
+	if held {
+		return projectFailure(http.StatusConflict, "translations_need_review", jobOutputHeldMessage)
+	}
 	return streamPublicFile(w, r, files, record, notFound, "attachment", record.Filename, nil)
 }
 
@@ -475,7 +495,8 @@ func (api *publicFilesAPI) downloadImageVariant(w http.ResponseWriter, r *http.R
 }
 
 // downloadVariant streams the file saved as a source file's translation in one language, whatever
-// its review status: images, documents, office files and video are translated as whole files.
+// its review status unless the project's delivery requirement asks for more: images, documents,
+// office files and video are translated as whole files.
 // Other query parameters, such as the branch the CLI sends, are ignored as they were.
 func (api *publicFilesAPI) downloadVariant(w http.ResponseWriter, r *http.Request, actor projectActor, notFound error) error {
 	ctx := r.Context()
@@ -501,10 +522,15 @@ func (api *publicFilesAPI) downloadVariant(w http.ResponseWriter, r *http.Reques
 	if format, _ := nativejob.FileFormatOf(sourcePath); format == "mp4" {
 		table = "project_video_variants"
 	}
+	requirement, err := loadDeliveryRequirement(ctx, api.projects.pool, actor.organizationID, project.id)
+	if err != nil {
+		return err
+	}
 	var storedFileID *string
 	err = api.projects.pool.QueryRow(ctx, `
-        select stored_file_id from `+table+`
-        where organization_id = $1 and project_id = $2 and source_path = $3 and target_locale = $4
+        select stored_file_id from `+table+` w
+        where w.organization_id = $1 and w.project_id = $2 and w.source_path = $3 and w.target_locale = $4
+            and `+fileVariantDeliverableSQL(requirement)+`
         limit 1`, actor.organizationID, project.id, sourcePath, locale).Scan(&storedFileID)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && storedFileID == nil) {
 		return notFound
@@ -623,7 +649,7 @@ func (api *publicFilesAPI) sendTranslationAsSource(w http.ResponseWriter, r *htt
 		return invalid
 	}
 	if !actor.canMutateProjects() {
-		return projectFailure(http.StatusForbidden, "forbidden", "Missing required role permission: projects:write")
+		return publicProjectWriteForbidden()
 	}
 
 	source, err := api.project(ctx, actor, projectID, publicProjectNotFound())
@@ -644,6 +670,9 @@ func (api *publicFilesAPI) sendTranslationAsSource(w http.ResponseWriter, r *htt
 	}
 	if source.source != "native" || destination.source != "native" {
 		return projectFailure(http.StatusBadRequest, "project_not_native", "Both projects must store their files in the workspace.")
+	}
+	if err := refuseArchivedProject(ctx, api.projects.pool, destination.id); err != nil {
+		return err
 	}
 	// A send always writes the destination's default branch.
 	if _, err := api.projects.writableProjectBranch(ctx, actor, destination.id, ""); err != nil {

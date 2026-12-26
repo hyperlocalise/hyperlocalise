@@ -14,14 +14,14 @@ import { inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectFileDeleteDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-delete-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { deleteProjectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/delete-project-dialog.messages";
-import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
+import { fileDeleteDialogMessages } from "@/packages/files/changing-files/file-delete-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { deleteProjectDialogMessages } from "@/packages/projects/editing-projects/delete-project-dialog.messages";
+import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { db, schema } from "@/lib/database/client";
 
-import { organizationPath } from "../constants";
+import { e2eUrl, organizationPath } from "../constants";
 import {
   getE2ePage,
   loginWithRole,
@@ -34,7 +34,15 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { chooseFileAction, openFilesPage, readSourceFiles } from "../helpers/project-files";
+import { openMembersPage, orgRequest } from "../helpers/members";
+import {
+  chooseFileAction,
+  fileMenuItem,
+  openFileMenu,
+  openFilesPage,
+  readSourceFiles,
+} from "../helpers/project-files";
+import { deleteDialog } from "../helpers/delete-dialog";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 180_000;
@@ -62,18 +70,12 @@ async function openDeleteDialog(page: Page, project: NativeProjectFixture) {
   await waitForSettledPage(page);
   await page.getByRole("button", { name: actionsFor(project) }).click();
   await page.getByRole("menuitem", { name: uiText(projectsTableMessages.deleteProject) }).click();
-  const dialog = page.getByRole("alertdialog", { name: uiText(deleteProjectDialogMessages.title) });
+  const { dialog, name, confirm } = deleteDialog(page, {
+    title: uiText(deleteProjectDialogMessages.title, { projectName: project.projectName }),
+    confirm: uiText(deleteProjectDialogMessages.delete),
+  });
   await dialog.waitFor({ state: "visible" });
-  return {
-    dialog,
-    nameInput: dialog.getByRole("textbox", {
-      name: uiText(deleteProjectDialogMessages.confirmNameAriaLabel),
-    }),
-    deleteButton: dialog.getByRole("button", {
-      name: uiText(deleteProjectDialogMessages.delete),
-      exact: true,
-    }),
-  };
+  return { dialog, nameInput: name, deleteButton: confirm };
 }
 
 /** The status the server answers the next delete of this project, or of something in it, with. */
@@ -101,6 +103,7 @@ async function existingProjectIds(...projectIds: string[]) {
 describe("deleting a project", () => {
   useE2eBrowser();
 
+  // @journey project.delete
   it(
     "deletes only the project whose exact name was typed",
     async () => {
@@ -160,27 +163,40 @@ describe("deleting a project", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // The menus offer both actions to everyone, so the server's refusal is what protects the data.
+  // The file menu leaves Delete out for a translator, but anyone can call the API, so the server's
+  // refusal is what protects the data.
+  // @journey project.delete.refused
   it(
-    "refuses a translator who deletes a file or types the project's name",
+    "refuses a translator who deletes a file or the project through the API",
     async () => {
-      const { page, project, file } = await provisionProjectAs("translator");
+      const { page, identity, project, file } = await provisionProjectAs("translator");
       const filesBefore = await readSourceFiles(project.projectId);
       expect(filesBefore).toHaveLength(1);
 
       await openFilesPage(page, project, file.sourcePath);
-      await chooseFileAction(page, file.sourcePath, projectFileTreeContextMenuMessages.deleteFile);
-      const deleteFile = page
-        .getByRole("alertdialog")
-        .getByRole("button", { name: uiText(projectFileDeleteDialogMessages.confirm) });
-      expect(await nextDeleteStatus(page, project.projectId, () => deleteFile.click())).toBe(403);
-      // The server writes this text.
-      await page.getByText("Insufficient permissions").waitFor({ state: "visible" });
+      await openFileMenu(page, file.sourcePath);
+      await fileMenuItem(page, projectFileTreeContextMenuMessages.download).waitFor({
+        state: "visible",
+      });
+      expect(await fileMenuItem(page, projectFileTreeContextMenuMessages.deleteFile).count()).toBe(
+        0,
+      );
+      const refused = await page.request.delete(
+        e2eUrl(`/api/orgs/${project.organizationSlug}/projects/${project.projectId}/files`),
+        { params: { sourcePath: file.sourcePath } },
+      );
+      expect(refused.status()).toBe(403);
 
-      const { nameInput, deleteButton } = await openDeleteDialog(page, project);
-      await nameInput.fill(project.projectName);
-      expect(await nextDeleteStatus(page, project.projectId, () => deleteButton.click())).toBe(403);
-      await page.getByText("Insufficient permissions").waitFor({ state: "visible" });
+      const authorization = await openMembersPage(page, identity);
+      expect(
+        await orgRequest(
+          authorization,
+          project.organizationSlug,
+          "DELETE",
+          `/projects/${project.projectId}`,
+          { confirmName: project.projectName },
+        ),
+      ).toMatchObject({ status: 403, body: { error: "forbidden" } });
 
       expect(await existingProjectIds(project.projectId)).toEqual([project.projectId]);
       expect(await readSourceFiles(project.projectId)).toEqual(filesBefore);

@@ -10,6 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { eq } from "drizzle-orm";
+
+import { db, schema } from "@/lib/database/client";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { AccountSettingsPageContent } from "../_components/settings-pages";
@@ -33,13 +36,20 @@ async function AccountSettingsPageLoader({
 }) {
   const { organizationSlug } = await params;
   const auth = await requireAppAuthContext({ organizationSlug });
+  // The session keeps the name from sign-in until its token is renewed, so a reload right after a
+  // change would show the old name.
+  const [saved] = await db
+    .select({ firstName: schema.users.firstName, lastName: schema.users.lastName })
+    .from(schema.users)
+    .where(eq(schema.users.id, auth.user.localUserId));
+  const { firstName, lastName } = saved ?? auth.sessionUser;
 
   return (
     <AccountSettingsPageContent
       organizationSlug={organizationSlug}
       userEmail={auth.sessionUser.email}
-      firstName={auth.sessionUser.firstName ?? ""}
-      lastName={auth.sessionUser.lastName ?? ""}
+      firstName={firstName ?? ""}
+      lastName={lastName ?? ""}
     />
   );
 }

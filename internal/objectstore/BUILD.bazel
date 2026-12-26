@@ -1,0 +1,21 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "objectstore",
+    srcs = ["store.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/objectstore",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "objectstore_test",
+    srcs = [
+        "registry_test.go",
+        "store_test.go",
+    ],
+    deps = [
+        ":objectstore",
+        "//internal/objectstore/memory",
+        "@com_github_stretchr_testify//require",
+    ],
+)

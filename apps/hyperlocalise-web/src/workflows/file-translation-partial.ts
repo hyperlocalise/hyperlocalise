@@ -74,8 +74,17 @@ export const FILE_TRANSLATION_WORKFLOW_ERROR_CODES = [
   "output_assembly_failed",
   "pdf_render_failed",
   "pdf_script_unsupported",
+  "scanned_pdf_unreadable",
   "leftover_locales",
   "excel_target_column_missing",
+  "provider_key_rejected",
+  "ai_credit_too_low",
+  "ai_features_check_failed",
+  "source_entries_failed",
+  "sandbox_timeout",
+  "sandbox_disconnect",
+  "translation_model_key_missing",
+  "machine_translation_not_supported",
 ] as const;
 
 export type FileTranslationWorkflowErrorCode =

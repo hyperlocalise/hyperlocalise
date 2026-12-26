@@ -25,7 +25,7 @@ import { ContentEditorWorkspaceContext } from "./content-editor-workspace-contex
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
-import { createContentEditorLayoutPreset } from "./views/content-editor-layout-presets";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
 
 vi.mock("./views/content-editor-view-outlet", () => ({
   ContentEditorViewOutlet: ({ id }: { id: string }) => <div data-testid={`view-${id}`} />,
@@ -49,11 +49,9 @@ function renderEditor() {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** View ▸ Layout. Sub-menus open from the keyboard; a pointer moving to them closes them. */
+/** The display menu, where the docked workspace's layout lives. */
 async function openLayoutMenu(user: User) {
   await user.click(screen.getByRole("button", { name: "View options" }));
-  screen.getByRole("menuitem", { name: "Arrange panels" }).focus();
-  await user.keyboard("{ArrowRight}");
 }
 
 describe("content editor View menu's layout items", () => {
@@ -70,7 +68,7 @@ describe("content editor View menu's layout items", () => {
     const workspace = renderEditor();
 
     await openLayoutMenu(user);
-    await user.click(await screen.findByRole("menuitem", { name: /^Review/ }));
+    await user.click(await screen.findByRole("radio", { name: /^Review/ }));
 
     await waitFor(() =>
       expect(workspace.layout.model).toEqual(createContentEditorLayoutPreset("review", "strings")),
@@ -96,14 +94,11 @@ describe("content editor View menu's layout items", () => {
     await waitFor(() => expect(workspace.layout.isHidden("qa")).toBe(true));
 
     await openLayoutMenu(user);
-    (await screen.findByRole("menuitem", { name: "Panels" })).focus();
-    await user.keyboard("{ArrowRight}");
-    const qa = await screen.findByRole("menuitemcheckbox", { name: "QA checks" });
-    expect(qa.getAttribute("aria-checked")).toBe("false");
+    expect(await screen.findByText("Panels")).toBeTruthy();
+    const qa = await screen.findByRole("button", { name: "QA checks" });
+    expect(qa.getAttribute("aria-pressed")).toBe("false");
     // The centre's only surface can't be hidden.
-    expect(
-      screen.getByRole("menuitemcheckbox", { name: "Grid" }).getAttribute("aria-disabled"),
-    ).toBe("true");
+    expect(screen.getByRole("button", { name: "Grid" })).toBeDisabled();
 
     await user.click(qa);
     await waitFor(() => expect(workspace.layout.isVisible("qa")).toBe(true));
@@ -114,15 +109,16 @@ describe("content editor View menu's layout items", () => {
     const workspace = renderEditor();
 
     await openLayoutMenu(user);
-    expect(screen.getByRole("menuitemradio", { name: "Compact" })).toBeTruthy();
-    await screen.findByRole("menuitem", { name: "Reset layout" });
-    expect(screen.queryByRole("menuitem", { name: "Undo layout change" })).toBeNull();
-    await user.keyboard("{Escape}{Escape}");
+    const rowSize = screen.getByRole("combobox", { name: "Row size" });
+    expect(within(rowSize).getByRole("option", { name: "Compact" })).toBeTruthy();
+    await screen.findByRole("button", { name: "Reset layout" });
+    expect(screen.queryByRole("button", { name: "Undo layout change" })).toBeNull();
+    await user.keyboard("{Escape}");
 
     act(() => workspace.layout.hideView("qa"));
     await waitFor(() => expect(workspace.layout.canUndo).toBe(true));
     await openLayoutMenu(user);
-    await user.click(await screen.findByRole("menuitem", { name: "Undo layout change" }));
+    await user.click(await screen.findByRole("button", { name: "Undo layout change" }));
     await waitFor(() => expect(workspace.layout.isHidden("qa")).toBe(false));
   });
 
@@ -135,8 +131,9 @@ describe("content editor View menu's layout items", () => {
     expect(screen.getByRole("button", { name: "Hide Comments" })).toBeTruthy();
 
     await openLayoutMenu(user);
-    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Lock layout" }));
+    await user.click(await screen.findByRole("switch", { name: "Lock layout" }));
     expect(workspace.layout.locked).toBe(true);
+    await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("button", { name: "Hide Comments" })).toBeNull());
 
     await user.click(screen.getByRole("button", { name: "Comments options" }));
@@ -149,13 +146,13 @@ describe("content editor View menu's layout items", () => {
     renderEditor();
 
     await openLayoutMenu(user);
-    await screen.findByRole("menuitem", { name: "Side by side" });
-    for (const name of ["Focus", "Grid + context", "Review", "File view"]) {
-      expect(screen.getByRole("menuitem", { name })).toBeTruthy();
+    await screen.findByRole("radio", { name: "Side by side" });
+    for (const name of ["Grid + context", "Review", "File view"]) {
+      expect(screen.getByRole("radio", { name })).toBeTruthy();
     }
     // Side by side already shows the grid, so there is no separate Grid layout.
-    expect(screen.queryByRole("menuitem", { name: "Grid" })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: "Multilingual" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Grid" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Multilingual" })).toBeNull();
   });
 
   it("hides a panel from its ⋯ menu", async () => {

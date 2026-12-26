@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "sourcetext",
+    srcs = ["sourcetext.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/sourcetext",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "sourcetext_test",
+    srcs = ["sourcetext_test.go"],
+    embed = [":sourcetext"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

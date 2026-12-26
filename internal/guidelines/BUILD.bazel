@@ -1,0 +1,16 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "guidelines",
+    srcs = ["guidelines.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/guidelines",
+    visibility = ["//:__subpackages__"],
+    deps = ["@org_golang_x_text//language"],
+)
+
+go_test(
+    name = "guidelines_test",
+    srcs = ["guidelines_test.go"],
+    embed = [":guidelines"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

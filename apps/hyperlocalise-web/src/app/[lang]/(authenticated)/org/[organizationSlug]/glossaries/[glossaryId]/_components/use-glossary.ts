@@ -15,17 +15,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
-import type { GlossaryResponse } from "@/api/routes/glossary/glossary.schema";
-import { readApiError } from "@/lib/api-error";
-import { apiClient } from "@/lib/api-client-instance";
+import type { GlossaryResponse } from "@/lib/glossary/glossary-api.schema";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 
 import { glossaryUsesNativeDetailPage } from "@/lib/glossary/glossary-detail-id";
-import { parseLiveProviderGlossaryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
+
+function isNotFoundError(error: Error | null) {
+  const cause = error?.cause ?? error;
+  return cause instanceof GoSvcClientError && cause.status === 404;
+}
 
 export function useGlossary({
   organizationSlug,
@@ -41,20 +44,6 @@ export function useGlossary({
   const glossaryQuery = useQuery({
     queryKey: ["glossary", organizationSlug, glossaryId],
     queryFn: async () => {
-      if (parseLiveProviderGlossaryId(glossaryId)) {
-        const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-          ":glossaryId"
-        ].$get({
-          param: { organizationSlug, glossaryId },
-        });
-        if (!response.ok) {
-          throw new Error(
-            await readApiError(response, intl.formatMessage(messages.loadGlossaryFailed)),
-          );
-        }
-        return (await response.json()) as GlossaryResponse;
-      }
-
       try {
         return (await goSvcClient.glossary.get(organizationSlug, glossaryId)) as GlossaryResponse;
       } catch (error) {
@@ -65,16 +54,16 @@ export function useGlossary({
     },
   });
   const glossary = glossaryQuery.data?.glossary;
-  const canManage =
-    canManageGlossaries &&
-    (glossary?.source === "native" ||
-      (glossary?.source === "external_tms" && glossary.externalProviderKind === "crowdin"));
-  const canContribute =
-    Boolean(glossary) &&
-    (glossary?.source === "native" ||
-      (glossary?.source === "external_tms" && glossary.externalProviderKind === "crowdin")) &&
-    (canManage || (glossaryQuery.data?.canContribute ?? false));
+  // A glossary that does not exist is a 404. Any other failure, such as a TMS that is down or
+  // slow, is a load error the person can retry, not a missing glossary.
+  const glossaryNotFound = isNotFoundError(glossaryQuery.error);
+  const glossaryLoadFailed = glossaryQuery.isError && !glossaryNotFound;
   const isNative = glossary?.source === "native";
+  // TMS glossaries are read-only: the API refuses every write to them.
+  const canManage = canManageGlossaries && isNative;
+  const canContribute = isNative && (canManage || (glossaryQuery.data?.canContribute ?? false));
+  const canReview = canManage && (glossaryQuery.data?.canReview ?? true);
+  const canPropose = isNative && (glossaryQuery.data?.canPropose ?? canContribute);
   const usesNativeDetail = glossaryUsesNativeDetailPage(glossaryId, glossary?.source);
   const isLiveCrowdin =
     glossary?.source === "external_tms" && glossary.externalProviderKind === "crowdin";
@@ -87,8 +76,13 @@ export function useGlossary({
   return {
     glossaryQuery,
     glossary,
+    glossaryLoadFailed,
     canManage,
     canContribute,
+    canReview,
+    canPropose,
+    proposalCount: glossaryQuery.data?.proposalCount ?? 0,
+    missingRequiredLocaleCount: glossaryQuery.data?.missingRequiredLocaleCount ?? 0,
     isNative,
     usesNativeDetail,
     isLiveCrowdin,

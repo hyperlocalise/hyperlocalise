@@ -12,23 +12,24 @@
  */
 import { QA_MODES } from "@/lib/qa/check-catalogue";
 import {
-  applyEditorQaPolicy,
+  activeQaCustomChecks,
   DEFAULT_QA_POLICY,
   qaPolicyForLocale,
   type QaCheckPolicy,
-} from "@/lib/qa/qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
+import { applyEditorQaPolicy } from "@/lib/qa/editor-qa-policy";
 import { createContentEditorRequestScheduler } from "@/components/content-editor/shared/content-editor-request-scheduler";
 import { z } from "zod";
 
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import type {
   ContentEditorFormatCheck,
   ContentEditorFormatCheckCategory,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
-import { capResolvedSpellcheckWords } from "@/lib/spellcheck-dictionary/normalize-word";
+import { capAcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/accepted-words";
 
 import { projectFileCatValidationMessages } from "./project-file-content-editor-validation.messages";
 
@@ -95,6 +96,8 @@ export async function fetchCatSegmentValidation(
     messageFormat?: MessageFormat | null;
     placeholderPatterns?: readonly string[] | null;
     acceptedWords?: readonly string[];
+    /** The entries of acceptedWords accepted only as written. */
+    caseSensitiveWords?: readonly string[];
     signal?: AbortSignal;
     intl: ContentEditorFormatMessageIntl;
     policy?: QaCheckPolicy;
@@ -118,6 +121,12 @@ export async function fetchCatSegmentValidation(
       ? availableModes
       : availableModes.filter((mode) => mode !== CAT_SEGMENT_SPELLING_MODE);
 
+  const customChecks = activeQaCustomChecks(modePolicy);
+  const accepted = capAcceptedSpellcheckWords({
+    words: input.acceptedWords ?? [],
+    caseSensitiveWords: input.caseSensitiveWords,
+  });
+
   const responseResult = await fromThrowableAsync(
     scheduleValidation(
       () =>
@@ -134,9 +143,11 @@ export async function fetchCatSegmentValidation(
               ? { placeholderPatterns: [...input.placeholderPatterns] }
               : {}),
             ...(targetLocale ? { targetLocale } : {}),
-            ...(input.acceptedWords && input.acceptedWords.length > 0
-              ? { acceptedWords: capResolvedSpellcheckWords(input.acceptedWords) }
+            ...(accepted.words.length > 0 ? { acceptedWords: accepted.words } : {}),
+            ...(accepted.caseSensitiveWords.length > 0
+              ? { caseSensitiveWords: accepted.caseSensitiveWords }
               : {}),
+            ...(customChecks.length > 0 ? { customChecks } : {}),
             modes,
           },
           { signal: input.signal },

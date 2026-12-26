@@ -67,4 +67,6 @@ export interface CatUndoOperationResponse {
   restoredCount: number;
   skippedChangedCount: number;
   skippedLockedCount: number;
+  /** Strings whose source text waits for approval. */
+  skippedSourceReviewCount: number;
 }

@@ -446,6 +446,7 @@ describe("canvaIntegrationRoutes", () => {
       canvaConnectionId: created.connection.id,
       projectId: projectBody.project.id,
       apiKeyId: apiKey.id,
+      userId: null,
     });
   });
 

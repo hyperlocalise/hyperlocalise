@@ -30,10 +30,24 @@ type PristineProperty = {
 
 if (isDomEnvironment) {
   await import("@testing-library/jest-dom/vitest");
-  const { cleanup } = await import("@testing-library/react");
+  const { cleanup, configure } = await import("@testing-library/react");
+
+  // ui-sdk copies a form control's value into a hidden field, which is not text a person sees.
+  configure({ defaultIgnore: "script, style, [data-slot$='-form-input']" });
 
   afterEach(() => {
     cleanup();
+  });
+
+  afterAll(() => {
+    // Saved layouts, dock tabs and closed panels would change what the next file in the worker sees.
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  afterAll(() => {
+    // ui-sdk keeps its live regions in the body, which files in a worker share.
+    for (const region of document.querySelectorAll("[data-ui-sdk-announcer]")) region.remove();
   });
 
   const pristineProperties = capturePristineDomProperties([

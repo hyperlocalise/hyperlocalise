@@ -10,11 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, isNull, max } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, max } from "drizzle-orm";
 
-import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import type { OtaDistribution, OtaDistributionFormat, OtaRelease } from "@/lib/database/types";
-import type { OtaManifestSnapshot, OtaReleaseContents } from "@/lib/database/schema/ota";
+import type {
+  OtaDistributionField,
+  OtaManifestSnapshot,
+  OtaReleaseChangeSummary,
+  OtaReleaseContents,
+} from "@/lib/database/schema/ota";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import {
@@ -24,7 +29,9 @@ import {
 } from "@/lib/projects/branches/project-branch-name";
 
 import { exportPathFromSourcePath, findExportPathCollisions } from "./export-path";
+import { recordOtaDistributionEvent } from "./distribution-events";
 import { generateOtaPublicHash } from "./public-hash";
+import { withEnabledLocales } from "./locale-delivery";
 import { buildOtaManifestSnapshot, loadOtaLanguageMapping } from "./snapshot";
 
 const OTA_DISTRIBUTION_NAME_MAX_LENGTH = 120;
@@ -50,6 +57,10 @@ export type OtaDistributionWriterError =
   | { code: "export_path_collision"; exportPaths: string[] }
   | { code: "invalid_branch_name" }
   | { code: "destination_not_found" }
+  | { code: "destination_change_requires_migration" }
+  | { code: "destination_changed" }
+  /** Another release went live after this one was reviewed; see `expectedLiveReleaseId`. */
+  | { code: "live_release_changed" }
   | { code: "hash_collision" };
 
 export type CreateOtaDistributionInput = {
@@ -83,6 +94,22 @@ export type ReleaseOtaDistributionInput = {
   artifactPointer?: string | null;
   manifest?: OtaManifestSnapshotOverride;
   contents?: OtaReleaseContents;
+  /** Every locale of the release in fallback order, including the ones turned off. */
+  locales?: string[];
+  /** What the release changes for apps, for release lists. */
+  changeSummary?: OtaReleaseChangeSummary;
+  /**
+   * The destination the snapshot was written to. When set, the release is
+   * refused if the distribution has moved since, so a release row never
+   * points at files that live somewhere else.
+   */
+  expectedDestinationId?: string | null;
+  /**
+   * The live release the snapshot was compared with (null for a first release). When set, the
+   * release is refused if another one went live since, so two publishes of one review cannot
+   * both land.
+   */
+  expectedLiveReleaseId?: string | null;
   db?: DatabaseClient;
 };
 
@@ -106,17 +133,35 @@ type NativeProjectRow = {
   targetLocales: string[];
 };
 
-function isUniqueViolation(error: unknown) {
+function hasPostgresCode(error: unknown, code: string) {
   if (!(error instanceof Error)) {
     return false;
   }
 
-  if ("code" in error && error.code === "23505") {
+  if ("code" in error && error.code === code) {
     return true;
   }
 
   const cause = "cause" in error ? error.cause : undefined;
-  return typeof cause === "object" && cause !== null && "code" in cause && cause.code === "23505";
+  return typeof cause === "object" && cause !== null && "code" in cause && cause.code === code;
+}
+
+function isUniqueViolation(error: unknown) {
+  return hasPostgresCode(error, "23505");
+}
+
+/** The destination was removed between checking it and saving a reference to it. */
+function isRemovedDestination(error: unknown) {
+  if (!hasPostgresCode(error, "23503") || !(error instanceof Error)) {
+    return false;
+  }
+  const source = "constraint" in error ? error : error.cause;
+  return (
+    typeof source === "object" &&
+    source !== null &&
+    "constraint" in source &&
+    String(source.constraint).includes("destination_id")
+  );
 }
 
 function uniquePreservingOrder(values: readonly string[]): string[] {
@@ -351,13 +396,24 @@ async function insertDistributionWithUniqueHash(
 ): Promise<Result<OtaDistribution, OtaDistributionWriterError>> {
   for (let attempt = 0; attempt < OTA_PUBLIC_HASH_INSERT_ATTEMPTS; attempt += 1) {
     try {
-      const [row] = await client
-        .insert(schema.otaDistributions)
-        .values({
-          ...values,
-          publicHash: generateOtaPublicHash(),
-        })
-        .returning();
+      const row = await client.transaction(async (tx) => {
+        const [inserted] = await tx
+          .insert(schema.otaDistributions)
+          .values({
+            ...values,
+            publicHash: generateOtaPublicHash(),
+          })
+          .returning();
+        if (inserted) {
+          await recordOtaDistributionEvent(tx, {
+            distribution: inserted,
+            kind: "created",
+            actorUserId: values.createdByUserId ?? null,
+            createdAt: inserted.createdAt,
+          });
+        }
+        return inserted;
+      });
 
       if (!row) {
         return err({ code: "hash_collision" });
@@ -365,6 +421,9 @@ async function insertDistributionWithUniqueHash(
 
       return ok(row);
     } catch (error) {
+      if (values.destinationId && isRemovedDestination(error)) {
+        return err({ code: "destination_not_found" });
+      }
       if (!isUniqueViolation(error) || attempt === OTA_PUBLIC_HASH_INSERT_ATTEMPTS - 1) {
         if (isUniqueViolation(error)) {
           return err({ code: "hash_collision" });
@@ -463,12 +522,26 @@ export async function createOtaDistribution(
 export async function updateOtaDistribution(
   input: UpdateOtaDistributionInput,
 ): Promise<Result<OtaDistribution, OtaDistributionWriterError>> {
-  const client = input.db ?? db;
+  try {
+    return await (input.db ?? db).transaction((tx) => updateOtaDistributionLocked(input, tx));
+  } catch (error) {
+    if (input.destinationId && isRemovedDestination(error)) {
+      return err({ code: "destination_not_found" });
+    }
+    throw error;
+  }
+}
 
+async function updateOtaDistributionLocked(
+  input: UpdateOtaDistributionInput,
+  client: DatabaseTransaction,
+): Promise<Result<OtaDistribution, OtaDistributionWriterError>> {
+  // Locked so a destination change and a first release cannot interleave.
   const [distribution] = await client
     .select()
     .from(schema.otaDistributions)
     .where(eq(schema.otaDistributions.id, input.distributionId))
+    .for("update")
     .limit(1);
 
   if (!distribution) {
@@ -536,6 +609,26 @@ export async function updateOtaDistribution(
     patch.fileIds = fileIds.value;
   }
 
+  if (
+    input.destinationId !== undefined &&
+    (input.destinationId || null) !== distribution.destinationId
+  ) {
+    // Apps already read a released distribution from its destination; moving it is a migration.
+    const [released] = await client
+      .select({ id: schema.otaReleases.id })
+      .from(schema.otaReleases)
+      .where(
+        and(
+          eq(schema.otaReleases.distributionId, distribution.id),
+          eq(schema.otaReleases.status, "success"),
+        ),
+      )
+      .limit(1);
+    if (released) {
+      return err({ code: "destination_change_requires_migration" });
+    }
+  }
+
   if (input.destinationId !== undefined) {
     const destination = await assertDestinationOnOrganization(
       distribution.organizationId,
@@ -577,7 +670,41 @@ export async function updateOtaDistribution(
     return err({ code: "revoked" });
   }
 
+  // Saving the settings as they were is not a change worth listing.
+  const changedFields = changedDistributionFields(distribution, updated);
+  if (changedFields.length > 0) {
+    await recordOtaDistributionEvent(client, {
+      distribution: updated,
+      kind: "updated",
+      actorUserId: input.actorUserId,
+      details: { changedFields },
+    });
+  }
+
   return ok(updated);
+}
+
+function sameMembers(left: readonly string[], right: readonly string[]) {
+  const members = new Set(right);
+  return left.length === right.length && left.every((value) => members.has(value));
+}
+
+function changedDistributionFields(
+  before: OtaDistribution,
+  after: OtaDistribution,
+): OtaDistributionField[] {
+  const changed: Record<OtaDistributionField, boolean> = {
+    name: before.name !== after.name,
+    format: before.format !== after.format,
+    files: !sameMembers(before.fileIds, after.fileIds),
+    locales: !sameMembers(before.locales, after.locales),
+    destination: before.destinationId !== after.destinationId,
+    // Delivery settings have their own writes, in `release.ts` and `delivery.ts`.
+    availability: false,
+    displayNames: false,
+    languageMapping: false,
+  };
+  return (Object.keys(changed) as OtaDistributionField[]).filter((field) => changed[field]);
 }
 
 export async function revokeOtaDistribution(
@@ -615,6 +742,12 @@ export async function revokeOtaDistribution(
       .returning();
 
     if (updated) {
+      await recordOtaDistributionEvent(tx, {
+        distribution: updated,
+        kind: "revoked",
+        actorUserId: input.actorUserId,
+        createdAt: revokedAt,
+      });
       return ok(updated);
     }
 
@@ -649,6 +782,30 @@ export async function releaseOtaDistribution(
       return err({ code: "revoked" });
     }
 
+    if (
+      input.expectedDestinationId !== undefined &&
+      distribution.destinationId !== input.expectedDestinationId
+    ) {
+      return err({ code: "destination_changed" });
+    }
+
+    if (input.expectedLiveReleaseId !== undefined) {
+      const [live] = await tx
+        .select({ id: schema.otaReleases.id })
+        .from(schema.otaReleases)
+        .where(
+          and(
+            eq(schema.otaReleases.distributionId, distribution.id),
+            eq(schema.otaReleases.status, "success"),
+          ),
+        )
+        .orderBy(desc(schema.otaReleases.sequence))
+        .limit(1);
+      if ((live?.id ?? null) !== input.expectedLiveReleaseId) {
+        return err({ code: "live_release_changed" });
+      }
+    }
+
     const fileRows = await tx
       .select({
         id: schema.repositorySourceFiles.id,
@@ -668,12 +825,16 @@ export async function releaseOtaDistribution(
         ? [{ id: fileId, sourcePath, exportPath: exportPathFromSourcePath(sourcePath) }]
         : [];
     });
-    const built = buildOtaManifestSnapshot({
-      files: snapshotFiles,
-      locales: distribution.locales,
-      format: distribution.format,
-      languageMapping: await loadOtaLanguageMapping(distribution.projectId, tx),
-    });
+    const built = withEnabledLocales(
+      buildOtaManifestSnapshot({
+        files: snapshotFiles,
+        locales: distribution.locales,
+        format: distribution.format,
+        languageMapping: await loadOtaLanguageMapping(distribution.projectId, tx),
+        aliases: distribution.languageMapping,
+      }),
+      distribution.disabledLocales,
+    );
     const manifest: OtaManifestSnapshot = {
       ...built,
       files: input.manifest?.files ?? built.files,
@@ -699,7 +860,9 @@ export async function releaseOtaDistribution(
         sequence,
         artifactPointer,
         manifest,
+        locales: input.locales ?? input.manifest?.languages ?? distribution.locales,
         contents: input.contents ?? {},
+        changeSummary: input.changeSummary ?? null,
         releasedByUserId: input.actorUserId,
       })
       .returning();
@@ -738,24 +901,32 @@ export async function rotateOtaDistribution(
     const previousHash = distribution.publicHash;
     for (let attempt = 0; attempt < OTA_PUBLIC_HASH_INSERT_ATTEMPTS; attempt += 1) {
       try {
-        const [updated] = await tx
-          .update(schema.otaDistributions)
-          .set({
-            publicHash: generateOtaPublicHash(),
-            updatedByUserId: input.actorUserId,
-            updatedAt: new Date(),
-          })
-          .where(
-            and(
-              eq(schema.otaDistributions.id, distribution.id),
-              isNull(schema.otaDistributions.revokedAt),
-            ),
-          )
-          .returning();
+        // A savepoint, because Postgres refuses every statement after one that failed.
+        const [updated] = await tx.transaction((attemptTx) =>
+          attemptTx
+            .update(schema.otaDistributions)
+            .set({
+              publicHash: generateOtaPublicHash(),
+              updatedByUserId: input.actorUserId,
+              updatedAt: new Date(),
+            })
+            .where(
+              and(
+                eq(schema.otaDistributions.id, distribution.id),
+                isNull(schema.otaDistributions.revokedAt),
+              ),
+            )
+            .returning(),
+        );
 
         if (!updated) {
           return err({ code: "revoked" });
         }
+        await recordOtaDistributionEvent(tx, {
+          distribution: updated,
+          kind: "rotated",
+          actorUserId: input.actorUserId,
+        });
         return ok({ distribution: updated, previousHash });
       } catch (error) {
         if (!isUniqueViolation(error) || attempt === OTA_PUBLIC_HASH_INSERT_ATTEMPTS - 1) {

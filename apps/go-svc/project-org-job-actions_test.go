@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -118,6 +118,7 @@ func TestWorkflowNotStarted(t *testing.T) {
 func TestMarkJobDoneOpenQueriesGate(t *testing.T) {
 	f := newTaskFixture(t, "translator")
 	task := f.mustTask(t, taskSeed{})
+	mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "draft")
 	for i, query := range []struct{ locale, status string }{
 		{"fr", "open"}, {"fr", "in_progress"}, {"fr", "resolved"}, {"de", "open"},
 	} {
@@ -176,6 +177,50 @@ func TestMarkJobDoneMustFixGate(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func TestMarkJobDoneUntranslatedGate(t *testing.T) {
+	t.Run("a translator can't finish a task with strings left, nor skip the check", func(t *testing.T) {
+		f := newTaskFixture(t, "translator")
+		task := f.mustTask(t, taskSeed{})
+		actor := orgActor(f.scope, "translator")
+
+		_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
+		requireWorkflowFailure(t, err, http.StatusConflict, "untranslated_strings")
+		requireFailureCount(t, err, 1)
+
+		_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, "completeWithUntranslated=true"), actor)
+		requireWorkflowFailure(t, err, http.StatusForbidden, "untranslated_override_forbidden")
+		require.Equal(t, "waiting_for_review", jobStatusOf(t, f.scope, task))
+
+		// A blank translation still counts as left.
+		mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "  ", "draft")
+		_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
+		requireWorkflowFailure(t, err, http.StatusConflict, "untranslated_strings")
+
+		_, err = f.scope.Pool.Exec(t.Context(), `update project_translations set text = 'Bonjour' where translation_key_id = $1`, f.keyID)
+		require.NoError(t, err)
+		_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, "succeeded", jobStatusOf(t, f.scope, task))
+	})
+
+	t.Run("a manager completes it anyway and the history says how many were left", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		task := f.mustTask(t, taskSeed{})
+		actor := orgActor(f.scope, "admin")
+
+		_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), actor)
+		requireWorkflowFailure(t, err, http.StatusConflict, "untranslated_strings")
+
+		_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, "completeWithUntranslated=true"), actor)
+		require.NoError(t, err)
+		require.Equal(t, "succeeded", jobStatusOf(t, f.scope, task))
+		var left int
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select (payload->>'untranslatedCount')::int from job_events where job_id = $1 and type = 'job_marked_done'`, task).Scan(&left))
+		require.Equal(t, 1, left)
+	})
+}
+
 func requireFailureCount(t *testing.T, err error, count int) {
 	t.Helper()
 	var failure *projectError
@@ -188,6 +233,7 @@ func TestMarkJobDoneAccess(t *testing.T) {
 		f := newTaskFixture(t, "translator")
 		someone := mustJobPerson(t, f.scope)
 		mine, theirs := f.mustTask(t, taskSeed{}), f.mustTask(t, taskSeed{owner: &someone})
+		mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "draft")
 		actor := orgActor(f.scope, "translator")
 		_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(mine, ""), actor)
 		require.NoError(t, err)
@@ -201,6 +247,7 @@ func TestMarkJobDoneAccess(t *testing.T) {
 		vendor := orgActor(f.scope, "reviewer")
 		vendor.vendor = true
 		task := f.mustTask(t, taskSeed{step: "edit"})
+		mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "draft")
 		_, err := f.scope.Pool.Exec(t.Context(), `update jobs set workflow_run_id = 'run_secret' where id = $1`, task)
 		require.NoError(t, err)
 		body, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(task, ""), vendor)
@@ -284,6 +331,42 @@ func TestCancelJobNeedsAManagerOrItsCreator(t *testing.T) {
 	require.Equal(t, "queued", jobStatusOf(t, scope, theirs))
 }
 
+func TestRetryAndMarkFailedNeedAManagerOrTheJobsCreator(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "translator", WithProject: true})
+	mustSetProjectTeam(t, scope, scope.ProjectID, scope.MustTeam(t, "default", "Default", "member"))
+	api, actor := &projectAPI{pool: scope.Pool, autumn: allowingAutumn(t)}, orgActor(scope, "translator")
+	someone := mustJobPerson(t, scope)
+
+	t.Run("retry", func(t *testing.T) {
+		captureJobActions(t, nil)
+		theirs := mustProjectJob(t, scope, projectJobSeed{status: "failed", jobType: "file", createdByUserID: &someone})
+		_, _, err := api.orgJobRetryHandler(orgJobRequest(theirs, ""), actor)
+		requireForbidden(t, err)
+		require.Equal(t, "failed", jobStatusOf(t, scope, theirs))
+		require.Empty(t, jobEventsOf(t, scope, theirs))
+
+		mine := mustProjectJob(t, scope, projectJobSeed{status: "failed", jobType: "file", createdByUserID: &scope.UserID})
+		_, _, err = api.orgJobRetryHandler(orgJobRequest(mine, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, "queued", jobStatusOf(t, scope, mine))
+	})
+
+	t.Run("mark failed", func(t *testing.T) {
+		theirs := mustProjectJob(t, scope, projectJobSeed{status: "running", jobType: "file", createdByUserID: &someone})
+		giveJobToAgent(t, scope, theirs)
+		_, _, err := api.orgJobMarkFailedHandler(orgJobRequest(theirs, ""), actor)
+		requireForbidden(t, err)
+		require.Equal(t, "running", jobStatusOf(t, scope, theirs))
+		require.Empty(t, jobEventsOf(t, scope, theirs))
+
+		mine := mustProjectJob(t, scope, projectJobSeed{status: "running", jobType: "file", createdByUserID: &scope.UserID})
+		giveJobToAgent(t, scope, mine)
+		_, _, err = api.orgJobMarkFailedHandler(orgJobRequest(mine, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, "failed", jobStatusOf(t, scope, mine))
+	})
+}
+
 func TestMarkJobFailedIsForAgentJobs(t *testing.T) {
 	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
 	api, actor := &projectAPI{pool: scope.Pool}, orgActor(scope, "admin")
@@ -318,6 +401,58 @@ func TestRetryJob(t *testing.T) {
 		require.Equal(t, job, payload["jobId"])
 		require.Equal(t, scope.ProjectID, payload["projectId"])
 		require.Equal(t, false, payload["created"])
+		require.NotContains(t, payload, "targetLocales")
+	})
+
+	const threeLanguages = `{"targetLocales":["fr-FR","de-DE","es-ES"]}`
+	localeEvent := func(job, eventType, locale string) {
+		_, err := scope.Pool.Exec(t.Context(), `insert into job_events (job_id, organization_id, workflow_run_id, type, locale)
+            values ($1, $2, 'run_1', $3, $4)`, job, scope.OrganizationID, eventType, locale)
+		require.NoError(t, err)
+	}
+	retriedPayload := func(job string) string {
+		var payload string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(),
+			`select payload::text from job_events where job_id = $1 and type = 'job_retried'`, job).Scan(&payload))
+		return payload
+	}
+
+	t.Run("retries only the languages that did not finish", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		job := mustProjectJob(t, scope, projectJobSeed{status: "failed", jobType: "file", inputPayload: threeLanguages})
+		localeEvent(job, "locale_completed", "fr-FR")
+		// German finished once, then failed when the whole job ran again.
+		localeEvent(job, "locale_completed", "de-DE")
+		localeEvent(job, "locale_failed", "de-DE")
+		body, _, err := api.orgJobRetryHandler(orgJobRequest(job, "scope=remaining"), actor)
+		require.NoError(t, err)
+		require.Equal(t, []string{"de-DE", "es-ES"}, body.(map[string]any)["retriedLocales"])
+		require.Len(t, calls.all(), 1)
+		require.Equal(t, []any{"de-DE", "es-ES"}, jobActionPayload(t, calls.all()[0])["targetLocales"])
+		require.JSONEq(t, `{"targetLocales":["de-DE","es-ES"]}`, retriedPayload(job))
+	})
+
+	t.Run("runs every language again without a scope", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		job := mustProjectJob(t, scope, projectJobSeed{status: "failed", jobType: "file", inputPayload: threeLanguages})
+		localeEvent(job, "locale_completed", "fr-FR")
+		body, _, err := api.orgJobRetryHandler(orgJobRequest(job, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, []string{"fr-FR", "de-DE", "es-ES"}, body.(map[string]any)["retriedLocales"])
+		require.NotContains(t, jobActionPayload(t, calls.all()[0]), "targetLocales")
+		require.JSONEq(t, `{}`, retriedPayload(job))
+	})
+
+	t.Run("refuses the remaining languages when all finished, and an unknown scope", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		job := mustProjectJob(t, scope, projectJobSeed{status: "failed", jobType: "file", inputPayload: `{"targetLocales":["fr-FR"]}`})
+		localeEvent(job, "locale_completed", "fr-FR")
+		_, _, err := api.orgJobRetryHandler(orgJobRequest(job, "scope=remaining"), actor)
+		requireWorkflowFailure(t, err, http.StatusConflict, "job_languages_finished")
+		_, _, err = api.orgJobRetryHandler(orgJobRequest(job, "scope=some"), actor)
+		requireWorkflowFailure(t, err, http.StatusBadRequest, "invalid_retry_scope")
+		require.Equal(t, "failed", jobStatusOf(t, scope, job))
+		require.Empty(t, calls.all())
 	})
 
 	t.Run("fails the job again when its workflow did not start", func(t *testing.T) {
@@ -362,4 +497,96 @@ func mustJobPerson(t *testing.T, scope *testenv.Scope) string {
         values ($1, $2, $3, 'translator')`, scope.OrganizationID, id, "om_"+id)
 	require.NoError(t, err)
 	return id
+}
+
+func TestReopenJob(t *testing.T) {
+	// A done translate task, and the proofread step after it in the given status.
+	chain := func(t *testing.T, f taskFixture, nextStatus string) (task, next string) {
+		t.Helper()
+		task = f.mustTask(t, taskSeed{step: "translate", kind: "translation", status: "succeeded"})
+		next = f.mustTask(t, taskSeed{status: nextStatus, after: &task})
+		return task, next
+	}
+
+	t.Run("a manager reopens a done task, and the opened step after it waits again", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		actor := orgActor(f.scope, "admin")
+		task, next := chain(t, f, "waiting_for_review")
+
+		body, status, err := f.jobs.orgJobReopenHandler(orgJobRequest(task, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, status)
+		require.Equal(t, []string{next}, body.(map[string]any)["requeuedLaterJobIds"])
+		require.Equal(t, "waiting_for_review", jobStatusOf(t, f.scope, task))
+		require.Equal(t, "queued", jobStatusOf(t, f.scope, next))
+		require.Equal(t, []string{"job_reopened"}, jobEventsOf(t, f.scope, task))
+		var completed *string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select completed_at::text from jobs where id = $1`, task).Scan(&completed))
+		require.Nil(t, completed)
+
+		// Open again: there is nothing to reopen.
+		_, _, err = f.jobs.orgJobReopenHandler(orgJobRequest(task, ""), actor)
+		requireWorkflowFailure(t, err, http.StatusConflict, "job_action_unavailable")
+	})
+
+	t.Run("a step still waiting stays as it is", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		task, next := chain(t, f, "queued")
+		body, _, err := f.jobs.orgJobReopenHandler(orgJobRequest(task, ""), orgActor(f.scope, "admin"))
+		require.NoError(t, err)
+		require.Empty(t, body.(map[string]any)["requeuedLaterJobIds"])
+		require.Equal(t, "queued", jobStatusOf(t, f.scope, next))
+	})
+
+	t.Run("a step after it that finished or was cancelled stops the reopen", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		for _, nextStatus := range []string{"succeeded", "cancelled"} {
+			task, next := chain(t, f, nextStatus)
+			_, _, err := f.jobs.orgJobReopenHandler(orgJobRequest(task, ""), orgActor(f.scope, "admin"))
+			requireWorkflowFailure(t, err, http.StatusConflict, "later_step_finished")
+			require.Equal(t, "succeeded", jobStatusOf(t, f.scope, task))
+			require.Equal(t, nextStatus, jobStatusOf(t, f.scope, next))
+			require.Empty(t, jobEventsOf(t, f.scope, task))
+		}
+	})
+
+	t.Run("another open task given the same strings since stops the reopen", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		done := f.mustTask(t, taskSeed{status: "succeeded"})
+		someone := mustJobPerson(t, f.scope)
+		since := f.mustTask(t, taskSeed{owner: &someone})
+		_, _, err := f.jobs.orgJobReopenHandler(orgJobRequest(done, ""), orgActor(f.scope, "admin"))
+		requireWorkflowFailure(t, err, http.StatusConflict, "strings_in_active_task")
+		require.Equal(t, "succeeded", jobStatusOf(t, f.scope, done))
+		require.Empty(t, jobEventsOf(t, f.scope, done))
+
+		_, err = f.scope.Pool.Exec(t.Context(), `update jobs set status = 'cancelled' where id = $1`, since)
+		require.NoError(t, err)
+		_, _, err = f.jobs.orgJobReopenHandler(orgJobRequest(done, ""), orgActor(f.scope, "admin"))
+		require.NoError(t, err)
+	})
+
+	t.Run("a translator can't reopen their own task", func(t *testing.T) {
+		f := newTaskFixture(t, "translator")
+		// On the project's team, so the job is theirs to see and the refusal is about the role.
+		mustSetProjectTeam(t, f.scope, f.scope.ProjectID, f.scope.MustTeam(t, "default", "Default", "member"))
+		task := f.mustTask(t, taskSeed{step: "translate", kind: "translation", status: "succeeded"})
+		_, _, err := f.jobs.orgJobReopenHandler(orgJobRequest(task, ""), orgActor(f.scope, "translator"))
+		requireForbidden(t, err)
+		require.Equal(t, "succeeded", jobStatusOf(t, f.scope, task))
+	})
+
+	t.Run("an open, an agent's or a TMS job can't be reopened", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		open := f.mustTask(t, taskSeed{})
+		agent := f.mustTask(t, taskSeed{status: "succeeded"})
+		giveJobToAgent(t, f.scope, agent)
+		mirrored := f.mustTask(t, taskSeed{status: "succeeded", storedFileID: f.otherStoredFile})
+		mustExternalJobDetails(t, f.scope, mirrored, "synced", "[]")
+		for _, id := range []string{open, agent, mirrored} {
+			_, _, err := f.jobs.orgJobReopenHandler(orgJobRequest(id, ""), orgActor(f.scope, "admin"))
+			requireWorkflowFailure(t, err, http.StatusConflict, "job_action_unavailable")
+		}
+	})
 }

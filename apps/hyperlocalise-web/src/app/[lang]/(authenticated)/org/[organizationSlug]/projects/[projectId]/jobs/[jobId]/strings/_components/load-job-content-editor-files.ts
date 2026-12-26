@@ -85,7 +85,7 @@ async function fetchProjectFiles(input: {
     });
 
     if (!response.ok) {
-      throw new Error(`Failed to load task files (${response.status})`);
+      throw new Error(`Couldn't load the task files (${response.status})`);
     }
 
     const body = (await response.json()) as { files: ProjectFileRecord[] };
@@ -99,7 +99,7 @@ async function fetchProjectFiles(input: {
     });
     return body.files as ProjectFileRecord[];
   } catch (error) {
-    throw new Error(goSvcErrorMessage(error, "Failed to load task files"), { cause: error });
+    throw new Error(goSvcErrorMessage(error, "Couldn't load the task files"), { cause: error });
   }
 }
 
@@ -252,20 +252,14 @@ export async function loadJobContentEditorTargetFile(input: {
 }
 
 async function fetchTmsProviderLiveJobFiles(input: {
+  goSvcClient: GoSvcClient;
   organizationSlug: string;
   encodedJobId: string;
 }) {
-  const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-    ":encodedJobId"
-  ].files.$get({
-    param: { organizationSlug: input.organizationSlug, encodedJobId: input.encodedJobId },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to load task files (${response.status})`);
-  }
-
-  const body = (await response.json()) as { files: TmsProviderLiveFile[] };
+  const body = await input.goSvcClient.tms.listJobFiles<TmsProviderLiveFile>(
+    input.organizationSlug,
+    input.encodedJobId,
+  );
   return body.files.map(tmsLiveFileToProjectFileRecord);
 }
 
@@ -283,7 +277,7 @@ async function fetchJobDetail(goSvcClient: GoSvcClient, organizationSlug: string
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to load task (${response.status})`);
+    throw new Error(`Couldn't load task (${response.status})`);
   }
 
   const body = (await response.json()) as { job: JobDetailRecord };
@@ -350,22 +344,21 @@ export async function loadJobContentEditorSelectableTargetLocales(input: {
 }) {
   const parsedJobId = parseProviderJobId(input.jobId);
   if (parsedJobId) {
-    const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-      ":encodedJobId"
-    ].$get({
-      param: {
-        organizationSlug: input.organizationSlug,
-        encodedJobId: input.jobId,
-      },
-    });
-
-    if (!response.ok) {
-      return [];
+    let job: { externalTargetLocales?: string[] };
+    try {
+      ({ job } = await input.goSvcClient.tms.getJob<typeof job>(
+        input.organizationSlug,
+        input.jobId,
+      ));
+    } catch (error) {
+      if (error instanceof GoSvcClientError) {
+        return [];
+      }
+      throw error;
     }
 
-    const body = (await response.json()) as { job: { externalTargetLocales?: string[] } };
     return resolveJobContentEditorSelectableTargetLocales({
-      externalTargetLocales: body.job.externalTargetLocales ?? null,
+      externalTargetLocales: job.externalTargetLocales ?? null,
       reviewTargetLocale: null,
       inputPayload: null,
     });
@@ -391,6 +384,7 @@ export async function loadJobContentEditorProviderJobFiles(input: {
   if (parsedJobId) {
     assertProviderJobBelongsToProject(input.jobId, input.projectId);
     return fetchTmsProviderLiveJobFiles({
+      goSvcClient: input.goSvcClient,
       organizationSlug: input.organizationSlug,
       encodedJobId: input.jobId,
     });
@@ -413,6 +407,7 @@ export async function loadJobContentEditorProviderJobFiles(input: {
   if (encodedJobId) {
     assertProviderJobBelongsToProject(encodedJobId, input.projectId);
     return fetchTmsProviderLiveJobFiles({
+      goSvcClient: input.goSvcClient,
       organizationSlug: input.organizationSlug,
       encodedJobId,
     });

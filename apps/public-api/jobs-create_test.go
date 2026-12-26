@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/stretchr/testify/require"
 )
 
@@ -131,6 +132,14 @@ func TestJobCreateRoutes(t *testing.T) {
 		require.Equal(t, "feature-checkout", *store.createInput.File.Branch)
 	})
 
+	t.Run("trims a key job branch", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		w := sendResource(t, resourcePrincipal(jobWriteScopes...), store, http.MethodPost, "/v1/jobs",
+			`{"type":"keys","projectId":"p","keysInput":{"sourceLocale":"en","targetLocales":["fr"],"keys":["a"],"branch":" /feature-checkout/ "}}`)
+		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+		require.Equal(t, "feature-checkout", *store.createInput.Keys.Branch)
+	})
+
 	t.Run("passes the idempotency key and replays", func(t *testing.T) {
 		store := &fakeResourceStore{}
 		store.createReplayed = true
@@ -154,7 +163,8 @@ func TestJobCreateRoutes(t *testing.T) {
 			`{"type":"string","projectId":"p","stringInput":{"sourceText":" ","sourceLocale":"en","targetLocales":["fr"]}}`,
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"exe","sourceLocale":"en","targetLocales":["fr"]}}`,
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"branch":"a//b"}}`,
-			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"translate"}}`,
+			`{"type":"keys","projectId":"p","keysInput":{"sourceLocale":"en","targetLocales":["fr"],"keys":["a"],"branch":"a//b"}}`,
+			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"unknown"}}`,
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"after":"job_1"}}`,
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"proofread","after":" "}}`,
 			`{"type":"file","projectId":"p","fileInput":{"sourceFileId":"f","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"proofread","differentReviewer":"previous"}}`,
@@ -263,6 +273,7 @@ func TestJobCreateRoutes(t *testing.T) {
 	}{
 		{errProjectNotFound, http.StatusNotFound, "project_not_found"},
 		{errProjectNotNative, http.StatusConflict, "project_not_native"},
+		{&nativeproject.Error{Code: nativeproject.ArchivedCode}, http.StatusConflict, "project_archived"},
 		{nativejob.LocaleError{Code: "job_target_locale_not_in_project", Message: "nope"}, http.StatusBadRequest, "job_target_locale_not_in_project"},
 		{jobFormatMismatchError{Expected: "yaml"}, http.StatusBadRequest, "source_file_format_mismatch"},
 		{nativejob.BudgetError{Message: "slow down"}, http.StatusTooManyRequests, "organization_job_budget_exceeded"},
@@ -272,6 +283,8 @@ func TestJobCreateRoutes(t *testing.T) {
 		{errIdempotencyKeyReused, http.StatusUnprocessableEntity, "idempotency_key_reused"},
 		{errKeyJobNoStrings, http.StatusBadRequest, "no_strings_matched"},
 		{errKeyJobTooManyStrings, http.StatusBadRequest, "too_many_strings"},
+		{errKeyJobMixedBranches, http.StatusBadRequest, "mixed_branches"},
+		{keyJobUnknownKeysError{Keys: []string{"a"}}, http.StatusBadRequest, "unknown_keys"},
 		{nativejob.StringsInActiveTaskError{JobIDs: []string{"job_a"}}, http.StatusConflict, "strings_in_active_task"},
 	} {
 		t.Run("maps "+tc.code, func(t *testing.T) {
@@ -300,6 +313,29 @@ func TestJobCreateDatabase(t *testing.T) {
 		require.NoError(t, json.Unmarshal(raw, &payload))
 		return kind, status, payload, owner
 	}
+
+	t.Run("refuses an archived project, but still answers a repeated request", func(t *testing.T) {
+		input := jobCreate{Type: "keys", ProjectID: f.project, Keys: &keysJobInput{
+			SourceLocale: "en", TargetLocales: []string{"fr"}, Keys: []string{"home.title"},
+		}}
+		repeated := &jobIdempotency{Key: "before-archive", RequestHash: "hash"}
+		first, _, err := f.store.createJob(ctx, f.actor, input, repeated)
+		require.NoError(t, err)
+		f.exec(t, `UPDATE jobs SET status = 'succeeded' WHERE id = $1`, first.ID)
+
+		f.exec(t, `UPDATE projects SET is_active = false WHERE id = $1`, f.project)
+		t.Cleanup(func() {
+			_, _ = f.pool.Exec(context.Background(), `UPDATE projects SET is_active = true WHERE id = $1`, f.project)
+		})
+		_, _, err = f.store.createJob(ctx, f.actor, input, nil)
+		code, ok := nativeproject.AsError(err)
+		require.True(t, ok, err)
+		require.Equal(t, nativeproject.ArchivedCode, code)
+		again, replayed, err := f.store.createJob(ctx, f.actor, input, repeated)
+		require.NoError(t, err)
+		require.True(t, replayed)
+		require.Equal(t, first.ID, again.ID)
+	})
 
 	t.Run("key job with its strings", func(t *testing.T) {
 		email := f.actor.UserID
@@ -343,9 +379,85 @@ func TestJobCreateDatabase(t *testing.T) {
 
 		_, _, err = f.store.createJob(ctx, f.actor, jobCreate{
 			Type: "keys", ProjectID: f.project,
-			Keys: &keysJobInput{SourceLocale: "en", TargetLocales: []string{"fr"}, Keys: []string{"loose"}},
+			Keys: &keysJobInput{SourceLocale: "en", TargetLocales: []string{"fr"}, Tags: []string{"missing"}},
 		}, nil)
 		require.ErrorIs(t, err, errKeyJobNoStrings)
+
+		// A string in no file, and a key that does not exist, are both unknown: nothing is created.
+		var before int
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT count(*) FROM jobs WHERE project_id = $1`, f.project).Scan(&before))
+		_, _, err = f.store.createJob(ctx, f.actor, jobCreate{
+			Type: "keys", ProjectID: f.project,
+			Keys: &keysJobInput{SourceLocale: "en", TargetLocales: []string{"de"}, Keys: []string{"home.title", "loose", "nope", "loose"}},
+		}, nil)
+		require.Equal(t, keyJobUnknownKeysError{Keys: []string{"loose", "nope"}}, err)
+		var after int
+		require.NoError(t, f.pool.QueryRow(ctx, `SELECT count(*) FROM jobs WHERE project_id = $1`, f.project).Scan(&after))
+		require.Equal(t, before, after)
+	})
+
+	t.Run("key job holds strings of one branch", func(t *testing.T) {
+		title := f.createString(t, "locales/en.json", "checkout.title", "Checkout", nil)
+		cta := f.createString(t, "locales/en.json", "checkout.cta", "Pay now", nil)
+		f.exec(t, `UPDATE project_translation_keys SET branch_name = 'feature-checkout' WHERE id = $1`, cta.ID)
+		jobKeys := func(t *testing.T, jobID string) []string {
+			rows, err := f.pool.Query(ctx, `SELECT translation_key_id::text FROM translation_job_keys WHERE job_id = $1`, jobID)
+			require.NoError(t, err)
+			defer rows.Close()
+			var ids []string
+			for rows.Next() {
+				var id string
+				require.NoError(t, rows.Scan(&id))
+				ids = append(ids, id)
+			}
+			require.NoError(t, rows.Err())
+			return ids
+		}
+		keysJob := func(in keysJobInput) (createdJobResult, error) {
+			created, _, err := f.store.createJob(ctx, f.actor, jobCreate{Type: "keys", ProjectID: f.project, Keys: &in}, nil)
+			return created, err
+		}
+
+		// Keys match on the default branch when none is asked for.
+		_, err := keysJob(keysJobInput{
+			SourceLocale: "en", TargetLocales: []string{"de"},
+			Keys: []string{"checkout.title", "checkout.cta"},
+		})
+		require.Equal(t, keyJobUnknownKeysError{Keys: []string{"checkout.cta"}}, err)
+		onMain, err := keysJob(keysJobInput{
+			SourceLocale: "en", TargetLocales: []string{"de"},
+			Keys: []string{"checkout.title"},
+		})
+		require.NoError(t, err)
+		require.Equal(t, []string{title.ID}, jobKeys(t, onMain.ID))
+		_, _, payload, _ := jobRow(t, onMain.ID)
+		require.NotContains(t, payload, "branch")
+
+		branch := "feature-checkout"
+		onBranch, err := keysJob(keysJobInput{
+			SourceLocale: "en", TargetLocales: []string{"de"},
+			Keys: []string{"checkout.cta"}, Branch: &branch,
+		})
+		require.NoError(t, err)
+		require.Equal(t, []string{cta.ID}, jobKeys(t, onBranch.ID))
+		_, _, payload, _ = jobRow(t, onBranch.ID)
+		require.Equal(t, branch, payload["branch"])
+
+		_, err = keysJob(keysJobInput{
+			SourceLocale: "en", TargetLocales: []string{"fr"},
+			StringIDs: []string{title.ID, cta.ID},
+		})
+		require.ErrorIs(t, err, errKeyJobMixedBranches)
+
+		// Picked strings name their own branch, which the job records for the editor.
+		picked, err := keysJob(keysJobInput{
+			SourceLocale: "en", TargetLocales: []string{"fr"},
+			StringIDs: []string{cta.ID},
+		})
+		require.NoError(t, err)
+		require.Equal(t, []string{cta.ID}, jobKeys(t, picked.ID))
+		_, _, payload, _ = jobRow(t, picked.ID)
+		require.Equal(t, branch, payload["branch"])
 	})
 
 	t.Run("string job is recorded as queued", func(t *testing.T) {
@@ -756,4 +868,80 @@ func TestJobBudgetLeavesOutTasksForPeople(t *testing.T) {
 		require.ErrorAs(t, err, &budget)
 		require.Contains(t, budget.Error(), "rate limit")
 	})
+}
+
+func TestJobCreateFilePretranslationAndTranslateStep(t *testing.T) {
+	t.Run("accepts step translate as a person task", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		h := newHandler(authFunc(func(context.Context, string) (principal, error) {
+			return resourcePrincipal("jobs:write"), nil
+		}), store)
+		w := serve(h, newJSONRequest(http.MethodPost, "/v1/jobs",
+			`{"type":"file","projectId":"proj_1","fileInput":{"sourceFileId":"file_1","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"step":"translate"}}`))
+		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+		require.NotNil(t, store.createInput.File)
+		require.Equal(t, "translate", *store.createInput.File.Step)
+	})
+
+	t.Run("forwards fileInput.pretranslation override to platform for AI file jobs", func(t *testing.T) {
+		var forwardedBody string
+		platform := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var payload map[string]any
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&payload))
+			raw, _ := json.Marshal(payload)
+			forwardedBody = string(raw)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"job":{"id":"job_ai","type":"file","status":"queued"}}`))
+		}))
+		defer platform.Close()
+
+		h := newHandlerWithOutbound(
+			authFunc(func(context.Context, string) (principal, error) {
+				return resourcePrincipal("jobs:write"), nil
+			}),
+			&fakeResourceStore{},
+			nil,
+			withPlatform(&platformClient{baseURL: platform.URL, http: platform.Client()}),
+		)
+		w := serve(h, newJSONRequest(http.MethodPost, "/v1/jobs",
+			`{"type":"file","projectId":"proj_1","fileInput":{"sourceFileId":"file_1","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"pretranslation":{"memoryThreshold":85,"confirmExactMatches":true,"lockExactMatches":true,"aiFill":false}}}`))
+		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+		require.Contains(t, forwardedBody, `"memoryThreshold":85`)
+		require.Contains(t, forwardedBody, `"lockExactMatches":true`)
+		require.Contains(t, forwardedBody, `"aiFill":false`)
+	})
+
+	t.Run("rejects invalid fileInput.pretranslation values", func(t *testing.T) {
+		h := newHandler(authFunc(func(context.Context, string) (principal, error) {
+			return resourcePrincipal("jobs:write"), nil
+		}), &fakeResourceStore{})
+		for _, body := range []string{
+			`{"type":"file","projectId":"proj_1","fileInput":{"sourceFileId":"file_1","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"pretranslation":{"memoryThreshold":49}}}`,
+			`{"type":"file","projectId":"proj_1","fileInput":{"sourceFileId":"file_1","fileFormat":"json","sourceLocale":"en","targetLocales":["fr"],"pretranslation":{"confirmExactMatches":false,"lockExactMatches":true}}}`,
+		} {
+			w := serve(h, newJSONRequest(http.MethodPost, "/v1/jobs", body))
+			require.Equal(t, http.StatusBadRequest, w.Code, body)
+		}
+	})
+}
+
+func TestJobCreateUnknownKeysBody(t *testing.T) {
+	store := &fakeResourceStore{}
+	store.createErr = keyJobUnknownKeysError{Keys: []string{"home.titel"}}
+	w := sendResource(t, resourcePrincipal(jobWriteScopes...), store, http.MethodPost, "/v1/jobs",
+		`{"type":"keys","projectId":"p","keysInput":{"sourceLocale":"en","targetLocales":["fr"],"keys":["home.titel"]}}`)
+	require.Equal(t, http.StatusBadRequest, w.Code)
+	require.JSONEq(t, `{"error":"unknown_keys","message":"Some keys are not visible strings in the project's files on this branch","details":{"keys":["home.titel"]}}`, w.Body.String())
+}
+
+func TestUnknownKeys(t *testing.T) {
+	id := func(key string) string { return key }
+	require.Nil(t, unknownKeys([]string{"a", "b"}, []string{"b", "a", "a"}, id))
+	require.Equal(t, []string{"c", "d"}, unknownKeys([]string{"a", "c", "d", "c"}, []string{"a"}, id))
+	asked := make([]string, maxListedUnknownKeys+5)
+	for i := range asked {
+		asked[i] = fmt.Sprintf("k%d", i)
+	}
+	require.Len(t, unknownKeys(asked, nil, id), maxListedUnknownKeys)
 }

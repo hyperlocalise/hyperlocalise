@@ -65,6 +65,17 @@ export class ContentEditorPendingRowMutations {
     return id;
   }
 
+  /** Shows a mutation in place of the one shown for this id, keeping its place in the order. */
+  replace(id: string, mutation: ContentEditorRowMutation) {
+    const at = this.entries.findIndex((entry) => entry.id === id);
+    if (at < 0 || this.entries[at]!.mutation === mutation) {
+      return;
+    }
+    const entries = [...this.entries];
+    entries[at] = { id, mutation };
+    this.entries = entries;
+  }
+
   /** Stops showing a mutation, whether the server accepted or refused it. */
   settle(id: string) {
     if (!this.entries.some((entry) => entry.id === id)) {

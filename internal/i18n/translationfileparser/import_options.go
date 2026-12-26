@@ -20,6 +20,8 @@ type ImportOptions struct {
 type HTMLImportOptions struct {
 	// Extra tag names to skip in addition to head, script, style, and pre.
 	ExcludedElements []string `json:"excludedElements,omitempty"`
+	// Attribute names to skip translating (for example "alt" or "title").
+	ExcludedAttributes []string `json:"excludedAttributes,omitempty"`
 	// When true, entries that look like ICU MessageFormat are marked format=icu.
 	ICUSubfilter bool `json:"icuSubfilter,omitempty"`
 	// Extra <meta name|property> values whose content is translated, in addition
@@ -63,7 +65,9 @@ type ExcelColumnScheme struct {
 }
 
 func (o HTMLImportOptions) active() bool {
-	return len(normalizeNameList(o.ExcludedElements)) > 0 || o.ICUSubfilter ||
+	return len(normalizeNameList(o.ExcludedElements)) > 0 ||
+		len(normalizeNameList(o.ExcludedAttributes)) > 0 ||
+		o.ICUSubfilter ||
 		len(normalizeNameList(o.MetaNames)) > 0
 }
 

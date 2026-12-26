@@ -12,7 +12,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 
-import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { apiClient } from "@/lib/api-client-instance";
 import { hasWorkspaceAutomationIntercomTool } from "@/lib/agents/workspace-automation-types";
 import { isIntercomSourcePath } from "@/lib/intercom/source-path";
@@ -205,16 +205,6 @@ export function intercomArticleTitleFromSourcePath(sourcePath: string): string {
   return filename.replace(/\.md$/i, "") || sourcePath;
 }
 
-export function defaultSelectedIntercomPushSourcePaths(
-  articles: readonly ContentEditorIntercomPushArticle[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !articles.some((article) => article.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorIntercomPushArticles(input: {
   organizationSlug: string;
   automationId: string;
@@ -229,7 +219,7 @@ export async function fetchContentEditorIntercomPushArticles(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Intercom push articles");
+    throw new Error("Couldn't load Intercom push articles");
   }
   const body = await response.json();
   return body.intercomPush?.articles ?? [];

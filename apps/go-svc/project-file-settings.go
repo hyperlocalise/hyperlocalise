@@ -14,6 +14,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -47,7 +48,7 @@ func (api *projectAPI) fileSettingsGetHandler(r *http.Request, actor projectActo
 	if err != nil {
 		return nil, 0, err
 	}
-	if grants != nil && !grants.allowsAny(projectGrantRead) {
+	if grants != nil && !grants.AllowsAny(projectGrantRead) {
 		return nil, 0, projectGrantForbidden()
 	}
 	query := r.URL.Query()
@@ -55,8 +56,9 @@ func (api *projectAPI) fileSettingsGetHandler(r *http.Request, actor projectActo
 	if kind != fileSettingsSegmentation && kind != fileSettingsPlaceholder && kind != fileSettingsImport {
 		return nil, 0, unknownFileSettingsKind()
 	}
+	branch := nativeproject.ResolveBranchName(query.Get("branch"))
 	if kind == fileSettingsPlaceholder {
-		settings, err := api.loadPlaceholderSettings(ctx, actor, projectID, sourcePath, "main")
+		settings, err := api.loadPlaceholderSettings(ctx, actor, projectID, sourcePath, branch)
 		return map[string]any{"settings": settings}, http.StatusOK, err
 	}
 	column := "segmentation_settings"
@@ -66,8 +68,8 @@ func (api *projectAPI) fileSettingsGetHandler(r *http.Request, actor projectActo
 	var raw []byte
 	err = api.pool.QueryRow(ctx, `
         select `+column+` from repository_source_files
-        where organization_id = $1 and project_id = $2 and source_path = $3 and branch_name = 'main'`,
-		actor.organizationID, projectID, sourcePath).Scan(&raw)
+        where organization_id = $1 and project_id = $2 and source_path = $3 and branch_name = $4`,
+		actor.organizationID, projectID, sourcePath, branch).Scan(&raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, projectFailure(http.StatusNotFound, "source_file_not_found", "Source file not found")
 	}
@@ -352,7 +354,7 @@ func storedSegmentation(raw []byte) segmentationSettings {
 
 // segmentedExtensions are formats that come already split (format-supports.ts).
 var segmentedExtensions = []string{
-	".xlf", ".xlif", ".xliff", ".po", ".pot", ".srt", ".vtt", ".sbv", ".xcstrings", ".stringsdict",
+	".xlf", ".xlif", ".xliff", ".sdlxliff", ".mqxliff", ".mqxlz", ".po", ".pot", ".srt", ".vtt", ".sbv", ".xcstrings", ".stringsdict",
 }
 
 func pathTakesSegmentation(sourcePath string) bool {
@@ -375,9 +377,10 @@ type fileImportSettings struct {
 }
 
 type htmlImportSettings struct {
-	ExcludedElements []string `json:"excludedElements"`
-	MetaNames        []string `json:"metaNames"`
-	ICUSubfilter     bool     `json:"icuSubfilter"`
+	ExcludedElements   []string `json:"excludedElements"`
+	ExcludedAttributes []string `json:"excludedAttributes"`
+	MetaNames          []string `json:"metaNames"`
+	ICUSubfilter       bool     `json:"icuSubfilter"`
 }
 
 type jsonImportSettings struct {
@@ -418,6 +421,7 @@ func parseImportSettings(raw []byte) (fileImportSettings, error) {
 		pattern             *regexp.Regexp
 	}{
 		{&settings.HTML.ExcludedElements, 20, 40, htmlTagNamePattern},
+		{&settings.HTML.ExcludedAttributes, 20, 40, htmlTagNamePattern},
 		{&settings.HTML.MetaNames, 20, 64, htmlMetaNamePattern},
 		{&settings.JSON.KeyPaths, 50, 200, nil},
 		{&settings.JSON.ExcludeKeyPaths, 50, 200, nil},

@@ -15,8 +15,8 @@
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import type { WorkspaceAutomationTemplate } from "@/lib/agents/workspace-automation-templates";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -25,11 +25,9 @@ import {
   type VisualWorkflowTemplateId,
 } from "@/lib/visual-workflows/templates/visual-workflow-templates";
 
-import type { AutomationsLinkRenderer } from "./automation-template-card";
-import {
-  AutomationsCreatePageView,
-  type AutomationWorkflowAccess,
-} from "./automations-create-page-view";
+import type { AutomationWorkflowAccess } from "@/packages/automations/starting-automations/workflow-access";
+import type { AutomationLinkRenderer } from "@/packages/automations/tracking-automations/tracked-automation";
+import { AutomationsCreatePageView } from "./automations-create-page-view";
 import { automationsCreatePageViewMessages } from "./automations-create-page-view.messages";
 import { useAutomationAssistantStart } from "./use-automation-assistant-start";
 import { createVisualWorkflowsApi } from "./visual-workflows-api";
@@ -40,7 +38,7 @@ function renderProductionAutomationLink({
   href,
   children,
   className,
-}: Parameters<AutomationsLinkRenderer>[0]) {
+}: Parameters<AutomationLinkRenderer>[0]) {
   return (
     <Link href={href} className={className}>
       {children}
@@ -72,7 +70,10 @@ export function AutomationsCreatePageContent({
     enabled: assistantEnabled,
   });
 
+  const failure = useFailureNotice();
+
   const createWorkflow = useMutation({
+    onMutate: failure.clear,
     mutationFn: (templateId: VisualWorkflowTemplateId | undefined) =>
       templateId
         ? injectedVisualWorkflowsApi.createVisualWorkflow(organizationSlug, {
@@ -83,8 +84,11 @@ export function AutomationsCreatePageContent({
       void queryClient.invalidateQueries({ queryKey: ["visual-workflows", organizationSlug] });
       router.push(`${buildAutomationsPath(organizationSlug)}/visual-workflows/${workflow.id}`);
     },
-    onError: () => {
-      toast.error(intl.formatMessage(automationsCreatePageViewMessages.workflowCreateFailed));
+    onError: (error) => {
+      failure.show(
+        intl.formatMessage(automationsCreatePageViewMessages.workflowCreateFailed),
+        error,
+      );
     },
   });
 
@@ -98,6 +102,7 @@ export function AutomationsCreatePageContent({
       // Stays busy after success too, while the canvas opens.
       creatingWorkflow={createWorkflow.isPending || createWorkflow.isSuccess}
       creatingTemplateId={createWorkflow.variables ?? null}
+      createFailure={failure.notice}
       onCreateWorkflow={(templateId) => createWorkflow.mutate(templateId)}
       renderAutomationLink={renderProductionAutomationLink}
     />

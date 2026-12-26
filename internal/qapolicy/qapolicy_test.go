@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/stretchr/testify/require"
 )
 
@@ -82,6 +83,107 @@ func TestDefaultCheckPolicyCoversEveryCheck(t *testing.T) {
 	require.Len(t, policy, len(CheckTypes))
 	for check, setting := range policy {
 		require.Contains(t, CheckTypes, check)
-		require.False(t, setting.MustFix("fr"), check)
+		// Only the character limit is must fix by default.
+		require.Equal(t, check == "length", setting.MustFix("fr"), check)
 	}
+}
+
+func TestWithDefaultDismissible(t *testing.T) {
+	no, yes := false, true
+	blocking := CheckSetting{Enabled: true, Severity: "error"}
+
+	// A stored length rule with no dismissible, as every policy saved before it was must fix by
+	// default, refuses a translation over its limit.
+	require.True(t, WithDefaultDismissible("length", blocking).MustFix("fr"))
+	// An admin's explicit choice stays.
+	allowed := blocking
+	allowed.Dismissible = &yes
+	require.False(t, WithDefaultDismissible("length", allowed).MustFix("fr"))
+	// A warning or an off check is not must fix, whatever dismissible reads as.
+	require.False(t, WithDefaultDismissible("length", CheckSetting{Enabled: true, Severity: "warning"}).MustFix("fr"))
+	require.False(t, WithDefaultDismissible("length", CheckSetting{Severity: "error"}).MustFix("fr"))
+	// Other checks keep a missing dismissible as dismissible.
+	require.False(t, WithDefaultDismissible("placeholder_mismatch", blocking).MustFix("fr"))
+	strict := blocking
+	strict.Dismissible = &no
+	require.True(t, WithDefaultDismissible("placeholder_mismatch", strict).MustFix("fr"))
+}
+
+func TestDefaultCheckPolicyWarnsOnWhitespaceAndPunctuation(t *testing.T) {
+	policy := DefaultCheckPolicy()
+	require.Equal(t, CheckSetting{Enabled: true, Severity: "warning"}, policy["whitespace_mismatch"])
+	require.Equal(t, CheckSetting{Enabled: true, Severity: "warning"}, policy["punctuation_mismatch"])
+	require.Equal(t, CheckSetting{Enabled: true, Severity: "error"}, policy["format"])
+}
+
+func TestValidCheckPolicyFillsWhitespaceFromFormat(t *testing.T) {
+	saved := func(format CheckSetting) map[string]CheckSetting {
+		checks := DefaultCheckPolicy()
+		delete(checks, "whitespace_mismatch")
+		checks["format"] = format
+		return checks
+	}
+
+	// Format blocking and must fix: whitespace is on, as a warning, and not must fix.
+	dismissible := false
+	checks := saved(CheckSetting{Enabled: true, Severity: "error", Dismissible: &dismissible})
+	require.True(t, ValidCheckPolicy(checks))
+	require.Equal(t, CheckSetting{Enabled: true, Severity: "warning"}, checks["whitespace_mismatch"])
+	require.False(t, checks["whitespace_mismatch"].MustFix("fr"))
+
+	// Format off: whitespace is off too.
+	checks = saved(CheckSetting{Enabled: false, Severity: "warning"})
+	require.True(t, ValidCheckPolicy(checks))
+	require.Equal(t, CheckSetting{Enabled: false, Severity: "warning"}, checks["whitespace_mismatch"])
+
+	// Locale overrides carry over as warnings, normalized.
+	checks = saved(CheckSetting{Enabled: true, Severity: "error", Locales: map[string]CheckLocaleSetting{
+		"JA_jp": {Enabled: false, Severity: "error"},
+		"de":    {Enabled: true, Severity: "error"},
+	}})
+	require.True(t, ValidCheckPolicy(checks))
+	require.Equal(t, map[string]CheckLocaleSetting{
+		"ja-jp": {Enabled: false, Severity: "warning"},
+		"de":    {Enabled: true, Severity: "warning"},
+	}, checks["whitespace_mismatch"].Locales)
+
+	// A saved whitespace setting is kept.
+	checks = DefaultCheckPolicy()
+	checks["whitespace_mismatch"] = CheckSetting{Enabled: true, Severity: "error"}
+	require.True(t, ValidCheckPolicy(checks))
+	require.Equal(t, "error", checks["whitespace_mismatch"].Severity)
+}
+
+func TestValidCheckPolicyChecksCustomRules(t *testing.T) {
+	rule := segmentvalidate.CustomCheck{ID: "a", Name: " No cheap ", Kind: "forbidden", Pattern: "cheap", Locales: []string{"pt_BR"}}
+	withRules := func(check string, rules ...segmentvalidate.CustomCheck) map[string]CheckSetting {
+		policy := DefaultCheckPolicy()
+		setting := policy[check]
+		setting.Rules = rules
+		policy[check] = setting
+		return policy
+	}
+
+	policy := withRules(CustomCheckType, rule)
+	require.True(t, ValidCheckPolicy(policy))
+	require.Equal(t, "No cheap", policy[CustomCheckType].Rules[0].Name)
+	require.Equal(t, []string{"pt-br"}, policy[CustomCheckType].Rules[0].Locales)
+
+	require.False(t, ValidCheckPolicy(withRules("spelling", rule)), "only custom_check has rules")
+	require.False(t, ValidCheckPolicy(withRules(CustomCheckType, rule, rule)), "IDs must differ")
+	require.False(t, ValidCheckPolicy(withRules(CustomCheckType, segmentvalidate.CustomCheck{ID: "a", Name: "Broken", Kind: "forbidden", Pattern: "(", Regex: true})))
+
+	old := DefaultCheckPolicy()
+	delete(old, CustomCheckType)
+	require.True(t, ValidCheckPolicy(old), "an app from before custom checks does not send them")
+	require.Contains(t, old, CustomCheckType)
+}
+
+func TestCustomChecksFollowTheLocaleLevel(t *testing.T) {
+	policy := []byte(`{"custom_check":{"enabled":true,"severity":"warning","locales":{"de-de":{"enabled":false,"severity":"warning"}},"rules":[{"id":"a","name":"A","kind":"forbidden","pattern":"x"}]}}`)
+	require.Len(t, CustomChecks(policy, "fr"), 1)
+	require.Empty(t, CustomChecks(policy, "de_DE"))
+	require.Empty(t, CustomChecks([]byte(`{"custom_check":{"enabled":false,"severity":"warning","rules":[{"id":"a","name":"A","kind":"forbidden","pattern":"x"}]}}`), "fr"))
+	require.Empty(t, CustomChecks(nil, "fr"))
+	require.Empty(t, CustomChecks([]byte(`not json`), "fr"))
 }

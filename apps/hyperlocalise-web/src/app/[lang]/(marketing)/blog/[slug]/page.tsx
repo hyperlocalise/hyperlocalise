@@ -31,6 +31,7 @@ import { getBlogPostMarkdownUrl } from "@/lib/blog/blog-post-markdown";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { buildBreadcrumbJsonLd, stripBrandTitleSuffix } from "@/lib/seo/breadcrumb-json-ld";
 import { getBlogRouteMetadata } from "../blog-route-metadata";
+import { marketingPrerenderLocales } from "../../prerender-locales";
 import { getBlogPostPath } from "@/lib/blog/blog-post-path";
 import { getBlogPostCoverAbsoluteUrl } from "@/lib/blog/get-blog-post-cover-url";
 import { renderBlogArticle } from "@/lib/blog/markdown-to-html";
@@ -51,7 +52,7 @@ type BlogPostRouteProps = {
 };
 
 export function generateStaticParams() {
-  return SUPPORTED_APP_LOCALES.flatMap((lang) =>
+  return marketingPrerenderLocales().flatMap((lang) =>
     getPostSlugs(lang).map((slug) => ({ lang, slug })),
   );
 }

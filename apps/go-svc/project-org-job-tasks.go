@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
@@ -35,16 +34,6 @@ func accessibleJobSQL() string {
 	return overviewJobsVisibleSQL()
 }
 
-// taskStepSQL is the step of a task for people (aliased j) once a person holds it: edit,
-// proofread or translate, or null for any other job. The web app's taskStepOfJob.
-const taskStepSQL = `case
-            when j.kind = 'proofread' then case
-                when coalesce(j.input_payload->'metadata'->>'workflowTaskStep', '') = 'edit' then 'edit'
-                else 'proofread' end
-            when j.kind = 'translation'
-                and coalesce(j.input_payload->'metadata'->>'workflowTaskStep', '') = 'translate' then 'translate'
-            end`
-
 // activeJobWorkerSQL matches a workspace membership (aliased om) that is active and whose role
 // works on jobs: who may own a task on a file outside the project's team (job-owner.ts).
 const activeJobWorkerSQL = `om.role::text in ` + taskaudience.JobWorkerRolesSQL + `
@@ -57,14 +46,6 @@ var taskAudienceRoles = map[string]bool{
 }
 
 var taskAutoStrategies = map[string]bool{"least_busy": true, "round_robin": true, "first": true}
-
-func isUUID36(value string) bool {
-	if len(value) != 36 {
-		return false
-	}
-	_, err := uuid.Parse(value)
-	return err == nil
-}
 
 type taskJobResponse struct {
 	ID          string  `json:"id"`
@@ -96,13 +77,6 @@ func (api *projectAPI) publishJobActivity(ctx context.Context, actor projectActo
 		TargetID:          jobID,
 		TargetKind:        "job",
 	})
-}
-
-func taskStepExtra(taskStep *string) map[string]any {
-	if taskStep == nil || *taskStep == "" {
-		return nil
-	}
-	return map[string]any{"taskStep": *taskStep}
 }
 
 func (api *projectAPI) beginJobTx(ctx context.Context) (pgx.Tx, error) {
@@ -185,7 +159,7 @@ func (api *projectAPI) orgJobHandOutHandler(r *http.Request, actor projectActor)
 		}
 		if excluded {
 			return nil, 0, projectFailure(http.StatusBadRequest, "assignee_same_as_previous_review",
-				"This person is left out of the task or worked on an earlier step. Choose someone else.")
+				"This person is left out of the task, or has another step of the same work. Choose someone else.")
 		}
 	}
 
@@ -238,6 +212,9 @@ func (api *projectAPI) orgJobClaimHandler(r *http.Request, actor projectActor) (
 	}
 	if len(claimed) == 0 {
 		return nil, 0, explainUnavailableTask(ctx, tx, actor, jobID)
+	}
+	if _, err := tx.Exec(ctx, taskaudience.AcceptTaskSQL, jobID, actor.userID); err != nil {
+		return nil, 0, fmt.Errorf("accept claimed task: %w", err)
 	}
 	taskStep, err := jobTaskStep(ctx, tx, jobID)
 	if err != nil {
@@ -321,6 +298,9 @@ func (api *projectAPI) orgJobReleaseHandler(r *http.Request, actor projectActor)
 			return nil, 0, projectFailure(http.StatusConflict, "job_action_unavailable", "This task cannot be released")
 		}
 		return nil, 0, projectJobNotFound()
+	}
+	if _, err := tx.Exec(ctx, taskaudience.ForgetAnswerSQL, jobID, actor.userID); err != nil {
+		return nil, 0, fmt.Errorf("forget task answer: %w", err)
 	}
 	var assignmentMode string
 	var taskStep *string
@@ -491,9 +471,13 @@ func validateTaskAudienceMembers(ctx context.Context, tx pgx.Tx, organizationID 
 }
 
 // replaceTaskAudience writes a task's audience, replacing any it had, in the caller's transaction.
+// A new audience is a new offer, so it goes to people who declined the last one too.
 func replaceTaskAudience(ctx context.Context, tx pgx.Tx, organizationID, jobID string, entries []taskAudienceEntry) error {
 	if _, err := tx.Exec(ctx, `delete from job_audience_entries where job_id = $1`, jobID); err != nil {
 		return fmt.Errorf("clear task audience: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `delete from job_task_answers where job_id = $1 and answer = 'declined'`, jobID); err != nil {
+		return fmt.Errorf("clear task answers: %w", err)
 	}
 	for position, entry := range entries {
 		var userID, teamID *string

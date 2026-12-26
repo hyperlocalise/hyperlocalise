@@ -1,0 +1,216 @@
+---
+title: "HTML preview bundles"
+sidebarTitle: "HTML preview bundles"
+description: "Package one screen as a portable .hlpreview.zip so reviewers can see translations in your layout without running your app."
+---
+
+An HTML preview bundle is a saved copy of one screen. Hyperlocalise Platform renders it in the reviewer's browser, so reviewers can see whether a translation fits even when your app is private, local or offline.
+
+Storybook captures and hand-written pages use the same format. Each bundle is one screen at one viewport, locale and variant. To configure Storybook captures, see the [Storybook addon](/platform/developers/storybook-addon).
+
+<Note>
+HTML previews are part of a pilot. The format is stable at version 1.
+</Note>
+
+## What a bundle contains
+
+A bundle is a zip archive. Put these files at the root of the archive, not inside a folder:
+
+| File | Purpose |
+| --- | --- |
+| `manifest.json` | Describes the screen and maps elements to strings. Required. |
+| `index.html` | The page. Required. It is the only HTML file. |
+| `*.css` | Stylesheets, in any folder. |
+| `.png`, `.jpg`, `.gif`, `.webp`, `.avif` | Images, including an optional fallback screenshot. |
+| `.woff`, `.woff2`, `.ttf`, `.otf` | Fonts. |
+
+Other files are refused. SVG files are refused because they can carry scripts. Export them as PNG or WebP, or inline the SVG in `index.html`.
+
+To zip a folder's contents rather than the folder:
+
+```bash
+cd my-screen && zip -r -X ../my-screen.hlpreview.zip .
+```
+
+## Write the manifest
+
+```json manifest.json
+{
+  "format": "hlpreview",
+  "version": 1,
+  "source": {
+    "type": "storybook",
+    "screenId": "components-button--primary",
+    "title": "Components/Button/Primary",
+    "variant": "default"
+  },
+  "locale": "en-US",
+  "direction": "ltr",
+  "viewport": { "width": 1280, "height": 720 },
+  "screenshot": "screenshot.png",
+  "nodes": [
+    { "id": "n1", "key": "checkout.cta", "sourcePath": "locales/en.json" },
+    { "id": "n2", "key": "checkout.hint" }
+  ],
+  "capturedAt": "2026-12-18T00:00:00Z"
+}
+```
+
+| Field | Notes |
+| --- | --- |
+| `format`, `version` | Always `"hlpreview"` and `1`. |
+| `source.type` | `storybook`, `html` for a hand-written page, `figma` or `extension`. |
+| `source.screenId` | A stable ID for the screen. For Storybook, use the story ID. Renaming the story keeps the ID. |
+| `source.title` | Display name. Optional. |
+| `source.variant` | For example `dark`. Defaults to `default`. |
+| `locale`, `direction` | The language shown, and `ltr` or `rtl`. |
+| `viewport` | The width and height in CSS pixels the screen was captured at. |
+| `screenshot` | Optional. A fallback image in the archive, shown when the page cannot render. |
+| `nodes` | Each element that shows a string: a node `id`, the string `key` and, when the key is in more than one file, its `sourcePath`. |
+| `capturedAt` | Optional. Display only. |
+| `digest` | Optional. If you send it, it must match the content. |
+
+Unknown fields are refused, so a misspelled field is reported instead of ignored.
+
+## Mark the elements
+
+Put `data-hl-node` on the element that shows each string. Its value is a node `id` from the manifest:
+
+```html index.html
+<button class="btn" data-hl-node="n1">Buy now</button>
+<p class="hint" data-hl-node="n2">Free returns within 30 days</p>
+```
+
+Each node must be on exactly one element. A string that appears twice needs two nodes with the same `key`.
+
+## What Hyperlocalise removes
+
+Hyperlocalise sanitizes every bundle before anyone can view it. Reviewers only ever see the sanitized copy.
+
+- Scripts, frames, objects, `<base>`, `http-equiv` meta tags, comments and SVG animation are removed.
+- Event handlers such as `onclick` are removed.
+- Links to other pages are removed. Links to `#anchors` in the page stay.
+- URLs to other hosts, `data:` URLs and `javascript:` URLs are removed from HTML and CSS. The upload is still accepted, with a warning for each removal.
+
+Images, stylesheets and fonts must be files in the archive. Use relative paths such as `assets/card.png`. A path that starts with `/` is read from the archive root.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Archive size | 25 MB |
+| All files after unzipping | 50 MB |
+| One file | 20 MB |
+| Files and folders | 2,000 |
+
+Paths must use forward slashes and cannot contain `..`, `:`, `?`, `#` or `%`. Symbolic links are refused.
+
+## Upload a bundle
+
+Uploading uses the visual context routes of the content editor API.
+
+1. Register the revision with `POST …/files/detail/cat/visual-context/captures/revisions`. Use `mediaType: "html"` and `contentType: "application/zip"`, and send the archive's SHA-256 and size. The response includes a signed upload URL.
+2. Upload the archive to that URL.
+3. Call `POST …/captures/revisions/{revisionId}/finalize`.
+
+Finalize validates the bundle. It also checks that the manifest's screen ID, variant, locale and viewport match the registered capture.
+
+If the bundle is invalid, finalize answers `422` with `visual_context_bundle_invalid` and lists each problem. The upload is deleted, and the screen keeps showing its previous preview. The Screenshots page shows the problems on the capture until a fixed bundle is uploaded.
+
+```json
+{
+  "error": "visual_context_bundle_invalid",
+  "message": "The preview bundle is not valid. Fix the listed problems and upload it again.",
+  "details": {
+    "problems": [
+      {
+        "code": "resource_missing",
+        "path": "assets/button.css",
+        "message": "\"icons/arrow.png\" is not in the bundle; add assets/icons/arrow.png to the archive"
+      }
+    ]
+  }
+}
+```
+
+Branch on `code`. Messages can change.
+
+## Manage previews on the Screenshots page
+
+The project's **Screenshots** page lists HTML previews above the screenshots, for the selected branch. A branch lists its own previews first, then the main branch's previews it does not capture itself.
+
+Each Storybook story is one card. Pick a viewport, variant or locale to see that capture's source, capture date, mapped string count and fallback screenshot. The fallback screenshot is the one the revision names, or else the `screenshot` in the bundle.
+
+People who can edit the project can:
+
+- **Upload** one or more `.hlpreview.zip` files, such as the CLI's output. You don't need a website. (The [Figma plugin](/platform/connections/figma#strings-from-code) sends its previews itself.) A bundle updates the branch's capture with the same screen, locale, viewport and variant, even when your search hides it. Otherwise it is added as a manual upload. Re-uploading one viewport leaves the other viewports and variants as they were, and uploading the same file again adds nothing.
+- **Replace** a capture with a new bundle of the same screen, locale, viewport and variant.
+- **Delete** a capture with every revision.
+- **Bind strings.** A node whose key is in several files, or on no string of the branch, is listed under **Strings**. Pick the string it shows. A node that names its file is only offered strings of that file. The next upload keeps the choice while the node shows the same key and names the same file.
+
+A refused upload is listed on its card with its problems. Reviewers keep seeing the last revision that worked.
+
+The page uses these routes:
+
+- `GET …/captures?branch=&q=&source=&screenId=` lists the captures with their latest ready revision and any newer refused upload. `screenId` matches one screen exactly.
+- `GET …/captures/revisions/{revisionId}/bindings` lists every node of an HTML revision: `bound`, `unbound` (one string has the key), `ambiguous` or `not_found`, with the strings it can be bound to.
+- `PUT …/captures/revisions/{revisionId}/bindings` with `{"nodeId": "…", "translationKeyId": "…"}` binds a node. `null` removes its binding. The string must be on the capture's branch, and a protected branch refuses both with `409 protected_branch`.
+
+## Preview translations in the Content Editor
+
+When a string is mapped to a node in a bundle, the **Visual Context** section of the Content Editor shows the page with the translation in place. It updates as the reviewer types, before anything is saved.
+
+- Every node that shows the string is outlined. The translation goes into each of them as plain text.
+- Other mapped strings on the page show their current translation when they are loaded in the editor, or their source text when they have none. Strings that are not loaded keep the text they were captured with.
+- **Source** shows the source text in the same layout, to compare.
+- When the string appears in several stories or viewports, pick the **Screen** and **Viewport**. Switching keeps the draft.
+- The page keeps its captured size and is scaled to fit the panel, so text wraps and truncates as it does at that size.
+
+The page cannot run scripts or load anything but the bundle's own files, and it never takes focus from the editor.
+
+For the preview to update a node, the node's element must hold the string as one run of text. Icons and wrapper elements around it are fine, but a string split across formatted text, such as `Save <strong>50%</strong> today`, cannot be updated as you type. In that case, and when the page no longer has the node or cannot be loaded, the editor shows the fallback screenshot when there is one. Editing and approving always work.
+
+### Check that the translation fits
+
+Under the page, the editor says whether the translation fits, and names the screen and viewport it checked. It lays the page out with the source text and with the draft, so it only warns about problems the translation causes:
+
+| Result | Meaning |
+| --- | --- |
+| Cut off | Part of the translation is hidden. |
+| Shortened with an ellipsis | The page ends the translation with `…`. |
+| Runs outside its box | The translation is visible, but sticks out of its button, card or screen. |
+| Neither does the source text | The layout is too small for the source text as well. |
+| Can't tell | A font is missing, or the text is hidden, rotated or clipped to a shape. |
+
+Places with a warning get a dashed orange outline. The warning clears once a shorter draft fits. Text that wraps, or that sits in an area that scrolls, is not a problem.
+
+The result holds for the viewport on screen only. Switch viewports to check the others. Warnings are advice: they never block saving or approving.
+
+To get reliable results, include the fonts your page uses in the bundle. Characters those fonts don't cover are drawn in a font from the reviewer's computer, so their width can differ from your app.
+
+## Skip unchanged screens
+
+Every bundle has a digest that ignores timestamps and zip settings. Before uploading from CI, send the digests of your captures to `POST …/captures/digest-check?branch=<branch>`. Up to 500 at a time:
+
+```json
+{
+  "captures": [
+    {
+      "sourceInstance": "https://storybook.example.com",
+      "screenId": "components-button--primary",
+      "locale": "en-US",
+      "viewport": { "width": 1280, "height": 720 },
+      "variant": "default",
+      "digest": "sha256:…"
+    }
+  ]
+}
+```
+
+Each result is `unchanged`, `changed` or `new`. Upload only the captures that are not `unchanged`.
+
+The Hyperlocalise CLI computes the digest for you. It hashes the manifest without `capturedAt` and `digest`, the nodes in ID order, and every other file's SHA-256 in path order.
+
+## Examples
+
+The repository has [valid and invalid example bundles](https://github.com/hyperlocalise/hyperlocalise/tree/main/internal/previewbundle/testdata/fixtures): a Storybook capture, a hand-written right-to-left page, and one bundle for each common problem.

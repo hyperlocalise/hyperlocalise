@@ -21,11 +21,19 @@
       "schedule": "17 * * * *"
     },
     {
+      "path": "/api/cron/work-ledger-partitions",
+      "schedule": "30 2 * * *"
+    },
+    {
       "path": "/api/cron/issue-notification-digest",
       "schedule": "*/15 * * * *"
     },
     {
       "path": "/api/cron/reporting-capture",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/report-emails",
       "schedule": "*/15 * * * *"
     },
     {

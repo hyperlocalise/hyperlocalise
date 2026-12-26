@@ -43,14 +43,15 @@ func FuzzParseTMX(f *testing.F) {
 //
 // Text containing '\r' is excluded: encoding/csv drops carriage returns inside
 // quoted fields on read, so "0\r" comes back as "0". That loss is a known
-// encoding/csv limitation, tracked separately from this fuzz target.
+// encoding/csv limitation, tracked separately from this fuzz target. Scores outside
+// 0 to 100 cannot be stored, so the parser reads them as 100.
 func FuzzCSVRoundTrip(f *testing.F) {
 	f.Add("Save", "Enregistrer", 100)
 	f.Add("=SUM(A1:A2)", "+cmd", 90)
 	f.Add("line\nbreak, \"quoted\"", FormulaEscapePrefix+"@x", 0)
 	f.Fuzz(func(t *testing.T, source, target string, score int) {
 		if strings.TrimSpace(source) == "" || strings.TrimSpace(target) == "" ||
-			!utf8.ValidString(source+target) || strings.ContainsRune(source+target, '\r') {
+			!utf8.ValidString(source+target) || strings.ContainsRune(source+target, '\r') || score < 0 || score > 100 {
 			return
 		}
 		rows := []Candidate{{SourceLocale: "en", TargetLocale: "fr-FR", SourceText: source, TargetText: target, MatchScore: score}}

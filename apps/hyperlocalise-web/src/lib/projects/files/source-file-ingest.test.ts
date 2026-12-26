@@ -558,6 +558,58 @@ describe("reconcileSourceFileTranslationKeys", () => {
     ]);
   });
 
+  it("keeps a note that a person wrote or removed when the file is imported again", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const input = await snapshot(organization.id, project.id, [
+      { key: "edited", text: "Edited" },
+      { key: "removed", text: "Removed" },
+      { key: "untouched", text: "Untouched" },
+    ]);
+    const service = new ProjectTranslationService();
+    const importWithNotes = (note: string) =>
+      service.upsertKeysFromEntries({
+        organizationId: organization.id,
+        projectId: project.id,
+        repositorySourceFileId: input.repositorySourceFileId,
+        entries: ["edited", "removed", "untouched"].map((key) => ({
+          key,
+          text: `${key} text`,
+          context: note,
+        })),
+      });
+    await importWithNotes("First note of the file");
+    for (const [key, context] of [
+      ["edited", "Shown on the checkout button"],
+      ["removed", null],
+    ] as const) {
+      await db
+        .update(schema.projectTranslationKeys)
+        .set({ context, contextEditedAt: new Date() })
+        .where(
+          and(
+            eq(schema.projectTranslationKeys.projectId, project.id),
+            eq(schema.projectTranslationKeys.key, key),
+          ),
+        );
+    }
+
+    await importWithNotes("Second note of the file");
+
+    const keys = await db
+      .select({
+        key: schema.projectTranslationKeys.key,
+        context: schema.projectTranslationKeys.context,
+      })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.id))
+      .orderBy(schema.projectTranslationKeys.key);
+    expect(keys).toEqual([
+      { key: "edited", context: "Shown on the checkout button" },
+      { key: "removed", context: null },
+      { key: "untouched", context: "Second note of the file" },
+    ]);
+  });
+
   it("rejects reconciles owned by a different workflow run", async () => {
     const { organization, project } = await createStoredProjectFixture();
     const version = await createSourceVersion({
@@ -1161,6 +1213,43 @@ describe("reconcileSourceFileTranslationKeys", () => {
       .from(schema.projectTranslations)
       .where(eq(schema.projectTranslations.translationKeyId, key!.id));
     expect(translation).toMatchObject({ status: "needs_review", sourceOutdated: true });
+  });
+
+  it("does not count another line break style as a source change", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const stringsPath = "ios/en.lproj/Localizable.strings";
+    const readKey = async () => {
+      const [key] = await db
+        .select()
+        .from(schema.projectTranslationKeys)
+        .where(eq(schema.projectTranslationKeys.projectId, project.id));
+      return key!;
+    };
+    await snapshot(organization.id, project.id, [{ key: "help", text: "One\ntwo" }], stringsPath);
+    const before = await readKey();
+    await db.insert(schema.projectTranslations).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      translationKeyId: before.id,
+      targetLocale: "fr",
+      text: "Un\ndeux",
+      status: "approved",
+      provenance: "import",
+    });
+
+    await snapshot(organization.id, project.id, [{ key: "help", text: "One\r\ntwo" }], stringsPath);
+
+    expect(await readKey()).toMatchObject({
+      id: before.id,
+      sourceText: "One\r\ntwo",
+      // The version that last changed the text, so the string is not listed as changed.
+      sourceChangedVersionId: before.sourceChangedVersionId,
+    });
+    const [translation] = await db
+      .select()
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.translationKeyId, before.id));
+    expect(translation).toMatchObject({ status: "approved", sourceOutdated: false });
   });
 
   it("keeps approved translations approved when the upload is marked as a small fix", async () => {

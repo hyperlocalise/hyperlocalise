@@ -68,7 +68,12 @@ export function createDictionaryClient(goSvcClient: GoSvcClient) {
       json,
     }: {
       param: DictionaryParams;
-      json: { name?: string; description?: string; status?: DictionaryRecord["status"] };
+      json: {
+        name?: string;
+        description?: string;
+        status?: DictionaryRecord["status"];
+        sharedLocales?: string[];
+      };
     }) => goSvcClient.dictionary.update(param.organizationSlug, param.dictionaryId, json),
 
     remove: ({ param }: { param: DictionaryParams }) =>
@@ -96,8 +101,22 @@ export function createDictionaryClient(goSvcClient: GoSvcClient) {
       json,
     }: {
       param: DictionaryParams;
-      json: { locale: string; word: string };
+      json: { locale: string; word: string; matchCase?: boolean };
     }) => goSvcClient.dictionary.words.add(param.organizationSlug, param.dictionaryId, json),
+
+    updateWord: ({
+      param,
+      json,
+    }: {
+      param: DictionaryParams & { wordId: string };
+      json: { matchCase: boolean };
+    }) =>
+      goSvcClient.dictionary.words.update(
+        param.organizationSlug,
+        param.dictionaryId,
+        param.wordId,
+        json,
+      ),
 
     removeWord: ({ param }: { param: DictionaryParams & { wordId: string } }) =>
       goSvcClient.dictionary.words.delete(param.organizationSlug, param.dictionaryId, param.wordId),
@@ -113,6 +132,7 @@ export function createDictionaryClient(goSvcClient: GoSvcClient) {
         dryRun?: boolean;
         origin?: "file" | "paste";
         fileName?: string;
+        matchCase?: boolean;
       };
     }) => goSvcClient.dictionary.words.import(param.organizationSlug, param.dictionaryId, json),
 

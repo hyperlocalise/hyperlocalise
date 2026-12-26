@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -50,7 +51,7 @@ func TestEditorCatReplaceMatcherRejectsBadPatterns(t *testing.T) {
 	_, err = newEditorCatReplaceMatcher("(", "x", false, false, true)
 	var failure *editorCatError
 	require.ErrorAs(t, err, &failure)
-	require.Equal(t, "invalid_find_pattern", failure.code)
+	require.Equal(t, "invalid_find_pattern", failure.Code)
 }
 
 func TestEditorCatReplaceBreaksFormat(t *testing.T) {
@@ -81,7 +82,8 @@ type editorCatReplaceApplyResponse struct {
 }
 
 func TestEditorCatReplacePreviewAndApply(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	// A developer edits but does not approve, so the approved string is left alone.
+	api, scope := editorCatTestAPI(t, "developer")
 	fileA := mustEditorCatSourceFile(t, scope, "a.json")
 	fileB := mustEditorCatSourceFile(t, scope, "b.json")
 	plain := mustEditorCatKey(t, scope, fileA, "plain", "Acme app")
@@ -178,7 +180,7 @@ func TestEditorCatReplacePreviewAndApply(t *testing.T) {
 }
 
 func TestEditorCatReplaceKeepsPlaceholders(t *testing.T) {
-	api, scope := editorCatTestAPI(t, "translator")
+	api, scope := editorCatTestAPI(t, "localization_manager")
 	file := mustEditorCatSourceFile(t, scope, "a.json")
 	key := mustEditorCatKey(t, scope, file, "greeting", "Hello {name}")
 	mustEditorCatTranslation(t, scope, key, "fr", "Bonjour {name}", "draft")
@@ -190,6 +192,139 @@ func TestEditorCatReplaceKeepsPlaceholders(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &applied))
 	require.Equal(t, 0, applied.ReplacedCount)
 	require.Equal(t, 1, applied.Skipped.Qa)
+}
+
+func TestEditorCatReplaceNextStatus(t *testing.T) {
+	require.Equal(t, "approved", editorCatReplaceNextStatus("approved"))
+	for _, status := range []string{"draft", "needs_review", "rejected", ""} {
+		require.Equal(t, "draft", editorCatReplaceNextStatus(status), status)
+	}
+}
+
+func TestEditorCatReplaceKeepsApprovalForApprovers(t *testing.T) {
+	// A localization manager may approve, so an approved string stays approved after a replace
+	// and the manager becomes its reviewer. A draft is still written as a draft.
+	api, scope := editorCatTestAPI(t, "localization_manager")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	approved := mustEditorCatKey(t, scope, file, "approved", "Acme approved")
+	draft := mustEditorCatKey(t, scope, file, "draft", "Acme draft")
+	mustEditorCatTranslation(t, scope, approved, "fr", "Acme approuvé", "approved")
+	mustEditorCatTranslation(t, scope, draft, "fr", "Acme brouillon", "draft")
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace/preview"),
+		`{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var preview editorCatReplacePreviewResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &preview))
+	require.Equal(t, 2, preview.ReplaceableCount)
+	require.Equal(t, editorCatReplaceSkipped{}, preview.Skipped)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace"),
+		`{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova","externalStringIds":["`+approved+`","`+draft+`"]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var applied editorCatReplaceApplyResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &applied))
+	require.Equal(t, 2, applied.ReplacedCount)
+	statuses := map[string]string{}
+	for _, written := range applied.Translations {
+		statuses[written.ExternalStringID] = written.Translation.Status
+		require.Equal(t, written.Translation.Status == "approved", written.Translation.IsApproved)
+	}
+	require.Equal(t, map[string]string{approved: "approved", draft: "draft"}, statuses)
+
+	rowOf := func(id string) (text, status string, reviewedBy *string) {
+		t.Helper()
+		require.NoError(t, scope.Pool.QueryRow(t.Context(),
+			`select text, status, reviewed_by_user_id::text from project_translations where translation_key_id=$1 and target_locale='fr'`, id).
+			Scan(&text, &status, &reviewedBy))
+		return text, status, reviewedBy
+	}
+	text, status, reviewedBy := rowOf(approved)
+	require.Equal(t, "Nova approuvé", text)
+	require.Equal(t, "approved", status)
+	require.NotNil(t, reviewedBy)
+	require.Equal(t, scope.UserID, *reviewedBy)
+	text, status, reviewedBy = rowOf(draft)
+	require.Equal(t, "Nova brouillon", text)
+	require.Equal(t, "draft", status)
+	require.Nil(t, reviewedBy)
+
+	var nextStatus string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(),
+		`select payload->>'nextStatus' from organization_activity_events where event_type='string_segment_translation_updated' and payload->>'segmentId'=$1`, approved).
+		Scan(&nextStatus))
+	require.Equal(t, "approved", nextStatus)
+}
+
+func TestEditorCatReplaceSkipsApprovedTextThatCannotBeApproved(t *testing.T) {
+	// The save and status routes refuse to approve these results, so a replace leaves the approved
+	// strings alone. A draft may still have a blank form.
+	api, scope := editorCatTestAPI(t, "localization_manager")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	source := "{count, plural, one {An item} other {Items}}"
+	target := "{count, plural, one {Ein Element} other {Elemente}}"
+	approved := mustEditorCatKey(t, scope, file, "approved", source)
+	draft := mustEditorCatKey(t, scope, file, "draft", source)
+	whole := mustEditorCatKey(t, scope, file, "whole", "Items")
+	mustEditorCatTranslation(t, scope, approved, "de", target, "approved")
+	mustEditorCatTranslation(t, scope, draft, "de", target, "draft")
+	mustEditorCatTranslation(t, scope, whole, "de", "Elemente", "approved")
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace/preview"),
+		`{"sourcePath":"a.json","targetLocale":"de","find":"Elemente","replace":""}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var preview editorCatReplacePreviewResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &preview))
+	require.Equal(t, 1, preview.ReplaceableCount)
+	require.Equal(t, editorCatReplaceSkipped{Qa: 2}, preview.Skipped)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace"),
+		`{"sourcePath":"a.json","targetLocale":"de","find":"Elemente","replace":"","externalStringIds":["`+approved+`","`+draft+`","`+whole+`"]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var applied editorCatReplaceApplyResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &applied))
+	require.Equal(t, 1, applied.ReplacedCount)
+	require.Equal(t, editorCatReplaceSkipped{Qa: 2}, applied.Skipped)
+	require.Equal(t, draft, applied.Translations[0].ExternalStringID)
+
+	for id, want := range map[string]string{approved: target, whole: "Elemente"} {
+		var text, status string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(),
+			`select text, status from project_translations where translation_key_id=$1 and target_locale='de'`, id).Scan(&text, &status))
+		require.Equal(t, want, text)
+		require.Equal(t, "approved", status)
+	}
+}
+
+func TestEditorCatReplaceUpdatesMemoryForApprovedStrings(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "localization_manager")
+	_, err := scope.Pool.Exec(t.Context(), `update projects set source_locale='en' where id=$1`, scope.ProjectID)
+	require.NoError(t, err)
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	approved := mustEditorCatKey(t, scope, file, "approved", "Acme approved")
+	draft := mustEditorCatKey(t, scope, file, "draft", "Acme draft")
+	mustEditorCatTranslation(t, scope, draft, "fr", "Acme brouillon", "draft")
+	memory := seedApprovalMemory(t, scope, "Replace", "active", 0, true)
+
+	// Approve through the editor, so the memory holds the old text.
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"),
+		`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+approved+`","text":"Acme approuvé","approve":true}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	targets := func() []string {
+		t.Helper()
+		rows, err := scope.Pool.Query(t.Context(), `select target_text from memory_entries where memory_id=$1 order by target_text`, memory)
+		require.NoError(t, err)
+		texts, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		require.NoError(t, err)
+		return texts
+	}
+	require.Equal(t, []string{"Acme approuvé"}, targets())
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace"),
+		`{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova","externalStringIds":["`+approved+`","`+draft+`"]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	// The old text is gone, and the draft stays out of the memory.
+	require.Equal(t, []string{"Nova approuvé"}, targets())
 }
 
 func TestEditorCatReplaceRequiresEditRole(t *testing.T) {
@@ -209,4 +344,33 @@ func TestEditorCatReplaceRequiresEditRole(t *testing.T) {
 	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace"),
 		`{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova","externalStringIds":["`+key+`"]}`)
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+}
+
+func TestEditorCatReplaceRefusesTranslators(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	key := mustEditorCatKey(t, scope, file, "plain", "Acme")
+	mustEditorCatTranslation(t, scope, key, "fr", "Acme", "draft")
+	// An open task on the string does not open find and replace to a translator.
+	editorCatGiveTask(t, scope, "fr")
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace/preview"),
+		`{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova"}`)
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/replace"),
+		`{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova","externalStringIds":["`+key+`"]}`)
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+
+	var text string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(),
+		`select text from project_translations where translation_key_id=$1 and target_locale='fr'`, key).Scan(&text))
+	require.Equal(t, "Acme", text)
+}
+
+func TestRoleCanFindReplace(t *testing.T) {
+	for _, role := range []string{"admin", "localization_manager", "developer", "reviewer", "member"} {
+		require.True(t, roleCanFindReplace(role), role)
+	}
+	require.False(t, roleCanFindReplace("translator"))
 }

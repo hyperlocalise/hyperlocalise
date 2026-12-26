@@ -78,6 +78,44 @@ func TestJobClaimDatabase(t *testing.T) {
 		require.True(t, updated.Claimed)
 	})
 
+	t.Run("a task for one person is not given to whoever did an earlier step, nor to someone left out", func(t *testing.T) {
+		earlier, jobID := insertTask(t, "direct"), insertTask(t, "direct")
+		f.exec(t, `UPDATE jobs SET owner_user_id = $2, assignee_type = 'user' WHERE id = $1`, earlier, otherID)
+		f.exec(t, `UPDATE jobs SET after_job_id = $2, exclude_after_job_owner = true WHERE id = $1`, jobID, earlier)
+		give := func(email string) error {
+			_, err := f.store.updateJob(ctx, f.actor, jobID, jobPatch{OwnerEmail: optionalString{Set: true, Value: &email}})
+			return err
+		}
+		require.ErrorIs(t, give(otherEmail), errJobOwnerExcluded)
+		actorEmail := f.ownerEmail(t)
+		require.NoError(t, give(actorEmail))
+
+		// Naming whoever has it already changes nothing, so it is not refused.
+		f.exec(t, `UPDATE jobs SET excluded_user_ids = array[$2::uuid] WHERE id = $1`, jobID, f.actor.UserID)
+		require.NoError(t, give(actorEmail))
+		f.exec(t, `UPDATE jobs SET owner_user_id = NULL WHERE id = $1`, jobID)
+		require.ErrorIs(t, give(actorEmail), errJobOwnerExcluded)
+	})
+
+	t.Run("whoever has a review is not given a step before it", func(t *testing.T) {
+		first, second, review := insertTask(t, "claim"), insertTask(t, "direct"), insertTask(t, "claim")
+		f.exec(t, `UPDATE jobs SET after_job_id = $2 WHERE id = $1`, second, first)
+		f.exec(t, `UPDATE jobs SET after_job_id = $2, exclude_after_job_owner = true, exclude_all_earlier_owners = true
+			WHERE id = $1`, review, second)
+		_, err := f.store.claimJob(ctx, other, review)
+		require.NoError(t, err)
+
+		_, err = f.store.claimJob(ctx, other, first)
+		require.ErrorIs(t, err, errNotInTaskAudience)
+		_, err = f.store.updateJob(ctx, f.actor, second, jobPatch{OwnerEmail: optionalString{Set: true, Value: &otherEmail}})
+		require.ErrorIs(t, err, errJobOwnerExcluded)
+
+		// Only the step right before the review is ruled out.
+		f.exec(t, `UPDATE jobs SET exclude_all_earlier_owners = false WHERE id = $1`, review)
+		_, err = f.store.claimJob(ctx, other, first)
+		require.NoError(t, err)
+	})
+
 	t.Run("taking an auto task off its owner leaves it to be claimed", func(t *testing.T) {
 		jobID := insertTask(t, "auto")
 		f.exec(t, `UPDATE jobs SET owner_user_id = $2, assignee_type = 'user' WHERE id = $1`, jobID, otherID)

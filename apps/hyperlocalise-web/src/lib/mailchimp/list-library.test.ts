@@ -104,7 +104,7 @@ describe("listMailchimpLibrary", () => {
       },
     ]);
     expect(library.warnings).toEqual([
-      "The Care Guide is drag-and-drop — import the campaign instead.",
+      "The Care Guide is drag-and-drop. Import the campaign instead.",
     ]);
   });
 });

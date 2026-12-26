@@ -12,55 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, use, useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { createDictionaryClient } from "@/lib/spellcheck-dictionary/client";
 
+import type {
+  AddSpellcheckWordOptions,
+  AttachedSpellcheckDictionary,
+  SpellcheckDictionaryContextValue,
+} from "@/packages/content-editor/showing-checks/spellcheck-dictionary";
+
 import { spellcheckDictionaryContextMessages } from "./spellcheck-dictionary-context.messages";
 
-export type AttachedSpellcheckDictionary = {
-  id: string;
-  name: string;
-  status: string;
-  priority: number;
-};
-
-export type AddSpellcheckWordOptions = {
-  /** Defaults to the project's first active dictionary. */
-  dictionaryId?: string;
-  /** Also add the word to every other locale the dictionary has words in. */
-  allLocales?: boolean;
-};
-
-export type SpellcheckDictionaryContextValue = {
-  acceptedWords: string[];
-  /** The project's active dictionaries, in priority order. */
-  dictionaries: AttachedSpellcheckDictionary[];
-  defaultDictionaryId: string | null;
-  /** The locale words are added to. */
-  locale: string;
-  canAddWords: boolean;
-  addWord: (word: string, options?: AddSpellcheckWordOptions) => Promise<void>;
-  isAdding: boolean;
-};
-
-const SpellcheckDictionaryContext = createContext<SpellcheckDictionaryContextValue>({
-  acceptedWords: [],
-  dictionaries: [],
-  defaultDictionaryId: null,
-  locale: "",
-  canAddWords: false,
-  addWord: async () => undefined,
-  isAdding: false,
-});
-
-export function useSpellcheckDictionaryContext() {
-  return use(SpellcheckDictionaryContext);
+function isWordExistsError(error: unknown) {
+  return error instanceof GoSvcClientError && error.code === "dictionary_word_exists";
 }
 
 export function useProjectSpellcheckDictionary(input: {
@@ -70,6 +40,8 @@ export function useProjectSpellcheckDictionary(input: {
   canWriteDictionaries?: boolean;
   /** False where the project's dictionaries are closed to the person; nothing is asked for. */
   enabled?: boolean;
+  /** The words from live sync. REST is asked only without them. */
+  synced?: { acceptedWords: string[]; caseSensitiveWords: string[] } | null;
 }): SpellcheckDictionaryContextValue {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -77,10 +49,12 @@ export function useProjectSpellcheckDictionary(input: {
   const dictionaryClient = useMemo(() => createDictionaryClient(goSvcClient), [goSvcClient]);
   const trimmedLocale = input.locale.trim();
 
+  const { synced } = input;
   const resolvedQuery = useQuery({
     queryKey: ["project-spellcheck-words", input.organizationSlug, input.projectId, trimmedLocale],
     enabled:
       input.enabled !== false &&
+      !synced &&
       Boolean(input.organizationSlug && input.projectId && trimmedLocale),
     queryFn: async () => {
       try {
@@ -141,7 +115,12 @@ export function useProjectSpellcheckDictionary(input: {
       const param = { organizationSlug: input.organizationSlug, dictionaryId: target.id };
 
       try {
-        await dictionaryClient.addWord({ param, json: { locale: trimmedLocale, word } });
+        try {
+          await dictionaryClient.addWord({ param, json: { locale: trimmedLocale, word } });
+        } catch (error) {
+          // Someone else added it since the editor loaded. The other locales may still need it.
+          if (!options.allLocales || !isWordExistsError(error)) throw error;
+        }
         if (options.allLocales) {
           const { dictionary } = await dictionaryClient.get({ param });
           const others = (dictionary.localeCounts ?? [])
@@ -163,23 +142,13 @@ export function useProjectSpellcheckDictionary(input: {
           { cause: error },
         );
       }
-      return { word, dictionaryName: target.name };
     },
-    onSuccess: async (result) => {
-      toast.success(
-        intl.formatMessage(spellcheckDictionaryContextMessages.addSuccess, {
-          word: result.word,
-          dictionary: result.dictionaryName,
-        }),
-      );
-      await queryClient.invalidateQueries({
+    // Also after a refusal: a word that someone else added must stop being flagged here.
+    // Not waited for, so the list of checks says "Added" before the word goes from it.
+    onSettled: () => {
+      void queryClient.invalidateQueries({
         queryKey: ["project-spellcheck-words", input.organizationSlug, input.projectId],
       });
-    },
-    onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(spellcheckDictionaryContextMessages.addFailed)),
-      );
     },
   });
 
@@ -192,7 +161,9 @@ export function useProjectSpellcheckDictionary(input: {
 
   return useMemo(
     () => ({
-      acceptedWords: resolvedQuery.data?.words ?? [],
+      acceptedWords: synced?.acceptedWords ?? resolvedQuery.data?.words ?? [],
+      caseSensitiveWords:
+        synced?.caseSensitiveWords ?? resolvedQuery.data?.caseSensitiveWords ?? [],
       dictionaries: activeDictionaries,
       defaultDictionaryId: defaultDictionary?.id ?? null,
       locale: trimmedLocale,
@@ -206,22 +177,10 @@ export function useProjectSpellcheckDictionary(input: {
       addWord,
       defaultDictionary,
       input.canWriteDictionaries,
+      resolvedQuery.data?.caseSensitiveWords,
       resolvedQuery.data?.words,
+      synced,
       trimmedLocale,
     ],
-  );
-}
-
-export function SpellcheckDictionaryProvider({
-  value,
-  children,
-}: {
-  value: SpellcheckDictionaryContextValue;
-  children: ReactNode;
-}) {
-  return (
-    <SpellcheckDictionaryContext.Provider value={value}>
-      {children}
-    </SpellcheckDictionaryContext.Provider>
   );
 }

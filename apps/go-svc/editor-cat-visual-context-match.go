@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -53,15 +55,30 @@ func visualContextMatchingUnavailable() error {
 	return editorCatFailure(503, "visual_context_matching_unavailable", "Automatic visual context matching is not configured")
 }
 
+// ensureScreenshotTextDetection refuses matching when AI is switched off: Textract reads the image.
+func (api *editorCatAPI) ensureScreenshotTextDetection(ctx context.Context, actor editorCatActor, project editorCatProject) error {
+	disabledBy, err := aipolicy.Read(ctx, api.Pool, actor.OrganizationID, project.ID)
+	if err != nil {
+		return err
+	}
+	if disabledBy != aipolicy.On {
+		return editorCatFailure(403, aipolicy.CodeDisabled, disabledBy.Message())
+	}
+	return nil
+}
+
 func (api *editorCatAPI) matchVisualContextScreenshot(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if api.matchPublisher == nil {
 		return nil, 0, visualContextMatchingUnavailable()
+	}
+	if err := api.ensureScreenshotTextDetection(r.Context(), actor, project); err != nil {
+		return nil, 0, err
 	}
 	screenshotID, err := parseEditorCatUUID(r.PathValue("screenshotId"))
 	if err != nil {
@@ -72,10 +89,10 @@ func (api *editorCatAPI) matchVisualContextScreenshot(r *http.Request, actor edi
 		return nil, 0, err
 	}
 	var status string
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select status from project_visual_context_screenshots
         where id=$1 and organization_id=$2 and project_id=$3`,
-		screenshotID, actor.organizationID, project.ID,
+		screenshotID, actor.OrganizationID, project.ID,
 	).Scan(&status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "visual_context_screenshot_not_found", "Visual context screenshot not found")
@@ -90,7 +107,7 @@ func (api *editorCatAPI) matchVisualContextScreenshot(r *http.Request, actor edi
 	if err != nil {
 		return nil, 0, err
 	}
-	process, err := insertVisualContextMatchProcess(r, api.pool, actor, project, screenshotID, resolved)
+	process, err := insertVisualContextMatchProcess(r, api.Pool, actor, project, screenshotID, resolved)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -107,12 +124,12 @@ func (api *editorCatAPI) loadVisualContextMatchProcess(r *http.Request, actor ed
 		return nil, 0, err
 	}
 	process := editorCatVisualContextMatchProcess{ID: processID, Bindings: []editorCatVisualContextBinding{}}
-	err = api.pool.QueryRow(r.Context(), `
+	err = api.Pool.QueryRow(r.Context(), `
         select screenshot_id, status, checked_strings_count, bound_strings_count, missing_strings_count,
                error_code, created_at, updated_at, completed_at
         from project_visual_context_match_processes
         where id=$1 and organization_id=$2 and project_id=$3`,
-		processID, actor.organizationID, project.ID,
+		processID, actor.OrganizationID, project.ID,
 	).Scan(&process.ScreenshotID, &process.Status, &process.CheckedStringsCount, &process.BoundStringsCount,
 		&process.MissingStringsCount, &process.Error, &process.CreatedAt, &process.UpdatedAt, &process.CompletedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -121,12 +138,12 @@ func (api *editorCatAPI) loadVisualContextMatchProcess(r *http.Request, actor ed
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select id, translation_key_id, marker_left, marker_top, marker_width, marker_height
         from project_visual_context_bindings
         where match_process_id=$1 and organization_id=$2 and project_id=$3
         order by created_at, id`,
-		processID, actor.organizationID, project.ID,
+		processID, actor.OrganizationID, project.ID,
 	)
 	if err != nil {
 		return nil, 0, err
@@ -192,10 +209,10 @@ func (api *editorCatAPI) resolveVisualContextMatch(r *http.Request, actor editor
 		keyIDs = append(keyIDs, keyID)
 	}
 	var found int
-	err := api.pool.QueryRow(r.Context(), `
+	err := api.Pool.QueryRow(r.Context(), `
         select count(*) from project_translation_keys
         where organization_id=$1 and project_id=$2 and id = any($3::uuid[])`,
-		actor.organizationID, project.ID, keyIDs,
+		actor.OrganizationID, project.ID, keyIDs,
 	).Scan(&found)
 	if err != nil {
 		return resolved, err
@@ -224,8 +241,8 @@ func insertVisualContextMatchProcess(r *http.Request, db dictionaryDB, actor edi
             relocate_bindings, created_by_user_id
         ) values ($1,$2,$3,'queued',$4,$5::uuid[],$6,$7,$8)
         returning id, created_at, updated_at`,
-		actor.organizationID, project.ID, screenshotID,
-		match.sourceFileID, keyIDs, match.overrideDays, match.relocate, actor.userID,
+		actor.OrganizationID, project.ID, screenshotID,
+		match.sourceFileID, keyIDs, match.overrideDays, match.relocate, actor.UserID,
 	).Scan(&process.ID, &process.CreatedAt, &process.UpdatedAt)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == visualContextMatchActiveIndex {
@@ -246,11 +263,11 @@ func (api *editorCatAPI) enqueueVisualContextMatch(r *http.Request, actor editor
 	}
 	slog.ErrorContext(r.Context(), "visual_context_match_enqueue_failed", "process_id", process.ID, "error", err)
 	code := "enqueue_failed"
-	_, updateErr := api.pool.Exec(r.Context(), `
+	_, updateErr := api.Pool.Exec(r.Context(), `
         update project_visual_context_match_processes
         set status='failed', error_code=$4, completed_at=now(), updated_at=now()
         where id=$1 and organization_id=$2 and project_id=$3 and status='queued'`,
-		process.ID, actor.organizationID, project.ID, code,
+		process.ID, actor.OrganizationID, project.ID, code,
 	)
 	if updateErr != nil {
 		slog.ErrorContext(r.Context(), "visual_context_match_enqueue_failure_record_failed", "process_id", process.ID, "error", updateErr)

@@ -12,7 +12,12 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { entriesFromHlOutput, parseHlEntriesJson } from "./hl-entries";
+import {
+  entriesByStoredKey,
+  entriesFromHlOutput,
+  fileKeysByStoredKey,
+  parseHlEntriesJson,
+} from "./hl-entries";
 
 describe("parseHlEntriesJson", () => {
   it("accepts mixed plain strings and enriched entry objects", () => {
@@ -248,5 +253,32 @@ describe("entriesFromHlOutput", () => {
         maxLength: 24,
       },
     ]);
+  });
+});
+
+describe("entriesByStoredKey", () => {
+  it("trims keys as ingest does, such as a msgid that ends in a line break", () => {
+    expect(entriesByStoredKey({ "Hello\n": "Bonjour\n", save: "Enregistrer" })).toEqual({
+      Hello: "Bonjour\n",
+      save: "Enregistrer",
+    });
+  });
+
+  it("keeps the entry already spelled as the stored key", () => {
+    expect(entriesByStoredKey({ Hello: "Salut", "Hello\n": "Bonjour\n" })).toEqual({
+      Hello: "Salut",
+    });
+  });
+});
+
+describe("fileKeysByStoredKey", () => {
+  it("names only the keys the project stores trimmed", () => {
+    expect(fileKeysByStoredKey({ "Done\n": "Done", Cancel: "Cancel" })).toEqual({
+      Done: "Done\n",
+    });
+  });
+
+  it("leaves a stored key to the entry that is spelled the same", () => {
+    expect(fileKeysByStoredKey({ "Done\n": "Done", Done: "Done" })).toEqual({});
   });
 });

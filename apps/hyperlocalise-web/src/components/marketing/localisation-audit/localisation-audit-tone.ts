@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import type { LocalisationAuditCriterion } from "@/lib/localisation-audit/criteria";
 import type { LocalisationAuditTone } from "@/lib/localisation-audit/score-tone";
 
@@ -32,6 +33,22 @@ export function auditToneTextClass(tone: LocalisationAuditTone) {
       return "text-blue-1000 dark:text-blue-900";
     default:
       return "text-muted-foreground";
+  }
+}
+
+/** The badge color of a tone. */
+export function auditToneIntent(tone: LocalisationAuditTone): SemanticIntent {
+  switch (tone) {
+    case "safe":
+      return "success";
+    case "watch":
+      return "warning";
+    case "risk":
+      return "destructive";
+    case "info":
+      return "info";
+    default:
+      return "neutral";
   }
 }
 

@@ -22,7 +22,7 @@ Jobs use the project's source locale and target locales. `en` is not `en-US`. `z
 2. Sign in to Hyperlocalise and pick the workspace.
 3. Choose **Allow access**. If the workspace has not connected Figma yet, Hyperlocalise sets it up. You do not need to create a token or open Integrations first.
 
-The plugin sees the projects that the person who first connected Figma can open. Turn the connection off or remove it in workspace **Integrations** > **Figma**.
+Everyone signs in for themselves. The plugin shows the projects you can open in Hyperlocalise, and stops when you leave the workspace. Turn the connection off or remove it in workspace **Integrations** > **Figma**.
 
 App developers enable OAuth in the Figma Developer settings and on the Hyperlocalise deployment. See [Figma plugin OAuth](/contributing/figma-plugin-oauth) for authorization server URL, token exchange URL, and environment variables.
 
@@ -57,7 +57,9 @@ Change languages in [project settings](/platform/projects/languages), then pick 
 
 Each page is stored at `figma/files/<file-name>-<file-id>/<page-name>-<page-id>.json`, for example `figma/files/checkout-flow-e0ezstb7/home-0-1.json`. Renaming the Figma file or a page stores the next upload under the new name. Review those files like other [JSON sources](/platform/projects/files).
 
-The plugin maps layers back to the last uploaded text before it stores the file, so a page that still shows a translation does not upload that translation as source. Line breaks and unusual spaces inside a text layer are stored as normal spaces so a later Apply can match the same string.
+You need a role that can change source files: admin, localization manager or developer. Other roles can still apply translations.
+
+A page that shows a translation cannot be uploaded, also when a colleague applied it. Choose the original language and **Apply** first. Line breaks and unusual spaces inside a text layer are stored as normal spaces so a later Apply can match the same string.
 
 ### Upload options
 
@@ -138,7 +140,20 @@ Use **Strings from code** when your strings already exist in the project (for ex
 
    Linking again never replaces a link someone already set. Strings from the plugin's own `figma/files/` uploads are not offered.
 2. **Send screenshots.** Each top-level frame that holds linked layers is exported and shown to translators, with a highlight on every linked string. The first time, the plugin asks for the file link (**Share → Copy link**) and saves it with the file. Sending a frame again replaces its earlier screenshot. Linked layers that sit directly on the page, outside a frame, are skipped.
-3. **Preview.** Pick a **Preview language** and choose **Preview**. Linked layers show the current translation. The plugin flags layers whose text overflows and layers longer than the string's character limit. Choose **Select layers** to jump to them, then **Restore source** to put the original text back.
+3. **Send HTML previews.** Each top-level frame that holds linked layers is sent to the project as an [HTML preview](/platform/developers/html-preview-bundles) in the project's source language. Reviewers then see their draft inside the frame's layout as they type, instead of on a picture. Sending a frame again updates its preview, including one you first uploaded by hand. You need permission to edit the project. Previews go to the default branch, so they are refused while it is protected. The plugin lists each frame with its fidelity:
+   - **High fidelity**: frames, auto layout, text styles, fills, strokes, corner radius, shadows and blurs are converted. Vectors, images and gradients without linked text are included as pictures.
+   - **Approximate**: linked text sits where the design has it, but something looks different. The list names it, for example missing fonts, linked text with mixed styles, or effects, gradients and images behind linked text.
+   - **Reference image**: linked text is rotated or flipped, so the layout cannot be rebuilt. The preview shows the frame's image with each linked string drawn over it.
+
+   The list also shows what happened to each frame:
+   - **Strings that are not connected.** The project has no string with that key, or has several. Choose **Connect in Screenshots** to pick the string in Hyperlocalise. Your choice is kept when you send the frame again.
+   - **Sent with changes.** Hyperlocalise removed something a preview may not contain.
+   - **Not sent.** The problems to fix are listed. The frame's last working preview stays.
+
+   A preview larger than 25 MB cannot be sent. The plugin saves it to your computer as a `.hlpreview.zip` file instead. Split the frame into smaller ones to send it.
+
+   Fonts are not included. Reviewers see your fonts when they have them installed; otherwise the browser uses a similar font. Every preview includes the frame's image for reference.
+4. **Preview.** Pick a **Preview language** and choose **Preview**. Linked layers show the current translation. The plugin flags layers whose text overflows and layers longer than the string's character limit. Choose **Select layers** to jump to them, then **Restore source** to put the original text back.
 
 Upload and Apply always use the original text, not a preview. Apply on a previewed layer replaces the preview.
 

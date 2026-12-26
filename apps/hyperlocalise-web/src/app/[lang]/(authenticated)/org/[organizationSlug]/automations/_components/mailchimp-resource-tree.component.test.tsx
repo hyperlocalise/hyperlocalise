@@ -15,6 +15,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
+import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MailchimpResourceTree } from "./mailchimp-resource-tree";
@@ -43,7 +44,7 @@ const library = {
       reason: "drag-and-drop (import campaigns or HTML templates instead)",
     },
   ],
-  warnings: ["Care guide is drag-and-drop — import the campaign instead."],
+  warnings: ["Care guide is drag-and-drop. Import the campaign instead."],
 };
 
 const emptyLibrary = {
@@ -57,16 +58,18 @@ function renderTree(props: Partial<ComponentProps<typeof MailchimpResourceTree>>
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const onToggle = vi.fn();
   const view = render(
-    <QueryClientProvider client={queryClient}>
-      <MailchimpResourceTree
-        organizationSlug="acme"
-        enabled
-        connected
-        selection={selection}
-        onToggle={onToggle}
-        {...props}
-      />
-    </QueryClientProvider>,
+    <IntlProvider locale="en" messages={{}}>
+      <QueryClientProvider client={queryClient}>
+        <MailchimpResourceTree
+          organizationSlug="acme"
+          enabled
+          connected
+          selection={selection}
+          onToggle={onToggle}
+          {...props}
+        />
+      </QueryClientProvider>
+    </IntlProvider>,
   );
   return { ...view, onToggle };
 }
@@ -87,7 +90,7 @@ describe("MailchimpResourceTree", () => {
       "true",
     );
     expect(
-      screen.getByText("Care guide is drag-and-drop — import the campaign instead."),
+      screen.getByText("Care guide is drag-and-drop. Import the campaign instead."),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Promo" }));
@@ -112,7 +115,7 @@ describe("MailchimpResourceTree", () => {
   it("says when the content cannot be loaded", async () => {
     mocks.load.mockRejectedValue(new Error("down"));
     renderTree();
-    expect(await screen.findByText("Could not load Mailchimp content.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load Mailchimp content.")).toBeInTheDocument();
   });
 
   it("shows neither content nor an error while loading", async () => {
@@ -121,13 +124,13 @@ describe("MailchimpResourceTree", () => {
     await waitFor(() => {
       expect(mocks.load).toHaveBeenCalledTimes(1);
     });
-    expect(screen.queryByText("Could not load Mailchimp content.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load Mailchimp content.")).not.toBeInTheDocument();
     unmount();
 
     // The access token is not there yet.
     mocks.tokenLoading = true;
     renderTree();
-    expect(screen.queryByText("Could not load Mailchimp content.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load Mailchimp content.")).not.toBeInTheDocument();
     expect(mocks.load).toHaveBeenCalledTimes(1);
   });
 

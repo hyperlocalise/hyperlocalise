@@ -14,8 +14,8 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { and, eq, sql } from "drizzle-orm";
-import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { eq, sql } from "drizzle-orm";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
@@ -23,10 +23,10 @@ import { db, schema } from "@/lib/database/client";
 import { captureJobStatus, recordAnalysis, recordCompletions } from "./capture";
 import {
   ensureSummaryBuilt,
-  markSummaryDays,
+  markSummaryStrings,
+  rebuildDueProjects,
   refreshPendingSummary,
-  refreshSummaryDay,
-  refreshSummaryDays,
+  refreshStrings,
   SUMMARY_VERSION,
 } from "./summary";
 
@@ -220,12 +220,12 @@ async function recountedProjectRows(organizationId: string) {
 }
 
 /** Refreshes what writes marked, then checks the summary against a full recount. */
-async function expectSummaryMatchesRecount(organizationId: string, scanCompletionsAbove?: number) {
-  await refreshPendingSummary({ organizationIds: [organizationId], scanCompletionsAbove });
+async function expectSummaryMatchesRecount(organizationId: string, maxStrings?: number) {
+  await refreshPendingSummary({ organizationIds: [organizationId], maxStrings });
   const queued = await db
     .select()
-    .from(schema.reportingSummaryQueue)
-    .where(eq(schema.reportingSummaryQueue.organizationId, organizationId));
+    .from(schema.reportingSummaryStrings)
+    .where(eq(schema.reportingSummaryStrings.organizationId, organizationId));
   expect(queued).toEqual([]);
   expect(await summaryRows(organizationId)).toEqual(await recountedRows(organizationId));
   // The by-project table counts each string once per text, language and step, on its earliest
@@ -326,15 +326,14 @@ async function createWorkspace() {
 }
 
 describe("reporting daily summary", () => {
-  // Completions are found by key for an ordinary day and by scanning the project for a big one.
   it.each([
-    ["looking completions up by key", undefined],
-    ["scanning the project's completions", 0],
+    ["all marked strings at once", undefined],
+    ["one string at a time", 1],
   ])(
     "stays equal to a full recount through saves, finishes, edits and deletions, %s",
-    async (_, scanCompletionsAbove) => {
+    async (_, maxStrings) => {
       const { organization, project, save, finish, createJob } = await createWorkspace();
-      const check = () => expectSummaryMatchesRecount(organization.id, scanCompletionsAbove);
+      const check = () => expectSummaryMatchesRecount(organization.id, maxStrings);
 
       await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
       await check();
@@ -349,7 +348,7 @@ describe("reporting daily summary", () => {
       });
       await check();
 
-      // Finishing a string marks the day it was finished and the day it arrived.
+      // Finishing a string changes the day it was finished and the day it arrived.
       await finish({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-02" });
       await check();
       await finish({
@@ -530,237 +529,232 @@ describe("reporting daily summary", () => {
     expect(await recountedRows(organization.id)).toEqual([]);
   });
 
-  it("keeps a mark that a write adds while the day is being refreshed", async () => {
-    const { organization, project, save } = await createWorkspace();
-    await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
-    const mark = { organizationId: organization.id, projectId: project.id, day: "2026-06-01" };
+  /** Marks a project's strings, whatever wrote them. */
+  const markStrings = (organizationId: string, projectId: string, segmentIds: string[]) =>
+    markSummaryStrings(db, organizationId, projectId, segmentIds);
+  const markedStrings = async (projectId: string) =>
+    (
+      await db
+        .select({ segmentId: schema.reportingSummaryStrings.segmentId })
+        .from(schema.reportingSummaryStrings)
+        .where(eq(schema.reportingSummaryStrings.projectId, projectId))
+        .orderBy(schema.reportingSummaryStrings.segmentId)
+    ).map((mark) => mark.segmentId);
+  const summaryProject = async (projectId: string) =>
+    (
+      await db
+        .select()
+        .from(schema.reportingSummaryProjects)
+        .where(eq(schema.reportingSummaryProjects.projectId, projectId))
+    )[0];
 
-    let marked!: (writerPid: number) => void;
-    const markedPromise = new Promise<number>((resolve) => (marked = resolve));
+  /** Runs `inside` while another transaction, which ran `hold`, is still open. */
+  async function whileHeld(
+    hold: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<unknown>,
+    inside: () => Promise<void>,
+  ) {
     let release!: () => void;
     const released = new Promise<void>((resolve) => (release = resolve));
-    // A write marks the day again and holds its transaction open while the refresh runs.
-    const writer = db.transaction(async (tx) => {
-      await markSummaryDays(tx, organization.id, [{ projectId: project.id, day: mark.day }]);
-      const [backend] = (await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`))
-        .rows;
-      marked(backend!.pid);
+    let held!: () => void;
+    const holding = new Promise<void>((resolve) => (held = resolve));
+    const holder = db.transaction(async (tx) => {
+      await hold(tx);
+      held();
       await released;
     });
-    const writerPid = await markedPromise;
-    const refresh = refreshSummaryDay(mark);
-    // The write commits only once the refresh waits on its mark: after reading the queue.
-    for (;;) {
-      const [waiting] = (
-        await db.execute<{ count: number }>(sql`
-          select count(*)::integer as count from pg_stat_activity
-          where ${writerPid}::integer = any(pg_blocking_pids(pid))
-        `)
-      ).rows;
-      if ((waiting?.count ?? 0) > 0) break;
-      await new Promise((resolve) => setTimeout(resolve, 20));
+    try {
+      await Promise.race([holding, holder]);
+      await inside();
+    } finally {
+      release();
+      await holder;
     }
-    release();
-    await writer;
-    expect(await refresh).toBe("refreshed");
+  }
 
-    const [queued] = await db
-      .select()
-      .from(schema.reportingSummaryQueue)
-      .where(
-        and(
-          eq(schema.reportingSummaryQueue.organizationId, organization.id),
-          eq(schema.reportingSummaryQueue.projectId, project.id),
-        ),
-      );
-    expect(queued?.generation).toBe(2);
+  it("does not wait for a write in progress, and counts it once it is saved", async () => {
+    const { organization, project, save } = await createWorkspace();
+    await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
+    await expectSummaryMatchesRecount(organization.id);
+    await markStrings(organization.id, project.id, ["s1"]);
+    const before = await summaryRows(organization.id);
+    await whileHeld(
+      async (tx) => {
+        await tx
+          .update(schema.reportingAnalyses)
+          .set({ billable: true })
+          .where(eq(schema.reportingAnalyses.projectId, project.id));
+        await markSummaryStrings(tx, organization.id, project.id, ["s1"]);
+      },
+      async () => {
+        expect(
+          await refreshStrings({ organizationId: organization.id, projectId: project.id }),
+        ).toEqual({ outcome: "refreshed", strings: 1, more: false });
+        expect(await summaryRows(organization.id)).toEqual(before);
+      },
+    );
+    expect(await markedStrings(project.id)).toEqual(["s1"]);
+    await expectSummaryMatchesRecount(organization.id);
+    expect(await summaryRows(organization.id)).not.toEqual(before);
   });
 
   it("passes over a project another refresh is working on", async () => {
     const { organization, project, save } = await createWorkspace();
     await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
-    const mark = { organizationId: organization.id, projectId: project.id, day: "2026-06-01" };
+    const input = { organizationId: organization.id, projectId: project.id };
     const lockKey = `reporting-summary:${organization.id}:${project.id}`;
-
-    let release!: () => void;
-    const released = new Promise<void>((resolve) => (release = resolve));
-    let locked!: () => void;
-    const lockedPromise = new Promise<void>((resolve) => (locked = resolve));
-    const holder = db.transaction(async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
-      locked();
-      await released;
-    });
-    await lockedPromise;
-    expect(await refreshSummaryDay(mark)).toBe("busy");
-    // Asked to wait, a refresh gets the project once the other lets go.
-    const waiting = refreshSummaryDays({ ...mark, days: [mark.day], waitForLock: true });
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    release();
-    await holder;
-    expect(await waiting).toBe("refreshed");
-    expect(await refreshSummaryDay(mark)).toBe("refreshed");
+    await whileHeld(
+      (tx) => tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`),
+      async () => {
+        expect(await refreshStrings(input)).toEqual({ outcome: "busy" });
+        expect(await refreshPendingSummary({ organizationIds: [organization.id] })).toMatchObject({
+          stringsRefreshed: 0,
+          projectsSkipped: 1,
+        });
+      },
+    );
+    expect(await markedStrings(project.id)).toEqual(["s1"]);
+    await expectSummaryMatchesRecount(organization.id);
   });
 
-  it("leaves a day marked after the run started to the next run, so a busy project is rebuilt once per run", async () => {
+  it("leaves a project marked after the run started to the next run", async () => {
     const { organization, project, save } = await createWorkspace();
     await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
-    await save({ segment: "s2", text: "Good morning", locale: "fr-FR", on: "2026-06-02" });
-    await refreshPendingSummary({ organizationIds: [organization.id] });
-    await markSummaryDays(db, organization.id, [
-      { projectId: project.id, day: "2026-06-01" },
-      { projectId: project.id, day: "2026-06-02" },
-    ]);
-    // As a write that marks the day again while the run is refreshing the project would stamp it.
+    await expectSummaryMatchesRecount(organization.id);
+    await markStrings(organization.id, project.id, ["s1"]);
+    // As a write that marks the string while the run is under way would stamp it.
     await db
-      .update(schema.reportingSummaryQueue)
+      .update(schema.reportingSummaryStrings)
       .set({ markedAt: sql`now() + interval '1 minute'` })
-      .where(
-        and(
-          eq(schema.reportingSummaryQueue.projectId, project.id),
-          eq(schema.reportingSummaryQueue.day, "2026-06-02"),
-        ),
-      );
-    const marked = async () =>
-      (
-        await db
-          .select({ day: schema.reportingSummaryQueue.day })
-          .from(schema.reportingSummaryQueue)
-          .where(eq(schema.reportingSummaryQueue.projectId, project.id))
-      ).map((mark) => mark.day);
-
-    // The project comes up for its earlier mark, and that refresh takes every marked day.
-    const outcome = await refreshPendingSummary({ organizationIds: [organization.id] });
-    expect(outcome).toMatchObject({ daysRefreshed: 2, projectsSkipped: 0 });
-    expect(await marked()).toEqual([]);
-
-    // A project marked only after the run started waits for the next run.
-    await markSummaryDays(db, organization.id, [{ projectId: project.id, day: "2026-06-01" }]);
-    await db
-      .update(schema.reportingSummaryQueue)
-      .set({ markedAt: sql`now() + interval '1 minute'` })
-      .where(eq(schema.reportingSummaryQueue.projectId, project.id));
+      .where(eq(schema.reportingSummaryStrings.projectId, project.id));
     expect(await refreshPendingSummary({ organizationIds: [organization.id] })).toMatchObject({
-      daysRefreshed: 0,
+      stringsRefreshed: 0,
     });
-    expect(await marked()).toEqual(["2026-06-01"]);
+    expect(await markedStrings(project.id)).toEqual(["s1"]);
   });
 
-  it("gives up on a refresh that runs too long and moves the project to the back of the queue", async () => {
-    const { organization, project, save } = await createWorkspace();
-    await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
-    const mark = { organizationId: organization.id, projectId: project.id, day: "2026-06-01" };
-    expect(await refreshSummaryDay(mark)).toBe("refreshed");
-    await markSummaryDays(db, organization.id, [{ projectId: project.id, day: mark.day }]);
-    const markedAt = async () =>
-      (
-        await db
-          .select({ markedAt: schema.reportingSummaryQueue.markedAt })
-          .from(schema.reportingSummaryQueue)
-          .where(
-            and(
-              eq(schema.reportingSummaryQueue.organizationId, organization.id),
-              eq(schema.reportingSummaryQueue.projectId, project.id),
-            ),
-          )
-      )[0]?.markedAt;
-    const before = await markedAt();
-    const rowsBefore = await summaryRows(organization.id);
-
-    // Holding the day's summary rows keeps the refresh's delete of them waiting past its timeout.
-    let release!: () => void;
-    const released = new Promise<void>((resolve) => (release = resolve));
-    let locked!: () => void;
-    const lockedPromise = new Promise<void>((resolve) => (locked = resolve));
-    const holder = db.transaction(async (tx) => {
-      await tx.execute(sql`
-        select 1 from reporting_daily_by_task
-        where organization_id = ${organization.id} and project_id = ${project.id} for update
-      `);
-      locked();
-      await released;
+  it("leaves a project with many marks until its running job ends, for an hour at most", async () => {
+    const { organization, project, save, finish, createJob } = await createWorkspace();
+    const job = await createJob();
+    const run = () => refreshPendingSummary({ organizationIds: [organization.id], holdMarks: 3 });
+    const string = (segment: string) => ({
+      segment,
+      text: `Hello ${segment}`,
+      locale: "fr-FR",
+      on: "2026-06-01",
+      jobId: job.id,
     });
-    await lockedPromise;
-    try {
-      expect(await refreshSummaryDays({ ...mark, days: [mark.day], statementTimeoutMs: 200 })).toBe(
-        "timed_out",
-      );
-      const outcome = await refreshPendingSummary({
+    // Few marks are counted at once, job or not.
+    await save(string("s1"));
+    expect(await run()).toMatchObject({ stringsRefreshed: 1 });
+
+    for (const segment of ["s1", "s2", "s3"]) await save(string(segment));
+    await finish(string("s1"));
+    expect(await run()).toMatchObject({ stringsRefreshed: 0, projectsSkipped: 0 });
+    expect(new Set(await markedStrings(project.id))).toEqual(new Set(["s1", "s2", "s3"]));
+
+    // A job that runs on does not leave the summary old.
+    await db
+      .update(schema.reportingSummaryStrings)
+      .set({ markedAt: sql`now() - interval '61 minutes'` })
+      .where(eq(schema.reportingSummaryStrings.projectId, project.id));
+    expect(await run()).toMatchObject({ stringsRefreshed: 3 });
+
+    for (const segment of ["s1", "s2", "s3"]) await finish(string(segment));
+    await markStrings(organization.id, project.id, ["s1", "s2", "s3"]);
+    expect(await run()).toMatchObject({ stringsRefreshed: 0 });
+    // People work on a task that waits for review, for days: it holds nothing back.
+    await db
+      .update(schema.jobs)
+      .set({ status: "waiting_for_review" })
+      .where(eq(schema.jobs.id, job.id));
+    expect(await run()).toMatchObject({ stringsRefreshed: 3 });
+    await expectSummaryMatchesRecount(organization.id);
+  });
+
+  it("keeps rebuilding a project while a job is running in it", async () => {
+    const { organization, project, save, createJob } = await createWorkspace();
+    const job = await createJob();
+    for (const segment of ["s1", "s2", "s3"])
+      await save({ segment, text: "Hello", locale: "fr-FR", on: "2026-06-01", jobId: job.id });
+    await db
+      .insert(schema.reportingSummaryProjects)
+      .values({ organizationId: organization.id, projectId: project.id, rebuilding: true });
+    expect(
+      await refreshPendingSummary({ organizationIds: [organization.id], holdMarks: 3 }),
+    ).toMatchObject({ stringsRefreshed: 3 });
+    await expectSummaryMatchesRecount(organization.id);
+  });
+
+  it("gives up on a refresh that runs too long, takes fewer strings next time and starts with other projects", async () => {
+    const { organization, project, user, save } = await createWorkspace();
+    const segments = ["s1", "s2", "s3", "s4"];
+    for (const segment of segments)
+      await save({ segment, text: `Hello ${segment}`, locale: "fr-FR", on: "2026-06-01" });
+    await expectSummaryMatchesRecount(organization.id);
+    const before = await summaryRows(organization.id);
+    // Something to change in the summary rows: every string becomes paid work.
+    await db
+      .update(schema.reportingAnalyses)
+      .set({ billable: true })
+      .where(eq(schema.reportingAnalyses.projectId, project.id));
+    await markStrings(organization.id, project.id, segments);
+    const run = (maxStrings?: number) =>
+      refreshPendingSummary({
         organizationIds: [organization.id],
         statementTimeoutMs: 200,
+        maxStrings,
       });
-      expect(outcome).toMatchObject({ daysRefreshed: 0, projectsSkipped: 1 });
-    } finally {
-      release();
-      await holder;
-    }
-    const after = await markedAt();
-    expect(after!.getTime()).toBeGreaterThan(before!.getTime());
-    expect(await summaryRows(organization.id)).toEqual(rowsBefore);
-
-    await refreshPendingSummary({ organizationIds: [organization.id] });
-    expect(await markedAt()).toBeUndefined();
-  });
-
-  it("works through a backlog that times out in smaller refreshes, down to a day at a time", async () => {
-    const { organization, project, save } = await createWorkspace();
-    const days = ["2026-06-01", "2026-06-02", "2026-06-03", "2026-06-04"];
-    for (const [index, day] of days.entries()) {
-      await save({ segment: `s${index}`, text: `Hello ${index}`, locale: "fr-FR", on: day });
-    }
-    await refreshPendingSummary({ organizationIds: [organization.id] });
-    const rowsBefore = await summaryRows(organization.id);
-    await markSummaryDays(
-      db,
-      organization.id,
-      days.map((day) => ({ projectId: project.id, day })),
+    await whileHeld(
+      (tx) =>
+        tx.execute(sql`
+          select 1 from reporting_daily_by_task where project_id = ${project.id} for update`),
+      async () => {
+        expect(await run(4)).toMatchObject({ stringsRefreshed: 0, projectsSkipped: 1 });
+        expect((await summaryProject(project.id))?.stringLimit).toBe(2);
+        expect(await run(4)).toMatchObject({ stringsRefreshed: 0, projectsSkipped: 1 });
+        expect(await summaryProject(project.id)).toMatchObject({
+          stringLimit: 1,
+          timedOutAt: expect.any(Date),
+        });
+        // Nothing changed, and nothing was forgotten.
+        expect(await summaryRows(organization.id)).toEqual(before);
+        expect(await markedStrings(project.id)).toEqual(segments);
+      },
     );
-    const queue = async () =>
-      db
-        .select({
-          day: schema.reportingSummaryQueue.day,
-          dayLimit: schema.reportingSummaryQueue.dayLimit,
-        })
-        .from(schema.reportingSummaryQueue)
-        .where(
-          and(
-            eq(schema.reportingSummaryQueue.organizationId, organization.id),
-            eq(schema.reportingSummaryQueue.projectId, project.id),
-          ),
-        )
-        .orderBy(schema.reportingSummaryQueue.day);
-    const run = () =>
-      refreshPendingSummary({ organizationIds: [organization.id], statementTimeoutMs: 200 });
-
-    // The last two days' rows are held, so any refresh that takes them in runs too long.
-    let release!: () => void;
-    const released = new Promise<void>((resolve) => (release = resolve));
-    let locked!: () => void;
-    const lockedPromise = new Promise<void>((resolve) => (locked = resolve));
-    const holder = db.transaction(async (tx) => {
-      await tx.execute(sql`
-        select 1 from reporting_daily_by_task
-        where organization_id = ${organization.id} and project_id = ${project.id}
-          and day in (${days[2]}, ${days[3]}) for update
-      `);
-      locked();
-      await released;
+    const [other] = await db
+      .insert(schema.projects)
+      .values({
+        id: `project_${randomUUID()}`,
+        organizationId: organization.id,
+        createdByUserId: user.id,
+        name: "Other",
+      })
+      .returning();
+    await save({ segment: "o1", text: "Hi", locale: "fr-FR", projectId: other!.id });
+    // The other project's mark is newer, yet it goes first: stopping after one refresh leaves
+    // the project that timed out waiting.
+    const stop = new AbortController();
+    const signal = {
+      get aborted() {
+        return stop.signal.aborted;
+      },
+    } as AbortSignal;
+    const counted = db.transaction.bind(db);
+    const transaction = vi.spyOn(db, "transaction").mockImplementation(async (run, config) => {
+      const result = await counted(run, config);
+      stop.abort();
+      return result;
     });
-    await lockedPromise;
     try {
-      // All four days at once time out: the next refresh takes two.
-      expect(await run()).toMatchObject({ daysRefreshed: 0, projectsSkipped: 1 });
-      expect(await queue()).toEqual(days.map((day) => ({ day, dayLimit: 2 })));
-      // The first two go through; the last two time out, so the next refresh takes one.
-      expect(await run()).toMatchObject({ daysRefreshed: 2, projectsSkipped: 1 });
-      expect(await queue()).toEqual(days.slice(2).map((day) => ({ day, dayLimit: 1 })));
+      await refreshPendingSummary({ organizationIds: [organization.id], signal });
     } finally {
-      release();
-      await holder;
+      transaction.mockRestore();
     }
-    expect(await run()).toMatchObject({ daysRefreshed: 2, projectsSkipped: 0 });
-    expect(await queue()).toEqual([]);
-    expect(await summaryRows(organization.id)).toEqual(rowsBefore);
+    expect(await markedStrings(other!.id)).toEqual([]);
+    expect(await markedStrings(project.id)).toEqual(segments);
+
+    await expectSummaryMatchesRecount(organization.id);
+    expect((await summaryProject(project.id))?.timedOutAt).toBeNull();
   });
 
   it("builds the whole summary once for a workspace that has none", async () => {
@@ -770,8 +764,8 @@ describe("reporting daily summary", () => {
     await finish({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-04" });
     // As if the summary had never been built: no rows, no marks.
     await db
-      .delete(schema.reportingSummaryQueue)
-      .where(eq(schema.reportingSummaryQueue.organizationId, organization.id));
+      .delete(schema.reportingSummaryStrings)
+      .where(eq(schema.reportingSummaryStrings.organizationId, organization.id));
 
     expect(await ensureSummaryBuilt({ organizationIds: [organization.id] })).toBe(1);
     await expectSummaryMatchesRecount(organization.id);
@@ -781,6 +775,265 @@ describe("reporting daily summary", () => {
       .where(eq(schema.reportingWorkspaces.organizationId, organization.id));
     expect(workspace?.summaryVersion).toBe(SUMMARY_VERSION);
     expect(await ensureSummaryBuilt({ organizationIds: [organization.id] })).toBe(0);
+  });
+
+  it("keeps the last numbers during a rebuild, then replaces them once every string is counted", async () => {
+    const { organization, project, save, finish } = await createWorkspace();
+    for (const segment of ["s1", "s2", "s3"])
+      await save({ segment, text: `Hello ${segment}`, locale: "fr-FR", on: "2026-06-01" });
+    await finish({ segment: "s1", text: "Hello s1", locale: "fr-FR", on: "2026-06-02" });
+    await expectSummaryMatchesRecount(organization.id);
+    // Rows an earlier version left: wrong numbers, and nothing known of how strings were counted.
+    await db
+      .update(schema.reportingDailyByTask)
+      .set({ arrivedWords: 999 })
+      .where(eq(schema.reportingDailyByTask.projectId, project.id));
+    await db.execute(sql`
+      delete from reporting_counted_analyses where analysis_id in (
+        select id from reporting_analyses where project_id = ${project.id})`);
+    await db
+      .update(schema.reportingWorkspaces)
+      .set({ summaryVersion: SUMMARY_VERSION - 1 })
+      .where(eq(schema.reportingWorkspaces.organizationId, organization.id));
+    const before = await summaryRows(organization.id);
+
+    expect(await ensureSummaryBuilt({ organizationIds: [organization.id] })).toBe(1);
+    const input = { organizationId: organization.id, projectId: project.id, maxStrings: 2 };
+    expect(await refreshStrings(input)).toEqual({ outcome: "refreshed", strings: 2, more: true });
+    expect(await summaryRows(organization.id)).toEqual(before);
+    expect((await summaryProject(project.id))?.rebuilding).toBe(true);
+    // Work recorded meanwhile, on a string already counted, is in the new numbers too.
+    await finish({ segment: "s2", text: "Hello s2", locale: "fr-FR", on: "2026-06-03" });
+
+    await expectSummaryMatchesRecount(organization.id, 2);
+    expect((await summaryProject(project.id))?.rebuilding).toBe(false);
+  });
+
+  it("finishes a rebuild in refreshes of their own, which count no strings again when one runs too long", async () => {
+    const { organization, project, save } = await createWorkspace();
+    await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
+    await expectSummaryMatchesRecount(organization.id);
+    const rebuilds = await db.execute(sql`
+      update reporting_workspaces set summary_version = null
+      where organization_id = ${organization.id}`);
+    expect(rebuilds.rowCount).toBe(1);
+    await ensureSummaryBuilt({ organizationIds: [organization.id] });
+    const input = { organizationId: organization.id, projectId: project.id };
+    expect(await refreshStrings(input)).toEqual({ outcome: "refreshed", strings: 1, more: true });
+    await whileHeld(
+      (tx) =>
+        tx.execute(sql`
+          select 1 from reporting_daily_by_task where project_id = ${project.id} for update`),
+      async () => {
+        expect(
+          await refreshPendingSummary({
+            organizationIds: [organization.id],
+            statementTimeoutMs: 200,
+          }),
+        ).toMatchObject({ projectsSkipped: 1 });
+      },
+    );
+    expect(await summaryProject(project.id)).toMatchObject({
+      rebuilding: true,
+      stringLimit: null,
+      timedOutAt: expect.any(Date),
+    });
+    expect(await markedStrings(project.id)).toEqual([]);
+    await expectSummaryMatchesRecount(organization.id);
+    expect((await summaryProject(project.id))?.rebuilding).toBe(false);
+  });
+
+  /** A project with a string for each day, whose rebuild has counted them all. */
+  async function rebuildWithCountedStrings(days: string[]) {
+    const workspace = await createWorkspace();
+    const { organization, project, save } = workspace;
+    for (const [index, on] of days.entries())
+      await save({ segment: `s${index}`, text: `Hello ${index} world`, locale: "fr-FR", on });
+    await expectSummaryMatchesRecount(organization.id);
+    // A number something else made wrong, which only a finished rebuild repairs.
+    await db
+      .update(schema.reportingDailyByTask)
+      .set({ arrivedWords: 999 })
+      .where(eq(schema.reportingDailyByTask.projectId, project.id));
+    await db
+      .update(schema.reportingSummaryProjects)
+      .set({ rebuilding: true })
+      .where(eq(schema.reportingSummaryProjects.projectId, project.id));
+    const step = () =>
+      refreshStrings({
+        organizationId: organization.id,
+        projectId: project.id,
+        analysesPerStep: 1,
+      });
+    const rebuiltRows = async () =>
+      (
+        await db
+          .select({ id: schema.reportingSummaryRebuiltRows.id })
+          .from(schema.reportingSummaryRebuiltRows)
+          .where(eq(schema.reportingSummaryRebuiltRows.projectId, project.id))
+      ).length;
+    return { ...workspace, step, rebuiltRows };
+  }
+
+  it("keeps each step of finishing a rebuild, so a run that is cut off continues there", async () => {
+    const { organization, project, step, rebuiltRows } = await rebuildWithCountedStrings([
+      "2026-06-01",
+      "2026-06-02",
+      "2026-06-02",
+      "2026-06-05",
+    ]);
+    const before = await summaryRows(organization.id);
+    const stop = new AbortController();
+    stop.abort();
+    const added = { outcome: "refreshed", strings: 0, more: true };
+    let rows = 0;
+    // The two strings of one moment go together, and the last step finds nothing after them.
+    for (let steps = 0; steps < 4; steps += 1) {
+      expect(await step()).toEqual(added);
+      // A run without time left changes nothing.
+      await refreshPendingSummary({ organizationIds: [organization.id], signal: stop.signal });
+      expect(await rebuiltRows()).toBeGreaterThanOrEqual(rows);
+      rows = await rebuiltRows();
+      // Reports keeps its last numbers meanwhile.
+      expect(await summaryRows(organization.id)).toEqual(before);
+    }
+    expect(rows).toBeGreaterThan(0);
+    expect(await step()).toEqual({ outcome: "refreshed", strings: 0, more: false });
+    expect(await rebuiltRows()).toBe(0);
+    expect(await summaryProject(project.id)).toMatchObject({
+      rebuilding: false,
+      rebuiltUntil: null,
+    });
+    await expectSummaryMatchesRecount(organization.id);
+  });
+
+  it("counts strings that change between the steps of a rebuild", async () => {
+    const { organization, project, save, finish, step } = await rebuildWithCountedStrings([
+      "2026-06-01",
+      "2026-06-03",
+      "2026-06-05",
+    ]);
+    await step();
+    await step();
+    // One behind the rebuild, one ahead of it, and new ones on both sides.
+    await finish({ segment: "s0", text: "Hello 0 world", locale: "fr-FR", on: "2026-06-06" });
+    await finish({ segment: "s2", text: "Hello 2 world", locale: "fr-FR", on: "2026-06-06" });
+    await save({ segment: "s1", text: "Changed text here", locale: "fr-FR", on: "2026-06-04" });
+    await save({ segment: "early", text: "Good morning", locale: "fr-FR", on: "2026-06-02" });
+    await save({ segment: "late", text: "Good evening", locale: "fr-FR", on: "2026-06-07" });
+    expect(await step()).toMatchObject({ strings: 5, more: true });
+    await expectSummaryMatchesRecount(organization.id);
+    expect((await summaryProject(project.id))?.rebuilding).toBe(false);
+  });
+
+  it("adds up from the start when a rebuild is started again", async () => {
+    const { organization, project, step, rebuiltRows } = await rebuildWithCountedStrings([
+      "2026-06-01",
+      "2026-06-03",
+    ]);
+    await step();
+    expect(await rebuiltRows()).toBeGreaterThan(0);
+    await db.execute(sql`
+      update reporting_workspaces set summary_version = null
+      where organization_id = ${organization.id}`);
+    await ensureSummaryBuilt({ organizationIds: [organization.id] });
+    expect((await summaryProject(project.id))?.rebuiltUntil).toBeNull();
+    await expectSummaryMatchesRecount(organization.id);
+    expect(await rebuiltRows()).toBe(0);
+  });
+
+  it("keeps a rebuild that another run starts while a refresh is under way", async () => {
+    const { organization, project, save } = await createWorkspace();
+    await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
+    await expectSummaryMatchesRecount(organization.id);
+    await db
+      .update(schema.reportingAnalyses)
+      .set({ billable: true })
+      .where(eq(schema.reportingAnalyses.projectId, project.id));
+    await markStrings(organization.id, project.id, ["s1"]);
+    const input = { organizationId: organization.id, projectId: project.id };
+    let refresh!: ReturnType<typeof refreshStrings>;
+    await whileHeld(
+      (tx) =>
+        tx.execute(sql`
+          select 1 from reporting_daily_by_task where project_id = ${project.id} for update`),
+      async () => {
+        // It reads that no rebuild is under way, then waits for the held rows.
+        refresh = refreshStrings(input);
+        for (;;) {
+          const [waiting] = (
+            await db.execute<{ count: number }>(sql`
+              select count(*)::integer as count from pg_stat_activity
+              where cardinality(pg_blocking_pids(pid)) > 0
+                and query like '%reporting_daily_by_task%' and datname = current_database()`)
+          ).rows;
+          if ((waiting?.count ?? 0) > 0) break;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        await db
+          .update(schema.reportingSummaryProjects)
+          .set({ rebuilding: true })
+          .where(eq(schema.reportingSummaryProjects.projectId, project.id));
+      },
+    );
+    expect(await refresh).toMatchObject({ outcome: "refreshed", strings: 1 });
+    expect((await summaryProject(project.id))?.rebuilding).toBe(true);
+  });
+
+  it("rebuilds a project that changed every seven days", async () => {
+    const { organization, project, save } = await createWorkspace();
+    await save({ segment: "s1", text: "Hello world", locale: "fr-FR" });
+    await expectSummaryMatchesRecount(organization.id);
+    const scope = { organizationIds: [organization.id] };
+    expect(await rebuildDueProjects(scope)).toBe(0);
+    // A number something else made wrong.
+    await db
+      .update(schema.reportingDailyByTask)
+      .set({ arrivedWords: 999 })
+      .where(eq(schema.reportingDailyByTask.projectId, project.id));
+    const age = (rebuilt: string, refreshed: string) =>
+      db.execute(sql`
+        update reporting_summary_projects set rebuilt_at = now() - ${rebuilt}::interval,
+          refreshed_at = now() - ${refreshed}::interval
+        where project_id = ${project.id}`);
+    // Unchanged since it was last rebuilt.
+    await age("8 days", "9 days");
+    expect(await rebuildDueProjects(scope)).toBe(0);
+    await age("6 days", "1 day");
+    expect(await rebuildDueProjects(scope)).toBe(0);
+    await age("8 days", "1 day");
+    expect(await rebuildDueProjects(scope)).toBe(1);
+    await expectSummaryMatchesRecount(organization.id);
+    expect(await rebuildDueProjects(scope)).toBe(0);
+  });
+
+  it("counts the strings of days marked by an older version", async () => {
+    const { organization, project, save, finish } = await createWorkspace();
+    await save({ segment: "s1", text: "Hello world", locale: "fr-FR", on: "2026-06-01" });
+    await save({ segment: "s2", text: "Good morning", locale: "fr-FR", on: "2026-06-02" });
+    await save({ segment: "s3", text: "Good evening", locale: "fr-FR", on: "2026-06-03" });
+    await finish({ segment: "s2", text: "Good morning", locale: "fr-FR", on: "2026-06-05" });
+    await db
+      .delete(schema.reportingSummaryStrings)
+      .where(eq(schema.reportingSummaryStrings.organizationId, organization.id));
+    await db.insert(schema.reportingSummaryQueue).values(
+      // The day a string arrived, and the day another was finished.
+      ["2026-06-01", "2026-06-05"].map((markedDay) => ({
+        organizationId: organization.id,
+        projectId: project.id,
+        day: markedDay,
+      })),
+    );
+    expect(await refreshPendingSummary({ organizationIds: [organization.id] })).toMatchObject({
+      stringsRefreshed: 2,
+    });
+    const left = await db
+      .select()
+      .from(schema.reportingSummaryQueue)
+      .where(eq(schema.reportingSummaryQueue.organizationId, organization.id));
+    expect(left).toEqual([]);
+    const days = (await summaryRows(organization.id)).map((row) => row.day);
+    expect(days).toEqual(["2026-06-01", "2026-06-02", "2026-06-05"]);
   });
 
   it("counts a string once in the project's current rows, however many tasks hold it", async () => {
@@ -946,7 +1199,7 @@ describe("reporting daily summary", () => {
     expect(await projectRows()).toEqual([{ day: "2026-06-01", abandoned: 2 }]);
   });
 
-  it("counts a deleted task's unfinished strings as abandoned once their days are worked out again", async () => {
+  it("counts a deleted task's unfinished strings as abandoned on the next run", async () => {
     const { organization, project, save, createJob } = await createWorkspace();
     const task = await createJob();
     await save({
@@ -958,15 +1211,16 @@ describe("reporting daily summary", () => {
     });
     await expectSummaryMatchesRecount(organization.id);
     await db.delete(schema.jobs).where(eq(schema.jobs.id, task.id));
-    // Deleting marks no day; the next write or rebuild of the day does.
-    await db.transaction((tx) =>
-      markSummaryDays(tx, organization.id, [{ projectId: project.id, day: "2026-06-01" }]),
-    );
+    expect(await markedStrings(project.id)).toEqual([]);
     await expectSummaryMatchesRecount(organization.id);
     const rows = await db.execute<{ arrived: number; abandoned: number }>(sql`
       select sum(arrived_words)::integer as arrived, sum(abandoned_words)::integer as abandoned
       from reporting_daily_by_project where project_id = ${project.id} and source = ''`);
     expect(rows.rows[0]).toEqual({ arrived: 2, abandoned: 2 });
+    // Counted once, not on every run.
+    expect(await refreshPendingSummary({ organizationIds: [organization.id] })).toMatchObject({
+      stringsRefreshed: 0,
+    });
   });
 
   it("deletes a task whose string also has a content editor analysis of the same text", async () => {

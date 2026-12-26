@@ -10,8 +10,8 @@ import (
 	"strings"
 )
 
-// registerMarketing adds the content pickers for Braze, Customer.io, Iterable, HubSpot and
-// Mailchimp. Their settings, and those of Loops, are under /pipes/{provider}/settings.
+// registerMarketing adds the content pickers for Braze, Customer.io, Iterable, Loops, HubSpot
+// and Mailchimp. Their settings are under /pipes/{provider}/settings.
 func (api *pipesAPI) registerMarketing(mux *http.ServeMux, verifier SessionVerifier) {
 	route := func(path string, fn func(*http.Request, pipesActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, "GET "+orgRoutePrefix+path, api.handle(fn))
@@ -24,6 +24,7 @@ func (api *pipesAPI) registerMarketing(mux *http.ServeMux, verifier SessionVerif
 	route("/customer-io/transactional", api.getCustomerIoList("transactionalMessages", "/transactional?limit=100", "messages", "transactional"))
 	route("/customer-io/actions", api.getCustomerIoActions)
 	route("/iterable/library", api.getIterableLibrary)
+	route("/loops/library", api.getLoopsLibrary)
 	route("/hubspot/library", api.getHubspotLibrary)
 	route("/mailchimp/library", api.getMailchimpLibrary)
 }
@@ -50,6 +51,11 @@ func (p marketingProvider) failure(status int, code, message string) error {
 	return pipesFailure(status, p.codePrefix+"_"+code, message)
 }
 
+// reconnect answers a member whose connection no longer works.
+func (p marketingProvider) reconnect() error {
+	return p.failure(p.connectStatus, "pipes_needs_reauthorization", "Reconnect "+p.name+" in Integrations, then try again.")
+}
+
 // connectionFailure names the provider in a failure to read the member's connection.
 func (p marketingProvider) connectionFailure(err error) error {
 	var failure *pipesError
@@ -60,7 +66,7 @@ func (p marketingProvider) connectionFailure(err error) error {
 	case "pipes_not_connected":
 		return p.failure(p.connectStatus, "not_connected", "Connect "+p.name+" in Integrations before using it.")
 	case "pipes_needs_reauthorization":
-		return p.failure(p.connectStatus, "pipes_needs_reauthorization", "Reconnect "+p.name+" in Integrations, then try again.")
+		return p.reconnect()
 	case "pipes_unavailable":
 		return p.failure(http.StatusServiceUnavailable, "pipes_unavailable", p.name+" isn't available right now. Contact support if this continues.")
 	default:
@@ -76,8 +82,10 @@ func (p marketingProvider) listFailure(ctx context.Context, list string, err err
 		switch p.slug {
 		case mailchimpProvider.slug:
 			return mailchimpCredentialsInvalid()
-		case brazeProvider.slug, iterableProvider.slug:
+		case brazeProvider.slug, iterableProvider.slug, loopsProvider.slug:
 			return p.failure(http.StatusBadRequest, "credentials_invalid", p.name+" rejected the saved API key. Check the key and its permissions in Integrations.")
+		case hubspotProvider.slug:
+			return p.reconnect()
 		}
 	}
 	code := "temporarily_unavailable"

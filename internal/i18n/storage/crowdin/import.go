@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/crowdin/crowdin-api-client-go/crowdin/model"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 var (
@@ -135,7 +136,7 @@ func (c *HTTPClient) pollAsyncStatus(
 		if time.Now().After(deadline) {
 			return ImportResult{}, fmt.Errorf("%s timed out with status %s", op, status)
 		}
-		if err := waitForRetry(ctx, importPollInterval); err != nil {
+		if err := tmsapi.Sleep(ctx, importPollInterval); err != nil {
 			return ImportResult{}, err
 		}
 		nextID, nextStatus, nextProgress, err := check(ctx)

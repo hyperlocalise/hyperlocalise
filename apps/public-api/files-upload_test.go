@@ -113,6 +113,19 @@ func TestFileUploadRoute(t *testing.T) {
 		require.Equal(t, "version-1", queue.version)
 	})
 
+	t.Run("needs a role that may change projects", func(t *testing.T) {
+		for _, role := range []string{"translator", "reviewer"} {
+			store, queue := &fakeResourceStore{}, &fakeIngestQueue{}
+			scopes := authz.EffectivePermissions([]string{"files:read", "files:write"}, role)
+			body, contentType := uploadForm(t, valid, "en.json", "{}")
+			w := post(handler(resourcePrincipal(scopes...), store, queue), body, contentType)
+			require.Equal(t, http.StatusForbidden, w.Code, role)
+			require.Contains(t, w.Body.String(), "projects:write", role)
+			require.False(t, store.uploaded, role)
+			require.Zero(t, queue.calls, role)
+		}
+	})
+
 	t.Run("trims and decodes the project and path", func(t *testing.T) {
 		store := &fakeResourceStore{}
 		body, contentType := uploadForm(t, valid, "en.json", "{}")
@@ -359,6 +372,20 @@ func TestSourceFileUploadDatabase(t *testing.T) {
 		code, ok := nativeproject.AsError(err)
 		require.True(t, ok, err)
 		require.Equal(t, "protected_branch", code)
+		require.Empty(t, blobs.deleted, "nothing was stored, so nothing is cleaned up")
+	})
+
+	t.Run("refuses an archived project before storing", func(t *testing.T) {
+		f.exec(t, `UPDATE projects SET is_active = false WHERE id = $1`, f.project)
+		t.Cleanup(func() {
+			_, _ = f.pool.Exec(context.Background(), `UPDATE projects SET is_active = true WHERE id = $1`, f.project)
+		})
+		_, err := f.store.uploadSourceFile(ctx, f.actor, sourceUpload{
+			ProjectID: f.project, SourcePath: "en.json", Filename: "en.json", ContentType: "application/json", Content: []byte("{}"),
+		})
+		code, ok := nativeproject.AsError(err)
+		require.True(t, ok, err)
+		require.Equal(t, nativeproject.ArchivedCode, code)
 		require.Empty(t, blobs.deleted, "nothing was stored, so nothing is cleaned up")
 	})
 

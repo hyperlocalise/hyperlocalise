@@ -1,10 +1,32 @@
 load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
 
 go_library(
     name = "syncsvc",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "invariants.go",
+        "risk.go",
+        "service.go",
+        "synced.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/syncsvc",
-    visibility = ["//visibility:public"],
+    visibility = ["//apps/cli:__subpackages__"],
+    deps = [
+        "//internal/i18n/icuparser",
+        "//internal/i18n/storage",
+    ],
+)
+
+go_race_test(
+    name = "syncsvc_test",
+    srcs = [
+        "invariants_test.go",
+        "risk_scout_test.go",
+        "risk_test.go",
+        "service_test.go",
+        "synced_test.go",
+    ],
+    embed = [":syncsvc"],
     deps = [
         "//internal/i18n/icuparser",
         "//internal/i18n/storage",

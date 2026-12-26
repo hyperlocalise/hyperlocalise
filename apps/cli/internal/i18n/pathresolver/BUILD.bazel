@@ -1,4 +1,5 @@
 load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
 
 go_library(
     name = "pathresolver",
@@ -7,5 +8,16 @@ go_library(
         "pathresolver.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/pathresolver",
-    visibility = ["//visibility:public"],
+    visibility = ["//apps/cli:__subpackages__"],
+)
+
+go_race_test(
+    name = "pathresolver_test",
+    srcs = [
+        "glob_test.go",
+        "locale_tokens_test.go",
+        "pathresolver_scout_test.go",
+        "pathresolver_test.go",
+    ],
+    embed = [":pathresolver"],
 )

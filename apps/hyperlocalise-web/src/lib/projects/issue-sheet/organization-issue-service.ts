@@ -97,7 +97,9 @@ export class OrganizationIssueService {
 
   async getById(auth: ApiAuthContext, issueId: string): Promise<OrganizationIssueDetail | null> {
     const organizationId = auth.organization.localOrganizationId;
-    const accessibleProjectsWhere = await buildAccessibleProjectsWhere(auth);
+    const accessibleProjectsWhere = await buildAccessibleProjectsWhere(auth, {
+      includeGrants: true,
+    });
     const issueProjectJoin = eq(schema.issueSheetIssues.projectId, schema.projects.id);
 
     const rows = await this.database
@@ -147,7 +149,9 @@ export class OrganizationIssueService {
     query: OrganizationIssuesQuery,
   ): Promise<OrganizationIssueListResult> {
     const organizationId = auth.organization.localOrganizationId;
-    const accessibleProjectsWhere = await buildAccessibleProjectsWhere(auth);
+    const accessibleProjectsWhere = await buildAccessibleProjectsWhere(auth, {
+      includeGrants: true,
+    });
     const issueProjectJoin = eq(schema.issueSheetIssues.projectId, schema.projects.id);
     const search = query.search ? `%${query.search}%` : null;
     const filterConditions = buildIssueListFilterConditions({

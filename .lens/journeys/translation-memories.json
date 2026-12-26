@@ -1,0 +1,414 @@
+{
+  "title": "Translation memories",
+  "order": 13,
+  "about": "What was translated before: building it up, cleaning it and reusing it.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "make",
+      "title": "Make a memory",
+      "steps": [
+        {
+          "id": "tm.create",
+          "title": "Create a memory, empty or from a file",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.create.refused",
+              "title": "A blank name or a wrong file",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.create.locales",
+              "title": "Choose its languages and the projects that use it",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.create.failed",
+              "title": "Creating fails, and is tried again",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.assign",
+          "title": "Give it to a project",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.assign.order",
+              "title": "Choose which memory wins in a project",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.assign.failed",
+              "title": "Assigning fails, and is tried again",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.settings",
+          "title": "Set what the memory suggests in the editor",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.settings.auto",
+              "title": "Stop projects from adding to it",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.settings.failed",
+              "title": "Saving fails, and is tried again",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.settings.roles",
+              "title": "Who may change the settings",
+              "who": "Translator"
+            },
+            {
+              "id": "tm.settings.leave",
+              "title": "Leave with unsaved changes",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.analysis",
+          "title": "See how much of a file memory already translates",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.analysis.failed",
+              "title": "A language could not be compared, and is tried again",
+              "who": "Reviewer"
+            },
+            {
+              "id": "tm.analysis.empty",
+              "title": "No project uses the memory",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.provider",
+          "title": "Refresh a memory that stays in a provider",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "tm.provider.failed",
+              "title": "The provider refuses, and works again later",
+              "who": "Admin"
+            },
+            {
+              "id": "tm.provider.roles",
+              "title": "Someone who may not reconnect it",
+              "who": "Translator"
+            },
+            {
+              "id": "tm.provider.stored",
+              "title": "A stored copy shows its recorded sync",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
+          "id": "tm.align",
+          "title": "Make entries from an old file and its translation",
+          "who": "Manager"
+        },
+        {
+          "id": "tm.library.actions",
+          "title": "Act on a memory from its row in the library",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.library.readonly",
+              "title": "A synced memory, or a person who may only read",
+              "who": "Reviewer"
+            }
+          ]
+        },
+        {
+          "id": "tm.library.find",
+          "title": "Find a memory by language, project, access or drafts",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.library.failed",
+              "title": "The library does not load, and is tried again",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.library.provider",
+          "title": "See the memories of the connected TMS beside your own",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.library.provider.down",
+              "title": "The TMS does not answer",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.details",
+          "title": "Change a memory's name and description",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.details.failed",
+              "title": "An empty name, or saving fails",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.delete",
+          "title": "Delete a memory that a project uses",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.delete.stopped",
+              "title": "Cancel, or export a copy first",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.delete.failed",
+              "title": "Deleting fails, and is tried again",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fill",
+      "title": "Fill it",
+      "steps": [
+        {
+          "id": "tm.approve",
+          "title": "An approval writes to the memories the project writes to",
+          "who": "Reviewer",
+          "steps": [
+            {
+              "id": "tm.approve.roles",
+              "title": "Set each memory's role: working, reference or master",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.approve.penalty",
+              "title": "Lower the match score of a memory you trust less",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.master",
+          "title": "Promote approved strings to a master memory",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.master.auto",
+              "title": "By itself, when the last step is done",
+              "who": "System"
+            }
+          ]
+        },
+        {
+          "id": "tm.import",
+          "title": "Import TMX, XLIFF or a table",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.import.languages",
+              "title": "Map or skip each language of the file",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.preview",
+              "title": "See what changes, and go back to the languages",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.cancel",
+              "title": "Cancel before anything is saved",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.partial",
+              "title": "Some rows are skipped: see why, and import a corrected file",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.nothing",
+              "title": "Every row is skipped, so nothing is imported",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.review",
+              "title": "Imported entries wait for review",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.system",
+              "title": "Copy a memory from Crowdin, Phrase or Smartling",
+              "bugs": [
+                {
+                  "ticket": "HL-2429",
+                  "title": "Copies from Smartling use addresses that Smartling doesn't document"
+                }
+              ],
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.overwrite",
+              "title": "Keep or overwrite what exists",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.refused",
+              "title": "The file can't be read",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.roles",
+              "title": "Who may import",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "tm.export",
+          "title": "Export it with every status",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.export.private",
+              "title": "Names of closed projects stay out",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.export.selected",
+              "title": "Export only the selected entries, also before a delete",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.script",
+          "title": "Import and export from a script",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "tm.script.list",
+              "title": "List, find and delete entries",
+              "who": "Developer"
+            },
+            {
+              "id": "tm.script.refused",
+              "title": "A key without the right, or a broken file",
+              "who": "Developer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "clean",
+      "title": "Keep it clean",
+      "steps": [
+        {
+          "id": "tm.add",
+          "title": "Add an entry by hand",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.add.draft",
+              "title": "As a draft, with a key and a placeholder check",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.review",
+          "title": "Approve or reject drafts",
+          "who": "Reviewer",
+          "steps": [
+            {
+              "id": "tm.review.many",
+              "title": "All that match a search",
+              "who": "Reviewer"
+            },
+            {
+              "id": "tm.review.draft",
+              "title": "Return approved entries to draft",
+              "who": "Reviewer"
+            },
+            {
+              "id": "tm.review.roles",
+              "title": "Who may review, and who may delete",
+              "who": "Reviewer"
+            }
+          ]
+        },
+        {
+          "id": "tm.tidy",
+          "title": "Remove rejected entries and copies of the source",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.tidy.unused",
+              "title": "Find entries nobody was offered for six months",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.tidy.save",
+              "title": "Save the filters as a view, and open it in another memory",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.edit",
+          "title": "Edit an entry, and see its history",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.edit.draft",
+              "title": "Send an approved entry back to draft",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.edit.restore",
+              "title": "Restore an earlier version",
+              "who": "Manager"
+            },
+            { "id": "tm.edit.editor", "title": "Edit it from the match list", "who": "Manager" }
+          ]
+        },
+        {
+          "id": "tm.replace",
+          "title": "Find and replace in many entries",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.replace.both",
+              "title": "In both texts, without touching placeholders or newer edits",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.synced",
+          "title": "A memory of another system is read-only",
+          "who": "Manager"
+        }
+      ]
+    }
+  ]
+}

@@ -407,7 +407,7 @@ func loadActivityLogTargetViews(
 
 	if len(membershipIDs) > 0 {
 		queryRows, err := pool.Query(ctx, `
-            select m.id, u.first_name, u.last_name
+            select m.id, u.first_name, u.last_name, u.email
             from organization_memberships m
             left join users u on u.id = m.user_id
             where m.organization_id = $1 and m.id = any($2::uuid[])`, organizationID, membershipIDs)
@@ -416,12 +416,12 @@ func loadActivityLogTargetViews(
 		}
 		for queryRows.Next() {
 			var id string
-			var firstName, lastName *string
-			if err := queryRows.Scan(&id, &firstName, &lastName); err != nil {
+			var firstName, lastName, email *string
+			if err := queryRows.Scan(&id, &firstName, &lastName, &email); err != nil {
 				queryRows.Close()
 				return nil, err
 			}
-			name := activityLogPersonName(firstName, lastName)
+			name := activityLogPersonName(firstName, lastName, email)
 			views[activityLogTargetKey("membership", id)] = activityLogTargetView{
 				DisplayName: stringPtr(name),
 				Href:        stringPtr("/org/" + organizationSlug + "/settings/members"),
@@ -436,21 +436,21 @@ func loadActivityLogTargetViews(
 		}
 	}
 
-	payloadMembers := map[string]struct{ firstName, lastName *string }{}
+	payloadMembers := map[string]struct{ firstName, lastName, email *string }{}
 	if len(payloadMemberUserIDs) > 0 {
 		queryRows, err := pool.Query(ctx, `
-            select id, first_name, last_name from users where id = any($1::uuid[])`, payloadMemberUserIDs)
+            select id, first_name, last_name, email from users where id = any($1::uuid[])`, payloadMemberUserIDs)
 		if err != nil {
 			return nil, err
 		}
 		for queryRows.Next() {
 			var id string
-			var firstName, lastName *string
-			if err := queryRows.Scan(&id, &firstName, &lastName); err != nil {
+			var firstName, lastName, email *string
+			if err := queryRows.Scan(&id, &firstName, &lastName, &email); err != nil {
 				queryRows.Close()
 				return nil, err
 			}
-			payloadMembers[id] = struct{ firstName, lastName *string }{firstName, lastName}
+			payloadMembers[id] = struct{ firstName, lastName, email *string }{firstName, lastName, email}
 		}
 		err = queryRows.Err()
 		queryRows.Close()
@@ -470,7 +470,7 @@ func loadActivityLogTargetViews(
 			if memberUserID != "" {
 				var displayName *string
 				if member, ok := payloadMembers[memberUserID]; ok {
-					name := activityLogPersonName(member.firstName, member.lastName)
+					name := activityLogPersonName(member.firstName, member.lastName, member.email)
 					displayName = &name
 				}
 				views[key] = activityLogTargetView{

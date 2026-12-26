@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { validator } from "hono/validator";
 
 import {
@@ -20,22 +20,34 @@ import {
 } from "@/api/auth/api-key";
 import { getAccessibleProjectIds, hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
 import { publicApiAuthMiddleware } from "@/api/auth/workos-agent";
-import { badRequestResponse } from "@/api/response.schema";
+import { apiErrorResponse, badRequestResponse } from "@/api/response.schema";
 import { invalidPublicBodyResponse } from "@/api/unknown-fields";
 import { isErr } from "@/lib/primitives/result/results";
 import { applyJobTemplate } from "@/lib/projects/job-templates/apply-job-template";
+import { jobTemplateErrorStatus } from "@/lib/projects/job-templates/job-template-types";
 import {
   getJobTemplate,
   listJobTemplates,
 } from "@/lib/projects/job-templates/job-templates-service";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
-import { jobTemplateErrorResponse } from "./job-template.route";
 import {
   jobTemplateIdempotencyKeySchema,
   jobTemplateIdParamSchema,
   publicJobTemplateApplyBodySchema,
 } from "./job-template.schema";
+
+type JobTemplateError = { code: string; message: string; details?: Record<string, unknown> };
+
+function jobTemplateErrorResponse(c: Context, error: JobTemplateError) {
+  return apiErrorResponse(
+    c,
+    jobTemplateErrorStatus(error.code),
+    error.code,
+    error.message,
+    error.details,
+  );
+}
 
 /**
  * `/api/v1/job-templates`: list and read the workspace's job templates, and apply one to make

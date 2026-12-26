@@ -2,14 +2,17 @@ package projecttm
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -17,14 +20,7 @@ import (
 // These tests run against a migrated database: set DATABASE_URL to one created for tests.
 func integrationPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run project memory database tests")
-	}
-	pool, err := pgxpool.New(context.Background(), url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
-	return pool
+	return testenv.NewPool(t)
 }
 
 type seeded struct {
@@ -104,12 +100,28 @@ func addTranslation(t *testing.T, pool *pgxpool.Pool, s seeded, key, text, statu
 	require.NoError(t, tx.Commit(ctx))
 }
 
+// backdateTranslations dates every translation of the project but the except key two hours back.
+func backdateTranslations(t *testing.T, pool *pgxpool.Pool, s seeded, except string) {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(ctx) }()
+	_, err = tx.Exec(ctx, `select set_config('sync.actor_kind', 'system', true)`)
+	require.NoError(t, err)
+	_, err = tx.Exec(ctx, `
+		update project_translations set updated_at = now() - interval '2 hours'
+		where project_id = $1 and translation_key_id <> $2`, s.projectID, s.keyIDs[except])
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit(ctx))
+}
+
 func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 	pool := integrationPool(t)
 	ctx := context.Background()
 	s := seedProject(t, pool, map[string]string{
 		"home.title": "Hello", "greeting": "Hello", "fuzzy": "Welcome back to the app",
-		"saved": "Saved text", "approved": "Approved text", "retry": "Sign in now", "new": "Brand new string",
+		"saved": "Saved text", "saved.twice": "Saved twice", "approved": "Approved text", "retry": "Sign in now", "new": "Brand new string",
 	})
 	addMemoryEntry(t, pool, s.memoryID, "Hello", "Bonjour", "")
 	addMemoryEntry(t, pool, s.memoryID, "Hello", "Salut (titre)", "home.title")
@@ -118,6 +130,9 @@ func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 	addMemoryEntry(t, pool, s.memoryID, "Welcome back to the app!", "Bon retour dans l'app !", "")
 	addMemoryEntry(t, pool, s.memoryID, "Sign in now", "Connectez-vous", "")
 	addTranslation(t, pool, s, "saved", "Texte enregistré", "needs_review")
+	// An earlier job saved this text in the project and in the memory.
+	addMemoryEntry(t, pool, s.memoryID, "Saved twice", "Enregistré deux fois", "")
+	addTranslation(t, pool, s, "saved.twice", "Enregistré deux fois", "needs_review")
 	addTranslation(t, pool, s, "approved", "Texte approuvé", "approved")
 	addTranslation(t, pool, s, "retry", "Sign in now", "needs_review")
 
@@ -126,6 +141,7 @@ func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 		{"greeting", "Hello"},
 		{"fuzzy", "Welcome back to the app"},
 		{"saved", "Saved text"},
+		{"saved.twice", "Saved twice"},
 		{"approved", "Approved text"},
 		{"retry", "Sign in now"},
 		{"new", "Brand new string"},
@@ -154,6 +170,10 @@ func TestPrepareLocaleReusesMemoryAndProject(t *testing.T) {
 	require.Equal(t, "Connectez-vous", byKey["retry"].Text, "a same-as-source draft gives way to the memory")
 	require.Equal(t, OriginMemory, byKey["retry"].Origin)
 	require.True(t, byKey["new"].Pending())
+	require.Equal(t, OriginMemory, byKey["saved.twice"].Origin)
+	for key, prefill := range byKey {
+		require.Equal(t, key == "saved" || key == "saved.twice" || key == "approved", prefill.InProject, key)
+	}
 	require.Equal(t, 100, result.AnalysisScores["greeting"])
 	require.False(t, result.MatchingUnavailable)
 
@@ -174,11 +194,16 @@ func TestPersistProjectTranslations(t *testing.T) {
 	ctx := context.Background()
 	s := seedProject(t, pool, map[string]string{
 		"a": "A text", "b": "B text", "kept": "Kept text", "locked": "Locked text", "hidden.x": "Hidden",
-		"blank": "Blank",
+		"blank": "Blank", "edited": "Edited text",
 	})
 	addTranslation(t, pool, s, "b", "ancien B", "needs_review")
 	addTranslation(t, pool, s, "kept", "Approuvé", "approved")
 	addTranslation(t, pool, s, "locked", "Verrouillé", "needs_review")
+	addTranslation(t, pool, s, "edited", "Tapé à la main", "draft")
+	// The job started an hour ago. Every translation but "edited" is older: someone typed
+	// "edited" while the job ran, so the job leaves it.
+	mustExec(t, pool, `update jobs set created_at = now() - interval '1 hour' where id = $1`, s.jobID)
+	backdateTranslations(t, pool, s, "edited")
 	mustExec(t, pool, `insert into project_cat_segment_locks (organization_id, project_id, target_locale, external_string_id) values ($1, $2, 'fr-FR', $3)`, s.orgID, s.projectID, s.keyIDs["locked"])
 
 	in := PersistInput{
@@ -191,6 +216,7 @@ func TestPersistProjectTranslations(t *testing.T) {
 			{"hidden.x", "Caché"},
 			{"blank", "  "},
 			{"unknown", "Inconnu"},
+			{"edited", "Écrasé"},
 		},
 		ApprovedKeys: []string{"a", "locked"},
 		LockKeys:     []string{"a", "b", "locked"},
@@ -199,9 +225,11 @@ func TestPersistProjectTranslations(t *testing.T) {
 	result, err := PersistProjectTranslations(ctx, pool, in)
 	require.NoError(t, err)
 	require.True(t, result.FileFound)
-	require.Equal(t, 6, result.MatchedKeyCount)
+	require.Equal(t, 7, result.MatchedKeyCount)
 	require.Equal(t, 2, result.SavedCount)
 	require.Equal(t, 1, result.LockedCount)
+	left := []string{"kept", "locked", "hidden.x", "blank", "unknown", "edited"}
+	require.Equal(t, left, result.UnsavedKeys)
 
 	type row struct{ text, status, origin, provenance string }
 	read := func(key string) row {
@@ -213,6 +241,7 @@ func TestPersistProjectTranslations(t *testing.T) {
 	require.Equal(t, row{"Texte B", "needs_review", "machine", "translation_job"}, read("b"))
 	require.Equal(t, row{"Approuvé", "approved", "unknown", "manual"}, read("kept"))
 	require.Equal(t, row{"Verrouillé", "needs_review", "unknown", "manual"}, read("locked"))
+	require.Equal(t, row{"Tapé à la main", "draft", "unknown", "manual"}, read("edited"))
 
 	var revisions, baselines int
 	require.NoError(t, pool.QueryRow(ctx, `select count(*) filter (where operation_id = $2), count(*) filter (where operation_id is null) from project_translation_revisions where project_id = $1`, s.projectID, "job:"+s.jobID).Scan(&revisions, &baselines))
@@ -231,12 +260,32 @@ func TestPersistProjectTranslations(t *testing.T) {
 	result, err = PersistProjectTranslations(ctx, pool, in)
 	require.NoError(t, err)
 	require.Equal(t, 0, result.SavedCount)
+	require.Equal(t, left, result.UnsavedKeys, "a, approved and locked by the job itself, is still its work")
 	require.NoError(t, pool.QueryRow(ctx, `select count(*) from organization_activity_events where organization_id = $1 and payload->>'jobId' = $2`, s.orgID, s.jobID).Scan(&events))
 	require.Equal(t, 2, events)
+
+	// A person who approves the job's text leaves it the job's; one who changes it does not.
+	write := func(sql string) {
+		t.Helper()
+		require.NoError(t, synctag.InTx(ctx, pool, synctag.Tags{ActorKind: synctag.System}, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, sql, s.keyIDs["b"])
+			return err
+		}))
+	}
+	write(`update project_translations set status = 'approved', reviewed_at = now(), updated_at = now() where translation_key_id = $1`)
+	result, err = PersistProjectTranslations(ctx, pool, in)
+	require.NoError(t, err)
+	require.Equal(t, left, result.UnsavedKeys)
+	write(`update project_translations set status = 'draft', provenance = 'manual', text = 'B corrigé', updated_at = now() where translation_key_id = $1`)
+	result, err = PersistProjectTranslations(ctx, pool, in)
+	require.NoError(t, err)
+	require.Equal(t, append([]string{"b"}, left...), result.UnsavedKeys)
+	require.Equal(t, "B corrigé", read("b").text)
 
 	result, err = PersistProjectTranslations(ctx, pool, PersistInput{OrganizationID: s.orgID, ProjectID: s.projectID, JobID: s.jobID, SourcePath: "missing.json", TargetLocale: "fr-FR", Targets: in.Targets})
 	require.NoError(t, err)
 	require.False(t, result.FileFound)
+	require.Empty(t, result.UnsavedKeys)
 }
 
 func TestPersistMemoryEntries(t *testing.T) {
@@ -268,6 +317,29 @@ func TestPersistMemoryEntries(t *testing.T) {
 	require.Equal(t, "Bonjour", target)
 	require.NoError(t, pool.QueryRow(ctx, `select target_text from memory_entries where memory_id = $1 and source_text = 'Approved source'`, s.memoryID).Scan(&target))
 	require.Equal(t, "Approuvé", target, "approved units are never overwritten")
+
+	// A job on a branch goes by the branch's hidden keys, not main's.
+	var branchFileID, versionID string
+	require.NoError(t, pool.QueryRow(ctx, `insert into repository_source_files (organization_id, project_id, source_path, branch_name) values ($1, $2, $3, 'release') returning id::text`, s.orgID, s.projectID, sourcePath).Scan(&branchFileID))
+	mustExec(t, pool, `
+		insert into project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text, is_hidden)
+		values ($1, $2, $3, 'a', 'Hello', 'Hello', true)`, s.orgID, s.projectID, branchFileID)
+	hidden, err := hiddenKeys(ctx, pool, s.projectID, s.jobID, sourcePath, []string{"a", "hidden.b"})
+	require.NoError(t, err)
+	require.Contains(t, hidden, "hidden.b")
+	require.NotContains(t, hidden, "a")
+	storedFileID := "file_" + s.projectID
+	mustExec(t, pool, `insert into stored_files (id, organization_id, project_id, role, source_kind, storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256)
+		values ($1, $2, $3, 'source', 'repository_file', 'primary', $1, $1, 'messages.json', 'application/json', 2, 'deadbeef')`, storedFileID, s.orgID, s.projectID)
+	require.NoError(t, pool.QueryRow(ctx, `
+		insert into repository_source_file_versions (organization_id, project_id, repository_source_file_id, stored_file_id, source_path)
+		values ($1, $2, $3, $4, $5) returning id::text`, s.orgID, s.projectID, branchFileID, storedFileID, sourcePath).Scan(&versionID))
+	mustExec(t, pool, `insert into translation_job_details (job_id, type, source_file_version_id) values ($1, 'file', $2::uuid)`, s.jobID, versionID)
+	hidden, err = hiddenKeys(ctx, pool, s.projectID, s.jobID, sourcePath, []string{"a", "hidden.b"})
+	require.NoError(t, err)
+	require.Contains(t, hidden, "a")
+	require.NotContains(t, hidden, "hidden.b")
+	mustExec(t, pool, `delete from translation_job_details where job_id = $1`, s.jobID)
 
 	// A project with no memory gets its own.
 	mustExec(t, pool, `delete from project_memories where project_id = $1`, s.projectID)
@@ -313,4 +385,123 @@ func TestMatchMemoryOutOfTimeReusesExactMatchesOnly(t *testing.T) {
 	require.True(t, result.MatchingUnavailable)
 	require.Empty(t, result.AnalysisScores)
 	require.Equal(t, map[string]string{"a": "Bonjour"}, result.Prefilled)
+}
+
+func TestMatchMemoryTakesTheMatchPenaltyOff(t *testing.T) {
+	pool := integrationPool(t)
+	s := seedProject(t, pool, map[string]string{"exact": "Save your changes", "close": "Delete this file now", "only": "Open the settings"})
+	oldMemory := uuid.NewString()
+	mustExec(t, pool, `insert into memories (id, organization_id, name) values ($1, $2, 'Old TM')`, oldMemory, s.orgID)
+	mustExec(t, pool, `insert into project_memories (organization_id, project_id, memory_id, priority, match_penalty) values ($1, $2, $3, -1, 20)`,
+		s.orgID, s.projectID, oldMemory)
+	addMemoryEntry(t, pool, oldMemory, "Save your changes", "ancien", "")
+	addMemoryEntry(t, pool, s.memoryID, "Save your changes", "actuel", "")
+	// The old memory holds the text itself, but the current one's near match beats it.
+	addMemoryEntry(t, pool, oldMemory, "Delete this file now", "ancien exact", "close")
+	addMemoryEntry(t, pool, s.memoryID, "Delete this file now!", "actuel proche", "")
+	addMemoryEntry(t, pool, oldMemory, "Open the settings", "ancien seul", "")
+
+	in := MemoryInput{
+		ProjectID: s.projectID, SourceLocale: "en-US", TargetLocale: "fr-FR", Reuse: true, Threshold: 75,
+		Entries: []SourceEntry{{"exact", "Save your changes"}, {"close", "Delete this file now"}, {"only", "Open the settings"}},
+	}
+	result, err := MatchMemory(t.Context(), pool, in)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{"exact": "actuel", "close": "actuel proche", "only": "ancien seul"}, result.Prefilled)
+	require.Equal(t, map[string]int{"exact": 100, "close": 95, "only": 80}, result.Scores)
+	for key, id := range result.EntryIDs {
+		var text string
+		require.NoError(t, pool.QueryRow(t.Context(), `select target_text from memory_entries where id = $1`, id).Scan(&text))
+		require.Equal(t, result.Prefilled[key], text, "the entry a string was filled from")
+	}
+	require.Len(t, result.EntryIDs, 3)
+	require.Equal(t, map[string]int{"exact": 100, "close": 95, "only": 80}, result.AnalysisScores, "Reports counts the lowered score")
+
+	in.Threshold = 85
+	result, err = MatchMemory(t.Context(), pool, in)
+	require.NoError(t, err)
+	require.NotContains(t, result.Prefilled, "only", "the lowered score is under the threshold")
+
+	exact, err := ExactMemoryIDs(t.Context(), pool, s.projectID)
+	require.NoError(t, err)
+	require.Equal(t, []string{s.memoryID}, exact)
+}
+
+func TestStringsWaitingForSourceReviewAreHeld(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	s := seedProject(t, pool, map[string]string{"approved": "Hello", "waiting": "Hello", "translated": "Welcome", "copied": "Sign in now"})
+	mustExec(t, pool, `update projects set source_review_required = true where id = $1`, s.projectID)
+	mustExec(t, pool, `update project_translation_keys set source_approved_at = now() where id = $1`, s.keyIDs["approved"])
+	addMemoryEntry(t, pool, s.memoryID, "Hello", "Bonjour", "")
+	addTranslation(t, pool, s, "translated", "Bienvenue", "needs_review")
+	addTranslation(t, pool, s, "copied", "Sign in now", "needs_review")
+
+	policy := nativeproject.DefaultPretranslation()
+	result, err := PrepareLocale(ctx, pool, PrepareInput{
+		OrganizationID: s.orgID, ProjectID: s.projectID, JobID: s.jobID, RepositorySourcePath: sourcePath,
+		SourceLocale: "en-US", TargetLocale: "fr-FR", Policy: policy,
+		Entries: []SourceEntry{{Key: "approved", SourceText: "Hello"}, {Key: "waiting", SourceText: "Hello"}, {Key: "translated", SourceText: "Welcome"}, {Key: "copied", SourceText: "Sign in now"}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, "Bonjour", result.Strings[0].Text)
+	require.False(t, result.Strings[0].Held)
+	require.True(t, result.Strings[1].Held, "nothing fills a string whose source text waits")
+	require.Equal(t, "Bienvenue", result.Strings[2].Text)
+	require.False(t, result.Strings[3].Pending(), "a draft is not translated again before the review")
+
+	saved, err := PersistProjectTranslations(ctx, pool, PersistInput{
+		OrganizationID: s.orgID, ProjectID: s.projectID, JobID: s.jobID, SourcePath: sourcePath, TargetLocale: "fr-FR",
+		Targets: []KeyText{{"approved", "Bonjour"}, {"waiting", "Bonjour"}, {"translated", "Nouveau"}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 1, saved.SavedCount)
+	require.Equal(t, []string{"waiting", "translated"}, saved.UnsavedKeys)
+}
+
+func TestSimilarTranslations(t *testing.T) {
+	pool := integrationPool(t)
+	s := seedProject(t, pool, nil)
+	attach := func(status, reference string) string {
+		var id string
+		require.NoError(t, pool.QueryRow(t.Context(), `insert into memories (organization_id, name, status) values ($1, 'Other', $2::asset_status) returning id::text`, s.orgID, status).Scan(&id))
+		mustExec(t, pool, `insert into project_memories (organization_id, project_id, memory_id, priority, writable) values ($1, $2, $3, 1, false)`, s.orgID, s.projectID, id)
+		addMemoryEntry(t, pool, id, "Order number is new", reference, "")
+		return id
+	}
+	addMemoryEntry(t, pool, s.memoryID, "Order number is new", "Le numéro de commande est nouveau", "")
+	addMemoryEntry(t, pool, s.memoryID, "Order number is", "Le numéro de commande est", "")
+	addMemoryEntry(t, pool, s.memoryID, "Unrelated greeting", "Bonjour", "")
+	addMemoryEntry(t, pool, s.memoryID, "Order number is draft", "BROUILLON", "")
+	mustExec(t, pool, `update memory_entries set review_status = 'draft' where memory_id = $1 and target_text = 'BROUILLON'`, s.memoryID)
+	attach("archived", "ARCHIVÉ")
+	attach("active", "Le numéro de commande est nouveau") // The same pair is shown once.
+
+	search := ExampleSearch{
+		ProjectID: s.projectID, SourceLocale: "en-US", TargetLocale: "fr-FR",
+		Texts: []string{"Order number is newer", "Nothing alike"}, Limit: JobExamples,
+	}
+	newest := promptctx.TranslationExample{Source: "Order number is new", Target: "Le numéro de commande est nouveau"}
+	shorter := promptctx.TranslationExample{Source: "Order number is", Target: "Le numéro de commande est"}
+	found, err := SimilarTranslations(t.Context(), pool, search)
+	require.NoError(t, err)
+	require.Equal(t, [][]promptctx.TranslationExample{{newest, shorter}, nil}, found)
+
+	limited := search
+	limited.Limit = 1
+	found, err = SimilarTranslations(t.Context(), pool, limited)
+	require.NoError(t, err)
+	require.Equal(t, [][]promptctx.TranslationExample{{newest}, nil}, found)
+
+	without := search
+	without.LeaveOut = []string{memoryinterchange.NormalizeSourceText("Order number is new")}
+	found, err = SimilarTranslations(t.Context(), pool, without)
+	require.NoError(t, err)
+	require.Equal(t, [][]promptctx.TranslationExample{{shorter}, nil}, found)
+
+	other := search
+	other.TargetLocale = "de-DE"
+	found, err = SimilarTranslations(t.Context(), pool, other)
+	require.NoError(t, err)
+	require.Equal(t, [][]promptctx.TranslationExample{nil, nil}, found)
 }

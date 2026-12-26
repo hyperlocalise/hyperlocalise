@@ -1,0 +1,93 @@
+{
+  "name": "@hyperlocalise/storybook",
+  "version": "0.1.0",
+  "description": "Storybook addon that tells the Hyperlocalise capture runner how to capture each story as an HTML preview",
+  "keywords": [
+    "hyperlocalise",
+    "i18n",
+    "localization",
+    "storybook",
+    "storybook-addon",
+    "visual-context"
+  ],
+  "homepage": "https://docs.hyperlocalise.com/platform/developers/storybook-addon",
+  "bugs": {
+    "url": "https://github.com/hyperlocalise/hyperlocalise/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyperlocalise/hyperlocalise.git",
+    "directory": "apps/storybook-addon"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "./dist/preview.js",
+    "./dist/preview.cjs",
+    "./src/preview.ts"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./preview": {
+      "types": "./src/preview.ts",
+      "default": "./src/preview.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "import": {
+          "types": "./dist/index.d.ts",
+          "default": "./dist/index.js"
+        },
+        "require": {
+          "types": "./dist/index.d.cts",
+          "default": "./dist/index.cjs"
+        }
+      },
+      "./preview": {
+        "import": {
+          "types": "./dist/preview.d.ts",
+          "default": "./dist/preview.js"
+        },
+        "require": {
+          "types": "./dist/preview.d.cts",
+          "default": "./dist/preview.cjs"
+        }
+      },
+      "./package.json": "./package.json"
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "vp pack",
+    "check": "vp check",
+    "test": "vp test",
+    "verify:pack": "node scripts/verify-pack.mjs",
+    "verify:storybook": "node scripts/verify-storybook.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1",
+    "typescript": "5.9.3",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "storybook": "^11.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

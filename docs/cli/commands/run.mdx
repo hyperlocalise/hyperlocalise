@@ -107,7 +107,7 @@ For HTML (`.html`, `.htm`), `run` translates visible text nodes and keeps tags a
 - Keys are dotted tag paths (`html.body.h1`, `html.p`, `html.p.strong`, `html.p.strong.2`)
 - Inline tags (`<strong>`, `<em>`, `<a>`, and others) start a new path segment; the markup stays in the file
 - Punctuation-only text and entity-only cells such as `&nbsp;` are skipped
-- Text with no letters, such as `2026`, `$9.99`, or `© 2026`, is written as its own translation and not sent to a provider
+- Text with no letters, such as `2026`, `$9.99`, or `© 2026`, is written as its own translation and not sent to a provider. The same goes for text that is only tokens, such as `${name}`, `<%link%>`, or `{{user.name}}`
 - `<script>`, `<style>`, `<pre>`, and `<head>` content is never translated and is preserved verbatim, including `<title>`
 - `<img alt="...">` — the `alt` attribute value is extracted as `html.*.img.alt`; the rest of the tag is preserved verbatim
 - HTML entities (`&amp;`, `&lt;`, etc.) are preserved as-is through the translation round-trip
@@ -375,6 +375,13 @@ Each entry has one `status`:
 - `render_fallback`: the file was written with the source text because the translation could not be rendered
 - `write_failed`: the target file could not be written
 - `not_written`: the target file was not written with this string, for example after a sibling key failed
+
+`error.reason` says why within that code. It is left out when the code says it all, and by CLIs before the release that added it:
+
+- For `translation_failed`: `model_rate_limited`, `model_timeout`, `model_unavailable`, `model_auth_failed`, `model_quota_exhausted`, `model_not_found`, `model_request_rejected`, `model_input_too_long`, `content_filtered`, `output_truncated`, `empty_answer`, or `model_error` for anything else
+- For `write_failed`: `excel_target_column_missing`, when the workbook has no column for the locale
+
+Match on `code` and `reason`, not on `message`: the message is for people and can quote the provider.
 
 `unusedPrefills` lists prefilled keys that no string of the run took, per locale. `rejectedPrefills` lists prefilled keys whose value could not be written as it is, for example because it lost an inline tag. Those strings are translated instead. Together they mean a stored translation is never dropped silently.
 

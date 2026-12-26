@@ -12,12 +12,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { CatReplacePreviewResponse } from "@/lib/go-svc/go-svc-cat-replace.types";
+import { defaultContentEditorFindReplaceInput } from "@/packages/content-editor/replacing-text/find-replace";
 
 import {
   buildContentEditorReplaceBody,
-  defaultContentEditorFindReplaceInput,
-  replaceableContentEditorMatchIds,
   resolveContentEditorFindReplaceScopes,
 } from "./content-editor-find-replace";
 
@@ -90,6 +88,8 @@ describe("buildContentEditorReplaceBody", () => {
       search: "brand",
       queueFilter: "needs_review",
       queueAdvanced: '{"stringType":"icu"}',
+      // go-svc counts the filter's days in the person's time zone.
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       find: "Acme",
       replace: "Nova",
       in: "target",
@@ -106,53 +106,6 @@ describe("buildContentEditorReplaceBody", () => {
     );
     expect(body).not.toHaveProperty("queueFilter");
     expect(body).not.toHaveProperty("search");
-  });
-});
-
-describe("replaceableContentEditorMatchIds", () => {
-  const preview: CatReplacePreviewResponse = {
-    matches: [
-      {
-        externalStringId: "a",
-        key: "a",
-        sourcePath: "a.json",
-        sourceText: "",
-        targetText: "Acme",
-        replacedText: "Nova",
-        matchCount: 1,
-      },
-      {
-        externalStringId: "b",
-        key: "b",
-        sourcePath: "a.json",
-        sourceText: "",
-        targetText: "Acme",
-        replacedText: "Nova",
-        matchCount: 1,
-        skip: "locked",
-      },
-      {
-        externalStringId: "c",
-        key: "c",
-        sourcePath: "a.json",
-        sourceText: "Acme",
-        targetText: "",
-        matchCount: 1,
-      },
-    ],
-    stringCount: 3,
-    matchCount: 3,
-    replaceableCount: 1,
-    skipped: { locked: 1, hidden: 0, approved: 0, qa: 0 },
-    canReplace: true,
-    truncated: false,
-  };
-
-  it("lists only strings a replace would change", () => {
-    expect(replaceableContentEditorMatchIds(preview)).toEqual(["a"]);
-  });
-
-  it("lists none when the person cannot replace", () => {
-    expect(replaceableContentEditorMatchIds({ ...preview, canReplace: false })).toEqual([]);
+    expect(body).not.toHaveProperty("timeZone");
   });
 });

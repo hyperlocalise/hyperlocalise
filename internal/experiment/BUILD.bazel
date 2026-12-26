@@ -12,8 +12,9 @@ go_library(
         "store.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/experiment",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
+        "//internal/background",
         "//internal/postgres",
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgconn",
@@ -31,7 +32,5 @@ go_test(
         "ofrep_test.go",
     ],
     embed = [":experiment"],
-    deps = [
-        "@com_github_stretchr_testify//require",
-    ],
+    deps = ["@com_github_stretchr_testify//require"],
 )

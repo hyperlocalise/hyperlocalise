@@ -13,43 +13,75 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
+
+const CONTROL_CLASS_NAMES = {
+  inline: "flex shrink-0 items-center gap-2",
+  // A long value is cut off before it squeezes the label.
+  select: "flex min-w-0 items-center gap-2 sm:max-w-1/2 sm:shrink-0",
+  field: "flex w-full min-w-0 items-center gap-2 sm:w-80 sm:shrink-0",
+  below: "w-full min-w-0",
+} as const;
 
 export function SettingsItem({
   label,
+  done,
   description,
+  note,
   htmlFor,
+  control = "inline",
   children,
   className,
 }: {
-  label: string;
-  description?: string;
+  label: ReactNode;
+  /** The `markAt()` of `useDoneMark`, beside the label so that the control keeps its width. */
+  done?: ReactNode;
+  description?: ReactNode;
+  /** Shown under the description, such as why the value couldn't be saved. */
+  note?: ReactNode;
   htmlFor?: string;
+  /**
+   * Where the control goes. `inline`, for a switch or a button, is always beside the label.
+   * `select` and `field` go under it on a phone, and `field` is as wide as a text field needs.
+   * `below` always has a line of its own, for long text.
+   */
+  control?: keyof typeof CONTROL_CLASS_NAMES;
   children?: ReactNode;
   className?: string;
 }) {
   return (
     <div
       className={cn(
-        "flex w-full items-center justify-between gap-6 border-t border-border py-4",
+        "flex w-full justify-between border-t border-border py-4",
+        control === "inline" && "items-center gap-6",
+        control === "below" && "flex-col gap-3",
+        (control === "select" || control === "field") &&
+          "flex-col gap-3 sm:flex-row sm:items-center sm:gap-6",
         className,
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        {htmlFor ? (
-          <label
-            htmlFor={htmlFor}
-            className="text-[15px] leading-[22px] font-medium text-foreground"
-          >
-            {label}
-          </label>
-        ) : (
-          <span className="text-[15px] leading-[22px] font-medium text-foreground">{label}</span>
-        )}
+      <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.5u">
+        <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
+          {htmlFor ? (
+            <label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
+              {label}
+            </label>
+          ) : (
+            <Text tagName="span" size="small" weight="medium" tone="content">
+              {label}
+            </Text>
+          )}
+          {done}
+        </Box>
         {description ? (
-          <p className="text-sm leading-5 text-muted-foreground">{description}</p>
+          <Text size="small" tone="subtle">
+            {description}
+          </Text>
         ) : null}
-      </div>
-      {children ? <div className="flex shrink-0 items-center gap-2">{children}</div> : null}
+        {note ? <Box paddingTop="0.5u">{note}</Box> : null}
+      </Box>
+      {children ? <div className={CONTROL_CLASS_NAMES[control]}>{children}</div> : null}
     </div>
   );
 }

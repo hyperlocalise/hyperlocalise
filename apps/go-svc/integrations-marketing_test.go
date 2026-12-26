@@ -9,10 +9,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 // stubMarketingHTTP plays a provider's API. answer gets the URL without its scheme, as host/path?query.
@@ -169,7 +169,7 @@ var marketingPickerPaths = []string{
 	"/braze/library", "/braze/campaigns",
 	"/customer-io/broadcasts", "/customer-io/campaigns", "/customer-io/newsletters", "/customer-io/transactional",
 	"/customer-io/actions?kind=broadcast&id=1",
-	"/iterable/library", "/hubspot/library", "/mailchimp/library",
+	"/iterable/library", "/loops/library", "/hubspot/library", "/mailchimp/library",
 }
 
 func TestMarketingPickersRequireReadCapability(t *testing.T) {
@@ -193,6 +193,7 @@ func TestMarketingPickersWithoutAConnection(t *testing.T) {
 		"/braze/campaigns":        {http.StatusNotFound, "braze_not_connected"},
 		"/customer-io/broadcasts": {http.StatusBadRequest, "customer_io_region_missing"},
 		"/iterable/library":       {http.StatusNotFound, "iterable_not_connected"},
+		"/loops/library":          {http.StatusNotFound, "loops_not_connected"},
 		"/hubspot/library":        {http.StatusBadRequest, "hubspot_not_connected"},
 		"/mailchimp/library":      {http.StatusBadRequest, "mailchimp_not_connected"},
 	} {

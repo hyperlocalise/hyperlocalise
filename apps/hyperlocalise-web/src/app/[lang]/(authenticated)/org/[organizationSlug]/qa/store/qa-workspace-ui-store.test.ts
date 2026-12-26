@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
+import { QA_FILTER_ALL } from "@/packages/qa/reviewing-findings/qa-filters-store";
 
 import { QaWorkspaceUiStore } from "./qa-workspace-ui-store";
 
@@ -26,6 +26,13 @@ describe("QaWorkspaceUiStore", () => {
     expect(store.isFiltered).toBe(true);
 
     store.clearFilters();
+    store.search.setDraft("pay");
+    expect(store.isFiltered).toBe(false);
+    store.search.commit();
+    expect(store.isFiltered).toBe(true);
+
+    store.clearFilters();
+    expect(store.search.draft).toBe("");
     expect(store.projectId).toBe(QA_FILTER_ALL);
     expect(store.locale).toBe(QA_FILTER_ALL);
     expect(store.isFiltered).toBe(false);

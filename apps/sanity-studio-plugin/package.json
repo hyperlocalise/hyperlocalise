@@ -60,7 +60,7 @@
     "@sanity/pkg-utils": "^14.3.5",
     "@sanity/plugin-kit": "^12.1.0",
     "@types/react": "^19.3.0",
-    "oxfmt": "^0.82.0",
+    "oxfmt": "^0.83.0",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2004",
     "react": "^19.3.1",

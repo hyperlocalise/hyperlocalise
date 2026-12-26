@@ -25,37 +25,22 @@ const mocks = vi.hoisted(() => ({
   updateProject: vi.fn(),
 }));
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-
-vi.mock("@/lib/api-client-instance", () => ({
-  apiClient: {
-    api: {
-      orgs: {
-        ":organizationSlug": {
-          "job-templates": { $get: (...args: unknown[]) => mocks.listJobTemplates(...args) },
-        },
-      },
-    },
-  },
-}));
-
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
-    client: { project: { update: (...args: unknown[]) => mocks.updateProject(...args) } },
+    client: {
+      project: { update: (...args: unknown[]) => mocks.updateProject(...args) },
+      jobTemplate: { list: (...args: unknown[]) => mocks.listJobTemplates(...args) },
+    },
     loading: false,
   }),
 }));
 
 function renderSettings(defaultJobTemplateId: string | null) {
   mocks.listJobTemplates.mockResolvedValue({
-    ok: true,
-    status: 200,
-    json: async () => ({
-      jobTemplates: [
-        { id: "jt-mtpe", name: "MTPE (post-edit)" },
-        { id: "jt-tep", name: "TEP (edit, proofread)" },
-      ],
-    }),
+    jobTemplates: [
+      { id: "jt-mtpe", name: "MTPE (post-edit)" },
+      { id: "jt-tep", name: "TEP (edit, proofread)" },
+    ],
   });
   mocks.updateProject.mockResolvedValue({ project: {} });
   render(
@@ -93,10 +78,7 @@ describe("ProjectDefaultJobTemplateSettings", () => {
         defaultJobTemplateId: "jt-tep",
       }),
     );
-    expect(mocks.listJobTemplates).toHaveBeenCalledWith({
-      param: { organizationSlug: "acme" },
-      query: {},
-    });
+    expect(mocks.listJobTemplates).toHaveBeenCalledWith("acme", expect.anything());
   });
 
   it("clears the default job template with None", async () => {

@@ -1,0 +1,1 @@
+CREATE INDEX "idx_issue_sheet_issues_project_qa_finding" ON "issue_sheet_issues" USING btree ("project_id",("metadata" -> 'qaFinding' ->> 'findingId')) WHERE ("issue_sheet_issues"."metadata" -> 'qaFinding' ->> 'findingId') IS NOT NULL;

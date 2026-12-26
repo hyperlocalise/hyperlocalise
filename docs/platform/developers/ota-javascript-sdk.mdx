@@ -8,11 +8,15 @@ description: "Load approved translations over the air from a Hyperlocalise CDN i
 
 ## Install
 
+<Note>
+The package is not on npm yet. Until it is, use the code under **Integration** on your distribution, which needs no package. See [Connect an app](/platform/developers/cdn-distributions#connect-an-app).
+</Note>
+
 ```bash
 npm install @hyperlocalise/ota
 ```
 
-Create a distribution in the **JSON** format and copy its hash from **Settings** → **CDN**.
+Create a distribution in the **JSON** format and copy its hash from the distribution's **Integration** tab.
 
 ## How it works with your library
 
@@ -219,6 +223,8 @@ Pass the destination's public base URL. The SDK requests `{baseUrl}/{hash}/manif
 ```ts
 createOtaClient({ hash, baseUrl: "https://cdn.example.com" });
 ```
+
+When a Hyperlab flag returns the distribution, pass `metadata.ota.hash` and `metadata.ota.baseUrl`. `baseUrl` is missing for the Hyperlocalise CDN, and the SDK then uses its default.
 
 On the Hyperlocalise CDN, the SDK tries `api.hyperlocalise.com` when `public-api.hyperlocalise.com` is unreachable.
 

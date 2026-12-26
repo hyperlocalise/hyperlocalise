@@ -1,0 +1,205 @@
+syntax = "proto3";
+
+package billing.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/hyperlocalise/hyperlocalise/proto/billing/v1;billingv1";
+
+// MeterService is the contract between product code and the billing service.
+// It carries quantities, units and references only. This repository is public,
+// so never add a price, cost, markup or margin to these messages.
+//
+// Calls use Connect. A failed call returns a Connect error code:
+// INVALID_ARGUMENT means the request will never be accepted, for example
+// because the line item is unknown. UNAVAILABLE means the same request may
+// succeed later.
+service MeterService {
+  // Record reports one finished unit of work. Failed work is not reported.
+  // Sending the same operation_key again never records or charges it twice.
+  rpc Record(RecordRequest) returns (RecordResponse) {}
+
+  // RecordBatch reports many units of work in one call. High-volume meters,
+  // such as OTA requests, use it to send hourly totals. Each record is accepted
+  // or refused on its own.
+  rpc RecordBatch(RecordBatchRequest) returns (RecordBatchResponse) {}
+
+  // Authorize asks whether expensive work may start, and holds its estimated
+  // amount until the work is recorded or the hold expires.
+  rpc Authorize(AuthorizeRequest) returns (AuthorizeResponse) {}
+}
+
+// CredentialSource says whose provider account paid for the work.
+enum CredentialSource {
+  // Not known, or the line item uses no provider account.
+  CREDENTIAL_SOURCE_UNSPECIFIED = 0;
+  // Hyperlocalise's own account, such as the AI Gateway.
+  CREDENTIAL_SOURCE_GATEWAY = 1;
+  // The customer's own key. The usage is recorded but never charged.
+  CREDENTIAL_SOURCE_BYOK = 2;
+}
+
+// TokenUsage counts the tokens of model calls. The pools do not overlap: a
+// token is counted in exactly one of them. No count is negative.
+message TokenUsage {
+  // Text input, without cached or audio tokens.
+  int64 input_tokens = 1;
+  // Text output, without reasoning or audio tokens.
+  int64 output_tokens = 2;
+  int64 cache_read_tokens = 3;
+  int64 cache_write_tokens = 4;
+  int64 reasoning_tokens = 5;
+  int64 audio_input_tokens = 6;
+  int64 audio_output_tokens = 7;
+}
+
+// MediaDetails describes media made by a model. They matter because some models
+// use more for a higher resolution, or for sound.
+message MediaDetails {
+  // The resolution or size of the result, as the model's API names it, for
+  // example "720p", "4k" or "2K". Empty when it is not known.
+  string resolution = 1;
+  // Whether the model made sound with the video. Leave it unset when that is
+  // not known: unset is not the same as false.
+  optional bool has_audio = 2;
+}
+
+// RecordRequest is one finished unit of work. usage_outbox stores it as
+// protobuf JSON, so its field names are part of the stored format.
+message RecordRequest {
+  // Identifies the unit of work, and makes a resend safe. It comes from where
+  // the work happened and is the same on every attempt. Required.
+  string operation_key = 1;
+  // The Hyperlocalise organization ID, not a billing provider's customer ID.
+  // Required.
+  string organization_id = 2;
+  // What was used, for example "ai.translate.tokens" or "mt.lara.characters".
+  // A string, not an enum, so a new line item needs no new client. The billing
+  // service refuses an ID it does not know. Required.
+  string line_item_id = 3;
+  // How much was used, as a plain decimal such as "1250" or "0.75". A string,
+  // so that it is never rounded. Not negative. For a token line item, the sum
+  // of the pools in tokens. Required.
+  string quantity = 4;
+  // The unit of quantity, for example "token" or "gb_day". It must be the unit
+  // the line item is defined in. Required.
+  string unit = 5;
+
+  // Set for token line items.
+  TokenUsage tokens = 6;
+  // The model that did the work, for example "openai/gpt-5". Required with
+  // tokens.
+  string model_id = 7;
+  // Required with tokens.
+  CredentialSource credential_source = 8;
+  // The provider's ID for the model call, such as an AI Gateway generation ID.
+  string provider_generation_id = 9;
+
+  // What the work was for and who asked for it. Each is empty when it does not
+  // apply.
+  string project_id = 10;
+  string job_id = 11;
+  // The chat or agent run. Its lines share this ID.
+  string interaction_id = 12;
+  string actor_user_id = 13;
+  string api_key_id = 14;
+  // The kind of resource and its ID, for example "file".
+  string resource_type = 15;
+  string resource_id = 16;
+
+  // The period the quantity covers, for daily snapshots and hourly totals. The
+  // end is exclusive. Unset for a single event.
+  google.protobuf.Timestamp period_start = 17;
+  google.protobuf.Timestamp period_end = 18;
+  // When the work finished. Required.
+  google.protobuf.Timestamp completed_at = 19;
+
+  // The hold from Authorize that this work uses, if there is one.
+  string hold_id = 20;
+
+  // Set for image and video line items.
+  MediaDetails media = 21;
+}
+
+enum RecordStatus {
+  RECORD_STATUS_UNSPECIFIED = 0;
+  // The usage is in the ledger, from this call or an earlier one with the same
+  // operation_key.
+  RECORD_STATUS_RECORDED = 1;
+  // The billing service has the usage and will finish recording it. The caller
+  // does not need to send it again.
+  RECORD_STATUS_PENDING = 2;
+}
+
+message RecordResponse {
+  RecordStatus status = 1;
+}
+
+message RecordBatchRequest {
+  // Each record has its own operation_key.
+  repeated RecordRequest records = 1;
+}
+
+message RecordBatchResponse {
+  // One result for each record, in the order of the request.
+  repeated RecordResult results = 1;
+}
+
+// RecordResult is the outcome of one record in a batch.
+message RecordResult {
+  string operation_key = 1;
+  oneof outcome {
+    // The record was accepted.
+    RecordStatus status = 2;
+    // The record was not accepted.
+    RecordError error = 3;
+  }
+}
+
+message RecordError {
+  // English detail for logs. Not shown to users.
+  string message = 1;
+  // True when the same record may be accepted later.
+  bool retryable = 2;
+}
+
+message AuthorizeRequest {
+  // Identifies the work to start. A repeated call with the same key returns the
+  // same hold. Required.
+  string operation_key = 1;
+  // The Hyperlocalise organization ID. Required.
+  string organization_id = 2;
+  // The line item the work will be recorded under. Required.
+  string line_item_id = 3;
+  // The expected quantity, in the format of RecordRequest.quantity. Required.
+  string estimated_quantity = 4;
+  // The unit of estimated_quantity. Required.
+  string unit = 5;
+  // The model that will do the work, for token line items.
+  string model_id = 6;
+  // Whose provider account will pay for the work.
+  CredentialSource credential_source = 7;
+  // The project whose budget applies, if any.
+  string project_id = 8;
+}
+
+// AuthorizeReason says why work may not start.
+enum AuthorizeReason {
+  AUTHORIZE_REASON_UNSPECIFIED = 0;
+  // The Free plan's included amount is used up.
+  AUTHORIZE_REASON_FREE_ALLOWANCE = 1;
+  // The credit balance does not cover the estimate.
+  AUTHORIZE_REASON_OUT_OF_CREDIT = 2;
+  // A budget set by the workspace is used up.
+  AUTHORIZE_REASON_BUDGET = 3;
+}
+
+message AuthorizeResponse {
+  bool allowed = 1;
+  // Set when allowed is false. Treat a value you do not know as a refusal.
+  AuthorizeReason reason = 2;
+  // Set when an amount is held. Send it back in RecordRequest.hold_id.
+  string hold_id = 3;
+  // When the hold ends if the work is not recorded. Set with hold_id.
+  google.protobuf.Timestamp hold_expires_at = 4;
+}

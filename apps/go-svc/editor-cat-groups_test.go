@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -103,6 +103,7 @@ func TestEditorCatGroupedSaveReachesEveryCopyOfAnOfficeParagraph(t *testing.T) {
 	queue := readGroupedCatQueue(t, api, scope, "sourcePath=faq.docx")
 	require.Len(t, queue.Segments, 2, "the four bold copies merge; the italic copy stays apart")
 
+	editorCatGiveTask(t, scope, "fr")
 	save(copies[1], "")
 	for i, id := range copies {
 		require.Equal(t, i == 1, translated(id), "an individual save writes only the copy edited")
@@ -248,6 +249,7 @@ func TestEditorCatGroupedSaveUpdatesEveryOccurrenceInScope(t *testing.T) {
 	require.NoError(t, err)
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Membre","group":{"sourcePath":"*","sourcePaths":["a.json","b.json"]}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var response struct {
@@ -324,6 +326,7 @@ func TestEditorCatQueueLeavesOutStringsTheFileNoLongerHas(t *testing.T) {
 	require.ElementsMatch(t, []string{"B1", "C1"}, keys, "the Hidden filter still shows it")
 
 	body := `{"sourcePath":"workbook.xlsx","targetLocale":"fr","externalStringId":"` + kept + `","text":"Membre","group":{"sourcePath":"workbook.xlsx"}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var response struct {
@@ -419,6 +422,7 @@ func TestEditorCatGroupedSaveHonorsFileMessageFormat(t *testing.T) {
 	require.NoError(t, err)
 
 	allowed := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + icuArg + `","text":"Bonjour","group":{"sourcePath":"a.json","occurrenceIds":["` + icuArg + `"]}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), allowed)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
@@ -443,6 +447,7 @@ func TestEditorCatGroupedSaveHonorsFilePlaceholderPatterns(t *testing.T) {
 	require.Equal(t, []string{`\[\[\w+\]\]`}, queue.PlaceholderPatterns)
 
 	rejected := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","text":"Bonjour","group":{"sourcePath":"a.json","occurrenceIds":["` + keyID + `"]}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), rejected)
 	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), "group_member_validation_failed")
@@ -470,6 +475,7 @@ func TestEditorCatUsesProjectPlaceholderPatternsUntilFileSetsItsOwn(t *testing.T
 	require.Equal(t, []string{`\[\[\w+\]\]`}, queue.PlaceholderPatterns)
 
 	dropped := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","text":"Bonjour","group":{"sourcePath":"a.json","occurrenceIds":["` + keyID + `"]}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), dropped)
 	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), "[[name]]")
@@ -494,12 +500,68 @@ func TestEditorCatGroupedSaveValidatesEachOccurrenceMaxLength(t *testing.T) {
 	require.NoError(t, err)
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"123456","group":{"sourcePath":"a.json"}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
 
 	var count int
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translations where translation_key_id=$1`, second).Scan(&count))
 	require.Zero(t, count)
+}
+
+func TestEditorCatGroupedQueueReportsStrictestLimitOfOtherCopies(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	row := mustEditorCatKey(t, scope, file, "member.a", "Member")
+	strict := mustEditorCatKey(t, scope, file, "member.b", "Member")
+	locked := mustEditorCatKey(t, scope, file, "member.c", "Member")
+	dropped := mustEditorCatKey(t, scope, file, "member.d", "Member")
+	mustEditorCatKey(t, scope, file, "member.e", "Member")
+	single := mustEditorCatKey(t, scope, file, "single", "Guest")
+	for id, limit := range map[string]int{row: 14, strict: 8, locked: 3, dropped: 2, single: 5} {
+		_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set max_length=$2 where id=$1`, id, limit)
+		require.NoError(t, err)
+	}
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set is_hidden=true, hidden_by_sync_at=now() where id=$1`, dropped)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `insert into project_cat_segment_locks(organization_id,project_id,target_locale,external_string_id) values($1,$2,'fr',$3)`,
+		scope.OrganizationID, scope.ProjectID, locked)
+	require.NoError(t, err)
+
+	segments := map[string]editorCatSegment{}
+	for _, segment := range readGroupedCatQueue(t, api, scope, "sourcePath=a.json").Segments {
+		segments[segment.SourceText] = segment
+	}
+	require.Len(t, segments, 2)
+	merged := segments["Member"]
+	require.Equal(t, row, merged.ExternalStringID)
+	require.NotNil(t, merged.MaxLength)
+	require.Equal(t, 14, *merged.MaxLength, "the row keeps its own limit")
+	require.NotNil(t, merged.OtherCopiesMaxLength)
+	require.Equal(t, 8, *merged.OtherCopiesMaxLength, "locked and dropped copies do not count")
+	require.Nil(t, segments["Guest"].OtherCopiesMaxLength)
+}
+
+func TestEditorCatGroupedQueueLimitLeavesOutCopiesOutsideTranslatorsTask(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	first := mustEditorCatKey(t, scope, file, "member.a", "Member")
+	second := mustEditorCatKey(t, scope, file, "member.b", "Member")
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set max_length=8 where id=$1`, second)
+	require.NoError(t, err)
+
+	limit := func() *int {
+		t.Helper()
+		queue := readGroupedCatQueue(t, api, scope, "sourcePath=a.json")
+		require.Len(t, queue.Segments, 1)
+		require.Equal(t, first, queue.Segments[0].ExternalStringID)
+		return queue.Segments[0].OtherCopiesMaxLength
+	}
+	require.Nil(t, limit(), "a save would not write the other copy")
+
+	editorCatGiveTask(t, scope, "fr")
+	require.NotNil(t, limit())
+	require.Equal(t, 8, *limit())
 }
 
 func TestEditorCatGroupedSaveAnywayPassesLengthAndRecordsOverridePerCopy(t *testing.T) {
@@ -515,11 +577,20 @@ func TestEditorCatGroupedSaveAnywayPassesLengthAndRecordsOverridePerCopy(t *test
 
 	// Without Save anyway the strictest copy still blocks the whole group.
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Adhérent123","group":{"sourcePath":"a.json"}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, path, body)
 	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), "group_member_validation_failed")
 
+	// The character limit is must fix by default, so Save anyway does not pass it either.
 	body = `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Adhérent123","group":{"sourcePath":"a.json"},"qa":{"overridden":true,"failed":[]}}`
+	rec = editorCatRequestScope(api, scope, http.MethodPost, path, body)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "qa_must_fix_failed")
+
+	// Once the project lets translators dismiss it, Save anyway passes the limit.
+	_, err = scope.Pool.Exec(t.Context(), `update projects set qa_check_policy = jsonb_set(qa_check_policy, '{length,dismissible}', 'true'::jsonb) where id=$1`, scope.ProjectID)
+	require.NoError(t, err)
 	rec = editorCatRequestScope(api, scope, http.MethodPost, path, body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
@@ -555,6 +626,7 @@ func TestEditorCatGroupedSaveAnywayStillBlocksPlaceholderMismatch(t *testing.T) 
 	second := mustEditorCatKey(t, scope, file, "greeting.b", "Hello {name}")
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Bonjour","group":{"sourcePath":"a.json"},"qa":{"overridden":true,"failed":[]}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), "group_member_validation_failed")
@@ -641,6 +713,7 @@ func TestEditorCatGroupedSaveSkipsLockedRepresentative(t *testing.T) {
 	require.NoError(t, err)
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Membre","group":{"sourcePath":"a.json"}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var count int
@@ -659,23 +732,40 @@ func TestEditorCatGroupedSaveRejectsWhenEveryOccurrenceLocked(t *testing.T) {
 	require.NoError(t, err)
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Membre","group":{"sourcePath":"a.json"}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
 }
 
-func TestEditorCatUngroupedSaveKeepsValidationAdvisory(t *testing.T) {
+func TestEditorCatUngroupedSaveRefusesTextOverTheCharacterLimit(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	file := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, file, "member.a", "Member")
 	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set max_length=5 where id=$1`, keyID)
 	require.NoError(t, err)
 
-	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","text":"123456"}`
-	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
+	// The project's stored policy (the column default) has length with no dismissible: it is
+	// must fix, so the save is refused even when the editor reports Save anyway.
+	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","text":"123456","qa":{"overridden":true,"failed":[]}}`
+	editorCatGiveTask(t, scope, "fr")
+	path := editorCatPathFor(scope, "/files/detail/cat/translations")
+	rec := editorCatRequestScope(api, scope, http.MethodPost, path, body)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "qa_must_fix_failed")
+	count := func() int {
+		t.Helper()
+		var n int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translations where translation_key_id=$1 and text='123456'`, keyID).Scan(&n))
+		return n
+	}
+	require.Zero(t, count())
+
+	// A project that lets translators dismiss it keeps the limit advisory.
+	_, err = scope.Pool.Exec(t.Context(), `update projects set qa_check_policy = jsonb_set(qa_check_policy, '{length,dismissible}', 'true'::jsonb) where id=$1`, scope.ProjectID)
+	require.NoError(t, err)
+	rec = editorCatRequestScope(api, scope, http.MethodPost, path, body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-	var count int
-	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translations where translation_key_id=$1 and text='123456'`, keyID).Scan(&count))
-	require.Equal(t, 1, count)
+	require.Equal(t, 1, count())
 }
 
 func TestEditorCatGroupedSaveStaysOnTheRepresentativeBranch(t *testing.T) {
@@ -691,6 +781,7 @@ func TestEditorCatGroupedSaveStaysOnTheRepresentativeBranch(t *testing.T) {
 	featureSecond := mustEditorCatBranchKey(t, scope, featureFile, "feature-checkout", "member.b", "Member")
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + featureFirst + `","text":"Adhérent","group":{"sourcePath":"a.json"}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
@@ -728,6 +819,7 @@ func TestEditorCatSaveFindsVersionBranchKeysWithoutBranchQuery(t *testing.T) {
 	featureKey := mustEditorCatBranchKey(t, scope, featureFile, "feature-checkout", "hello", "Hello")
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + featureKey + `","text":"Bonjour"}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var count int
@@ -757,6 +849,7 @@ func TestEditorCatGroupedSaveDropsKeysThatLeftTheGroup(t *testing.T) {
 	require.NoError(t, err)
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Membre","group":{"sourcePath":"a.json"}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var count int
@@ -774,6 +867,7 @@ func TestEditorCatGroupedSaveSkipsApprovedOccurrencesForTranslators(t *testing.T
 	mustEditorCatTranslation(t, scope, approved, "fr", "Adhérent", "approved")
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Membre","group":{"sourcePath":"a.json"}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 

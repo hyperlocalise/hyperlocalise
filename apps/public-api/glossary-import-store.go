@@ -26,6 +26,7 @@ const glossaryInterchangeQueueURLEnv = "GLOSSARY_INTERCHANGE_QUEUE_URL"
 var (
 	errGlossaryImportUnavailable = errors.New("glossary import processing is not configured")
 	errGlossaryWriteForbidden    = errors.New("the token owner cannot edit this glossary")
+	errGlossaryProposalsDisabled = errors.New("this glossary does not accept proposals")
 	errGlossaryImportNotFound    = fmt.Errorf("%w: glossary import", errResourceNotFound)
 )
 
@@ -95,6 +96,22 @@ func (q *sqsGlossaryImportQueue) enqueue(ctx context.Context, runID string) erro
 	return err
 }
 
+// glossaryContributor reports whether terms the actor adds are proposals that a manager reviews,
+// as go-svc's contributorProposal does. It fails when the glossary does not accept proposals.
+func glossaryContributor(ctx context.Context, db queryRower, actor principal, glossaryID string) (bool, error) {
+	if actor.Role != "translator" {
+		return false, nil
+	}
+	var allowed bool
+	if err := db.QueryRow(ctx, `SELECT allow_proposals FROM glossaries WHERE id = $1`, glossaryID).Scan(&allowed); err != nil {
+		return false, fmt.Errorf("check glossary proposals: %w", err)
+	}
+	if !allowed {
+		return false, errGlossaryProposalsDisabled
+	}
+	return true, nil
+}
+
 // requireGlossaryWrite follows go-svc's requireConceptWrite: native glossaries only; admins and
 // localization managers edit any, translators only team-controlled glossaries of their teams.
 func requireGlossaryWrite(ctx context.Context, db queryRower, actor principal, item glossary) error {
@@ -139,6 +156,11 @@ func (s *postgresStore) queueGlossaryImport(ctx context.Context, actor principal
 	if err := requireGlossaryWrite(ctx, s.pool, actor, item); err != nil {
 		return glossaryImportReport{}, err
 	}
+	// Contributors propose terms: the import stores the new ones for review.
+	contributor, err := glossaryContributor(ctx, s.pool, actor, item.ID)
+	if err != nil {
+		return glossaryImportReport{}, err
+	}
 	runID := uuid.NewString()
 	location := objects.DefaultLocationID()
 	key := fmt.Sprintf("glossary-interchange/%s/%s/import/%s.%s", actor.OrganizationID, item.ID, runID, input.Format)
@@ -150,7 +172,8 @@ func (s *postgresStore) queueGlossaryImport(ctx context.Context, actor principal
 	}
 	options, err := json.Marshal(map[string]any{
 		"mode": input.Mode, "strictLocale": input.StrictLocale, "deduplicate": input.Deduplicate,
-		"actor": map[string]string{"kind": "api_key", "credentialId": actor.TokenID},
+		"contributor": contributor,
+		"actor":       map[string]string{"kind": "api_key", "credentialId": actor.TokenID},
 	})
 	if err != nil {
 		return glossaryImportReport{}, err
@@ -196,6 +219,12 @@ func (s *postgresStore) getGlossaryImportReport(ctx context.Context, actor princ
 	report.Counts = map[string]int{}
 	if err := json.Unmarshal(counts, &report.Counts); err != nil {
 		return glossaryImportReport{}, fmt.Errorf("decode glossary import counts: %w", err)
+	}
+	if item.readLocales != nil {
+		// The diagnostics quote terms in any language, and so can the error of a file that could
+		// not be read. The error code stays.
+		report.ErrorMessage, report.Diagnostics = nil, []glossaryImportDiagnostic{}
+		return report, nil
 	}
 	rows, err := s.pool.Query(ctx, `SELECT severity, code, message, concept_id, term_id, field
 		FROM glossary_import_report_entries WHERE run_id = $1 ORDER BY created_at, id LIMIT 500`, report.ID)

@@ -1,4 +1,4 @@
-version: hyperlocalise@1.19.1
+version: hyperlocalise@1.21.0
 locales:
   source: en-US
   targets:

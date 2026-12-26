@@ -27,6 +27,7 @@ import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fix
 import { db, schema } from "@/lib/database/client";
 import {
   createRepositorySourceFileVersion,
+  getRepositorySourceFilePlaceholderPatternsForStoredFile,
   getRepositorySourceFileVersionForStoredFile,
 } from "@/lib/file-storage/records";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
@@ -35,6 +36,7 @@ import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
 import {
   importApprovedProjectTranslationsFromEntries,
+  listHiddenProjectTranslationKeysForSourcePath,
   loadProjectTranslationsAsPrefilledEntries,
   persistFileJobTranslations,
   upsertProjectTranslationKeysFromEntries,
@@ -233,6 +235,68 @@ describe("file translation jobs on version branches", () => {
       branchName: "feature-checkout",
     });
     expect(onBranch?.id).toBe(seeded.branchVersion.id);
+  });
+
+  it("reads a shared blob's path and placeholder patterns from the requested branch", async () => {
+    const seeded = await seedBranchedFile();
+    // What moving the file on the branch does: both branches still share the stored file.
+    await db
+      .update(schema.repositorySourceFiles)
+      .set({ sourcePath: "checkout/en.json", placeholderPatterns: ["branch"] })
+      .where(eq(schema.repositorySourceFiles.id, seeded.branchFile.id));
+    await db
+      .update(schema.repositorySourceFileVersions)
+      .set({ sourcePath: "checkout/en.json" })
+      .where(eq(schema.repositorySourceFileVersions.id, seeded.branchVersion.id));
+    const scope = { organizationId: seeded.organization.id, fileId: seeded.storedFile.id };
+
+    const onBranch = await getRepositorySourceFileVersionForStoredFile({
+      ...scope,
+      branchName: "feature-checkout",
+    });
+    expect(onBranch?.sourcePath).toBe("checkout/en.json");
+    expect((await getRepositorySourceFileVersionForStoredFile(scope))?.sourcePath).toBe(
+      "locales/en.json",
+    );
+    expect(
+      await getRepositorySourceFilePlaceholderPatternsForStoredFile({
+        ...scope,
+        branchName: "feature-checkout",
+      }),
+    ).toEqual(["branch"]);
+    expect(await getRepositorySourceFilePlaceholderPatternsForStoredFile(scope)).toEqual([]);
+  });
+
+  it("lists the hidden keys of the job's branch file, not main's", async () => {
+    const seeded = await seedBranchedFile();
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ isHidden: true })
+      .where(eq(schema.projectTranslationKeys.repositorySourceFileId, seeded.branchFile.id));
+    const jobId = `job_${randomUUID()}`;
+    await db.insert(schema.jobs).values({
+      id: jobId,
+      organizationId: seeded.organization.id,
+      projectId: seeded.project.id,
+      kind: "translation",
+      status: "queued",
+      inputPayload: { sourceFileId: seeded.storedFile.id, branch: "feature-checkout" },
+    });
+    await db.insert(schema.translationJobDetails).values({
+      jobId,
+      type: "file",
+      sourceFileVersionId: seeded.branchVersion.id,
+    });
+    const input = {
+      projectId: seeded.project.id,
+      sourcePath: "locales/en.json",
+      keys: ["greeting"],
+    };
+
+    expect(await listHiddenProjectTranslationKeysForSourcePath({ ...input, jobId })).toEqual([
+      "greeting",
+    ]);
+    expect(await listHiddenProjectTranslationKeysForSourcePath(input)).toEqual([]);
   });
 
   it("applies source-text edits from the job's file, not a sibling branch", async () => {

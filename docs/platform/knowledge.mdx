@@ -12,9 +12,9 @@ Platform splits this into three sidebar items. **Guideline** is the free-form co
 
 ## Guideline
 
-Open **Guideline** in the organization **Workspace** group, or on a project.
+Open **Guideline** in the organization **Workspace** group, or on a project. Only admins and localization managers see it.
 
-Upload style guides, product notes, and market instructions — or type them as Markdown, which is saved as a document. Use workspace guidance for shared rules and project guidance for content-specific context. Org-wide uploads apply to every project until scoped to listed projects on the document's page. See [Add translation guidelines](/platform/knowledge/guidelines) for supported files and examples, and [Use guidelines efficiently](/platform/knowledge/guidelines#use-guidelines-efficiently) for passages, **Always apply**, and the **Guidelines** QA check.
+Upload style guides, product notes, and market instructions — or type them as Markdown, which is saved as a document. Choose whether each one applies to all projects or only to the projects you pick. A guideline with no project is saved but not used. See [Add translation guidelines](/platform/knowledge/guidelines) for supported files and examples, and [Use guidelines efficiently](/platform/knowledge/guidelines#use-guidelines-efficiently) for passages, **Always apply**, and the **Guidelines** QA check.
 
 Legacy typed notes are retired: the old workspace/project note editors are gone (their APIs return 410 `knowledge_memory_gone`) and existing typed rows are no longer read. Re-enter any live guidance as a guideline document.
 
@@ -29,7 +29,7 @@ Open **Glossaries**. Create workspace glossaries, or sync provider term bases. P
 
 The Content Editor uses glossary hits as suggestions while you edit. Automations can query the same terms during a run. See [Glossaries](/platform/knowledge/glossaries) for concepts, term properties, and how glossaries are enforced.
 
-Import and export native glossaries as **TBX**, **CSV**, or **XLSX** from the glossary actions menu. When Crowdin, Phrase Strings, or Smartling is connected, you can also copy a provider glossary into a native glossary through the TMS import API. See [Glossary import and export](/platform/glossary-import-export). Provider glossaries stay read-only in Platform.
+Import and export native glossaries as **TBX**, **CSV**, or **XLSX** from the glossary actions menu. When Crowdin, Phrase, or Smartling is connected, you can also copy a provider glossary into a native glossary through the TMS import API. See [Glossary import and export](/platform/glossary-import-export). Provider glossaries stay read-only in Platform.
 
 ## Translation memories
 
@@ -43,7 +43,7 @@ Translation jobs write new pairs as **Draft**. Drafts do not prefill later jobs 
 
 See [Translation memory](/platform/knowledge/translation-memory) for how matches are scored and reused.
 
-Import **CSV** or **TMX** from the memory detail page, copy from a connected TMS when supported, and export the full memory or a single locale pair in either format. See [Translation memory import and export](/platform/translation-memory-import-export).
+Import **TMX**, **XLIFF**, **XLSX**, or **CSV** from the memory detail page, copy from a connected TMS when supported, and export the full memory or a single locale pair in any of these formats. See [Translation memory import and export](/platform/translation-memory-import-export).
 
 ## Spellcheck dictionaries
 

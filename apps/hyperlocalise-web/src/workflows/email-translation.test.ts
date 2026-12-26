@@ -19,6 +19,7 @@ import {
   getSandboxInputFilename,
   getSandboxOutputFilename,
   getSandboxTranslationEnv,
+  userFacingFailureReason,
 } from "./email-translation";
 
 function withSandboxLlmEnv(
@@ -55,6 +56,17 @@ function withSandboxLlmEnv(
     }
   }
 }
+
+describe("email translation failure reason", () => {
+  it("names the provider that refused the workspace's key", () => {
+    const output =
+      'failure target=/app/fr.json key=welcome reason=translation failed after 1 attempts: translate with provider "anthropic": anthropic generate text: OpenAI API error: 401 Unauthorized: invalid x-api-key';
+
+    expect(userFacingFailureReason(new Error(`translation failed: ${output}`))).toBe(
+      "Anthropic refused this workspace's API key. Check or replace the key in AI engine, or pick another model, then run the job again.",
+    );
+  });
+});
 
 describe("email translation workflow filenames", () => {
   it("preserves the attachment extension for sandbox input and output files", () => {
@@ -97,6 +109,27 @@ describe("email translation workflow filenames", () => {
 });
 
 describe("email translation temporary config", () => {
+  it("translates with Lara, with neither its key nor a prompt in the config", () => {
+    const lara = { managed: true, provider: "lara", engineId: "lara" } as const;
+    const config = buildTempConfig("source.json", "target.json", null, "fr", "Keep it", lara);
+
+    expect(config).toContain("    type: mt\n    profile: lara");
+    expect(config).not.toContain("Keep it");
+    expect(config).toContain('source: "auto"');
+  });
+
+  it("says that AI is switched off", () => {
+    expect(userFacingFailureReason(new Error("AI is switched off for this workspace."))).toBe(
+      "AI is switched off for this workspace.",
+    );
+  });
+
+  it("says that the engine can't run the file", () => {
+    expect(userFacingFailureReason(new Error("machine_translation_not_supported"))).toBe(
+      "The translation engine can't run this translation. Choose another model.",
+    );
+  });
+
   it("includes user style instructions in the system prompt when present", () => {
     const config = buildTempConfig("source.json", "target.json", "en", "fr", "Keep it formal.");
 

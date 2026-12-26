@@ -9,6 +9,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/qaenforce"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -22,6 +23,9 @@ type mustFixRow struct {
 	keyID  string
 	locale string
 	text   string
+	// ignoreMaxLength checks the row without the string's character limit, for an import that
+	// was asked to accept text over the limit.
+	ignoreMaxLength bool
 }
 
 type mustFixKeyInput struct {
@@ -85,7 +89,7 @@ func mustFixFailures(ctx context.Context, tx pgx.Tx, organizationID, projectID s
 			continue
 		}
 		limit := 0
-		if input.maxLength != nil && *input.maxLength > 0 {
+		if input.maxLength != nil && *input.maxLength > 0 && !row.ignoreMaxLength {
 			limit = *input.maxLength
 		}
 		violations := qaenforce.Check(policy, segmentvalidate.Request{
@@ -112,22 +116,6 @@ type mustFixFindingsError struct {
 func (e mustFixFindingsError) Error() string {
 	return fmt.Sprintf("%d open must-fix QA findings", e.Count)
 }
-
-// taskFileJoinSQL joins a job (aliased j) to the file it was made for, as sf: the version saved on
-// the job, or else the newest version of its stored source file on its branch. It is go-svc's
-// taskFileJoinSQL (vendor-access.go); keep them in step.
-const taskFileJoinSQL = `JOIN translation_job_details tjd ON tjd.job_id = j.id
-	JOIN repository_source_file_versions tv ON tv.id = COALESCE(tjd.source_file_version_id, (
-			SELECT fv.id
-			FROM repository_source_file_versions fv
-			JOIN repository_source_files ff ON ff.id = fv.repository_source_file_id
-			WHERE fv.organization_id = j.organization_id AND fv.project_id = j.project_id
-				AND fv.stored_file_id = j.input_payload->>'sourceFileId'
-				AND ff.branch_name = COALESCE(NULLIF(j.input_payload->>'branch', ''), 'main')
-			ORDER BY fv.created_at DESC, fv.id DESC
-			LIMIT 1))
-		AND tv.organization_id = j.organization_id AND tv.project_id = j.project_id
-	JOIN repository_source_files sf ON sf.id = tv.repository_source_file_id`
 
 // countOpenMustFixFindings counts the open findings from must-fix QA checks on a task's file and
 // languages, as go-svc's countOpenMustFixFindings and the web app's qa-completion-gate.ts do. A
@@ -161,7 +149,7 @@ func countOpenMustFixFindings(ctx context.Context, tx pgx.Tx, organizationID, jo
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM (
 			SELECT DISTINCT f.translation_key_id, f.target_locale, f.check_type
 			FROM jobs j
-			`+taskFileJoinSQL+`
+			`+taskaudience.FileJoinSQL+`
 			JOIN project_translation_keys k ON k.repository_source_file_id = sf.id
 			JOIN translation_qa_findings f ON f.translation_key_id = k.id
 				AND f.organization_id = j.organization_id AND f.project_id = j.project_id AND f.status = 'open'

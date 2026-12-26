@@ -12,41 +12,47 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { ApiResponseError } from "@/lib/api-error";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
-import { readTmsProviderListResponse } from "./tms-provider-list-fetch";
+import { loadTmsLiveList } from "./tms-provider-list-fetch";
 
-describe("readTmsProviderListResponse", () => {
-  it("returns an empty list when no TMS provider is connected", async () => {
-    const response = new Response(JSON.stringify({ error: "no_active_tms_provider" }), {
-      status: 404,
-      headers: { "Content-Type": "application/json" },
-    });
+function failing(code: string, status: number, message = "Generic") {
+  return async (): Promise<never> => {
+    throw new GoSvcClientError({ code, message, status });
+  };
+}
 
-    await expect(readTmsProviderListResponse(response, "projects", "Failed")).resolves.toEqual([]);
+describe("loadTmsLiveList", () => {
+  it("returns an empty list when no TMS is connected", async () => {
+    await expect(loadTmsLiveList(failing("tms_not_connected", 409), "Failed")).resolves.toEqual([]);
   });
 
-  it("throws for other TMS list failures", async () => {
-    const response = new Response(
-      JSON.stringify({ error: "crowdin_user_connection_required", message: "Connect Crowdin" }),
-      {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
-
+  it("says why the TMS refused the list", async () => {
     await expect(
-      readTmsProviderListResponse(response, "jobs", "Failed to load TMS jobs"),
-    ).rejects.toBeInstanceOf(ApiResponseError);
+      loadTmsLiveList(
+        failing("crowdin_user_connection_required", 400, "Connect Crowdin"),
+        "Failed to load TMS jobs",
+      ),
+    ).rejects.toThrow("Connect Crowdin");
   });
 
-  it("returns list items from a successful response", async () => {
-    const response = new Response(JSON.stringify({ projects: [{ id: "1" }] }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+  it("says so when the TMS refuses the saved credentials", async () => {
+    await expect(
+      loadTmsLiveList(
+        failing("smartling_auth_invalid", 409, "Smartling refused the saved credentials."),
+        "Failed to load TMS projects",
+      ),
+    ).rejects.toThrow("Smartling refused the saved credentials.");
+  });
 
-    await expect(readTmsProviderListResponse(response, "projects", "Failed")).resolves.toEqual([
+  it("names the list that failed on an internal error", async () => {
+    await expect(
+      loadTmsLiveList(failing("internal_error", 500), "Failed to load TMS jobs"),
+    ).rejects.toThrow("Failed to load TMS jobs");
+  });
+
+  it("returns the loaded items", async () => {
+    await expect(loadTmsLiveList(async () => [{ id: "1" }], "Failed")).resolves.toEqual([
       { id: "1" },
     ]);
   });

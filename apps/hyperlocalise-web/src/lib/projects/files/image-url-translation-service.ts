@@ -17,6 +17,7 @@ import {
   localizedImageOutputFilename,
 } from "@/lib/agents/image-localization";
 import { regenerateImageFromAttachment } from "@/lib/agents/image-generation";
+import { extractImageText } from "@/lib/agents/image-text-extraction";
 import { mediaLocalizationOperationKey } from "@/lib/billing/media-localization-operation-key";
 import { ManagedAiCreditAccessError } from "@/lib/billing/managed-ai-credit";
 import { db, schema } from "@/lib/database/client";
@@ -26,6 +27,8 @@ import {
   writeProjectTranslations,
 } from "@/lib/projects/translations/project-translation-revisions";
 import { createStoredFile } from "@/lib/file-storage/records";
+import { imageTextFromRegions } from "@/lib/projects/files/image-translation-context";
+import { loadProjectImageTranslationContextLines } from "@/lib/projects/files/image-translation-context-loader";
 import { fetchImageBytesFromUrl } from "@/lib/projects/files/image-variant-service";
 import { publicMediaAssetUrl, publicMediaMetadata } from "@/lib/projects/files/public-media";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
@@ -106,6 +109,7 @@ export async function localizeImageUrlTranslation(input: {
   sourceLocale?: string | null;
   origin?: string | null;
   instructions?: string | null;
+  contextLines?: readonly (string | null | undefined)[];
   actorUserId?: string | null;
   force?: boolean;
   signal?: AbortSignal;
@@ -167,6 +171,26 @@ export async function localizeImageUrlTranslation(input: {
     });
   }
 
+  const contextLines =
+    input.contextLines ??
+    (await loadProjectImageTranslationContextLines({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      targetLocale: input.targetLocale,
+      sourceLocale: input.sourceLocale,
+      readSourceText: async () => {
+        const regions = await extractImageText({
+          content: fetched.value.content,
+          contentType: fetched.value.contentType,
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          fileId: key.id,
+          signal: input.signal,
+        });
+        return regions.ok ? imageTextFromRegions(regions.value) : "";
+      },
+    }));
+
   const prompt = buildImageLocalizationPrompt({
     attachment: {
       type: "image",
@@ -177,6 +201,7 @@ export async function localizeImageUrlTranslation(input: {
     sourceLocale: input.sourceLocale,
     targetLocale: input.targetLocale,
     instructions: input.instructions,
+    contextLines: [...contextLines],
   });
 
   let localized: { image: Buffer; mimeType: string };
@@ -187,6 +212,7 @@ export async function localizeImageUrlTranslation(input: {
       prompt,
       {
         organizationId: input.organizationId,
+        projectId: input.projectId,
         operationKey: mediaLocalizationOperationKey(
           `image-localization:url:${input.projectId}:${input.translationKeyId}:${input.targetLocale}`,
         ),

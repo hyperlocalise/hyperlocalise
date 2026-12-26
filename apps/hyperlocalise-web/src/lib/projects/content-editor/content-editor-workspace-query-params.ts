@@ -13,16 +13,19 @@
 import type {
   ProjectFileContentEditorQueueFilter,
   ProjectFileContentEditorQueueSort,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import {
   projectFileCatQueueFilterSchema,
   projectFileCatQueueSortSchema,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
-import { isServerQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
+import {
+  CONTENT_EDITOR_SEARCH_MAX_LENGTH,
+  isServerQueueFilter,
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
   contentEditorWorkspaceQueueAdvancedParam,
   contentEditorWorkspaceQueueFilterQualifierParam,
@@ -36,6 +39,25 @@ import {
 export const contentEditorWorkspaceQueueFilterParam = "queueFilter";
 export const contentEditorWorkspaceQueueSortParam = "queueSort";
 export const contentEditorWorkspaceSearchParam = "search";
+
+/**
+ * Trims a search and shortens it to {@link CONTENT_EDITOR_SEARCH_MAX_LENGTH} units, without
+ * splitting an emoji or another character written as two units. A search from a link or a paste
+ * that is longer than the box allows is then read instead of failing.
+ */
+export function clampContentEditorSearch(value: string | undefined | null): string {
+  const trimmed = value?.trim() ?? "";
+  if (trimmed.length <= CONTENT_EDITOR_SEARCH_MAX_LENGTH) {
+    return trimmed;
+  }
+  let end = CONTENT_EDITOR_SEARCH_MAX_LENGTH;
+  const last = trimmed.charCodeAt(end - 1);
+  // A high surrogate at the cut would leave half a character.
+  if (last >= 0xd800 && last <= 0xdbff) {
+    end -= 1;
+  }
+  return trimmed.slice(0, end).trim();
+}
 
 export function parseCatWorkspaceQueueFilterParam(
   value: string | undefined | null,
@@ -60,7 +82,7 @@ export function parseCatWorkspaceQueueSortParam(
 }
 
 export function parseCatWorkspaceSearchParam(value: string | undefined | null): string {
-  return value?.trim() ? value.trim() : "";
+  return clampContentEditorSearch(value);
 }
 
 export function parseCatWorkspaceQueueFilterQualifierParam(value: string | undefined | null) {
@@ -100,7 +122,7 @@ export function applyCatWorkspaceQueryParams(
   }
 
   if (input.search !== undefined) {
-    const trimmed = input.search?.trim() ?? "";
+    const trimmed = clampContentEditorSearch(input.search);
     if (!trimmed) {
       next.delete(contentEditorWorkspaceSearchParam);
     } else {

@@ -15,6 +15,10 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { connections } from "@/packages/projects/syncing-content/content-sync.fixture";
+import type { SyncConnections } from "@/packages/projects/syncing-content/content-sync";
+import type { ContentSource } from "@/packages/projects/tracking-syncs/content-source";
+
 import { OnboardingWizard } from "@/app/auth/onboarding/_components/onboarding-wizard";
 
 import { WorkspaceSetupFlow } from "./workspace-setup-flow";
@@ -25,7 +29,47 @@ const SIGNED_UPLOAD = {
   headers: {},
 };
 
-/** go-svc as the whole walkthrough sees it: every write succeeds. */
+const CONTENT_SYNC = "/api/orgs/:organizationSlug/projects/:projectId/content-sync";
+
+/** The repository that people set up a sync with, once its first run is over. */
+const syncedIosApp: ContentSource = {
+  id: "sync_1",
+  setUpIn: "sync",
+  targetId: "sync_1",
+  service: "github",
+  name: "acme/ios-app",
+  resource: null,
+  branch: null,
+  serviceFolder: "Resources",
+  projectFolder: "github/acme/ios-app",
+  fileCount: 12,
+  bringsIn: true,
+  sendsBack: true,
+  trigger: "manual",
+  alsoOnPush: false,
+  nextRunAt: null,
+  newContent: "wait",
+  status: "synced",
+  cause: null,
+  filesSkipped: null,
+  lastSyncedAt: new Date().toISOString(),
+};
+
+/** What a new workspace has: no service is connected yet. */
+const nothingConnected: SyncConnections = {
+  ...connections,
+  connections: [],
+  gitlab: { connected: false, available: false, connectionId: null, tokenCanSend: null },
+  contentful: { connections: [], connectionId: null, contentTypes: null },
+  services: Object.fromEntries(
+    Object.keys(connections.services).map((service) => [
+      service,
+      { status: "not_connected", connections: [] },
+    ]),
+  ) as unknown as SyncConnections["services"],
+};
+
+/** go-svc and the web API as the whole walkthrough sees it: every write succeeds. */
 const handlers = [
   http.post("*/v1/organizations", async ({ request }) => {
     const { name } = (await request.json()) as { name: string };
@@ -43,6 +87,22 @@ const handlers = [
     };
     return HttpResponse.json({ project: { id: "project_1", ...body } }, { status: 201 });
   }),
+  http.post("*/v1/orgs/:organizationSlug/uploads", () =>
+    HttpResponse.json({ uploadId: "upload_1", upload: SIGNED_UPLOAD }),
+  ),
+  http.post("*/v1/orgs/:organizationSlug/projects/:projectId/files", () =>
+    HttpResponse.json({ file: { id: "file_1" } }, { status: 201 }),
+  ),
+  http.get(`*${CONTENT_SYNC}/connections`, () => HttpResponse.json(connections)),
+  http.get(`*${CONTENT_SYNC}/sources`, () =>
+    HttpResponse.json({
+      contentSources: { newContent: "wait", files: [], sources: [syncedIosApp] },
+    }),
+  ),
+  http.post(`*${CONTENT_SYNC}/runs`, () => HttpResponse.json({ run: {} }, { status: 202 })),
+  http.post(`*${CONTENT_SYNC}`, () =>
+    HttpResponse.json({ sync: { id: syncedIosApp.targetId } }, { status: 201 }),
+  ),
   http.post("*/v1/orgs/:organizationSlug/glossaries", async ({ request }) => {
     const body = (await request.json()) as { name: string };
     return HttpResponse.json({ glossary: { id: "glossary_1", ...body } }, { status: 201 });
@@ -110,29 +170,68 @@ type Story = StoryObj<typeof meta>;
 function pickFile(canvasElement: HTMLElement, extension: string, file: File) {
   const input = canvasElement.querySelector<HTMLInputElement>(`input[accept*=".${extension}"]`);
   if (!input) throw new Error(`No file input accepts .${extension}`);
-  return userEvent.upload(input, file);
+  // The input itself is hidden, so it takes no pointer.
+  return userEvent.setup({ pointerEventsCheck: 0 }).upload(input, file);
 }
+
+type Canvas = ReturnType<typeof within>;
+
+async function nameWorkspace(canvas: Canvas) {
+  await userEvent.type(canvas.getByLabelText("Workspace name"), "Fernway");
+  await userEvent.click(canvas.getByRole("button", { name: "Create workspace" }));
+  await canvas.findByText("Create your first project.");
+}
+
+async function createProject(canvas: Canvas) {
+  await userEvent.type(canvas.getByLabelText("Project name"), "Web app");
+  await userEvent.click(canvas.getByRole("button", { name: "Add Spanish (Spain)" }));
+  await userEvent.click(canvas.getByRole("button", { name: "Add French (France)" }));
+  await userEvent.click(canvas.getByRole("button", { name: "Create project" }));
+  await canvas.findByText("Add content to Web app.");
+}
+
+async function syncIosApp(canvas: Canvas) {
+  await userEvent.click(await canvas.findByRole("button", { name: "Set up sync: GitHub" }));
+  const body = within(document.body);
+  const dialog = within(await body.findByRole("dialog"));
+  await userEvent.click(await dialog.findByRole("button", { name: /^Repository:/ }));
+  await userEvent.click(await body.findByRole("option", { name: /acme\/ios-app/ }));
+  await userEvent.type(dialog.getByRole("textbox", { name: "Repository folder" }), "Resources");
+  await userEvent.type(
+    dialog.getByRole("textbox", { name: "Language files" }),
+    "{{{{locale}}.strings",
+  );
+  await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
+  await waitFor(() => expect(canvas.getByText("12 files")).toBeInTheDocument());
+}
+
+const APP_FILE = new File(['{"nav.home":"Home","nav.settings":"Settings"}'], "app.json", {
+  type: "application/json",
+});
+
+const FRENCH_FILE = new File(
+  [
+    '<xliff version="1.2"><file source-language="fr" target-language="de"><body><trans-unit id="a"><source>Accueil</source></trans-unit></body></file></xliff>',
+  ],
+  "storefront.xliff",
+);
 
 /** Every step, from naming the workspace to "You're all set". Open it to click through by hand. */
 export const Walkthrough: Story = {
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
-    await step("1. Name the workspace", async () => {
-      await userEvent.type(canvas.getByLabelText("Workspace name"), "Fernway");
-      await userEvent.click(canvas.getByRole("button", { name: "Create workspace" }));
-      await canvas.findByText("Create your first project.");
-    });
+    await step("1. Name the workspace", () => nameWorkspace(canvas));
+    await step("2. Create the first project", () => createProject(canvas));
 
-    await step("2. Create the first project", async () => {
-      await userEvent.type(canvas.getByLabelText("Project name"), "Web app");
-      await userEvent.click(canvas.getByRole("button", { name: "Add Spanish (Spain)" }));
-      await userEvent.click(canvas.getByRole("button", { name: "Add French (France)" }));
-      await userEvent.click(canvas.getByRole("button", { name: "Create project" }));
+    await step("3. Upload a file, and sync a repository", async () => {
+      await pickFile(canvasElement, "json", APP_FILE);
+      await syncIosApp(canvas);
+      await userEvent.click(canvas.getByRole("button", { name: "Upload and continue" }));
       await canvas.findByText("Bring your terminology.");
     });
 
-    await step("3. Import a glossary and a translation memory", async () => {
+    await step("4. Import a glossary and a translation memory", async () => {
       await pickFile(
         canvasElement,
         "tbx",
@@ -147,7 +246,7 @@ export const Walkthrough: Story = {
       await canvas.findByText("Bring your team.");
     });
 
-    await step("4. Invite the team", async () => {
+    await step("5. Invite the team", async () => {
       for (const email of ["camille@company.com", "kenji@company.com"]) {
         await userEvent.type(canvas.getByLabelText("Invite by email"), email);
         await userEvent.click(canvas.getByRole("button", { name: "Add" }));
@@ -156,12 +255,82 @@ export const Walkthrough: Story = {
       await canvas.findByText("You're all set.");
     });
 
-    await step("5. See what was set up", async () => {
+    await step("6. See what was set up", async () => {
       await waitFor(() =>
         expect(canvas.getByText("Started importing a glossary")).toBeInTheDocument(),
       );
+      await expect(canvas.getByText("Uploaded 1 file")).toBeInTheDocument();
+      await expect(canvas.getByText("Started syncing acme/ios-app")).toBeInTheDocument();
+      await expect(canvas.getByRole("link", { name: /Start your first job/ })).toBeInTheDocument();
       await expect(canvas.getByText("Started importing a translation memory")).toBeInTheDocument();
       await expect(canvas.getByText("Invited 2 people")).toBeInTheDocument();
     });
+  },
+};
+
+/** A new workspace: every service still has to be connected. A file in French can't go in. */
+export const AddContent: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get(`*${CONTENT_SYNC}/connections`, () => HttpResponse.json(nothingConnected)),
+        ...handlers,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await nameWorkspace(canvas);
+    await createProject(canvas);
+    const connect = await canvas.findByRole("link", { name: "Connect GitHub in a new tab" });
+    await expect(connect).toHaveAttribute("target", "_blank");
+    await expect(canvas.getByRole("button", { name: "Continue" })).toBeEnabled();
+    await pickFile(canvasElement, "json", APP_FILE);
+    await pickFile(canvasElement, "xliff", FRENCH_FILE);
+    await waitFor(() => expect(canvas.getByText(/Remove it to go on/)).toBeInTheDocument());
+    await expect(canvas.getByRole("button", { name: "Upload and continue" })).toBeEnabled();
+  },
+};
+
+/** A repository in sync, and a file that is ready to upload. */
+export const ContentInSync: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await nameWorkspace(canvas);
+    await createProject(canvas);
+    await syncIosApp(canvas);
+    await pickFile(canvasElement, "json", APP_FILE);
+    await expect(canvas.queryByText("GitHub")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Upload and continue" })).toBeEnabled(),
+    );
+  },
+};
+
+/** The sync is saved, but its first run didn't start. */
+export const SyncDidNotStart: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post(`*${CONTENT_SYNC}/runs`, () => new HttpResponse(null, { status: 500 })),
+        ...handlers,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+    await nameWorkspace(canvas);
+    await createProject(canvas);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Set up sync: Another service" }),
+    );
+    const dialog = within(await body.findByRole("dialog"));
+    await userEvent.click(await dialog.findByRole("button", { name: /^Content types:/ }));
+    await userEvent.click(await body.findByRole("option", { name: /Landing page/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
+    await expect(await canvas.findByRole("button", { name: "Try again" })).toBeInTheDocument();
+    await expect(canvas.getAllByText("Marketing site")[0]).toBeVisible();
   },
 };

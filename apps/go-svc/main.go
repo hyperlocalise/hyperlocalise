@@ -10,19 +10,27 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	// Date filters count days in the reader's time zone, which needs the zone database even
+	// where the image has none.
+	_ "time/tzdata"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
+	"github.com/hyperlocalise/hyperlocalise/internal/dbtrace"
+	"github.com/hyperlocalise/hyperlocalise/internal/evals"
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
 	"github.com/hyperlocalise/hyperlocalise/internal/ota"
+	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/workosflags"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 const (
@@ -33,9 +41,15 @@ const (
 	serverShutdownTimeout   = 10 * time.Second
 	// telemetryShutdownReserve reserves part of the shutdown budget for flushing spans.
 	telemetryShutdownReserve = 2 * time.Second
+	// backgroundInterruptReserve is how long before the end of the shutdown budget background work
+	// is interrupted.
+	backgroundInterruptReserve = 2 * time.Second
 
 	defaultHunspellDictDir = "/usr/share/hunspell"
 )
+
+// backgroundWork is the work that goes on after its request answered. Shutdown waits for it.
+var backgroundWork = background.NewGroup()
 
 func newHTTPServer(addr string, handler http.Handler) *http.Server {
 	return &http.Server{
@@ -131,6 +145,7 @@ func main() {
 	h.irisGeneration = &irisGenerationAPI{provider: irisProvider, voices: irisVoiceLibraryFrom(irisProvider), text: newIrisTextModel()}
 	if gateway := newIrisGatewayProvider(); gateway != nil {
 		h.irisGeneration.gatewayCosts = gateway
+		h.irisGeneration.dictation = gateway
 	}
 	h.apiKeys = &apiKeyAPI{activityLog: activityLogPublisher}
 	h.settings = &settingsAPI{activityLog: activityLogPublisher, webhookSecrets: newWebhookSecretMinterFromEnv()}
@@ -142,11 +157,21 @@ func main() {
 	if visualContextMatchErr != nil {
 		slog.Warn("configure visual context match publisher failed", "error", visualContextMatchErr)
 	}
-	h.contentEditor = &editorCatAPI{matchPublisher: visualContextMatchPublisher}
+	evalQueue, evalQueueErr := evals.PublisherFromEnv(context.Background())
+	if evalQueueErr != nil {
+		slog.Warn("configure eval publisher failed", "error", evalQueueErr)
+	} else if evalQueue == nil {
+		slog.Warn("eval_publisher_disabled", "reason", "missing_queue_url", "environment_variable", evals.QueueURLEnv)
+	}
+	h.evalQueue = evalQueue
+	h.contentEditor = &editorCatAPI{matchPublisher: visualContextMatchPublisher, spellChecker: spellChecker, queries: h.issueSheets}
 	h.projects = &projectAPI{activityLog: activityLogPublisher, tms: tms}
 	h.conversations = &conversationAPI{}
 	h.automations = &automationAPI{activityLog: activityLogPublisher}
 	h.overview = &overviewAPI{}
+	h.issueSheets.checkAIAllowed = func(ctx context.Context, organizationID, projectID string) error {
+		return h.projects.ensureJobAIAllowed(ctx, organizationID, projectID, "", nil)
+	}
 	publicAuth := newPublicAPIAuthFromEnv(nil, nil)
 	h.publicJobs = &publicJobsAPI{auth: publicAuth}
 	h.publicJobWrites = &publicJobWritesAPI{auth: publicAuth, projects: h.projects}
@@ -162,6 +187,7 @@ func main() {
 			h.members.seats = autumnMemberSeats{client: client}
 			h.projects.autumn = client
 			h.billing.autumn = client
+			h.settings.autumn = client
 		}
 	}
 	var membershipLookup organizationMembershipLookup
@@ -169,6 +195,7 @@ func main() {
 	if key := strings.TrimSpace(os.Getenv("WORKOS_API_KEY")); key != "" {
 		workosClient = workos.NewClient(key, workos.WithBaseURL(publicauth.WorkOSAPIBaseURL()))
 		membershipLookup = publicauth.NewWorkOSMembershipLookup(key)
+		h.settings.signIn = workosSignIn{client: workosClient}
 		h.members.workos = newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL())
 		h.teams.workosSynced = h.members.workos != nil
 		if identity := newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL()); identity != nil {
@@ -185,6 +212,7 @@ func main() {
 	h.knowledgeMemories = &knowledgeMemoryAPI{workspace: h.workspace}
 	if h.autumn != nil {
 		h.knowledgeMemories.autumn = autumnClientChecker{client: h.autumn}
+		h.contentEditor.autumn = autumnClientChecker{client: h.autumn}
 	}
 	h.reports = newReportingAPI()
 	h.pipes = &pipesAPI{activityLog: activityLogPublisher, autumn: h.autumn, analytics: newGAProductUsageTrackerFromEnv()}
@@ -192,7 +220,9 @@ func main() {
 	logGitLabGitAvailability()
 	h.workspaceIntegrations = &workspaceIntegrationsAPI{}
 	if workosClient != nil {
-		h.workspace.flags = workosWorkspaceFlags{client: workosClient}
+		h.workspace.flags = workosflags.Checker{Client: workosClient}
+		h.issueSheets.flags = h.workspace.flags
+		h.apiKeys.flags = h.workspace.flags
 		h.workspace.pipes = workosPipeTokens{client: workosClient}
 		h.pipes.accounts = livePipesAccounts{client: workosClient}
 	}
@@ -207,7 +237,11 @@ func main() {
 	}
 
 	var guidelinePool, servicePool *pgxpool.Pool
-	if databaseURL := os.Getenv("DATABASE_URL"); databaseURL != "" {
+	databaseURL, err := postgres.RuntimeURLFromEnv()
+	if err != nil {
+		fatal("configure database", err)
+	}
+	if databaseURL != "" {
 		pool, err := openServiceDatabase(context.Background(), databaseURL)
 		if err != nil {
 			fatal("configure dictionary store", err)
@@ -216,7 +250,7 @@ func main() {
 		h.postgres = pool
 		guidelinePool = pool
 		servicePool = pool
-		traced := tracedPool{inner: pool}
+		traced := dbtrace.Wrap(pool)
 		h.dictionaries.pool = traced
 		h.glossaries.pool = traced
 		h.memories.pool = traced
@@ -237,7 +271,7 @@ func main() {
 		h.settings.pool = traced
 		h.activityLogs.pool = traced
 		h.billing.pool = traced
-		h.contentEditor.pool = traced
+		h.contentEditor.Pool = traced
 		h.projects.pool = traced
 		h.conversations.pool = traced
 		h.automations.pool = traced
@@ -279,8 +313,8 @@ func main() {
 	h.contentEditor.objects = files
 	h.projects.objects = h.objects
 	h.storedFiles = &storedFileService{objects: files}
-	if h.contentEditor.pool != nil {
-		h.storedFiles.pool = h.contentEditor.pool
+	if h.contentEditor.Pool != nil {
+		h.storedFiles.pool = h.contentEditor.Pool
 	}
 	h.contentEditor.ai = h.irisGeneration
 	h.projects.storedFiles = h.storedFiles
@@ -299,6 +333,7 @@ func main() {
 		h.knowledgeMemories.guidelineIngest = guidelineIngestPublisher
 	}
 	h.guidelineDocuments = newGuidelineDocumentAPI(h.knowledgeMemories, h.objects, guidelineIngestPublisher)
+	h.guidelineDocuments.pipes = h.pipes
 
 	guidelineSearch, closeGuidelines, err := configureGuidelineSearch(guidelinePool)
 	if err != nil {
@@ -352,7 +387,7 @@ func main() {
 		h.guidelineCheck.checker = check.New(checkRetriever, checkClassifier, checkModel, checkOpts...)
 	}
 	h.qaReports.guidelines = h.guidelineCheck
-	membershipLookup = publicauth.NewCachedMembershipLookup(membershipLookup, valkeyClient)
+	membershipLookup = publicauth.NewCachedMembershipLookup(membershipLookup, membershipCacheStore(valkeyClient))
 	h.dictionaries.membership = membershipLookup
 	h.glossaries.membership = membershipLookup
 	h.memories.membership = membershipLookup
@@ -379,16 +414,24 @@ func main() {
 	h.gitlabEgress.membership = membershipLookup
 	h.workspaceIntegrations.membership = membershipLookup
 
+	meterClient, err := newMeterClientFromEnv()
+	if err != nil {
+		fatal("configure billing service", err)
+	}
+	// Assigned only when set: a nil *meter.Client in the interface would not equal nil.
+	if meterClient != nil {
+		h.meter = meterClient
+	}
+
 	mux := http.NewServeMux()
 	registerRoutes(mux, h, verifier)
 
-	harmoniaCtx, stopHarmonia := context.WithCancel(context.Background())
-	defer stopHarmonia()
-	harmoniaGateway, err := harmoniaGatewayFromEnv(harmoniaCtx, servicePool, valkeyClient, verifier, membershipLookup)
-	if err != nil {
-		fatal("configure harmonia gateway", err)
+	outboxCtx, stopOutbox := context.WithCancel(context.Background())
+	defer stopOutbox()
+	waitForOutbox := func(context.Context) {}
+	if meterClient != nil && servicePool != nil {
+		waitForOutbox = startUsageOutbox(outboxCtx, dbtrace.Wrap(servicePool), meterClient)
 	}
-	registerHarmoniaRoutes(mux, harmoniaGateway)
 
 	addr := ":" + port
 	// Keep request logging inside tracing. requestLogMiddleware copies the mux
@@ -415,6 +458,7 @@ func main() {
 		}
 	case <-ctx.Done():
 		slog.Info("received shutdown signal: no longer accepting new requests")
+		stopOutbox()
 
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), serverShutdownTimeout)
 		defer cancel()
@@ -425,14 +469,21 @@ func main() {
 		}
 		serverShutdownCtx, serverCancel := context.WithTimeout(shutdownCtx, serverBudget)
 		defer serverCancel()
-		// Sync sockets are hijacked, so server.Shutdown would not close them.
-		harmoniaShutdown(serverShutdownCtx, harmoniaGateway)
+		// Work that would not finish in time is told so, while it can still record that.
+		interrupt := time.AfterFunc(serverBudget-backgroundInterruptReserve, backgroundWork.Interrupt)
+		defer interrupt.Stop()
 		if err := server.Shutdown(serverShutdownCtx); err != nil {
 			slog.Warn("graceful shutdown failed", "error", err)
 		}
 		if err := <-serveErrCh; err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Warn("serve after shutdown failed", "error", err)
 		}
+		memorySuggestions.Stop()
+		// TMS imports and Master TM promotions, among others, run after their request.
+		if !backgroundWork.Wait(serverShutdownCtx) {
+			slog.Warn("background_work_shutdown_timeout")
+		}
+		waitForOutbox(serverShutdownCtx)
 
 		if shutdownTelemetry != nil {
 			// Use the overall shutdown context so telemetry gets the reserved flush window.

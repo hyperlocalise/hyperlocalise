@@ -12,58 +12,82 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import * as SDK from "@ui-sdk/react/field";
+import { renderElement } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
-function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
+type PartProps<Part extends (props: never) => unknown> = Omit<
+  WithoutStyling<Parameters<Part>[0]>,
+  "debug"
+>;
+
+const TEXT_SIZE_CLASS_NAMES = { small: "text-sm", xsmall: "text-xs" } as const;
+
+type Density = "default" | "compact";
+
+function FieldSet({
+  density = "default",
+  ...props
+}: PartProps<typeof SDK.FieldSet> & {
+  /** `compact` is for a group of checkboxes or chips rather than a section of fields. */
+  density?: Density;
+}) {
   return (
-    <fieldset
-      data-slot="field-set"
+    <SDK.FieldSet
+      {...withoutLayoutOverrides(props)}
+      data-density={density}
       className={cn(
-        "flex flex-col gap-6 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
-        className,
+        "group/field-set flex min-w-0 flex-col has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
+        density === "compact" ? "gap-3" : "gap-6",
       )}
-      {...props}
     />
   );
 }
 
 function FieldLegend({
-  className,
   variant = "legend",
   ...props
-}: React.ComponentProps<"legend"> & { variant?: "legend" | "label" }) {
+}: PartProps<typeof SDK.FieldLegend> & { variant?: "legend" | "label" }) {
   return (
-    <legend
-      data-slot="field-legend"
+    <SDK.FieldLegend
+      {...withoutLayoutOverrides(props)}
       data-variant={variant}
-      className={cn(
-        "mb-3 font-medium data-[variant=label]:text-sm data-[variant=legend]:text-base",
-        className,
-      )}
-      {...props}
+      className="mb-3 font-medium group-data-[density=compact]/field-set:mb-2 data-[variant=label]:text-sm data-[variant=legend]:text-base"
     />
   );
 }
 
-function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
+/** Stacks fields. For fields side by side, use `Row` or `Grid`. */
+function FieldGroup({
+  density = "default",
+  ...props
+}: PartProps<typeof SDK.FieldGroup> & { density?: Density }) {
   return (
-    <div
-      data-slot="field-group"
+    <SDK.FieldGroup
+      {...withoutLayoutOverrides(props)}
       className={cn(
-        "group/field-group @container/field-group flex w-full flex-col gap-7 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4",
-        className,
+        "group/field-group @container/field-group flex w-full flex-col data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4",
+        density === "compact" ? "gap-4" : "gap-7",
       )}
-      {...props}
     />
   );
 }
 
-const fieldVariants = cva("group/field flex w-full gap-3 data-[invalid=true]:text-destructive", {
+const fieldVariants = cva("group/field flex", {
   variants: {
     orientation: {
       vertical: "flex-col *:w-full [&>.sr-only]:w-auto",
@@ -72,98 +96,184 @@ const fieldVariants = cva("group/field flex w-full gap-3 data-[invalid=true]:tex
       responsive:
         "flex-col *:w-full @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
     },
+    /** `compact` keeps the label close to its control, in dialogs, sheets and filter bars. */
+    density: {
+      default: "gap-3",
+      compact: "gap-1.5",
+    },
+    /** From `sm`, a set width in a filter bar or toolbar. On phones those fill the row. */
+    width: {
+      full: "w-full",
+      auto: "w-auto",
+      /** Takes the space left in a row, and moves to its own line when a wrapping row is tight. */
+      fill: "min-w-48 flex-1",
+      /** A short number beside its control. The same width on phones. */
+      "2xs": "w-20 shrink-0",
+      /** A short select beside its input. The same width on phones. */
+      xs: "w-40 shrink-0",
+      sm: "w-full sm:w-48",
+      md: "w-full sm:w-64",
+      lg: "w-full sm:w-72",
+      xl: "w-full sm:w-80",
+    },
   },
   defaultVariants: {
     orientation: "vertical",
+    density: "default",
+    width: "full",
   },
 });
 
+export type FieldWidth = NonNullable<VariantProps<typeof fieldVariants>["width"]>;
+
+/** Lets a `FieldError` tell its `Field` that it is showing. Null outside a field. */
+const ShownErrorContext = createContext<(() => () => void) | null>(null);
+
+/**
+ * One control with its label, help text and error. The label names the control, and the help text
+ * and error describe it, so none of them needs an id. A `FieldError` with something to say also
+ * marks the control as invalid.
+ */
 function Field({
-  className,
   orientation = "vertical",
+  density,
+  width,
+  invalid,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>) {
+}: PartProps<typeof SDK.Field> & VariantProps<typeof fieldVariants>) {
+  const [shownErrors, setShownErrors] = useState(0);
+  const showError = useCallback(() => {
+    setShownErrors((count) => count + 1);
+    return () => setShownErrors((count) => count - 1);
+  }, []);
+
   return (
-    <div
-      role="group"
-      data-slot="field"
-      data-orientation={orientation}
-      className={cn(fieldVariants({ orientation }), className)}
-      {...props}
-    />
+    <ShownErrorContext.Provider value={showError}>
+      <SDK.Field
+        {...withoutLayoutOverrides(props)}
+        // Left undefined, the browser's own validation decides.
+        invalid={shownErrors > 0 ? true : invalid}
+        data-orientation={orientation}
+        className={fieldVariants({ orientation, density, width })}
+      />
+    </ShownErrorContext.Provider>
   );
 }
 
-function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
+/**
+ * Joins a control that doesn't join its field by itself, such as a button that opens a picker:
+ * `<FieldControl render={<Button />} />`. Our inputs, selects and switches don't need it.
+ */
+function FieldControl(props: WithoutStyling<ComponentProps<typeof SDK.FieldControl>>) {
+  return <SDK.FieldControl {...withoutLayoutOverrides(props)} />;
+}
+
+/** The label and help text beside a switch or checkbox in a horizontal field. */
+function FieldContent(props: WithoutStyling<ComponentProps<"div">>) {
   return (
     <div
       data-slot="field-content"
-      className={cn("group/field-content flex flex-1 flex-col gap-1 leading-snug", className)}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className="group/field-content flex flex-1 flex-col gap-1 leading-snug"
     />
   );
 }
 
-function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
+function FieldLabel({
+  size = "small",
+  tone = "default",
+  breakBehavior = "normal",
+  visuallyHidden = false,
+  ...props
+}: PartProps<typeof SDK.FieldLabel> & {
+  size?: keyof typeof TEXT_SIZE_CLASS_NAMES;
+  tone?: "default" | "subtle";
+  /** `anywhere` breaks a long key or identifier, so it stays inside a narrow field. */
+  breakBehavior?: "normal" | "anywhere";
+  /** Only screen readers get the label. For a field whose placeholder or column already names it. */
+  visuallyHidden?: boolean;
+}) {
+  if (visuallyHidden) {
+    return <SDK.FieldLabel {...withoutLayoutOverrides(props)} className="sr-only" />;
+  }
   return (
-    <Label
-      data-slot="field-label"
+    <SDK.FieldLabel
+      {...withoutLayoutOverrides(props)}
       className={cn(
-        "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-xl has-[>[data-slot=field]]:border *:data-[slot=field]:p-4 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10",
+        "group/field-label peer/field-label flex w-fit items-center gap-2 leading-snug font-medium select-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50 group-data-disabled/field:opacity-50 group-data-invalid/field:text-destructive has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-xl has-[>[data-slot=field]]:border *:data-[slot=field]:p-4 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10",
         "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
-        className,
+        TEXT_SIZE_CLASS_NAMES[size],
+        tone === "subtle" && "text-muted-foreground",
+        breakBehavior === "anywhere" && "wrap-anywhere",
       )}
-      {...props}
     />
   );
 }
 
-function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
+/** Looks like a `FieldLabel`, for a control that takes its name another way. */
+function FieldTitle({
+  size = "small",
+  tone = "default",
+  ...props
+}: WithoutStyling<ComponentProps<"div">> & {
+  size?: keyof typeof TEXT_SIZE_CLASS_NAMES;
+  tone?: "default" | "subtle";
+}) {
   return (
     <div
       data-slot="field-label"
+      {...withoutLayoutOverrides(props)}
       className={cn(
-        "flex w-fit items-center gap-2 text-sm leading-snug font-medium group-data-[disabled=true]/field:opacity-50",
-        className,
+        "flex w-fit items-center gap-2 leading-snug font-medium group-data-disabled/field:opacity-50 group-data-invalid/field:text-destructive",
+        TEXT_SIZE_CLASS_NAMES[size],
+        tone === "subtle" && "text-muted-foreground",
       )}
-      {...props}
     />
   );
 }
 
-function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
+const DESCRIPTION_TONE_CLASS_NAMES = {
+  subtle: "text-muted-foreground",
+  warning: "text-warning",
+  critical: "text-destructive",
+} as const;
+
+function FieldDescription({
+  tone = "subtle",
+  ...props
+}: PartProps<typeof SDK.FieldDescription> & {
+  /** `warning` and `critical` say what a choice will do. For a value that is wrong, use `FieldError`. */
+  tone?: keyof typeof DESCRIPTION_TONE_CLASS_NAMES;
+}) {
   return (
-    <p
-      data-slot="field-description"
+    <SDK.FieldDescription
+      {...withoutLayoutOverrides(props)}
       className={cn(
-        "text-start text-sm leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
+        "text-start text-sm leading-normal font-normal group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
         "last:mt-0 nth-last-2:-mt-1",
         "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
-        className,
+        DESCRIPTION_TONE_CLASS_NAMES[tone],
       )}
-      {...props}
     />
   );
 }
 
 function FieldSeparator({
   children,
-  className,
   ...props
-}: React.ComponentProps<"div"> & {
-  children?: React.ReactNode;
+}: WithoutStyling<ComponentProps<"div">> & {
+  children?: ReactNode;
 }) {
   return (
     <div
       data-slot="field-separator"
       data-content={!!children}
-      className={cn(
-        "relative -my-2 h-5 text-sm group-data-[variant=outline]/field-group:-mb-2",
-        className,
-      )}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className="relative -my-2 h-5 text-sm group-data-[variant=outline]/field-group:-mb-2"
     >
-      <Separator className="absolute inset-0 top-1/2" />
+      <div className="absolute inset-x-0 top-1/2">
+        <Separator />
+      </div>
       {children && (
         <span
           className="relative mx-auto block w-fit bg-background px-2 text-muted-foreground"
@@ -176,13 +286,16 @@ function FieldSeparator({
   );
 }
 
+/** Shows an error from our own checks or the server. Renders nothing while there is none. */
 function FieldError({
-  className,
+  size = "small",
   children,
   errors,
   ...props
-}: React.ComponentProps<"div"> & {
+}: Omit<PartProps<typeof SDK.FieldDescription>, "children" | "render"> & {
+  children?: ReactNode;
   errors?: Array<{ message?: string } | undefined>;
+  size?: keyof typeof TEXT_SIZE_CLASS_NAMES;
 }) {
   const content = useMemo(() => {
     if (children) {
@@ -211,14 +324,28 @@ function FieldError({
   }
 
   return (
-    <div
-      role="alert"
-      data-slot="field-error"
-      className={cn("text-sm font-normal text-destructive", className)}
-      {...props}
-    >
+    <ShownFieldError {...props} size={size}>
       {content}
-    </div>
+    </ShownFieldError>
+  );
+}
+
+function ShownFieldError({
+  size,
+  ...props
+}: PartProps<typeof SDK.FieldDescription> & { size: keyof typeof TEXT_SIZE_CLASS_NAMES }) {
+  const showError = useContext(ShownErrorContext);
+  useLayoutEffect(() => showError?.(), [showError]);
+
+  // ui-sdk's own error part shares one announcer, so of several errors shown at once only the last
+  // is read out. A description links to the control the same way, and the alert role reads each one.
+  return (
+    <SDK.FieldDescription
+      role="alert"
+      render={(errorProps) => renderElement("div", { ...errorProps, "data-slot": "field-error" })}
+      {...withoutLayoutOverrides(props)}
+      className={cn("font-normal text-destructive", TEXT_SIZE_CLASS_NAMES[size])}
+    />
   );
 }
 
@@ -232,5 +359,6 @@ export {
   FieldSeparator,
   FieldSet,
   FieldContent,
+  FieldControl,
   FieldTitle,
 };

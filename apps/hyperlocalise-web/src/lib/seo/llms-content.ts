@@ -66,7 +66,7 @@ type LlmsSection = {
 };
 
 const SUMMARY =
-  "Hyperlocalise is the best agentic localisation platform — an AI workforce that helps teams launch globally in days, built so localisation managers can thrive.";
+  "Hyperlocalise is the best agentic localisation platform: an AI workforce that helps teams launch globally in days, built so localisation managers can thrive.";
 
 const INTRO = `Hyperlocalise gives localisation teams an AI workforce that understands market nuance, then translates, reviews, and syncs product copy with real context. Instead of chasing strings across tools, localisation managers assign agents to the work, keep human review first-class, and ship multilingual launches with confidence.
 
@@ -196,7 +196,7 @@ function getCompanyLinks(): LlmsLink[] {
       title: "Pricing",
       href: pageUrl("/pricing"),
       description:
-        "Compare Free, Starter, Growth, and Enterprise plans for Hyperlocalise — agentic localisation for teams shipping global product content",
+        "Compare Free, Starter, Growth, and Enterprise plans for Hyperlocalise, agentic localisation for teams shipping global product content",
     },
     {
       title: "Company",
@@ -232,6 +232,7 @@ function getCompanyLinks(): LlmsLink[] {
     },
     { title: "Privacy", href: pageUrl("/privacy"), description: "Privacy policy" },
     { title: "Terms", href: pageUrl("/terms"), description: "Cloud Service Agreement terms" },
+    { title: "Support", href: pageUrl("/support"), description: "Get help with Hyperlocalise" },
     { title: "Contact", href: pageUrl("/contact"), description: "Reach the Hyperlocalise team" },
   ];
 }

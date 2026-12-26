@@ -19,9 +19,13 @@ type VisualWorkflowDefinitionWithNodes = {
 /** Steps that send through the connection of the person who last saved them. */
 const CREDENTIAL_OWNER_KINDS = new Set<VisualNodeConfig["kind"]>([
   "action.notify_email",
+  "action.create_issue",
   "action.crowdin_pre_translate",
   "action.crowdin_create_task",
   "action.crowdin_check_progress",
+  "action.tms_create_job",
+  "action.tms_check_progress",
+  "action.tms_get_translations",
   "action.pick_assignee",
 ]);
 
@@ -30,9 +34,13 @@ type CredentialOwnerNodeConfig = Extract<
   {
     kind:
       | "action.notify_email"
+      | "action.create_issue"
       | "action.crowdin_pre_translate"
       | "action.crowdin_create_task"
       | "action.crowdin_check_progress"
+      | "action.tms_create_job"
+      | "action.tms_check_progress"
+      | "action.tms_get_translations"
       | "action.pick_assignee";
   }
 >;

@@ -41,6 +41,8 @@ const htmlMetaNameSchema = z
 
 export const htmlImportSettingsSchema = z.object({
   excludedElements: z.array(htmlTagNameSchema).max(20).default([]),
+  /** Attribute names to skip translating, for example `alt` or `title`. */
+  excludedAttributes: z.array(htmlTagNameSchema).max(20).default([]),
   /** Extra `<meta name|property>` values whose content is translated. */
   metaNames: z.array(htmlMetaNameSchema).max(20).default([]),
   icuSubfilter: z.boolean().default(false),
@@ -72,6 +74,7 @@ export const excelImportSettingsSchema = z.object({
 export const repositorySourceFileImportSettingsSchema = z.object({
   html: htmlImportSettingsSchema.default({
     excludedElements: [],
+    excludedAttributes: [],
     metaNames: [],
     icuSubfilter: false,
   }),
@@ -117,7 +120,10 @@ export function jsonImportSettingsAreActive(settings: JsonImportSettings): boole
 
 export function htmlImportSettingsAreActive(settings: HtmlImportSettings): boolean {
   return (
-    settings.excludedElements.length > 0 || settings.metaNames.length > 0 || settings.icuSubfilter
+    settings.excludedElements.length > 0 ||
+    settings.excludedAttributes.length > 0 ||
+    settings.metaNames.length > 0 ||
+    settings.icuSubfilter
   );
 }
 

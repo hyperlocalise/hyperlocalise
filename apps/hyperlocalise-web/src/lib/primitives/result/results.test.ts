@@ -140,7 +140,6 @@ describe("Result", () => {
     });
 
     it("should handle promise that rejects with null", async () => {
-      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
       const inputPromise = Promise.reject(null);
 
       const actualResult = await fromThrowableAsync(inputPromise);
@@ -208,9 +207,7 @@ describe("Result", () => {
     });
 
     it("should handle function with multiple parameters", () => {
-      const inputFunction = (a: number, b: number, c: string) =>
-        // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-        `${a + b}: ${c}`;
+      const inputFunction = (a: number, b: number, c: string) => `${a + b}: ${c}`;
       const inputA = 10;
       const inputB = 20;
       const inputC = "result";

@@ -19,6 +19,7 @@ import {
   normalizeCrowdinApiBaseUrl,
 } from "@/lib/providers/adapters/crowdin/crowdin-api";
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
+import { resolveLokaliseBaseUrl } from "@/lib/providers/adapters/lokalise/lokalise-api";
 import { lokaliseAuth } from "@/lib/providers/adapters/lokalise/lokalise-auth";
 import {
   phraseStringsAuthorizationHeader,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/providers/adapters/phrase/phrase-tms-api";
 import {
   parseSmartlingCredentials,
+  resolveSmartlingApiRoot,
   SmartlingApiClient,
   SmartlingApiError,
 } from "@/lib/providers/adapters/smartling/smartling-api";
@@ -42,7 +44,6 @@ import {
   type ExternalTmsCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import { resolveExternalTmsSecretMaterialForActor } from "@/lib/providers/shared/tms-provider-content";
-import { normalizeProviderBaseUrl } from "@/lib/providers/shared/provider-url-safety";
 
 export type ExternalTmsAccessToken = {
   providerKind: ExternalTmsProviderKind;
@@ -156,9 +157,7 @@ async function mintSmartlingAccessToken(input: {
     credential: input.credential,
     organizationId: input.credential.organizationId,
   });
-  const baseUrl =
-    normalizeProviderBaseUrl(input.credential.baseUrl, "https://api.smartling.com") ??
-    "https://api.smartling.com";
+  const baseUrl = resolveSmartlingApiRoot(input.credential.baseUrl);
   const client = new SmartlingApiClient({
     credentials: secretMaterial,
     authBaseUrl: `${baseUrl}/auth-api/v2`,
@@ -181,10 +180,17 @@ async function mintSmartlingAccessToken(input: {
     };
   } catch (error) {
     if (error instanceof SmartlingApiError) {
+      if (error.status === 401 || error.status === 403) {
+        // One code of ours for every refusal, so go-svc can tell it from "no TMS connected".
+        throw new ExternalTmsAccessTokenError(
+          "smartling_auth_invalid",
+          "Smartling refused the saved credentials. Update them in Integrations, then try again.",
+        );
+      }
       throw new ExternalTmsAccessTokenError(
         error.code ?? "smartling_auth_failed",
-        "Smartling rejected the stored credential.",
-        error.status === 401 || error.status === 403 ? 400 : 502,
+        "Smartling could not check the saved credentials.",
+        502,
       );
     }
     throw error;
@@ -293,9 +299,7 @@ function formatAccessToken(input: {
   }
 
   if (input.credential.providerKind === "lokalise") {
-    const baseUrl =
-      normalizeProviderBaseUrl(input.credential.baseUrl, "https://api.lokalise.com") ??
-      "https://api.lokalise.com";
+    const baseUrl = resolveLokaliseBaseUrl(input.credential.baseUrl);
     const oauth = authMode === OAUTH_AUTH_MODE;
     const trimmed = input.secretMaterial.trim();
     const usesBearer = oauth || /^bearer\s+/i.test(trimmed);
@@ -307,7 +311,7 @@ function formatAccessToken(input: {
       headerName: usesBearer ? "Authorization" : "X-Api-Token",
       headerValue: usesBearer ? bearerAuthorization(trimmed) : trimmed,
       expiresAt: oauth ? input.expiresAt : null,
-      probeUrl: `${baseUrl}/api2/projects?limit=1`,
+      probeUrl: `${baseUrl}/projects?limit=1`,
     };
   }
 

@@ -42,10 +42,6 @@ type IntegrationsIndexPageProps = {
   categoryLabels: { id: IntegrationCategory; label: string }[];
 };
 
-/** Category filter pill; the chosen category is filled with the foreground colour. */
-const INTEGRATION_FILTER_PILL_CLASS =
-  "aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground/90";
-
 export function IntegrationsIndexPage({
   integrations,
   lang,
@@ -71,8 +67,12 @@ export function IntegrationsIndexPage({
 
   return (
     <Box background="canvas" width="full">
-      <main
-        className="mx-auto min-h-screen max-w-7xl text-foreground"
+      <Box
+        tagName="main"
+        centered
+        minHeight="screen"
+        maxWidth="page"
+        textColor="foreground"
         data-testid="page-integrations"
       >
         <Rows spacing="0">
@@ -99,7 +99,8 @@ export function IntegrationsIndexPage({
                   variant="pill"
                   size="sm"
                   aria-pressed={activeCategory === "all"}
-                  className={`${INTEGRATION_FILTER_PILL_CLASS} h-auto min-h-8`}
+                  data-active={activeCategory === "all" ? "" : undefined}
+                  height="content"
                   onClick={() => setActiveCategory("all")}
                 >
                   {copy.filterAll}
@@ -110,7 +111,8 @@ export function IntegrationsIndexPage({
                     variant="pill"
                     size="sm"
                     aria-pressed={activeCategory === category.id}
-                    className={`${INTEGRATION_FILTER_PILL_CLASS} h-auto min-h-8`}
+                    data-active={activeCategory === category.id ? "" : undefined}
+                    height="content"
                     onClick={() => setActiveCategory(category.id)}
                   >
                     {category.label}
@@ -157,7 +159,7 @@ export function IntegrationsIndexPage({
             <MarketingFooter columns={footerColumns} />
           </Box>
         </Rows>
-      </main>
+      </Box>
     </Box>
   );
 }

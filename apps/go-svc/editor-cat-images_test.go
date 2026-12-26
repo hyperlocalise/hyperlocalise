@@ -15,9 +15,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -158,6 +158,61 @@ func TestEditorCatImageUpload(t *testing.T) {
 	_ = fileID
 }
 
+// Two people open the same file: the second save says which file it started from.
+func TestEditorCatFileUploadRefusesAStaleBase(t *testing.T) {
+	const sourcePath = "docs/guide.adoc"
+	api, scope := editorCatTestAPI(t, "translator")
+	api.objects = visualContextObjectRegistry(t)
+	mustEditorCatSourceFile(t, scope, sourcePath)
+	type answer struct {
+		Error   string `json:"error"`
+		Details struct {
+			TargetAssetURL string `json:"targetAssetUrl"`
+		} `json:"details"`
+		ImageVariant struct {
+			StoredFileID string `json:"storedFileId"`
+		} `json:"imageVariant"`
+	}
+	save := func(content string, base *string, status int) answer {
+		t.Helper()
+		fields := map[string]string{"sourcePath": sourcePath, "targetLocale": "fr-FR"}
+		if base != nil {
+			fields["baseFileId"] = *base
+		}
+		rec := editorCatMultipartScope(t, api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/images/upload"),
+			fields, map[string][]byte{"file": []byte(content)}, map[string]string{"file": "guide.adoc"})
+		require.Equal(t, status, rec.Code, rec.Body.String())
+		var body answer
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body
+	}
+	stored := func() string {
+		var id string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+            select stored_file_id from project_image_variants
+            where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale='fr-FR'`,
+			scope.OrganizationID, scope.ProjectID, sourcePath).Scan(&id))
+		return id
+	}
+
+	none := ""
+	first := save("= Un", &none, http.StatusOK).ImageVariant.StoredFileID
+
+	refused := save("= Deux", &none, http.StatusConflict)
+	require.Equal(t, "stale_base", refused.Error)
+	require.Contains(t, refused.Details.TargetAssetURL, first)
+	require.Equal(t, first, stored(), "the first save is still there")
+
+	save("= Un", &none, http.StatusOK) // The same text is not a conflict.
+	current := stored()
+	second := save("= Deux", &current, http.StatusOK).ImageVariant.StoredFileID
+	require.Equal(t, second, stored())
+
+	// An older client does not say what it started from, so its save replaces the file.
+	third := save("= Trois", nil, http.StatusOK).ImageVariant.StoredFileID
+	require.Equal(t, third, stored())
+}
+
 func TestEditorCatImageRegenerate(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	provider := &stubIrisProvider{outputs: []irisProviderOutput{{
@@ -175,6 +230,67 @@ func TestEditorCatImageRegenerate(t *testing.T) {
 	require.Equal(t, 1, provider.calls)
 	require.Equal(t, "image-localise", provider.last.Model.ID)
 	require.Contains(t, rec.Body.String(), `"status":"needs_review"`)
+}
+
+func TestEditorCatImageRegenerateIncludesProjectGlossaryAndGuidelines(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	provider := &stubIrisProvider{outputs: []irisProviderOutput{{
+		Bytes: []byte("localized-png"), Filename: "hero-fr.png", ContentType: "image/png",
+	}}}
+	api.ai = &irisGenerationAPI{provider: provider, meter: &stubIrisMeter{features: true, tokens: true}}
+	api.objects = visualContextObjectRegistry(t)
+	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
+	png := mustVisualContextPNG(t, 8, 8)
+	mustEditorCatRepositoryImage(t, api, scope, fileID, "hero.png", png)
+
+	_, err := scope.Pool.Exec(t.Context(), `
+        update projects set translation_context = 'Crypto exchange campaign banner', source_locale = 'en-US'
+        where id = $1`, scope.ProjectID)
+	require.NoError(t, err)
+
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into guideline_documents (
+            id, organization_id, project_id, locale, locales, is_global, title,
+            storage_location_id, storage_key, filename, content_type, byte_size,
+            content, revision_id, version, mandatory, status
+        ) values (
+            gen_random_uuid(), $1, $2, 'fr-FR', array['fr-FR']::text[], false, 'French style guide',
+            'r2', 'guidelines/fr.md', 'fr.md', 'text/markdown', 32,
+            'Use formal French and keep Acme untranslated.', gen_random_uuid(), 1, true, 'ready'
+        )`, scope.OrganizationID, scope.ProjectID)
+	require.NoError(t, err)
+
+	var glossaryID, conceptID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        insert into glossaries (organization_id, name, source_locale, source, status)
+        values ($1, 'Acme Terms', 'en-US', 'native', 'active')
+        returning id::text`, scope.OrganizationID).Scan(&glossaryID))
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_glossaries (organization_id, project_id, glossary_id, priority)
+        values ($1, $2, $3, 1)`, scope.OrganizationID, scope.ProjectID, glossaryID)
+	require.NoError(t, err)
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+        insert into glossary_concepts (glossary_id, primary_term)
+        values ($1, 'Trial fund')
+        returning id::text`, glossaryID).Scan(&conceptID))
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into glossary_terms (glossary_id, concept_id, locale, term, source_term, target_term, review_status, forbidden)
+        values
+            ($1, $2, 'en-US', 'Trial fund', 'Trial fund', 'Trial fund', 'approved', false),
+            ($1, $2, 'fr-FR', 'crédit d''essai', 'Trial fund', 'crédit d''essai', 'approved', false),
+            ($1, $2, 'fr-FR', 'fonds gratuit', 'Trial fund', 'fonds gratuit', 'approved', true)`,
+		glossaryID, conceptID)
+	require.NoError(t, err)
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/images/regenerate"),
+		`{"sourcePath":"hero.png","targetLocale":"fr-FR","instructions":"Keep the CTA short"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, 1, provider.calls)
+	require.Contains(t, provider.last.Prompt, "Project translation context: Crypto exchange campaign banner")
+	require.Contains(t, provider.last.Prompt, "Workspace guidelines (style guide): Use formal French and keep Acme untranslated.")
+	require.Contains(t, provider.last.Prompt, "Project instructions: Keep the CTA short")
+	require.Contains(t, provider.last.Prompt, "- Trial fund -> crédit d'essai (fr-FR)")
+	require.Contains(t, provider.last.Prompt, "- Trial fund -> fonds gratuit (fr-FR); forbidden")
 }
 
 func TestEditorCatImageEditMarkup(t *testing.T) {
@@ -203,6 +319,62 @@ func TestEditorCatImageEditMarkup(t *testing.T) {
 	require.Equal(t, "image-edit", provider.last.Model.ID)
 	require.Contains(t, provider.last.Prompt, "Brighten the headline")
 	require.Contains(t, rec.Body.String(), `"storedFileId"`)
+}
+
+// The edit is drawn on the picture the person saw, so it never replaces a colleague's newer one.
+func TestEditorCatImageEditRefusesAStaleBase(t *testing.T) {
+	for _, status := range []string{"needs_review", "approved"} {
+		t.Run(status, func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, "translator")
+			provider := &stubIrisProvider{outputs: []irisProviderOutput{{
+				Bytes: []byte("edited-png"), Filename: "hero-fr.png", ContentType: "image/png",
+			}}}
+			api.ai = &irisGenerationAPI{provider: provider, meter: &stubIrisMeter{features: true, tokens: true}}
+			api.objects = visualContextObjectRegistry(t)
+			fileID := mustEditorCatSourceFile(t, scope, "hero.png")
+			image := mustVisualContextPNG(t, 6, 6)
+			theirs := mustEditorCatRepositoryImage(t, api, scope, fileID, "hero.png", image)
+			mustEditorCatImageVariant(t, scope, fileID, "hero.png", "fr-FR", status, theirs)
+			edit := func(base *string) *httptest.ResponseRecorder {
+				t.Helper()
+				fields := map[string]string{
+					"sourcePath": "hero.png", "targetLocale": "fr-FR", "kind": "markup", "instruction": "Brighten",
+				}
+				if status == "approved" {
+					fields["force"] = "true"
+				}
+				if base != nil {
+					fields["baseFileId"] = *base
+				}
+				return editorCatMultipartScope(t, api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/images/edit"),
+					fields, map[string][]byte{"image": image}, nil)
+			}
+			stored := func() string {
+				var id string
+				require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+                    select stored_file_id from project_image_variants
+                    where organization_id=$1 and project_id=$2 and source_path='hero.png' and target_locale='fr-FR'`,
+					scope.OrganizationID, scope.ProjectID).Scan(&id))
+				return id
+			}
+
+			for _, base := range []string{"file_older", ""} {
+				rec := edit(&base)
+				requireEditorCatError(t, rec, http.StatusConflict, "stale_base")
+				require.Contains(t, rec.Body.String(), theirs, "the answer names the newer picture")
+			}
+			require.Equal(t, 0, provider.calls, "a refused edit costs no AI call")
+			require.Equal(t, theirs, stored())
+
+			rec := edit(&theirs)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			require.NotEqual(t, theirs, stored())
+
+			// An older client does not say what it started from, so its edit is accepted.
+			rec = edit(nil)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		})
+	}
 }
 
 func requireEditorCatError(t *testing.T, rec *httptest.ResponseRecorder, status int, code string) {
@@ -343,7 +515,7 @@ func TestEditorCatImageRegenerateAIGateAndBilling(t *testing.T) {
 				Usage: []irisTokenUsage{{Model: "image-localise", InputTokens: 10, OutputTokens: 5}},
 			}}},
 			meter: meter,
-			pool:  api.pool,
+			pool:  api.Pool,
 		}
 		api.objects = visualContextObjectRegistry(t)
 		fileID := mustEditorCatSourceFile(t, scope, "hero.png")
@@ -669,9 +841,9 @@ func TestEditorCatImageUrlTranslationUploadRecordsRevisionAndRespectsKeyLock(t *
 
 	// A lock set after the route's check still refuses the write.
 	req := httptest.NewRequest(http.MethodPost, "/", nil).WithContext(t.Context())
-	actor := editorCatActor{organizationID: scope.OrganizationID, userID: scope.UserID}
+	actor := editorCatActor{OrganizationID: scope.OrganizationID, UserID: scope.UserID}
 	_, _, err = api.upsertImageUrlTranslation(req, actor, editorCatProject{ID: scope.ProjectID}, keyID, "fr-FR", "https://cdn.example/new.png", "file_x", nil)
 	var failure *editorCatError
 	require.ErrorAs(t, err, &failure)
-	require.Equal(t, http.StatusConflict, failure.status)
+	require.Equal(t, http.StatusConflict, failure.Status)
 }

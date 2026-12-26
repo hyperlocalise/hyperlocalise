@@ -1,0 +1,59 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it } from "vite-plus/test";
+
+import { ViewToolbarFilterMenuUiStore, ViewToolbarViewsUiStore } from "./view-toolbar-ui-store";
+
+describe("ViewToolbarViewsUiStore", () => {
+  it("returns a rename only when the name changed", () => {
+    const ui = new ViewToolbarViewsUiStore();
+    ui.startRename("mine", "Mine");
+    expect(ui.renameDraft).toBe("Mine");
+    expect(ui.finishRename("Mine")).toBeNull();
+    expect(ui.renamingViewId).toBeNull();
+
+    ui.startRename("mine", "Mine");
+    ui.setRenameDraft(" Ours ");
+    expect(ui.finishRename("Mine")).toBe("Ours");
+
+    ui.startRename("mine", "Mine");
+    ui.cancelRename();
+    expect(ui.renamingViewId).toBeNull();
+  });
+});
+
+describe("ViewToolbarFilterMenuUiStore", () => {
+  it("resets the drill-in when the menu closes", () => {
+    const ui = new ViewToolbarFilterMenuUiStore();
+    ui.toggleFromShortcut();
+    expect(ui.open).toBe(true);
+    expect(ui.openedByShortcut).toBe(true);
+
+    ui.setQuery("rev");
+    ui.openCategory("status", 40);
+    ui.toggleFromShortcut();
+
+    expect(ui.open).toBe(false);
+    expect(ui.openedByShortcut).toBe(false);
+    expect(ui.activeCategory).toBeNull();
+    expect(ui.query).toBe("");
+  });
+
+  it("closes the open field when the search changes", () => {
+    const ui = new ViewToolbarFilterMenuUiStore();
+    ui.openCategory("status", 40);
+    expect(ui.flyoutTop).toBe(40);
+    ui.setQuery("rev");
+    expect(ui.activeCategory).toBeNull();
+  });
+});

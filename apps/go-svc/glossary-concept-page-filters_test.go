@@ -35,6 +35,7 @@ func TestParseGlossaryConceptPageFilters(t *testing.T) {
 		"reviewStatus":     {"proposed"},
 		"termReviewStatus": {"approved"},
 		"linguisticStatus": {"preferred"},
+		"usageStatus":      {"deprecated"},
 		"provenance":       {"manual"},
 		"caseSensitive":    {"true"},
 		"forbidden":        {"false"},
@@ -53,7 +54,7 @@ func TestParseGlossaryConceptPageFilters(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, glossaryConceptPageFilters{
 		Search: "Checkout", Locale: "fr-FR", ReviewStatus: "proposed", TermReviewStatus: "approved",
-		LinguisticStatus: "preferred", Provenance: "manual", CaseSensitive: &trueValue, Forbidden: boolPtr(false),
+		LinguisticStatus: "preferred", UsageStatus: "deprecated", Provenance: "manual", CaseSensitive: &trueValue, Forbidden: boolPtr(false),
 		CreatedByUserID: testGlossaryID, ReviewedByUserID: testGlossaryID, ImportBatchID: testGlossaryID,
 		PartOfSpeech: "noun", TermType: "full form", Gender: "feminine",
 		ModifiedFrom: "2026-01-01T00:00:00Z", ModifiedTo: "2026-01-02T00:00:00.123456Z",
@@ -87,12 +88,12 @@ func TestParseGlossaryConceptPageFilters(t *testing.T) {
 }
 
 func TestGlossaryConceptPageWhere(t *testing.T) {
-	where, args := glossaryConceptPageWhere(testGlossaryID, glossaryConceptDefaultFilters())
+	where, args := glossaryConceptPageWhere(glossaryRecord{ID: testGlossaryID}, glossaryConceptDefaultFilters())
 	require.Equal(t, `c.glossary_id=$1 and c.archived_at is null`, where)
 	require.Equal(t, []any{testGlossaryID}, args)
 
 	trueValue := true
-	where, args = glossaryConceptPageWhere(testGlossaryID, glossaryConceptPageFilters{
+	where, args = glossaryConceptPageWhere(glossaryRecord{ID: testGlossaryID}, glossaryConceptPageFilters{
 		Locale: "fr-FR", ReviewStatus: "proposed", TermReviewStatus: "approved", LinguisticStatus: "preferred",
 		Provenance: "manual", CaseSensitive: &trueValue, Forbidden: boolPtr(false), CreatedByUserID: testGlossaryID,
 		PartOfSpeech: "noun", TermType: "phrase", Gender: "feminine", ModifiedFrom: "2026-01-01T00:00:00Z",
@@ -125,12 +126,12 @@ func TestGlossaryConceptPageWhere(t *testing.T) {
 }
 
 func TestGlossaryConceptSearchWhere(t *testing.T) {
-	where, args := glossaryConceptSearchWhere("Checkout", 1)
+	where, args := glossaryConceptSearchWhere("Checkout", "", 1)
 	require.Equal(t, `c.primary_term ilike $2 or c.subject ilike $3 or c.definition ilike $4 or c.note ilike $5 or exists (select 1 from glossary_terms t where t.concept_id=c.id and (t.term ilike $6 or t.description ilike $7 or t.note ilike $8 or t.metadata::text ilike $9 or t.search_vector @@ to_tsquery('simple', $10)))`, where)
 	require.Equal(t, []any{"%Checkout%", "%Checkout%", "%Checkout%", "%Checkout%", "%Checkout%", "%Checkout%", "%Checkout%", "%Checkout%", "Checkout:*"}, args)
 
 	mixed := "ABCDEF12-3456-4ABC-8DEF-0123456789AB"
-	where, args = glossaryConceptSearchWhere(mixed, 0)
+	where, args = glossaryConceptSearchWhere(mixed, "", 0)
 	require.Contains(t, where, `c.id=$5::uuid`)
 	require.Equal(t, strings.ToLower(mixed), args[4])
 }

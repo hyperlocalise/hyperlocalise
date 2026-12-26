@@ -1,0 +1,384 @@
+"use client";
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { ScalesIcon } from "@phosphor-icons/react";
+import { useState, type ReactElement, type ReactNode } from "react";
+import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { LanguageRoute } from "@/components/ui/language";
+import { Rows } from "@/components/ui/layout/rows";
+import { LoadError } from "@/components/ui/load-error";
+import { Meter } from "@/components/ui/meter";
+import { OperationProgress } from "@/components/ui/operation-progress";
+import { PageHeader } from "@/components/ui/page-header";
+import { PageShell } from "@/components/ui/page-shell";
+import { Section } from "@/components/ui/section";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
+import { Text } from "@/components/ui/typography";
+
+import { isEvalWorking, type EvalJudgeCheck, type EvalSummary, type NamedEvalRun } from "./eval";
+import { EvalBadge } from "./eval-badges";
+import { evalListMessages } from "./eval-list.messages";
+import { evalReportMessages as messages } from "./eval-report.messages";
+
+const FAILURE_MESSAGES: Partial<Record<string, (typeof messages)[keyof typeof messages]>> = {
+  queue_unavailable: messages.queue_unavailable,
+  prepare_failed: messages.prepare_failed,
+  prepare_timed_out: messages.prepare_timed_out,
+  stalled: messages.stalled,
+  call_limit_reached: messages.call_limit_reached,
+};
+
+/** One eval: which version did better, what that rests on, and how far it is. */
+export function EvalReport({
+  loaded,
+  error,
+  onRetry,
+  onCancel,
+  formatModel,
+  backLink,
+  reviewLink,
+  children,
+}: {
+  /** Undefined while it loads. */
+  loaded: (NamedEvalRun & { judgeCheck: EvalJudgeCheck }) | undefined;
+  /** It didn't load. */
+  error: boolean;
+  onRetry: () => void;
+  onCancel: () => Promise<void>;
+  /** Turns `openai/gpt-6-luna` into a name. */
+  formatModel: (model: string) => string;
+  /** Links without content: to the list, and to the page with `BlindReview`. */
+  backLink: ReactElement;
+  reviewLink: ReactElement;
+  /** The `EvalStrings`, once there are some. */
+  children?: ReactNode;
+}) {
+  const intl = useIntl();
+  if (!loaded) {
+    return (
+      <PageShell data-testid="page-eval">
+        {error ? (
+          <LoadError
+            titleTagName="h1"
+            title={intl.formatMessage(messages.loadFailed)}
+            onRetry={onRetry}
+          />
+        ) : (
+          <Skeleton height={240} width="full" />
+        )}
+      </PageShell>
+    );
+  }
+
+  const { run, baseline, candidate, testSet, judgeCheck } = loaded;
+  return (
+    <PageShell data-testid="page-eval" spacing="3u">
+      <PageHeader
+        titleVisibility="visible"
+        back={{ label: <FormattedMessage {...messages.back} />, link: backLink }}
+        title={intl.formatMessage(evalListMessages.versus, {
+          candidate: candidate.name,
+          baseline: baseline.name,
+        })}
+        // The result has a heading of its own.
+        badge={run.status === "done" ? undefined : <EvalBadge run={run} />}
+        meta={
+          <>
+            <Text tagName="span" size="small" tone="subtle" breakBehavior="anywhere">
+              {testSet.projectName}
+            </Text>
+            <Text tagName="span" size="small" tone="subtle">
+              <LanguageRoute
+                source={testSet.sourceLocale}
+                targets={[testSet.targetLocale]}
+                show="name"
+              />
+            </Text>
+            <Text tagName="span" size="small" tone="subtle">
+              <FormattedMessage
+                {...evalListMessages.stringCount}
+                values={{ count: testSet.stringCount }}
+              />
+            </Text>
+          </>
+        }
+      />
+      {isEvalWorking(run) ? <EvalProgress evalRun={loaded} onCancel={onCancel} /> : null}
+      {run.status === "failed" || run.status === "cancelled" ? (
+        <Alert intent={run.status === "failed" ? "destructive" : "neutral"} announce="static">
+          <AlertTitle>
+            <FormattedMessage {...messages[run.status]} />
+          </AlertTitle>
+          <AlertDescription>
+            {run.failureCode && FAILURE_MESSAGES[run.failureCode] ? (
+              <>
+                <FormattedMessage {...FAILURE_MESSAGES[run.failureCode]!} />{" "}
+              </>
+            ) : null}
+            <FormattedMessage {...messages.startAgain} />
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {run.status === "done" && run.summary ? (
+        <>
+          <Section
+            title={
+              <FormattedMessage
+                {...messages[run.summary.outcome]}
+                values={{ name: candidate.name }}
+              />
+            }
+            description={<OutcomeReason summary={run.summary} />}
+            actions={
+              <Button
+                variant={judgeCheck.status === "unchecked" ? "default" : "outline"}
+                render={reviewLink}
+              >
+                <FormattedMessage {...messages.review} />
+              </Button>
+            }
+          >
+            <JudgeCheck check={judgeCheck} judge={formatModel(run.judgeModel)} />
+          </Section>
+          <VersionTable evalRun={loaded} summary={run.summary} formatModel={formatModel} />
+        </>
+      ) : null}
+      {children}
+    </PageShell>
+  );
+}
+
+function EvalProgress({
+  evalRun: { run },
+  onCancel,
+}: {
+  evalRun: NamedEvalRun;
+  onCancel: () => Promise<void>;
+}) {
+  const intl = useIntl();
+  const failure = useFailureNotice();
+  const [cancelling, setCancelling] = useState(false);
+
+  async function cancel() {
+    failure.clear();
+    setCancelling(true);
+    try {
+      await onCancel();
+    } catch (error) {
+      failure.show(intl.formatMessage(messages.cancelFailed), error);
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  const preparing = run.status === "preparing";
+  return (
+    <Card>
+      <CardContent spacing="1.5u">
+        <OperationProgress
+          key={run.status}
+          label={<FormattedMessage {...(preparing ? messages.preparing : messages.progress)} />}
+          completed={preparing ? undefined : run.chunksSettled}
+          total={preparing ? undefined : run.chunksTotal}
+          slowHint={<FormattedMessage {...messages.progressHint} />}
+          onStop={() => void cancel()}
+          isStopping={cancelling}
+        />
+        {failure.notice}
+      </CardContent>
+    </Card>
+  );
+}
+
+const percent = (intl: IntlShape, share: number) =>
+  intl.formatNumber(share, { style: "percent", maximumFractionDigits: 0 });
+
+function OutcomeReason({ summary }: { summary: EvalSummary }) {
+  const intl = useIntl();
+  const { outcome, winRate, passMark, baseline, candidate } = summary;
+  if (outcome === "too_few") {
+    return (
+      <FormattedMessage
+        {...messages.tooFewWhy}
+        values={{ decided: baseline.wins + candidate.wins }}
+      />
+    );
+  }
+  if (outcome === "no_clear_difference" && winRate >= passMark) {
+    return <FormattedMessage {...messages.brokenMore} />;
+  }
+  return (
+    <FormattedMessage
+      {...messages.winRate}
+      values={{ rate: percent(intl, winRate), passMark: percent(intl, passMark) }}
+    />
+  );
+}
+
+/** The result counts only as far as the AI judge picks as people do. */
+function JudgeCheck({ check, judge }: { check: EvalJudgeCheck; judge: string }) {
+  const intl = useIntl();
+  const { status, choices, choicesNeeded } = check;
+  const agreement = percent(intl, check.agreement);
+  const progress = intl.formatMessage(messages.judgeProgress, { choices, needed: choicesNeeded });
+  return (
+    <Alert
+      intent={status === "trusted" ? "success" : status === "unchecked" ? "warning" : "destructive"}
+      announce="static"
+    >
+      <ScalesIcon />
+      <AlertDescription>
+        <Rows spacing="1.5u">
+          <Text size="small">
+            {status === "unchecked" ? (
+              <FormattedMessage
+                {...messages.judgeUnchecked}
+                values={{ left: Math.max(1, choicesNeeded - choices) }}
+              />
+            ) : (
+              <FormattedMessage
+                {...(status === "trusted" ? messages.judgeTrusted : messages.judgeNotTrusted)}
+                values={{ agreement, choices }}
+              />
+            )}{" "}
+            <FormattedMessage {...messages.judgeModel} values={{ model: judge }} />
+          </Text>
+          {status === "unchecked" ? (
+            <Rows spacing="0.5u">
+              <Meter
+                label={intl.formatMessage(messages.judgeTitle)}
+                valueLabel={progress}
+                value={choices}
+                max={choicesNeeded}
+                tone="warning"
+              />
+              <Text size="xsmall" tone="subtle" numeric="tabular">
+                {progress}
+              </Text>
+            </Rows>
+          ) : null}
+        </Rows>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+function VersionTable({
+  evalRun: { baseline, candidate },
+  summary,
+  formatModel,
+}: {
+  evalRun: NamedEvalRun;
+  summary: EvalSummary;
+  formatModel: (model: string) => string;
+}) {
+  const intl = useIntl();
+  const roles = [
+    { role: "baseline", version: baseline, result: summary.baseline },
+    { role: "candidate", version: candidate, result: summary.candidate },
+  ] as const;
+  type Role = (typeof roles)[number];
+
+  const rows: { key: keyof typeof messages; value: (role: Role) => ReactNode }[] = [
+    { key: "wins", value: ({ result }) => intl.formatNumber(result.wins) },
+    { key: "broken", value: ({ result }) => intl.formatNumber(result.broken) },
+    { key: "similarity", value: ({ result }) => percent(intl, result.similarity / 100) },
+    { key: "model", value: ({ version }) => formatModel(version.model) },
+    { key: "examples", value: ({ version }) => intl.formatNumber(version.exampleCount) },
+    {
+      key: "prompt",
+      value: ({ version }) => (
+        <FormattedMessage
+          {...(version.basePrompt === null ? messages.standardPrompt : messages.ownPrompt)}
+        />
+      ),
+    },
+    {
+      key: "instructions",
+      value: ({ version }) => version.instructions || <FormattedMessage {...messages.none} />,
+    },
+    {
+      key: "tokens",
+      value: ({ result }) =>
+        intl.formatNumber(result.usage.inputTokens + result.usage.outputTokens),
+    },
+    {
+      key: "time",
+      value: ({ result }) =>
+        intl.formatMessage(messages.seconds, {
+          seconds:
+            Math.round(result.usage.milliseconds / Math.max(1, result.usage.calls) / 100) / 10,
+        }),
+    },
+  ];
+
+  return (
+    <Section
+      title={<FormattedMessage {...messages.versions} />}
+      description={
+        <FormattedMessage
+          {...messages.comparedNote}
+          values={{ compared: summary.compared, strings: summary.strings, ties: summary.ties }}
+        />
+      }
+    >
+      <Table
+        stickyFirstColumn
+        aria-label={intl.formatMessage(messages.versions)}
+        layout="fixed"
+        frame="outline"
+      >
+        <TableHeader>
+          <TableRow>
+            <TableHead width="third" hideLabel>
+              <FormattedMessage {...messages.measure} />
+            </TableHead>
+            {roles.map(({ role, version }) => (
+              <TableHead key={role}>
+                <FormattedMessage {...messages[role]} values={{ name: version.name }} />
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map(({ key, value }) => (
+            <TableRow key={key} alignY="top">
+              <TableRowHeader weight="regular" tone="subtle" overflow="wrap">
+                <FormattedMessage {...messages[key]} />
+              </TableRowHeader>
+              {roles.map((role) => (
+                <TableCell key={role.role} overflow="anywhere">
+                  {value(role)}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Section>
+  );
+}

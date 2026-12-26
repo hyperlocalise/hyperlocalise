@@ -148,7 +148,7 @@ func TestStoredFileServiceDownloadURL(t *testing.T) {
 func TestStoredFileServiceLoad(t *testing.T) {
 	projectID := "proj_1"
 	pool := &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{projectID, nil, "primary", "k", "object://primary/k", nil, "a.json", "application/json", int64(4), "abcd"}},
+		{op: opQueryRow, scan: []any{projectID, nil, nil, "primary", "k", "object://primary/k", nil, "a.json", "application/json", int64(4), "abcd"}},
 		{op: opQueryRow, err: pgx.ErrNoRows},
 	}}
 	service, _, _ := newStoredFileTestService(t, pool)
@@ -248,9 +248,9 @@ func TestEditorFilesStayInObjectStorage(t *testing.T) {
 	service, s3, blobs := newStoredFileTestService(t, pool)
 	objects, err := service.objects.WithDefault(storedFileProviderVercelBlob)
 	require.NoError(t, err)
-	api := &editorCatAPI{pool: pool, objects: objects}
+	api := &editorCatAPI{editorCatCore: editorCatCore{Pool: pool}, objects: objects}
 
-	_, url, err := api.insertOrgEditorStoredFile(t.Context(), editorCatActor{organizationID: "org_1", userID: "user_1"}, nil, "a.png", []byte("png"), "image/png")
+	_, url, err := api.insertOrgEditorStoredFile(t.Context(), editorCatActor{OrganizationID: "org_1", UserID: "user_1"}, nil, "a.png", []byte("png"), "image/png")
 	require.NoError(t, err)
 	require.True(t, strings.HasPrefix(url, "object://primary/editor-uploads/org_1/"), url)
 	keys, err := s3.List(t.Context(), "editor-uploads/")

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { IssueSheetImportColumnMapping } from "@/lib/projects/issue-sheet/issue-sheet-csv-import";
+import type { IssueSheetImportColumnMapping } from "@/packages/queries/creating-queries/issue-sheet-csv-import";
 
 import type {
   GoSvcAssignableIssueMember,
@@ -383,6 +383,27 @@ export class GoSvcIssueSheetCommentsApi {
     return this.request.empty(
       issueSheetPath(organizationSlug, projectId, issueId, "comments", commentId),
       { method: "DELETE", ...options },
+    );
+  }
+
+  retryAgentReply(
+    organizationSlug: string,
+    projectId: string,
+    issueId: string,
+    commentId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GoSvcRecord>(
+      issueSheetPath(
+        organizationSlug,
+        projectId,
+        issueId,
+        "comments",
+        commentId,
+        "agent-reply",
+        "retry",
+      ),
+      { method: "POST", ...options },
     );
   }
 }

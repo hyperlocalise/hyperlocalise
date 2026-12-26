@@ -12,38 +12,56 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { CROWDIN_GLOSSARIES_DEFAULT_ORDER, GlossariesPageStore } from "./glossaries-page-store";
+import {
+  CROWDIN_GLOSSARIES_DEFAULT_ORDER,
+  crowdinGlossariesOrder,
+  GlossariesPageStore,
+} from "./glossaries-page-store";
 
 describe("GlossariesPageStore", () => {
-  it("tracks search as the only list filter", () => {
+  it("counts search and each filter, and clears them together", () => {
     const store = new GlossariesPageStore("acme");
 
     expect(store.hasActiveFilters).toBe(false);
     expect(store.activeFilterCount).toBe(0);
 
     store.setSearchQuery("  brand  ");
-    expect(store.filters).toEqual({ searchQuery: "  brand  " });
+    store.setFilter("locale", "fr-FR");
+    store.setFilter("source", "native");
+    expect(store.filters).toEqual({
+      searchQuery: "  brand  ",
+      projectId: null,
+      locale: "fr-FR",
+      source: "native",
+    });
     expect(store.hasActiveFilters).toBe(true);
-    expect(store.activeFilterCount).toBe(1);
+    expect(store.activeFilterCount).toBe(3);
 
     store.clearFilters();
-    expect(store.searchQuery).toBe("");
+    expect(store.filters).toEqual({
+      searchQuery: "",
+      projectId: null,
+      locale: null,
+      source: null,
+    });
     expect(store.hasActiveFilters).toBe(false);
   });
 
-  it("resets the Crowdin order and external project picker independently of search", () => {
+  it("keeps the sort and search when the external project picker resets", () => {
     const store = new GlossariesPageStore("acme");
-    store.setCrowdinOrderBy("name,createdAt desc");
+    store.setSort("name_asc");
     store.setSelectedExternalProjectId("ext_1");
     store.setSearchQuery("legal");
 
     store.resetExternalProjectSelection();
     expect(store.selectedExternalProjectId).toBe("");
-    expect(store.crowdinOrderBy).toBe("name,createdAt desc");
+    expect(store.sort).toBe("name_asc");
     expect(store.searchQuery).toBe("legal");
+  });
 
-    store.setCrowdinOrderBy(CROWDIN_GLOSSARIES_DEFAULT_ORDER);
-    expect(store.crowdinOrderBy).toBe(CROWDIN_GLOSSARIES_DEFAULT_ORDER);
+  it("falls back to Crowdin's default order for sorts it does not have", () => {
+    expect(crowdinGlossariesOrder("name_desc")).toBe("name desc");
+    expect(crowdinGlossariesOrder("updated_desc")).toBe(CROWDIN_GLOSSARIES_DEFAULT_ORDER);
   });
 
   it("tracks create-dialog chrome and resets after a successful submit", () => {
@@ -65,7 +83,7 @@ describe("GlossariesPageStore", () => {
     expect(store.createForm.name).toBe("Legal terms");
 
     store.setCreateDialogOpen(true);
-    store.setCreateErrors({ projectIds: "Select a project" });
+    store.setCreateErrors({ name: "Name is required" });
     store.resetCreateDialog();
     expect(store.createDialogOpen).toBe(false);
     expect(store.createForm).toEqual({

@@ -1,0 +1,184 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { create } from "@bufbuild/protobuf";
+import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { KeySchema, TranslationSchema } from "./gen/harmonia/v1/entities_pb";
+import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
+import { IndexedDbReplica, SAVED_BY_ONE_TAB_MS } from "./indexed-db-replica";
+import { type Cache, emptyCache, scopeKey } from "./replica";
+import { CHUNK_ROWS } from "./scope-chunks";
+
+const owner = { userId: "alice", organizationId: "org" };
+const scope = create(ScopeSchema, {
+  organizationId: "org",
+  projectId: "p",
+  branch: "main",
+  fileId: "f",
+  locale: "fr",
+});
+const key = (id: string, version = 1) =>
+  create(KeySchema, { id, name: id, version: BigInt(version) });
+const translation = (keyId: string, text: string) =>
+  create(TranslationSchema, { id: `t-${keyId}`, keyId, text });
+const names = (size: number) => Array.from({ length: size }, (_, n) => `key-${n}`);
+
+function file(ids: string[], cursor = "c1"): Cache {
+  const cache = emptyCache(cursor);
+  for (const id of ids) {
+    cache.keys.set(id, key(id));
+    cache.rows.set(id, translation(id, "Bonjour"));
+  }
+  return cache;
+}
+
+describe("IndexedDbReplica", () => {
+  let replica: IndexedDbReplica;
+  const stored = () => new IndexedDbReplica().load(owner, scope);
+  /** The chunks that `work` writes, as kind and index. */
+  async function writes(work: () => Promise<void>) {
+    const put = vi.spyOn(IDBObjectStore.prototype, "put");
+    await work();
+    const ids = put.mock.calls.map(([, id]) => (id as unknown[]).slice(3));
+    put.mockRestore();
+    return ids.filter((id) => id.length > 0);
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+    replica = new IndexedDbReplica();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("writes only the chunk a change is in, also after the file was loaded", async () => {
+    const ids = names(CHUNK_ROWS * 2 + 1);
+    const first = await writes(() => replica.store(owner, scope, file(ids)));
+    expect(first).toHaveLength(6);
+
+    const later = new IndexedDbReplica();
+    const cache = await later.load(owner, scope);
+    cache.rows.set(ids[CHUNK_ROWS], translation(ids[CHUNK_ROWS], "Salut"));
+    cache.cursor = "c2";
+    expect(await writes(() => later.store(owner, scope, cache))).toEqual([["rows", 1]]);
+    const { cursor, rows } = await stored();
+    expect([cursor, rows.size, rows.get(ids[CHUNK_ROWS])?.text]).toEqual([
+      "c2",
+      ids.length,
+      "Salut",
+    ]);
+  });
+
+  it("keeps the order of strings through deletes and inserts", async () => {
+    const ids = names(CHUNK_ROWS * 2 + 1);
+    const cache = file(ids);
+    await replica.store(owner, scope, cache);
+    // The whole first chunk, and one string of the second.
+    for (const id of ids.slice(0, CHUNK_ROWS + 1)) cache.keys.delete(id);
+    cache.keys.set("new", key("new"));
+    await replica.store(owner, scope, cache);
+    const reopened = await stored();
+    expect([...reopened.keys.keys()]).toEqual([...cache.keys.keys()]);
+
+    const later = new IndexedDbReplica();
+    const loaded = await later.load(owner, scope);
+    loaded.keys.set("newer", key("newer"));
+    await later.store(owner, scope, loaded);
+    expect([...(await stored()).keys.keys()]).toEqual([...cache.keys.keys(), "newer"]);
+  });
+
+  it("replaces every row with those of a new snapshot", async () => {
+    await replica.store(owner, scope, file(names(CHUNK_ROWS * 2)));
+    await replica.store(owner, scope, file(["only"], "c2"));
+    const { cursor, keys, rows } = await stored();
+    expect([cursor, [...keys.keys()], [...rows.keys()]]).toEqual(["c2", ["only"], ["only"]]);
+  });
+
+  it("never mixes the rows of two tabs", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const ids = names(CHUNK_ROWS + 1);
+    await replica.store(owner, scope, file(ids));
+    const other = new IndexedDbReplica();
+    const [here, there] = [await replica.load(owner, scope), await other.load(owner, scope)];
+
+    here.rows.set(ids[0], translation(ids[0], "Salut"));
+    here.cursor = "c2";
+    await replica.store(owner, scope, here);
+    // The other tab is ahead, but it has not saved the change to the first string.
+    there.rows.set(ids[0], translation(ids[0], "Salut"));
+    there.rows.set(ids[CHUNK_ROWS], translation(ids[CHUNK_ROWS], "Coucou"));
+    there.cursor = "c3";
+    expect(await writes(() => other.store(owner, scope, there))).toEqual([]);
+    expect((await stored()).cursor).toBe("c2");
+
+    vi.setSystemTime(Date.now() + SAVED_BY_ONE_TAB_MS);
+    await other.store(owner, scope, there);
+    const { cursor, rows } = await stored();
+    expect([cursor, rows.get(ids[0])?.text, rows.get(ids[CHUNK_ROWS])?.text]).toEqual([
+      "c3",
+      "Salut",
+      "Coucou",
+    ]);
+    // Now the first tab leaves it to the other one.
+    expect(await writes(() => replica.store(owner, scope, here))).toEqual([]);
+  });
+
+  it("stores the whole file again after its rows were dropped", async () => {
+    const cache = file(["a", "b"]);
+    await replica.store(owner, scope, cache);
+    await replica.remove(owner, scope);
+    expect((await stored()).cursor).toBe("");
+    await replica.store(owner, scope, cache);
+    expect((await stored()).keys.size).toBe(2);
+  });
+
+  it("keeps the scopes of one project apart, and a file's rows where they were", async () => {
+    expect(scopeKey(scope)).toBe('["org","p","main","f","fr"]');
+    // As a scope that was stored before kinds existed.
+    expect(scopeKey({ ...scope, kind: undefined! })).toBe(scopeKey(scope));
+    const ofProject = (kind: ScopeKind) =>
+      create(ScopeSchema, { organizationId: "org", projectId: "p", kind });
+    const status = ofProject(ScopeKind.PROJECT_STATUS);
+    const queries = ofProject(ScopeKind.PROJECT_QUERIES);
+    await replica.store(owner, status, file(["a"], "c1"));
+    await replica.store(owner, queries, file(["b", "c"], "c2"));
+    await replica.remove(owner, status);
+    expect((await replica.load(owner, status)).cursor).toBe("");
+    expect([...(await replica.load(owner, queries)).keys.keys()]).toEqual(["b", "c"]);
+  });
+
+  it("drops the rows of the format before, and keeps the queue", async () => {
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open("harmonia-old", 2);
+      request.onerror = () => reject(request.error);
+      request.onupgradeneeded = () => {
+        const id = [owner.userId, owner.organizationId];
+        request.result.createObjectStore("scopes").put(file(["a"]), [...id, "scope"]);
+        const queue = { clientId: "device", counter: BigInt(1), edits: [] };
+        request.result.createObjectStore("queues").put(queue, id);
+      };
+      request.onsuccess = () => {
+        request.result.close();
+        resolve();
+      };
+    });
+    const upgraded = new IndexedDbReplica("harmonia-old");
+    expect((await upgraded.load(owner, scope)).keys.size).toBe(0);
+    expect((await upgraded.queue(owner)).clientId).toBe("device");
+  });
+});

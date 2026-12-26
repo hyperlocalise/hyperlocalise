@@ -27,15 +27,15 @@ func TestGlossaryEmptyToNilAndListConcepts(t *testing.T) {
 	now := time.Now().UTC()
 	conceptID := uuid.NewString()
 	pool := &scriptPool{steps: []dbStep{
-		{op: opQueryRow, scan: []any{conceptID, "g1", "Checkout", "", "Payment", true, "", nil, nil, now, now}},
+		{op: opQueryRow, scan: []any{conceptID, "g1", "Checkout", "", "Payment", true, "", nil, nil, "approved", 1, now, now}},
 		{op: opQuery, table: [][]any{}},
 	}}
 	api.pool = pool
-	_, status, err = api.getConcept(context.Background(), glossaryRecord{ID: "g1", Source: "native", SourceLocale: "en-US"}, conceptID)
+	_, status, err = api.getConcept(context.Background(), glossaryRecord{ID: "g1", Source: "native", SourceLocale: "en-US"}, conceptID, true)
 	require.NoError(t, err)
 	require.Equal(t, 200, status)
 
-	_, _, err = api.getConcept(context.Background(), glossaryRecord{ID: "g1", Source: "external_tms"}, conceptID)
+	_, _, err = api.getConcept(context.Background(), glossaryRecord{ID: "g1", Source: "unsupported"}, conceptID, true)
 	require.EqualError(t, err, "glossary_not_found")
 }
 
@@ -44,14 +44,14 @@ func TestScanGlossaryConceptAndTerm(t *testing.T) {
 	url := "https://example.com"
 	pronunciation := "check out"
 	concept, err := scanGlossaryConcept(scriptScanRow{values: []any{
-		uuid.NewString(), "g1", "Checkout", "Commerce", "Payment", true, "note", &url, nil, now, now,
+		uuid.NewString(), "g1", "Checkout", "Commerce", "Payment", true, "note", &url, nil, "approved", 1, now, now,
 	}})
 	require.NoError(t, err)
 	require.Equal(t, "Checkout", concept.PrimaryTerm)
 	require.Empty(t, concept.Terms)
 
 	term, err := scanGlossaryTerm(scriptScanRow{values: []any{
-		uuid.NewString(), "g1", concept.ID, "en-US", "Checkout", "desc", "note", "noun", nil, nil, nil, nil, &pronunciation, "preferred", false, false, "manual", "approved", now, now,
+		uuid.NewString(), "g1", concept.ID, "en-US", "Checkout", "desc", "note", "noun", nil, nil, nil, nil, &pronunciation, "preferred", false, true, false, "manual", "approved", 1, now, now,
 	}}, "en-US")
 	require.NoError(t, err)
 	require.True(t, term.IsPrimary)
@@ -77,4 +77,51 @@ func TestGlossaryPronunciationInput(t *testing.T) {
 	tooLong := strings.Repeat("a", glossaryMaxPronunciation+1)
 	_, err = glossaryPronunciationInput(&tooLong)
 	require.EqualError(t, err, "invalid_glossary_payload")
+}
+
+func TestValidateGlossaryTermEnums(t *testing.T) {
+	str := func(value string) *string { return &value }
+	nullable := func(value string) glossaryNullableString {
+		return glossaryNullableString{Set: true, Value: &value}
+	}
+
+	valid := []glossaryConceptTermInput{
+		{},
+		{Status: str("preferred"), PartOfSpeech: str("proper noun"), Gender: nullable("feminine"), TermType: nullable("full form")},
+		{PartOfSpeech: str(""), Gender: nullable(""), TermType: nullable("")},
+		{Gender: glossaryNullableString{Set: true}, TermType: glossaryNullableString{Set: true}},
+	}
+	for _, term := range valid {
+		require.NoError(t, validateGlossaryTermEnums(term))
+	}
+
+	invalid := map[string]glossaryConceptTermInput{
+		"unknown status":         {Status: str("deprecated")},
+		"capitalised status":     {Status: str("Preferred")},
+		"empty status":           {Status: str("")},
+		"unknown part of speech": {PartOfSpeech: str("Noun")},
+		"unknown gender":         {Gender: nullable("male")},
+		"unknown term type":      {TermType: nullable("fullForm")},
+	}
+	for name, term := range invalid {
+		t.Run(name, func(t *testing.T) {
+			requireGlossaryFailure(t, validateGlossaryTermEnums(term), 400, "invalid_glossary_payload")
+		})
+	}
+}
+
+func TestChangedGlossaryTermEnumsSkipsHeldValues(t *testing.T) {
+	legacy := "Noun"
+	termType := "fullForm"
+	existing := glossaryConceptTermRecord{Status: "Preferred", PartOfSpeech: legacy, TermType: &termType}
+	input := glossaryConceptTermInput{
+		Status:       &existing.Status,
+		PartOfSpeech: &legacy,
+		TermType:     glossaryNullableString{Set: true, Value: &termType},
+	}
+	require.NoError(t, validateGlossaryTermEnums(changedGlossaryTermEnums(existing, input)))
+
+	deprecated := "deprecated"
+	input.Status = &deprecated
+	requireGlossaryFailure(t, validateGlossaryTermEnums(changedGlossaryTermEnums(existing, input)), 400, "invalid_glossary_payload")
 }

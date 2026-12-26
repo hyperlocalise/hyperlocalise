@@ -11,7 +11,9 @@
  * Version 2.0 or later.
  */
 import { isProjectMutationAllowed } from "@/api/auth/capability-guards";
-import { isWorkspaceOperatorRole } from "@/api/auth/policy";
+import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
+import { redirect } from "next/navigation";
+import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -21,20 +23,36 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return generateAuthenticatedPageMetadata(params, "projectSettings");
 }
 
+/** Project CDN distributions moved from Settings to Releases; keep old deep links working. */
+const FORMER_CDN_SECTION = "cdn";
+/** Repository syncs moved from Settings to the Sync page. */
+const FORMER_SYNC_SECTION = "sync";
+
 export default function ProjectSettingsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ organizationSlug: string; projectId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  return <ProjectSettingsPageLoader params={params} />;
+  return <ProjectSettingsPageLoader params={params} searchParams={searchParams} />;
 }
 
 async function ProjectSettingsPageLoader({
   params,
+  searchParams,
 }: {
   params: Promise<{ organizationSlug: string; projectId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { organizationSlug, projectId } = await params;
+  const { section } = await searchParams;
+  if (section === FORMER_SYNC_SECTION) {
+    redirect(buildProjectPath(organizationSlug, projectId, "sync"));
+  }
+  if (section === FORMER_CDN_SECTION) {
+    redirect(`${buildProjectPath(organizationSlug, projectId, "releases")}?tab=distributions`);
+  }
   const auth = await requireAppAuthContext({ organizationSlug });
 
   return (
@@ -43,6 +61,7 @@ async function ProjectSettingsPageLoader({
       projectId={projectId}
       canManageCatBehavior={isWorkspaceOperatorRole(auth.membership.role)}
       canManageSync={isProjectMutationAllowed(auth.membership.role)}
+      canManageQueries={hasCapability(auth.membership.role, "projects:write")}
     />
   );
 }

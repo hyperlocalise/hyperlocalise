@@ -14,8 +14,11 @@
  */
 import { siClaude, siCursor } from "simple-icons";
 
-import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 function CodexBrandIcon({ className }: { className?: string }) {
   return (
@@ -39,17 +42,20 @@ const MCP_CLIENTS = [
 
 export function McpClientLogos() {
   return (
-    <div className="flex shrink-0 gap-2">
+    <Box display="flex" flexSize="fixed" spacing="1u">
       {MCP_CLIENTS.map((client) => (
-        <span
-          key={client.name}
-          title={client.name}
-          className="flex size-11 items-center justify-center rounded-xl border border-border/70 bg-muted/40"
-        >
-          {client.icon}
-          <span className="sr-only">{client.name}</span>
-        </span>
+        <Tooltip key={client.name}>
+          <TooltipTrigger
+            render={
+              <span className="flex size-11 items-center justify-center rounded-xl border border-border-faint bg-muted-faint" />
+            }
+          >
+            {client.icon}
+            <VisuallyHidden>{client.name}</VisuallyHidden>
+          </TooltipTrigger>
+          <TooltipContent>{client.name}</TooltipContent>
+        </Tooltip>
       ))}
-    </div>
+    </Box>
   );
 }

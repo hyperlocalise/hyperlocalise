@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -101,6 +102,9 @@ func (api *memberAPI) revokeOrganizationMembershipAccess(ctx context.Context, ac
 		member.localUserID, actor.organizationID); err != nil {
 		return false, err
 	}
+	if err := releaseRemovedMemberTasks(ctx, tx, actor.organizationID, member.localUserID); err != nil {
+		return false, err
+	}
 	if _, err := tx.Exec(ctx, `
         delete from mcp_sessions
         where user_id=$1 and organization_id=$2`,
@@ -119,6 +123,10 @@ func (api *memberAPI) revokeOrganizationMembershipAccess(ctx context.Context, ac
         set revoked_at=now(), updated_at=now()
         where user_id=$1 and organization_id=$2 and revoked_at is null`,
 		member.localUserID, actor.organizationID); err != nil {
+		return false, err
+	}
+	paused, err := pauseRemovedMemberAutomations(ctx, tx, actor.organizationID, member.workosUserID)
+	if err != nil {
 		return false, err
 	}
 	rows, err := tx.Query(ctx, `
@@ -150,6 +158,15 @@ func (api *memberAPI) revokeOrganizationMembershipAccess(ctx context.Context, ac
 		return false, err
 	}
 
+	for _, automation := range paused {
+		api.enqueueMemberActivity(ctx, actor, "automation_disabled", "automation", automation.id, map[string]any{
+			"automationId": automation.id,
+			"name":         automation.name,
+			"status":       "paused",
+			"reason":       automationPauseReasonMemberRemoved,
+			"memberUserId": member.localUserID,
+		})
+	}
 	for _, key := range revoked {
 		err := patAuditor{}.emitPatRevoked(ctx, patRevokedAuditInput{
 			actorUserID:    actor.userID,
@@ -168,4 +185,67 @@ func (api *memberAPI) revokeOrganizationMembershipAccess(ctx context.Context, ac
 		})
 	}
 	return true, nil
+}
+
+// automationPauseReasonMemberRemoved marks an automation paused because the person whose
+// connected account it signs in with left the workspace.
+const automationPauseReasonMemberRemoved = "member_removed"
+
+type pausedAutomation struct {
+	id, name string
+}
+
+// pauseRemovedMemberAutomations pauses the active automations whose tools sign in with an
+// account the removed person connected, so they stop instead of failing on their next run. Each
+// tool that signs in through a connection keeps the connecting person's WorkOS user under
+// `workosUserId` in tool_config (the shape the leave preview reads in member-leave.go). An admin
+// reconnects the tool and resumes the automation. Keep in step with pauseRemovedMemberAutomations
+// in the web app (src/api/auth/workos-sync.ts), which the WorkOS webhook runs.
+func pauseRemovedMemberAutomations(ctx context.Context, tx pgx.Tx, organizationID, workosUserID string) ([]pausedAutomation, error) {
+	if workosUserID == "" {
+		return nil, nil
+	}
+	rows, err := tx.Query(ctx, `
+        update workspace_automations a
+        set status='paused', updated_at=now()
+        where a.organization_id=$1 and a.status='active'
+          and jsonb_typeof(a.tool_config)='object'
+          and exists (
+              select 1 from jsonb_each(a.tool_config) tool
+              where jsonb_typeof(tool.value)='object' and tool.value->>'workosUserId'=$2
+          )
+        returning a.id::text, a.name`, organizationID, workosUserID)
+	if err != nil {
+		return nil, fmt.Errorf("pause removed member automations: %w", err)
+	}
+	defer rows.Close()
+	var paused []pausedAutomation
+	for rows.Next() {
+		var automation pausedAutomation
+		if err := rows.Scan(&automation.id, &automation.name); err != nil {
+			return nil, err
+		}
+		paused = append(paused, automation)
+	}
+	return paused, rows.Err()
+}
+
+// releaseRemovedMemberTasks takes the open tasks a removed person owns off them, so nobody who can
+// no longer sign in holds work. A task given to a vendor team or another audience goes back to it
+// (the web app's job change pump gives an `auto` task out again and tells a `claim` task's audience
+// it is available); any other task is left with no owner, and the pump tells its maker and the
+// localization managers, who hand it out. The change records no actor: whoever removed the person
+// did not give the tasks back, so they hear about them too. Done, failed and cancelled tasks keep
+// their owner for the record. Keep in step with releaseRemovedMemberTasks in the web app
+// (src/api/auth/workos-sync.ts), which the WorkOS webhook runs.
+func releaseRemovedMemberTasks(ctx context.Context, tx pgx.Tx, organizationID, userID string) error {
+	_, err := updateJobsTracked(ctx, tx, "",
+		`owner_user_id = null, assignee_type = null, updated_at = now()`,
+		`j.organization_id = $1 and j.owner_user_id = $2::uuid
+            and j.status in ('queued', 'running', 'waiting_for_review')`,
+		organizationID, userID)
+	if err != nil {
+		return fmt.Errorf("release removed member tasks: %w", err)
+	}
+	return nil
 }

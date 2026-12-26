@@ -22,11 +22,18 @@ import {
 import { getIntercomPushEligibility } from "./push-eligibility";
 
 const mocks = vi.hoisted(() => ({
+  loadProjectDeliveryRequirement: vi.fn(async (..._args: unknown[]) => "any"),
   getStoredFileContent: vi.fn(),
   getLatestRepositorySourceFileVersion: vi.fn(),
   listKeysForProject: vi.fn(),
   getTranslationsByKeyIds: vi.fn(),
   loadAsPrefilledEntries: vi.fn(),
+}));
+
+vi.mock("@/lib/projects/delivery/delivery-requirement", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/delivery/delivery-requirement")>()),
+  loadProjectDeliveryRequirement: (...args: unknown[]) =>
+    mocks.loadProjectDeliveryRequirement(...args),
 }));
 
 vi.mock("@/lib/file-storage/records", () => ({

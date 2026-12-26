@@ -244,6 +244,8 @@ type Failure struct {
 	Code            string `json:"code,omitempty"`
 	// resultCode is the --output-entries error code (see EntryError*).
 	resultCode string
+	// resultReason is why within resultCode (see failureResultReason).
+	resultReason string
 }
 
 type TokenUsage struct {
@@ -390,6 +392,9 @@ type Service struct {
 	results *runResults
 
 	importOptions map[string]translationfileparser.ImportOptions
+
+	// pseudo is set in a pseudo-translation run (RunPseudo).
+	pseudo *pseudoRun
 }
 
 type compiledSRX struct {
@@ -560,6 +565,10 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 						return nil, nil, fmt.Errorf("planning tasks: source path %q: %w", sourcePath, err)
 					}
 					if isSupportedImagePath(sourcePath) {
+						if s.pseudo != nil {
+							s.pseudo.skipImage(sourcePath)
+							continue
+						}
 						sourceContent, err := s.readProjectFile(sourcePath)
 						if err != nil {
 							if os.IsNotExist(err) {
@@ -681,6 +690,11 @@ func (s *Service) planTasks(cfg *config.I18NConfig, onlyBucket, onlyGroup string
 						}
 						if err := s.validateProjectPath(targetPath); err != nil {
 							return nil, nil, fmt.Errorf("planning tasks: target path %q: %w", targetPath, err)
+						}
+						if s.pseudo != nil {
+							if err := s.checkPseudoTarget(cfg, file, sourcePattern, sourcePath, targetPath); err != nil {
+								return nil, nil, err
+							}
 						}
 						for _, key := range keys {
 							sourceText := sourceEntries[key]

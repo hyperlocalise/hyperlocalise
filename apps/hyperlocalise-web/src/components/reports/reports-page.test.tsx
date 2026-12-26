@@ -13,31 +13,38 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
 
 import { ReportsPage } from "./reports-page";
+import { reportsResponseBodies, type ReportsApiCall } from "./reports.fixture";
 import {
   createReportsSettings,
+  reportsMembers,
+  reportsTasks,
+} from "@/packages/reports/filtering-reports/report-settings.fixture";
+import {
   createReportsWordCounts,
   createReportsWordSeries,
   reportsAiUsage,
   reportsBandSeries,
-  reportsCostEstimate,
   reportsCosts,
-  reportsResponseBodies,
   reportsWordCountSeries,
-  type ReportsApiCall,
   type WordCountSeries,
-} from "./reports.fixture";
+} from "@/packages/reports/reading-reports/reports.fixture";
+import { reportsCostEstimate } from "@/packages/reports/pricing-work/pricing-work.fixture";
 
 const mocks = vi.hoisted(() => ({
   search: "",
   calls: [] as ReportsApiCall[],
   bodies: {} as Record<string, unknown>,
+  statuses: {} as Record<string, number>,
+  holds: {} as Record<string, Promise<void>>,
+  savedViews: [] as SavedViewRecord[],
 }));
 
 const PATHNAME = "/en/org/acme/reports";
@@ -88,32 +95,6 @@ function currentHref() {
   return search ? `${PATHNAME}?${search}` : PATHNAME;
 }
 
-vi.mock("@/components/ui/chart", () => ({
-  // The chart's summary sentence is kept, as assistive technology reads it.
-  ChartContainer: ({
-    children,
-    role,
-    "aria-label": label,
-  }: {
-    children: ReactNode;
-    role?: string;
-    "aria-label"?: string;
-  }) => (
-    <div role={role} aria-label={label}>
-      {children}
-    </div>
-  ),
-  ChartTooltip: () => null,
-  ChartTooltipContent: () => null,
-}));
-
-vi.mock("recharts", () => ({
-  Bar: () => null,
-  BarChart: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  XAxis: () => null,
-  YAxis: () => null,
-}));
-
 vi.mock("@/lib/go-svc/use-go-svc-client", async () => ({
   useGoSvcClient: (await import("./reports.fixture")).reportsGoSvcClient(mocks),
 }));
@@ -122,13 +103,14 @@ function renderPage(projectId?: string) {
   replaceState(null, "", mocks.search ? `${PATHNAME}?${mocks.search}` : PATHNAME);
   address.set(mocks.search ? `${PATHNAME}?${mocks.search}` : PATHNAME);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const view = render(
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <ReportsPage organizationSlug="acme" projectId={projectId} />
       </QueryClientProvider>
     </IntlProvider>,
   );
+  return { ...view, queryClient };
 }
 
 const callsTo = (endpoint: string) => mocks.calls.filter((call) => call.endpoint === endpoint);
@@ -141,9 +123,81 @@ beforeEach(() => {
   mocks.search = "";
   mocks.calls.length = 0;
   mocks.bodies = reportsResponseBodies();
+  mocks.statuses = {};
+  mocks.holds = {};
+  mocks.savedViews = [];
 });
 
+/** Finds a filter's chip, which shows the filter's name and its value as two parts. */
+const filterChip = (label: string, value: string) => (_: string, element: Element | null) =>
+  element?.tagName === "SPAN" && element.textContent === `${label}${value}`;
+
+/** The button of an active filter, which holds its field and value. */
+const activeFilter = (label: string, value: string) => ({
+  name: `${label}: ${value}. Change`,
+});
+
+/** Opens a field of the Filter menu. */
+async function openFilterField(name: string) {
+  if (screen.queryAllByRole("menuitem").length === 0) {
+    // The first is the toolbar's own; the row of active filters has one too.
+    const [button] = await screen.findAllByRole("button", { name: /^Filter( \d+)?$/ });
+    await userEvent.click(button!);
+  }
+  await userEvent.click(await screen.findByRole("menuitem", { name: new RegExp(`^${name}`) }));
+}
+
+async function chooseFilter(field: string, value: string) {
+  await openFilterField(field);
+  await userEvent.click(await screen.findByRole("menuitemradio", { name: value }));
+}
+
 describe("Reports page", () => {
+  it("opens a saved view of another report, and drops the filters that were on", async () => {
+    mocks.search = "tab=costs&language=de-DE&range=90";
+    mocks.savedViews = [
+      {
+        id: "view_1",
+        list: "reports",
+        projectId: null,
+        name: "French words",
+        description: "",
+        icon: null,
+        state: { tab: "words", range: "last_month", language: "fr-FR" },
+        createdAt: "2026-12-24T00:00:00Z",
+        updatedAt: "2026-12-24T00:00:00Z",
+      },
+    ];
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "French words" }));
+    await waitFor(() =>
+      expect(currentHref()).toBe("/en/org/acme/reports?tab=words&range=last_month&language=fr-FR"),
+    );
+    expect(await screen.findByRole("table", { name: "Word counts" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "French words", pressed: true })).toBeInTheDocument();
+  });
+
+  it("offers the open report by email, except an estimate or to roles that see no costs", async () => {
+    const { unmount } = renderPage();
+    const button = { name: "Email this report" };
+    expect(await screen.findByRole("button", button)).toBeInTheDocument();
+    unmount();
+
+    mocks.search = "tab=estimate";
+    const estimate = renderPage();
+    await screen.findByRole("radio", { name: "Cost estimate" });
+    expect(screen.queryByRole("button", button)).not.toBeInTheDocument();
+    estimate.unmount();
+
+    mocks.search = "";
+    mocks.bodies = reportsResponseBodies(
+      createReportsSettings({ financial: false, canManage: false }),
+    );
+    renderPage();
+    await screen.findByRole("radio", { name: "Time" });
+    expect(screen.queryByRole("button", button)).not.toBeInTheDocument();
+  });
+
   it("shows every tab to roles that see costs, and the period's headline numbers", async () => {
     renderPage();
     expect(await screen.findByText("48,210")).toBeInTheDocument();
@@ -224,23 +278,26 @@ describe("Reports page", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Dates This month/ }));
     const october = screen.getAllByRole("grid")[1]!;
     // Each day is named in full for screen readers, in the page's language.
-    // (inside this month, so already in the chosen range).
     await userEvent.click(
-      within(october).getByRole("button", { name: "Monday, October 5, 2026, selected" }),
+      within(october).getByRole("gridcell", { name: "Monday, October 5, 2026" }),
     );
     expect(screen.getByText("Now choose the last day.")).toBeInTheDocument();
-    await userEvent.click(within(october).getByText("12"));
+    await userEvent.click(
+      within(october).getByRole("gridcell", { name: "Monday, October 12, 2026" }),
+    );
     await waitFor(() =>
       expect(currentHref()).toBe(`${PATHNAME}?range=custom&from=2026-10-05&to=2026-10-12`),
     );
     // Days after today cannot be chosen.
     await userEvent.click(screen.getByRole("button", { name: /^Dates Oct 5\s–\s12, 2026$/ }));
     expect(
-      within(screen.getAllByRole("grid")[1]!).getByText("22").closest("button"),
-    ).toBeDisabled();
+      within(screen.getAllByRole("grid")[1]!).getByRole("gridcell", {
+        name: "Thursday, October 22, 2026",
+      }),
+    ).toHaveAttribute("aria-disabled", "true");
 
     // A typed day keeps the other end.
-    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-10-01" } });
+    fireEvent.input(screen.getByLabelText("From"), { target: { value: "10/1/2026" } });
     // Applied when the field is left, not on each change made while typing.
     expect(currentHref()).toBe(`${PATHNAME}?range=custom&from=2026-10-05&to=2026-10-12`);
     fireEvent.blur(screen.getByLabelText("From"));
@@ -254,10 +311,11 @@ describe("Reports page", () => {
     renderPage();
     const table = await screen.findByRole("table", { name: "Work by person" });
     const rows = within(table).getAllByRole("row");
+    // Initials stand in for the pictures nobody has here.
     expect(rows.map((row) => row.textContent)).toEqual([
       "PersonLanguagesFinishedKept unchangedHeavily editedTime loggedPaid",
-      "Mina Parkde-DE, ja-JP6,2002,1001,1004 h 00 m$512.40",
-      "Tom Weberde-DE1,40004001 h 30 m$168.00",
+      "MPMina Park🇩🇪de-DEGerman (Germany)🇯🇵ja-JPJapanese (Japan)6,2002,1001,1004 h 00 m$512.40",
+      "TWTom Weber🇩🇪de-DEGerman (Germany)1,40004001 h 30 m$168.00",
     ]);
     expect(screen.getByText("Paid for people's work")).toBeInTheDocument();
     expect(screen.getByText("3 strings have no rate")).toBeInTheDocument();
@@ -279,6 +337,38 @@ describe("Reports page", () => {
       step: "review",
       unit: "characters",
     });
+  });
+
+  it("opens Contributors on work at every step, and says when it is narrowed to translation", async () => {
+    mocks.search = "tab=contributors";
+    renderPage();
+    await screen.findByRole("table", { name: "Work by person" });
+    expect(callsTo("contributors").at(-1)?.args.query).not.toHaveProperty("step");
+    expect(filterLabels()).toEqual(["Dates"]);
+
+    await chooseFilter("Step", "Translation");
+    expect(
+      await screen.findByRole("button", activeFilter("Step", "Translation")),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(callsTo("contributors").at(-1)?.args.query).toMatchObject({ step: "translation" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Remove Step filter" }));
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=contributors`));
+  });
+
+  it("says which step Word counts shows, and switches it", async () => {
+    mocks.search = "tab=words";
+    renderPage();
+    await waitFor(() =>
+      expect(callsTo("words").at(-1)?.args.query).toMatchObject({ step: "translation" }),
+    );
+    const steps = within(screen.getByRole("radiogroup", { name: "Step" }));
+    expect(steps.getByRole("radio", { name: "Translation" })).toBeChecked();
+    await userEvent.click(steps.getByRole("radio", { name: "Review" }));
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&step=review`));
+    await userEvent.click(steps.getByRole("radio", { name: "Translation" }));
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words`));
   });
 
   it("shows other roles their own row on the Contributors tab, without pay", async () => {
@@ -328,17 +418,30 @@ describe("Reports page", () => {
       expect(callsTo(endpoint)).toEqual([]);
   });
 
+  it("filters Contributors by a member, shown by name", async () => {
+    mocks.search = "tab=contributors";
+    renderPage();
+    await chooseFilter("Person", "Mina Park");
+    expect(
+      await screen.findByRole("button", activeFilter("Person", "Mina Park")),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(currentHref()).toContain(`person=${reportsMembers[0]!.userId}`));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Person filter" }));
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=contributors`));
+  });
+
   it("shows only the filters the open tab uses", async () => {
     mocks.search = "tab=estimate";
     const { unmount } = renderPage();
     expect(await screen.findByText("Choose tasks to estimate")).toBeInTheDocument();
     expect(filterLabels()).toEqual(["Tasks"]);
     expect(screen.getByRole("button", { name: "Manage rates" })).toBeInTheDocument();
-    // Project, language and rate card are behind the Filters button.
-    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
-    expect(await screen.findByRole("combobox", { name: "Project" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Language" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Rate card" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
+      "Project",
+      "Language",
+      expect.stringContaining("Rate card"),
+    ]);
     // No tasks chosen, so nothing is estimated.
     expect(callsTo("cost-estimate")).toEqual([]);
     unmount();
@@ -347,7 +450,7 @@ describe("Reports page", () => {
     renderPage();
     expect(await screen.findByText("Web app")).toBeInTheDocument();
     expect(filterLabels()).toEqual([]);
-    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
   });
 
   it("reads the tab and filters from the URL and writes changes back", async () => {
@@ -362,7 +465,7 @@ describe("Reports page", () => {
       mode: "arrived",
       page: "1",
     });
-    await userEvent.click(screen.getByRole("button", { name: "Strings" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Strings" }));
     await waitFor(() =>
       expect(currentHref()).toBe("/en/org/acme/reports?tab=words&range=7&unit=strings&group=task"),
     );
@@ -382,7 +485,6 @@ describe("Reports page", () => {
   it("charts volume over time for every grouping, split and per bar as chosen", async () => {
     mocks.search = "tab=words&per=week";
     renderPage();
-    // The chart itself is mocked away; its section, legend and subtitle are the page's.
     const section = await screen.findByRole("region", { name: "Volume over time" });
     expect(
       (await within(section).findAllByText(/^(Help centre|Web app|Other)$/)).map(
@@ -394,12 +496,12 @@ describe("Reports page", () => {
     expect(section).toHaveTextContent(
       "Words that arrived. Weeks start on Monday, UTC. A bar at either end counts only the days within these dates.",
     );
-    expect(within(section).getByRole("img")).toHaveAccessibleName(
+    expect(within(section).getByRole("slider")).toHaveAccessibleName(
       "Words from Sep 24 to Oct 21, 58,290 in all: Help centre: 39,870 and Web app: 18,420",
     );
-    const pressed = (name: string) =>
-      within(section).getByRole("button", { name }).getAttribute("aria-pressed");
-    expect([pressed("Project"), pressed("Week")]).toEqual(["true", "true"]);
+    const checked = (name: string) =>
+      within(section).getByRole("radio", { name }).getAttribute("aria-checked");
+    expect([checked("Project"), checked("Week")]).toEqual(["true", "true"]);
     expect(callsTo("word-series")[0].args.query).toMatchObject({
       split: "project",
       mode: "arrived",
@@ -411,7 +513,7 @@ describe("Reports page", () => {
       ...mocks.bodies,
       "word-series": { wordSeries: createReportsWordSeries(reportsBandSeries) },
     };
-    await userEvent.click(within(section).getByRole("button", { name: "Match band" }));
+    await userEvent.click(within(section).getByRole("radio", { name: "Match band" }));
     await waitFor(() => expect(section).toHaveTextContent("100% and repetitions"));
     expect(section).toHaveTextContent("75–94%");
     expect(section).toHaveTextContent("New and not matched");
@@ -419,8 +521,8 @@ describe("Reports page", () => {
     expect(callsTo("word-series").at(-1)?.args.query).toMatchObject({ split: "band" });
     expect(callsTo("words")).toHaveLength(1);
 
-    await userEvent.click(within(section).getByRole("button", { name: "Month" }));
-    expect(pressed("Month")).toBe("true");
+    await userEvent.click(within(section).getByRole("radio", { name: "Month" }));
+    expect(checked("Month")).toBe("true");
     await waitFor(() =>
       expect(callsTo("word-series").at(-1)?.args.query).toMatchObject({
         split: "band",
@@ -436,21 +538,21 @@ describe("Reports page", () => {
     renderPage();
     const section = await screen.findByRole("region", { name: "Volume over time" });
     // Over 45 days, weeks, as the server works it out; nothing is sent for it.
-    expect(within(section).getByRole("button", { name: "Week" })).toHaveAttribute(
-      "aria-pressed",
+    expect(within(section).getByRole("radio", { name: "Week" })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
     await waitFor(() => expect(callsTo("word-series")).toHaveLength(1));
     expect(callsTo("word-series")[0].args.query).not.toHaveProperty("per");
 
-    await userEvent.click(within(section).getByRole("button", { name: "Day" }));
+    await userEvent.click(within(section).getByRole("radio", { name: "Day" }));
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&range=90&per=day`));
     // New dates go back to their own bar length.
     await userEvent.click(screen.getByRole("button", { name: /^Dates Last 90 days/ }));
     await userEvent.click(await screen.findByRole("button", { name: "This month" }));
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&range=month`));
-    expect(within(section).getByRole("button", { name: "Day" })).toHaveAttribute(
-      "aria-pressed",
+    expect(within(section).getByRole("radio", { name: "Day" })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
   });
@@ -543,10 +645,11 @@ describe("Reports page", () => {
     mocks.search = "tab=words";
     renderPage();
     const bands = await screen.findByRole("region", { name: "Match bands" });
-    // Read out as one sentence each; the visible name, bar and figures are hidden from it.
-    for (const text of ["Repetition: 2,000, 3%", "100%: 4,000, 7%", "New: 52,290, 90%"])
-      expect(within(bands).getByText(text)).toHaveClass("sr-only");
-    expect(within(bands).getAllByRole("listitem")).toHaveLength(3);
+    expect(
+      within(bands)
+        .getAllByRole("listitem")
+        .map((band) => band.textContent),
+    ).toEqual(["Repetition2,0003%", "100%4,0007%", "New52,29090%"]);
   });
 
   it("groups word counts by language and by task step", async () => {
@@ -596,7 +699,7 @@ describe("Reports page", () => {
         },
       },
     };
-    await userEvent.click(screen.getByRole("button", { name: "By task step" }));
+    await userEvent.click(screen.getByRole("radio", { name: "By task step" }));
     await waitFor(() =>
       expect(
         within(screen.getByRole("table", { name: "Word counts" })).getByRole("columnheader", {
@@ -620,7 +723,7 @@ describe("Reports page", () => {
     renderPage();
     // The card and the table's total.
     expect(await screen.findAllByText("$41.25")).toHaveLength(2);
-    // The filter bar's dates (project, task, area, channel and key are behind Filters), then the
+    // The filter bar's dates (project, task, area, channel and key are in the Filter menu), then the
     // table's two groupings.
     expect(filterLabels()).toEqual(["Dates", "Group by", "Then by"]);
     expect(callsTo("ai-usage")[0]?.args.query).toMatchObject({
@@ -661,6 +764,50 @@ describe("Reports page", () => {
     );
   });
 
+  it("shows Lara by its characters, and leaves characters out when no Lara was used", async () => {
+    mocks.search = "tab=ai&ai=model";
+    const lara = {
+      ...reportsAiUsage.totals,
+      calls: 2,
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheAndReasoningTokens: 0,
+      characters: 1_500,
+      images: 0,
+      videos: 0,
+      chargeUsd: "0.03000000",
+      unrecordedCharges: 0,
+      ownKeyCalls: 0,
+    };
+    mocks.bodies = {
+      ...reportsResponseBodies(),
+      "ai-usage": {
+        aiUsage: {
+          ...reportsAiUsage,
+          groupBy: "model",
+          thenBy: null,
+          totals: lara,
+          rows: [{ key: "lara/lara", label: null, ...lara, children: [] }],
+        },
+      },
+    };
+    const { unmount } = renderPage();
+    const card = (await screen.findByText("Characters translated")).closest<HTMLElement>(
+      "[data-slot=stat]",
+    )!;
+    expect(within(card).getByText("1.5K")).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: "Breakdown" });
+    expect(within(table).getByRole("columnheader", { name: "Characters" })).toBeInTheDocument();
+    expect(within(table).getByRole("button", { name: "Show only Lara" })).toBeInTheDocument();
+    unmount();
+
+    mocks.bodies = reportsResponseBodies();
+    renderPage();
+    await screen.findByRole("table", { name: "Breakdown" });
+    expect(screen.queryByText("Characters translated")).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Characters" })).toBeNull();
+  });
+
   it("narrows only where a filter can stand for the row, and keeps the chosen task", async () => {
     mocks.search = "tab=ai&task=job_release&ai=project&ai2=model";
     const totals = {
@@ -668,6 +815,7 @@ describe("Reports page", () => {
       inputTokens: 400,
       outputTokens: 40,
       cacheAndReasoningTokens: 0,
+      characters: 0,
       images: 0,
       videos: 0,
       chargeUsd: "0.00400000",
@@ -750,7 +898,7 @@ describe("Reports page", () => {
     };
     const { unmount } = renderPage();
     const card = (await screen.findByText("AI credit used")).closest<HTMLElement>(
-      "[data-slot=report-stat-card]",
+      "[data-slot=stat]",
     )!;
     expect(within(card).getByText("No change to show")).toBeInTheDocument();
     expect(within(card).queryByText(/vs previous/)).toBeNull();
@@ -772,16 +920,14 @@ describe("Reports page", () => {
       };
       const view = renderPage();
       const shown = (await screen.findByText("AI credit used")).closest<HTMLElement>(
-        "[data-slot=report-stat-card]",
+        "[data-slot=stat]",
       )!;
       expect(Boolean(within(shown).queryByText(/vs previous/)), String(unrecorded)).toBe(compared);
       view.unmount();
     }
     renderPage();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Filters" }));
-    await userEvent.click(await screen.findByRole("combobox", { name: "Key" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Your own key" }));
+    await chooseFilter("Key", "Your own key");
     await waitFor(() => expect(currentHref()).toBe("/en/org/acme/reports?tab=ai&key=own_key"));
     // The chosen filter shows as a chip that clears it.
     await userEvent.click(await screen.findByRole("button", { name: "Remove Key filter" }));
@@ -844,9 +990,9 @@ describe("Reports page", () => {
       "ai-usage": { aiUsage: { ...reportsAiUsage, automationName: "Nightly" } },
     };
     renderPage();
-    expect(await screen.findByText("Model: openai/gpt-6-luna")).toBeInTheDocument();
+    expect(await screen.findByText(filterChip("Model", "openai/gpt-6-luna"))).toBeInTheDocument();
     // The automation's name comes with the usage.
-    expect(await screen.findByText("Automation: Nightly")).toBeInTheDocument();
+    expect(await screen.findByText(filterChip("Automation", "Nightly"))).toBeInTheDocument();
     expect(callsTo("ai-usage")[0]?.args.query).toMatchObject({
       model: "openai/gpt-6-luna",
       automationId: "auto_1",
@@ -1053,5 +1199,316 @@ describe("Reports page", () => {
     expect(Array.from(cells ?? [], (cell) => cell.textContent).slice(2, 4)).toEqual(["—", "—"]);
     expect(within(table).queryByText("Outside any project")).not.toBeInTheDocument();
     expect(screen.getByText(/AI charges are not split by language/)).toBeInTheDocument();
+  });
+});
+
+describe("Quotes from an estimate that is read again", () => {
+  const refusal = { error: "report_costs_forbidden", message: "You cannot see costs." };
+  const quoteButton = () => screen.getByRole("button", { name: "Create quote" });
+
+  /** The estimate, loaded and then read again with this answer. */
+  async function reload(queryClient: QueryClient, status: number, body?: unknown) {
+    mocks.statuses["cost-estimate"] = status;
+    if (body) mocks.bodies["cost-estimate"] = body;
+    await act(() => queryClient.invalidateQueries({ queryKey: ["reports", "acme"] }));
+  }
+
+  beforeEach(() => {
+    mocks.search = "tab=estimate&tasks=job_release";
+    vi.spyOn(window, "open").mockReturnValue(null);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([403, 404])(
+    "offers no quote once go-svc refuses the estimate with %i",
+    async (status) => {
+      const { queryClient } = renderPage();
+      await screen.findByRole("table", { name: "Cost estimate" });
+      const loaded = mocks.bodies["cost-estimate"];
+      expect(quoteButton()).toBeEnabled();
+
+      await reload(queryClient, status, refusal);
+      expect(await screen.findByText("Couldn't load this report.")).toBeInTheDocument();
+      expect(quoteButton()).toBeDisabled();
+      await userEvent.click(quoteButton());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      // Access given back: trying again brings the figures and the quote back.
+      mocks.statuses = {};
+      mocks.bodies["cost-estimate"] = loaded;
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await screen.findByRole("table", { name: "Cost estimate" });
+      await userEvent.click(quoteButton());
+      expect(await screen.findByRole("dialog", { name: "Create a quote" })).toBeInTheDocument();
+    },
+  );
+
+  it("closes an open quote when the estimate is refused, and leaves it closed", async () => {
+    const { queryClient } = renderPage();
+    await screen.findByRole("table", { name: "Cost estimate" });
+    const loaded = mocks.bodies["cost-estimate"];
+    await userEvent.click(quoteButton());
+    await screen.findByRole("dialog", { name: "Create a quote" });
+
+    await reload(queryClient, 403, refusal);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(window.open).not.toHaveBeenCalled();
+    expect(callsTo("cost-estimate/quote")).toEqual([]);
+
+    await reload(queryClient, 200, loaded);
+    await screen.findByRole("table", { name: "Cost estimate" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("keeps an open quote when go-svc is only busy", async () => {
+    const { queryClient } = renderPage();
+    await screen.findByRole("table", { name: "Cost estimate" });
+    await userEvent.click(quoteButton());
+    const dialog = await screen.findByRole("dialog", { name: "Create a quote" });
+
+    await reload(queryClient, 503, { error: "reports_busy", message: "Busy" });
+    expect(
+      await screen.findByText("Couldn't refresh these figures, so they may be out of date."),
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Print or save as PDF" }));
+    expect(window.open).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("A language chosen before the project", () => {
+  const chooseProject = (name: string) => chooseFilter("Project", name);
+
+  beforeEach(() => {
+    const settings = createReportsSettings();
+    const [web, help] = settings.projects;
+    mocks.bodies = reportsResponseBodies({
+      ...settings,
+      projects: [web!, { ...help!, targetLocales: ["fr-FR", "ja-JP"] }],
+    });
+  });
+
+  it("is dropped with the switch when the new project does not have it", async () => {
+    mocks.search = "tab=words&project=project_web&language=de-DE";
+    renderPage();
+    expect(
+      await screen.findByRole("button", activeFilter("Language", "German (Germany) (de-DE)")),
+    ).toBeInTheDocument();
+    await chooseProject("Help centre");
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&project=project_help`));
+    expect(
+      screen.queryByRole("button", activeFilter("Language", "German (Germany) (de-DE)")),
+    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(callsTo("words").at(-1)?.args.query).toMatchObject({ projectId: "project_help" }),
+    );
+    // One change: the new project was never read with the old language.
+    expect(
+      callsTo("words").filter(
+        ({ args }) => args.query?.projectId === "project_help" && args.query.targetLocale,
+      ),
+    ).toEqual([]);
+  });
+
+  it("stays when both projects have it", async () => {
+    mocks.search = "tab=words&project=project_web&language=ja-JP";
+    renderPage();
+    await chooseProject("Help centre");
+    await waitFor(() =>
+      expect(currentHref()).toBe(`${PATHNAME}?tab=words&project=project_help&language=ja-JP`),
+    );
+  });
+
+  it("stays when the project filter is removed", async () => {
+    mocks.search = "tab=words&project=project_web&language=de-DE";
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Project filter" }));
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&language=de-DE`));
+  });
+
+  it("is dropped by a switch made on a tab that hides it", async () => {
+    mocks.search = "tab=ai&project=project_web&language=de-DE";
+    renderPage();
+    await chooseProject("Help centre");
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=ai&project=project_help`));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("radio", { name: "Word counts" }));
+    await waitFor(() =>
+      expect(callsTo("words").at(-1)?.args.query).toMatchObject({ projectId: "project_help" }),
+    );
+    expect(callsTo("words").at(-1)?.args.query).not.toHaveProperty("targetLocale");
+  });
+
+  it("is dropped when an AI usage row narrows to a project without it", async () => {
+    mocks.search = "tab=ai&ai=project&language=fr-FR";
+    mocks.bodies["ai-usage"] = {
+      aiUsage: {
+        ...reportsAiUsage,
+        groupBy: "project",
+        thenBy: null,
+        rows: [{ ...reportsAiUsage.rows[0], key: "project_web", label: "Web app", children: [] }],
+      },
+    };
+    renderPage();
+    const table = await screen.findByRole("table", { name: "Breakdown" });
+    await userEvent.click(within(table).getByRole("button", { name: /Web app/ }));
+    await waitFor(() => expect(currentHref()).toContain("project=project_web"));
+    expect(currentHref()).not.toContain("language=");
+  });
+});
+
+/** The estimate's task box, which is on the page, and Word counts', in the Filter menu. */
+describe.each([
+  { picker: "estimate", search: "tab=estimate", option: "option", loading: "Loading tasks…" },
+  { picker: "filter", search: "tab=words", option: "menuitemradio", loading: "Loading…" },
+])("Searching tasks in the $picker picker", ({ picker, search, option, loading }) => {
+  const NO_MATCH = "No tasks with Reports data match.";
+  const FAILED = "Couldn't load tasks.";
+
+  async function openPicker() {
+    if (picker === "filter") await openFilterField("Task");
+    const input = await (picker === "filter"
+      ? screen.findByRole("textbox", { name: /task/ })
+      : screen.findByRole("combobox", { name: "Tasks" }));
+    await userEvent.click(input);
+    return input;
+  }
+
+  it("says it is loading until the search has answered", async () => {
+    let answer = () => {};
+    mocks.search = search;
+    mocks.holds["get jobs"] = new Promise((resolve) => (answer = resolve));
+    renderPage();
+    await openPicker();
+    expect(await screen.findByText(loading)).toBeInTheDocument();
+    expect(screen.queryByText(NO_MATCH)).not.toBeInTheDocument();
+    answer();
+    expect(await screen.findByRole(option, { name: /Release 4.2 strings/ })).toBeInTheDocument();
+    expect(screen.queryByText(loading)).not.toBeInTheDocument();
+  });
+
+  it("says nothing matches only when the search answered with nothing", async () => {
+    mocks.search = search;
+    mocks.bodies.jobs = { jobs: [] };
+    renderPage();
+    await openPicker();
+    expect(await screen.findByText(NO_MATCH)).toBeInTheDocument();
+    expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
+  });
+
+  it("says a search failed and tries it again", async () => {
+    mocks.search = search;
+    mocks.statuses.jobs = 503;
+    const { jobs } = mocks.bodies;
+    mocks.bodies.jobs = { error: "reports_busy", message: "Busy" };
+    renderPage();
+    const input = await openPicker();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(FAILED);
+    expect(screen.queryByText(NO_MATCH)).not.toBeInTheDocument();
+
+    mocks.statuses = {};
+    mocks.bodies.jobs = jobs;
+    await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    // Back in the search box, not lost with the button.
+    expect(input).toHaveFocus();
+    await userEvent.click(input);
+    expect(await screen.findByRole(option, { name: /Release 4.2 strings/ })).toBeInTheDocument();
+  });
+
+  it("searches once when typing pauses, and offers no earlier results meanwhile", async () => {
+    mocks.search = search;
+    renderPage();
+    const input = await openPicker();
+    await screen.findByRole(option, { name: /Release 4.2 strings/ });
+    mocks.bodies.jobs = { jobs: [reportsTasks[1]] };
+    await userEvent.type(input, "bill");
+    expect(screen.queryByRole(option, { name: /Release 4.2 strings/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole(option, { name: /billing articles/ })).toBeInTheDocument();
+    expect(callsTo("jobs").flatMap(({ args }) => args.query?.q ?? [])).toEqual(["bill"]);
+  });
+
+  it("offers no tasks of the project before while the new one's load", async () => {
+    mocks.search = search;
+    renderPage();
+    await openPicker();
+    await screen.findByRole(option, { name: /Release 4.2 strings/ });
+    await userEvent.keyboard("{Escape}");
+
+    mocks.holds["get jobs"] = new Promise(() => {});
+    await chooseFilter("Project", "Help centre");
+    await userEvent.keyboard("{Escape}{Escape}");
+    await openPicker();
+    expect(await screen.findByText(loading)).toBeInTheDocument();
+    expect(screen.queryByRole(option, { name: /Release 4.2 strings/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("Tasks chosen in a shared link", () => {
+  const busy = { error: "reports_busy", message: "Busy" };
+
+  it("names the task filter's task once it can be looked up again", async () => {
+    mocks.search = "tab=words&task=job_release";
+    mocks.statuses.jobs = 503;
+    const { jobs } = mocks.bodies;
+    mocks.bodies.jobs = busy;
+    renderPage();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load the chosen task.");
+    expect(screen.getByRole("button", activeFilter("Task", "Unknown task"))).toBeInTheDocument();
+
+    mocks.statuses = {};
+    mocks.bodies.jobs = jobs;
+    await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("button", activeFilter("Task", "Release 4.2 strings")),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("lets a task that could not be looked up be removed from the filter", async () => {
+    mocks.search = "tab=words&task=job_release";
+    mocks.statuses.jobs = 503;
+    mocks.bodies.jobs = busy;
+    renderPage();
+    await screen.findByRole("button", activeFilter("Task", "Unknown task"));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Task filter" }));
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words`));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows an estimate's tasks that could not be looked up, each removable", async () => {
+    mocks.search = "tab=estimate&tasks=job_release,job_billing";
+    mocks.statuses.jobs = 503;
+    mocks.bodies.jobs = busy;
+    renderPage();
+    const remove = await screen.findAllByRole("button", { name: "Remove Unknown task" });
+    expect(remove).toHaveLength(2);
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load tasks.");
+    await userEvent.click(remove[0]!);
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=estimate&tasks=job_billing`));
+  });
+
+  it("shows a deleted task in an estimate, and drops it when another is added", async () => {
+    mocks.search = "tab=estimate&tasks=job_deleted";
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Remove Unknown task" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("combobox", { name: "Tasks" }));
+    await userEvent.click(await screen.findByRole("option", { name: /Release 4.2 strings/ }));
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=estimate&tasks=job_release`));
+  });
+
+  it("keeps the first of two quick picks while it is looked up", async () => {
+    mocks.search = "tab=estimate";
+    renderPage();
+    await userEvent.click(await screen.findByRole("combobox", { name: "Tasks" }));
+    const first = await screen.findByRole("option", { name: /Release 4.2 strings/ });
+    mocks.holds["get jobs"] = new Promise(() => {});
+    await userEvent.click(first);
+    await userEvent.click(await screen.findByRole("option", { name: /billing articles/ }));
+    await waitFor(() =>
+      expect(currentHref()).toBe(`${PATHNAME}?tab=estimate&tasks=job_release%2Cjob_billing`),
+    );
   });
 });

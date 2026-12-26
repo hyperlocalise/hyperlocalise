@@ -1,9 +1,23 @@
 load("@rules_go//go:def.bzl", "go_library")
+load("//tools/bazel:go_race_test.bzl", "go_race_test")
 
 go_library(
     name = "evalset",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "load.go",
+        "types.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/evalset",
-    visibility = ["//visibility:public"],
+    visibility = ["//apps/cli:__subpackages__"],
     deps = ["@in_gopkg_yaml_v3//:yaml_v3"],
+)
+
+go_race_test(
+    name = "evalset_test",
+    srcs = [
+        "evalset_scout_test.go",
+        "judge_test.go",
+        "load_test.go",
+    ],
+    embed = [":evalset"],
 )

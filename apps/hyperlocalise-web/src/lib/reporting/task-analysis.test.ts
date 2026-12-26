@@ -151,8 +151,7 @@ describe("analyseTaskStrings", () => {
       targetLocales: ["fr-FR", "de-DE"],
       repositorySourceFileId: sourceFile.id,
     };
-    const today = new Date().toISOString().slice(0, 10);
-    expect(await analyseTaskStrings(input)).toEqual({ strings: 2, days: [today] });
+    expect(await analyseTaskStrings(input)).toEqual({ strings: 2 });
     // Running again, as a retried step would, adds nothing.
     expect((await analyseTaskStrings(input)).strings).toBe(2);
 
@@ -170,10 +169,10 @@ describe("analyseTaskStrings", () => {
     ]);
   });
 
-  it("marks the task's days, so the scheduled run shows its strings in its report", async () => {
+  it("marks the task's strings, so the scheduled run shows its strings in its report", async () => {
     const { organization, project, sourceFile, createPersonTask } = await createFileWithStrings();
     const task = await createPersonTask({ kind: "proofread" });
-    const { days } = await analyseTaskStrings({
+    const { strings } = await analyseTaskStrings({
       organizationId: organization.id,
       projectId: project.id,
       jobId: task.id,
@@ -185,10 +184,10 @@ describe("analyseTaskStrings", () => {
     // Recorded, but the summary the report reads does not have it until the scheduled run.
     expect(await summaryWords(task.id)).toBe(0);
     const marks = await db
-      .select({ day: schema.reportingSummaryQueue.day })
-      .from(schema.reportingSummaryQueue)
-      .where(eq(schema.reportingSummaryQueue.projectId, project.id));
-    expect(marks.map((mark) => mark.day)).toEqual(days);
+      .selectDistinct({ segmentId: schema.reportingSummaryStrings.segmentId })
+      .from(schema.reportingSummaryStrings)
+      .where(eq(schema.reportingSummaryStrings.projectId, project.id));
+    expect(marks).toHaveLength(strings);
 
     await refreshPendingSummary({ organizationIds: [organization.id] });
     expect(await summaryWords(task.id)).toBe(5);
@@ -581,11 +580,27 @@ describe("personTaskAt", () => {
   it("counts a task created in the same millisecond as a save as covering it", () => {
     const at = new Date("2026-10-26T10:00:00.123Z");
     const tasks = [
-      { id: "newer", createdAt: new Date(at.getTime() + 1), endedAt: null },
-      { id: "same", createdAt: at, endedAt: null },
+      { id: "newer", createdAt: new Date(at.getTime() + 1), endedAt: null, ownerUserId: null },
+      { id: "same", createdAt: at, endedAt: null, ownerUserId: null },
     ];
     expect(personTaskAt(tasks, at)).toBe("same");
     // A save made now belongs to the newest open task.
     expect(personTaskAt(tasks)).toBe("newer");
+  });
+
+  it("prefers a task held by the person who saved, of those that cover the save", () => {
+    const at = new Date("2026-10-26T10:00:00.000Z");
+    const before = new Date(at.getTime() - 60_000);
+    const tasks = [
+      { id: "proofread", createdAt: before, endedAt: null, ownerUserId: "proofreader" },
+      { id: "post-edit", createdAt: before, endedAt: null, ownerUserId: "post-editor" },
+      { id: "ended", createdAt: before, endedAt: before, ownerUserId: "someone" },
+    ];
+    expect(personTaskAt(tasks, at, "post-editor")).toBe("post-edit");
+    expect(personTaskAt(tasks, at, "proofreader")).toBe("proofread");
+    expect(personTaskAt(tasks, undefined, "post-editor")).toBe("post-edit");
+    // Someone who holds none of the open ones works on the newest.
+    expect(personTaskAt(tasks, at, "someone")).toBe("proofread");
+    expect(personTaskAt(tasks, at)).toBe("proofread");
   });
 });

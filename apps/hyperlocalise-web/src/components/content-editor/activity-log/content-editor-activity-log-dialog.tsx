@@ -13,29 +13,28 @@
  * Version 2.0 or later.
  */
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ActivityLogList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
+import { WorkspaceActivityLogList } from "@/components/activity-log/workspace-activity-log-list";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 
 import {
   ActivityFilterBar,
   activityFilterQuery,
+  hasActivityFilters,
   type ActivityFilters,
-} from "./content-editor-activity-filters";
+} from "@/packages/content-editor/viewing-activity/activity-filters";
 import { fetchContentEditorActivityLogs } from "./content-editor-activity-log-api";
 import { contentEditorActivityLogMessages as messages } from "./content-editor-activity-log.messages";
 
@@ -68,17 +67,23 @@ export function ContentEditorActivityLogButton({
 
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon-sm"
-        className="size-8 shrink-0"
-        aria-label={intl.formatMessage(messages.openAria)}
-        title={intl.formatMessage(messages.openAria)}
-        onClick={() => setOpen(true)}
-      >
-        <ClockCounterClockwiseIcon className="size-4" />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+
+              aria-label={intl.formatMessage(messages.openAria)}
+              onClick={() => setOpen(true)}
+            />
+          }
+        >
+          <ClockCounterClockwiseIcon className="size-4" />
+        </TooltipTrigger>
+        <TooltipContent>{intl.formatMessage(messages.openAria)}</TooltipContent>
+      </Tooltip>
 
       <ContentEditorActivityLogDialog
         open={open}
@@ -114,6 +119,8 @@ export function ContentEditorActivityLogDialog({
     queryKey: contentEditorActivityLogsQueryKey(organizationSlug, projectId, sourcePath, filters),
     initialPageParam: undefined as string | undefined,
     enabled: open,
+    // The list stays while a filter is on its way, so that the dialog keeps its height.
+    placeholderData: keepPreviousData,
     queryFn: ({ pageParam, signal }) =>
       fetchContentEditorActivityLogs({
         goSvcClient,
@@ -132,80 +139,71 @@ export function ContentEditorActivityLogDialog({
   );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage
-              {...(allFiles ? messages.allFilesDescription : messages.description)}
-            />
-          </DialogDescription>
-        </DialogHeader>
-
-        <ActivityFilterBar filters={filters} onChange={setFilters} showFileEvents />
-
-        <div className="max-h-[min(28rem,60vh)] overflow-y-auto">
-          {activityQuery.isLoading ? (
-            <div className="flex items-center justify-center gap-2 py-8">
-              <Spinner className="size-4" />
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.loading} />
-              </TypographyP>
-            </div>
-          ) : activityQuery.isError ? (
-            <div className="flex flex-col items-start gap-3 py-4">
-              <TypographyP size="small" weight="medium" tone="critical">
-                <FormattedMessage {...messages.loadError} />
-              </TypographyP>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => activityQuery.refetch()}
-              >
-                <FormattedMessage {...messages.retry} />
-              </Button>
-            </div>
-          ) : activityLogs.length === 0 ? (
-            <div className="flex flex-col gap-1 py-4">
-              <TypographyP size="small" weight="medium" tone="content">
-                <FormattedMessage {...messages.emptyTitle} />
-              </TypographyP>
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.emptyDescription} />
-              </TypographyP>
-            </div>
-          ) : (
-            <ActivityLogList
-              activityLogs={activityLogs}
-              now={now}
-              organizationSlug={organizationSlug}
-              variant="plain"
-            />
-          )}
-        </div>
-
-        {activityQuery.hasNextPage ? (
-          <div className="flex justify-center">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => activityQuery.fetchNextPage()}
-              disabled={activityQuery.isFetchingNextPage}
-            >
-              {activityQuery.isFetchingNextPage ? (
-                <Spinner className="size-3.5" />
-              ) : (
-                <FormattedMessage {...messages.loadMore} />
-              )}
-            </Button>
-          </div>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.title} />}
+      description={
+        <FormattedMessage {...(allFiles ? messages.allFilesDescription : messages.description)} />
+      }
+      showDescription
+      top={<ActivityFilterBar filters={filters} onChange={setFilters} showFileEvents />}
+      closeOnly={<FormattedMessage {...messages.close} />}
+    >
+      {activityQuery.isLoading ? (
+        <Box display="flex" alignY="center" alignX="center" spacing="1u" paddingY="4u">
+          <Spinner />
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.loading} />
+          </TypographyP>
+        </Box>
+      ) : activityQuery.isError ? (
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadError} />}
+          onRetry={() => void activityQuery.refetch()}
+        />
+      ) : activityLogs.length === 0 && hasActivityFilters(filters) ? (
+        <Box display="flex" flexDirection="column" alignY="start" spacing="1u" paddingY="2u">
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.emptyFiltered} />
+          </TypographyP>
+          <Button variant="outline" size="sm" onClick={() => setFilters({})}>
+            <FormattedMessage {...messages.clearFilters} />
+          </Button>
+        </Box>
+      ) : activityLogs.length === 0 ? (
+        <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="2u">
+          <TypographyP size="small" weight="medium" tone="content">
+            <FormattedMessage {...messages.emptyTitle} />
+          </TypographyP>
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.emptyDescription} />
+          </TypographyP>
+        </Box>
+      ) : (
+        <Box pending={activityQuery.isPlaceholderData}>
+          <WorkspaceActivityLogList
+            activityLogs={activityLogs}
+            now={now}
+            organizationSlug={organizationSlug}
+            variant="plain"
+          />
+        </Box>
+      )}
+      {activityQuery.hasNextPage ? (
+        <Row spacing="0" alignX="center" width="auto">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => activityQuery.fetchNextPage()}
+            pending={activityQuery.isFetchingNextPage}
+          >
+            <FormattedMessage {...messages.loadMore} />
+          </Button>
+        </Row>
+      ) : null}
+    </FormDialog>
   );
 }

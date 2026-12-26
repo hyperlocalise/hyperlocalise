@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { AccessTokenSummary } from "./access-token-lifecycle";
+import type { ApiKey } from "@/packages/workspace/managing-api-keys/api-keys";
 
 const { listMock, updateMock } = vi.hoisted(() => ({
   updateMock: vi.fn(),
@@ -48,7 +48,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 
 import { ApiKeySettingsPageContent } from "./api-keys-page-content";
 
-function createKey(overrides: Partial<AccessTokenSummary> = {}): AccessTokenSummary {
+function createKey(overrides: Partial<ApiKey> = {}): ApiKey {
   return {
     id: "key_1",
     name: "Production CI",
@@ -107,6 +107,24 @@ describe("ApiKeySettingsPageContent", () => {
         "files:read",
       ]),
     );
+  });
+
+  it("opens a new key with every grantable permission, once they have loaded", async () => {
+    let resolveList: (value: unknown) => void = () => {};
+    listMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveList = resolve;
+      }),
+    );
+    renderPage();
+    const createButton = screen.getByRole("button", { name: "Create key" });
+    expect(createButton).toBeDisabled();
+
+    resolveList({ apiKeys: [], grantablePermissions: ["jobs:read", "files:read"] });
+    await waitFor(() => expect(createButton).toBeEnabled());
+    fireEvent.click(createButton);
+    expect(await screen.findByRole("checkbox", { name: "jobs:read" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "files:read" })).toBeChecked();
   });
 
   it("shows last-used state for organization API keys", async () => {

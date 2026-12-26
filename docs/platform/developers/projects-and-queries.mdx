@@ -7,7 +7,7 @@ Use this API to find, archive, and delete projects, and to read source-file impo
 
 ## Before you start
 
-Create a [personal access token](/platform/settings#personal-access-tokens) and export it as `HYPERLOCALISE_API_KEY` in your shell. The token inherits its owner's current role and project access.
+Create a [personal access token](/platform/settings#api-keys) and export it as `HYPERLOCALISE_API_KEY` in your shell. The token inherits its owner's current role and project access.
 
 | Resource | Permission |
 | --- | --- |
@@ -34,6 +34,8 @@ Only accessible projects are returned. Use the returned identifiers when request
 
 `PATCH /v1/projects/{projectId}` with `{"active": false}` archives a native project. Archived projects don't count toward your workspace's project limit and are hidden from the project list in the app. Only the API can restore one, with `{"active": true}`, and the workspace needs a free project slot to do it.
 
+An archived project keeps its files, translations, and jobs, and you can still read and download them. It takes no source file uploads and no new jobs: both return `409 project_archived`, and its repository sync does not run. Jobs that already exist can still be finished.
+
 The project's `localeCodeMapping` maps project locales to the codes exports use, such as `{"pt-BR": "pt_BR"}`. Set it with `PATCH /v1/projects/{projectId}` and `{"localeCodeMapping": {...}}`; the object replaces the whole mapping. See [Locale code mapping](/platform/api#locale-code-mapping).
 
 `DELETE /v1/projects/{projectId}` deletes a native project, with its strings, translations, and source files. This can't be undone. You can't delete the last native project a team glossary is attached to. Attach the glossary to another project first. Both need `projects:write`.
@@ -46,13 +48,15 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/projects/$PROJECT
 
 Each file tracked in the project comes back with the settings its uploads are parsed with: `messageFormat` (`auto`, `icu`, or `i18next`), custom `placeholderPatterns` (the file's own, or the project's when the file has none), `segmentation`, and format-specific `importSettings` for HTML, JSON, and Excel. `path` and `branch` filter by exact match. Read one file with `GET /v1/projects/{projectId}/source-files/{fileId}`. Both need `strings:read`, which comes with `files:read`.
 
-## Read a project's content sync
+## Read a project's content syncs
 
 ```bash
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/content-sync"     -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
-This returns the project's sync with a repository or CMS, as the **Sync** panel shows it: the provider, the saved settings, the schedule, and the next run. It also returns the 10 most recent runs, newest first, with any pull or merge request each run opened and why a failed run failed. `sync` is `null` when the project has no sync.
+`contentSyncs` lists the project's repository syncs, oldest first. Each has a `sync` with the provider, the saved settings, the schedule and the next run, and its 10 most recent `runs`, newest first, with any pull or merge request each run opened and why a failed run failed.
+
+`contentSync` is the first sync of the list, for clients written when a project had only one. Its `sync` is `null` when the project has none.
 
 ## Read and merge version branches
 
@@ -75,8 +79,9 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/projects/$PROJECT
 Each change has a `kind`:
 
 - `added`: the string exists only on this branch.
-- `changed`: its translations differ.
-- `conflicted`: its source text differs from the target's.
+- `changed`: only this branch changed its source text or a translation.
+- `conflicted`: both branches changed its source text or the same translation in different ways, or the target removed a string this branch changed.
+- `removed`: this branch removed a string the target still has.
 
 Add `targetName` to preview a merge onto a branch other than the parent.
 
@@ -89,7 +94,7 @@ curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/projects/
     -d '{"strategy":"use_branch"}'
 ```
 
-`strategy` settles conflicted strings. `use_branch` keeps this branch's text and `use_base` keeps the target's. The merge goes onto the parent branch unless you set `targetName`. By default the merged branch's files and strings are removed afterwards. Send `"deleteAfter": false` to keep them. The response is the branch merged into. Merge the branch's child branches first, or the merge returns `409 has_child_branches`.
+`strategy` settles conflicted strings. `use_branch` keeps this branch's text and `use_base` keeps the target's. The merge goes onto the parent branch unless you set `targetName`. By default the merged branch's files and strings are removed afterwards. Send `"deleteAfter": false` to keep them; the name then cannot be used for a new branch. Strings this branch removed stay visible on the target unless you send `"propagateRemovals": true`, which hides them there. The response is the branch merged into. Merge the branch's child branches first, or the merge returns `409 has_child_branches`. A branch that is already merged returns `409 cannot_merge_merged_branch`. If people keep saving strings on the two branches during the merge, it returns `409 branch_busy` and merges nothing, so send the request again.
 
 Reading branches and previewing a merge need `projects:read`. Merging needs `projects:write`, which admins, localization managers and developers hold.
 

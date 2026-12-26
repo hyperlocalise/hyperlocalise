@@ -69,7 +69,7 @@ describe("the owner picker on a task", () => {
     });
 
     renderField({ ownerUserId: null, ownerTeamId: null });
-    const picker = await screen.findByRole("button", { name: "Select assignee" });
+    const picker = await screen.findByRole("button", { name: /^Select assignee:/ });
     await waitFor(() => expect(picker.hasAttribute("disabled")).toBe(false));
     fireEvent.click(picker);
     expect(await screen.findByText("Vendor teams")).toBeTruthy();
@@ -83,7 +83,7 @@ describe("the owner picker on a task", () => {
     cleanup();
 
     renderField({ ownerUserId: null, ownerTeamId: "team_1" });
-    const withTeam = await screen.findByRole("button", { name: "Select assignee" });
+    const withTeam = await screen.findByRole("button", { name: /^Select assignee:/ });
     await waitFor(() => expect(withTeam.textContent).toContain("Acme Agency"));
     cleanup();
 
@@ -102,10 +102,10 @@ describe("the owner picker on a task", () => {
       teams: [{ id: "team_1", name: "Acme Agency" }],
     });
     renderField({ ownerUserId: "user_2", ownerTeamId: "team_1" });
-    const handedOut = await screen.findByRole("button", { name: "Select assignee" });
+    const handedOut = await screen.findByRole("button", { name: /^Select assignee:/ });
     await waitFor(() => expect(handedOut.textContent).toContain("Rita Lopez"));
     fireEvent.click(handedOut);
     const team = await screen.findByRole("option", { name: /Acme Agency/ });
-    expect(team.getAttribute("data-checked")).toBe("true");
+    expect(team.getAttribute("aria-checked")).toBe("true");
   });
 });

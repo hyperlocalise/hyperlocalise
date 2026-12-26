@@ -13,34 +13,81 @@
  * Version 2.0 or later.
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
+import type { ContentEditorLiveSync } from "./live-sync/content-editor-live-sync";
+import {
+  ContentEditorFailuresContext,
+  type ContentEditorFailures,
+} from "@/packages/content-editor/showing-failures/failures";
+import { ContentEditorLiveSyncProvider } from "./live-sync/content-editor-live-sync-context";
+import {
+  ContentEditorRefusedSavesContext,
+  type ContentEditorRefusedSaves,
+} from "@/packages/content-editor/working-together/refused-saves";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
-import { createTargetBatcher } from "./content-editor-target-batcher";
+import {
+  createTargetBatcher,
+  type ContentEditorTargetBatcher,
+} from "./content-editor-target-batcher";
 
-const NativeTargetContext = createContext<ReturnType<typeof createTargetBatcher> | null>(null);
+const NativeTargetContext = createContext<ContentEditorTargetBatcher | null>(null);
 export const useNativeTargetLoader = () => useContext(NativeTargetContext);
 
-export function NativeTargetProvider({
+/** One batcher per native project: the queue primes it and every row reads through it. */
+export function useNativeTargetBatcher({
   client,
   organizationSlug,
   projectId,
   enabled,
-  children,
 }: {
   client: GoSvcClient;
   organizationSlug: string;
   projectId: string;
   enabled: boolean;
-  children: ReactNode;
 }) {
-  const loader = useMemo(
+  return useMemo(
     () =>
       enabled
         ? createTargetBatcher(
             async (body, signal) =>
-              (await client.cat.targets(organizationSlug, projectId, body, { signal })).targets,
+              (
+                await client.cat.targets(
+                  organizationSlug,
+                  projectId,
+                  { ...body, includeQa: true },
+                  { signal },
+                )
+              ).targets,
           )
         : null,
     [client, organizationSlug, projectId, enabled],
   );
-  return <NativeTargetContext.Provider value={loader}>{children}</NativeTargetContext.Provider>;
+}
+
+export function NativeTargetProvider({
+  loader,
+  liveSync = null,
+  refusedSaves = null,
+  failures = null,
+  children,
+}: {
+  loader: ContentEditorTargetBatcher | null;
+  /** Set when the editor follows its strings live as well. */
+  liveSync?: ContentEditorLiveSync | null;
+  /** Shows refused saves in an editor without live sync. */
+  refusedSaves?: ContentEditorRefusedSaves | null;
+  /** Says next to a string, or above the list, what could not be done. */
+  failures?: ContentEditorFailures | null;
+  children: ReactNode;
+}) {
+  return (
+    <NativeTargetContext.Provider value={loader}>
+      <ContentEditorLiveSyncProvider value={liveSync}>
+        <ContentEditorRefusedSavesContext.Provider value={refusedSaves}>
+          <ContentEditorFailuresContext.Provider value={failures}>
+            {children}
+          </ContentEditorFailuresContext.Provider>
+        </ContentEditorRefusedSavesContext.Provider>
+      </ContentEditorLiveSyncProvider>
+    </NativeTargetContext.Provider>
+  );
 }

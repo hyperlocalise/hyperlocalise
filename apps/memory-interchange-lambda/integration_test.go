@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange/fixtures"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -30,16 +31,10 @@ type memoryFixture struct {
 	memoryID       string
 }
 
-func newMemoryFixture(t *testing.T) memoryFixture {
+func newMemoryFixture(t testing.TB) memoryFixture {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run memory interchange database tests")
-	}
 	ctx := t.Context()
-	pool, err := pgxpool.New(ctx, url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
+	pool := testenv.NewPool(t)
 	require.NoError(t, pool.Ping(ctx))
 
 	store := memory.New()
@@ -67,19 +62,19 @@ func newMemoryFixture(t *testing.T) memoryFixture {
 	return f
 }
 
-func (f memoryFixture) exec(t *testing.T, sql string, args ...any) {
+func (f memoryFixture) exec(t testing.TB, sql string, args ...any) {
 	t.Helper()
 	_, err := f.pool.Exec(t.Context(), sql, args...)
 	require.NoError(t, err)
 }
 
-func (f memoryFixture) putObject(t *testing.T, key string, body []byte) {
+func (f memoryFixture) putObject(t testing.TB, key string, body []byte) {
 	t.Helper()
 	_, err := f.store.Put(t.Context(), objectstore.PutInput{Key: key, Body: bytes.NewReader(body), Size: int64(len(body)), ContentType: "text/plain"})
 	require.NoError(t, err)
 }
 
-func (f memoryFixture) attempt(t *testing.T, operation, mode, format, key, options string) string {
+func (f memoryFixture) attempt(t testing.TB, operation, mode, format, key, options string) string {
 	t.Helper()
 	id := uuid.NewString()
 	f.exec(t, `insert into memory_import_attempts (id, organization_id, memory_id, created_by_user_id, operation, status, mode, format, options, source_object_location, source_object_key)
@@ -88,14 +83,14 @@ func (f memoryFixture) attempt(t *testing.T, operation, mode, format, key, optio
 	return id
 }
 
-func (f memoryFixture) importFile(t *testing.T, mode, format string, body []byte, options string) string {
+func (f memoryFixture) importFile(t testing.TB, mode, format string, body []byte, options string) string {
 	t.Helper()
 	key := "memory-interchange/" + uuid.NewString() + "." + format
 	f.putObject(t, key, body)
 	return f.attempt(t, "import", mode, format, key, options)
 }
 
-func (f memoryFixture) run(t *testing.T, attemptID, operation string) error {
+func (f memoryFixture) run(t testing.TB, attemptID, operation string) error {
 	t.Helper()
 	_, err := processMemoryInterchangeRun(t.Context(), f.pool, f.objects, memoryInterchangeMessage{SchemaVersion: 1, AttemptID: attemptID, Operation: operation})
 	return err
@@ -112,7 +107,7 @@ type attemptState struct {
 	ResultType  *string
 }
 
-func (f memoryFixture) state(t *testing.T, attemptID string) attemptState {
+func (f memoryFixture) state(t testing.TB, attemptID string) attemptState {
 	t.Helper()
 	var state attemptState
 	var counts []byte
@@ -124,7 +119,7 @@ func (f memoryFixture) state(t *testing.T, attemptID string) attemptState {
 	return state
 }
 
-func (f memoryFixture) entryCount(t *testing.T) int {
+func (f memoryFixture) entryCount(t testing.TB) int {
 	t.Helper()
 	var count int
 	require.NoError(t, f.pool.QueryRow(t.Context(), `select count(*) from memory_entries where memory_id=$1`, f.memoryID).Scan(&count))
@@ -329,6 +324,18 @@ func TestMemoryImportFailsUnparseableTMX(t *testing.T) {
 			require.Zero(t, f.entryCount(t))
 		})
 	}
+}
+
+func TestMemoryImportFailsCSVWithoutTranslationColumn(t *testing.T) {
+	f := newMemoryFixture(t)
+	body := []byte("source_locale,target_locale,source_text,context\nen,vi,Archive,Button\n")
+	for _, mode := range []string{"preview", "apply"} {
+		attemptID := f.importFile(t, mode, "csv", body, `{}`)
+		require.True(t, isPermanentMemoryInterchangeFailure(f.run(t, attemptID, "import")))
+		require.Equal(t, "failed", f.state(t, attemptID).Status)
+		require.Equal(t, []string{"missing_columns"}, f.diagnosticCodes(t, attemptID))
+	}
+	require.Zero(t, f.entryCount(t))
 }
 
 func TestMemoryImportRejectsArchivedMemoryAndModeBeforeWritingDiagnostics(t *testing.T) {
@@ -636,5 +643,151 @@ func TestMemoryImportKeysUnitsByContext(t *testing.T) {
 	overwriteID := f.importFile(t, "apply", "tmx", tmx("établissement bancaire"), `{"conflictMode":"overwrite"}`)
 	require.NoError(t, f.run(t, overwriteID, "import"))
 	require.EqualValues(t, 2, f.state(t, overwriteID).Counts["updated"])
+	require.Equal(t, 2, f.entryCount(t))
+}
+
+func TestMemoryExportRoundTripsXLSXAndXLIFF(t *testing.T) {
+	options := `{"sourceLocale":"en","targetLocale":"ja","reviewStatus":"all","metadata":"keys,context,project,author,dates","visibleProjects":"all"}`
+	for _, format := range []string{"xlsx", "xliff"} {
+		t.Run(format, func(t *testing.T) {
+			f := newMemoryFixture(t)
+			f.seedEntry(t, "en", "ja", "Discount", "割引 🎉")
+			f.seedEntry(t, "en", "ar", "Discount", "خصم")
+			f.exec(t, `update memory_entries set review_status='pending', external_key='discount:ja', metadata='{"segmentKey":"cart.discount","context":"Label"}'::jsonb where memory_id=$1 and target_locale='ja'`, f.memoryID)
+
+			exportID := f.attempt(t, "export", "export", format, "", options)
+			require.NoError(t, f.run(t, exportID, "export"))
+			state := f.state(t, exportID)
+			require.Equal(t, "completed", state.Status)
+			require.EqualValues(t, 1, state.Counts["entries"])
+			body := []byte(f.readResult(t, *state.ResultKey))
+
+			// The same memory recognizes its own entry; a new memory gets a full copy.
+			againID := f.importFile(t, "apply", format, body, `{"reviewStatus":"approved"}`)
+			require.NoError(t, f.run(t, againID, "import"))
+			require.Equal(t, 2, f.entryCount(t))
+
+			g := newMemoryFixture(t)
+			importID := g.importFile(t, "apply", format, body, `{"reviewStatus":"approved"}`)
+			require.NoError(t, g.run(t, importID, "import"))
+			entry := g.entryReview(t, "Discount")
+			require.Equal(t, "割引 🎉", entry.Target)
+			require.Equal(t, "pending", entry.Status)
+			require.Equal(t, "cart.discount", entry.Metadata["segmentKey"])
+			require.Equal(t, "Label", entry.Metadata["context"])
+		})
+	}
+}
+
+func TestMemoryExportFailsWhenXLIFFHasSeveralLocalePairs(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.seedEntry(t, "en", "ja", "Discount", "割引")
+	f.seedEntry(t, "en", "ar", "Discount", "خصم")
+	attemptID := f.attempt(t, "export", "export", "xliff", "", `{}`)
+	require.Error(t, f.run(t, attemptID, "export"))
+	require.Equal(t, "failed", f.state(t, attemptID).Status)
+	require.Contains(t, f.failureMessage(t, attemptID), "one locale pair")
+}
+
+func TestMemoryExportNamesOnlyVisibleProjects(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.exec(t, `insert into projects (id, organization_id, name) select 'export-project-' || $1::text, organization_id, 'Secret launch' from memories where id=$1::uuid`, f.memoryID)
+	f.seedEntry(t, "en", "ja", "Discount", "割引")
+	f.exec(t, `update memory_entries set metadata=jsonb_build_object('projectId', 'export-project-' || $1::text) where memory_id=$1::uuid`, f.memoryID)
+
+	export := func(options string) string {
+		attemptID := f.attempt(t, "export", "export", "csv", "", options)
+		require.NoError(t, f.run(t, attemptID, "export"))
+		return f.readResult(t, *f.state(t, attemptID).ResultKey)
+	}
+	require.Contains(t, export(`{"metadata":"project","visibleProjects":"all"}`), "Secret launch")
+	require.Contains(t, export(`{"metadata":"project","visibleProjects":["export-project-`+f.memoryID+`"]}`), "Secret launch")
+	require.NotContains(t, export(`{"metadata":"project","visibleProjects":["other"]}`), "Secret launch")
+	require.NotContains(t, export(`{"metadata":"project"}`), "Secret launch")
+	require.NotContains(t, export(`{"metadata":"keys","visibleProjects":"all"}`), "Secret launch")
+}
+
+func TestMemoryExportHoldsOnlyTheSelection(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.seedEntry(t, "en", "ja", "Discount code", "割引コード")
+	f.seedEntry(t, "en", "de", "Discount code", "Rabattcode")
+	f.seedEntry(t, "en", "de", "Sign in", "Anmelden")
+	f.exec(t, `update memory_entries set review_status='rejected' where memory_id=$1 and target_text='Rabattcode'`, f.memoryID)
+	var id string
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select id::text from memory_entries where memory_id=$1 and target_text='Rabattcode'`, f.memoryID).Scan(&id))
+
+	for name, test := range map[string]struct {
+		options string
+		want    []string
+	}{
+		"chosen entries":            {`{"reviewStatus":"all","entryIds":["` + id + `"]}`, []string{"Rabattcode"}},
+		"matching entries":          {`{"reviewStatus":"all","filters":{"search":"discount"}}`, []string{"割引コード", "Rabattcode"}},
+		"matching, one status":      {`{"reviewStatus":"all","filters":{"reviewStatus":"approved","targetLocale":"de"}}`, []string{"Anmelden"}},
+		"matching, languages shown": {`{"reviewStatus":"all","filters":{"search":"discount"},"readLocales":["ja"]}`, []string{"割引コード"}},
+		"no filters":                {`{"reviewStatus":"all","filters":{}}`, []string{"割引コード", "Rabattcode", "Anmelden"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			attemptID := f.attempt(t, "export", "export", "csv", "", test.options)
+			require.NoError(t, f.run(t, attemptID, "export"))
+			body := f.readResult(t, *f.state(t, attemptID).ResultKey)
+			for _, text := range []string{"割引コード", "Rabattcode", "Anmelden"} {
+				require.Equal(t, slices.Contains(test.want, text), strings.Contains(body, text), text)
+			}
+		})
+	}
+	for _, options := range []string{`{"entryIds":[]}`, `{"entryIds":"x"}`, `{"filters":{"reviewStatus":"x"}}`, `{"filters":[]}`} {
+		attemptID := f.attempt(t, "export", "export", "csv", "", options)
+		require.Error(t, f.run(t, attemptID, "export"), options)
+	}
+}
+
+func TestMemoryExportHoldsOnlyTheExportersLanguages(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.seedEntry(t, "en", "ja", "Discount", "割引")
+	f.seedEntry(t, "en", "de", "Discount", "Rabatt")
+
+	attemptID := f.attempt(t, "export", "export", "csv", "", `{"readLocales":["ja"]}`)
+	require.NoError(t, f.run(t, attemptID, "export"))
+	body := f.readResult(t, *f.state(t, attemptID).ResultKey)
+	require.Contains(t, body, "割引")
+	require.NotContains(t, body, "Rabatt")
+
+	for _, options := range []string{`{"readLocales":"ja"}`, `{"readLocales":null}`, `{"readLocales":[1]}`} {
+		attemptID = f.attempt(t, "export", "export", "csv", "", options)
+		require.Error(t, f.run(t, attemptID, "export"))
+		require.Equal(t, "failed", f.state(t, attemptID).Status)
+	}
+}
+
+func TestMemoryImportUpdatesFileJobEntriesFromEveryFormat(t *testing.T) {
+	for _, format := range []string{"csv", "xlsx", "xliff"} {
+		t.Run(format, func(t *testing.T) {
+			f := newMemoryFixture(t)
+			f.seedEntry(t, "en", "fr", "Checkout", "Paiement")
+			f.exec(t, `update memory_entries set external_key='job_1:fr:checkout.title' where memory_id=$1`, f.memoryID)
+			exportID := f.attempt(t, "export", "export", format, "", `{"sourceLocale":"en","targetLocale":"fr","metadata":"keys"}`)
+			require.NoError(t, f.run(t, exportID, "export"))
+			candidates, _, _, err := memoryinterchange.Parse(format, f.readResult(t, *f.state(t, exportID).ResultKey))
+			require.NoError(t, err)
+
+			// A corrected source and translation update the entry, even with Keep existing.
+			candidates[0].SourceText, candidates[0].TargetText = "Check out", "Payer"
+			file, err := memoryinterchange.SerializeExport(format, candidates, &memoryinterchange.ExportMetadata{Keys: true})
+			require.NoError(t, err)
+			importID := f.importFile(t, "apply", format, file.Body, `{"conflictMode":"add"}`)
+			require.NoError(t, f.run(t, importID, "import"))
+			require.Equal(t, 1, f.entryCount(t))
+			require.Equal(t, "Payer", f.entryReview(t, "Check out").Target)
+		})
+	}
+}
+
+func TestMemoryImportKeepsOtherLanguagesWhenAKeyRepeats(t *testing.T) {
+	f := newMemoryFixture(t)
+	header := "source_locale,target_locale,source_text,target_text,external_key\n"
+	for _, row := range []string{"en,fr,Home,Accueil,home\n", "en,de,Home,Startseite,home\n"} {
+		importID := f.importFile(t, "apply", "csv", []byte(header+row), `{"conflictMode":"overwrite"}`)
+		require.NoError(t, f.run(t, importID, "import"))
+	}
 	require.Equal(t, 2, f.entryCount(t))
 }

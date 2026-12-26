@@ -18,10 +18,12 @@ Current workers:
 | memory-interchange | `apps/memory-interchange-lambda/**` | `memory_interchange_deploy` | `lambda-deploy-memory-interchange-…` |
 | visual-context-match | `apps/visual-context-match-lambda/**` | `visual_context_match_deploy` | `lambda-deploy-visual-context-match-…` |
 | guideline-ingest | `apps/guideline-ingest-lambda/**` | `guideline_ingest_deploy` | `lambda-deploy-guideline-ingest-…` |
+| qa-validate | `apps/qa-validate-lambda/**` | `qa_validate_deploy` | `lambda-deploy-qa-validate-…` |
+| eval | `apps/eval-lambda/**` | `eval_deploy` | `lambda-deploy-eval-…` |
 
 Concurrency groups append `${{ github.ref }}` (for example `refs/heads/prod`). Every deploy job uses the same AWS role session name: `github-actions-lambda-deploy`.
 
-Infrastructure provisioning (queues, IAM, SSM parameter names) lives in the infra repository. See [Activity-log SQS and Go Lambda infrastructure](../adr/2026-09-25-activity-log-sqs-lambda-infrastructure.md).
+Infrastructure provisioning (queues, IAM, SSM parameter names) lives in the infra repository. See [Activity-log SQS and Go Lambda infrastructure](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-09-25-activity-log-sqs-lambda-infrastructure.md).
 
 ### guideline-ingest
 
@@ -35,6 +37,43 @@ The guideline-ingest worker extracts uploaded guideline documents and indexes gu
   - `OBJECT_STORAGE_S3_FILES_BUCKET`, `OBJECT_STORAGE_S3_FILES_REGION` and `OBJECT_STORAGE_DEFAULT_LOCATION`. The location ID must match the one go-svc writes into `guideline_documents.storage_location_id`.
   - Optional OCR for scanned PDFs and images: `GUIDELINE_OCR_MODEL` with `AI_GATEWAY_ARN` and `AI_GATEWAY_KEY`. Set `GUIDELINE_IMAGE_UPLOADS_ENABLED=true` on go-svc only when OCR is configured.
 - Read access to the object storage bucket.
+
+### qa-validate
+
+The qa-validate Lambda runs the rule checks of a QA scan page. The web app invokes it synchronously, so it has no queue. It reads only its request, and needs no database or secrets. The infra repository provides:
+
+- A Lambda with the `provided.al2023` runtime on x86_64, a 2 minute timeout and 3008 MB memory, which gives it almost 2 vCPUs. All dictionaries together take about 850 MB once loaded. The function name is in the SSM parameter `/hyperlocalise/prod/lambda/qa-validate/function_name`.
+- `lambda:InvokeFunction` on it for the web app's role.
+
+The function must exist before the first `prod` deploy, or its deploy job fails. The web app calls `hyperlocalise-prod-qa-validate` in production, or the function named in `QA_VALIDATE_LAMBDA_FUNCTION`, and only for workspaces with the `workspace-qa-validate-lambda` flag on. Other workspaces' scans use the sandbox.
+
+Its package holds the dictionaries next to `bootstrap`, through the `assets-path` input of the deploy action. Build it with `make build-qa-validate-lambda`, which needs `hunspell`, `libhunspell-dev` and `pkg-config`.
+
+Decision record: [QA scan checks in a Lambda](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-12-24-qa-validate-lambda-design.md).
+
+### eval
+
+The eval worker compares two models or prompts on a project's own approved translations. One function prepares runs, compares their strings and looks after lost messages. The infra repository provides:
+
+- An SQS queue with a DLQ, a visibility timeout of 30 minutes and a `maxReceiveCount` of 3. go-svc sends to it through `EVAL_QUEUE_URL` and needs `sqs:SendMessage`. Without the variable go-svc refuses to start runs.
+- A Lambda with a 5 minute timeout, an event source batch size of 1, and partial batch responses enabled. It needs `sqs:SendMessage` and `sqs:ChangeMessageVisibility` on its own queue. The function name is in the SSM parameter `/hyperlocalise/prod/lambda/file-translation-eval/function_name`.
+- A limit on the event source's concurrency. Each invocation makes up to 16 model calls at once, and shares the AI Gateway's rate limits with file translation.
+- An EventBridge schedule that invokes the same function every few minutes.
+- Lambda environment:
+  - `EVAL_QUEUE_URL`, and `GO_SVC_BASE_URL` for guidelines.
+  - `DATABASE_URL_SECRET_ARN`, `DATABASE_SECRET_KEY` and `DATABASE_POOLER_SECRET_KEY`.
+  - `AI_GATEWAY_ARN` and `AI_GATEWAY_KEY`, `AUTUMN_API_KEY_ARN` and `AUTUMN_API_KEY_KEY`, `WORKOS_COOKIE_PASSWORD_ARN` and `WORKOS_COOKIE_PASSWORD_KEY`.
+  - Optional: `EVAL_CONCURRENCY` (calls at once to each version's model, 8) and `EVAL_MAX_RECEIVES` (3, the queue's `maxReceiveCount`).
+
+The function must exist before the first `prod` deploy, or its deploy job fails. Migration `0348_eval_service` must run before go-svc and the function are deployed. Only workspaces with the `workspace-evals` flag on can use evals.
+
+Decision record: [Eval service](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-12-25-eval-service-design.md).
+
+## PgBouncer
+
+Every Lambda that reads `DATABASE_SECRET_KEY` also reads the optional `DATABASE_POOLER_SECRET_KEY`. It names the field of the same secret that holds the PgBouncer URL, usually `DATABASE_POOLER_URL`. When it is set, the Lambda queries through PgBouncer with pgx's `default_query_exec_mode=cache_describe`, which transaction pooling supports at every PgBouncer version. A `default_query_exec_mode` already in the URL is kept.
+
+file-translation-finish also keeps a small direct pool from `DATABASE_SECRET_KEY` for its session advisory lock, which transaction pooling cannot hold. go-svc and public-api read `DATABASE_POOLER_URL` the same way, and the web app does too. Drizzle migrations always use the direct `DATABASE_URL`.
 
 ## No path filters
 
@@ -53,7 +92,7 @@ Push deploys also run `ensure-deploy-main-tip` after checkout. It skips the job 
 - Do add a dedicated `concurrency` block on each deploy job when you add a new worker.
 - Do not make deploy jobs conditional on changed paths.
 
-Decision record: [Lambda deploy job-level concurrency](../adr/2026-10-07-lambda-deploy-job-concurrency.md).
+Decision record: [Lambda deploy job-level concurrency](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-10-07-lambda-deploy-job-concurrency.md).
 
 ## Adding a new worker
 
@@ -88,6 +127,7 @@ Every Lambda logs in the format go-svc and public-api use, through `internal/ser
 | `outcome` | `completed`, `skipped`, `rejected` (unreadable message), `failed`, `panicked`, or `timing_out` (still running just before Lambda stops it). |
 | `retry` | Whether SQS is asked to deliver the message again. |
 | `phase`, `error` or `error_code`, `pg_*` | Where and why it failed. Workers that handle file contents log a code, as the error's text may quote the file. |
+| `failure_codes`, `model_failure_code`, `model_http_status`, `model_request_id` | On `file_translation.chunk` lines: how many strings failed or were left unanswered for each reason, then the reason, HTTP status and provider request ID of one failed model call. The provider's message is never logged, as it may quote the file. |
 | `organization_id`, `project_id`, `job_id`, `run_id`, `stored_file_id`, `source_file_id`, … | What the work was for, as far as it was known. `stored_file_id` is the uploaded file. `source_file_id` is the project's source file. |
 | `message_id`, `receive_count`, `queue_wait_ms`, `request_id`, `cold_start`, `duration_ms` | The delivery. `request_id` is the AWS request ID. |
 
@@ -98,5 +138,9 @@ A failure the customer can act on, or one that will be tried again, is `WARN`. O
 The infra repository sets `DD_ENV` to `production` on each function, the name the web app uses, so one search covers every service. `dd.service` is the worker's name and `dd.version` is the commit the binary was built from. Set `DD_SERVICE` or `DD_VERSION` on a function only to override them.
 
 ## Operations
+
+### Shorter waits between file translation attempts
+
+`FILE_TRANSLATION_CHUNK_QUEUE_URL` on `file-translation-chunk-lambda` is optional. With it, a chunk that met a busy or unavailable model is tried again after 2 minutes the first time, instead of the queue's 12. Allow the function's role `sqs:ChangeMessageVisibility` on the chunk queue before you set it. Without the variable or the permission, the queue's own wait applies.
 
 Open the completed deploy job on `prod`. The **Summarize** step writes function name, S3 URI, version id, and commit SHA to the job summary.

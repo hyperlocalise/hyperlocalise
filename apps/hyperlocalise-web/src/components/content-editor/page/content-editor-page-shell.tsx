@@ -12,25 +12,30 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
+import { FormattedMessage } from "react-intl";
 
-import { ContentEditorPageBody } from "@/components/content-editor/files/content-editor-files-sidebar";
-import { ContentEditorShortcutHintsProvider } from "@/components/content-editor/editor/content-editor-shortcut-hints";
+import { ContentEditorPageBody } from "@/packages/content-editor/opening-files/page-with-files";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { useContentEditorChromeHotkeys } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
-import { CONTENT_EDITOR_FILES_LAYOUT } from "@/components/content-editor/workspace/views/content-editor-view-layouts";
+import { CONTENT_EDITOR_FILES_LAYOUT } from "@/packages/content-editor/arranging-panels/fixed-layouts";
 import { ContentEditorLayoutPane } from "@/components/content-editor/workspace/views/content-editor-view-outlet";
 import { cn } from "@/lib/primitives/cn";
 
 import { ContentEditorPageHeader } from "./content-editor-page-header";
+import { contentEditorPageHeaderMessages as messages } from "./content-editor-page-header.messages";
 
 export type ContentEditorPageActions = {
   onSelectFile: (sourcePath: string) => void;
   onSelectAllFiles?: () => void;
   onLocaleChange: (locale: string) => void;
   onRepositoryChange?: (repositoryFullName: string, destinationSourcePath?: string) => void;
+  /** Hides a native file from the files panel for everyone, or brings it back. Managers only.
+   * Says whether it worked. */
+  onSetFileHidden?: (sourcePath: string, hidden: boolean) => Promise<boolean>;
 };
 
 export const ContentEditorPageShell = observer(function ContentEditorPageShell({
@@ -59,38 +64,45 @@ export const ContentEditorPageShell = observer(function ContentEditorPageShell({
   }, [workspace, actions]);
 
   return (
-    <ContentEditorShortcutHintsProvider>
-      <main
-        className={cn(
-          "-mx-4 -my-5 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background sm:-mx-6 lg:-mx-8",
-          className,
+    <main
+      className={cn(
+        "-mx-4 -my-5 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background sm:-mx-6 lg:-mx-8",
+        // At a zoom of 200% the headers fill the window: the page scrolls, so the text keeps room.
+        "max-lg:min-h-136",
+        className,
+      )}
+    >
+      <PageHeaderTitle visibility="shell">
+        {page.allFiles || !page.selectedSourcePath ? (
+          <FormattedMessage {...messages.backToFiles} />
+        ) : (
+          page.selectedSourcePath
         )}
-      >
-        <ContentEditorPageHeader
-          backHref={backHref}
-          actions={actions}
-          headerTrailing={headerTrailing}
-        />
-        {banners}
+      </PageHeaderTitle>
+      <ContentEditorPageHeader
+        backHref={backHref}
+        actions={actions}
+        headerTrailing={headerTrailing}
+      />
+      {banners}
 
-        <ContentEditorPageBody
-          sidebarCollapsed={ui.filesPanelCollapsed}
-          onSidebarCollapsedChange={(collapsed) => ui.setFilesPanelCollapsed(collapsed)}
-          sidebar={
-            // While the dockable workspace is on screen, the files panel is its left sidebar.
-            page.showFileSidebar && !workspace.layout.hostMounted ? (
-              <ContentEditorLayoutPane views={CONTENT_EDITOR_FILES_LAYOUT.panes.files} />
-            ) : undefined
-          }
+      <ContentEditorPageBody
+        sidebarCollapsed={ui.filesPanelCollapsed}
+        onSidebarCollapsedChange={(collapsed) => ui.setFilesPanelCollapsed(collapsed)}
+        sidebar={
+          // While the dockable workspace is on screen, the files panel is its left sidebar.
+          page.showFileSidebar && !workspace.layout.hostMounted ? (
+            <ContentEditorLayoutPane views={CONTENT_EDITOR_FILES_LAYOUT.panes.files} />
+          ) : undefined
+        }
+      >
+        <ContentEditorPanelErrorBoundary
+          scope="workspace"
+          resetKeys={[page.selectedSourcePath, page.allFiles, page.targetLocale]}
         >
-          <ContentEditorPanelErrorBoundary
-            scope="workspace"
-            resetKeys={[page.selectedSourcePath, page.allFiles, page.targetLocale]}
-          >
-            {children}
-          </ContentEditorPanelErrorBoundary>
-        </ContentEditorPageBody>
-      </main>
-    </ContentEditorShortcutHintsProvider>
+          {children}
+        </ContentEditorPanelErrorBoundary>
+      </ContentEditorPageBody>
+    </main>
   );
 });

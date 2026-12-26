@@ -7,14 +7,15 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
-	"path/filepath"
-	"sort"
+	"runtime"
+	"slices"
 	"strings"
+	"sync"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/glossarymatch"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
+	"golang.org/x/sync/errgroup"
 )
 
 const PolicyVersion = 1
@@ -23,12 +24,13 @@ var checkTypes = []string{
 	"not_localized", "whitespace_only", "same_as_source", "escaped_char_mismatch",
 	"length", "placeholder_mismatch", "glossary_violation", "format", "spelling",
 	"numbers_mismatch", "punctuation_mismatch", "character_case_mismatch",
-	"unreachable_plural_case", "guideline",
+	"unreachable_plural_case", "guideline", "whitespace_mismatch",
 }
 
 const (
 	checkUnreachablePlural = "unreachable_plural_case"
 	checkGuideline         = "guideline"
+	checkWhitespace        = "whitespace_mismatch"
 )
 
 type Setting struct {
@@ -42,9 +44,14 @@ type GlossaryTerm struct {
 	TargetLocale  string `json:"targetLocale"`
 	Forbidden     bool   `json:"forbidden"`
 	CaseSensitive bool   `json:"caseSensitive"`
+	// ExactFormOnly turns off word forms: only the term as written matches the source text.
+	ExactFormOnly bool `json:"exactFormOnly,omitempty"`
 	// AcceptedTargetTerms are other target terms that satisfy a preferred term, such as the
 	// concept's admitted terms.
 	AcceptedTargetTerms []string `json:"acceptedTargetTerms,omitempty"`
+	// OverriddenBy are the same source term in glossaries with a higher priority, where it matches
+	// less text than this one. The rule does not apply to text that holds one of them.
+	OverriddenBy []glossarymatch.SourceTerm `json:"overriddenBy,omitempty"`
 }
 
 type Policy struct {
@@ -52,6 +59,9 @@ type Policy struct {
 	Checks                map[string]Setting  `json:"checks"`
 	GlossaryTerms         []GlossaryTerm      `json:"glossaryTerms,omitempty"`
 	AcceptedWordsByLocale map[string][]string `json:"acceptedWordsByLocale,omitempty"`
+	// CaseSensitiveWordsByLocale are words accepted only as written. They may
+	// also be in AcceptedWordsByLocale; this list wins.
+	CaseSensitiveWordsByLocale map[string][]string `json:"caseSensitiveWordsByLocale,omitempty"`
 }
 
 type Segment struct {
@@ -97,12 +107,15 @@ func DefaultPolicy() Policy {
 		"format":                  {true, "error"},
 		"spelling":                {true, "warning"},
 		"numbers_mismatch":        {false, "warning"},
-		"punctuation_mismatch":    {false, "warning"},
+		"punctuation_mismatch":    {true, "warning"},
 		"character_case_mismatch": {false, "warning"},
 		// ICU never selects an unreachable category, so the extra case is harmless.
 		checkUnreachablePlural: {true, "warning"},
 		// The editor runs this check. Validate accepts the key and emits no findings.
 		checkGuideline: {false, "warning"},
+		// Leading, trailing and non-breaking space differences. A warning: format stays for
+		// broken ICU, tags and escapes.
+		checkWhitespace: {true, "warning"},
 	}
 	return Policy{Version: PolicyVersion, Checks: checks}
 }
@@ -116,6 +129,15 @@ func (p *Policy) applyDefaults() {
 	}
 	if _, ok := p.Checks[checkGuideline]; !ok {
 		p.Checks[checkGuideline] = Setting{false, "warning"}
+	}
+	// A policy from before whitespace had its own check keeps format on or off for it, as a
+	// warning (qapolicy.WhitespaceFromFormat).
+	if _, ok := p.Checks[checkWhitespace]; !ok {
+		enabled := true
+		if format, ok := p.Checks["format"]; ok {
+			enabled = format.Enabled
+		}
+		p.Checks[checkWhitespace] = Setting{enabled, "warning"}
 	}
 }
 
@@ -144,6 +166,29 @@ func (p Policy) Validate() error {
 	return nil
 }
 
+// Reconcile fits a policy from a caller of another version to the checks this version has. It drops
+// checks this version does not know and turns off the ones the caller did not send. It returns the
+// names of both.
+func (p *Policy) Reconcile() (unknown, missing []string) {
+	if p.Checks == nil {
+		p.Checks = map[string]Setting{}
+	}
+	for name := range p.Checks {
+		if !slices.Contains(checkTypes, name) {
+			unknown = append(unknown, name)
+			delete(p.Checks, name)
+		}
+	}
+	for _, name := range checkTypes {
+		if _, ok := p.Checks[name]; !ok {
+			missing = append(missing, name)
+			p.Checks[name] = Setting{Enabled: false, Severity: "warning"}
+		}
+	}
+	slices.Sort(unknown)
+	return unknown, missing
+}
+
 func LoadPolicy(path string) (Policy, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -162,12 +207,43 @@ func LoadPolicy(path string) (Policy, error) {
 	return policy, nil
 }
 
+// ValidateBatch checks the segments. Spelling runs the hunspell command, and is reported as skipped
+// where the command or a dictionary is missing.
 func ValidateBatch(ctx context.Context, segments []Segment, policy Policy) (Report, error) {
+	return validateBatch(ctx, segments, policy, newCommandSpelling())
+}
+
+// ValidateBatchWithSpeller is ValidateBatch with dictionaries that are already loaded in this
+// process. It gives the same findings.
+func ValidateBatchWithSpeller(ctx context.Context, segments []Segment, policy Policy, speller Speller) (Report, error) {
+	return validateBatch(ctx, segments, policy, spellerSpelling{speller: speller, registry: spellcheck.LoadRegistry()})
+}
+
+// CheckSegments reports input that ValidateBatch cannot give clear results for.
+func CheckSegments(segments []Segment) error {
+	if len(segments) == 0 {
+		return errors.New("validation input has no segments")
+	}
+	seen := make(map[string]bool, len(segments))
+	for _, segment := range segments {
+		if segment.ID == "" || segment.TargetLocale == "" || segment.MaxLength < 0 {
+			return errors.New("each segment needs id and targetLocale and a nonnegative maxLength")
+		}
+		if seen[segment.ID] {
+			return fmt.Errorf("duplicate segment id %q", segment.ID)
+		}
+		seen[segment.ID] = true
+	}
+	return nil
+}
+
+func validateBatch(ctx context.Context, segments []Segment, policy Policy, engine spelling) (Report, error) {
 	policy.applyDefaults()
 	if err := policy.Validate(); err != nil {
 		return Report{}, err
 	}
-	spelling, skipped, err := collectSpelling(ctx, segments, policy)
+	accepted := acceptedWordsByLocale(policy)
+	spelling, skipped, err := collectSpelling(ctx, segments, policy, accepted, engine)
 	if err != nil {
 		return Report{}, err
 	}
@@ -210,10 +286,10 @@ func ValidateBatch(ctx context.Context, segments []Segment, policy Policy) (Repo
 			if skipped[segment.TargetLocale] {
 				result.SkippedChecks = []string{"spelling"}
 			} else {
-				seen := map[string]bool{}
+				seen := map[spellcheck.Word]bool{}
 				spellingCount := 0
-				for _, word := range spellcheck.Tokenize(segment.TargetText) {
-					key := spellcheck.FoldWord(word)
+				for _, found := range spellcheck.WordsToCheck(segment.TargetText, segment.SourceText, accepted[acceptedLocaleKey(segment.TargetLocale)]) {
+					word, key := found.Text, spellingKey(found)
 					if seen[key] {
 						continue
 					}
@@ -243,6 +319,9 @@ func CheckType(check segmentvalidate.Check) string {
 }
 
 func typeForCheck(check segmentvalidate.Check) string {
+	if strings.HasPrefix(check.ID, segmentvalidate.CustomCheckIDPrefix) {
+		return "custom_check"
+	}
 	switch check.ID {
 	case "qa-not-localized":
 		return "not_localized"
@@ -260,6 +339,8 @@ func typeForCheck(check segmentvalidate.Check) string {
 		return "character_case_mismatch"
 	case "qa-unreachable-plural-case":
 		return checkUnreachablePlural
+	case "format-whitespace-profile":
+		return checkWhitespace
 	case "length":
 		return "length"
 	}
@@ -287,12 +368,18 @@ const maxSpellingFindingsPerSegment = 5
 type glossaryMatcher struct {
 	enabled  bool
 	severity string
-	byLocale map[string][]GlossaryTerm
+	byLocale map[string]*localeGlossary
+}
+
+// localeGlossary is one locale's terms, with an index of their source terms.
+type localeGlossary struct {
+	terms []GlossaryTerm
+	index *glossarymatch.TermIndex
 }
 
 func newGlossaryMatcher(policy Policy) glossaryMatcher {
 	setting := policy.Checks["glossary_violation"]
-	matcher := glossaryMatcher{enabled: setting.Enabled, severity: setting.Severity, byLocale: map[string][]GlossaryTerm{}}
+	matcher := glossaryMatcher{enabled: setting.Enabled, severity: setting.Severity, byLocale: map[string]*localeGlossary{}}
 	if !setting.Enabled {
 		return matcher
 	}
@@ -301,16 +388,22 @@ func newGlossaryMatcher(policy Policy) glossaryMatcher {
 			continue
 		}
 		locale := glossarymatch.NormalizeLocale(term.TargetLocale)
-		matcher.byLocale[locale] = append(matcher.byLocale[locale], term)
+		glossary := matcher.byLocale[locale]
+		if glossary == nil {
+			glossary = &localeGlossary{index: glossarymatch.NewTermIndex()}
+			matcher.byLocale[locale] = glossary
+		}
+		glossary.terms = append(glossary.terms, term)
+		glossary.index.Add(term.SourceTerm)
 	}
 	return matcher
 }
 
-// termsFor returns the terms for a locale, or for its language when it has none.
-func (m glossaryMatcher) termsFor(locale string) []GlossaryTerm {
+// glossaryFor returns the glossary for a locale, or for its language when it has none.
+func (m glossaryMatcher) glossaryFor(locale string) *localeGlossary {
 	normalized := glossarymatch.NormalizeLocale(locale)
-	if terms := m.byLocale[normalized]; len(terms) > 0 {
-		return terms
+	if glossary := m.byLocale[normalized]; glossary != nil {
+		return glossary
 	}
 	if language := glossarymatch.Language(locale); language != normalized {
 		return m.byLocale[language]
@@ -323,8 +416,14 @@ func (m glossaryMatcher) findings(segment Segment) []Finding {
 		return nil
 	}
 	findings := []Finding{}
-	for _, term := range m.termsFor(segment.TargetLocale) {
-		if !glossarymatch.ContainsTerm(segment.SourceText, term.SourceTerm, term.CaseSensitive) {
+	glossary := m.glossaryFor(segment.TargetLocale)
+	if glossary == nil {
+		return findings
+	}
+	for _, i := range glossary.index.Candidates(segment.SourceText) {
+		term := glossary.terms[i]
+		source := glossarymatch.SourceTerm{SourceTerm: term.SourceTerm, CaseSensitive: term.CaseSensitive, ExactFormOnly: term.ExactFormOnly}
+		if !source.AppliesTo(segment.SourceText, term.OverriddenBy) {
 			continue
 		}
 		contains := glossarymatch.ContainsTermExact(segment.TargetText, term.TargetTerm, term.CaseSensitive)
@@ -371,119 +470,94 @@ func spellingMessage(word string, suggestions []string) string {
 	return fmt.Sprintf("%q may be misspelled. Suggestions: %s.", word, strings.Join(suggestions, ", "))
 }
 
-func collectSpelling(ctx context.Context, segments []Segment, policy Policy) (map[string]map[string][]string, map[string]bool, error) {
-	issues := map[string]map[string][]string{}
+func acceptedLocaleKey(locale string) string {
+	return strings.ToLower(strings.ReplaceAll(locale, "_", "-"))
+}
+
+// acceptedWordsByLocale indexes the policy's accepted words by acceptedLocaleKey.
+func acceptedWordsByLocale(policy Policy) map[string]spellcheck.AcceptedWords {
+	words := make(map[string][]string, len(policy.AcceptedWordsByLocale))
+	for locale, entries := range policy.AcceptedWordsByLocale {
+		key := acceptedLocaleKey(locale)
+		words[key] = append(words[key], entries...)
+	}
+	caseSensitive := make(map[string][]string, len(policy.CaseSensitiveWordsByLocale))
+	for locale, entries := range policy.CaseSensitiveWordsByLocale {
+		key := acceptedLocaleKey(locale)
+		caseSensitive[key] = append(caseSensitive[key], entries...)
+		if _, ok := words[key]; !ok {
+			words[key] = nil
+		}
+	}
+	accepted := make(map[string]spellcheck.AcceptedWords, len(words))
+	for key, entries := range words {
+		accepted[key] = spellcheck.NewPolicyWords(entries, caseSensitive[key])
+	}
+	return accepted
+}
+
+// spellingIssues holds the suggestions for each misspelled word, by locale and spellingKey.
+type spellingIssues map[string]map[spellcheck.Word][]string
+
+// spellingKey is the word in the form findings are deduplicated by.
+func spellingKey(word spellcheck.Word) spellcheck.Word {
+	word.Text = spellcheck.FoldWord(word.Text)
+	return word
+}
+
+func collectSpelling(ctx context.Context, segments []Segment, policy Policy, accepted map[string]spellcheck.AcceptedWords, engine spelling) (spellingIssues, map[string]bool, error) {
+	issues := spellingIssues{}
 	skipped := map[string]bool{}
 	if !policy.Checks["spelling"].Enabled {
 		return issues, skipped, nil
 	}
-	wordsByLocale := map[string]map[string]string{}
-	accepted := map[string]map[string]bool{}
-	for locale, words := range policy.AcceptedWordsByLocale {
-		key := strings.ToLower(strings.ReplaceAll(locale, "_", "-"))
-		accepted[key] = map[string]bool{}
-		for _, word := range words {
-			accepted[key][spellcheck.FoldWord(word)] = true
-		}
-	}
+	wordsByLocale := map[string]map[spellcheck.Word]spellcheck.Word{}
 	for _, segment := range segments {
 		locale := segment.TargetLocale
 		if wordsByLocale[locale] == nil {
-			wordsByLocale[locale] = map[string]string{}
+			wordsByLocale[locale] = map[spellcheck.Word]spellcheck.Word{}
 		}
-		localeKey := strings.ToLower(strings.ReplaceAll(locale, "_", "-"))
-		for _, word := range spellcheck.Tokenize(segment.TargetText) {
-			key := spellcheck.FoldWord(word)
-			if accepted[localeKey][key] {
-				continue
-			}
+		for _, word := range spellcheck.WordsToCheck(segment.TargetText, segment.SourceText, accepted[acceptedLocaleKey(locale)]) {
+			key := spellingKey(word)
 			if _, exists := wordsByLocale[locale][key]; !exists {
 				wordsByLocale[locale][key] = word
 			}
 		}
 	}
-	binary, binaryErr := exec.LookPath("hunspell")
-	registry := spellcheck.LoadRegistry()
+	var mu sync.Mutex
+	group, groupCtx := errgroup.WithContext(ctx)
+	// Hunspell uses one core, and a page of a scan can have 30 languages.
+	group.SetLimit(runtime.GOMAXPROCS(0))
 	for locale, words := range wordsByLocale {
-		files, err := registry.Resolve(locale)
-		if binaryErr != nil || err != nil {
+		if !engine.supports(locale) {
+			mu.Lock()
 			skipped[locale] = true
+			mu.Unlock()
 			continue
 		}
-		dictionaryDir := os.Getenv("DICPATH")
-		if dictionaryDir == "" {
-			dictionaryDir = "/usr/share/hunspell"
-		}
-		base := strings.TrimSuffix(files.AffFile, filepath.Ext(files.AffFile))
-		dictionary := filepath.Join(dictionaryDir, base)
-		if _, err := os.Stat(dictionary + ".aff"); err != nil {
-			skipped[locale] = true
+		if len(words) == 0 {
 			continue
 		}
-		ordered := make([]string, 0, len(words))
-		for _, word := range words {
-			ordered = append(ordered, word)
-		}
-		sort.Strings(ordered)
-		if len(ordered) == 0 {
-			continue
-		}
-		output, err := runHunspell(ctx, binary, dictionary, ordered)
-		if err != nil {
-			if ctx.Err() != nil {
-				return nil, nil, ctx.Err()
+		group.Go(func() error {
+			suggestions, err := engine.misspelled(groupCtx, locale, words)
+			if groupCtx.Err() != nil {
+				return groupCtx.Err()
 			}
-			skipped[locale] = true
-			continue
-		}
-		normalized := map[string][]string{}
-		for word, suggestions := range output {
-			normalized[spellcheck.FoldWord(word)] = suggestions
-		}
-		issues[locale] = normalized
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				skipped[locale] = true
+			} else if suggestions != nil {
+				issues[locale] = suggestions
+			}
+			return nil
+		})
+	}
+	if err := group.Wait(); err != nil {
+		return nil, nil, err
 	}
 	return issues, skipped, nil
 }
 
-func runHunspell(ctx context.Context, binary, dictionary string, words []string) (map[string][]string, error) {
-	command := exec.CommandContext(ctx, binary, "-a", "-i", "UTF-8", "-d", dictionary)
-	command.Stdin = strings.NewReader(strings.Join(words, "\n") + "\n")
-	output, err := command.Output()
-	if err != nil {
-		return nil, err
-	}
-	lines := strings.Split(strings.ReplaceAll(string(output), "\r\n", "\n"), "\n")
-	if len(lines) == 0 {
-		return nil, errors.New("empty hunspell output")
-	}
-	result := map[string][]string{}
-	index := 0
-	for _, line := range lines[1:] {
-		line = strings.TrimSpace(line)
-		if line == "" {
-			if index < len(words) {
-				index++
-			}
-			continue
-		}
-		if index >= len(words) {
-			break
-		}
-		if strings.HasPrefix(line, "# ") {
-			result[words[index]] = []string{}
-			continue
-		}
-		if strings.HasPrefix(line, "& ") {
-			parts := strings.SplitN(line, ": ", 2)
-			suggestions := []string{}
-			if len(parts) == 2 {
-				suggestions = strings.Split(parts[1], ", ")
-			}
-			if len(suggestions) > 3 {
-				suggestions = suggestions[:3]
-			}
-			result[words[index]] = suggestions
-		}
-	}
-	return result, nil
-}
+// hunspellDictionary returns the path of a locale's dictionary without its
+// extension. It reports false when the locale has none, or it is not installed.

@@ -16,19 +16,14 @@ import { defineMessages } from "react-intl";
 
 export const providerLiveJobDetailContentMessages = defineMessages({
   failedToLoadProviderJob: {
-    defaultMessage: "Failed to load provider job ({status})",
-    id: "7MZqOWE2cs",
+    defaultMessage: "Couldn't load the provider job ({status})",
+    id: "cvXlbbPpLO",
     description: "Error when the live TMS provider job request fails",
   },
-  failedToDeleteJob: {
-    defaultMessage: "Failed to delete job ({status})",
-    id: "2p0kb15yT7",
-    description: "Error when deleting a Crowdin task fails with a status code",
-  },
   failedToDeleteJobFallback: {
-    defaultMessage: "Failed to delete job",
-    id: "70dqPfaXJS",
-    description: "Toast fallback when deleting a Crowdin task fails without an Error message",
+    defaultMessage: "Couldn't delete the job",
+    id: "z1qDFPqJFy",
+    description: "In the question before deleting a Crowdin task, when it fails",
   },
   crowdinTaskDeleted: {
     defaultMessage: "Crowdin task deleted",
@@ -40,21 +35,15 @@ export const providerLiveJobDetailContentMessages = defineMessages({
     id: "tCoNRn2dnG",
     description: "Title of the delete Crowdin task confirmation dialog",
   },
+  deleteNamedCrowdinTaskTitle: {
+    defaultMessage: "Delete {name}?",
+    id: "tcWQJf0Fpg",
+    description: "Title of the question before deleting a Crowdin task, with the task's name",
+  },
   deleteCrowdinTaskDescription: {
-    defaultMessage:
-      "This permanently deletes the task in Crowdin. This cannot be undone from Hyperlocalise.",
-    id: "DFBLmXNHC6",
+    defaultMessage: "It's deleted in Crowdin too, for everyone who works on it there.",
+    id: "g1PRzb7v1K",
     description: "Description in the delete Crowdin task confirmation dialog",
-  },
-  keepTask: {
-    defaultMessage: "Keep task",
-    id: "mf6hFW145B",
-    description: "Dismiss button in the delete Crowdin task confirmation dialog",
-  },
-  deleting: {
-    defaultMessage: "Deleting…",
-    id: "OpaDn2OQOK",
-    description: "Confirm button label while deleting a Crowdin task",
   },
   deleteTask: {
     defaultMessage: "Delete task",

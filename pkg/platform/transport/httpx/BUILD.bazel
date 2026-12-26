@@ -1,8 +1,14 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "httpx",
     srcs = ["router.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/pkg/platform/transport/httpx",
     visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "httpx_test",
+    srcs = ["router_test.go"],
+    embed = [":httpx"],
 )

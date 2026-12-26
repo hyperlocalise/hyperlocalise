@@ -1,0 +1,45 @@
+load("@rules_go//go:def.bzl", "go_library")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+go_library(
+    name = "testenv",
+    srcs = [
+        "at-once.go",
+        "held-connections.go",
+        "quiet-logs.go",
+        "statement-hook.go",
+        "statements.go",
+        "sync-retention.go",
+        "testenv.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/testenv",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/authz",
+        "//internal/valkey",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
+        "@com_github_workos_workos_go_v11//:workos-go",
+    ],
+)
+
+go_integration_test(
+    name = "testenv_test",
+    srcs = [
+        "deps_test.go",
+        "held-connections_test.go",
+        "statements_test.go",
+    ],
+    embed = [":testenv"],
+    deps = [
+        "//internal/synctag",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
+    ],
+)

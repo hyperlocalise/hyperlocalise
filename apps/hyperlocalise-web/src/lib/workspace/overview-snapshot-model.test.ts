@@ -14,7 +14,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   countOverviewAutomationStatuses,
-  dailySeriesDays,
   fillDailySeries,
   formatOverviewLocaleRoute,
   mergeOverviewProjectSources,
@@ -23,10 +22,13 @@ import {
   rankOverviewActivity,
   resolveOverviewJobTitle,
   shouldIncludeOverviewAutomations,
+} from "./overview-snapshot-model";
+import {
+  dailySeriesDays,
   utcDayKey,
   type OverviewActivityItem,
   type OverviewProjectItem,
-} from "./overview-snapshot-model";
+} from "@/packages/workspace/viewing-overview/overview";
 
 function activity(
   overrides: Partial<OverviewActivityItem> &
@@ -125,7 +127,8 @@ describe("overview snapshot helpers", () => {
     expect(formatOverviewLocaleRoute("en-US", ["fr-FR", "de-DE", "ja-JP"])).toBe(
       "en-US → fr-FR, de-DE +1",
     );
-    expect(formatOverviewLocaleRoute(null, [])).toBe("—");
+    expect(formatOverviewLocaleRoute(null, [])).toBe("");
+    expect(formatOverviewLocaleRoute(null, ["fr-FR"])).toBe("fr-FR");
   });
 
   it("ranks failed activity first, then newest updates, and keeps four rows", () => {
@@ -230,7 +233,11 @@ describe("overview snapshot helpers", () => {
       ],
     });
 
-    expect(merged.map((project) => project.id)).toEqual(["ext:crowdin:100", "ext:crowdin:200"]);
+    expect(merged.map((project) => project.id)).toEqual([
+      "ext:crowdin:100",
+      "ext:crowdin:200",
+      "project_native",
+    ]);
     expect(merged[0]).toMatchObject({
       name: "Live docs",
       domain: "docs.example",
@@ -282,6 +289,7 @@ describe("overview snapshot helpers", () => {
     expect(merged.map((project) => project.id)).toEqual([
       "ext:crowdin:oldest",
       "ext:crowdin:older",
+      "ext:crowdin:newest",
     ]);
     expect(merged[0]).toMatchObject({
       name: "Live oldest",

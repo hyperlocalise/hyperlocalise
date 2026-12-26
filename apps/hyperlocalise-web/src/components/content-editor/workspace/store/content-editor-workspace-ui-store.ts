@@ -12,27 +12,34 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import type { SegmentActivityFilter } from "@/components/content-editor/activity-log/content-editor-segment-activity-model";
+import type { SegmentActivityFilter } from "@/packages/content-editor/viewing-activity/activity-kinds";
 
-import { ContentEditorDetailsSectionsStore } from "./content-editor-details-sections-store";
-import type { ContentEditorLayoutStore } from "./content-editor-layout-store";
-import type { ContentEditorViewId } from "../views/content-editor-view-registry";
-import { sameSegmentIdList } from "@/components/content-editor/side-by-side/content-editor-side-by-side-visible-range";
-import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
+import { ContentEditorDetailsSectionsStore } from "@/packages/content-editor/describing-keys/details-sections-store";
+import type { ContentEditorLayoutStore } from "@/packages/content-editor/arranging-panels/layout-store";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
+import { sameSegmentIdList } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
+import type { ContentEditorFileViewerId } from "@/packages/content-editor/showing-files/file-viewer-id";
 import {
   readCatFileViewSourcePaneVisible,
   writeCatFileViewSourcePaneVisible,
-} from "@/components/content-editor/file-view/content-editor-file-view-source-pane";
+} from "@/packages/content-editor/showing-files/file-view-source-pane";
 import {
+  readContentEditorChangesBaseline,
   readContentEditorDensity,
   readContentEditorOneLine,
   readContentEditorSegmentNumbers,
+  readContentEditorTmMatchColumn,
+  readContentEditorTrackChanges,
   showsContentEditorSegmentNumbers,
+  writeContentEditorChangesBaseline,
   writeContentEditorDensity,
   writeContentEditorOneLine,
   writeContentEditorSegmentNumbers,
-  type ContentEditorDensity,
+  writeContentEditorTmMatchColumn,
+  writeContentEditorTrackChanges,
 } from "@/components/content-editor/workspace/content-editor-density";
+import { type ContentEditorChangesBaseline } from "@/packages/content-editor/comparing-versions/changes-baseline";
+import { type ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 import {
   readCatFilesPanelCollapsed,
   readCatHiddenFilesHidden,
@@ -40,19 +47,14 @@ import {
   writeCatFilesPanelCollapsed,
   writeCatHiddenFilesHidden,
   writeCatShortcutHintsHidden,
-} from "@/components/content-editor/workspace/content-editor-workspace-panel-state";
+} from "@/packages/content-editor/arranging-panels/remembered-panels";
 import {
   contentEditorFilteredExportFormats,
   type ContentEditorFilteredExportFormat,
 } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
 /** Dialogs opened from the queue toolbar's "…" menu. */
-export type ContentEditorChromeDialog =
-  | "export"
-  | "import"
-  | "activity"
-  | "shortcuts"
-  | "findReplace";
+export type ContentEditorChromeDialog = "export" | "import" | "activity" | "findReplace";
 
 /** Tabs on the Details panel's icon rail. */
 export type ContentEditorDetailsTab = "details" | "qa" | "comments" | "unicode" | "activity";
@@ -78,8 +80,6 @@ export class ContentEditorWorkspaceUiStore {
   visibleSideBySideSegmentIds: string[] = [];
   /** Rendered side-by-side rows, including overscan. Used to fetch translations. */
   loadSideBySideSegmentIds: string[] = [];
-  /** Bumped when the reviewer asks to open the full QA list in the sidebar. */
-  qaDetailsRevealNonce = 0;
   /** Latest request to search the translation memory, e.g. for the selected words. */
   tmSearchRequest: { query: string; nonce: number } | null = null;
   /** Nonce of the last search request the search box has acted on. */
@@ -107,9 +107,18 @@ export class ContentEditorWorkspaceUiStore {
    * Local only until the Layout menu (HL-1048) gives it a home.
    */
   segmentNumbersChoice: boolean | null = readContentEditorSegmentNumbers();
+  /** Show each string's best translation memory match % in a column after Status. */
+  showTmMatchColumn = readContentEditorTmMatchColumn();
+  /** Show what changed in the open string's translation, kept while moving between strings. */
+  trackChanges = readContentEditorTrackChanges();
+  /** Which earlier text the open string's translation is compared with. */
+  changesBaseline: ContentEditorChangesBaseline = readContentEditorChangesBaseline();
   /** Keyboard shortcut strip under the editor is turned off. */
   shortcutHintsHidden = readCatShortcutHintsHidden();
-  /** Files whose strings are all hidden are left out of the file tree and picker. */
+  /**
+   * Hidden files (a TMS or a manager hid them, or all their strings are hidden) are left out of
+   * the file tree and picker.
+   */
   hiddenFilesHidden = readCatHiddenFilesHidden();
   /** Toolbar dialog currently open, if any. Only one can be open at a time. */
   chromeDialog: ContentEditorChromeDialog | null = null;
@@ -210,6 +219,33 @@ export class ContentEditorWorkspaceUiStore {
     writeContentEditorSegmentNumbers(show);
   }
 
+  setShowTmMatchColumn(show: boolean) {
+    if (this.showTmMatchColumn === show) {
+      return;
+    }
+
+    this.showTmMatchColumn = show;
+    writeContentEditorTmMatchColumn(show);
+  }
+
+  setTrackChanges(track: boolean) {
+    if (this.trackChanges === track) {
+      return;
+    }
+
+    this.trackChanges = track;
+    writeContentEditorTrackChanges(track);
+  }
+
+  setChangesBaseline(baseline: ContentEditorChangesBaseline) {
+    if (this.changesBaseline === baseline) {
+      return;
+    }
+
+    this.changesBaseline = baseline;
+    writeContentEditorChangesBaseline(baseline);
+  }
+
   setShortcutHintsHidden(hidden: boolean) {
     if (this.shortcutHintsHidden === hidden) {
       return;
@@ -248,11 +284,6 @@ export class ContentEditorWorkspaceUiStore {
 
   markTmSearchRequestHandled(nonce: number) {
     this.tmSearchHandledNonce = Math.max(this.tmSearchHandledNonce, nonce);
-  }
-
-  revealQaDetails() {
-    this.openDetailsTab("qa");
-    this.qaDetailsRevealNonce += 1;
   }
 
   setExplainingGuidelineCheckId(checkId: string | null) {

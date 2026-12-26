@@ -55,11 +55,19 @@ Check plan usage and AI credit in [Billing and usage](/platform/workspace/billin
 
 Review [Activity logs](/platform/workspace/activity-logs) to see who invited people, changed roles, created API keys, or connected integrations.
 
-## Single sign-on
+## Single sign-on and user sync
 
-Single sign-on with SAML is available on the Enterprise plan. [Contact support](/platform/help/contact-support) to set it up.
+Single sign-on and user sync (SCIM) are available on the Enterprise plan. Admins set them up in **Settings** → **Sign-in & user sync**. Each button opens a guided setup page for your identity provider, such as Okta or Microsoft Entra ID, and brings you back when you finish.
+
+1. **Domains**: verify your company's email domain. People can use single sign-on once it is verified.
+2. **Single sign-on**: connect your identity provider with SAML or OpenID Connect, so people sign in with their work account.
+3. **User sync (SCIM)**: connect your directory. People join the workspace when you assign them in the directory, and lose access when you unassign or deactivate them.
+
+When someone loses access through user sync, their API keys, team memberships and project access in the workspace are removed, as with **Remove member…**. If you assign them again later, add them back to their teams.
 
 Workspace roles are always assigned in Hyperlocalise. They are not synced from your identity provider's directory groups, so set each person's role on **Members** after they join.
+
+If the page says a connection is **Not working**, select **Manage** to see the problem. If a setup page does not open, [contact support](/platform/help/contact-support).
 
 ## Next
 

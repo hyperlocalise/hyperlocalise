@@ -252,7 +252,7 @@ type GitHistoryInput = {
 export function createGitHistoryTool(ctx: RepoToolContext) {
   return tool({
     description:
-      "Inspect read-only git history for repository localization source content. Runs git from the clone root (auto-detects a nested clone directory) and strips a repo-name path prefix such as `repo/src/locales/en.json`. Use changedFiles for time-window discovery of changed source files, fileDiff for bounded patches of those files, entryLog for commits touching a key/source string, and blame only for current-line provenance. git diff exit 1 is success and returns the patch. When paths are omitted, discover source files from every tracked i18n.yml/i18n.jsonc/crowdin/phrase config in the repository (not only the repo root). If discovery is empty, find likely source locale files and call again with explicit paths — do not stop at empty discovery.",
+      "Inspect read-only git history for repository localization source content. Runs git from the clone root (auto-detects a nested clone directory) and strips a repo-name path prefix such as `repo/src/locales/en.json`. Use changedFiles for time-window discovery of changed source files, fileDiff for bounded patches of those files, entryLog for commits touching a key/source string, and blame only for current-line provenance. git diff exit 1 is success and returns the patch. When paths are omitted, discover source files from every tracked i18n.yml/i18n.jsonc/crowdin/phrase config in the repository (not only the repo root). If discovery is empty, find likely source locale files and call again with explicit paths. Do not stop at empty discovery.",
     inputSchema: z.object({
       mode: z.enum(GIT_HISTORY_MODES).describe("Git history lookup mode."),
       paths: z

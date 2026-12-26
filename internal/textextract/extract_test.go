@@ -12,13 +12,14 @@ import (
 
 type fakeRecognizer struct {
 	text  string
+	cut   bool
 	err   error
 	calls []Media
 }
 
-func (f *fakeRecognizer) Recognize(_ context.Context, media Media) (string, error) {
+func (f *fakeRecognizer) Recognize(_ context.Context, media Media) (string, bool, error) {
 	f.calls = append(f.calls, media)
-	return f.text, f.err
+	return f.text, f.cut, f.err
 }
 
 // buildPDF writes a minimal PDF with one Helvetica text line per non-empty page.
@@ -183,6 +184,17 @@ func TestExtractSparsePDFKeepsNativeTextWithoutVision(t *testing.T) {
 	}
 }
 
+func TestExtractScannedPDFWithVisionOff(t *testing.T) {
+	vision := &fakeRecognizer{text: "unused"}
+	if _, err := extract(t, Options{Vision: vision}, Input{Filename: "label.pdf", NoVision: true}, buildPDF("")); !errors.Is(err, ErrVisionOff) {
+		t.Fatalf("scan err = %v", err)
+	}
+	got, err := extract(t, Options{Vision: vision}, Input{Filename: "brand.pdf", NoVision: true}, buildPDF("Always write product names in English.", ""))
+	if err != nil || got.Method != MethodNative || got.Text != "Always write product names in English." || len(vision.calls) != 0 {
+		t.Fatalf("got %+v, err %v, vision calls %d", got, err, len(vision.calls))
+	}
+}
+
 func TestExtractMixedPDFRecognizesSparsePages(t *testing.T) {
 	// 32 letters on the text page meet the old document-wide threshold for two
 	// pages, so an average would skip the empty or caption page.
@@ -301,6 +313,9 @@ func TestExtractImage(t *testing.T) {
 	if got.Format != FormatImage || got.MediaType != "image/png" || got.Method != MethodVision || got.Text != "Do not translate: Hyperlocalise" {
 		t.Fatalf("got %+v", got)
 	}
+	if _, err := extract(t, Options{Vision: vision}, Input{Filename: "chart.png", NoVision: true}, pngHeader); !errors.Is(err, ErrVisionOff) {
+		t.Fatalf("with NoVision err = %v", err)
+	}
 	vision.err = errors.New("gateway down")
 	if _, err := extract(t, Options{Vision: vision}, Input{}, pngHeader); err == nil || errors.Is(err, ErrNoText) {
 		t.Fatalf("vision failure err = %v", err)
@@ -315,6 +330,33 @@ func TestExtractDOCX(t *testing.T) {
 	}
 	if got.Format != FormatDOCX || got.Text != "Tone of voice\n\nUse formal\taddress.\nNever use slang." {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestExtractUnreadableDOCX(t *testing.T) {
+	whole := buildZip(t, map[string]string{docxBodyPath: docxXML})
+	cut := whole[:len(whole)/2]
+	locked := []byte(oleSignature + strings.Repeat("\x00", 512) + oleEncryptedPackage)
+	cases := []struct {
+		name, filename, contentType string
+		data                        []byte
+		want                        error
+	}{
+		{"cut short", "Guide.DOCX", "", cut, ErrMalformed},
+		{"cut short, by content type", "guide", docxMediaType, cut, ErrMalformed},
+		{"password protected", "guide.docx", "", locked, ErrEncrypted},
+		{"cut archive of another type", "guide.xlsx", "", cut, ErrUnsupportedFormat},
+		{"password protected file of another type", "guide.xlsx", "", locked, ErrUnsupportedFormat},
+		{"older Office file named DOCX", "guide.docx", "", []byte(oleSignature + strings.Repeat("\x00", 512)), ErrUnsupportedFormat},
+		{"other archive named DOCX", "guide.docx", "", buildZip(t, map[string]string{"readme.txt": "hello"}), ErrUnsupportedFormat},
+		{"other binary named DOCX", "guide.docx", "", []byte{0x00, 0x01, 0x02, 0xff, 0xfe}, ErrUnsupportedFormat},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := extract(t, Options{}, Input{Filename: tc.filename, ContentType: tc.contentType}, tc.data); !errors.Is(err, tc.want) {
+				t.Fatalf("err = %v, want %v", err, tc.want)
+			}
+		})
 	}
 }
 

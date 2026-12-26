@@ -14,12 +14,12 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { ProviderJobDescriptionFieldView } from "../../../../../jobs/_components/provider-job-description-field";
 import { apiClient } from "@/lib/api-client-instance";
+import { JOB_DESCRIPTION_MAX_LENGTH } from "@/lib/projects/jobs/job-description-limits";
 
-import { providerJobDescriptionFieldMessages } from "../../../../../jobs/_components/provider-job-description-field.messages";
+import { JobDescriptionField } from "@/packages/jobs/editing-jobs/job-description-field";
+import { jobDescriptionFieldMessages } from "@/packages/jobs/editing-jobs/job-description-field.messages";
 
 export function NativeJobDescriptionField({
   organizationSlug,
@@ -29,6 +29,7 @@ export function NativeJobDescriptionField({
   queryKey,
   startEditing = false,
   onCancel,
+  onSaved,
 }: {
   organizationSlug: string;
   jobId: string;
@@ -37,6 +38,7 @@ export function NativeJobDescriptionField({
   queryKey: readonly unknown[];
   startEditing?: boolean;
   onCancel?: () => void;
+  onSaved?: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -56,9 +58,7 @@ export function NativeJobDescriptionField({
         throw new Error(
           body?.message ??
             body?.error ??
-            intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedWithStatus, {
-              status: response.status,
-            }),
+            intl.formatMessage(jobDescriptionFieldMessages.saveFailedFallback),
         );
       }
 
@@ -78,26 +78,18 @@ export function NativeJobDescriptionField({
 
       return nextDraft;
     },
-    onSuccess: () => {
-      toast.success(intl.formatMessage(providerJobDescriptionFieldMessages.saveSuccess));
-    },
+    onSuccess: onSaved,
   });
 
   return (
-    <ProviderJobDescriptionFieldView
+    <JobDescriptionField
       description={description}
       editable={editable}
       initialIsEditing={startEditing}
       onCancel={onCancel}
       isSaving={saveMutation.isPending}
+      maxLength={JOB_DESCRIPTION_MAX_LENGTH}
       onSaveDescription={(nextDescription) => saveMutation.mutateAsync(nextDescription)}
-      onSaveError={(error) => {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedFallback),
-        );
-      }}
     />
   );
 }

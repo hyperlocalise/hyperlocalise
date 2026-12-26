@@ -16,14 +16,9 @@ import { defineMessages } from "react-intl";
 
 export const dictionariesPageContentMessages = defineMessages({
   loadFailed: {
-    defaultMessage: "Failed to load dictionaries.",
-    id: "mUSeeXuwsP",
+    defaultMessage: "Couldn't load dictionaries.",
+    id: "00A0rbyOSD",
     description: "Error when the dictionaries list cannot be loaded",
-  },
-  createFailed: {
-    defaultMessage: "Could not create the dictionary.",
-    id: "GDYRoIeaNO",
-    description: "Error when creating a spellcheck dictionary fails",
   },
   nameRequired: {
     defaultMessage: "Enter a name.",

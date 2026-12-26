@@ -10,19 +10,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
 
-import { GeneralSettingsView } from "./general-settings-view";
+import { GeneralSettingsView } from "@/packages/workspace/editing-workspace/general-settings-view";
 import { AccountProfileForm } from "./account-profile-form";
 import { NotificationPreferencesSection } from "./notification-preferences-section";
 import { PreferencesForm } from "./preferences-form";
 import { SampleWorkspaceSection } from "./sample-workspace-section";
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import { SettingsPageBody } from "@/packages/workspace/browsing-settings/settings-layout";
+import { WorkspaceAiSwitch } from "./workspace-ai-switch";
 import { WorkspaceSettingsForm } from "./workspace-settings-form";
 
 type GeneralSettingsPageProps = {
+  canManageSampleData: boolean;
   canUpdateWorkspace: boolean;
   organizationName: string;
   organizationSlug: string;
@@ -36,6 +40,7 @@ type AccountPageProps = {
 };
 
 export async function GeneralSettingsPageContent({
+  canManageSampleData,
   canUpdateWorkspace,
   organizationName,
   organizationSlug,
@@ -50,8 +55,16 @@ export async function GeneralSettingsPageContent({
             organizationSlug={organizationSlug}
           />
         }
+        ai={
+          <WorkspaceAiSwitch
+            organizationSlug={organizationSlug}
+            canUpdateWorkspace={canUpdateWorkspace}
+          />
+        }
         sampleData={
-          canUpdateWorkspace ? <SampleWorkspaceSection organizationSlug={organizationSlug} /> : null
+          canManageSampleData ? (
+            <SampleWorkspaceSection organizationSlug={organizationSlug} />
+          ) : null
         }
       />
     </SettingsPageBody>
@@ -69,24 +82,27 @@ export async function AccountSettingsPageContent({
   return (
     <SettingsPageBody width="form" data-testid="page-settings-account">
       <Rows spacing="4u">
-        <header className="flex flex-col gap-2">
-          <h1 className="text-[28px] leading-9 font-semibold text-foreground">
-            {intl.formatMessage({
-              defaultMessage: "Account",
-              id: "LRlVY40lAz",
-              description: "Account settings page heading",
-            })}
-          </h1>
-          <p className="text-[15px] leading-[22px] text-muted-foreground">
-            {intl.formatMessage({
-              defaultMessage: "Manage your profile and account notifications.",
-              id: "j71kJkkovr",
-              description: "Account settings page description",
-            })}
-          </p>
-        </header>
+        <PageHeader
+          titleVisibility="visible"
+          title={intl.formatMessage({
+            defaultMessage: "Account",
+            id: "LRlVY40lAz",
+            description: "Account settings page heading",
+          })}
+          description={intl.formatMessage({
+            defaultMessage: "Manage your profile and account notifications.",
+            id: "j71kJkkovr",
+            description: "Account settings page description",
+          })}
+        />
         <AccountProfileForm email={userEmail} firstName={firstName} lastName={lastName} />
-        <NotificationPreferencesSection organizationSlug={organizationSlug} />
+        {/* Notification emails link here to change or stop them. */}
+        <Box id="notifications">
+          <NotificationPreferencesSection
+            organizationSlug={organizationSlug}
+            userEmail={userEmail}
+          />
+        </Box>
       </Rows>
     </SettingsPageBody>
   );
@@ -96,9 +112,10 @@ export async function PreferencesSettingsPageContent() {
   const intl = getIntlShape(await getAppLocale());
 
   return (
-    <SettingsPageBody width="settings">
-      <Rows spacing="3u">
-        <SettingsPageHeader
+    <SettingsPageBody width="settings" data-testid="page-settings-preferences">
+      <Rows spacing="4u">
+        <PageHeader
+          titleVisibility="visible"
           title={intl.formatMessage({
             defaultMessage: "Preferences",
             id: "7Mts/cDWel",
@@ -109,7 +126,6 @@ export async function PreferencesSettingsPageContent() {
             id: "hg4fwzhDy5",
             description: "Short introduction on the preferences settings page",
           })}
-          visible
         />
         <PreferencesForm />
       </Rows>

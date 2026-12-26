@@ -125,7 +125,7 @@ func (api *irisGenerationAPI) chat(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_input", "message": message})
 		return
 	}
-	if status, code, message, allowed := api.ensureAIAllowed(r.Context(), scope.OrganizationID); !allowed {
+	if status, code, message, allowed := api.ensureAIAllowed(r.Context(), scope.OrganizationID, ""); !allowed {
 		writeJSON(w, status, map[string]string{"error": code, "message": message})
 		return
 	}

@@ -18,8 +18,8 @@ func requireIssueFailure(t *testing.T, err error, status int, code string) {
 	t.Helper()
 	var failure *issueSheetError
 	require.ErrorAs(t, err, &failure)
-	require.Equal(t, status, failure.status)
-	require.Equal(t, code, failure.code)
+	require.Equal(t, status, failure.Status)
+	require.Equal(t, code, failure.Code)
 }
 
 func TestParseIssueImportCSV(t *testing.T) {
@@ -39,11 +39,17 @@ func TestParseIssueImportCSV(t *testing.T) {
 			headers, rows, err := parseIssueImportCSV(tc.content)
 			require.NoError(t, err)
 			require.Equal(t, tc.headers, headers)
-			require.Equal(t, tc.rows, rows)
+			cells := [][]string{}
+			for _, row := range rows {
+				cells = append(cells, row.cells)
+			}
+			require.Equal(t, tc.rows, cells)
 		})
 	}
 
 	_, _, err := parseIssueImportCSV(" \n,,\n")
+	requireIssueFailure(t, err, http.StatusBadRequest, "invalid_csv")
+	_, _, err = parseIssueImportCSV("Title,Notes\nOne,\"never closed\nTwo,fine\n")
 	requireIssueFailure(t, err, http.StatusBadRequest, "invalid_csv")
 	_, _, err = parseIssueImportCSV("Title" + strings.Repeat("\nx", maxIssueImportRows+1))
 	requireIssueFailure(t, err, http.StatusBadRequest, "invalid_csv")
@@ -101,7 +107,7 @@ func TestIssueImportNames(t *testing.T) {
 	require.Equal(t, "general_question", issueType)
 }
 
-func planBody(t *testing.T, content string, mapping ...issueImportMapping) (issueImportBody, [][]string) {
+func planBody(t *testing.T, content string, mapping ...issueImportMapping) (issueImportBody, []issueImportCSVRow) {
 	t.Helper()
 	headers, rows, err := parseIssueImportCSV(content)
 	require.NoError(t, err)
@@ -163,6 +169,14 @@ func TestPlanIssueImport(t *testing.T) {
 	require.Len(t, result.Warnings, 1, "an import with no external ID says it may create duplicates")
 }
 
+func TestPlanIssueImportCountsBlankRows(t *testing.T) {
+	content := "\nTitle,Status\n\nOne,open\n,\n\"Two\nlines\",paused\n,open\n"
+	body, rows := planBody(t, content, systemMapping("Title", "title"), systemMapping("Status", "status"))
+	result := &issueImportResult{}
+	require.Len(t, planIssueImport(body, rows, issueImportBoard{refs: map[string]bool{}}, result), 1)
+	require.Equal(t, []issueImportNote{{6, "Unknown status: paused"}, {7, "Title is required"}}, result.Errors)
+}
+
 func TestImportQueriesNeedsToAddQueries(t *testing.T) {
 	for _, role := range []string{"admin", "localization_manager", "developer", "translator", "reviewer"} {
 		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{}`))
@@ -170,7 +184,7 @@ func TestImportQueriesNeedsToAddQueries(t *testing.T) {
 		// Past the role check, an empty import is refused for what it lacks.
 		var failure *issueSheetError
 		require.ErrorAs(t, err, &failure, role)
-		require.NotEqual(t, http.StatusForbidden, failure.status, role)
+		require.NotEqual(t, http.StatusForbidden, failure.Status, role)
 	}
 	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{}`))
 	_, _, err := (&issueSheetAPI{}).importQueriesHandler(req, issueSheetActor{role: "member"}, issueSheetProject{})

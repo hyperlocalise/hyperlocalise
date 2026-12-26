@@ -69,7 +69,7 @@ jobs:
     name: Deploy public-api image to ECS
     needs: build-and-push
     if: github.ref == 'refs/heads/prod'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 20
 
     steps:

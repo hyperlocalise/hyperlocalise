@@ -22,10 +22,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { app } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
-import {
-  EXAMPLE_CROWDIN_ENTERPRISE_API_BASE_URL,
-  EXAMPLE_CROWDIN_ENTERPRISE_AUTHENTICATED_USER_URL,
-} from "@/lib/providers/adapters/crowdin/crowdin-test-urls";
 import { getLokaliseOAuthScopeString } from "@/lib/providers/adapters/lokalise/lokalise-oauth-scopes";
 import { getPhraseOAuthScopeString } from "@/lib/providers/adapters/phrase/phrase-oauth-scopes";
 import { createProviderCredentialTestFixture } from "../provider-credential/provider-credential.fixture";
@@ -388,7 +384,7 @@ describe("externalTmsProviderCredentialRoutes", () => {
         param: { organizationSlug },
         json: {
           displayName: "Crowdin",
-          baseUrl: EXAMPLE_CROWDIN_ENTERPRISE_API_BASE_URL,
+          baseUrl: "https://enterprise.crowdin.test/api/v2",
         },
       },
       { headers },
@@ -410,7 +406,7 @@ describe("externalTmsProviderCredentialRoutes", () => {
 
     const fetchMock = vi.fn(async (url: string | URL | Request) => {
       const href = typeof url === "string" ? url : url instanceof URL ? url.href : url.url;
-      if (href === EXAMPLE_CROWDIN_ENTERPRISE_AUTHENTICATED_USER_URL) {
+      if (href === "https://enterprise.crowdin.test/api/v2/user") {
         return Response.json({
           data: {
             id: 151,
@@ -444,7 +440,7 @@ describe("externalTmsProviderCredentialRoutes", () => {
       username: "enterprise-user",
     });
     expect(fetchMock).toHaveBeenCalledWith(
-      EXAMPLE_CROWDIN_ENTERPRISE_AUTHENTICATED_USER_URL,
+      "https://enterprise.crowdin.test/api/v2/user",
       expect.objectContaining({
         headers: expect.objectContaining({
           Authorization: "Bearer enterprise-pat-token",
@@ -999,5 +995,85 @@ describe("externalTmsProviderCredentialRoutes", () => {
       .where(eq(schema.lokaliseUserOAuthStates.nonce, state))
       .limit(1);
     expect(oauthState?.consumedAt).toBeInstanceOf(Date);
+  });
+
+  describe("saving a Smartling credential", () => {
+    async function save(secretMaterial: string, smartling: () => Promise<Response>) {
+      const identity = fixture.createWorkosIdentityWithRole("admin");
+      const headers = await fixture.authHeadersFor(identity);
+      const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
+      const fetchMock = vi.fn(smartling);
+      vi.stubGlobal("fetch", fetchMock);
+      const response = await client.api.orgs[":organizationSlug"][
+        "external-tms-provider-credential"
+      ].$put(
+        {
+          param: { organizationSlug: identity.organization.slug ?? "missing-slug" },
+          json: { providerKind: "smartling", displayName: "Smartling", secretMaterial },
+        },
+        { headers },
+      );
+      const saved = await db
+        .select({ kind: schema.organizationExternalTmsProviderCredentials.providerKind })
+        .from(schema.organizationExternalTmsProviderCredentials)
+        .where(
+          eq(schema.organizationExternalTmsProviderCredentials.organizationId, organizationId),
+        );
+      return { status: response.status, body: await response.json(), saved, fetchMock };
+    }
+
+    const envelope = (status: number, response: unknown) => async () =>
+      new Response(JSON.stringify({ response }), { status });
+
+    it("keeps it once Smartling accepted it", async () => {
+      const result = await save(
+        "user:secret:account",
+        envelope(200, { code: "SUCCESS", data: { accessToken: "token" } }),
+      );
+      expect(result).toMatchObject({ status: 200, saved: [{ kind: "smartling" }] });
+      expect(result.fetchMock).toHaveBeenCalledWith(
+        "https://api.smartling.com/auth-api/v2/authenticate",
+        expect.objectContaining({
+          body: JSON.stringify({ userIdentifier: "user", userSecret: "secret" }),
+        }),
+      );
+    });
+
+    it.each([
+      {
+        name: "refused",
+        smartling: envelope(401, { code: "AUTHENTICATION_ERROR" }),
+        status: 400,
+        error: "smartling_auth_invalid",
+      },
+      {
+        name: "down",
+        smartling: envelope(503, { code: "GENERAL_ERROR" }),
+        status: 503,
+        error: "smartling_unavailable",
+      },
+      {
+        name: "unreachable",
+        smartling: () => Promise.reject(new Error("connect ECONNREFUSED")),
+        status: 503,
+        error: "provider_unavailable",
+      },
+    ])("saves nothing when Smartling is $name", async ({ smartling, status, error }) => {
+      expect(await save("user:secret:account", smartling)).toMatchObject({
+        status,
+        body: { error, message: expect.any(String) },
+        saved: [],
+      });
+    });
+
+    it("does not ask Smartling about a secret without a user identifier", async () => {
+      const result = await save("only-a-token", envelope(200, {}));
+      expect(result).toMatchObject({
+        status: 400,
+        body: { error: "smartling_credentials_invalid" },
+        saved: [],
+      });
+      expect(result.fetchMock).not.toHaveBeenCalled();
+    });
   });
 });

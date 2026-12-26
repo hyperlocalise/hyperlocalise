@@ -21,6 +21,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
@@ -143,6 +144,7 @@ export function ImageLightboxEditLayer({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isComposing(event)) return;
       const current = editRef.current;
       if (event.key === "Escape") {
         // Also from the string search, which takes focus once a box is drawn. The dialog
@@ -365,13 +367,18 @@ export function ImageLightboxEditLayer({
             role="button"
             tabIndex={-1}
             aria-pressed={isSelected}
-            aria-label={intl.formatMessage(imageLightboxMessages.markerLabel, {
-              label: marker.label,
-            })}
+            aria-label={
+              marker.number === undefined
+                ? intl.formatMessage(imageLightboxMessages.markerLabel, { label: marker.label })
+                : intl.formatMessage(imageLightboxMessages.numberedMarkerLabel, {
+                    number: marker.number,
+                    label: marker.label,
+                  })
+            }
             data-marker-id={marker.id}
             data-tone={marker.tone}
             className={cn(
-              "absolute rounded-sm border-2 shadow-[0_0_0_1px_rgba(255,255,255,0.35)_inset]",
+              "absolute rounded-sm border-2 inset-ring inset-ring-white/35",
               TONE_CLASSES[marker.tone],
               edit.readOnly ? "cursor-pointer" : "cursor-move",
               isSelected && "z-10 ring-2 ring-white ring-offset-1 ring-offset-black/40",
@@ -383,7 +390,7 @@ export function ImageLightboxEditLayer({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "pointer-events-none absolute -top-2.5 start-full ms-1 grid min-w-5 place-items-center rounded-full px-1 text-[10px] leading-5 font-semibold text-white shadow-sm",
+                  "pointer-events-none absolute -top-2.5 start-full ms-1 grid min-w-5 place-items-center rounded-full px-1 text-2xs leading-5 font-semibold text-white shadow-resting",
                   marker.tone === "manual"
                     ? "bg-success-solid"
                     : "bg-warning-solid text-warning-foreground",
@@ -412,6 +419,7 @@ export function ImageLightboxEditLayer({
       })}
       {edit.draft && !(preview && preview.id === null) ? (
         <div
+          role="img"
           data-testid="image-lightbox-draft-marker"
           aria-label={intl.formatMessage(imageLightboxMessages.draftMarker)}
           className="pointer-events-none absolute rounded-sm border-2 border-dashed border-info bg-info-muted"

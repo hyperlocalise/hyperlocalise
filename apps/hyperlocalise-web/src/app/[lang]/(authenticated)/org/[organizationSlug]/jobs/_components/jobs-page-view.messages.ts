@@ -16,81 +16,13 @@ import type { MessageDescriptor } from "react-intl";
 import { defineMessages } from "react-intl";
 
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
-
-type JobStatus = "queued" | "running" | "succeeded" | "failed" | "waiting_for_review" | "cancelled";
-
-type JobsStatusFilter = "all" | JobStatus;
+import type { JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
+import {
+  getJobStatusMessage,
+  jobStatusMessages,
+} from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 export const jobsPageViewMessages = defineMessages({
-  statusQueued: {
-    defaultMessage: "Queued",
-    id: "XuiVUmGIu9",
-    description: "Job status label for queued jobs",
-  },
-  statusRunning: {
-    defaultMessage: "Running",
-    id: "WzUqM2nTU8",
-    description: "Job status label for running jobs",
-  },
-  statusSucceeded: {
-    defaultMessage: "Succeeded",
-    id: "FcadZC4Ojx",
-    description: "Job status label for succeeded jobs",
-  },
-  statusFailed: {
-    defaultMessage: "Failed",
-    id: "6v642AIPEK",
-    description: "Job status label for failed jobs",
-  },
-  statusWaitingForReview: {
-    defaultMessage: "Waiting for review",
-    id: "iGnaQ/kXrJ",
-    description: "Job status label for jobs waiting for review",
-  },
-  statusCancelled: {
-    defaultMessage: "Cancelled",
-    id: "7AiYKudhqp",
-    description: "Job status label for cancelled jobs",
-  },
-  statusTaskWaiting: {
-    defaultMessage: "Waiting",
-    id: "L4rp8G7dxc",
-    description:
-      "Status of a translate, post-edit or proofread task for a person that waits for the step before it",
-  },
-  statusTaskOpen: {
-    defaultMessage: "Open",
-    id: "GDTi0Zg8OS",
-    description:
-      "Status of a translate, post-edit or proofread task for a person that is ready and that nobody holds yet",
-  },
-  statusTaskToDo: {
-    defaultMessage: "To do",
-    id: "dxVk8kpdTj",
-    description:
-      "Status of a translate, post-edit or proofread task for a person that is ready and given to someone",
-  },
-  statusTaskDone: {
-    defaultMessage: "Done",
-    id: "poV20LgDTX",
-    description:
-      "Status of a translate, post-edit or proofread task for a person that was marked done",
-  },
-  statusFilterAll: {
-    defaultMessage: "All status",
-    id: "fdNYFpldO1",
-    description: "Jobs status filter option to show all statuses",
-  },
-  loadErrorTitle: {
-    defaultMessage: "Jobs failed to load.",
-    id: "FHqHBUJ88J",
-    description: "Error title when the jobs list request fails",
-  },
-  loadErrorFallback: {
-    defaultMessage: "Failed to load jobs.",
-    id: "qcbg+R1kQS",
-    description: "Fallback error description when no API message is available",
-  },
   loadingJobs: {
     defaultMessage: "Loading jobs…",
     id: "Dwu72TwwL/",
@@ -126,65 +58,25 @@ export const jobsPageViewMessages = defineMessages({
     id: "k8AGhyD7g4",
     description: "Jobs list column header for row actions",
   },
-  workspaceFallback: {
-    defaultMessage: "Workspace",
-    id: "3n0F65flH2",
-    description: "Fallback label when a job has no project name",
-  },
   dueMeta: {
     defaultMessage: "Due {due}",
     id: "GvcjcKm7Sc",
     description: "Relative due date under job task details",
-  },
-  viewModeAriaLabel: {
-    defaultMessage: "Jobs view mode",
-    id: "9yljEAQK89",
-    description: "Accessible label for the row versus board view toggle",
-  },
-  viewModeRow: {
-    defaultMessage: "Row",
-    id: "dsAsLnB2MG",
-    description: "Button label to show jobs as a list",
-  },
-  viewModeBoard: {
-    defaultMessage: "Board",
-    id: "KG5OUSGbKU",
-    description: "Button label to show jobs as a kanban board",
   },
   filterSearch: {
     defaultMessage: "Search",
     id: "kC3PfwuLdP",
     description: "Label above the jobs search field",
   },
-  filterSearchPlaceholder: {
-    defaultMessage: "Jobs, providers, locales, assignees...",
-    id: "JnBi/qJh07",
-    description: "Placeholder text in the jobs search field",
-  },
   filterStatus: {
     defaultMessage: "Status",
     id: "HxcjgjcAgw",
     description: "Label above the jobs status filter",
   },
-  assigneeAgent: {
-    defaultMessage: "Agent",
-    id: "lwqBR9v/eP",
-    description: "Assignee label for a native job assigned to Agent",
-  },
   filterView: {
     defaultMessage: "View",
     id: "PATshCyE6V",
     description: "Label above the jobs view mode toggle",
-  },
-  sectionAssignedToMe: {
-    defaultMessage: "Assigned to me",
-    id: "qeeSJl75WM",
-    description: "Section heading for jobs assigned to the current user",
-  },
-  sectionCreatedByMe: {
-    defaultMessage: "Created by me",
-    id: "zirutH7PO0",
-    description: "Section heading for jobs created by the current user",
   },
   nativeJobsTitle: {
     defaultMessage: "Hyperlocalise jobs",
@@ -206,36 +98,6 @@ export const jobsPageViewMessages = defineMessages({
     id: "1e/ZaE2rH7",
     description: "Description under the TMS jobs section for workspace scope",
   },
-  emptyNativeProject: {
-    defaultMessage: "No Hyperlocalise jobs found for this project yet.",
-    id: "SusA/f3CfU",
-    description: "Empty state for native jobs in a project",
-  },
-  emptyNativePersonal: {
-    defaultMessage: "No Hyperlocalise work items found for your account.",
-    id: "TtcvnbdV7R",
-    description: "Empty state for native jobs in personal workspace scope",
-  },
-  emptyNativeWorkspace: {
-    defaultMessage: "No Hyperlocalise jobs found for this workspace.",
-    id: "V/nJMxzENN",
-    description: "Empty state for native jobs in workspace scope",
-  },
-  emptyTmsProject: {
-    defaultMessage: "No TMS jobs found for this project.",
-    id: "SKW9qV8rtN",
-    description: "Empty state for TMS jobs in a project",
-  },
-  emptyTmsPersonal: {
-    defaultMessage: "No TMS jobs assigned to you were returned from the live provider API.",
-    id: "t3RhAFC8NZ",
-    description: "Empty state for TMS jobs in personal workspace scope",
-  },
-  emptyTmsWorkspace: {
-    defaultMessage: "No TMS jobs were returned from the live provider API.",
-    id: "D6uFQeF0q1",
-    description: "Empty state for TMS jobs in workspace scope",
-  },
   projectSectionLabel: {
     defaultMessage: "Jobs",
     id: "q4g35VNiZ5",
@@ -250,11 +112,6 @@ export const jobsPageViewMessages = defineMessages({
     defaultMessage: "My Jobs",
     id: "AeHzXlSphR",
     description: "Personal jobs page heading",
-  },
-  noLocalesOrAssignees: {
-    defaultMessage: "No locales or assignees",
-    id: "c4wtcYLzS0",
-    description: "Task details fallback when a job has neither locales nor assignees",
   },
   unfinishedLocales: {
     defaultMessage: "Unfinished: {locales}",
@@ -326,25 +183,14 @@ export const jobsPageViewMessages = defineMessages({
     id: "MR3nUfsG07",
     description: "Fallback asset operation word in an asset job name",
   },
-  kindWithTaskId: {
-    defaultMessage: "{kind} · {taskId}",
-    id: "Ckw9uq26zb",
-    description: "Job kind and task identifier shown under the job name",
+  native: { defaultMessage: "Native", id: "2lCtRuTIMe", description: "Jobs list label for Native" },
+  tms: { defaultMessage: "TMS", id: "VooKSBH4cp", description: "Jobs list label for TMS" },
+  source: {
+    defaultMessage: "Job source",
+    id: "iW6B+CGUGY",
+    description: "Jobs list label for Job source",
   },
 });
-
-const jobStatusMessages = {
-  queued: jobsPageViewMessages.statusQueued,
-  running: jobsPageViewMessages.statusRunning,
-  succeeded: jobsPageViewMessages.statusSucceeded,
-  failed: jobsPageViewMessages.statusFailed,
-  waiting_for_review: jobsPageViewMessages.statusWaitingForReview,
-  cancelled: jobsPageViewMessages.statusCancelled,
-} as const satisfies Record<JobStatus, MessageDescriptor>;
-
-export function getJobStatusMessage(status: JobStatus): MessageDescriptor {
-  return jobStatusMessages[status];
-}
 
 /** What a job's status label needs to know to tell a task for people from an AI job. */
 export type JobStatusDisplayInput = {
@@ -358,12 +204,12 @@ export type JobStatusDisplayInput = {
 };
 
 const personTaskStatusMessages = {
-  queued: jobsPageViewMessages.statusTaskWaiting,
-  running: jobsPageViewMessages.statusRunning,
-  succeeded: jobsPageViewMessages.statusTaskDone,
-  failed: jobsPageViewMessages.statusFailed,
-  waiting_for_review: jobsPageViewMessages.statusTaskOpen,
-  cancelled: jobsPageViewMessages.statusCancelled,
+  queued: jobStatusMessages.statusTaskWaiting,
+  running: jobStatusMessages.statusRunning,
+  succeeded: jobStatusMessages.statusTaskDone,
+  failed: jobStatusMessages.statusFailed,
+  waiting_for_review: jobStatusMessages.statusTaskOpen,
+  cancelled: jobStatusMessages.statusCancelled,
 } as const satisfies Record<JobStatus, MessageDescriptor>;
 
 /**
@@ -379,14 +225,7 @@ export function getJobDisplayStatusMessage(job: JobStatusDisplayInput): MessageD
     return getJobStatusMessage(job.status);
   }
   if (job.status === "waiting_for_review" && job.ownerUserId) {
-    return jobsPageViewMessages.statusTaskToDo;
+    return jobStatusMessages.statusTaskToDo;
   }
   return personTaskStatusMessages[job.status];
-}
-
-export function getJobsStatusFilterMessage(status: JobsStatusFilter): MessageDescriptor {
-  if (status === "all") {
-    return jobsPageViewMessages.statusFilterAll;
-  }
-  return getJobStatusMessage(status);
 }

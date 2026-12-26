@@ -5,9 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
+	"github.com/hyperlocalise/hyperlocalise/internal/querylog"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -107,6 +110,10 @@ func (api *issueSheetAPI) importQueriesHandler(r *http.Request, actor issueSheet
 	if !actor.canMutateIssues() {
 		return nil, 0, issueSheetFailure(http.StatusForbidden, "forbidden", "Forbidden")
 	}
+	// A file can name any language, so importing through a grant needs edit access to all of them.
+	if project.grantScope != nil && !project.grantScope.AllowsAllLocales(projectGrantEdit) {
+		return nil, 0, issueSheetForbidden()
+	}
 	var body issueImportBody
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(&body); err != nil {
@@ -114,6 +121,13 @@ func (api *issueSheetAPI) importQueriesHandler(r *http.Request, actor issueSheet
 	}
 	if err := body.validate(); err != nil {
 		return nil, 0, err
+	}
+	// The workspace role does not limit new columns here, but a grant does, as on the columns route.
+	if !project.allowsColumnChanges() && slices.ContainsFunc(body.Mapping, func(entry issueImportMapping) bool {
+		return entry.Target.Kind == "create"
+	}) {
+		return nil, 0, issueSheetFailure(http.StatusForbidden, "forbidden",
+			"Adding columns needs manager access to all languages of this project")
 	}
 	result, err := api.importQueries(r.Context(), actor, project, body)
 	if err != nil {
@@ -162,7 +176,7 @@ func (api *issueSheetAPI) importQueries(ctx context.Context, actor issueSheetAct
 			return nil, err
 		}
 	}
-	if err := ensureIssueStarterColumns(ctx, tx, actor.organizationID, project.ID, actor.userID); err != nil {
+	if err := queries.EnsureStarterColumns(ctx, tx, actor.organizationID, project.ID, actor.userID); err != nil {
 		return nil, err
 	}
 	if err := createIssueImportColumns(ctx, tx, actor, project.ID, body, rows, result); err != nil {
@@ -186,7 +200,7 @@ func (api *issueSheetAPI) importQueries(ctx context.Context, actor issueSheetAct
 
 // createIssueImportColumns adds the columns the mapping asks for that the board does not have. A
 // dry run only lists them.
-func createIssueImportColumns(ctx context.Context, tx pgx.Tx, actor issueSheetActor, projectID string, body issueImportBody, rows [][]string, result *issueImportResult) error {
+func createIssueImportColumns(ctx context.Context, tx pgx.Tx, actor issueSheetActor, projectID string, body issueImportBody, rows []issueImportCSVRow, result *issueImportResult) error {
 	for _, entry := range body.Mapping {
 		target := entry.Target
 		if target.Kind != "create" {
@@ -221,11 +235,11 @@ func createIssueImportColumns(ctx context.Context, tx pgx.Tx, actor issueSheetAc
 }
 
 // issueImportOptions makes a select column's options from the values in the file.
-func issueImportOptions(rows [][]string, index int) []issueImportOption {
+func issueImportOptions(rows []issueImportCSVRow, index int) []issueImportOption {
 	options := []issueImportOption{}
 	seen := map[string]bool{}
 	for _, row := range rows {
-		value := issueImportCell(row, index)
+		value := issueImportCell(row.cells, index)
 		if value == "" || seen[value] {
 			continue
 		}
@@ -303,7 +317,7 @@ func loadIssueImportBoard(ctx context.Context, tx pgx.Tx, organizationID, projec
 
 // planIssueImport reads each row into the query it creates, and records in result what is skipped
 // and why.
-func planIssueImport(body issueImportBody, rows [][]string, board issueImportBoard, result *issueImportResult) []issueImportRow {
+func planIssueImport(body issueImportBody, rows []issueImportCSVRow, board issueImportBoard, result *issueImportResult) []issueImportRow {
 	skipInvalid := body.Options.SkipInvalidRows == nil || *body.Options.SkipInvalidRows
 	hasRef := false
 	for _, entry := range body.Mapping {
@@ -313,12 +327,10 @@ func planIssueImport(body issueImportBody, rows [][]string, board issueImportBoa
 		result.warn(0, "No External ID column mapped — re-importing the same file may create duplicates")
 	}
 	planned := []issueImportRow{}
-	for index, cells := range rows {
-		// Row 1 of the file is the header.
-		number := index + 2
-		row, reason := readIssueImportRow(body, cells, number, board, result)
+	for _, line := range rows {
+		row, reason := readIssueImportRow(body, line.cells, line.number, board, result)
 		if reason != "" {
-			result.reject(number, reason)
+			result.reject(line.number, reason)
 			if !skipInvalid {
 				return nil
 			}
@@ -432,17 +444,8 @@ func insertIssueImport(ctx context.Context, tx pgx.Tx, actor issueSheetActor, pr
 	if err != nil {
 		return err
 	}
-	var last int
-	var identifier string
-	if err := tx.QueryRow(ctx, `
-        update projects set
-            issue_number_seq = greatest(
-                issue_number_seq,
-                coalesce((select max(number) from issue_sheet_issues where project_id = $1), 0)
-            ) + $2,
-            updated_at = now()
-        where id = $1
-        returning issue_number_seq, identifier`, projectID, len(planned)).Scan(&last, &identifier); err != nil {
+	last, identifier, err := queries.ReserveNumbers(ctx, tx, projectID, len(planned))
+	if err != nil {
 		return fmt.Errorf("number imported queries: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `
@@ -486,6 +489,14 @@ func insertIssueImport(ctx context.Context, tx pgx.Tx, actor issueSheetActor, pr
         on conflict do nothing`,
 		actor.organizationID, projectID, actor.userID, string(issues)); err != nil {
 		return fmt.Errorf("watch imported queries: %w", err)
+	}
+	imported := make([]string, len(planned))
+	for i, row := range planned {
+		imported[i] = row.ID
+	}
+	log := querylog.Project{OrganizationID: actor.organizationID, ID: projectID, UserID: actor.userID}
+	if err := log.Changed(ctx, tx, querylog.Query, imported...); err != nil {
+		return err
 	}
 
 	cells := []issueImportValue{}

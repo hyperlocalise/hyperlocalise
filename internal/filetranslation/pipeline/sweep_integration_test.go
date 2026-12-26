@@ -2,26 +2,17 @@ package pipeline
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // These tests run against a migrated database: set DATABASE_URL to one created for tests.
 func integrationPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run file translation pipeline database tests")
-	}
-	pool, err := pgxpool.New(context.Background(), url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	return pool
+	return testenv.NewPool(t)
 }
 
 func mustExec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
@@ -72,7 +63,8 @@ func TestSweepQueries(t *testing.T) {
 	active, _ := seedRun(t, pool, orgID, "active", RunTranslating, "running", "")
 	unsent := seedChunk(t, pool, active, "null", "null")
 	lost := seedChunk(t, pool, active, "now() - interval '2 hours'", "now() - interval '1 hour'")
-	seedChunk(t, pool, active, "now() - interval '2 hours'", "null")                        // waiting in the queue
+	neverReceived := seedChunk(t, pool, active, "now() - interval '2 hours'", "null")       // send failed or went to the dead-letter queue
+	seedChunk(t, pool, active, "now() - interval '1 minute'", "null")                       // waiting in the queue
 	seedChunk(t, pool, active, "now() - interval '2 hours'", "now() - interval '1 minute'") // being translated
 
 	stalled, _ := seedRun(t, pool, orgID, "stalled", RunTranslating, "running", "")
@@ -110,8 +102,8 @@ func TestSweepQueries(t *testing.T) {
 			got[chunk.ChunkID] = true
 		}
 	}
-	if len(got) != 2 || !got[unsent] || !got[lost] {
-		t.Fatalf("expected only the unsent and lost chunks, got %v", got)
+	if len(got) != 3 || !got[unsent] || !got[lost] || !got[neverReceived] {
+		t.Fatalf("expected only the unsent, lost and never received chunks, got %v", got)
 	}
 	again, err := ChunksToResend(ctx, pool)
 	if err != nil {

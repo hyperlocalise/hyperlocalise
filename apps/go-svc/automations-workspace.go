@@ -35,18 +35,19 @@ var workspaceAutomationCreateKeys = map[string]struct{}{
 }
 
 var workspaceAutomationUpdateKeys = map[string]struct{}{
-	"status":           {},
-	"name":             {},
-	"instructions":     {},
-	"skillIds":         {},
-	"model":            {},
-	"nextRunAt":        {},
-	"projectId":        {},
-	"triggerConfig":    {},
-	"repositoryTarget": {},
-	"toolConfig":       {},
-	"syncConfig":       {},
-	"authorUserId":     {},
+	"status":                {},
+	"name":                  {},
+	"instructions":          {},
+	"skillIds":              {},
+	"model":                 {},
+	"nextRunAt":             {},
+	"projectId":             {},
+	"triggerConfig":         {},
+	"repositoryTarget":      {},
+	"toolConfig":            {},
+	"syncConfig":            {},
+	"authorUserId":          {},
+	"expectedConfigVersion": {},
 }
 
 type workspaceAutomationRecord struct {
@@ -106,7 +107,9 @@ type workspaceAutomationWrite struct {
 	nextRunAt        *time.Time
 	setNextRunAt     bool
 	authorUserID     *string
-	has              struct {
+	// The version the edits were made on. Nil when the caller does not say.
+	expectedConfigVersion *int
+	has                   struct {
 		status, name, instructions, model, projectID, triggerConfig, repositoryTarget, toolConfig, skillIDs, syncConfig, authorUserID bool
 	}
 }
@@ -162,6 +165,8 @@ var pushSummaryKeys = []string{
 	"loopsPush",
 	"hubspotPush",
 	"mailchimpPush",
+	"zendeskPush",
+	"notionPush",
 }
 
 var pushToolConfigKeys = []string{
@@ -177,6 +182,8 @@ var pushToolConfigKeys = []string{
 	"loops",
 	"hubspot",
 	"mailchimp",
+	"zendesk",
+	"notion",
 }
 
 func automationHasPushTool(toolConfig json.RawMessage) bool {
@@ -282,6 +289,9 @@ func (api *automationAPI) patchWorkspaceAutomation(r *http.Request, actor automa
 	write, err := parseWorkspaceAutomationUpdate(r, existing)
 	if err != nil {
 		return nil, 0, err
+	}
+	if write.expectedConfigVersion != nil && *write.expectedConfigVersion != existing.ConfigVersion {
+		return nil, 0, workspaceAutomationVersionConflict()
 	}
 	if err := api.validateWorkspaceProject(r.Context(), actor.organizationID, write.projectID); err != nil {
 		return nil, 0, err
@@ -431,6 +441,13 @@ func parseWorkspaceAutomationUpdate(r *http.Request, existing workspaceAutomatio
 	}
 	if err := applyWorkspaceAutomationFields(&write, fields, false); err != nil {
 		return workspaceAutomationWrite{}, err
+	}
+	if raw, ok := fields["expectedConfigVersion"]; ok {
+		var version int
+		if err := json.Unmarshal(raw, &version); err != nil || version < 1 {
+			return workspaceAutomationWrite{}, invalidWorkspaceAutomationPayload()
+		}
+		write.expectedConfigVersion = &version
 	}
 	if write.kind != "content_sync" && (write.has.instructions || write.has.skillIDs) &&
 		strings.TrimSpace(write.instructions) == "" && len(write.skillIDs) == 0 {
@@ -594,6 +611,10 @@ func parseSkillIDs(raw json.RawMessage) ([]string, error) {
 	return ids, nil
 }
 
+func workspaceAutomationVersionConflict() error {
+	return automationFailure(http.StatusConflict, "version_conflict", "Automation changed. Reload before saving.")
+}
+
 func invalidWorkspaceAutomationPayload() error {
 	return automationFailure(http.StatusBadRequest, "invalid_workspace_automation_payload", "Automation payload is invalid.")
 }
@@ -614,6 +635,7 @@ var workspaceAutomationPipesToolKeys = map[string]struct{}{
 	"intercom":       {},
 	"sanity":         {},
 	"googleDrive":    {},
+	"notion":         {},
 	"brazeCampaigns": {},
 	"braze":          {},
 	"customerIo":     {},
@@ -837,7 +859,7 @@ func scanWorkspaceAutomation(scanner interface {
 
 func (api *automationAPI) loadWorkspaceAutomations(ctx context.Context, organizationID, status, projectID string, limit, offset int) ([]workspaceAutomationRecord, error) {
 	args := []any{organizationID, limit, offset}
-	filters := `a.organization_id=$1`
+	filters := `a.organization_id=$1 and a.project_content_sync_id is null`
 	if status != "" {
 		args = append(args, status)
 		filters += ` and a.status=$` + itoa(len(args))
@@ -945,7 +967,7 @@ func (api *automationAPI) loadWorkspaceAutomation(ctx context.Context, organizat
         select `+workspaceAutomationSelect+`
         from workspace_automations a
         left join users u on u.id = a.author_user_id
-        where a.organization_id=$1 and a.id=$2`, organizationID, automationID)
+        where a.organization_id=$1 and a.id=$2 and a.project_content_sync_id is null`, organizationID, automationID)
 	record, err := scanWorkspaceAutomation(row)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return workspaceAutomationRecord{}, automationFailure(http.StatusNotFound, "workspace_automation_not_found", "Automation not found")
@@ -1078,7 +1100,8 @@ func (api *automationAPI) updateWorkspaceAutomation(ctx context.Context, organiz
 		args = append(args, existing.Status)
 		filters += ` and status=$` + itoa(len(args))
 	}
-	if configChanged {
+	checkVersion := configChanged || write.expectedConfigVersion != nil
+	if checkVersion {
 		args = append(args, existing.ConfigVersion)
 		filters += ` and config_version=$` + itoa(len(args))
 	}
@@ -1086,8 +1109,10 @@ func (api *automationAPI) updateWorkspaceAutomation(ctx context.Context, organiz
 	if err != nil {
 		return workspaceAutomationRecord{}, err
 	}
-	if tag.RowsAffected() == 0 {
-		return api.loadWorkspaceAutomation(ctx, organizationID, existing.ID)
+	// Another write came first. A lost change of status alone returns the automation as it now is,
+	// but edits must not be dropped as if they had been saved.
+	if tag.RowsAffected() == 0 && checkVersion {
+		return workspaceAutomationRecord{}, workspaceAutomationVersionConflict()
 	}
 	return api.loadWorkspaceAutomation(ctx, organizationID, existing.ID)
 }

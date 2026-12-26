@@ -12,15 +12,12 @@
  */
 import { start } from "workflow/api";
 
-import { createLogger } from "@/lib/log";
+import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { emailTranslationWorkflow } from "./email-translation";
 import { visualWorkflowExecutionWorkflow } from "./visual-workflow-execution";
 import { workspaceAutomationExecutionWorkflow } from "./workspace-automation-execution";
 import { githubRepositoryAutomationWorkflow } from "./github-repository-automation";
-import { providerAgentCommentWorkflow } from "./provider-agent-comment";
-import { providerAgentQaWorkflow } from "./provider-agent-qa";
-import { providerAgentTranslationWorkflow } from "./provider-agent-translation";
-import { providerAgentWritebackWorkflow } from "./provider-agent-writeback";
+import { issueAgentReplyWorkflow } from "./issue-agent-reply";
 import { repositoryAgentWorkflow } from "./repository-agent";
 import type {
   EmailAgentTaskQueue,
@@ -31,10 +28,7 @@ import type {
   LocalisationDeepAuditQueue,
   LocalisationAuditReportEmailQueue,
   TranslationQaScanQueue,
-  ProviderAgentCommentQueue,
-  ProviderAgentQaQueue,
-  ProviderAgentTranslationQueue,
-  ProviderAgentWritebackQueue,
+  IssueAgentReplyQueue,
   ProjectContentSyncQueue,
   SourceFileIngestQueue,
   TranslationFileImportQueue,
@@ -45,8 +39,8 @@ import type {
   GithubPullRequestReviewQueue,
 } from "@/lib/workflow/types";
 
-const providerAgentTranslationQueueLogger = createLogger("provider-agent-translation-queue");
 const issueNotificationEmailQueueLogger = createLogger("issue-notification-email-queue");
+const projectContentSyncQueueLogger = createLogger("project-content-sync-queue");
 const translationQaScanQueueLogger = createLogger("translation-qa-scan-queue");
 
 export { createTranslationJobEventQueue, createReviewJobEventQueue } from "@/lib/workflow/queues";
@@ -120,45 +114,10 @@ export function createGithubPullRequestReviewQueue(): GithubPullRequestReviewQue
   };
 }
 
-export function createProviderAgentTranslationQueue(): ProviderAgentTranslationQueue {
+export function createIssueAgentReplyQueue(): IssueAgentReplyQueue {
   return {
     async enqueue(event) {
-      const run = await start(providerAgentTranslationWorkflow, [event]);
-      providerAgentTranslationQueueLogger.info(
-        {
-          agentRunId: event.agentRunId,
-          organizationId: event.organizationId,
-          workflowRunId: run.runId,
-        },
-        "provider agent translation workflow enqueued",
-      );
-      return { ids: [run.runId] };
-    },
-  };
-}
-
-export function createProviderAgentQaQueue(): ProviderAgentQaQueue {
-  return {
-    async enqueue(event) {
-      const run = await start(providerAgentQaWorkflow, [event]);
-      return { ids: [run.runId] };
-    },
-  };
-}
-
-export function createProviderAgentCommentQueue(): ProviderAgentCommentQueue {
-  return {
-    async enqueue(event) {
-      const run = await start(providerAgentCommentWorkflow, [event]);
-      return { ids: [run.runId] };
-    },
-  };
-}
-
-export function createProviderAgentWritebackQueue(): ProviderAgentWritebackQueue {
-  return {
-    async enqueue(event) {
-      const run = await start(providerAgentWritebackWorkflow, [event]);
+      const run = await start(issueAgentReplyWorkflow, [event]);
       return { ids: [run.runId] };
     },
   };
@@ -267,9 +226,16 @@ export function createProjectContentSyncQueue(): ProjectContentSyncQueue {
     async enqueue(event) {
       if (shouldRunWorkflowInlineLocally()) {
         // Not awaited: a sync clones the repository and can take minutes, and Sync now must answer at once.
-        const { executeProjectContentSyncRun } =
-          await import("@/lib/projects/content-sync/project-content-sync");
-        void executeProjectContentSyncRun(event);
+        const { runProjectContentSyncStep, startWaitingProjectContentSyncStep } =
+          await import("@/workflows/steps/project-content-sync");
+        void runProjectContentSyncStep(event)
+          .then(() => startWaitingProjectContentSyncStep(event))
+          .catch((error: unknown) => {
+            projectContentSyncQueueLogger.error(
+              { runId: event.runId, err: serializeErrorForLog(error) },
+              "project content sync for a waiting push could not start",
+            );
+          });
         return { ids: ["local_inline_project_content_sync"] };
       }
 

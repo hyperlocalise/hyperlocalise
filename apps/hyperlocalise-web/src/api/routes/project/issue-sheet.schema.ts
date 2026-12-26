@@ -12,7 +12,8 @@
  */
 import { z } from "zod";
 
-import { translationQaScanCheckTypes } from "@/lib/qa/types";
+import { translationQaScanCheckTypes } from "@/packages/qa/setting-checks/qa-check";
+import { issueSheetTemplateKeys } from "@/packages/queries/creating-queries/issue-sheet-template-keys";
 import { ISSUE_SHEET_COLUMN_ICON_IDS } from "@/lib/projects/issue-sheet/issue-sheet-column-icons";
 
 export const issueSheetIssueStatusSchema = z.enum(["open", "in_progress", "resolved", "wont_fix"]);
@@ -26,19 +27,8 @@ export const issueSheetIssueTypeSchema = z.enum([
 ]);
 export type IssueSheetIssueType = z.infer<typeof issueSheetIssueTypeSchema>;
 
-// Issue template keys, deliberately distinct strings from IssueSheetIssueType values so the two
-// literal unions are disjoint and a mix-up is a type error. Provenance only: `template_key` on an
-// issue records which template created it, independent of the issue's own (mutable) issueType.
-// Definitions (label, linked type, default priority, description skeleton) are static code in
-// lib/projects/issue-sheet/issue-sheet-templates.ts, not stored here or in the database.
-export const issueSheetTemplateKeySchema = z.enum([
-  "tpl_translation_mistake",
-  "tpl_source_mistake",
-  "tpl_context_request",
-  "tpl_glossary_violation",
-  "tpl_qa_failure",
-]);
-export type IssueSheetTemplateKey = z.infer<typeof issueSheetTemplateKeySchema>;
+// The templates themselves are static code, not stored here or in the database.
+export const issueSheetTemplateKeySchema = z.enum(issueSheetTemplateKeys);
 export const issueSheetLinkKindSchema = z.enum([
   "content_editor_segment",
   "native_issue",

@@ -1,0 +1,37 @@
+---
+title: "Audit localisation readiness"
+sidebarTitle: "audit-i18n"
+description: "Use audit-i18n to find gaps across a repository or customer journey and rank them by user impact."
+---
+
+```bash
+npx skills add hyperlocalise/hyperlocalise --skill audit-i18n
+```
+
+## When to use it
+
+Run an audit before you launch a language or take ownership of an unfamiliar app. Name the locale, the flow and any surfaces you want included. For a single pull request, use [review-i18n](/skills/review-i18n).
+
+The agent traces how your app picks a locale, loads messages and falls back when a translation is missing. It separates confirmed failures from risks that still need a running app.
+
+## Example — audit checkout in French Canadian
+
+A catalogue check can tell you which keys exist. An audit also checks which messages a customer actually receives.
+
+| Example finding | Evidence | How to verify |
+| --- | --- | --- |
+| Receipt arrives in English | `jobs/receipt:38` renders with the worker default because the job drops the recipient locale. | Queue a receipt for a customer using `fr-CA` and inspect the rendered subject. |
+| Retry instruction falls back to English | `payment.retry` is absent from both `fr-CA` and its `fr` fallback. | Trigger a declined payment in a test checkout. |
+| Product name matches English | The glossary marks it as a brand name. | Exclude it from the missing translation count. |
+
+Check the report's scope before sharing totals. A sample of checkout messages tells you about checkout alone. Use [improve-i18n](/skills/improve-i18n) to turn confirmed findings into work items.
+
+## Prompts to try
+
+```text
+Use audit-i18n to audit checkout in fr-CA, including the receipt email. Separate missing text from intentional fallback.
+```
+
+```text
+Use audit-i18n to map how our app chooses a locale. Trace login, switching workspaces and background jobs.
+```

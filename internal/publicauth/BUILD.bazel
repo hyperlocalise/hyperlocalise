@@ -1,0 +1,41 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "publicauth",
+    srcs = [
+        "access-token.go",
+        "agent.go",
+        "authenticator.go",
+        "jwks.go",
+        "membership.go",
+        "membership-cache.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/publicauth",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/authz",
+        "//internal/background",
+        "@com_github_golang_jwt_jwt_v5//:jwt",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+        "@com_github_workos_workos_go_v11//:workos-go",
+        "@org_golang_x_sync//singleflight",
+    ],
+)
+
+go_test(
+    name = "publicauth_test",
+    srcs = [
+        "agent_test.go",
+        "authenticator_test.go",
+        "fixture_test.go",
+        "jwks_test.go",
+        "membership-cache_test.go",
+    ],
+    embed = [":publicauth"],
+    deps = [
+        "@com_github_golang_jwt_jwt_v5//:jwt",
+        "@com_github_stretchr_testify//require",
+        "@com_github_workos_workos_go_v11//:workos-go",
+    ],
+)

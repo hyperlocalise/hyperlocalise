@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-@layer theme, base, xyflow, components, utilities;
+@layer ui-sdk, theme, base, xyflow, components, utilities;
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -20,10 +21,71 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Windows has no flag emoji, so Chrome and Edge there show two letters. `--font-flag` names this
+ * font after the ones that have flags, so only devices without them download it.
+ */
+@font-face {
+  font-family: "Twemoji Country Flags";
+  src: url("/fonts/twemoji-country-flags.woff2") format("woff2");
+  font-display: swap;
+}
+
+/*
  * Palette (--ds-*) in oklch: light values in :root, dark values in .dark. Product UI uses the
  * semantic tokens below (intents, categories, surfaces); see DESIGN-TOKENS.md for when to use
  * which. A `light` or `dark` class pins either palette on a surface that must not follow the theme.
  */
+
+/*
+ * Text in a language with tall or detailed letters, which also have no capitals and no slanted
+ * forms. LARGER_TEXT_LANGUAGES (lib/i18n/content-language.ts) lists the same languages.
+ */
+@custom-variant larger-text {
+  &:is(
+    :lang(ar),
+    :lang(fa),
+    :lang(ur),
+    :lang(ps),
+    :lang(sd),
+    :lang(ckb),
+    :lang(ug),
+    :lang(hi),
+    :lang(mr),
+    :lang(ne),
+    :lang(sa),
+    :lang(bn),
+    :lang(as),
+    :lang(pa),
+    :lang(gu),
+    :lang(or),
+    :lang(ta),
+    :lang(te),
+    :lang(kn),
+    :lang(ml),
+    :lang(si),
+    :lang(th),
+    :lang(lo),
+    :lang(km),
+    :lang(my),
+    :lang(bo),
+    :lang(dz),
+    :lang(am),
+    :lang(ti),
+    :lang(zh),
+    :lang(yue),
+    :lang(ja),
+    :lang(ko)
+  ) {
+    @slot;
+  }
+}
+
+@theme {
+  /* Micro step under Tailwind's text-xs: badges, counts and keys. 11px / 16px. Not inline, because
+     some scripts need it larger (see "Every script" below). */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: calc(1 / 0.6875);
+}
 
 @theme inline {
   /* Only the colors declared here become utilities: Tailwind's default palette is off. */
@@ -39,41 +101,26 @@
   --color-gray-500: var(--ds-gray-500);
   --color-gray-600: var(--ds-gray-600);
   --color-gray-700: var(--ds-gray-700);
-  --color-gray-800: var(--ds-gray-800);
   --color-gray-900: var(--ds-gray-900);
   --color-gray-1000: var(--ds-gray-1000);
 
   --color-gray-alpha-100: var(--ds-gray-alpha-100);
-  --color-gray-alpha-200: var(--ds-gray-alpha-200);
   --color-gray-alpha-500: var(--ds-gray-alpha-500);
 
   --color-blue-100: var(--ds-blue-100);
-  --color-blue-200: var(--ds-blue-200);
   --color-blue-300: var(--ds-blue-300);
-  --color-blue-400: var(--ds-blue-400);
   --color-blue-500: var(--ds-blue-500);
   --color-blue-600: var(--ds-blue-600);
   --color-blue-700: var(--ds-blue-700);
   --color-blue-800: var(--ds-blue-800);
   --color-blue-900: var(--ds-blue-900);
   --color-blue-1000: var(--ds-blue-1000);
-  --color-red-500: var(--ds-red-500);
 
-  --color-purple-100: var(--ds-purple-100);
-  --color-purple-200: var(--ds-purple-200);
-  --color-purple-300: var(--ds-purple-300);
   --color-purple-600: var(--ds-purple-600);
   --color-purple-700: var(--ds-purple-700);
-  --color-purple-800: var(--ds-purple-800);
   --color-purple-900: var(--ds-purple-900);
 
   /* Brand colors: fixed in both themes. Marketing pages, OG images and emails only. */
-  --color-dew-900: oklch(46.45% 0.2269 264.71);
-  --color-dew-700: oklch(59.44% 0.1744 264.59);
-  --color-dew-500: oklch(70.12% 0.1305 265.17);
-  --color-dew-100: oklch(89.58% 0.0502 269.26);
-  --color-ice: oklch(89.58% 0.0502 269.26);
-
   --color-ink: oklch(20.9% 0 0);
   --color-navy: oklch(32.09% 0.0038 264.51);
   --color-slate: oklch(49.98% 0.0049 271.28);
@@ -81,27 +128,37 @@
   --color-fog: oklch(89.75% 0 0);
 
   --color-primary-solid: var(--primary-solid);
+  --color-primary-solid-hover: var(--primary-solid-hover);
   --color-primary-muted: var(--primary-muted);
+  --color-primary-muted-hover: var(--primary-muted-hover);
   --color-primary-border: var(--primary-border);
   --color-warning: var(--warning);
   --color-warning-solid: var(--warning-solid);
+  --color-warning-solid-hover: var(--warning-solid-hover);
   --color-warning-foreground: var(--warning-foreground);
   --color-warning-muted: var(--warning-muted);
+  --color-warning-muted-hover: var(--warning-muted-hover);
   --color-warning-border: var(--warning-border);
   --color-neutral: var(--neutral);
   --color-neutral-solid: var(--neutral-solid);
+  --color-neutral-solid-hover: var(--neutral-solid-hover);
   --color-neutral-foreground: var(--neutral-foreground);
   --color-neutral-muted: var(--neutral-muted);
+  --color-neutral-muted-hover: var(--neutral-muted-hover);
   --color-neutral-border: var(--neutral-border);
   --color-success: var(--success);
   --color-success-solid: var(--success-solid);
+  --color-success-solid-hover: var(--success-solid-hover);
   --color-success-foreground: var(--success-foreground);
   --color-success-muted: var(--success-muted);
+  --color-success-muted-hover: var(--success-muted-hover);
   --color-success-border: var(--success-border);
   --color-info: var(--info);
   --color-info-solid: var(--info-solid);
+  --color-info-solid-hover: var(--info-solid-hover);
   --color-info-foreground: var(--info-foreground);
   --color-info-muted: var(--info-muted);
+  --color-info-muted-hover: var(--info-muted-hover);
   --color-info-border: var(--info-border);
 
   /* Categories: identity colors for things that have no status (avatars, issue types, kinds).
@@ -150,17 +207,18 @@
   --animate-marquee: marquee var(--duration) infinite linear;
   --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
   --animate-suggestion-flash: suggestion-flash 1.6s ease-out;
+  --animate-skeleton-reveal: skeleton-reveal 150ms var(--ease-out-quint) 300ms both;
   --color-background: var(--background);
   --color-overlay: var(--overlay);
-  --color-surface-sunken: var(--surface-sunken-bg);
   --color-surface: var(--surface-bg);
   --color-surface-raised: var(--surface-raised-bg);
-  --color-surface-floating: var(--surface-floating-bg);
   --shadow-resting: var(--surface-resting-shadow);
   --shadow-raised: var(--surface-raised-shadow);
   --shadow-floating: var(--surface-floating-shadow);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
+  --font-flag:
+    "Apple Color Emoji", "Noto Color Emoji", "Twemoji Mozilla", "Twemoji Country Flags", sans-serif;
   --font-mono: var(--font-google-sans-code);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -172,6 +230,12 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
   --color-sidebar: var(--sidebar);
+  --color-chart-band-1: var(--chart-band-1);
+  --color-chart-band-2: var(--chart-band-2);
+  --color-chart-band-3: var(--chart-band-3);
+  --color-chart-band-4: var(--chart-band-4);
+  --color-chart-band-new: var(--chart-band-new);
+  --color-chart-other: var(--chart-other);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -179,21 +243,29 @@
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
+  /* `border-input` only. `bg-input/30` fills keep the fainter `--input`. */
+  --border-color-input: var(--input-border);
   --color-border: var(--border);
+  --color-border-faint: var(--border-faint);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-solid: var(--destructive-solid);
+  --color-destructive-solid-hover: var(--destructive-solid-hover);
   --color-destructive-muted: var(--destructive-muted);
+  --color-destructive-muted-hover: var(--destructive-muted-hover);
   --color-destructive-border: var(--destructive-border);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
+  --color-accent-muted: var(--accent-muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
+  --color-muted-opaque: var(--muted-opaque);
+  --color-muted-faint: var(--muted-faint);
   --color-subtle-foreground: var(--subtle-foreground);
-  --color-subtle: var(--subtle);
   --color-skeleton: var(--skeleton);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
@@ -202,24 +274,89 @@
   --color-card: var(--card);
 }
 
-/* `font-heading` uses the same Google Sans Flex family as body text. */
+/*
+ * Google Sans Flex first, then Google Sans for the letters Flex lacks: Arabic, Cyrillic, Greek,
+ * Hebrew, Thai, the scripts of India and more. Browsers download only the scripts a page shows.
+ * Chinese, Japanese and Korean are in neither, so they use the device's font, which browsers pick by
+ * `lang`. Flex must not bring a fallback of its own (see root-layout-fonts.ts), or Arial would come
+ * before Google Sans.
+ */
 html {
+  --font-sans: var(--font-google-sans-flex), var(--font-google-sans), sans-serif;
   --font-heading: var(--font-sans);
 }
 
+/* Arabic letters join, and any letter spacing pulls them apart. */
+:dir(rtl) {
+  letter-spacing: normal !important;
+}
+
 /*
- * Use semantic language metadata for locale-aware typography.
- * Apply `lang` to specific elements only when their content language differs
- * from the page-level `<html lang="...">`.
- *
- * Korean: `word-break: keep-all` avoids breaking inside words; see
- * https://developer.mozilla.org/en-US/docs/Web/CSS/word-break and
- * https://developer.mozilla.org/en-US/docs/Web/CSS/line-break
+ * Every script. All of this reads `lang`, so text in another language than the page needs its own
+ * `lang`, such as a source or a translation. Text people wrote in an unknown language has `lang=""`
+ * and keeps the size of the page.
  */
-[lang="ko"],
-[lang="ko-KR"] {
-  word-break: keep-all;
-  line-break: normal;
+@layer base {
+  /* Languages with tall or detailed letters get one pixel more: 2xs is 12px, and xs is 13px / 18px. */
+  [lang]:not([lang=""]) {
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: calc(1 / 0.6875);
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+
+    @variant larger-text {
+      --text-2xs: 0.75rem;
+      --text-2xs--line-height: calc(1 / 0.75);
+      --text-xs: 0.8125rem;
+      --text-xs--line-height: calc(1.125 / 0.8125);
+    }
+  }
+
+  /* Korean breaks between words, not inside them. */
+  [lang]:lang(ko) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* Japanese breaks between phrases where the browser can find them. */
+  [lang]:lang(ja) {
+    word-break: normal;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
+    line-break: strict;
+  }
+
+  /* Chinese has no spaces, so it can't inherit Korean's rule on a Korean page. */
+  [lang]:is(:lang(zh), :lang(yue)) {
+    word-break: normal;
+  }
+
+  /* `truncate` cuts at the side only (see the utility), so it needs what `overflow: hidden` gave. */
+  .truncate {
+    min-width: 0;
+    min-height: 0;
+  }
+}
+
+/*
+ * A text cut off at its end keeps the marks above and below its letters. `overflow: hidden` cuts
+ * them, and Vietnamese then reads as another word.
+ */
+@utility truncate {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* These scripts have no slanted letters, and spacing pulls their letters and marks apart. */
+.italic {
+  @variant larger-text {
+    font-style: normal;
+  }
+}
+[class*="tracking-"] {
+  @variant larger-text {
+    letter-spacing: normal;
+  }
 }
 
 :root,
@@ -323,7 +460,6 @@ html {
   --ds-pink-1000: oklch(26.13% 0.0978 359.23);
 
   /* Elevation: a surface's background and shadow say how far it sits above the page. */
-  --surface-sunken-bg: var(--ds-background-200);
   --surface-bg: var(--ds-background-100);
   --surface-raised-bg: var(--ds-background-100);
   --surface-floating-bg: var(--ds-background-100);
@@ -340,42 +476,58 @@ html {
   --popover-foreground: var(--ds-gray-1000);
   --primary: var(--ds-blue-700);
   --primary-solid: var(--ds-blue-700);
+  --primary-solid-hover: color-mix(in oklab, var(--primary-solid) 88%, oklch(0% 0 0));
   --primary-foreground: oklch(100% 0 0);
   --primary-muted: var(--ds-blue-100);
+  --primary-muted-hover: var(--ds-blue-200);
   --primary-border: var(--ds-blue-500);
   --secondary: var(--ds-gray-100);
+  --secondary-hover: color-mix(in oklab, var(--secondary) 94%, var(--ds-gray-1000));
   --secondary-foreground: var(--ds-gray-1000);
-  --muted: var(--ds-background-200);
+  /* See-through, so it stays visible on the page, cards and popovers alike. */
+  --muted: oklch(20.9% 0 0 / 0.05);
+  --muted-opaque: color-mix(in oklab, var(--ds-gray-1000) 5%, var(--ds-background-100));
+  --muted-faint: color-mix(in oklab, var(--muted) 40%, transparent);
   --muted-foreground: var(--ds-gray-800);
   --subtle-foreground: var(--ds-gray-700);
-  --subtle: var(--ds-gray-100);
   --skeleton: var(--ds-gray-200);
   --accent: var(--ds-gray-alpha-200);
+  --accent-muted: var(--ds-gray-alpha-100);
   --accent-foreground: var(--ds-gray-1000);
   --destructive: var(--ds-red-900);
   --destructive-solid: var(--ds-red-800);
+  --destructive-solid-hover: color-mix(in oklab, var(--destructive-solid) 88%, oklch(0% 0 0));
   --destructive-foreground: oklch(100% 0 0);
   --destructive-muted: var(--ds-red-100);
+  --destructive-muted-hover: var(--ds-red-200);
   --destructive-border: var(--ds-red-500);
   --success: var(--ds-green-900);
   --success-solid: var(--ds-green-900);
+  --success-solid-hover: color-mix(in oklab, var(--success-solid) 88%, oklch(0% 0 0));
   --success-foreground: oklch(100% 0 0);
   --success-muted: var(--ds-green-100);
+  --success-muted-hover: var(--ds-green-200);
   --success-border: var(--ds-green-500);
   --info: var(--ds-blue-700);
   --info-solid: var(--ds-blue-700);
+  --info-solid-hover: color-mix(in oklab, var(--info-solid) 88%, oklch(0% 0 0));
   --info-foreground: oklch(100% 0 0);
   --info-muted: var(--ds-blue-100);
+  --info-muted-hover: var(--ds-blue-200);
   --info-border: var(--ds-blue-500);
   --warning: var(--ds-amber-900);
   --warning-solid: var(--ds-amber-700);
+  --warning-solid-hover: color-mix(in oklab, var(--warning-solid) 88%, oklch(100% 0 0));
   --warning-foreground: oklch(20.9% 0 0);
   --warning-muted: var(--ds-amber-100);
+  --warning-muted-hover: var(--ds-amber-200);
   --warning-border: var(--ds-amber-500);
   --neutral: var(--ds-gray-800);
   --neutral-solid: var(--ds-gray-1000);
+  --neutral-solid-hover: color-mix(in oklab, var(--neutral-solid) 88%, var(--ds-background-100));
   --neutral-foreground: var(--ds-background-100);
   --neutral-muted: var(--ds-gray-100);
+  --neutral-muted-hover: var(--ds-gray-200);
   --neutral-border: var(--ds-gray-alpha-400);
   /* Categories: base = text and icons, -solid = dots and avatar fills. */
   --category-1: var(--ds-blue-900);
@@ -419,13 +571,20 @@ html {
   --category-8-muted: var(--ds-gray-100);
   --category-8-border: var(--ds-gray-alpha-400);
   --border: var(--ds-gray-alpha-400);
+  --border-faint: color-mix(in oklab, var(--border) 60%, transparent);
   --input: var(--ds-gray-alpha-400);
+  --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);
+  /*
+   * Series on charts, checked in every pair for color blindness and at 3:1 on the page, so any of
+   * them can be left out. No red, amber or green: those mean a status.
+   */
   --chart-1: var(--ds-blue-600);
-  --chart-2: var(--ds-green-600);
-  --chart-3: var(--ds-teal-600);
-  --chart-4: var(--ds-purple-600);
-  --chart-5: var(--ds-pink-600);
+  --chart-2: var(--ds-teal-800);
+  --chart-3: var(--ds-purple-800);
+  --chart-4: var(--ds-pink-700);
+  --chart-5: var(--ds-amber-900);
+  --chart-other: var(--ds-gray-600);
   /*
    * Match band tiers on Reports' charts, closest match darkest: one hue in steps checked apart
    * (blue 800 sits too close to 700). New work, with no match, is a grey lighter than the lightest.
@@ -435,7 +594,6 @@ html {
   --chart-band-3: var(--ds-blue-600);
   --chart-band-4: var(--ds-blue-500);
   --chart-band-new: var(--ds-gray-300);
-  --radius: 0.625rem;
   --sidebar: var(--ds-background-200);
   --sidebar-foreground: var(--ds-gray-1000);
   --sidebar-muted-foreground: var(--ds-gray-800);
@@ -545,7 +703,6 @@ html {
   --ds-pink-1000: oklch(95.48% 0.0278 345.89);
 
   /* Elevation: a surface's background and shadow say how far it sits above the page. */
-  --surface-sunken-bg: color-mix(in oklab, var(--ds-background-100) 65%, oklch(0% 0 0));
   --surface-bg: var(--ds-background-100);
   --surface-raised-bg: var(--ds-gray-100);
   --surface-floating-bg: var(--ds-gray-200);
@@ -561,42 +718,57 @@ html {
   --popover-foreground: var(--ds-gray-1000);
   --primary: var(--ds-blue-600);
   --primary-solid: var(--ds-blue-700);
+  --primary-solid-hover: color-mix(in oklab, var(--primary-solid) 88%, oklch(0% 0 0));
   --primary-foreground: oklch(100% 0 0);
   --primary-muted: var(--ds-blue-100);
+  --primary-muted-hover: var(--ds-blue-200);
   --primary-border: var(--ds-blue-500);
   --secondary: var(--ds-gray-100);
+  --secondary-hover: color-mix(in oklab, var(--secondary) 94%, var(--ds-gray-1000));
   --secondary-foreground: var(--ds-gray-1000);
-  --muted: var(--ds-gray-100);
+  --muted: oklch(89.75% 0 0 / 0.05);
+  --muted-opaque: color-mix(in oklab, var(--ds-gray-1000) 5%, var(--ds-background-100));
+  --muted-faint: color-mix(in oklab, var(--muted) 40%, transparent);
   --muted-foreground: var(--ds-gray-900);
   --subtle-foreground: var(--ds-gray-800);
-  --subtle: var(--ds-gray-200);
   --skeleton: var(--ds-gray-300);
   --accent: var(--ds-gray-alpha-200);
+  --accent-muted: var(--ds-gray-alpha-100);
   --accent-foreground: var(--ds-gray-1000);
   --destructive: var(--ds-red-900);
   --destructive-solid: var(--ds-red-800);
+  --destructive-solid-hover: color-mix(in oklab, var(--destructive-solid) 88%, oklch(0% 0 0));
   --destructive-foreground: oklch(100% 0 0);
   --destructive-muted: var(--ds-red-100);
+  --destructive-muted-hover: var(--ds-red-200);
   --destructive-border: var(--ds-red-500);
   --success: var(--ds-green-900);
   --success-solid: var(--ds-green-500);
+  --success-solid-hover: color-mix(in oklab, var(--success-solid) 88%, oklch(0% 0 0));
   --success-foreground: oklch(100% 0 0);
   --success-muted: var(--ds-green-100);
+  --success-muted-hover: var(--ds-green-200);
   --success-border: var(--ds-green-500);
   --info: var(--ds-blue-600);
   --info-solid: var(--ds-blue-700);
+  --info-solid-hover: color-mix(in oklab, var(--info-solid) 88%, oklch(0% 0 0));
   --info-foreground: oklch(100% 0 0);
   --info-muted: var(--ds-blue-100);
+  --info-muted-hover: var(--ds-blue-200);
   --info-border: var(--ds-blue-500);
   --warning: var(--ds-amber-900);
   --warning-solid: var(--ds-amber-700);
+  --warning-solid-hover: color-mix(in oklab, var(--warning-solid) 88%, oklch(100% 0 0));
   --warning-foreground: oklch(20.9% 0 0);
   --warning-muted: var(--ds-amber-100);
+  --warning-muted-hover: var(--ds-amber-200);
   --warning-border: var(--ds-amber-500);
   --neutral: var(--ds-gray-900);
   --neutral-solid: var(--ds-gray-1000);
+  --neutral-solid-hover: color-mix(in oklab, var(--neutral-solid) 88%, var(--ds-background-100));
   --neutral-foreground: var(--ds-background-100);
   --neutral-muted: var(--ds-gray-200);
+  --neutral-muted-hover: var(--ds-gray-300);
   --neutral-border: var(--ds-gray-alpha-400);
   /* Categories: base = text and icons, -solid = dots and avatar fills. */
   --category-1: var(--ds-blue-900);
@@ -640,7 +812,9 @@ html {
   --category-8-muted: var(--ds-gray-100);
   --category-8-border: var(--ds-gray-alpha-400);
   --border: var(--ds-gray-alpha-400);
+  --border-faint: color-mix(in oklab, var(--border) 60%, transparent);
   --input: var(--ds-gray-alpha-500);
+  --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);
   --sidebar: var(--ds-gray-100);
   --sidebar-foreground: var(--ds-gray-1000);
@@ -651,6 +825,12 @@ html {
   --sidebar-accent-foreground: var(--ds-gray-1000);
   --sidebar-border: var(--ds-gray-alpha-400);
   --sidebar-ring: var(--ds-blue-900);
+  /* The same series on a dark page. Amber is too bright here, so brown is a step of its own. */
+  --chart-2: var(--ds-teal-600);
+  --chart-3: var(--ds-purple-600);
+  --chart-4: var(--ds-pink-900);
+  --chart-5: oklch(54% 0.14 55);
+  --chart-other: var(--ds-gray-700);
   /*
    * The dark blue ramp is not in step order, so the tiers name their steps: closest brightest,
    * new work a grey as dim as the dimmest.
@@ -692,32 +872,48 @@ html {
   }
 }
 
-/* Shared overlay layers and motion durations. */
+/* Shared page layers, bottom to top, and motion durations. */
 :root {
-  --layer-overlay: 40;
-  --layer-dialog: 45;
+  --layer-notice: 35;
+  --layer-docked: 40;
+  --layer-panel: 45;
   --layer-popover: 50;
-  --layer-modal: 55;
-  --layer-toast: 60;
   --duration-exit: 120ms;
   --duration-enter: 160ms;
-  --duration-move: 400ms;
+  --duration-feedback: 150ms;
+  --duration-move: 200ms;
+  --duration-progress: 300ms;
+  /* Named apart from Tailwind's --ease-out theme token, which this must not override. */
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-@utility z-overlay {
-  z-index: var(--layer-overlay);
+@utility z-notice {
+  z-index: var(--layer-notice);
 }
-@utility z-dialog {
-  z-index: var(--layer-dialog);
+@utility z-docked {
+  z-index: var(--layer-docked);
+}
+@utility z-panel {
+  z-index: var(--layer-panel);
 }
 @utility z-popover {
   z-index: var(--layer-popover);
 }
-@utility z-modal {
-  z-index: var(--layer-modal);
-}
-@utility z-toast {
-  z-index: var(--layer-toast);
+/* A finger needs more room than a mouse. Makes a small control react 44px high on touch screens and
+   leaves its look alone. The sides grow little, so that two buttons beside each other don't overlap.
+   The control needs a position of its own, such as `relative`. */
+@utility touch-area {
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: min(-2px, calc((100% - 2rem) / 2));
+      top: 50%;
+      height: 100%;
+      min-height: 2.75rem;
+      translate: 0 -50%;
+    }
+  }
 }
 @utility duration-enter {
   --tw-duration: var(--duration-enter);
@@ -727,16 +923,269 @@ html {
   --tw-duration: var(--duration-exit);
   transition-duration: var(--duration-exit);
 }
-
-/* View Transition recipes — org workspace (instant nav + Suspense reveal) */
-@keyframes fade {
-  from {
-    filter: blur(2px);
+@utility duration-feedback {
+  --tw-duration: var(--duration-feedback);
+  transition-duration: var(--duration-feedback);
+}
+@utility duration-move {
+  --tw-duration: var(--duration-move);
+  transition-duration: var(--duration-move);
+}
+@utility duration-progress {
+  --tw-duration: var(--duration-progress);
+  transition-duration: var(--duration-progress);
+}
+@utility ease-out-quint {
+  --tw-ease: var(--ease-out-quint);
+  transition-timing-function: var(--ease-out-quint);
+}
+/* Fades content in when it is first inserted, e.g. when it replaces a skeleton.
+   Opacity only, so it stays on under reduced motion. */
+@utility fade-in-on-mount {
+  transition: opacity var(--duration-enter) var(--ease-out-quint);
+  @starting-style {
     opacity: 0;
   }
+}
+
+/* Opens and closes a Collapsible panel by height. Transitions, not keyframes, so a second
+   click mid-open reverses from where it is. Reduced motion keeps the fade and drops the height.
+   The panel clips only while it moves, so focus rings and shadows inside an open one stay whole.
+   flow-root keeps the content's outer margins inside the measured height. */
+@utility collapsible-panel-motion {
+  display: flow-root;
+  height: var(--collapsible-panel-height);
+  transition:
+    height var(--duration-move) var(--ease-out-quint),
+    opacity var(--duration-enter) var(--ease-out-quint),
+    overflow var(--duration-move) step-end allow-discrete;
+  &[data-starting-style],
+  &[data-ending-style] {
+    height: 0;
+    overflow: hidden;
+    opacity: 0;
+  }
+  &[data-ending-style] {
+    transition:
+      height var(--duration-exit) var(--ease-out-quint),
+      opacity var(--duration-exit) var(--ease-out-quint);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity var(--duration-enter) var(--ease-out-quint);
+  }
+}
+
+/* Goes on the scroll area's root and hands the distances down to the edges. ui-sdk's own variables
+   don't inherit, and Safari doesn't restyle a child that takes them with `inherit` when they change.
+   The viewport sets these back to a constant, so scrolling never restyles the content. */
+@utility scroll-edge-root {
+  --scroll-edge-y-start: var(--scroll-area-overflow-y-start);
+  --scroll-edge-y-end: var(--scroll-area-overflow-y-end);
+  --scroll-edge-x-start: var(--scroll-area-overflow-x-start);
+  --scroll-edge-x-end: var(--scroll-area-overflow-x-end);
+}
+
+/* Scroll edges: content blurs and fades where more of it waits past the edge of a ScrollArea.
+   Used only by components/ui/scroll-area.tsx.
+
+   ui-sdk keeps the distance to each edge on the root and does not let it inherit. Each rule takes
+   it with `inherit` and grows with it, so the effect follows the finger and React never renders.
+
+   The content fades through a mask, so it works on any surface colour. */
+@utility scroll-edge-viewport {
+  --scroll-area-overflow-y-start: inherit;
+  --scroll-area-overflow-y-end: inherit;
+  --scroll-area-overflow-x-start: inherit;
+  --scroll-area-overflow-x-end: inherit;
+  --scroll-edge-y-start: 0px;
+  --scroll-edge-y-end: 0px;
+  --scroll-edge-x-start: 0px;
+  --scroll-edge-x-end: 0px;
+  --scroll-edge-size: min(--spacing(10), 20%);
+  --scroll-edge-inline: to right;
+  /* A focused or scrolled-to row stops clear of the blur. In pixels, because ui-sdk's lists read
+     this with parseFloat and would take a min() as zero. */
+  scroll-padding: --spacing(10);
+
+  &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+    --scroll-edge-inline: to left;
+  }
+
+  @media not print {
+    @media (prefers-contrast: no-preference) and (forced-colors: none) {
+      [data-overflow-y] > & {
+        --scroll-edge-mask-y: linear-gradient(
+          to bottom,
+          rgb(0 0 0 / 0.25),
+          #000 min(var(--scroll-area-overflow-y-start, 0px), var(--scroll-edge-size)),
+          #000 calc(100% - min(var(--scroll-area-overflow-y-end, 0px), var(--scroll-edge-size))),
+          rgb(0 0 0 / 0.25)
+        );
+      }
+      [data-overflow-x] > & {
+        --scroll-edge-mask-x: linear-gradient(
+          var(--scroll-edge-inline),
+          rgb(0 0 0 / 0.25),
+          #000 min(var(--scroll-area-overflow-x-start, 0px), var(--scroll-edge-size)),
+          #000 calc(100% - min(var(--scroll-area-overflow-x-end, 0px), var(--scroll-edge-size))),
+          rgb(0 0 0 / 0.25)
+        );
+      }
+      [data-overflow-y] > &,
+      [data-overflow-x] > & {
+        mask-image:
+          var(--scroll-edge-mask-y, linear-gradient(#000, #000)),
+          var(--scroll-edge-mask-x, linear-gradient(#000, #000));
+        mask-composite: intersect;
+      }
+    }
+  }
+}
+
+/* The blur over the faded content, one per edge. Two layers, weak then strong, read as one blur
+   that builds toward the edge. Each layer adds drawing cost, so don't add more. */
+@utility scroll-edge {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+  &::before {
+    backdrop-filter: blur(2px);
+    mask-image: linear-gradient(var(--scroll-edge-inward), #000 40%, transparent);
+  }
+  &::after {
+    backdrop-filter: blur(6px);
+    mask-image: linear-gradient(var(--scroll-edge-inward), #000, transparent 60%);
+  }
+
+  &[data-edge^="y"] {
+    inset-inline: 0;
+    height: min(--spacing(10), 20%);
+  }
+  &[data-edge^="x"] {
+    inset-block: 0;
+    width: min(--spacing(10), 20%);
+  }
+  /* Slides in from outside the edge by the distance scrolled. */
+  &[data-edge="y-start"] {
+    --scroll-edge-inward: to bottom;
+    top: 0;
+    translate: 0 min(0px, calc(var(--scroll-edge-y-start, 0px) - 100%));
+  }
+  &[data-edge="y-end"] {
+    --scroll-edge-inward: to top;
+    bottom: 0;
+    translate: 0 max(0px, calc(100% - var(--scroll-edge-y-end, 0px)));
+  }
+  &[data-edge="x-start"] {
+    --scroll-edge-inward: to right;
+    inset-inline-start: 0;
+    translate: min(0px, calc(var(--scroll-edge-x-start, 0px) - 100%)) 0;
+    &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+      --scroll-edge-inward: to left;
+      translate: max(0px, calc(100% - var(--scroll-edge-x-start, 0px))) 0;
+    }
+  }
+  &[data-edge="x-end"] {
+    --scroll-edge-inward: to left;
+    inset-inline-end: 0;
+    translate: max(0px, calc(100% - var(--scroll-edge-x-end, 0px))) 0;
+    &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+      --scroll-edge-inward: to right;
+      translate: min(0px, calc(var(--scroll-edge-x-end, 0px) - 100%)) 0;
+    }
+  }
+
+  /* No blur is drawn at an edge with nothing past it. */
+  [data-at-y-start] > &[data-edge="y-start"],
+  [data-at-y-end] > &[data-edge="y-end"],
+  [data-at-x-start] > &[data-edge="x-start"],
+  [data-at-x-end] > &[data-edge="x-end"] {
+    display: none;
+  }
+
+  /* Less transparency: the fade stays, the blur goes. */
+  @media (prefers-reduced-transparency: reduce) {
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+  /* More contrast: text stays sharp to the edge, and a line marks where it is cut. */
+  @media (prefers-contrast: more), (forced-colors: active) {
+    translate: none !important;
+    &::before {
+      display: none;
+    }
+    &::after {
+      backdrop-filter: none;
+      mask-image: none;
+    }
+    &[data-edge="y-start"]::after {
+      border-top: 1px solid var(--foreground);
+    }
+    &[data-edge="y-end"]::after {
+      border-bottom: 1px solid var(--foreground);
+    }
+    &[data-edge="x-start"]::after {
+      border-inline-start: 1px solid var(--foreground);
+    }
+    &[data-edge="x-end"]::after {
+      border-inline-end: 1px solid var(--foreground);
+    }
+  }
+  @media print {
+    display: none;
+  }
+}
+
+/* Keeps a loading skeleton invisible for its first 300ms: a fast load never flashes it. */
+@keyframes skeleton-reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes done-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes done-mark-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes done-mark-out {
   to {
-    filter: blur(0);
-    opacity: 1;
+    opacity: 0;
+  }
+}
+
+/* A `DoneMark` that goes by itself. The second animation ends when the mark is taken away, after
+   the time that `useDoneMark` puts in `--done-mark-shown`. */
+@utility done-mark-motion {
+  animation: done-mark-in var(--duration-enter) var(--ease-out-quint);
+  &[data-leaves] {
+    animation:
+      done-mark-in var(--duration-enter) var(--ease-out-quint),
+      done-mark-out var(--duration-exit) var(--ease-out-quint)
+        calc(var(--done-mark-shown) - var(--duration-exit)) forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: done-mark-fade;
+    &[data-leaves] {
+      animation-name: done-mark-fade, done-mark-out;
+    }
   }
 }
 
@@ -750,67 +1199,7 @@ html {
   }
 }
 
-@keyframes slide {
-  from {
-    translate: var(--slide-offset);
-  }
-  to {
-    translate: 0;
-  }
-}
-
-::view-transition-old(.fade-out) {
-  animation: var(--duration-exit) ease-in fade reverse;
-}
-
-::view-transition-new(.fade-in) {
-  animation: var(--duration-enter) ease-out var(--duration-exit) both fade;
-}
-
-::view-transition-old(.nav-forward) {
-  --slide-offset: -60px;
-  animation:
-    var(--duration-exit) ease-in both fade reverse,
-    var(--duration-move) ease-in-out both slide reverse;
-}
-
-::view-transition-new(.nav-forward) {
-  --slide-offset: 60px;
-  animation:
-    var(--duration-enter) ease-out var(--duration-exit) both fade,
-    var(--duration-move) ease-in-out both slide;
-}
-
-::view-transition-old(.nav-back) {
-  --slide-offset: 60px;
-  animation:
-    var(--duration-exit) ease-in both fade reverse,
-    var(--duration-move) ease-in-out both slide reverse;
-}
-
-::view-transition-new(.nav-back) {
-  --slide-offset: -60px;
-  animation:
-    var(--duration-enter) ease-out var(--duration-exit) both fade,
-    var(--duration-move) ease-in-out both slide;
-}
-
-::view-transition-group(app-shell-sidebar),
-::view-transition-group(app-shell-header),
-::view-transition-group(app-shell-footer) {
-  animation: none;
-  z-index: 100;
-}
-
-::view-transition-old(app-shell-header) {
-  display: none;
-}
-
-::view-transition-new(app-shell-header) {
-  animation: none;
-}
-
-/* Document editor canvas (components/document-editor). */
+/* Document editor canvas (packages/documents/editing-documents). */
 .document-editor-content {
   font-size: 1rem;
   line-height: 1.7;
@@ -1005,16 +1394,6 @@ html {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.document-suggestion-diff ins {
-  text-decoration: none;
-  border-radius: 0.25rem;
-  background: color-mix(in oklab, var(--color-success) 18%, transparent);
-}
-.document-suggestion-diff del {
-  border-radius: 0.25rem;
-  color: var(--muted-foreground);
-  background: color-mix(in oklab, var(--color-destructive) 12%, transparent);
-}
 .document-suggestion-actions {
   display: flex;
   justify-content: flex-end;
@@ -1052,13 +1431,20 @@ html {
    stacks and fans on hover; this only restyles it. */
 .toaster {
   font-family: var(--font-sans);
-  --toast-mute: color-mix(in srgb, var(--foreground) 52%, var(--card));
+  --toast-mute: color-mix(in srgb, var(--foreground) 62%, var(--card));
   --toast-wash: color-mix(in srgb, var(--foreground) 6%, var(--card));
+}
+
+/* Toasts sit above the bar for selected rows, whose actions are in the same corner. Sonner sets its
+   own distance in the style attribute, so this one has to be important. */
+body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
+  bottom: 7rem !important;
 }
 
 .toaster [data-sonner-toast][data-styled="true"] {
   gap: 12px;
-  padding: 12px 44px 12px 16px;
+  padding-block: 12px;
+  padding-inline: 16px 44px;
   background: var(--popover);
   color: var(--foreground);
   border: 0;
@@ -1125,9 +1511,33 @@ html {
   box-shadow: 0 0 0 2px var(--ring);
 }
 
-.toaster [data-sonner-toast][data-styled="true"] [data-cancel] {
+/* Sonner has a paler background of its own in dark mode, which only a longer selector beats. */
+.toaster[data-sonner-toaster][data-sonner-theme]
+  [data-sonner-toast][data-styled="true"]
+  [data-cancel] {
   background: var(--toast-wash);
   color: inherit;
+}
+
+.toaster [data-sonner-toast][data-styled="true"]:has([data-button]) {
+  flex-wrap: wrap;
+}
+
+.toaster [data-sonner-toast][data-styled="true"]:has([data-button]) [data-content] {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.toaster [data-sonner-toast][data-styled="true"]:has([data-cancel]) [data-content] {
+  flex-basis: 100%;
+}
+
+.toaster [data-sonner-toast][data-styled="true"]:has([data-cancel]) [data-cancel] {
+  margin-inline-start: auto;
+}
+
+.toaster [data-sonner-toast][data-styled="true"]:has([data-cancel]) [data-action] {
+  margin-inline-start: 0;
 }
 
 .toaster [data-sonner-toast][data-styled="true"] [data-close-button] {
@@ -1170,7 +1580,9 @@ html {
   --ok: var(--ds-green-700);
   --pane-edge: var(--border);
   --signal: var(--ring);
+  --upl-r: 20px;
   --upl-refuse: var(--destructive);
+  --upl-spring: cubic-bezier(0.3, 1.36, 0.4, 1);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1275,7 +1687,7 @@ html {
 
 .upl-say span {
   font-size: 12px;
-  color: color-mix(in srgb, var(--fill-on, #17181a) 52%, var(--fill-slab, #ffffff));
+  color: var(--muted-foreground);
   letter-spacing: 0em;
 }
 
@@ -1468,6 +1880,164 @@ html {
   }
 }
 
+/* The rainbow that means an agent is working right now (AgentProgress, AgentLoader). Its
+   colours come from the unicorn's mane. Red and green are left out: they mean failed and passed. */
+:root {
+  --agent-rainbow-1: oklch(67% 0.2 5);
+  --agent-rainbow-2: oklch(74% 0.16 52);
+  --agent-rainbow-3: oklch(80% 0.16 90);
+  --agent-rainbow-4: oklch(69% 0.13 235);
+  --agent-rainbow-5: oklch(64% 0.18 298);
+}
+
+.dark {
+  --agent-rainbow-1: oklch(76% 0.14 5);
+  --agent-rainbow-2: oklch(84% 0.1 58);
+  --agent-rainbow-3: oklch(93% 0.14 102);
+  --agent-rainbow-4: oklch(88% 0.07 225);
+  --agent-rainbow-5: oklch(81% 0.11 300);
+}
+
+/* One stretch of rainbow repeats along the bar and slides by exactly its own length. */
+.agent-rainbow {
+  --agent-rainbow-length: 120px;
+  position: relative;
+  overflow: hidden;
+}
+
+[dir="rtl"] .agent-rainbow {
+  --agent-rainbow-length: -120px;
+}
+
+.agent-rainbow::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -120px 0;
+  background: repeat-x 0 0 / 120px 100%
+    linear-gradient(
+      90deg,
+      var(--agent-rainbow-1),
+      var(--agent-rainbow-2),
+      var(--agent-rainbow-3),
+      var(--agent-rainbow-4),
+      var(--agent-rainbow-5),
+      var(--agent-rainbow-1)
+    );
+  animation: agent-rainbow 2.4s linear infinite;
+}
+
+@keyframes agent-rainbow {
+  to {
+    transform: translateX(var(--agent-rainbow-length));
+  }
+}
+
+.agent-trail {
+  mask-image: linear-gradient(90deg, transparent, #000 70%);
+}
+
+[dir="rtl"] .agent-trail {
+  mask-image: linear-gradient(-90deg, transparent, #000 70%);
+}
+
+.agent-dots circle {
+  fill: var(--agent-dot-color);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: agent-dot 1.2s ease-in-out infinite both;
+  animation-delay: calc(var(--agent-dot-step) * 110ms);
+}
+
+@keyframes agent-dot {
+  0%,
+  70%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Moves with the bar, which animates its width, so the unicorn stays at the tip. */
+.agent-rider {
+  transition: inset-inline-start var(--duration-progress) var(--ease-out-quint);
+}
+
+.agent-trot {
+  animation: agent-trot 0.42s ease-in-out infinite alternate;
+}
+
+[dir="rtl"] .agent-trot {
+  --agent-trot-tilt: -1;
+}
+
+/* One hop when the work is finished. */
+.agent-hop {
+  animation: agent-hop 0.45s var(--ease-out-quint) both;
+}
+
+@keyframes agent-hop {
+  45% {
+    transform: translateY(-8px) rotate(calc(-8deg * var(--agent-trot-tilt, 1)));
+  }
+}
+
+[dir="rtl"] .agent-hop {
+  --agent-trot-tilt: -1;
+}
+
+.agent-say {
+  animation: agent-say var(--duration-enter) var(--ease-out-quint) 120ms both;
+}
+
+@keyframes agent-say {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes agent-trot {
+  from {
+    transform: translateY(1px) rotate(calc(-4deg * var(--agent-trot-tilt, 1)));
+  }
+  to {
+    transform: translateY(-2px) rotate(calc(5deg * var(--agent-trot-tilt, 1)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-rainbow::before,
+  .agent-trot,
+  .agent-hop,
+  .agent-say {
+    animation: none;
+  }
+
+  .agent-rider {
+    transition: none;
+  }
+
+  .agent-dots circle {
+    animation: none;
+  }
+
+  .agent-rainbow,
+  .agent-dots {
+    animation: agent-rest 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes agent-rest {
+  from {
+    opacity: 0.55;
+  }
+}
+
 /* A highlight sweeping through muted text while an agent is at work. */
 .agent-shimmer {
   color: transparent;
@@ -1500,8 +2070,8 @@ html {
   }
 }
 
-/* First-run explainers on empty workspace lists (WorkspaceEmptyState). Each
-   sketch loops every six seconds: the unicorn hops down one row every 0.6s and
+/* First-run explainers (FirstRun in components/ui/first-run.tsx). Each
+   sketch plays once, over six seconds: the unicorn hops down one row every 0.6s and
    the row finishes as it lands, staggered with an inline animation-delay.
    With reduced motion they rest on their finished frame. */
 @keyframes empty-state-unicorn {
@@ -1526,13 +2096,8 @@ html {
     transform: translateY(calc(var(--empty-state-row-pitch) * 2));
   }
   46%,
-  72% {
-    opacity: 1;
-    transform: translateY(calc(var(--empty-state-row-pitch) * 3));
-  }
-  80%,
   100% {
-    opacity: 0;
+    opacity: 1;
     transform: translateY(calc(var(--empty-state-row-pitch) * 3));
   }
 }
@@ -1543,12 +2108,8 @@ html {
     transform: scaleX(0);
   }
   25%,
-  78% {
-    transform: scaleX(1);
-  }
-  88%,
   100% {
-    transform: scaleX(0);
+    transform: scaleX(1);
   }
 }
 
@@ -1559,14 +2120,9 @@ html {
     transform: scale(0.5);
   }
   28%,
-  78% {
+  100% {
     opacity: 1;
     transform: scale(1);
-  }
-  88%,
-  100% {
-    opacity: 0;
-    transform: scale(0.5);
   }
 }
 
@@ -1576,33 +2132,19 @@ html {
     opacity: 1;
   }
   26%,
-  80% {
+  100% {
     opacity: 0;
-  }
-  90%,
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes empty-state-float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -4px;
   }
 }
 
 .empty-state-unicorn {
   --empty-state-row-pitch: 1.875rem;
-  animation: empty-state-unicorn 6s ease-in-out infinite both;
+  animation: empty-state-unicorn 6s ease-in-out both;
 }
 
 .empty-state-fill {
   transform-origin: left;
-  animation: empty-state-fill 6s ease-in-out infinite both;
+  animation: empty-state-fill 6s ease-in-out both;
 }
 
 .empty-state-fill:dir(rtl) {
@@ -1610,23 +2152,22 @@ html {
 }
 
 .empty-state-pop {
-  animation: empty-state-pop 6s ease-out infinite both;
+  animation: empty-state-pop 6s ease-out both;
 }
 
 .empty-state-unflag {
-  animation: empty-state-unflag 6s ease-in-out infinite both;
-}
-
-.empty-state-float {
-  animation: empty-state-float 6s ease-in-out infinite;
+  animation: empty-state-unflag 6s ease-in-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .empty-state-unicorn,
   .empty-state-fill,
-  .empty-state-pop,
-  .empty-state-float {
+  .empty-state-pop {
     animation: none;
+  }
+
+  .empty-state-unicorn {
+    transform: translateY(calc(var(--empty-state-row-pitch) * 3));
   }
 
   .empty-state-unflag {
@@ -1651,6 +2192,7 @@ html {
   --editor-header-py: 0.5rem;
   --editor-header-h: 2.375rem;
   --editor-status-w: 6.5rem;
+  --editor-match-w: 3.5rem;
   --editor-index-w: 2.75rem;
   --editor-panel-px: 1rem;
   --editor-panel-py: 0.75rem;
@@ -1668,12 +2210,38 @@ html {
   --editor-header-py: 0.25rem;
   --editor-header-h: 2rem;
   --editor-status-w: 1.125rem;
+  --editor-match-w: 3rem;
   --editor-index-w: 2.25rem;
   --editor-panel-px: 0.5rem;
   --editor-panel-py: 0.375rem;
   --editor-item-py: 0.25rem;
   --editor-item-py-tight: 0.25rem;
   --editor-item-min-h: 1.75rem;
+}
+
+/*
+ * Source and translation text by language. A row's lines are as high as its larger language needs
+ * (`data-larger-text` on the workspace), so the source and the translation stay side by side.
+ */
+[data-larger-text][data-density="comfortable"] {
+  --editor-line-height: 1.375rem;
+}
+[data-larger-text][data-density="compact"] {
+  --editor-line-height: 1.25rem;
+}
+[data-density="comfortable"] [lang]:not([lang=""]) {
+  --editor-font-size: 0.875rem;
+
+  @variant larger-text {
+    --editor-font-size: 0.9375rem;
+  }
+}
+[data-density="compact"] [lang]:not([lang=""]) {
+  --editor-font-size: 0.8125rem;
+
+  @variant larger-text {
+    --editor-font-size: 0.875rem;
+  }
 }
 
 /*

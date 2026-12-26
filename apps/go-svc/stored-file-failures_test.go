@@ -371,7 +371,7 @@ func (s untypedStore) Get(ctx context.Context, key string) (io.ReadCloser, objec
 func TestStoredFileReadRouteFallsBackToTheRowsContentType(t *testing.T) {
 	t.Setenv("WORKOS_COOKIE_PASSWORD", strings.Repeat("a", 32))
 	untyped := storedFileRow(nil, nil, "primary", "k")
-	untyped.scan[7] = ""
+	untyped.scan[8] = ""
 	objects := memory.New()
 	putStoredFileTestObject(t, objects, "k", "data")
 	h := newHandler()
@@ -437,6 +437,17 @@ func writableBranchSteps(protected bool) []dbStep {
 		{op: opExec, tag: pgconn.NewCommandTag("INSERT 0 0")},
 		{op: opQueryRow, scan: []any{"branch_1", "org_1", "proj_1", "main", nil, nil, true, protected, "active", nil, nil, nil, nil, now, now}},
 	}
+}
+
+// sourceUploadSteps are writableBranchSteps for a source upload, which first checks that the
+// project is not archived.
+func sourceUploadSteps(archived, protected bool) []dbStep {
+	steps := writableBranchSteps(protected)
+	check := dbStep{op: opQueryRow, scan: []any{archived}}
+	if archived {
+		return []dbStep{steps[0], check}
+	}
+	return append([]dbStep{steps[0], check}, steps[1:]...)
 }
 
 func TestBilingualImportStoresThenForwards(t *testing.T) {
@@ -535,8 +546,8 @@ func TestEditorReadsTheSourceFileFromItsRowsProvider(t *testing.T) {
 		for key, body := range put {
 			putStoredFileTestObject(t, blobs, key, body)
 		}
-		api := &editorCatAPI{pool: pool, objects: service.objects}
-		content := api.loadLatestHTMLSourceBytes(httptest.NewRequest(http.MethodGet, "/", nil), editorCatActor{organizationID: "org_1"}, editorCatProject{}, "a.html")
+		api := &editorCatAPI{editorCatCore: editorCatCore{Pool: pool}, objects: service.objects}
+		content := api.loadLatestHTMLSourceBytes(httptest.NewRequest(http.MethodGet, "/", nil), editorCatActor{OrganizationID: "org_1"}, editorCatProject{}, "a.html")
 		require.NoError(t, pool.failed)
 		return content
 	}
@@ -558,7 +569,7 @@ func TestEditorReportsAnUnconfiguredStore(t *testing.T) {
 	_, err = api.resolveStoredFileStore("gone")
 	var failure *editorCatError
 	require.ErrorAs(t, err, &failure)
-	require.Equal(t, http.StatusServiceUnavailable, failure.status)
+	require.Equal(t, http.StatusServiceUnavailable, failure.Status)
 }
 
 func TestNewFilesGoToTheRequestedProvider(t *testing.T) {

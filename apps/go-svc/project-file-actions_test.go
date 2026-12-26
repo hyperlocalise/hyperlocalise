@@ -44,7 +44,7 @@ func joinSteps(groups ...[]dbStep) []dbStep {
 
 // sourceVersionSteps are the transaction that records a version, up to its two inserts.
 func sourceVersionSteps(protected bool, check ...dbStep) []dbStep {
-	steps := append([]dbStep{{op: opBegin}, writableBranchSteps(protected)[2]}, check...)
+	steps := append([]dbStep{{op: opBegin}, {op: opQueryRow, scan: []any{false}}, writableBranchSteps(protected)[2]}, check...)
 	if protected {
 		return steps
 	}
@@ -66,7 +66,7 @@ func TestUploadFileSavesTheVersionThenStartsItsRead(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			calls := projectFileWorkflow(t, tc.status, tc.answer)
 			activity := &recordingActivityLogPublisher{}
-			pool := &scriptPool{steps: joinSteps(writableBranchSteps(false), []dbStep{fileTestInserted}, sourceVersionSteps(false))}
+			pool := &scriptPool{steps: joinSteps(sourceUploadSteps(false, false), []dbStep{fileTestInserted}, sourceVersionSteps(false))}
 			service, s3, _ := newStoredFileTestService(t, pool)
 			api := &projectAPI{pool: pool, storedFiles: service, activityLog: activity}
 
@@ -114,11 +114,12 @@ func TestUploadFileRefusals(t *testing.T) {
 	requireProjectFailure(t, call(`{`, fileTestAdmin, access), http.StatusBadRequest, "invalid_project_payload")
 	requireProjectFailure(t, call(`{"contentBase64":"YQ=="}`, fileTestAdmin, access), http.StatusBadRequest, "invalid_request_body")
 	requireProjectFailure(t, call(`{"sourcePath":"notes.exe"}`, fileTestAdmin, access), http.StatusBadRequest, "unsupported_translation_source_file")
-	requireProjectFailure(t, call(`{"sourcePath":"en.json"}`, fileTestAdmin, writableBranchSteps(true)...), http.StatusConflict, "protected_branch")
-	requireProjectFailure(t, call(`{"sourcePath":"en.json","uploadId":"forged"}`, fileTestAdmin, writableBranchSteps(false)...), http.StatusBadRequest, "invalid_upload")
+	requireProjectFailure(t, call(`{"sourcePath":"en.json"}`, fileTestAdmin, sourceUploadSteps(false, true)...), http.StatusConflict, "protected_branch")
+	requireProjectFailure(t, call(fileTestBody(t, nil), fileTestAdmin, sourceUploadSteps(true, false)...), http.StatusConflict, "project_archived")
+	requireProjectFailure(t, call(`{"sourcePath":"en.json","uploadId":"forged"}`, fileTestAdmin, sourceUploadSteps(false, false)...), http.StatusBadRequest, "invalid_upload")
 	// Protected while the file was being stored: the stored file goes again.
 	requireProjectFailure(t, call(fileTestBody(t, nil), fileTestAdmin,
-		joinSteps(writableBranchSteps(false), []dbStep{fileTestInserted}, sourceVersionSteps(true), []dbStep{fileTestDeleted})...),
+		joinSteps(sourceUploadSteps(false, false), []dbStep{fileTestInserted}, sourceVersionSteps(true), []dbStep{fileTestDeleted})...),
 		http.StatusConflict, "protected_branch")
 	require.Empty(t, *calls)
 }
@@ -218,6 +219,9 @@ func TestTranslationFileFits(t *testing.T) {
 		{"fr.yml", "en.yaml", true},
 		{"fr.XLF", "en.docx", true},
 		{"fr.csv", "en.json", false},
+		{"menu.mqxlz", "menu.mqxliff", true},
+		{"menu.sdlxliff", "menu.sdlxliff", true},
+		{"menu.sdlxliff", "menu.docx", false},
 	} {
 		require.Equal(t, tc.want, translationFileFits(tc.filename, tc.sourcePath), tc.filename)
 	}
@@ -238,9 +242,10 @@ func TestTranslateFileRefusals(t *testing.T) {
 	requireForbidden(t, call(`{}`, projectActor{role: "member"}))
 	requireProjectFailure(t, call(`{"sourcePath":"en.json"}`, fileTestAdmin, dbStep{op: opQueryRow, scan: []any{true}}), http.StatusBadRequest, "invalid_request_body")
 	body := `{"sourcePath":"en.json","locales":["fr"]}`
-	requireProjectFailure(t, call(body, fileTestAdmin, writableBranchSteps(true)...), http.StatusConflict, "protected_branch")
+	requireProjectFailure(t, call(body, fileTestAdmin, sourceUploadSteps(true, false)...), http.StatusConflict, "project_archived")
+	requireProjectFailure(t, call(body, fileTestAdmin, sourceUploadSteps(false, true)...), http.StatusConflict, "protected_branch")
 	requireProjectFailure(t, call(body, fileTestAdmin,
-		joinSteps(writableBranchSteps(false), []dbStep{project, {op: opQueryRow, err: pgx.ErrNoRows}})...), http.StatusNotFound, "source_file_not_found")
+		joinSteps(sourceUploadSteps(false, false), []dbStep{project, {op: opQueryRow, err: pgx.ErrNoRows}})...), http.StatusNotFound, "source_file_not_found")
 	require.Empty(t, *calls)
 }
 
@@ -310,7 +315,7 @@ func TestUseTranslationAsSource(t *testing.T) {
 	built := storedFileRow(projectID, nil, "primary", "built-key")
 	destination := writableBranchSteps(false)
 	locked := dbStep{op: opExec, tag: pgconn.NewCommandTag("SELECT 1")}
-	start := joinSteps([]dbStep{{op: opQueryRow, scan: []any{true}}}, destination, []dbStep{built})
+	start := joinSteps([]dbStep{{op: opQueryRow, scan: []any{true}}}, sourceUploadSteps(false, false), []dbStep{built})
 	for _, tc := range []struct {
 		name  string
 		steps []dbStep
@@ -319,7 +324,7 @@ func TestUseTranslationAsSource(t *testing.T) {
 	}{
 		{"a new destination file", sourceVersionSteps(false, locked, dbStep{op: opQueryRow, err: pgx.ErrNoRows}), "", true},
 		{"a file this one sent before", sourceVersionSteps(false, locked, dbStep{op: opQueryRow, scan: []any{"version_0", true}}), "", true},
-		{"a file that came from elsewhere", []dbStep{{op: opBegin}, destination[2], locked, {op: opQueryRow, scan: []any{"version_0", false}}, fileTestDeleted}, "destination_file_replaced", false},
+		{"a file that came from elsewhere", []dbStep{{op: opBegin}, {op: opQueryRow, scan: []any{false}}, destination[2], locked, {op: opQueryRow, scan: []any{"version_0", false}}, fileTestDeleted}, "destination_file_replaced", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls := projectFileWorkflow(t, 200, `{"result":{"storedFileId":"file_1","repositorySourceFileId":"source_0","destinationPath":"en.json","importSettings":null}}`)
@@ -359,23 +364,24 @@ func TestUseTranslationAsSourceRefusals(t *testing.T) {
 	const body = `{"sourcePath":"en.json","locale":"fr","destinationProjectId":"proj_2"}`
 	requireProjectFailure(t, call(`{"destinationProjectId":"proj_1"}`, access), http.StatusBadRequest, "same_project")
 	requireProjectFailure(t, call(body, access, dbStep{op: opQueryRow, scan: []any{false}}), http.StatusNotFound, "project_not_found")
-	requireProjectFailure(t, call(body, joinSteps([]dbStep{access}, writableBranchSteps(true))...), http.StatusConflict, "protected_branch")
+	requireProjectFailure(t, call(body, joinSteps([]dbStep{access}, sourceUploadSteps(true, false))...), http.StatusConflict, "project_archived")
+	requireProjectFailure(t, call(body, joinSteps([]dbStep{access}, sourceUploadSteps(false, true))...), http.StatusConflict, "protected_branch")
 	require.Empty(t, *calls)
-	requireProjectFailure(t, call(body, joinSteps([]dbStep{access}, writableBranchSteps(false))...), http.StatusBadRequest, "missing_translations")
+	requireProjectFailure(t, call(body, joinSteps([]dbStep{access}, sourceUploadSteps(false, false))...), http.StatusBadRequest, "missing_translations")
 	down := errors.New("database down")
 	require.ErrorIs(t, call(body, access, dbStep{op: opQueryRow, err: down}), down)
 }
 
 func TestCheckOverwriteApproved(t *testing.T) {
 	approveIn := func(locales ...string) *projectGrantScope {
-		scope := projectGrantActionScope{locales: map[string]struct{}{}}
+		scope := projectGrantActionScope{Locales: map[string]struct{}{}}
 		for _, locale := range locales {
-			scope.locales[locale] = struct{}{}
+			scope.Locales[locale] = struct{}{}
 		}
-		return &projectGrantScope{actions: map[projectGrantAction]projectGrantActionScope{projectGrantApprove: scope}}
+		return &projectGrantScope{Actions: map[projectGrantAction]projectGrantActionScope{projectGrantApprove: scope}}
 	}
-	editOnly := &projectGrantScope{actions: map[projectGrantAction]projectGrantActionScope{
-		projectGrantEdit: {allLocales: true},
+	editOnly := &projectGrantScope{Actions: map[projectGrantAction]projectGrantActionScope{
+		projectGrantEdit: {AllLocales: true},
 	}}
 	asked := map[string]any{"overwriteApproved": true}
 	for _, tc := range []struct {
@@ -411,8 +417,8 @@ func TestCheckOverwriteApproved(t *testing.T) {
 
 func TestImportsRefuseToReplaceApprovedTextForSomeoneWhoMayNotApprove(t *testing.T) {
 	calls := projectFileWorkflow(t, 200, `{"result":{"started":true}}`)
-	translator := projectActor{role: "translator", userID: "user_1", organizationID: "org_1"}
-	// The project is readable, and the translator is in its owning team for every language.
+	developer := projectActor{role: "developer", userID: "user_1", organizationID: "org_1"}
+	// The project is readable, and the developer is in its owning team for every language.
 	steps := func() []dbStep {
 		return []dbStep{{op: opQueryRow, scan: []any{true}}, {op: opQueryRow, scan: []any{true, []string(nil)}}}
 	}
@@ -430,7 +436,7 @@ func TestImportsRefuseToReplaceApprovedTextForSomeoneWhoMayNotApprove(t *testing
 			api := &projectAPI{pool: pool, storedFiles: service}
 			_, _, err := handler(api)(projectFileRequest(fileTestBody(t, map[string]any{
 				"overwriteApproved": true, "status": "approved",
-			})), translator)
+			})), developer)
 			requireProjectFailure(t, err, http.StatusForbidden, "overwrite_approved_forbidden")
 			require.NoError(t, pool.failed)
 			require.Equal(t, len(pool.steps), pool.n)

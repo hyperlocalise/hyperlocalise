@@ -10,11 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { http, HttpResponse } from "msw";
+import { segmentKeyText } from "@/packages/strings/describing-strings/string-key-text.story-helpers";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import { ProjectFilesBranchFilterView } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-branch-filter-view";
+import { BranchFilter } from "@/packages/projects/managing-branches/branch-filter";
 import { nativeProjectBranchesFixture } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
 import {
   CAT_STORY_IMAGE_SOURCE_URL,
@@ -25,8 +27,8 @@ import {
 import { contentEditorActivityLogMswHandlers } from "@/components/content-editor/activity-log/content-editor-activity-log-msw-handlers";
 import { contentEditorMultilingualStoryMswHandlers } from "@/components/content-editor/multilingual/content-editor-multilingual-story-msw-handlers";
 import { contentEditorGlossaryConceptsMswHandlers } from "@/components/content-editor/intelligence/content-editor-glossary-concepts-msw-handlers";
-import { contentEditorDocumentMswHandlers } from "@/components/content-editor/file-view/content-editor-document-msw-handlers";
-import { contentEditorOfficeMswHandlers } from "@/components/content-editor/file-view/content-editor-office-msw-handlers";
+import { contentEditorDocumentMswHandlers } from "@/packages/content-editor/editing-text-files/document-msw-handlers";
+import { contentEditorOfficeMswHandlers } from "@/packages/content-editor/editing-office-files/office-msw-handlers";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { mockValidateFormat } from "@/components/content-editor/shared/content-editor.fixture";
 
@@ -41,16 +43,18 @@ import {
   contentEditorPageShellXlsxPath,
   createContentEditorPageShellWorkspaceBySourcePath,
 } from "./content-editor-page-shell.fixture";
-import {
-  ContentEditorGroupingProvider,
-  type ContentEditorGroupingViewMode,
-} from "@/components/content-editor/groups/content-editor-grouping-context";
+import { ContentEditorGroupingProvider } from "@/components/content-editor/groups/content-editor-grouping-context";
+import type { ContentEditorGroupingViewMode } from "@/packages/content-editor/using-toolbar/view-menu";
 import { ContentEditorIntercomPushButton } from "@/components/content-editor/page/content-editor-intercom-push-button";
 import { createContentEditorIntercomPushMswHandlers } from "@/components/content-editor/page/content-editor-intercom-push-msw-handlers";
 
+import {
+  DEFAULT_CONTENT_EDITOR_DENSITY,
+  writeContentEditorDensity,
+} from "./content-editor-density";
 import { ContentEditorPageShellStoryView } from "./content-editor-page-shell.story-view";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
-import { clearSavedContentEditorLayouts } from "./store/content-editor-layout-store.fixture";
+import { clearSavedContentEditorLayouts } from "@/packages/content-editor/arranging-panels/layout-store.fixture";
 
 const meta = {
   title: "CAT/Editor",
@@ -102,7 +106,7 @@ async function selectFileInTree(canvasElement: HTMLElement, sourcePath: string) 
   });
 
   const treeContainer = canvasElement.querySelector("file-tree-container");
-  const fileRow = treeContainer?.shadowRoot?.querySelector(`[data-item-path="${sourcePath}"]`);
+  const fileRow = treeContainer?.shadowRoot?.querySelector(`[data-source-path="${sourcePath}"]`);
   if (!fileRow) {
     throw new Error(`Expected file tree row for ${sourcePath}`);
   }
@@ -171,7 +175,9 @@ export const Default: Story = {
     const canvas = within(canvasElement);
 
     // The docked Files panel names itself in its header, beside the list's own heading.
-    await expect(canvas.getAllByRole("heading", { name: "Files" }).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByRole("heading", { name: "Files" })).length).toBeGreaterThan(
+      0,
+    );
 
     await waitFor(() => {
       void expect(canvasElement.querySelector("file-tree-container")).toBeTruthy();
@@ -183,13 +189,17 @@ export const Default: Story = {
     }
 
     for (const sourcePath of contentEditorPageShellTreeSamplePaths) {
-      await expect(shadowRoot.querySelector(`[data-item-path="${sourcePath}"]`)).toBeTruthy();
+      await expect(shadowRoot.querySelector(`[data-source-path="${sourcePath}"]`)).toBeTruthy();
     }
 
-    await expect(canvas.getByText("Source")).toBeInTheDocument();
-    await expect(canvas.getByText("Translation")).toBeInTheDocument();
-    await expect(canvas.getByText("dashboard.reviews.pending.card")).toBeInTheDocument();
-    await expect(canvas.getByRole("textbox", { name: "Target translation" })).toBeInTheDocument();
+    await expect(await canvas.findByText("Source")).toBeInTheDocument();
+    await expect(await canvas.findByText("Translation")).toBeInTheDocument();
+    await expect(
+      await canvas.findByText(segmentKeyText("dashboard.reviews.pending.card")),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("textbox", { name: "Target translation" }),
+    ).toBeInTheDocument();
 
     await selectFileInTree(canvasElement, "marketing/hero.png");
     // Opening another file loads its workspace first.
@@ -201,7 +211,7 @@ export const Default: Story = {
         ),
       { timeout: 5000 },
     );
-    await expect(canvas.getByAltText("Original image")).toHaveAttribute(
+    await expect(await canvas.findByAltText("Original image")).toHaveAttribute(
       "src",
       CAT_STORY_IMAGE_SOURCE_URL,
     );
@@ -226,13 +236,13 @@ export const Default: Story = {
     await waitFor(() => expect(canvas.getByText("Tóm tắt sản phẩm")).toBeInTheDocument(), {
       timeout: 15_000,
     });
-    await expect(canvas.getByRole("button", { name: "Save edits" })).toBeEnabled();
+    await expect(await canvas.findByRole("button", { name: "Save edits" })).toBeEnabled();
 
     await selectFileInTree(canvasElement, contentEditorPageShellXlsxPath);
     await waitFor(() => expect(canvas.getByText("Chuỗi đã duyệt")).toBeInTheDocument(), {
       timeout: 15_000,
     });
-    await expect(canvas.getByRole("button", { name: "Save edits" })).toBeEnabled();
+    await expect(await canvas.findByRole("button", { name: "Save edits" })).toBeEnabled();
 
     await selectFileInTree(canvasElement, "onboarding/walkthrough.mp4");
     // The original and the translation; the editor beside the preview can show it too.
@@ -259,13 +269,29 @@ export const Default: Story = {
       { timeout: 15_000 },
     );
     // Slide 1 heads both the source and the translation.
-    await expect(canvas.getAllByText("Slide 1").length).toBeGreaterThan(0);
-    await expect(canvas.getByRole("button", { name: "Save edits" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "Hide source" })).toBeInTheDocument();
+    await expect((await canvas.findAllByText("Slide 1")).length).toBeGreaterThan(0);
+    await expect(await canvas.findByRole("button", { name: "Save edits" })).toBeEnabled();
+    await expect(await canvas.findByRole("button", { name: "Hide source" })).toBeInTheDocument();
 
     await selectFileInTree(canvasElement, contentEditorPageShellProductJsonPath);
     await waitFor(() => expect(canvas.getByText("Source")).toBeInTheDocument());
-    await expect(canvas.getByText("dashboard.reviews.pending.card")).toBeInTheDocument();
+    await expect(
+      await canvas.findByText(segmentKeyText("dashboard.reviews.pending.card")),
+    ).toBeInTheDocument();
+  },
+};
+
+/** Compact rows. */
+export const CompactRows: Story = {
+  args: Default.args,
+  beforeEach: () => {
+    writeContentEditorDensity("compact");
+    return () => writeContentEditorDensity(DEFAULT_CONTENT_EDITOR_DENSITY);
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelector("[data-density='compact']")).toBeVisible(),
+    );
   },
 };
 
@@ -323,10 +349,141 @@ export const Docked: Story = {
     await expect(canvas.queryByRole("button", { name: "Layout" })).toBeNull();
     // Rail icons carry what each panel holds for the focused string.
     await waitFor(() =>
-      expect(canvas.getByRole("tab", { name: "QA checks (2)" })).toBeInTheDocument(),
+      expect(canvas.getByRole("tab", { name: "QA checks, 2" })).toBeInTheDocument(),
     );
-    await expect(canvas.getByRole("tab", { name: "TM (3)" })).toBeInTheDocument();
+    await expect(canvas.getByRole("tab", { name: "TM, 3" })).toBeInTheDocument();
     await expect(canvas.getByRole("tab", { name: /^Comments\b/ })).toBeInTheDocument();
+  },
+};
+
+function StoryFilteredQueue(props: ComponentProps<typeof ContentEditorPageShellStoryView>) {
+  const [filter, setFilter] = useState(props.queueFilter);
+  const [qualifier, setQualifier] = useState(props.queueFilterQualifier);
+  const [advanced, setAdvanced] = useState(props.queueAdvanced);
+  const [search, setSearch] = useState(props.queueSearch);
+  return (
+    <ContentEditorPageShellStoryView
+      {...props}
+      queueFilter={filter}
+      onQueueFilterChange={setFilter}
+      queueFilterQualifier={qualifier}
+      onQueueFilterQualifierChange={setQualifier}
+      queueAdvanced={advanced}
+      onQueueAdvancedChange={setAdvanced}
+      queueSearch={search}
+      onQueueSearchChange={setSearch}
+    />
+  );
+}
+
+/**
+ * Every filter is in the one Filter menu, and those that are on stay in a row above the
+ * strings. The project's server narrows the list, so here the strings stay the same.
+ */
+export const FilteredQueue: Story = {
+  decorators: Docked.decorators,
+  parameters: {
+    msw: {
+      handlers: [
+        // Who "Translated by" lists.
+        http.get("*/v1/orgs/:organizationSlug/members", () =>
+          HttpResponse.json({
+            members: [
+              { userId: "user-linh", displayName: "Linh Tran", status: "active" },
+              { userId: "user-sam", displayName: "Sam Keller", status: "active" },
+            ],
+          }),
+        ),
+        http.get("*/v1/orgs/:organizationSlug/projects/:projectId/jobs", () =>
+          HttpResponse.json({
+            jobs: [{ id: "job-1", inputPayload: { metadata: { title: "Dashboard to French" } } }],
+          }),
+        ),
+      ],
+    },
+  },
+  render: (args) => <StoryFilteredQueue {...args} />,
+  args: {
+    ...Docked.args,
+    queueFilter: "needs_review",
+    queueAdvanced: {
+      translatedBy: "user:user-linh",
+      excludeLabelMode: "exclude_any",
+      excludeLabelIds: ["high-impact"],
+    },
+    queuePagination: {
+      offset: 0,
+      limit: 50,
+      returnedCount: 24,
+      totalCount: 24,
+      hasMore: false,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+
+    await userEvent.click(await canvas.findByRole("button", { name: "Filter queue 3" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: "Comments" }));
+    await userEvent.click(await page.findByRole("menuitemradio", { name: "With comments" }));
+
+    // It joins the filters that are on: nothing is replaced and there is no Apply button.
+    await expect(canvas.getByRole("button", { name: "Filter queue 4" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}{Escape}");
+    for (const name of [
+      "Status: Not approved. Change",
+      "Translated by: Linh Tran. Change",
+      "Excluded labels: high-impact. Change",
+    ]) {
+      await expect(await canvas.findByRole("button", { name })).toBeInTheDocument();
+    }
+  },
+};
+
+/** Views people saved in this project, and the form for a new one. */
+export const SavedViews: Story = {
+  ...FilteredQueue,
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("*/v1/orgs/:organizationSlug/saved-views", () =>
+          HttpResponse.json({
+            savedViews: [
+              {
+                id: "view-review",
+                list: "content-editor",
+                projectId: "project-1",
+                name: "Waiting for review",
+                description: "What Linh checks every morning",
+                icon: { type: "icon", name: "eye", color: "peach" },
+                state: { filter: "needs_review" },
+                createdAt: "2026-12-24T00:00:00Z",
+                updatedAt: "2026-12-24T00:00:00Z",
+              },
+            ],
+          }),
+        ),
+        ...FilteredQueue.parameters!.msw.handlers,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByRole("button", { name: "Waiting for review" }));
+    // Its filters replace the ones that were on.
+    await expect(
+      await canvas.findByRole("button", { name: "Status: Not approved. Change" }),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: /^Translated by/ })).toBeNull();
+
+    await userEvent.click(canvas.getByRole("button", { name: "New view" }));
+    await userEvent.type(await canvas.findByRole("textbox", { name: "View name" }), "Commented");
+    await userEvent.click(canvas.getByRole("button", { name: "Filter queue 1" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: "Comments" }));
+    await userEvent.click(await page.findByRole("menuitemradio", { name: "With comments" }));
+    await userEvent.keyboard("{Escape}{Escape}");
+    await expect(canvas.getByRole("button", { name: "Create view" })).toBeEnabled();
   },
 };
 
@@ -334,7 +491,7 @@ export const NativeBranch: Story = {
   args: {
     ...Default.args,
     headerTrailing: (
-      <ProjectFilesBranchFilterView
+      <BranchFilter
         allowAllBranches={false}
         branches={nativeProjectBranchesFixture}
         selectedBranch="main"
@@ -364,6 +521,32 @@ export const NativeBranch: Story = {
   },
 };
 
+/** Hidden from a file's own menu, so the files panel says it. */
+export const FileHidden: Story = {
+  args: { ...Default.args, onSetFileHidden: async () => true },
+  play: async ({ canvasElement }) => {
+    const inTree = (selector: string) =>
+      waitFor(() => {
+        const found = canvasElement
+          .querySelector("file-tree-container")
+          ?.shadowRoot?.querySelector<HTMLElement>(selector);
+        if (!found) throw new Error(`Expected ${selector} in the files panel`);
+        return found;
+      });
+    await userEvent.hover(
+      await inTree(`[data-source-path="${contentEditorPageShellInitialSourcePath}"]`),
+    );
+    // The file tree library names this button.
+    await userEvent.click(await inTree('button[aria-label="Options"]'));
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByRole("menuitem", { name: "Hide file" }));
+    const panel = canvasElement.querySelector("aside") as HTMLElement;
+    await waitFor(() =>
+      expect(within(panel).getByText(/^Hid .* for everyone on this project$/)).toBeVisible(),
+    );
+  },
+};
+
 export const IntercomPushInHeader: Story = {
   args: {
     ...Default.args,
@@ -390,5 +573,53 @@ export const IntercomPushInHeader: Story = {
     // The button shows at once and enables once it has checked the Intercom connection.
     const button = await canvas.findByRole("button", { name: "Push to Intercom" });
     await waitFor(() => expect(button).toBeEnabled());
+  },
+};
+
+const longFilename = "international-checkout-payment-confirmation-messages.json";
+const longPath = "packages/storefront/locales/en-US/" + longFilename;
+export const LoadingLayout: Story = {
+  args: { ...Default.args, simulateLoad: true, onQueueSearchChange: fn() },
+  render: function LoadingLayout(args) {
+    const [worst, setWorst] = useState(false);
+    const entry = args.workspaceBySourcePath[contentEditorPageShellInitialSourcePath]!;
+    return (
+      <>
+        <button
+          className="fixed bottom-0 right-0 z-50 w-24 bg-background text-xs"
+          onClick={() => setWorst(!worst)}
+        >
+          {worst ? "Demo data" : "Worst case"}
+        </button>
+        <ContentEditorPageShellStoryView
+          key={String(worst)}
+          {...args}
+          {...(worst
+            ? {
+                initialSelectedSourcePath: longPath,
+                files: [
+                  { ...args.files[0]!, filename: longFilename, sourcePath: longPath },
+                  ...args.files,
+                ],
+                workspaceBySourcePath: {
+                  ...args.workspaceBySourcePath,
+                  [longPath]: {
+                    state: {
+                      ...entry.state,
+                      queueSegments: entry.state.queueSegments.map((segment) => ({
+                        ...segment,
+                        key:
+                          "checkout.paymentConfirmation.internationalShippingAddress.validation.postalCodeRequired." +
+                          segment.key,
+                        sourcePath: longPath,
+                      })),
+                    },
+                  },
+                },
+              }
+            : {})}
+        />
+      </>
+    );
   },
 };

@@ -117,18 +117,8 @@ func readValidateSegments(cmd *cobra.Command, o validateOptions) ([]qavalidate.S
 		if err := decoder.Decode(&payload); err != nil {
 			return nil, fmt.Errorf("decode validation input: %w", err)
 		}
-		if len(payload.Segments) == 0 {
-			return nil, errors.New("validation input has no segments")
-		}
-		seen := map[string]bool{}
-		for _, segment := range payload.Segments {
-			if segment.ID == "" || segment.TargetLocale == "" || segment.MaxLength < 0 {
-				return nil, errors.New("each segment needs id and targetLocale and a nonnegative maxLength")
-			}
-			if seen[segment.ID] {
-				return nil, fmt.Errorf("duplicate segment id %q", segment.ID)
-			}
-			seen[segment.ID] = true
+		if err := qavalidate.CheckSegments(payload.Segments); err != nil {
+			return nil, err
 		}
 		return payload.Segments, nil
 	}

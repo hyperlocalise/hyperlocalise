@@ -11,6 +11,34 @@
  * Version 2.0 or later.
  */
 
+/** A job field a person can change on the job page (`update-native-job.ts`). */
+export type JobDetailField = "title" | "description" | "due_date" | "assignee";
+
+/**
+ * Why strings or a run failed; see `failure-cause.ts` for the codes. Runs from before it was
+ * recorded, and image and video jobs, leave it out.
+ */
+export type JobFailureCause = {
+  /** Why most of the failed strings failed, such as `model_rate_limited`. */
+  cause?: string;
+  /** How many strings failed for each cause. Missing when no single string failed. */
+  failureCounts?: Record<string, number>;
+};
+
+/**
+ * The attempt a language waits for. The Go file translation workers record it once per language
+ * and attempt; Workflow jobs retry at once and leave it out.
+ */
+export type JobRetryPlan = {
+  /** Why strings have no translation yet, such as `model_rate_limited`. */
+  cause?: string;
+  /** The attempt that comes next: the first retry is attempt 2. */
+  attempt?: number;
+  maxAttempts?: number;
+  /** When the next attempt is due, as an ISO 8601 time. */
+  nextAttemptAt?: string;
+};
+
 /**
  * Payloads hold counts, locale codes, error codes, IDs, and guideline titles.
  * Never store source text, translations, passage text, or filenames here.
@@ -46,24 +74,48 @@ export type JobEventPayloads = {
       };
   strings_extracted: { stringCount: number; localeCount: number };
   translations_reused: { reusedCount: number; totalCount: number };
-  locale_progress: { translatedCount: number; totalCount: number };
-  locale_retrying: Record<string, never>;
+  locale_progress: {
+    /** Strings with a translation, reused or new. */
+    translatedCount: number;
+    totalCount: number;
+    /** Strings left for people, which `translatedCount` leaves out. Missing when there are none. */
+    heldCount?: number;
+  };
+  locale_retrying: JobRetryPlan;
   locale_completed: {
     fileId: string;
+    /** File jobs: strings left for people. Missing when there are none. */
+    heldCount?: number;
     /** Image jobs: glossary rules the localized image still broke after QA. */
     glossaryIssueCount?: number;
   };
-  locale_failed: Record<string, never>;
+  locale_failed: JobFailureCause;
   job_succeeded: {
     completedLocales: string[];
     failedLocales: string[];
     followUpJobId: string | null;
   };
-  job_failed: { code: string; failedLocales: string[]; followUpJobId: string | null };
+  job_failed: {
+    code: string;
+    failedLocales: string[];
+    followUpJobId: string | null;
+    /** The part of the run that crashed, for failures nobody expected. */
+    stage?: string;
+  } & JobFailureCause;
   job_cancelled: Record<string, never>;
-  job_retried: Record<string, never>;
+  job_retried: {
+    /** The languages a retry of the ones left covered. Missing when the whole job ran again. */
+    targetLocales?: string[];
+  };
   job_marked_failed: Record<string, never>;
   job_marked_done: Record<string, never>;
+  /** A manager put a task that was marked done back to open. */
+  job_reopened: Record<string, never>;
+  /**
+   * A person changed one of the job's fields. go-svc lists these only when asked with
+   * `include=details`: Iris reads every other type as a workflow run.
+   */
+  job_details_changed: { field: JobDetailField };
 };
 
 export type JobEventType = keyof JobEventPayloads;
@@ -84,6 +136,8 @@ export const JOB_EVENT_TYPES = [
   "job_retried",
   "job_marked_failed",
   "job_marked_done",
+  "job_reopened",
+  "job_details_changed",
 ] as const satisfies readonly JobEventType[];
 
 export type JobEventInput = {

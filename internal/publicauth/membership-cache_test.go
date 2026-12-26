@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 type membershipCacheTestStore struct {
@@ -206,4 +206,117 @@ func TestOrganizationMembershipCache(t *testing.T) {
 			require.Equal(t, int32(1), calls.Load())
 		})
 	}
+}
+
+func TestOrganizationMembershipCacheFreshRead(t *testing.T) {
+	role := "admin"
+	var calls atomic.Int32
+	store := &membershipCacheTestStore{}
+	lookup := NewCachedMembershipLookup(
+		func(context.Context, string) (*workos.UserOrganizationMembership, error) {
+			calls.Add(1)
+			member := activeMembership()
+			member.Role = &workos.SlimRole{Slug: role}
+			return member, nil
+		},
+		store,
+	)
+	member, err := lookup(t.Context(), "om_live")
+	require.NoError(t, err)
+	require.Equal(t, "admin", member.Role.Slug)
+
+	// Demoted: a plain read still serves the cached role, a fresh one reads live and replaces it.
+	role = "translator"
+	member, err = lookup(t.Context(), "om_live")
+	require.NoError(t, err)
+	require.Equal(t, "admin", member.Role.Slug)
+	require.Equal(t, int32(1), calls.Load())
+
+	member, err = lookup(WithFreshMembership(t.Context()), "om_live")
+	require.NoError(t, err)
+	require.Equal(t, "translator", member.Role.Slug)
+	require.Equal(t, int32(2), calls.Load())
+
+	member, err = lookup(t.Context(), "om_live")
+	require.NoError(t, err)
+	require.Equal(t, "translator", member.Role.Slug)
+	require.Equal(t, int32(2), calls.Load())
+	require.Contains(t, store.value, `"role":"translator"`)
+}
+
+func TestVerifyLiveMembershipWithRole(t *testing.T) {
+	newLookup := func(cached, live string) (MembershipLookup, *atomic.Int32) {
+		var fresh atomic.Int32
+		return func(ctx context.Context, _ string) (*workos.UserOrganizationMembership, error) {
+			member := activeMembership()
+			member.Role = &workos.SlimRole{Slug: cached}
+			if wantsFreshMembership(ctx) {
+				fresh.Add(1)
+				member.Role = &workos.SlimRole{Slug: live}
+			}
+			return member, nil
+		}, &fresh
+	}
+	verify := func(lookup MembershipLookup, localRole string) (string, error) {
+		return VerifyLiveMembershipWithRole(t.Context(), lookup, "om_live", "user_live", "org_live", localRole)
+	}
+
+	t.Run("agreeing roles use the cache", func(t *testing.T) {
+		lookup, fresh := newLookup("admin", "admin")
+		role, err := verify(lookup, "admin")
+		require.NoError(t, err)
+		require.Equal(t, "admin", role)
+		require.Zero(t, fresh.Load())
+	})
+
+	t.Run("a demotion applies on the next request", func(t *testing.T) {
+		lookup, fresh := newLookup("localization_manager", "translator")
+		role, err := verify(lookup, "translator")
+		require.NoError(t, err)
+		require.Equal(t, "translator", role)
+		require.Equal(t, int32(1), fresh.Load())
+	})
+
+	t.Run("a promotion applies on the next request", func(t *testing.T) {
+		lookup, _ := newLookup("translator", "admin")
+		role, err := verify(lookup, "admin")
+		require.NoError(t, err)
+		require.Equal(t, "admin", role)
+	})
+
+	t.Run("still disagreeing takes the less privileged role", func(t *testing.T) {
+		lookup, _ := newLookup("localization_manager", "localization_manager")
+		role, err := verify(lookup, "translator")
+		require.NoError(t, err)
+		require.Equal(t, "translator", role)
+
+		lookup, _ = newLookup("translator", "translator")
+		role, err = verify(lookup, "admin")
+		require.NoError(t, err)
+		require.Equal(t, "translator", role)
+	})
+
+	t.Run("no or unknown local role keeps the WorkOS role", func(t *testing.T) {
+		for _, local := range []string{"", "owner"} {
+			lookup, fresh := newLookup("reviewer", "admin")
+			role, err := verify(lookup, local)
+			require.NoError(t, err)
+			require.Equal(t, "reviewer", role)
+			require.Zero(t, fresh.Load())
+		}
+	})
+
+	t.Run("a removed membership is denied", func(t *testing.T) {
+		lookup := func(ctx context.Context, _ string) (*workos.UserOrganizationMembership, error) {
+			member := activeMembership()
+			if wantsFreshMembership(ctx) {
+				member.Status = "inactive"
+			}
+			return member, nil
+		}
+		_, err := verify(lookup, "translator")
+		var access *AccessError
+		require.ErrorAs(t, err, &access)
+		require.Equal(t, "organization_access_denied", access.Code)
+	})
 }

@@ -22,7 +22,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 import { takeAutomationAssistantHandoff } from "@/lib/automation-assistant/handoff";
-import { defaultProjectIcon, PROJECT_ICON_SWATCHES } from "@/lib/projects/project-icon";
+import {
+  defaultProjectIcon,
+  PROJECT_ICON_SWATCHES,
+} from "@/packages/projects/choosing-project-icons/project-icon";
 
 import { createAutomationSummary, createVisualWorkflowSummary } from "./automations.fixture";
 import { AutomationsPageContent } from "./automations-page-content";
@@ -54,11 +57,14 @@ vi.mock("@/lib/api-client-instance", () => ({ apiClient: {} }));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     loading: false,
-    client: { project: { list: mocks.listProjects } },
+    client: {
+      project: { list: mocks.listProjects },
+      savedView: { list: () => Promise.resolve([]) },
+    },
   }),
 }));
 
-vi.mock("./automations-api", () => ({ createAutomationsApi: () => ({}) }));
+vi.mock("@/lib/agents/automations-api", () => ({ createAutomationsApi: () => ({}) }));
 
 vi.mock("./visual-workflows-api", () => ({ createVisualWorkflowsApi: () => ({}) }));
 
@@ -211,7 +217,9 @@ describe("AutomationsPageContent", () => {
     await listLoaded();
 
     expect(mocks.listVisualWorkflows).not.toHaveBeenCalled();
-    expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    await screen.findByRole("menuitem", { name: /^Project/ });
+    expect(screen.queryByRole("menuitem", { name: /^Type/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Draft/ })).toBeNull();
   });
 
@@ -258,7 +266,8 @@ describe("AutomationsPageContent", () => {
     ]);
     renderPage();
 
-    expect(await screen.findByText("Failed · 2h")).toBeTruthy();
+    const lastRun = await screen.findByText(/^Failed ·/);
+    expect(lastRun).toHaveTextContent("Failed · 2h");
   });
 
   it("says Never when an agent has no recorded last run", async () => {

@@ -61,6 +61,11 @@ async function getOrganizationIdByInstallationId(installationId: string) {
 }
 
 export async function handleMention(thread: Thread<Record<string, never>>, message: Message) {
+  // Two bots that answer each other would never stop.
+  if (message.author.isBot === true) {
+    return;
+  }
+
   const command = parseHyperlocaliseCommand(message.text);
   if (!command) {
     return;
@@ -96,7 +101,8 @@ export async function handleMention(thread: Thread<Record<string, never>>, messa
       installationId: mentionContext.installationId,
       repositoryOwner: mentionContext.repositoryOwner,
       repositoryName: mentionContext.repositoryName,
-      requesterLogin: message.author.userId,
+      // GitHub looks a person up by login. `userId` is their number.
+      requesterLogin: message.author.userName,
     }))
   ) {
     await thread.post(
@@ -263,7 +269,7 @@ export async function handleMention(thread: Thread<Record<string, never>>, messa
     });
     await thread.post(
       [
-        "Queued your repository workflow. I will post progress and completion updates on this pull request.",
+        "Queued your repository workflow. I will post the answer on this pull request.",
         buildRepositoryGitHubContextInstructions(githubContext),
       ].join("\n\n"),
     );
@@ -274,6 +280,26 @@ export async function handleMention(thread: Thread<Record<string, never>>, messa
     );
     throw error;
   }
+}
+
+/** Posts what a queued request led to, where the person asked for it. */
+export async function postGitHubRepositoryAnswer(input: {
+  organizationId: string;
+  sourceThreadId: string;
+  text: string;
+}) {
+  const bot = await getGitHubBot();
+  await bot.initialize();
+  const thread = bot.thread(input.sourceThreadId);
+  const interaction = await findInteractionBySourceThreadId({
+    organizationId: input.organizationId,
+    source: "github_agent",
+    sourceThreadId: input.sourceThreadId,
+  }).catch(() => null);
+  if (interaction) {
+    wrapThreadPostForInteraction(thread, interaction.id);
+  }
+  await thread.post({ markdown: input.text });
 }
 
 export async function getGitHubBot() {
@@ -293,6 +319,9 @@ export async function getGitHubBot() {
         webhookSecret: env.GITHUB_APP_WEBHOOK_SECRET,
       }),
     },
+    // Each comment asks for something of its own. The default drops one that comes while another
+    // comment on the same pull request is being answered.
+    concurrency: "concurrent",
     logger: "info",
     state: createChatStateAdapter(),
     userName: "hyperlocalise",

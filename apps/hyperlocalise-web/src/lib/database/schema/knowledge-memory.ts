@@ -263,6 +263,8 @@ export const guidelineDocuments = pgTable(
     errorCode: text("error_code"),
     indexedRevisionId: uuid("indexed_revision_id"),
     enqueuedAt: timestamp("enqueued_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Times go-svc's sweep sent this file to the worker again; a new file starts at zero. */
+    sweepAttempts: integer("sweep_attempts").notNull().default(0),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -282,5 +284,48 @@ export const guidelineDocuments = pgTable(
       sql`${table.status} in ('processing', 'ready', 'failed')`,
     ),
     check("guideline_documents_version_check", sql`${table.version} >= 1`),
+  ],
+);
+
+/**
+ * The document in another tool that a guideline takes its text from, such as a Notion page. go-svc
+ * reads it again on a schedule. Removing the row turns the guideline into an ordinary one.
+ */
+export const guidelineDocumentSources = pgTable(
+  "guideline_document_sources",
+  {
+    documentId: uuid("document_id")
+      .primaryKey()
+      .references(() => guidelineDocuments.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    /** The provider's own id of the document. */
+    externalId: text("external_id").notNull(),
+    url: text("url").notNull(),
+    /** The document's title when it was last read. The guideline follows it until someone renames it. */
+    title: text("title").notNull(),
+    /** Whose connected account reads the document. */
+    connectedByWorkosUserId: text("connected_by_workos_user_id").notNull(),
+    /** SHA-256 of the text that was last read, so that only a real change makes a new version. */
+    contentHash: text("content_hash").notNull(),
+    /** Some of the document could not be read, such as a block type the provider does not share. */
+    incomplete: boolean("incomplete").notNull().default(false),
+    /** The last time the document was read. */
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+    /** The last time a check started, whether or not it could read the document. */
+    attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Why the document can't be read any more, until a check works again. */
+    errorCode: text("error_code"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("guideline_document_sources_org_document_key").on(
+      table.organizationId,
+      table.provider,
+      table.externalId,
+    ),
+    index("idx_guideline_document_sources_attempted_at").on(table.attemptedAt),
   ],
 );

@@ -229,7 +229,7 @@ func (s apiServer) fileUpload(w http.ResponseWriter, r *http.Request) {
 	if !allowMethods(w, r, http.MethodPost) {
 		return
 	}
-	p, ok := s.authenticateWithStore(w, r, "files:write")
+	p, ok := s.authenticateSourceFileWriter(w, r)
 	if !ok {
 		return
 	}

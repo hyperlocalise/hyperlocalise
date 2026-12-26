@@ -162,6 +162,8 @@ func resolveLaraConfig(lookupEnv func(string) (string, bool), profileName string
 		AccessKeyID:     accessKeyID,
 		AccessKeySecret: accessKeySecret,
 		BaseURL:         strings.TrimSpace(profile.BaseURL),
+		NoTrace:         profile.NoTrace,
+		ReasoningEffort: profile.ReasoningEffort,
 	}, nil
 }
 

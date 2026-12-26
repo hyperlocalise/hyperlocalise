@@ -1,0 +1,98 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { makeAutoObservable } from "mobx";
+
+/** Local UI state of one `ViewToolbarViews`: an in-place rename. */
+export class ViewToolbarViewsUiStore {
+  renamingViewId: string | null = null;
+  renameDraft = "";
+
+  constructor() {
+    makeAutoObservable(this, {}, { autoBind: true });
+  }
+
+  startRename(viewId: string, label: string) {
+    this.renamingViewId = viewId;
+    this.renameDraft = label;
+  }
+
+  setRenameDraft(draft: string) {
+    this.renameDraft = draft;
+  }
+
+  cancelRename() {
+    this.renamingViewId = null;
+  }
+
+  /** Ends the rename and returns the new name, or null when it is blank or unchanged. */
+  finishRename(currentLabel: string): string | null {
+    const trimmed = this.renameDraft.trim();
+    this.renamingViewId = null;
+    return trimmed && trimmed !== currentLabel ? trimmed : null;
+  }
+}
+
+/** Local UI state of one `ViewToolbarFilterMenu`: open state, drill-in category, and search. */
+export class ViewToolbarFilterMenuUiStore {
+  open = false;
+  /** Opened from the keyboard shortcut, which skips the enter animation. */
+  openedByShortcut = false;
+  activeCategory: string | null = null;
+  /** Searches the fields and all their values. */
+  query = "";
+  /** Where the open field's row is, so its values start level with it. */
+  flyoutTop = 0;
+  /** Narrow screens drill into a category inline instead of using a side flyout. */
+  isNarrow = false;
+
+  constructor() {
+    makeAutoObservable(this, {}, { autoBind: true });
+  }
+
+  setOpen(open: boolean) {
+    this.open = open;
+    if (!open) {
+      this.openedByShortcut = false;
+      this.activeCategory = null;
+      this.query = "";
+    }
+  }
+
+  toggleFromShortcut() {
+    const next = !this.open;
+    this.setOpen(next);
+    this.openedByShortcut = next;
+  }
+
+  markOpenedByPointer() {
+    this.openedByShortcut = false;
+  }
+
+  openCategory(categoryId: string, rowTop: number) {
+    this.activeCategory = categoryId;
+    this.flyoutTop = rowTop;
+  }
+
+  leaveCategory() {
+    this.activeCategory = null;
+  }
+
+  setQuery(query: string) {
+    this.query = query;
+    this.activeCategory = null;
+  }
+
+  setNarrow(narrow: boolean) {
+    this.isNarrow = narrow;
+  }
+}

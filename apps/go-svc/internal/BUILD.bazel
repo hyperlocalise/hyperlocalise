@@ -1,0 +1,2 @@
+# apps/go-svc maps go_test to go_integration_test; most packages below need no services.
+# gazelle:map_kind go_test go_test @rules_go//go:def.bzl

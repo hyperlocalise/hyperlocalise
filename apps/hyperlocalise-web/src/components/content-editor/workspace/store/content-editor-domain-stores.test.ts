@@ -14,7 +14,7 @@ import { autorun } from "mobx";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorIntelligenceStore } from "./content-editor-intelligence-store";
-import { ContentEditorLayoutStore } from "./content-editor-layout-store";
+import { ContentEditorLayoutStore } from "@/packages/content-editor/arranging-panels/layout-store";
 import { ContentEditorQueueStore } from "./content-editor-queue-store";
 import { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 import { ContentEditorSegmentStore } from "./content-editor-segment-store";
@@ -23,7 +23,7 @@ import { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-
 import {
   CAT_FILES_PANEL_COLLAPSED_STORAGE_KEY,
   CAT_SHORTCUT_HINTS_HIDDEN_STORAGE_KEY,
-} from "../content-editor-workspace-panel-state";
+} from "@/packages/content-editor/arranging-panels/remembered-panels";
 
 const queueSegments = [
   { id: "seg-01", index: 1, key: "first", sourceText: "First" },
@@ -483,43 +483,6 @@ describe("ContentEditorIntelligenceStore", () => {
     expect(intelligence.revealedAgentContextSegmentIds.has("seg-01")).toBe(true);
     expect(intelligence.contextLoadingSegmentIds.has("seg-01")).toBe(false);
   });
-
-  it("primes the add-to-glossary wizard and remembers created glossaries", () => {
-    const intelligence = new ContentEditorIntelligenceStore();
-
-    intelligence.setGlossaryDefinition("kept until remount");
-    intelligence.primeGlossaryWizard({
-      sourceTerm: "Dashboard",
-      targetTerm: "Bảng điều khiển",
-      selectedGlossaryId: "glossary-1",
-      defaultGlossaryName: "Shared with Product.",
-    });
-    intelligence.primeGlossaryWizard({
-      sourceTerm: "Later",
-      targetTerm: "Sau",
-      selectedGlossaryId: "glossary-2",
-      defaultGlossaryName: "Shared with Design.",
-    });
-
-    expect(intelligence.glossaryPrimaryTerm).toBe("Later");
-    expect(intelligence.glossaryTargetDraft).toBe("Sau");
-    expect(intelligence.glossarySelectedId).toBe("glossary-2");
-    expect(intelligence.glossaryNewName).toBe("Shared with Design.");
-    expect(intelligence.glossaryDefinition).toBe("");
-
-    intelligence.setGlossaryCreateDialogOpen(true, "Shared with Product.");
-    intelligence.rememberCreatedGlossary({
-      id: "glossary-created",
-      name: "Product team terms",
-      teamId: "team-product",
-    });
-
-    expect(intelligence.glossaryCreated).toEqual([
-      { id: "glossary-created", name: "Product team terms", teamId: "team-product" },
-    ]);
-    expect(intelligence.glossarySelectedId).toBe("glossary-created");
-    expect(intelligence.glossaryCreateDialogOpen).toBe(false);
-  });
 });
 
 describe("ContentEditorWorkspaceUiStore", () => {
@@ -575,8 +538,8 @@ describe("ContentEditorWorkspaceUiStore", () => {
     ui.openChromeDialog("import");
     expect(ui.chromeDialog).toBe("import");
 
-    ui.openChromeDialog("shortcuts");
-    expect(ui.chromeDialog).toBe("shortcuts");
+    ui.openChromeDialog("activity");
+    expect(ui.chromeDialog).toBe("activity");
 
     ui.closeChromeDialog();
     ui.openChromeDialog("export");
@@ -650,27 +613,12 @@ describe("ContentEditorWorkspaceUiStore", () => {
       // The docked layout keeps its own state.
       expect(setItem).not.toHaveBeenCalled();
 
-      ui.revealQaDetails();
+      ui.openDetailsTab("qa");
       applyPending();
       expect(layout.visibleViews).toEqual(["grid", "qa"]);
 
       layout.setHostMounted(false);
       expect(ui.filesPanelCollapsed).toBe(false);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("opens the QA tab when QA details are revealed", () => {
-    vi.stubGlobal("localStorage", { getItem: vi.fn(), setItem: vi.fn() });
-
-    try {
-      const ui = new ContentEditorWorkspaceUiStore();
-
-      ui.revealQaDetails();
-
-      expect(ui.qaDetailsRevealNonce).toBe(1);
-      expect(ui.detailsTab).toBe("qa");
     } finally {
       vi.unstubAllGlobals();
     }
@@ -710,17 +658,6 @@ describe("ContentEditorWorkspaceUiStore", () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-
-  it("reveals QA details through a store signal instead of a window event", () => {
-    const ui = new ContentEditorWorkspaceUiStore();
-
-    expect(ui.qaDetailsRevealNonce).toBe(0);
-
-    ui.revealQaDetails();
-    ui.revealQaDetails();
-
-    expect(ui.qaDetailsRevealNonce).toBe(2);
   });
 
   it("tracks the virtualized side-by-side viewport and load range", () => {

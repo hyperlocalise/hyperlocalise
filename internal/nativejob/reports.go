@@ -18,8 +18,8 @@ type Executor interface {
 }
 
 // CaptureStatus ports the web app's captureJobStatus: Reports starts for the workspace, a
-// succeeded task charges its fixed fee, and a task that is no longer open has its strings'
-// days worked out again, so Progress leaves out what it holds no more.
+// succeeded task charges its fixed fee, and a task that is no longer open has its strings
+// counted again, so Progress leaves out what it holds no more.
 func CaptureStatus(ctx context.Context, db Executor, organizationID, jobID, status string) error {
 	if _, err := db.Exec(ctx, `INSERT INTO reporting_workspaces (organization_id, started_at)
 		SELECT $1::uuid, coalesce(least(
@@ -45,21 +45,17 @@ func CaptureStatus(ctx context.Context, db Executor, organizationID, jobID, stat
 	if slices.Contains(OpenStatuses, status) {
 		return nil
 	}
-	// The task's strings, and the same strings in other tasks: a project counts a string on its
-	// earliest current analysis, which may be another task's. Rows are marked in a stable order,
-	// so two writes marking the same days lock the queue rows in the same order.
-	if _, err := db.Exec(ctx, `INSERT INTO reporting_summary_queue (organization_id, project_id, day)
-		SELECT DISTINCT $1::uuid, s.project_id, (s.created_at AT TIME ZONE 'UTC')::date
-		FROM reporting_analyses a
-		JOIN reporting_analyses s ON s.organization_id = a.organization_id
-			AND s.segment_id = a.segment_id AND s.target_locale = a.target_locale
-			AND s.step = a.step AND s.source_revision = a.source_revision AND s.is_current
-		WHERE a.organization_id = $1::uuid AND a.job_id = $2 AND a.is_current AND s.project_id IS NOT NULL
-		ORDER BY 2, 3
-		ON CONFLICT (organization_id, project_id, day)
-		DO UPDATE SET generation = reporting_summary_queue.generation + 1, marked_at = now()`,
+	return MarkTaskStrings(ctx, db, organizationID, jobID)
+}
+
+// MarkTaskStrings marks a task's strings for the daily summary, which counts them by whether the
+// task is still open: when a task ends, and when a done task is reopened.
+func MarkTaskStrings(ctx context.Context, db Executor, organizationID, jobID string) error {
+	if _, err := db.Exec(ctx, `INSERT INTO reporting_summary_strings (organization_id, project_id, segment_id)
+		SELECT DISTINCT organization_id, project_id, segment_id FROM reporting_analyses
+		WHERE organization_id = $1::uuid AND job_id = $2 AND is_current AND project_id IS NOT NULL`,
 		organizationID, jobID); err != nil {
-		return fmt.Errorf("mark task days: %w", err)
+		return fmt.Errorf("mark task strings: %w", err)
 	}
 	return nil
 }

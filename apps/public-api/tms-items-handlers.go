@@ -25,6 +25,7 @@ var tmsItemErrorResponses = []storeErrorResponse{
 	{errGlossaryConceptNeedsTerm, http.StatusBadRequest, "invalid_body", "Without conceptId, the term starts a new concept and must be in the glossary's source locale"},
 	{errGlossaryNotNative, http.StatusConflict, "glossary_not_native", "Live provider glossaries are edited in the provider"},
 	{errGlossaryWriteForbidden, http.StatusForbidden, "forbidden", "The token owner cannot edit this glossary"},
+	{errGlossaryProposalsDisabled, http.StatusForbidden, "glossary_proposals_disabled", "This glossary does not accept proposals"},
 	{errMemoryEntryNotFound, http.StatusNotFound, "translation_memory_entry_not_found", "Translation memory entry not found"},
 }
 
@@ -221,7 +222,7 @@ func (s apiServer) deleteProjectSourceFile(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	p, ok := s.authenticateWithStore(w, r, "files:write")
+	p, ok := s.authenticateSourceFileWriter(w, r)
 	if !ok {
 		return
 	}

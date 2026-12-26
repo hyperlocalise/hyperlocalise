@@ -2,6 +2,10 @@ allowBuilds:
   esbuild: true
 
 overrides:
+  # GHSA-rfgr-cjwv-66j6
+  "semver@5": "5.7.3"
+  "semver@6": "6.3.2"
+  "semver@7": "7.8.6"
   fast-uri: "3.1.9"
   "undici@^7.0.0": "7.30.5"
   js-yaml@3: 3.15.3
@@ -9,5 +13,5 @@ overrides:
   uuid@<11.1.1: 11.1.1
   # node-tar 8 is an API rewrite: pin each major separately, never force 7.x consumers onto 8.
   # GHSA-7c32-79xj-j3jp needs >= 8.0.2; GHSA-ph3c-p786-j4rp needs >= 7.5.24 on the 7.x line.
-  "tar@^8.0.0": "8.1.8"
+  "tar@^8.0.0": "8.1.10"
   "tar@^7.0.0": "7.5.24"

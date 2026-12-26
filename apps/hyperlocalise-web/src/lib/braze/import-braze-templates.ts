@@ -17,7 +17,6 @@ import { db, schema } from "@/lib/database/client";
 import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
-import { extractHtmlIngestEntries } from "@/lib/projects/files/html-ingest-entries";
 import { uploadSourceFile } from "@/lib/projects/files/source-file-upload-service";
 import {
   createFileTranslationJob,
@@ -38,8 +37,10 @@ import { waitForSourceFileVersionIngest } from "@/lib/intercom/wait-for-source-f
 import {
   BrazeApiError,
   isBrazeDragAndDropTemplateError,
+  isBrazeNotFoundError,
   listAllBrazeContentBlocks,
   listAllBrazeEmailTemplates,
+  type BrazeEmailTemplateInfo,
   type BrazeTemplatesClient,
 } from "./client";
 import { collectKnownBrazeCopyIds } from "./copy-filter";
@@ -66,13 +67,15 @@ import {
 import { brazeContentBlockCopyName, brazeEmailCopyName } from "./names";
 import { mergeBrazeLastPushedAtByLocale } from "./push-braze-templates";
 import {
-  buildBrazeContentBlockSourcePath,
-  buildBrazeEmailSourcePath,
+  type BrazeTemplateFields,
+  type BrazeTemplateKind,
+  buildBrazeEnvelope,
+  buildBrazeSourcePath,
   hashBrazeContent,
-  serializeBrazeContentBlockEnvelope,
-  serializeBrazeEmailEnvelope,
 } from "./html-envelope";
 import { mapProjectLocalesToBraze } from "./locale";
+import { hashBrazeCopyTexts, readBrazeCopyTranslations } from "./locale-copy";
+import { createBrazeRunWarnings } from "./run-warnings";
 
 const logger = createLogger("import-braze-templates");
 const jobQueue = createTranslationJobEventQueue();
@@ -86,7 +89,10 @@ export type ImportBrazeTemplatesResult = {
   translationsImported: number;
   translationsSkipped: number;
   translationsFailed: number;
+  warnings: string[];
 };
+
+type Warn = (message: string) => void;
 
 function isoWatermark(value: Date | null | undefined): string | null {
   return value ? value.toISOString() : null;
@@ -104,6 +110,8 @@ export async function runImportBrazeTemplates(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   workflowRunId?: string | null;
+  /** Without anything chosen of a kind, brings in nothing of it, instead of all of it. */
+  onlyChosen?: boolean;
 }): Promise<ImportBrazeTemplatesResult> {
   const braze = input.automation.toolConfig.braze;
   if (!braze?.enabled || !braze.workosUserId) {
@@ -168,18 +176,25 @@ export async function runImportBrazeTemplates(input: {
   const templateFilter = new Set(braze.templateIds ?? []);
   const blockFilter = new Set(braze.contentBlockIds ?? []);
 
+  const hasTemplates = !input.onlyChosen || templateFilter.size > 0;
+  const hasBlocks = !input.onlyChosen || blockFilter.size > 0;
+
   const listTemplatesWithoutWatermark = shouldListBrazeWithoutWatermark(templateFilter);
   const listBlocksWithoutWatermark = shouldListBrazeWithoutWatermark(blockFilter);
-  const listedTemplates = await listAllBrazeEmailTemplates(client, {
-    modifiedAfter: listTemplatesWithoutWatermark
-      ? null
-      : isoWatermark(cursor?.emailWatermarkUpdatedAt),
-  });
-  const listedBlocks = await listAllBrazeContentBlocks(client, {
-    modifiedAfter: listBlocksWithoutWatermark
-      ? null
-      : isoWatermark(cursor?.contentBlockWatermarkUpdatedAt),
-  });
+  const listedTemplates = hasTemplates
+    ? await listAllBrazeEmailTemplates(client, {
+        modifiedAfter: listTemplatesWithoutWatermark
+          ? null
+          : isoWatermark(cursor?.emailWatermarkUpdatedAt),
+      })
+    : [];
+  const listedBlocks = hasBlocks
+    ? await listAllBrazeContentBlocks(client, {
+        modifiedAfter: listBlocksWithoutWatermark
+          ? null
+          : isoWatermark(cursor?.contentBlockWatermarkUpdatedAt),
+      })
+    : [];
   const listedTemplateItems = listedTemplates.map((item) => ({
     id: item.email_template_id,
     name: item.template_name,
@@ -196,7 +211,7 @@ export async function runImportBrazeTemplates(input: {
       updatedAt: parseRemoteDate(item.updated_at),
     })),
     existing: existingMappings
-      .filter((row) => row.resourceKind === "email_template")
+      .filter((row) => hasTemplates && row.resourceKind === "email_template")
       .map((row) => ({
         sourceId: row.sourceId,
         sourceName: row.sourceName,
@@ -213,7 +228,7 @@ export async function runImportBrazeTemplates(input: {
       updatedAt: parseRemoteDate(item.last_edited),
     })),
     existing: existingMappings
-      .filter((row) => row.resourceKind === "content_block")
+      .filter((row) => hasBlocks && row.resourceKind === "content_block")
       .map((row) => ({
         sourceId: row.sourceId,
         sourceName: row.sourceName,
@@ -289,7 +304,9 @@ export async function runImportBrazeTemplates(input: {
     translationsImported: 0,
     translationsSkipped: 0,
     translationsFailed: 0,
+    warnings: [],
   };
+  const warn = createBrazeRunWarnings(result.warnings);
 
   const policy = isBrazeExistingTranslationPolicy(braze.existingTranslationPolicy)
     ? braze.existingTranslationPolicy
@@ -315,6 +332,7 @@ export async function runImportBrazeTemplates(input: {
       workflowRunId: input.workflowRunId,
       library: templateLibrary,
       openJobs,
+      warn,
       existing: existingMappings.find(
         (row) => row.resourceKind === "email_template" && row.sourceId === template.id,
       ),
@@ -342,6 +360,7 @@ export async function runImportBrazeTemplates(input: {
       workflowRunId: input.workflowRunId,
       library: blockLibrary,
       openJobs,
+      warn,
       existing: existingMappings.find(
         (row) => row.resourceKind === "content_block" && row.sourceId === block.id,
       ),
@@ -414,6 +433,19 @@ function applyOutcome(
   result.translationsFailed += outcome.translationsFailed;
 }
 
+function emailTexts(info: BrazeEmailTemplateInfo): BrazeTemplateFields {
+  return {
+    subject: info.subject ?? "",
+    preheader: info.preheader ?? "",
+    body: info.body ?? "",
+    plaintext_body: info.plaintext_body ?? "",
+  };
+}
+
+function importErrorMessage(error: unknown): string {
+  return error instanceof BrazeApiError ? error.message : "could not be imported.";
+}
+
 async function importEmailTemplate(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
@@ -428,28 +460,24 @@ async function importEmailTemplate(input: {
   workflowRunId?: string | null;
   library: ReadonlyArray<{ id: string; name: string }>;
   openJobs: Array<{ sourceFileId: string | null; targetLocales: readonly string[] }>;
+  warn: Warn;
   existing?: typeof schema.brazeTemplateSyncStates.$inferSelect;
 }) {
   try {
     const info = await input.client.getEmailTemplate(input.templateId);
-    const serialized = serializeBrazeEmailEnvelope({
-      subject: info.subject ?? "",
-      preheader: info.preheader,
-      body: info.body ?? "",
-      plaintext_body: info.plaintext_body,
-    });
+    const sourceHtml = buildBrazeEnvelope("email_template", emailTexts(info));
     const sourcePath =
       input.existing?.sourcePath ??
-      buildBrazeEmailSourcePath({
-        templateId: input.templateId,
-        templateName: info.template_name || input.templateName,
+      buildBrazeSourcePath("email_template", {
+        id: input.templateId,
+        name: info.template_name || input.templateName,
       });
-    const hash = hashBrazeContent(serialized.html);
+    const hash = hashBrazeContent(sourceHtml);
     const sourceFileId = await upsertBrazeSourceFile({
       organizationId: input.organizationId,
       projectId: input.projectId,
       sourcePath,
-      html: serialized.html,
+      html: sourceHtml,
       hash,
       previousHash: input.existing?.sourceContentHash,
       workflowRunId: input.workflowRunId,
@@ -478,17 +506,12 @@ async function importEmailTemplate(input: {
       policy: isBrazeExistingTranslationPolicy(input.policy)
         ? input.policy
         : DEFAULT_BRAZE_EXISTING_TRANSLATION_POLICY,
-      loadCopyHtml: async (copyId) => {
+      kind: "email_template",
+      sourceHtml,
+      warn: (message) => input.warn(`${info.template_name} ${message}`),
+      loadCopy: async (copyId) => {
         const copy = await input.client.getEmailTemplate(copyId);
-        return {
-          html: serializeBrazeEmailEnvelope({
-            subject: copy.subject ?? "",
-            preheader: copy.preheader,
-            body: copy.body ?? "",
-            plaintext_body: copy.plaintext_body,
-          }).html,
-          remoteUpdatedAt: copy.updated_at,
-        };
+        return { fields: emailTexts(copy), remoteUpdatedAt: copy.updated_at };
       },
     });
 
@@ -502,7 +525,7 @@ async function importEmailTemplate(input: {
       targetLocales: remainingBrazeJobLocales({
         jobTargetLocales: input.localeMapping.jobTargetLocales,
         brazeSuffixes: input.localeMapping.brazeSuffixes,
-        importedHashes: translationResult.importedHashes,
+        importedSuffixes: translationResult.completeSuffixes,
         skippedExistingSuffixes: translationResult.skippedExistingSuffixes,
         sourceUnchanged: input.existing?.sourceContentHash === hash,
       }),
@@ -519,7 +542,7 @@ async function importEmailTemplate(input: {
       sourceLocale: input.sourceLocale,
       sourceUpdatedAt: input.updatedAt,
       sourceContentHash: hash,
-      liquidTokens: serialized.tokensByField,
+      liquidTokens: {},
       localeCopyIds: copies.localeCopyIds,
       localeCopyNames: copies.localeCopyNames,
       importedTranslationHashes: {
@@ -551,6 +574,9 @@ async function importEmailTemplate(input: {
   } catch (error) {
     if (isBrazeDragAndDropTemplateError(error)) {
       logger.info({ templateId: input.templateId }, "skipped drag-and-drop email template");
+      input.warn(
+        `${input.templateName}: Braze does not give out templates made in its drag-and-drop editor, so it was not imported.`,
+      );
       return emptySkipped();
     }
     logger.warn(
@@ -560,6 +586,7 @@ async function importEmailTemplate(input: {
       },
       "braze email template import failed",
     );
+    input.warn(`${input.templateName}: ${importErrorMessage(error)}`);
     await upsertSyncState({
       organizationId: input.organizationId,
       automationId: input.automation.id,
@@ -569,10 +596,7 @@ async function importEmailTemplate(input: {
       sourceName: input.templateName,
       sourcePath:
         input.existing?.sourcePath ??
-        buildBrazeEmailSourcePath({
-          templateId: input.templateId,
-          templateName: input.templateName,
-        }),
+        buildBrazeSourcePath("email_template", { id: input.templateId, name: input.templateName }),
       sourceLocale: input.sourceLocale,
       sourceUpdatedAt: input.updatedAt,
       sourceContentHash: input.existing?.sourceContentHash ?? "",
@@ -602,23 +626,24 @@ async function importContentBlock(input: {
   workflowRunId?: string | null;
   library: ReadonlyArray<{ id: string; name: string }>;
   openJobs: Array<{ sourceFileId: string | null; targetLocales: readonly string[] }>;
+  warn: Warn;
   existing?: typeof schema.brazeTemplateSyncStates.$inferSelect;
 }) {
   try {
     const info = await input.client.getContentBlock(input.contentBlockId);
-    const serialized = serializeBrazeContentBlockEnvelope({ content: info.content ?? "" });
+    const sourceHtml = buildBrazeEnvelope("content_block", { content: info.content ?? "" });
     const sourcePath =
       input.existing?.sourcePath ??
-      buildBrazeContentBlockSourcePath({
-        contentBlockId: input.contentBlockId,
+      buildBrazeSourcePath("content_block", {
+        id: input.contentBlockId,
         name: info.name || input.name,
       });
-    const hash = hashBrazeContent(serialized.html);
+    const hash = hashBrazeContent(sourceHtml);
     const sourceFileId = await upsertBrazeSourceFile({
       organizationId: input.organizationId,
       projectId: input.projectId,
       sourcePath,
-      html: serialized.html,
+      html: sourceHtml,
       hash,
       previousHash: input.existing?.sourceContentHash,
       workflowRunId: input.workflowRunId,
@@ -647,12 +672,12 @@ async function importContentBlock(input: {
       policy: isBrazeExistingTranslationPolicy(input.policy)
         ? input.policy
         : DEFAULT_BRAZE_EXISTING_TRANSLATION_POLICY,
-      loadCopyHtml: async (copyId) => {
+      kind: "content_block",
+      sourceHtml,
+      warn: (message) => input.warn(`${info.name} ${message}`),
+      loadCopy: async (copyId) => {
         const copy = await input.client.getContentBlock(copyId);
-        return {
-          html: serializeBrazeContentBlockEnvelope({ content: copy.content ?? "" }).html,
-          remoteUpdatedAt: copy.last_edited,
-        };
+        return { fields: { content: copy.content ?? "" }, remoteUpdatedAt: copy.last_edited };
       },
     });
 
@@ -666,7 +691,7 @@ async function importContentBlock(input: {
       targetLocales: remainingBrazeJobLocales({
         jobTargetLocales: input.localeMapping.jobTargetLocales,
         brazeSuffixes: input.localeMapping.brazeSuffixes,
-        importedHashes: translationResult.importedHashes,
+        importedSuffixes: translationResult.completeSuffixes,
         skippedExistingSuffixes: translationResult.skippedExistingSuffixes,
         sourceUnchanged: input.existing?.sourceContentHash === hash,
       }),
@@ -683,7 +708,7 @@ async function importContentBlock(input: {
       sourceLocale: input.sourceLocale,
       sourceUpdatedAt: input.updatedAt,
       sourceContentHash: hash,
-      liquidTokens: serialized.tokensByField,
+      liquidTokens: {},
       localeCopyIds: copies.localeCopyIds,
       localeCopyNames: copies.localeCopyNames,
       importedTranslationHashes: {
@@ -723,6 +748,7 @@ async function importContentBlock(input: {
       },
       "braze content block import failed",
     );
+    input.warn(`${input.name}: ${importErrorMessage(error)}`);
     return emptyFailed();
   }
 }
@@ -830,12 +856,17 @@ async function importLocaleCopies(input: {
   localeCopyIds: Record<string, string>;
   importedHashes: Record<string, string>;
   policy: "seed_empty" | "refresh_imported" | "overwrite_all";
-  loadCopyHtml: (copyId: string) => Promise<{ html: string; remoteUpdatedAt?: string }>;
+  kind: BrazeTemplateKind;
+  sourceHtml: string;
+  warn: Warn;
+  loadCopy: (copyId: string) => Promise<{ fields: BrazeTemplateFields; remoteUpdatedAt?: string }>;
 }): Promise<{
   imported: number;
   skipped: number;
   failed: number;
   importedHashes: Record<string, string>;
+  /** Languages whose copy had a translation of every text. */
+  completeSuffixes: string[];
   skippedExistingSuffixes: string[];
   lastSeenRemoteUpdatedAt: Record<string, string>;
 }> {
@@ -843,6 +874,7 @@ async function importLocaleCopies(input: {
   let skipped = 0;
   let failed = 0;
   const importedHashes: Record<string, string> = {};
+  const completeSuffixes: string[] = [];
   const skippedExistingSuffixes: string[] = [];
   const lastSeenRemoteUpdatedAt: Record<string, string> = {};
   const translationService = new ProjectTranslationService();
@@ -870,8 +902,8 @@ async function importLocaleCopies(input: {
       continue;
     }
     try {
-      const copy = await input.loadCopyHtml(copyId);
-      const incomingHash = hashBrazeContent(copy.html);
+      const copy = await input.loadCopy(copyId);
+      const incomingHash = hashBrazeCopyTexts(input.kind, copy.fields);
       rememberBrazeRemoteUpdatedAt(lastSeenRemoteUpdatedAt, suffix, copy.remoteUpdatedAt);
       const action = decideBrazeExistingTranslationAction({
         policy: input.policy,
@@ -883,19 +915,27 @@ async function importLocaleCopies(input: {
         skippedExistingSuffixes.push(suffix);
         continue;
       }
+      const { entries, keyCount, otherFields } = readBrazeCopyTranslations(
+        input.kind,
+        input.sourceHtml,
+        copy.fields,
+      );
+      if (otherFields.length > 0) {
+        const names = otherFields.map((name) => name.replaceAll("_", " ")).join(" and ");
+        input.warn(
+          `[${suffix}]: the ${names} of the copy in Braze has other paragraphs than the source, so its translations were not imported.`,
+        );
+      }
       const seeded = await importApprovedProjectTranslationsFromEntries({
         organizationId: input.organizationId,
         projectId: input.projectId,
         sourcePath: input.sourcePath,
         targetLocale: projectLocale,
-        entries: extractHtmlIngestEntries(copy.html),
+        entries,
       });
-      if (
-        seeded.imported > 0 &&
-        loadedPresence.sourceKeyCount > 0 &&
-        seeded.matched >= loadedPresence.sourceKeyCount
-      ) {
-        importedHashes[suffix] = incomingHash;
+      importedHashes[suffix] = incomingHash;
+      if (seeded.imported > 0 && Object.keys(entries).length >= keyCount) {
+        completeSuffixes.push(suffix);
       }
       if (seeded.imported > 0) {
         imported += 1;
@@ -903,6 +943,15 @@ async function importLocaleCopies(input: {
         skipped += 1;
       }
     } catch (error) {
+      if (isBrazeNotFoundError(error)) {
+        // Somebody deleted the copy in Braze. The next push makes it again.
+        skipped += 1;
+        if (loadedPresence.presence.hasExistingTranslation) {
+          skippedExistingSuffixes.push(suffix);
+        }
+        continue;
+      }
+      input.warn(`[${suffix}]: ${importErrorMessage(error)}`);
       logger.warn(
         {
           copyId,
@@ -919,6 +968,7 @@ async function importLocaleCopies(input: {
     skipped,
     failed,
     importedHashes,
+    completeSuffixes,
     skippedExistingSuffixes,
     lastSeenRemoteUpdatedAt,
   };
@@ -1051,7 +1101,6 @@ async function loadBrazeLocalePresence(input: {
         importedHash: input.importedHash,
         translatedKeyCount: 0,
       }),
-      sourceKeyCount: 0,
     };
   }
   const keys = await input.translationService.listKeysForFile({
@@ -1072,7 +1121,6 @@ async function loadBrazeLocalePresence(input: {
       translatedKeyCount: translations.filter((row) => (row.text ?? "").trim().length > 0).length,
       provenances: translations.map((row) => row.provenance),
     }),
-    sourceKeyCount: keys.filter((key) => !key.isHidden).length,
   };
 }
 

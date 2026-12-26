@@ -735,19 +735,19 @@ describe("linguistic heuristic credits", () => {
     const outcome = linguisticHeuristicScorers["translation-completeness"]!(
       context([
         emptyCrawledPage({
-          url: "https://www.weex.com/",
+          url: "https://www.example.com/",
           htmlLang: "en",
           buttons: [shimmer, "Get started"],
           textSample: "Trade crypto with a global exchange built for growing teams worldwide.",
         }),
         emptyCrawledPage({
-          url: "https://www.weex.com/vi",
+          url: "https://www.example.com/vi",
           htmlLang: "vi",
           buttons: [shimmer, "Bắt đầu ngay"],
           textSample: "Giao dịch tiền mã hóa trên sàn toàn cầu dành cho các nhóm đang phát triển.",
         }),
         emptyCrawledPage({
-          url: "https://www.weex.com/de",
+          url: "https://www.example.com/de",
           htmlLang: "de",
           buttons: [shimmer, "Jetzt starten"],
           textSample: "Handle Krypto auf einer globalen Börse für wachsende Teams weltweit.",

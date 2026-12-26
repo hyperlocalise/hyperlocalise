@@ -285,6 +285,8 @@ async function chainedProjectsFixture(
     projectId: original.id,
     repositorySourceFileId: sourceFile.id,
     entries: file.entries.map((entry) => ({ ...entry, context: entry.context ?? null })),
+    // As ingest does.
+    preserveEmptySourceText: true,
   });
   const keys = await db
     .select({
@@ -501,6 +503,7 @@ describe("translation as source routes", () => {
         {
           id: fixture.destination.id,
           name: "Requests (English)",
+          icon: null,
           sourceLocale: PIVOT_LOCALE,
           keepsApprovedOnSourceChange: false,
         },
@@ -1363,6 +1366,51 @@ describe("translation as source routes", () => {
     const again = await fixture.send();
     expect(again.status).toBe(201);
     expect(await fixture.destinationVersions()).toHaveLength(2);
+  });
+
+  it("sends an empty string as it is, without an approved translation", async () => {
+    const fixture = await chainedProjectsFixture({
+      file: jsonFile("locales/zh-CN.json", { title: "欢迎", note: "" }),
+    });
+    const [title, note] = ["title", "note"].map((name) =>
+      fixture.keys.find((key) => key.key === name)!,
+    );
+    await db
+      .delete(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.translationKeyId, note.id));
+    extractTranslationFileMock.mockImplementation(async ({ source }: { source: Uint8Array }) =>
+      flatJsonEntries(JSON.parse(Buffer.from(source).toString("utf8"))),
+    );
+
+    expect((await fixture.send()).status).toBe(201);
+
+    const sent = await fixture.sentFile();
+    expect(JSON.parse(Buffer.from(sent.content).toString("utf8"))).toEqual({
+      title: "English for title",
+      note: "",
+    });
+
+    // The refusal counts and names only the strings with text to translate.
+    await db
+      .delete(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.translationKeyId, title.id));
+    const refused = await fixture.send();
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({
+      details: { missingCount: 1, totalCount: 1, missingStrings: [{ key: "title" }] },
+    });
+  });
+
+  it("refuses a file whose strings are all empty", async () => {
+    const fixture = await chainedProjectsFixture({
+      file: jsonFile("locales/zh-CN.json", { note: "" }),
+    });
+
+    const response = await fixture.send();
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "no_strings" });
+    expect(await fixture.destinationVersions()).toEqual([]);
   });
 
   it("sends an HTML file with each translation in its place", async () => {

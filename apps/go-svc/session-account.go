@@ -20,6 +20,7 @@ type sessionAccount struct {
 	Email                   string                     `json:"email"`
 	FirstName               *string                    `json:"firstName"`
 	LastName                *string                    `json:"lastName"`
+	CreatedAt               time.Time                  `json:"createdAt"`
 	NotificationPreferences map[string]any             `json:"notificationPreferences"`
 	Preferences             *userAppearancePreferences `json:"preferences"`
 }
@@ -30,6 +31,7 @@ func (api *sessionAccountAPI) register(mux *http.ServeMux, verifier SessionVerif
 	registerAuthenticated(mux, verifier, "DELETE /v1/me", http.HandlerFunc(api.delete))
 	api.registerAppearance(mux, verifier)
 	api.registerEditorLayouts(mux, verifier)
+	api.registerAvailability(mux, verifier)
 }
 
 func (api *sessionAccountAPI) get(w http.ResponseWriter, r *http.Request) {
@@ -70,7 +72,7 @@ func (api *sessionAccountAPI) patchPreferences(w http.ResponseWriter, r *http.Re
 		return
 	}
 	switch *body.EmailFormat {
-	case "digest", "immediate":
+	case "digest", "immediate", "daily":
 	default:
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error":   "invalid_notification_preferences_payload",
@@ -167,9 +169,9 @@ func (api *sessionAccountAPI) claims(w http.ResponseWriter, r *http.Request) (Au
 func loadSessionAccount(ctx context.Context, db dictionaryDB, workosUserID string) (sessionAccount, error) {
 	var account sessionAccount
 	err := db.QueryRow(ctx, `
-        select id::text, email, first_name, last_name
+        select id::text, email, first_name, last_name, created_at
         from users
-        where workos_user_id=$1`, workosUserID).Scan(&account.ID, &account.Email, &account.FirstName, &account.LastName)
+        where workos_user_id=$1`, workosUserID).Scan(&account.ID, &account.Email, &account.FirstName, &account.LastName, &account.CreatedAt)
 	if err != nil {
 		return sessionAccount{}, err
 	}

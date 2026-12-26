@@ -32,6 +32,9 @@ func requestLogPath(path string) string {
 	if len(parts) >= 4 && parts[1] == "v1" && parts[2] == "projects" {
 		return "/v1/projects/{projectId}/{resource}"
 	}
+	if len(parts) >= 5 && parts[1] == "v1" && parts[2] == "figma" && parts[3] == "projects" {
+		return "/v1/figma/projects/{projectId}/{resource}"
+	}
 	if len(parts) < 5 || parts[1] != "v1" || parts[2] != "orgs" {
 		return path
 	}
@@ -75,6 +78,9 @@ func requestLogPath(path string) string {
 		return "/v1/orgs/{organizationSlug}/notifications/{resource}"
 	}
 	if parts[4] == "notification-preferences" {
+		if len(parts) >= 6 {
+			return "/v1/orgs/{organizationSlug}/notification-preferences/{resource}"
+		}
 		return "/v1/orgs/{organizationSlug}/notification-preferences"
 	}
 	if parts[4] == "billing" {

@@ -65,11 +65,11 @@ export function IntegrationCard({
             <TypographyMuted size="small">{integration.tagline}</TypographyMuted>
           </Rows>
           <Row spacing="1u" wrap="wrap" width="content" alignX="start" alignY="center">
-            <Badge className="h-auto min-h-5" variant="secondary">
+            <Badge multiline variant="secondary">
               {categoryLabel}
             </Badge>
             {isComingSoon ? (
-              <Badge className="h-auto min-h-5" variant="outline">
+              <Badge multiline variant="outline">
                 {comingSoonLabel}
               </Badge>
             ) : null}

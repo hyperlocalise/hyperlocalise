@@ -14,6 +14,7 @@ import {
   concordanceSourceContainsTerm,
   filterByGlossaryLocale,
   textContainsGlossaryTerm,
+  type GlossarySourceTerm,
 } from "./glossary-term-match";
 
 export type GlossaryTermConstraint = {
@@ -22,11 +23,15 @@ export type GlossaryTermConstraint = {
   targetLocale: string;
   forbidden: boolean | null;
   caseSensitive?: boolean | null;
+  /** True when word forms are off: only the term as written matches the source text. */
+  exactFormOnly?: boolean | null;
   /**
    * Other target terms that also satisfy a preferred term, such as admitted terms of the same
    * concept. Using one of them is not a `missing_preferred_term`.
    */
   acceptedTargetTerms?: readonly string[] | null;
+  /** Higher-priority terms: the rule does not apply to source text that holds one of them. */
+  overriddenBy?: readonly GlossarySourceTerm[];
 };
 
 export type GlossaryValidationFailure = {
@@ -44,12 +49,26 @@ export type GlossaryTranslationUnit = {
   translatedText: string;
 };
 
-/** Whether the source text holds the glossary term, on token boundaries ("art" is not in "start"). */
+/**
+ * Whether a glossary rule applies to the source text: the text holds the term, on token boundaries
+ * ("art" is not in "start"), and none of the higher-priority terms that override it.
+ */
 export function sourceContainsTerm(
   sourceText: string,
-  term: { sourceTerm: string; caseSensitive: boolean },
+  term: GlossarySourceTerm & { overriddenBy?: readonly GlossarySourceTerm[] },
 ) {
-  return concordanceSourceContainsTerm(sourceText, term);
+  return (
+    concordanceSourceContainsTerm(sourceText, term) &&
+    !sourceContainsOverridingTerm(sourceText, term.overriddenBy)
+  );
+}
+
+/** Whether the source text holds one of the higher-priority terms that override a rule. */
+export function sourceContainsOverridingTerm(
+  sourceText: string,
+  overriddenBy: readonly GlossarySourceTerm[] | undefined,
+) {
+  return (overriddenBy ?? []).some((higher) => concordanceSourceContainsTerm(sourceText, higher));
 }
 
 /** One retry instruction for a glossary failure, shared by text and image jobs. */
@@ -72,7 +91,14 @@ export function validateGlossaryTermsInTranslation(input: {
 
   for (const term of input.terms) {
     const caseSensitive = term.caseSensitive === true;
-    if (!sourceContainsTerm(input.sourceText, { sourceTerm: term.sourceTerm, caseSensitive })) {
+    if (
+      !sourceContainsTerm(input.sourceText, {
+        sourceTerm: term.sourceTerm,
+        caseSensitive,
+        exactFormOnly: term.exactFormOnly === true,
+        overriddenBy: term.overriddenBy,
+      })
+    ) {
       continue;
     }
 
@@ -150,11 +176,4 @@ export function validateGlossaryForTranslationUnits(
   }
 
   return failuresByUnitKey;
-}
-
-export function translationUnitHasGlossaryViolations(
-  unit: GlossaryTranslationUnit,
-  terms: GlossaryTermConstraint[],
-) {
-  return validateGlossaryForTranslationUnits([unit], terms).size > 0;
 }

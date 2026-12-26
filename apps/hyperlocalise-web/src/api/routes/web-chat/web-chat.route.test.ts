@@ -65,6 +65,8 @@ vi.mock("@/lib/billing/ai-features", async (importOriginal) => {
   };
 });
 
+import { eq } from "drizzle-orm";
+
 import { createApp } from "@/api/app";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { addInteractionMessage } from "@/lib/conversations/interactions";
@@ -519,11 +521,16 @@ describe("public web chat routes", () => {
     });
     expect(created.response.status).toBe(201);
 
-    await addInteractionMessage({
+    const reply = await addInteractionMessage({
       interactionId: created.body.conversation.id,
       senderType: "agent",
       text: "Here is the recap.",
     });
+    // The reply can land in the same millisecond as the visitor's message; make it later.
+    await db
+      .update(schema.interactionMessages)
+      .set({ createdAt: new Date(Date.now() + 1_000) })
+      .where(eq(schema.interactionMessages.id, reply.id));
 
     const response = await app.request(
       `/api/public/web-chat/${organizationSlug}/${automation.id}/conversations/${created.body.conversation.id}/chat`,

@@ -1,0 +1,30 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "tmsapi",
+    srcs = [
+        "client.go",
+        "crowdin.go",
+        "lokalise.go",
+        "phrase.go",
+        "plural.go",
+        "smartling.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/tmsapi",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//third_party/crowdin-api-client-go/crowdin",
+        "//third_party/crowdin-api-client-go/crowdin/model",
+    ],
+)
+
+go_test(
+    name = "tmsapi_test",
+    srcs = [
+        "client_test.go",
+        "crowdin_test.go",
+        "plural_test.go",
+        "smartling_test.go",
+    ],
+    embed = [":tmsapi"],
+)

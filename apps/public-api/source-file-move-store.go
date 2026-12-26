@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
@@ -32,8 +33,16 @@ const sourceFileConnectorSyncedSQL = `SELECT EXISTS (
 	UNION ALL SELECT 1 FROM iterable_template_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
 	UNION ALL SELECT 1 FROM loops_email_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
 	UNION ALL SELECT 1 FROM sanity_document_sync_states WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
+	UNION ALL SELECT 1 FROM project_content_sync_entries WHERE organization_id = $1 AND project_id = $2 AND source_path = $3
 	UNION ALL SELECT 1 FROM storyblok_story_sync_states m JOIN workspace_automations a ON a.id = m.automation_id
 		WHERE m.organization_id = $1 AND a.project_id = $2 AND m.source_path = $3
+	UNION ALL SELECT 1 FROM zendesk_item_sync_states m JOIN workspace_automations a ON a.id = m.automation_id
+		WHERE m.organization_id = $1 AND a.project_id = $2 AND m.source_path = $3
+	UNION ALL SELECT 1 FROM notion_page_sync_states m JOIN workspace_automations a ON a.id = m.automation_id
+		WHERE m.organization_id = $1 AND a.project_id = $2 AND m.source_path = $3
+	UNION ALL SELECT 1 FROM webflow_item_sync_states m JOIN workspace_automations a ON a.id = m.automation_id
+		WHERE m.organization_id = $1 AND a.project_id = $2
+			AND 'webflow/' || m.site_id || '/' || m.collection_id || '/' || m.slug || '.json' = $3
 )`
 
 // moveSourceFile gives a tracked source file a new path on its branch. The file keeps its id,
@@ -106,6 +115,30 @@ func moveSourceFileRows(ctx context.Context, tx pgx.Tx, organizationID, projectI
 			"string contexts", `UPDATE project_file_string_repository_contexts SET source_path = $5, updated_at = now()
 			WHERE organization_id = $1 AND project_id = $2 AND branch_name = $3 AND source_path = $4`,
 			[]any{organizationID, projectID, branch, from, to},
+		},
+		// New jobs read the path from the stored file. Branches share stored files, so one that
+		// another branch still has at the old path keeps it.
+		{
+			"stored files", `UPDATE stored_files f SET metadata = f.metadata || jsonb_build_object('sourcePath', $4::text)
+			WHERE f.organization_id = $1 AND f.metadata->>'sourcePath' = $3
+				AND EXISTS (SELECT 1 FROM repository_source_file_versions v
+					WHERE v.stored_file_id = f.id AND v.repository_source_file_id = $2::uuid)
+				AND NOT EXISTS (SELECT 1 FROM repository_source_file_versions v
+					WHERE v.stored_file_id = f.id AND v.source_path <> $4::text)`,
+			[]any{organizationID, fileID, from, to},
+		},
+		// A job names its file by the path it was made with: job lists, job search and the job page
+		// show that one, so it moves too.
+		{
+			"job file names", `UPDATE jobs j SET input_payload = jsonb_set(j.input_payload, '{metadata}', j.input_payload->'metadata'
+				|| jsonb_build_object('sourcePath', $5::text)
+				|| CASE WHEN j.input_payload->'metadata'->>'sourceFilename' = $6::text
+					THEN jsonb_build_object('sourceFilename', $7::text) ELSE '{}'::jsonb END)
+			WHERE j.organization_id = $1 AND j.project_id = $2 AND j.input_payload->'metadata'->>'sourcePath' = $4::text
+				AND EXISTS (SELECT 1 FROM translation_job_details d
+					JOIN repository_source_file_versions v ON v.id = d.source_file_version_id
+					WHERE d.job_id = j.id AND v.repository_source_file_id = $3::uuid)`,
+			[]any{organizationID, projectID, fileID, from, to, path.Base(from), path.Base(to)},
 		},
 	}
 	for _, statement := range statements {

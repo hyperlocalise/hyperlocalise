@@ -12,27 +12,29 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorWorkspaceDetailsSections } from "@/components/content-editor/intelligence/content-editor-workspace-details-sections";
 import { Fragment, type ComponentType } from "react";
 import { LightbulbIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Text, Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
+import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import {
   CONTENT_EDITOR_DETAILS_SECTION_ORDER,
   type ContentEditorDetailsSectionId,
-} from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
+} from "@/packages/content-editor/describing-keys/details-sections-store";
 import { cn } from "@/lib/primitives/cn";
+import { groupHtmlPreviewScreens } from "@/lib/visual-context/html-preview-captures";
+import { listVideoCaptures } from "@/lib/visual-context/video-captions";
 
 import {
-  ContentEditorDetailsAgentSection,
-  ContentEditorDetailsContextSection,
   ContentEditorDetailsKeySection,
   ContentEditorDetailsSourceSection,
   ContentEditorDetailsTmSection,
@@ -42,15 +44,14 @@ import {
 } from "./content-editor-details-section-views";
 import {
   ContentEditorDetailsJumpChips,
-  ContentEditorDetailsSectionsProvider,
   type ContentEditorDetailsJumpChip,
-} from "./content-editor-details-sections";
-import { contentEditorDetailsSectionsMessages as detailsSectionsMessages } from "./content-editor-details-sections.messages";
-import { ContentEditorFindContextButton } from "./content-editor-find-context-button";
+} from "@/packages/content-editor/describing-keys/details-sections";
+import { contentEditorDetailsSectionsMessages as detailsSectionsMessages } from "@/packages/content-editor/describing-keys/details-sections.messages";
+import { ContentEditorFindContextButton } from "@/packages/content-editor/describing-keys/find-context-button";
 import { ContentEditorLottieContextPanel } from "./content-editor-lottie-context-panel";
-import { ContentEditorTmSearchBody } from "./content-editor-tm-search";
-import { useContentEditorTmSearch } from "./content-editor-tm-search-context";
-import { ContentEditorUnicodePanel } from "./content-editor-unicode-panel";
+import { ContentEditorWorkspaceTmSearch } from "@/components/content-editor/workspace/content-editor-workspace-tm-search";
+import { useContentEditorTmSearch } from "@/packages/content-editor/reusing-translations/tm-search-context";
+import { ContentEditorUnicodePanel } from "@/packages/content-editor/inserting-characters/unicode-panel";
 
 export type ContentEditorIntelligencePanelProps = ContentEditorDetailsSectionProps & {
   canLookupFreshContext?: boolean;
@@ -60,7 +61,6 @@ export type ContentEditorIntelligencePanelProps = ContentEditorDetailsSectionPro
   canTriggerFindContext?: boolean;
   /** Renders the Find context button in the panel header when provided. */
   onFindContext?: () => void;
-  onInsertCharacter?: (character: string) => void;
   /** Which sections to stack, in order. Defaults to every section. */
   sections?: readonly ContentEditorDetailsSectionId[];
 };
@@ -71,8 +71,6 @@ const DETAILS_SECTION_COMPONENTS: Record<
   ComponentType<ContentEditorDetailsSectionProps>
 > = {
   tm: ContentEditorDetailsTmSection,
-  context: ContentEditorDetailsContextSection,
-  agent: ContentEditorDetailsAgentSection,
   key: ContentEditorDetailsKeySection,
   visual: ContentEditorDetailsVisualSection,
   source: ContentEditorDetailsSourceSection,
@@ -107,12 +105,17 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
   const tmMatchCount = props.isConcordanceLoading
     ? 0
     : (intelligence.translationMemoryMatches?.length ?? 0);
-  const visualScreenshotCount = intelligence.visualContext?.screenshots?.length ?? 0;
+  const visualScreenshotCount =
+    (intelligence.visualContext?.screenshots?.length ?? 0) +
+    (props.loadVisualContextPreview
+      ? groupHtmlPreviewScreens(intelligence.visualContext?.assets).length
+      : 0) +
+    (props.loadVisualContextVideo
+      ? listVideoCaptures(intelligence.visualContext?.assets).length
+      : 0);
 
   const chipLabels: Record<ContentEditorDetailsSectionId, string> = {
     tm: intl.formatMessage(detailsSectionsMessages.chipTm),
-    context: intl.formatMessage(detailsSectionsMessages.chipContext),
-    agent: intl.formatMessage(detailsSectionsMessages.chipAgent),
     key: intl.formatMessage(detailsSectionsMessages.chipKey),
     visual: intl.formatMessage(detailsSectionsMessages.chipVisual),
     source: intl.formatMessage(detailsSectionsMessages.chipSource),
@@ -145,9 +148,13 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
   };
 
   return (
-    <div
+    <Box
       // No left border: the panel sits beside a resize handle that draws the line.
-      className="flex h-full min-h-0 flex-col bg-background"
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexDirection="column"
+      background="canvas"
     >
       <div
         className={cn(
@@ -157,24 +164,24 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
       >
         {/* Embedded in the Details tab, the tab header already names the panel. */}
         {embedded ? null : (
-          <div>
+          <Rows spacing="0.5u">
             <Columns spacing="1u" alignY="center">
               <Column width="content">
                 <LightbulbIcon className="size-4 text-warning" />
               </Column>
               <Column width="fluid">
-                <h2 className="text-sm font-semibold text-foreground">
+                <Title tagName="h2" typographyRole="group-title" tone="content">
                   <FormattedMessage {...contentEditorIntelligencePanelMessages.panelTitle} />
-                </h2>
+                </Title>
               </Column>
             </Columns>
-            <p className="mt-1 text-xs text-subtle-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...contentEditorIntelligencePanelMessages.panelDescription} />
-            </p>
-          </div>
+            </Text>
+          </Rows>
         )}
         {tmSearch ? (
-          <ContentEditorTmSearchBody
+          <ContentEditorWorkspaceTmSearch
             onInsert={canUseMatches ? onInsertCharacter : undefined}
             action={
               onFindContext ? (
@@ -191,13 +198,13 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
           <ContentEditorFindContextButton
             {...findContextButtonProps}
             onFindContext={onFindContext}
-            className="w-full justify-center"
+            width="full"
           />
         ) : null}
       </div>
 
-      <ScrollArea className="min-h-0 flex-1">
-        <ContentEditorDetailsSectionsProvider resetKey={sectionResetKey}>
+      <ScrollArea height="fill">
+        <ContentEditorWorkspaceDetailsSections resetKey={sectionResetKey}>
           <Box paddingX="2u" paddingTop="1.5u" paddingBottom="2u">
             <Rows spacing="1.5u">
               <ContentEditorDetailsJumpChips chips={jumpChips} />
@@ -221,8 +228,8 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
               )}
             </Rows>
           </Box>
-        </ContentEditorDetailsSectionsProvider>
+        </ContentEditorWorkspaceDetailsSections>
       </ScrollArea>
-    </div>
+    </Box>
   );
 }

@@ -10,17 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorLayoutStore } from "../store/content-editor-layout-store";
-import { createContentEditorLayoutPreset } from "../views/content-editor-layout-presets";
+import { ContentEditorLayoutStore } from "@/packages/content-editor/arranging-panels/layout-store";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
 import {
   collectLayoutViewIds,
   createDefaultContentEditorLayout,
   hideContentEditorLayoutView,
+  moveContentEditorLayoutViewToSlot,
   normalizeContentEditorLayout,
   type ContentEditorLayoutModel,
-} from "../views/content-editor-workspace-layout-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
 import {
   CONTENT_EDITOR_LEGACY_LAYOUT_STORAGE_KEYS,
   ContentEditorLayoutPersistenceController,
@@ -95,6 +97,69 @@ function listableStorage(initial: Record<string, string> = {}) {
     },
   };
 }
+
+describe("ContentEditorLayoutPersistenceController leaving the page", () => {
+  it("writes a change still waiting for its save when the page is hidden", () => {
+    const storage = memoryStorage();
+    const read = (key: string) => {
+      const raw = storage.getItem(key);
+      return raw ? (JSON.parse(raw) as unknown) : null;
+    };
+    const layout = new ContentEditorLayoutStore({
+      readSavedLayout: () => read(LAYOUT_KEY),
+      readHiddenViews: () => read(HIDDEN_KEY),
+    });
+    // A save far in the future: only leaving the page writes it.
+    const controller = new ContentEditorLayoutPersistenceController(
+      { layout },
+      { storage, debounceMs: 60_000 },
+    );
+    controller.start();
+    layout.openFamily("strings");
+    const moved = hideContentEditorLayoutView(layout.model!, "qa");
+    layout.handleModelChanged(moved, userChange("close"));
+    expect(storage.items.get(LAYOUT_KEY)).toBeUndefined();
+
+    window.dispatchEvent(new Event("pagehide"));
+    expect(JSON.parse(storage.items.get(LAYOUT_KEY)!)).toEqual(moved);
+    expect(JSON.parse(storage.items.get(HIDDEN_KEY)!)).toContain("qa");
+
+    // Once stopped, leaving the page writes nothing more.
+    controller.dispose();
+    storage.items.clear();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(storage.items.size).toBe(0);
+  });
+});
+
+describe("ContentEditorLayoutPersistenceController with a file panels don't apply to", () => {
+  it("saves an area tucked away for the open file as it was left", () => {
+    const storage = memoryStorage();
+    const arranged = moveContentEditorLayoutViewToSlot(
+      createContentEditorLayoutPreset("visual", "visual"),
+      "glossary",
+      "bottom",
+    );
+    const layout = new ContentEditorLayoutStore({ readSavedLayout: () => arranged });
+    const controller = new ContentEditorLayoutPersistenceController(
+      { layout },
+      { storage, debounceMs: 60_000 },
+    );
+    controller.start();
+    layout.openFamily("visual");
+    const opened = layout.model!;
+    layout.setUnavailableViews(["glossary", "unicode"]);
+    layout.handleModelChanged(layout.pendingModel!, {
+      reason: "set-model",
+      isUserInteraction: false,
+    });
+    controller.flush();
+
+    expect(JSON.parse(storage.items.get("content-editor-layout:v1:visual")!)).toEqual(opened);
+    expect(layout.model).not.toEqual(opened);
+    controller.dispose();
+  });
+});
 
 describe("ContentEditorLayoutPersistenceController legacy keys", () => {
   it("removes the keys of the old view modes, personas and fixed panels when it starts", () => {
@@ -256,13 +321,60 @@ describe("ContentEditorLayoutPersistenceController with the account", () => {
     expect(layout.canUndo).toBe(false);
 
     // A preset someone picks afterwards is theirs, and is saved.
-    layout.applyPreset("focus");
+    layout.applyPreset("visual");
     layout.handleModelChanged(layout.pendingModel!, {
       reason: "set-model",
       isUserInteraction: false,
     });
     await settle();
     expect(saves).toHaveLength(1);
+    controller.dispose();
+  });
+
+  it("applies a newer layout from the account after an area is tucked for the open file", async () => {
+    const VISUAL_LAYOUT_KEY = "content-editor-layout:v1:visual";
+    const VISUAL_UPDATED_AT_KEY = "content-editor-layout-updated-at:v1:visual";
+    const arranged = moveContentEditorLayoutViewToSlot(
+      createContentEditorLayoutPreset("visual", "visual"),
+      "glossary",
+      "bottom",
+    );
+    const newer = createContentEditorLayoutPreset("review", "visual");
+    const storage = memoryStorage({
+      [VISUAL_LAYOUT_KEY]: JSON.stringify(arranged),
+      [VISUAL_UPDATED_AT_KEY]: "2026-12-01T00:00:00.000Z",
+    });
+    const { server, saves } = fakeServer({ model: newer, hiddenViews: [], updatedAt: SERVER_TIME });
+    const layout = new ContentEditorLayoutStore({
+      readSavedLayout: () => JSON.parse(storage.getItem(VISUAL_LAYOUT_KEY)!) as unknown,
+    });
+    const controller = new ContentEditorLayoutPersistenceController(
+      { layout },
+      { storage, debounceMs: 0 },
+    );
+    const applyPending = () =>
+      layout.handleModelChanged(layout.pendingModel!, {
+        reason: "set-model",
+        isUserInteraction: false,
+      });
+    controller.configure({ server });
+    controller.start();
+    layout.openFamily("visual");
+    layout.setHostMounted(true);
+    // The bottom area holds only panels that don't apply to this file, so it's tucked
+    // before the account's layout arrives. That isn't a change of the person's own.
+    layout.setUnavailableViews(["glossary", "unicode"]);
+    applyPending();
+    expect(layout.lastChangeIsOwn).toBe(false);
+    await settle();
+
+    expect(layout.pendingModel).not.toBeNull();
+    applyPending();
+    await settle();
+    expect(layout.savedModel).toEqual(normalizeContentEditorLayout(newer, "visual"));
+    expect(JSON.parse(storage.items.get(VISUAL_LAYOUT_KEY)!)).toEqual(layout.savedModel);
+    expect(storage.items.get(VISUAL_UPDATED_AT_KEY)).toBe(SERVER_TIME);
+    expect(saves).toEqual([]);
     controller.dispose();
   });
 

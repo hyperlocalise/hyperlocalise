@@ -20,6 +20,8 @@ export async function extractTranslationImportEntriesStep(input: {
   sourceLocale?: string | null;
   /** Sandbox path of the source's import settings; omitted when the format has none. */
   importSettingsPath?: string | null;
+  /** The file is not UTF-8: refuse it when a translation lost letters, instead of saving it. */
+  unreadableText?: boolean;
 }) {
   "use step";
   const { extractSandboxEntries } = await import("@/lib/translation/sandbox");
@@ -30,6 +32,11 @@ export async function extractTranslationImportEntriesStep(input: {
     ...sandboxEntriesLocaleOptions(input.filePath, input.sourceLocale, input.targetLocale),
     ...(importSettingsPath ? { importSettingsPath } : {}),
   });
+  const { hasLostCharacters, NOT_UTF8_REASON } =
+    await import("@/lib/projects/files/text-file-encoding");
+  if (input.unreadableText && (!result.ok || hasLostCharacters(result.entries))) {
+    throw new Error(`failed to extract entries for ${input.filePath}: ${NOT_UTF8_REASON}`);
+  }
   if (!result.ok) {
     throw new Error(`failed to extract entries for ${input.filePath}: exitCode=${result.exitCode}`);
   }
@@ -84,6 +91,30 @@ export async function importTranslationsFromEntriesStep(input: {
   });
 }
 
+/** Imports a Trados or memoQ file: its translations, with the status and lock of each. */
+export async function importBilingualDocumentStep(input: {
+  organizationId: string;
+  projectId: string;
+  storedFileId: string;
+  filename: string;
+  sourcePath: string;
+  targetLocale: string;
+  actorUserId: string | null;
+  branchName?: string | null;
+  status: "approve_changed" | "approved" | "needs_review";
+  protections?: { allowEqualToSource?: boolean; overwriteApproved?: boolean };
+}) {
+  "use step";
+  const { getStoredFileContentStep } = await import("./translation-job");
+  const { readBilingualDocument } = await import("@/lib/projects/files/bilingual-document");
+  const { importBilingualDocumentTranslations } =
+    await import("@/lib/projects/files/bilingual-document-import");
+  const { storedFileId, filename, ...target } = input;
+  const content = await getStoredFileContentStep(storedFileId, input.organizationId);
+  const { segments } = await readBilingualDocument({ filename, content });
+  return importBilingualDocumentTranslations({ ...target, segments });
+}
+
 /**
  * Reads an uploaded XLIFF file's unit `id` to `name`/`resname` pairs, so units whose ids are a
  * translation tool's own (such as Crowdin's) still match the source keys their names carry.
@@ -97,6 +128,18 @@ export async function readXliffUnitKeyAliasesStep(input: {
   const { xliffUnitKeyAliases } = await import("@/lib/projects/files/bilingual-file-inspection");
   const content = await getStoredFileContentStep(input.storedFileId, input.organizationId);
   return xliffUnitKeyAliases(Buffer.from(content).toString("utf8"));
+}
+
+/** The locale a Rails-style YAML source file has as its only top-level key, or null. */
+export async function readYamlSourceLocaleRootStep(input: {
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  branchName?: string | null;
+}): Promise<string | null> {
+  "use step";
+  const { loadYamlSourceLocaleRoot } = await import("@/lib/projects/files/yaml-source-locale-root");
+  return loadYamlSourceLocaleRoot(input);
 }
 
 export async function getSourceIngestReadinessStep(input: {

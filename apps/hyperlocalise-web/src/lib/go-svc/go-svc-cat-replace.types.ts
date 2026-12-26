@@ -16,7 +16,7 @@ import type { ProjectFileContentEditorTranslationResponse } from "@/api/routes/p
 export type CatReplaceFindIn = "target" | "source";
 
 /** Why a replace leaves a matching string alone. */
-export type CatReplaceSkipReason = "locked" | "hidden" | "approved" | "qa";
+export type CatReplaceSkipReason = "locked" | "hidden" | "approved" | "qa" | "sourceReview";
 
 /**
  * A find over one queue scope in one locale: a file, all files (`"*"`), or the queue as
@@ -32,6 +32,8 @@ export interface CatReplaceBody {
   queueFilterQualifier?: string;
   /** The queue's advanced filter, as JSON. */
   queueAdvanced?: string;
+  /** The IANA zone the advanced filter's days are counted in. UTC when left out. */
+  timeZone?: string;
   find: string;
   replace: string;
   in?: CatReplaceFindIn;
@@ -50,6 +52,8 @@ export interface CatReplaceSkipped {
   hidden: number;
   approved: number;
   qa: number;
+  /** Strings whose source text waits for approval. */
+  sourceReview: number;
 }
 
 export interface CatReplaceMatch {

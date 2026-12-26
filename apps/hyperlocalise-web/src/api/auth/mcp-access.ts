@@ -42,5 +42,6 @@ export function apiAuthContextFromMcpAuth(mcpAuth: McpAuthVariables["mcpAuth"]):
     activeOrganization: organization,
     membership: organization.membership,
     activeTeam: null,
+    readsForAi: true,
   });
 }

@@ -12,598 +12,230 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { TrashIcon, KeyIcon, FloppyDiskIcon, EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
-import type { SimpleIcon } from "simple-icons";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useIntl } from "react-intl";
 
-import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
-import { siAnthropic, siGooglegemini } from "simple-icons";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
-
-import type { LlmProvider } from "@/lib/database/types";
-import { hyperlocaliseAgentModelId } from "@/lib/agent-runtime/loops/model-id";
+import { engineNote } from "@/components/model-picker/engine-note";
+import { modelMessages as m } from "@/components/model-picker/model-picker.messages";
+import { ModelName } from "@/components/model-picker/model-name";
+import { useModelSettings } from "@/components/model-picker/use-model-settings";
+import { WorkspaceModelPicker } from "@/components/model-picker/workspace-model-picker";
 import {
-  defaultModelByProvider,
-  llmProviderContentEditoralog,
-} from "@/lib/providers/shared/catalog";
-import { createApiClient } from "@/lib/api-client";
+  engineProviders,
+  visibleProviders,
+  WorkspaceProviderDialog,
+  type KeyProvider,
+} from "@/components/model-picker/workspace-provider-dialog";
+import { SettingsItem } from "@/components/settings/settings-item";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
+import { apiClient } from "@/lib/api-client-instance";
 import {
-  IntegrationCategoryCard,
-  IntegrationCategoryLabel,
-} from "../../integrations/_components/integration-row";
+  hyperlocaliseImageModelId,
+  hyperlocaliseTranscribeModelId,
+  hyperlocaliseTtsModelId,
+  hyperlocaliseVideoModelId,
+} from "@/lib/providers/managed-model-ids";
 import {
-  ModelProviderCard,
-  type ModelProviderCardConfig,
-} from "../../integrations/_components/model-provider-card";
-
+  capabilities,
+  choiceProviderLabel,
+  isMachineTranslationChoice,
+  translationModelFor,
+  type ModelCapability,
+  type ModelChoice,
+  type ModelPreferenceUpdate,
+} from "@/lib/providers/shared/model-preferences";
+import { DefaultModels } from "@/packages/ai/setting-default-models/default-models";
 import {
-  agentCapabilityIds,
-  getAgentCapabilityModelSource,
-  getIncludedAgentCapabilityModel,
-  isIncludedAgentCapabilityId,
-} from "./ai-engine-agent-capabilities";
-import { AiEngineAgentCapabilityRow } from "./ai-engine-agent-capability-row";
-import { AiEngineCurrentSetupPanel } from "./ai-engine-current-setup-panel";
-import { aiEnginePageContentMessages } from "./ai-engine-page-content.messages";
+  IncludedModels,
+  type IncludedModel,
+} from "@/packages/ai/setting-default-models/included-models";
+import { LanguageModels } from "@/packages/ai/setting-default-models/language-models";
+import { ModelProviders } from "@/packages/ai/setting-default-models/model-providers";
 
-const api = createApiClient();
+import { aiEnginePageMessages as messages } from "./ai-engine-page-content.messages";
 
-type AiEnginePageContentProps = {
-  organizationSlug: string;
-  canManageAiEngine: boolean;
-};
+const INCLUDED_MODELS: IncludedModel[] = [
+  { task: "tts", model: hyperlocaliseTtsModelId },
+  { task: "transcribe", model: hyperlocaliseTranscribeModelId },
+  { task: "image", model: hyperlocaliseImageModelId },
+  { task: "video", model: hyperlocaliseVideoModelId },
+];
 
-type ProviderCredentialSummary = {
-  provider: LlmProvider;
-  defaultModel: string;
-  maskedApiKeySuffix: string;
-  lastValidatedAt: string;
-};
+/** The picker that is open: one of a task, or of a language with its own model. */
+type PickerId = ModelCapability | `language:${string}`;
 
-type ProviderCredentialsResponse = {
-  providerCredentials: ProviderCredentialSummary[];
-  providerCredential: ProviderCredentialSummary | null;
-};
-
-type ManagedProviderId = "hyperlocalise-go";
-type ProviderOptionId = LlmProvider | ManagedProviderId;
-
-const hyperlocaliseGoProviderId = "hyperlocalise-go" as const satisfies ManagedProviderId;
-
-const byokProviderMeta = [
-  {
-    id: "openai",
-    logo: "/images/openai-old-logo.webp",
-  },
-  {
-    id: "anthropic",
-    logo: "/images/claude.png",
-    icon: siAnthropic,
-  },
-  {
-    id: "gemini",
-    logo: "/images/gemini.webp",
-    icon: siGooglegemini,
-  },
-] as const satisfies readonly {
-  id: LlmProvider;
-  logo: string;
-  icon?: SimpleIcon;
-}[];
-
-const capabilityCopyById = {
-  ask: {
-    name: aiEnginePageContentMessages.capabilityAskName,
-    description: aiEnginePageContentMessages.capabilityAskDescription,
-  },
-  translation: {
-    name: aiEnginePageContentMessages.capabilityTranslationName,
-    description: aiEnginePageContentMessages.capabilityTranslationDescription,
-  },
-  coding: {
-    name: aiEnginePageContentMessages.capabilityCodingName,
-    description: aiEnginePageContentMessages.capabilityCodingDescription,
-  },
-  tts: {
-    name: aiEnginePageContentMessages.capabilityTtsName,
-    description: aiEnginePageContentMessages.capabilityTtsDescription,
-  },
-  transcribe: {
-    name: aiEnginePageContentMessages.capabilityTranscribeName,
-    description: aiEnginePageContentMessages.capabilityTranscribeDescription,
-  },
-  image: {
-    name: aiEnginePageContentMessages.capabilityImageName,
-    description: aiEnginePageContentMessages.capabilityImageDescription,
-  },
-  video: {
-    name: aiEnginePageContentMessages.capabilityVideoName,
-    description: aiEnginePageContentMessages.capabilityVideoDescription,
-  },
-} as const;
-
-function useProviderCredentials(organizationSlug: string) {
-  return useQuery({
-    queryKey: ["provider-credential", organizationSlug],
-    queryFn: async () => {
-      const res = await api.api.orgs[":organizationSlug"]["provider-credential"].$get({
-        param: { organizationSlug },
-      });
-      if (!res.ok) {
-        throw new Error("Failed to fetch provider credential");
-      }
-
-      const data = (await res.json()) as ProviderCredentialsResponse;
-      return data;
-    },
-  });
-}
-
-function useSaveProviderCredential(organizationSlug: string, intl: IntlShape) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (payload: {
-      provider: LlmProvider;
-      defaultModel: string;
-      apiKey: string;
-    }) => {
-      const res = await api.api.orgs[":organizationSlug"]["provider-credential"].$put({
-        param: { organizationSlug },
-        json: payload,
-      });
-      if (!res.ok) {
-        const error = await res.json().catch(() => ({ error: "provider_validation_failed" }));
-        throw new Error(
-          "message" in error && typeof error.message === "string"
-            ? error.message
-            : "Unable to validate provider credential",
-        );
-      }
-
-      const data = await res.json();
-      return data.providerCredential as ProviderCredentialSummary;
-    },
-    onSuccess: async (_, payload) => {
-      await queryClient.invalidateQueries({ queryKey: ["provider-credential", organizationSlug] });
-      toast.success(
-        intl.formatMessage(aiEnginePageContentMessages.providerSavedToast, {
-          providerLabel: llmProviderContentEditoralog[payload.provider].label,
-        }),
-      );
-    },
-    onError: (error) => {
-      toast.error(error.message);
-    },
-  });
-}
-
-function useDeleteProviderCredential(organizationSlug: string, intl: IntlShape) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (provider: LlmProvider) => {
-      const res = await api.api.orgs[":organizationSlug"]["provider-credential"].$delete({
-        param: { organizationSlug },
-        query: { provider },
-      });
-      if (!res.ok) {
-        const error = await res.json().catch(() => ({ error: "delete_failed" }));
-        throw new Error("error" in error ? String(error.error) : "Unable to disconnect provider");
-      }
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["provider-credential", organizationSlug] });
-      toast.success(intl.formatMessage(aiEnginePageContentMessages.llmProviderDisconnectedToast));
-    },
-    onError: (error) => {
-      toast.error(error.message);
-    },
-  });
+/** Only translation can use a machine translation engine. */
+function toUpdate(capability: ModelCapability, choice: ModelChoice): ModelPreferenceUpdate | null {
+  if (capability === "translation") return { capability, choice };
+  return isMachineTranslationChoice(choice) ? null : { capability, choice };
 }
 
 export function AiEnginePageContent({
   organizationSlug,
   canManageAiEngine,
-}: AiEnginePageContentProps) {
-  const intl = useIntl();
-  const { data: providerCredentialsResponse, isLoading } = useProviderCredentials(organizationSlug);
-  const providerCredentials = providerCredentialsResponse?.providerCredentials ?? [];
-  const workspaceDefaultCredential = providerCredentialsResponse?.providerCredential ?? null;
-  const credentialsByProvider = useMemo(
-    () => new Map(providerCredentials.map((credential) => [credential.provider, credential])),
-    [providerCredentials],
-  );
-  const saveCredential = useSaveProviderCredential(organizationSlug, intl);
-  const deleteCredential = useDeleteProviderCredential(organizationSlug, intl);
-  const [selectedProvider, setSelectedProvider] = useState<ProviderOptionId | null>(null);
-  const [selectedModel, setSelectedModel] = useState(defaultModelByProvider.openai);
-  const [apiKey, setApiKey] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [showApiKey, setShowApiKey] = useState(false);
+  canRunEvals = false,
+}: {
+  organizationSlug: string;
+  canManageAiEngine: boolean;
+  /** Admins and localization managers, once the workspace has evals. */
+  canRunEvals?: boolean;
+}) {
+  const { formatMessage: t } = useIntl();
+  const client = useQueryClient();
+  const [provider, setProvider] = useState<KeyProvider>();
+  const [openPicker, setOpenPicker] = useState<PickerId>();
+  const query = useModelSettings(organizationSlug, canManageAiEngine);
+  const settings = query.data;
 
-  const modelFieldId = useId();
-  const apiKeyFieldId = useId();
-
-  const hyperlocaliseGoProvider = useMemo(
-    () => ({
-      id: hyperlocaliseGoProviderId,
-      label: intl.formatMessage(aiEnginePageContentMessages.hyperlocaliseGoLabel),
-      description: intl.formatMessage(aiEnginePageContentMessages.hyperlocaliseGoDescription),
-      logo: brandLogomarkSrc,
-    }),
-    [intl],
-  );
-
-  const byokProviders = useMemo(
-    () =>
-      byokProviderMeta.map((provider) => {
-        const copyById = {
-          openai: {
-            label: aiEnginePageContentMessages.openAiLabel,
-            description: aiEnginePageContentMessages.openAiDescription,
-          },
-          anthropic: {
-            label: aiEnginePageContentMessages.anthropicLabel,
-            description: aiEnginePageContentMessages.anthropicDescription,
-          },
-          gemini: {
-            label: aiEnginePageContentMessages.geminiLabel,
-            description: aiEnginePageContentMessages.geminiDescription,
-          },
-        } as const;
-
-        const copy = copyById[provider.id];
-
-        return {
-          ...provider,
-          label: intl.formatMessage(copy.label),
-          description: intl.formatMessage(copy.description),
-        };
-      }),
-    [intl],
-  );
-
-  const modelProviderCards = useMemo<readonly ModelProviderCardConfig[]>(
-    () => [hyperlocaliseGoProvider, ...byokProviders],
-    [byokProviders, hyperlocaliseGoProvider],
-  );
-
-  const agentCapabilities = useMemo(
-    () =>
-      agentCapabilityIds.map((capabilityId) => {
-        const copy = capabilityCopyById[capabilityId];
-        const modelSource = getAgentCapabilityModelSource(capabilityId);
-
-        return {
-          id: capabilityId,
-          name: intl.formatMessage(copy.name),
-          description: intl.formatMessage(copy.description),
-          modelSource,
-          includedModel: isIncludedAgentCapabilityId(capabilityId)
-            ? getIncludedAgentCapabilityModel(capabilityId)
-            : undefined,
-        };
-      }),
-    [intl],
-  );
-
-  const workspaceDefaultModel =
-    workspaceDefaultCredential?.defaultModel ?? hyperlocaliseAgentModelId;
-  const workspaceDefaultProviderLabel = workspaceDefaultCredential
-    ? (byokProviders.find((provider) => provider.id === workspaceDefaultCredential.provider)
-        ?.label ?? llmProviderContentEditoralog[workspaceDefaultCredential.provider].label)
-    : hyperlocaliseGoProvider.label;
-  const isIncludedWorkspaceDefault = !workspaceDefaultCredential;
-  const selectedByokProvider =
-    selectedProvider && selectedProvider !== hyperlocaliseGoProviderId ? selectedProvider : null;
-  const selectedProviderCredential = selectedByokProvider
-    ? (credentialsByProvider.get(selectedByokProvider) ?? null)
-    : null;
-
-  useEffect(() => {
-    if (!selectedProviderCredential || selectedProvider !== selectedProviderCredential.provider) {
-      return;
+  async function savePreference(update: ModelPreferenceUpdate) {
+    try {
+      const res = await apiClient.api.orgs[":organizationSlug"]["provider-credential"].models.$put({
+        param: { organizationSlug },
+        json: update,
+      });
+      if (!res.ok) throw new Error("model_save_failed");
+      const { preferences } = await res.json();
+      client.setQueryData(["provider-credential", organizationSlug, "models"], {
+        ...settings,
+        preferences,
+      });
+    } finally {
+      void client.invalidateQueries({ queryKey: ["provider-credential", organizationSlug] });
     }
+  }
 
-    setSelectedModel(selectedProviderCredential.defaultModel);
-  }, [selectedProviderCredential, selectedProvider]);
+  function describe(capability: ModelCapability) {
+    const translation = settings?.preferences.translation;
+    return capability === "translation" && translation && isMachineTranslationChoice(translation)
+      ? `${t(m.translationHint)} ${engineNote(t, [translation])} ${t(m.laraEditorSuggestions)}`
+      : t(m[`${capability}Hint`]);
+  }
 
-  useEffect(() => {
-    if (!selectedProvider || selectedProvider === hyperlocaliseGoProviderId) {
-      return;
-    }
-
-    if (
-      !(llmProviderContentEditoralog[selectedProvider].models as readonly string[]).includes(
-        selectedModel,
-      )
-    ) {
-      setSelectedModel(defaultModelByProvider[selectedProvider]);
-    }
-  }, [selectedModel, selectedProvider]);
-
-  const openByokConfigure = useCallback(
-    (provider: LlmProvider) => {
-      const connectedCredential = credentialsByProvider.get(provider);
-      setSelectedProvider(provider);
-      setSelectedModel(connectedCredential?.defaultModel ?? defaultModelByProvider[provider]);
-      setApiKey("");
-      setDialogOpen(true);
-    },
-    [credentialsByProvider],
+  const providers = Array.from(
+    new Set<KeyProvider>([
+      ...visibleProviders,
+      ...(settings?.connections.map((k) => k.provider) ?? []),
+      ...engineProviders,
+    ]),
   );
-
-  const selectedProviderConfig = selectedByokProvider
-    ? llmProviderContentEditoralog[selectedByokProvider]
-    : null;
-  const selectedProviderLabel =
-    byokProviders.find((provider) => provider.id === selectedByokProvider)?.label ??
-    selectedProviderConfig?.label;
+  const connections = [...(settings?.connections ?? []), ...(settings?.engineConnections ?? [])];
 
   return (
-    <main className="space-y-6">
-      <h1 className="sr-only">
-        <FormattedMessage {...aiEnginePageContentMessages.pageTitle} />
-      </h1>
-
-      {canManageAiEngine ? (
-        <>
-          <section className="flex flex-col gap-3">
-            <IntegrationCategoryLabel>
-              <FormattedMessage {...aiEnginePageContentMessages.providerSectionTitle} />
-            </IntegrationCategoryLabel>
-
-            {isLoading ? (
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {modelProviderCards.map((provider) => (
-                  <Skeleton key={provider.id} className="min-h-44 rounded-lg" />
-                ))}
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {modelProviderCards.map((provider) => {
-                  const isManaged = provider.id === hyperlocaliseGoProviderId;
-
-                  if (isManaged) {
-                    return (
-                      <ModelProviderCard
-                        key={provider.id}
-                        provider={provider}
-                        isManaged
-                        interactive={false}
-                        footerLabel={intl.formatMessage(
-                          aiEnginePageContentMessages.includedAlwaysAvailableFooter,
-                        )}
-                      />
-                    );
-                  }
-
-                  const connectedCredential = credentialsByProvider.get(provider.id as LlmProvider);
-                  const isConnected = Boolean(connectedCredential);
-
-                  return (
-                    <ModelProviderCard
-                      key={provider.id}
-                      provider={provider}
-                      isConnected={isConnected}
-                      footerLabel={
-                        isConnected
-                          ? intl.formatMessage(aiEnginePageContentMessages.manageProviderAction)
-                          : intl.formatMessage(aiEnginePageContentMessages.configureFooter)
-                      }
-                      disabled={saveCredential.isPending || deleteCredential.isPending}
-                      onSelect={() => openByokConfigure(provider.id as LlmProvider)}
-                    />
-                  );
-                })}
-              </div>
-            )}
-
-            <AiEngineCurrentSetupPanel
-              isLoading={isLoading}
-              providerLabel={workspaceDefaultProviderLabel}
-              isIncluded={isIncludedWorkspaceDefault}
-              defaultModel={workspaceDefaultModel}
-              maskedApiKeySuffix={workspaceDefaultCredential?.maskedApiKeySuffix}
-              lastValidatedAt={workspaceDefaultCredential?.lastValidatedAt}
-              onManageProvider={
-                workspaceDefaultCredential
-                  ? () => openByokConfigure(workspaceDefaultCredential.provider)
-                  : undefined
-              }
-              manageDisabled={saveCredential.isPending || deleteCredential.isPending}
-            />
-          </section>
-
-          <section className="flex flex-col gap-3">
-            <IntegrationCategoryLabel>
-              <FormattedMessage {...aiEnginePageContentMessages.agentSectionTitle} />
-            </IntegrationCategoryLabel>
-            <TypographyP className="max-w-2xl leading-6" size="small" tone="subtle">
-              <FormattedMessage {...aiEnginePageContentMessages.agentSectionDescription} />
-            </TypographyP>
-
-            {isLoading ? (
-              <Skeleton className="h-52 w-full rounded-lg" aria-hidden />
-            ) : (
-              <IntegrationCategoryCard>
-                {agentCapabilities.map((capability, index) => (
-                  <AiEngineAgentCapabilityRow
-                    key={capability.id}
-                    name={capability.name}
-                    description={capability.description}
-                    effectiveModel={capability.includedModel ?? workspaceDefaultModel}
-                    modelSource={capability.modelSource}
-                    isLast={index === agentCapabilities.length - 1}
-                  />
-                ))}
-              </IntegrationCategoryCard>
-            )}
-
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...aiEnginePageContentMessages.agentAutomationsNote} />
-            </TypographyP>
-          </section>
-
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>
-                  {intl.formatMessage(aiEnginePageContentMessages.configureDialogTitle, {
-                    providerLabel: selectedProviderLabel ?? "",
-                  })}
-                </DialogTitle>
-                <DialogDescription>
-                  {intl.formatMessage(aiEnginePageContentMessages.configureDialogDescription)}
-                </DialogDescription>
-              </DialogHeader>
-
-              {selectedByokProvider && selectedProviderConfig ? (
-                <form
-                  className="flex flex-col gap-5"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    saveCredential.mutate(
-                      {
-                        provider: selectedByokProvider,
-                        defaultModel: selectedModel,
-                        apiKey,
-                      },
-                      {
-                        onSuccess: () => {
-                          setApiKey("");
-                          setShowApiKey(false);
-                          setDialogOpen(false);
-                        },
-                      },
-                    );
-                  }}
-                >
-                  <Field className="gap-2">
-                    <FieldLabel htmlFor={modelFieldId}>
-                      {intl.formatMessage(aiEnginePageContentMessages.defaultModelLabel)}
-                    </FieldLabel>
-                    <Select
-                      value={selectedModel}
-                      onValueChange={(value) => setSelectedModel(value ?? "")}
-                    >
-                      <SelectTrigger id={modelFieldId} className="h-9 w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {selectedProviderConfig.models.map((model) => (
-                          <SelectItem key={model} value={model}>
-                            {model}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-
-                  <Field className="gap-2">
-                    <FieldLabel htmlFor={apiKeyFieldId}>
-                      {intl.formatMessage(aiEnginePageContentMessages.apiKeyLabel)}
-                    </FieldLabel>
-                    <div className="relative">
-                      <KeyIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                      <Input
-                        id={apiKeyFieldId}
-                        type={showApiKey ? "text" : "password"}
-                        autoComplete="off"
-                        value={apiKey}
-                        onChange={(event) => setApiKey(event.target.value)}
-                        placeholder={intl.formatMessage(
-                          aiEnginePageContentMessages.apiKeyPlaceholder,
-                          { providerLabel: selectedProviderLabel ?? "" },
-                        )}
-                        className="ps-9 pe-9"
-                      />
-                      <Button
-                        type="button"
-                        variant="quiet"
-                        size="icon-xs"
-                        onClick={() => setShowApiKey(!showApiKey)}
-                        className="absolute inset-y-0 right-2 my-auto"
-                        aria-label={intl.formatMessage(
-                          showApiKey
-                            ? aiEnginePageContentMessages.hideApiKeyAriaLabel
-                            : aiEnginePageContentMessages.showApiKeyAriaLabel,
-                        )}
-                      >
-                        {showApiKey ? (
-                          <EyeSlashIcon className="size-4" />
-                        ) : (
-                          <EyeIcon className="size-4" />
-                        )}
-                      </Button>
-                    </div>
-                  </Field>
-
-                  <DialogFooter>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        if (!selectedByokProvider) {
-                          return;
-                        }
-
-                        deleteCredential.mutate(selectedByokProvider, {
-                          onSuccess: () => {
-                            setDialogOpen(false);
-                          },
-                        });
-                      }}
-                      disabled={
-                        !selectedProviderCredential ||
-                        deleteCredential.isPending ||
-                        saveCredential.isPending
-                      }
-                    >
-                      <TrashIcon />
-                      {deleteCredential.isPending
-                        ? intl.formatMessage(aiEnginePageContentMessages.disconnecting)
-                        : intl.formatMessage(aiEnginePageContentMessages.disconnect)}
-                    </Button>
-                    <Button type="submit" disabled={!apiKey.trim() || saveCredential.isPending}>
-                      <FloppyDiskIcon />
-                      {saveCredential.isPending
-                        ? intl.formatMessage(aiEnginePageContentMessages.validating)
-                        : intl.formatMessage(aiEnginePageContentMessages.saveProvider)}
-                    </Button>
-                  </DialogFooter>
-                </form>
-              ) : null}
-            </DialogContent>
-          </Dialog>
-        </>
+    <main
+      className="mx-auto flex w-full max-w-[860px] flex-col gap-8"
+      data-testid={settings || !canManageAiEngine ? "page-ai-engine" : undefined}
+    >
+      <PageHeader titleVisibility="visible" title={t(m.title)} description={t(m.intro)} />
+      {!canManageAiEngine ? (
+        <Text size="inherit">{t(m.noAccess)}</Text>
+      ) : query.isLoading ? (
+        <Skeleton height={72} width="full" />
+      ) : !settings ? (
+        <LoadError title={t(m.loadFailed)} onRetry={() => void query.refetch()} />
       ) : (
-        <p className="text-sm text-muted-foreground">
-          <FormattedMessage {...aiEnginePageContentMessages.noAccess} />
-        </p>
+        <>
+          <DefaultModels
+            tasks={capabilities.map((id) => ({
+              id,
+              label: t(m[id]),
+              description: describe(id),
+            }))}
+            onChange={(_capability, update: ModelPreferenceUpdate) => savePreference(update)}
+            renderPicker={({ id, label }, { isSaving, onChange }) => (
+              <WorkspaceModelPicker
+                organizationSlug={organizationSlug}
+                settings={settings}
+                machineTranslation={id === "translation"}
+                label={label}
+                value={settings.preferences[id]}
+                disabled={!settings.canManage || isSaving}
+                open={openPicker === id}
+                onOpenChange={(open) => setOpenPicker(open ? id : undefined)}
+                onChange={(choice) => {
+                  const update = choice && toUpdate(id, choice);
+                  if (update) onChange(update);
+                }}
+              />
+            )}
+          />
+          <LanguageModels
+            locales={Object.keys(settings.preferences.translationByLocale)}
+            defaultModel={<ModelName model={settings.preferences.translation} />}
+            canManage={settings.canManage}
+            onAdd={async (locale) => {
+              const choice = translationModelFor(settings.preferences, locale);
+              await savePreference({ capability: "translationByLocale", locale, choice });
+              setOpenPicker(`language:${locale}`);
+            }}
+            onChange={(locale, choice: ModelChoice) =>
+              savePreference({ capability: "translationByLocale", locale, choice })
+            }
+            onRemove={(locale) =>
+              savePreference({ capability: "translationByLocale", locale, choice: null })
+            }
+            renderPicker={({ locale, label }, { isSaving, onChange }) => (
+              <WorkspaceModelPicker
+                organizationSlug={organizationSlug}
+                settings={settings}
+                machineTranslation
+                variant="pill"
+                showCaret
+                label={label}
+                value={translationModelFor(settings.preferences, locale)}
+                disabled={!settings.canManage || isSaving}
+                open={openPicker === `language:${locale}`}
+                onOpenChange={(open) => setOpenPicker(open ? `language:${locale}` : undefined)}
+                onChange={(choice) => choice && onChange(choice)}
+              />
+            )}
+          />
+          <ModelProviders
+            providers={providers.map((id) => {
+              const connection = connections.find((item) => item.provider === id);
+              return {
+                id,
+                name: choiceProviderLabel(id),
+                connection: connection && {
+                  keyHint: connection.maskedApiKeySuffix,
+                  checkedAt: connection.lastValidatedAt,
+                },
+              };
+            })}
+            onOpen={settings.canManage ? setProvider : undefined}
+          />
+          {canRunEvals ? (
+            <SettingsItem label={t(messages.evals)} description={t(messages.evalsHint)}>
+              <Button variant="outline" render={<Link href={`/org/${organizationSlug}/evals`} />}>
+                {t(messages.openEvals)}
+              </Button>
+            </SettingsItem>
+          ) : null}
+          <IncludedModels models={INCLUDED_MODELS} />
+          {provider && (
+            <WorkspaceProviderDialog
+              initialProvider={provider}
+              organizationSlug={organizationSlug}
+              settings={settings}
+              onClose={(choose) => {
+                setProvider(undefined);
+                if (choose)
+                  setOpenPicker(
+                    capabilities.find(
+                      (c) =>
+                        settings.preferences[c].source === "byok" &&
+                        settings.preferences[c].provider === provider,
+                    ) ?? "translation",
+                  );
+              }}
+            />
+          )}
+        </>
       )}
     </main>
   );

@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"encoding/csv"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"sort"
@@ -20,10 +19,8 @@ import (
 )
 
 const (
-	dictionaryMaxWordLength    = 64
-	dictionaryMaxWords         = 20000
-	dictionaryMaxResolvedWords = 5000
-	dictionaryMaxResolvedBytes = 256 * 1024
+	dictionaryMaxWordLength = 64
+	dictionaryMaxWords      = 20000
 )
 
 // BOLT OPTIMIZATION: Reuse package-level Caser to avoid allocation on every normalization.
@@ -40,24 +37,55 @@ func isASCII(s string) bool {
 	return true
 }
 
-func normalizeDictionaryWord(raw string) (normalizedDictionaryWord, bool) {
-	trimmed := trimDictionaryInput(raw)
-	var word string
+// dictionaryEntryText is raw as it would be stored: trimmed, NFC, and with each
+// run of spaces made one space.
+func dictionaryEntryText(raw string) string {
+	text := trimDictionaryInput(raw)
 	// BOLT OPTIMIZATION: Bypass NFC normalization for plain ASCII strings.
-	if isASCII(trimmed) {
-		word = trimmed
-	} else {
-		word = norm.NFC.String(trimmed)
+	if !isASCII(text) {
+		text = norm.NFC.String(text)
 	}
-	if word == "" || utf8.RuneCountInString(word) > dictionaryMaxWordLength {
+	if !strings.ContainsFunc(text, isDictionaryTrimRune) {
+		return text
+	}
+	return strings.Join(strings.FieldsFunc(text, isDictionaryTrimRune), " ")
+}
+
+// normalizeDictionaryWord checks one accepted word or phrase. Keep its rules in
+// step with spellcheck.NormalizeWord, which reads the stored words, and with
+// normalizeSpellcheckWord in the web app.
+func normalizeDictionaryWord(raw string) (normalizedDictionaryWord, bool) {
+	word := dictionaryEntryText(raw)
+	if utf8.RuneCountInString(word) > dictionaryMaxWordLength {
 		return normalizedDictionaryWord{}, false
 	}
+	hasLetterOrDigit := false
 	for _, char := range word {
-		if !unicode.IsLetter(char) && !unicode.IsMark(char) && !unicode.Is(unicode.Nd, char) && !strings.ContainsRune("'’ʼʻ-‐‑", char) {
+		switch {
+		case unicode.IsLetter(char) || unicode.Is(unicode.Nd, char):
+			hasLetterOrDigit = true
+		case unicode.IsMark(char) || strings.ContainsRune("'’ʼʻ-‐‑ .&", char):
+		default:
 			return normalizedDictionaryWord{}, false
 		}
 	}
+	if !hasLetterOrDigit {
+		return normalizedDictionaryWord{}, false
+	}
 	return normalizedDictionaryWord{word, englishLowerCaser.String(word)}, true
+}
+
+// invalidDictionaryWord says why raw can't be an accepted word. The code is that
+// of any other invalid payload, which installed clients know.
+func invalidDictionaryWord(raw string) error {
+	text := dictionaryEntryText(raw)
+	switch {
+	case text == "":
+		return invalidDictionary()
+	case utf16Length(text) > dictionaryMaxWordLength:
+		return dictionaryFailure(400, "invalid_dictionary_payload", "Words and phrases can have up to 64 characters.")
+	}
+	return dictionaryFailure(400, "invalid_dictionary_payload", "Words and phrases can only have letters, digits, spaces, apostrophes, hyphens, dots and ampersands.")
 }
 
 func parseDictionaryWords(content string) []normalizedDictionaryWord {
@@ -103,19 +131,21 @@ type dictionaryWordRecord struct {
 	CreatedAt string                `json:"createdAt"`
 	CreatedBy *dictionaryWordAuthor `json:"createdBy"`
 	Source    string                `json:"source"`
+	// MatchCase accepts the word only as written, not in other casings.
+	MatchCase bool `json:"matchCase"`
 }
 
 // dictionaryWordSelect reads words with their author; scanDictionaryWord scans its columns.
-const dictionaryWordSelect = `w.id,w.locale,w.word,w.created_at,w.source,w.created_by_user_id,u.first_name,u.last_name`
+const dictionaryWordSelect = `w.id,w.locale,w.word,w.created_at,w.source,w.match_case,w.created_by_user_id,u.first_name,u.last_name,u.email`
 
 func scanDictionaryWord(row pgx.Row) (dictionaryWordRecord, error) {
 	var word dictionaryWordRecord
 	var created time.Time
-	var userID, firstName, lastName *string
-	err := row.Scan(&word.ID, &word.Locale, &word.Word, &created, &word.Source, &userID, &firstName, &lastName)
+	var userID, firstName, lastName, email *string
+	err := row.Scan(&word.ID, &word.Locale, &word.Word, &created, &word.Source, &word.MatchCase, &userID, &firstName, &lastName, &email)
 	word.CreatedAt = created.UTC().Format("2006-01-02T15:04:05.000Z")
 	if userID != nil {
-		word.CreatedBy = &dictionaryWordAuthor{UserID: *userID, Name: activityLogPersonName(firstName, lastName)}
+		word.CreatedBy = &dictionaryWordAuthor{UserID: *userID, Name: activityLogPersonName(firstName, lastName, email)}
 	}
 	return word, err
 }
@@ -127,6 +157,12 @@ type dictionaryWordPayload struct {
 	DryRun   bool   `json:"dryRun"`
 	Origin   string `json:"origin"`
 	FileName string `json:"fileName"`
+	// MatchCase applies to every word added.
+	MatchCase bool `json:"matchCase"`
+}
+
+type dictionaryWordPatchPayload struct {
+	MatchCase *bool `json:"matchCase"`
 }
 
 // Reasons an imported line was skipped.
@@ -188,7 +224,7 @@ func parseDictionaryLines(content string, result *dictionaryImportResult) []dict
 		}
 		word, ok := normalizeDictionaryWord(trimmed)
 		switch {
-		case !ok && utf8.RuneCountInString(trimmed) > dictionaryMaxWordLength:
+		case !ok && utf8.RuneCountInString(dictionaryEntryText(trimmed)) > dictionaryMaxWordLength:
 			result.Invalid++
 			result.skip(number, trimmed, dictionarySkipTooLong)
 		case !ok:
@@ -365,6 +401,58 @@ func (api *dictionaryAPI) listDictionaryWords(r *http.Request, actor dictionaryA
 	return map[string]any{"words": words, "total": total}, 200, err
 }
 
+// patchDictionaryWord turns Match case on or off for one word.
+func (api *dictionaryAPI) patchDictionaryWord(r *http.Request, actor dictionaryActor, d dictionaryRecord) (any, int, error) {
+	ctx := r.Context()
+	wordID := r.PathValue("wordId")
+	if !validDictionaryID(wordID) {
+		return nil, 0, missingDictionary()
+	}
+	var payload dictionaryWordPatchPayload
+	if err := readDictionaryBody(r, &payload); err != nil {
+		return nil, 0, err
+	}
+	if payload.MatchCase == nil {
+		return nil, 0, invalidDictionary()
+	}
+	var word dictionaryWordRecord
+	changed := false
+	err := api.withDictionaryWords(ctx, actor, d.ID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `update spellcheck_word_library_words set match_case=$3 where id=$1 and library_id=$2 and match_case<>$3`, wordID, d.ID, *payload.MatchCase)
+		if err != nil {
+			return err
+		}
+		changed = tag.RowsAffected() > 0
+		word, err = scanDictionaryWord(tx.QueryRow(ctx, `select `+dictionaryWordSelect+` from spellcheck_word_library_words w left join users u on u.id=w.created_by_user_id where w.id=$1 and w.library_id=$2`, wordID, d.ID))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return missingDictionary()
+		}
+		if err != nil || !changed {
+			return err
+		}
+		return bumpDictionary(ctx, tx, actor, d.ID)
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	if changed {
+		api.publishActivity(ctx, activityLogEventInput{
+			ActorUserID:    actor.userID,
+			EventType:      "dictionary_word_match_case_changed",
+			OrganizationID: actor.organizationID,
+			Payload: map[string]any{
+				"locale":     word.Locale,
+				"matchCase":  word.MatchCase,
+				"resourceId": d.ID,
+				"word":       word.Word,
+			},
+			TargetID:   d.ID,
+			TargetKind: "dictionary",
+		})
+	}
+	return map[string]any{"word": word}, 200, nil
+}
+
 func (api *dictionaryAPI) deleteDictionaryWord(r *http.Request, actor dictionaryActor, d dictionaryRecord) (any, int, error) {
 	wordID := r.PathValue("wordId")
 	if !validDictionaryID(wordID) {
@@ -379,7 +467,7 @@ func (api *dictionaryAPI) deleteDictionaryWord(r *http.Request, actor dictionary
 		if err != nil {
 			return err
 		}
-		return bumpDictionary(r.Context(), tx, d.ID)
+		return bumpDictionary(r.Context(), tx, actor, d.ID)
 	})
 	if err != nil {
 		return nil, 204, err
@@ -443,8 +531,8 @@ func (api *dictionaryAPI) writeDictionaryWords(r *http.Request, actor dictionary
 		return api.importDictionaryLines(ctx, actor, d, locale, payload)
 	}
 	word, ok := normalizeDictionaryWord(payload.Word)
-	if !ok || utf16Length(trimDictionaryInput(payload.Word)) > dictionaryMaxWordLength {
-		return nil, 0, invalidDictionary()
+	if !ok || utf16Length(word.word) > dictionaryMaxWordLength {
+		return nil, 0, invalidDictionaryWord(payload.Word)
 	}
 	var created dictionaryWordRecord
 	err = api.withDictionaryWords(ctx, actor, d.ID, func(tx pgx.Tx) error {
@@ -453,9 +541,9 @@ func (api *dictionaryAPI) writeDictionaryWords(r *http.Request, actor dictionary
 			return err
 		}
 		if count >= dictionaryMaxWords {
-			return invalidDictionary()
+			return dictionaryFailure(400, "dictionary_full", "This dictionary is full. It can hold 20,000 words.")
 		}
-		created, err = scanDictionaryWord(tx.QueryRow(ctx, `with w as (insert into spellcheck_word_library_words (library_id,locale,word,word_normalized,created_by_user_id) values ($1,$2,$3,$4,$5) returning *) select `+dictionaryWordSelect+` from w left join users u on u.id=w.created_by_user_id`, d.ID, locale, word.word, word.folded, actor.userID))
+		created, err = scanDictionaryWord(tx.QueryRow(ctx, `with w as (insert into spellcheck_word_library_words (library_id,locale,word,word_normalized,created_by_user_id,match_case) values ($1,$2,$3,$4,$5,$6) returning *) select `+dictionaryWordSelect+` from w left join users u on u.id=w.created_by_user_id`, d.ID, locale, word.word, word.folded, actor.userID, payload.MatchCase))
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -463,7 +551,7 @@ func (api *dictionaryAPI) writeDictionaryWords(r *http.Request, actor dictionary
 			}
 			return err
 		}
-		return bumpDictionary(ctx, tx, d.ID)
+		return bumpDictionary(ctx, tx, actor, d.ID)
 	})
 	if err != nil {
 		return nil, 0, err
@@ -523,14 +611,14 @@ func (api *dictionaryAPI) importDictionaryLines(ctx context.Context, actor dicti
 			result.Imported = len(novel)
 			return nil
 		}
-		tag, err := tx.Exec(ctx, `insert into spellcheck_word_library_words (library_id,locale,word,word_normalized,source,created_by_user_id) select $1,$2,w.word,w.folded,$3,$4 from unnest($5::text[],$6::text[]) as w(word,folded) on conflict do nothing`, d.ID, locale, source, actor.userID, novel, folded)
+		tag, err := tx.Exec(ctx, `insert into spellcheck_word_library_words (library_id,locale,word,word_normalized,source,created_by_user_id,match_case) select $1,$2,w.word,w.folded,$3,$4,$7 from unnest($5::text[],$6::text[]) as w(word,folded) on conflict do nothing`, d.ID, locale, source, actor.userID, novel, folded, payload.MatchCase)
 		if err != nil {
 			return err
 		}
 		result.Imported = int(tag.RowsAffected())
 		result.Skipped += len(novel) - result.Imported
 		if result.Imported > 0 {
-			return bumpDictionary(ctx, tx, d.ID)
+			return bumpDictionary(ctx, tx, actor, d.ID)
 		}
 		return nil
 	})
@@ -564,71 +652,6 @@ func (api *dictionaryAPI) importDictionaryLines(ctx context.Context, actor dicti
 		})
 	}
 	return map[string]any{"import": result}, 200, nil
-}
-
-// BOLT OPTIMIZATION: Check if string is simple ASCII with no JSON special characters
-// or HTML characters (<, >, &) that require escaping by Go's json.Marshal.
-func isSimpleASCIIJSON(s string) bool {
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if c < 0x20 || c > 0x7e || c == '"' || c == '\\' || c == '<' || c == '>' || c == '&' {
-			return false
-		}
-	}
-	return true
-}
-
-func capDictionaryWords(words []string) []string {
-	// BOLT OPTIMIZATION: Pre-allocate result slice capacity up to max resolved words.
-	result := make([]string, 0, min(len(words), dictionaryMaxResolvedWords))
-	bytes := 2
-	for _, word := range words {
-		var extra int
-		// BOLT OPTIMIZATION: Use zero-allocation length calculation for simple ASCII words
-		// instead of invoking json.Marshal for thousands of dictionary entries.
-		if isSimpleASCIIJSON(word) {
-			extra = len(word) + 2
-		} else {
-			encoded, err := json.Marshal(word)
-			if err != nil {
-				break
-			}
-			extra = len(encoded)
-		}
-		if len(result) > 0 {
-			extra++
-		}
-		if len(result) >= dictionaryMaxResolvedWords || bytes+extra > dictionaryMaxResolvedBytes {
-			break
-		}
-		result = append(result, word)
-		bytes += extra
-	}
-	return result
-}
-
-func isDictionaryTrimRune(r rune) bool {
-	if r <= ' ' {
-		return r == ' ' || (r >= '\t' && r <= '\r')
-	}
-	switch r {
-	case '\u00a0', '\u1680', '\u2000', '\u2001', '\u2002', '\u2003', '\u2004', '\u2005', '\u2006', '\u2007', '\u2008', '\u2009', '\u200a', '\u2028', '\u2029', '\u202f', '\u205f', '\u3000', '\ufeff':
-		return true
-	}
-	return false
-}
-
-// Match JavaScript String.trim, including the BOM commonly found in word files.
-func trimDictionaryInput(value string) string {
-	if value == "" {
-		return ""
-	}
-	// BOLT OPTIMIZATION: ASCII fast path to avoid TrimFunc when bounds are non-whitespace.
-	if value[0] > ' ' && value[0] < utf8.RuneSelf && value[len(value)-1] > ' ' && value[len(value)-1] < utf8.RuneSelf {
-		return value
-	}
-	// BOLT OPTIMIZATION: Use top-level function to avoid closure allocation and strings.ContainsRune.
-	return strings.TrimFunc(value, isDictionaryTrimRune)
 }
 
 type dictionaryBulkPayload struct {
@@ -698,7 +721,7 @@ func (api *dictionaryAPI) bulkDeleteDictionaryWords(ctx context.Context, actor d
 			return err
 		}
 		if deleted > 0 {
-			return bumpDictionary(ctx, tx, d.ID)
+			return bumpDictionary(ctx, tx, actor, d.ID)
 		}
 		return nil
 	})
@@ -777,7 +800,7 @@ func (api *dictionaryAPI) bulkMoveDictionaryWords(ctx context.Context, actor dic
 			return err
 		}
 		moved = int(tag.RowsAffected())
-		return bumpDictionary(ctx, tx, d.ID)
+		return bumpDictionary(ctx, tx, actor, d.ID)
 	})
 	if err != nil {
 		return nil, 0, err

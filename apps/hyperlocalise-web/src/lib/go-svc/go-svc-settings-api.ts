@@ -11,6 +11,10 @@
  * Version 2.0 or later.
  */
 
+import type {
+  SignInSetup,
+  SignInStep,
+} from "@/packages/workspace/setting-up-sign-in/sign-in-setup";
 import type { WebhookDeliverySummary } from "@/lib/outbound-webhooks/webhook-endpoints";
 import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
 
@@ -58,6 +62,27 @@ export type CdnDestination = {
   lastValidatedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Distributions that publish here now. They block removal. Absent from create and update. */
+  activeDistributionCount?: number;
+  /** Revoked distributions. Removal detaches them and keeps their history. */
+  revokedDistributionCount?: number;
+};
+
+export type CdnDestinationUsage = {
+  distributions: {
+    id: string;
+    name: string;
+    projectId: string;
+    projectName: string;
+    revokedAt: string | null;
+    lastReleaseSequence: number | null;
+    lastReleasedAt: string | null;
+    publicHash: string;
+    /** Draft and active experiments that deliver this distribution. */
+    experimentNames: string[];
+  }[];
+  /** Old copies in the bucket that only this saved connection can delete. */
+  leftoverLocationCount: number;
 };
 
 export type CdnDestinationCreateInput = {
@@ -72,9 +97,39 @@ export type CdnDestinationCreateInput = {
   sessionToken?: string | null;
 };
 
-/** Webhook endpoints (`apps/go-svc/settings-webhooks.go`) and CDN buckets (`settings-cdn.go`). */
+/** Only the fields to change. Keys left out stay as they are. */
+export type CdnDestinationUpdateInput = Partial<CdnDestinationCreateInput>;
+
+/**
+ * Webhook endpoints (`apps/go-svc/settings-webhooks.go`), CDN buckets (`settings-cdn.go`) and company
+ * sign-in (`settings-sign-in.go`).
+ */
 export class GoSvcSettingsApi {
   constructor(private readonly request: GoSvcRequest) {}
+
+  async getSignInSetup(
+    organizationSlug: string,
+    options: GoSvcRequestOptions = {},
+  ): Promise<SignInSetup> {
+    const body = await this.request.json<{ signIn: SignInSetup }>(
+      orgPath(organizationSlug, "sign-in"),
+      options,
+    );
+    return body.signIn;
+  }
+
+  /** The address of the setup page for one step. It works for five minutes. */
+  async createSignInPortalLink(
+    organizationSlug: string,
+    step: SignInStep,
+    options: GoSvcRequestOptions = {},
+  ): Promise<string> {
+    const body = await this.request.json<{ url: string }>(
+      orgPath(organizationSlug, "sign-in", "portal-link"),
+      { ...options, method: "POST", body: { step } },
+    );
+    return body.url;
+  }
 
   async listWebhookEndpoints(
     organizationSlug: string,
@@ -190,6 +245,44 @@ export class GoSvcSettingsApi {
       { ...options, method: "POST", body: input },
     );
     return body.destination;
+  }
+
+  async updateCdnDestination(
+    organizationSlug: string,
+    destinationId: string,
+    input: CdnDestinationUpdateInput,
+    options: GoSvcRequestOptions = {},
+  ): Promise<CdnDestination> {
+    const body = await this.request.json<{ destination: CdnDestination }>(
+      orgPath(organizationSlug, "cdn-destinations", destinationId),
+      { ...options, method: "PATCH", body: input },
+    );
+    return body.destination;
+  }
+
+  /** Checks the bucket with the saved credentials. Rejects with `destination_probe_failed`. */
+  async testCdnDestination(
+    organizationSlug: string,
+    destinationId: string,
+    options: GoSvcRequestOptions = {},
+  ): Promise<CdnDestination> {
+    const body = await this.request.json<{ destination: CdnDestination }>(
+      orgPath(organizationSlug, "cdn-destinations", destinationId, "test"),
+      { ...options, method: "POST" },
+    );
+    return body.destination;
+  }
+
+  async getCdnDestinationUsage(
+    organizationSlug: string,
+    destinationId: string,
+    options: GoSvcRequestOptions = {},
+  ): Promise<CdnDestinationUsage> {
+    const body = await this.request.json<{ usage: CdnDestinationUsage }>(
+      orgPath(organizationSlug, "cdn-destinations", destinationId, "usage"),
+      options,
+    );
+    return body.usage;
   }
 
   deleteCdnDestination(

@@ -61,11 +61,12 @@ describe("BreadcrumbCrumbSelector", () => {
     expect(screen.queryByRole("button", { name: "Switch project" })).not.toBeInTheDocument();
   });
 
-  it("keeps the current page crumb as text on the resource overview", () => {
+  it("marks the last crumb as the current page and leads nowhere", () => {
     renderSelector({ isLast: true });
 
-    expect(screen.queryByRole("link", { name: "Checkout" })).not.toBeInTheDocument();
-    expect(screen.getByText("Checkout")).toBeInTheDocument();
+    const crumb = screen.getByText("Checkout");
+    expect(crumb).toHaveAttribute("aria-current", "page");
+    expect(crumb).not.toHaveAttribute("href");
     expect(screen.queryByRole("button", { name: "Switch project" })).not.toBeInTheDocument();
   });
 
@@ -79,7 +80,7 @@ describe("BreadcrumbCrumbSelector", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Switch project" }));
-    expect(screen.getByRole("menuitem", { name: "Unable to load options" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Couldn't load options" })).toBeInTheDocument();
   });
 
   it("keeps the crumb clickable and lets the user switch among options", async () => {

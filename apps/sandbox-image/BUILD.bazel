@@ -1,0 +1,8 @@
+# The spellcheck test checks these vendored copies against their originals.
+exports_files(
+    [
+        "DICTIONARIES.md",
+        "fetch-dictionaries.sh",
+    ],
+    visibility = ["//internal/i18n/spellcheck:__pkg__"],
+)

@@ -24,14 +24,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import type { InboxApi } from "./inbox-api";
 import { InboxPageContent } from "./inbox-page-content";
-import type { InboxIssueNotification, InboxNotificationsApi } from "./inbox-notifications-api";
+import type { InboxIssueNotification } from "@/packages/inbox/browsing-inbox/inbox-notification";
+import type { InboxNotificationsApi } from "./inbox-notifications-api";
+import { issueNotificationsFixture } from "@/packages/inbox/browsing-inbox/inbox-notifications.fixture";
 import {
   conversationsFixture,
   createConversation,
   currentUserFixture,
-  issueNotificationsFixture,
   messagesFixture,
-} from "./inbox.fixture";
+} from "@/packages/inbox/following-conversations/conversations.fixture";
 
 const firstConversation = conversationsFixture[0]!;
 const secondConversation = conversationsFixture[1]!;
@@ -104,8 +105,8 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 
-vi.mock("./reply-composer", () => ({
-  ReplyComposer: ({
+vi.mock("./workspace-reply-composer", () => ({
+  WorkspaceReplyComposer: ({
     disabled,
     draft,
     onDraftChange,
@@ -122,7 +123,11 @@ vi.mock("./reply-composer", () => ({
         value={draft ?? ""}
         onChange={(event) => onDraftChange?.(event.currentTarget.value)}
       />
-      <button disabled={disabled} onClick={() => void onSend("Follow-up reply", [])} type="button">
+      <button
+        disabled={disabled}
+        onClick={() => void Promise.resolve(onSend("Follow-up reply", [])).catch(() => {})}
+        type="button"
+      >
         Send reply
       </button>
     </>
@@ -133,9 +138,13 @@ vi.mock("./inbox-issue-panel", () => ({
   InboxIssuePanel: ({ issueId }: { issueId: string }) => <div>Issue panel: {issueId}</div>,
 }));
 
-function createInboxApi(listMessages: InboxApi["listMessages"]): InboxApi {
+function createInboxApi(
+  listMessages: InboxApi["listMessages"],
+  getConversation: InboxApi["getConversation"] = async () => null,
+): InboxApi {
   return {
     createConversation: vi.fn(),
+    getConversation,
     listChatRepositories: async () => [],
     listConversations: async () => conversationsFixture,
     listLinkedJobs: async () => [],
@@ -223,6 +232,20 @@ describe("InboxPageContent item switching", () => {
     resolveSecondMessages?.([]);
   });
 
+  it("says above the message box that a message was not sent, only in its own chat", async () => {
+    const user = userEvent.setup();
+    renderInbox({
+      ...createInboxApi(async () => messagesFixture),
+      sendMessage: vi.fn().mockRejectedValue(new Error("offline")),
+    });
+
+    await user.click(await screen.findByRole("button", { name: "Send reply" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't send your message");
+
+    await user.click(screen.getByRole("link", { name: /Email: Q3 release notes/ }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
   it("opens an assigned issue in the issue pane instead of the chat pane", async () => {
     const user = userEvent.setup();
     const listMessages = vi.fn(async () => messagesFixture);
@@ -303,7 +326,7 @@ describe("InboxPageContent item switching", () => {
       within(panel).getByText("This QA scan found 2 more errors than the previous scan."),
     ).toBeInTheDocument();
     expect(within(panel).getByText("5 errors need fixing in total.")).toBeInTheDocument();
-    expect(within(panel).getByRole("button", { name: "Review QA" })).toHaveAttribute(
+    expect(within(panel).getByRole("link", { name: "Review QA" })).toHaveAttribute(
       "href",
       `/org/acme/projects/${qaNotification.projectId}/qa`,
     );
@@ -449,12 +472,45 @@ describe("InboxPageContent item switching", () => {
       injectedNotificationsApi,
     );
 
+    await user.click(await screen.findByRole("radio", { name: "Needs you 1" }));
     await user.click(await screen.findByRole("link", { name: /Checkout CTA tone feels off/i }));
 
     await waitFor(() => expect(navigation.notificationId).toBe(secondNotificationId));
     await waitFor(() => expect(markRead).toHaveBeenCalledWith("acme", secondNotificationId));
     await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
     expect(await screen.findByText("Issue panel: issue_002")).toBeInTheDocument();
+  });
+
+  it("opens what needs the reader first when the URL names nothing", async () => {
+    navigation.conversationId = undefined;
+    navigation.pathname = "/org/acme/inbox";
+    const markRead = vi.fn();
+    renderInbox(
+      createInboxApi(async () => messagesFixture),
+      { ...notificationsApi, markRead },
+    );
+
+    const mention = await screen.findByRole("link", { name: /Checkout CTA tone feels off/i });
+    await waitFor(() => expect(mention).toHaveAttribute("aria-current", "page"));
+    expect(screen.getByRole("radio", { name: "Needs you 1" })).toBeChecked();
+    // Nobody opened it, so it stays unread.
+    expect(markRead).not.toHaveBeenCalled();
+  });
+
+  it("marks a row read from its dot, without opening it", async () => {
+    const user = userEvent.setup();
+    const markRead = vi.fn(async (_organizationSlug: string, id: string) => ({
+      id,
+      readAt: new Date().toISOString(),
+    }));
+    renderInbox(
+      createInboxApi(async () => messagesFixture),
+      { ...notificationsApi, markRead },
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Mark as read" }));
+    expect(markRead).toHaveBeenCalledWith("acme", issueNotificationsFixture[0]!.id);
+    expect(navigation.push).not.toHaveBeenCalled();
   });
 
   it("leaves modified clicks to the browser without changing inbox state", async () => {
@@ -574,5 +630,100 @@ describe("InboxPageContent item switching", () => {
 
     await user.click(screen.getByRole("link", { name: /Translate homepage hero copy/ }));
     expect(screen.getByLabelText("Reply draft")).toHaveValue("Keep this follow-up");
+  });
+
+  it("shows not found for a chat the reader cannot open", async () => {
+    navigation.conversationId = "conv_private";
+    navigation.pathname = "/org/acme/inbox/conv_private";
+    const listMessages = vi.fn(async () => messagesFixture);
+    const getConversation = vi.fn(async () => null);
+
+    renderInbox(createInboxApi(listMessages, getConversation));
+
+    expect(await screen.findByText("Chat not found")).toBeInTheDocument();
+    expect(getConversation).toHaveBeenCalledWith("acme", "conv_private");
+    expect(screen.queryByText("Select a conversation to view details")).not.toBeInTheDocument();
+  });
+
+  it("opens a linked chat that is not in the loaded list", async () => {
+    navigation.conversationId = "conv_older";
+    navigation.pathname = "/org/acme/inbox/conv_older";
+    const getConversation = vi.fn(async () => ({
+      ...firstConversation,
+      id: "conv_older",
+      title: "Older chat from a teammate",
+    }));
+
+    renderInbox(createInboxApi(async () => messagesFixture, getConversation));
+
+    expect(await screen.findByText("Older chat from a teammate")).toBeInTheDocument();
+    expect(screen.queryByText("Chat not found")).not.toBeInTheDocument();
+  });
+
+  it("says so when the linked notification is gone or no longer the reader's to see", async () => {
+    navigation.conversationId = undefined;
+    navigation.notificationId = "notification_gone";
+    navigation.pathname = "/org/acme/inbox/notifications/notification_gone";
+    const getById = vi.fn(async () => null);
+    const markRead = vi.fn<InboxNotificationsApi["markRead"]>();
+
+    renderInbox(
+      createInboxApi(async () => messagesFixture),
+      { ...notificationsApi, getById, markRead },
+    );
+
+    expect(
+      await screen.findByRole("region", { name: "Notification not found" }),
+    ).toBeInTheDocument();
+    expect(getById).toHaveBeenCalledWith("acme", "notification_gone");
+    expect(markRead).not.toHaveBeenCalled();
+    // The rest of the inbox still works.
+    expect(screen.getByRole("link", { name: /Checkout CTA tone feels off/i })).toBeInTheDocument();
+  });
+
+  it("offers a retry when a linked notification fails to load", async () => {
+    const user = userEvent.setup();
+    const notification = { ...issueNotificationsFixture[0]!, id: "notification_flaky" };
+    navigation.conversationId = undefined;
+    navigation.notificationId = notification.id;
+    navigation.pathname = `/org/acme/inbox/notifications/${notification.id}`;
+    const getById = vi
+      .fn<InboxNotificationsApi["getById"]>()
+      .mockRejectedValueOnce(new Error("Failed to load notification"))
+      .mockResolvedValue(notification);
+
+    renderInbox(
+      createInboxApi(async () => messagesFixture),
+      {
+        ...notificationsApi,
+        getById,
+        markRead: vi.fn(async () => ({ id: notification.id, readAt: new Date().toISOString() })),
+      },
+    );
+
+    expect(await screen.findByText("Couldn't load this notification.")).toBeInTheDocument();
+    expect(screen.queryByText("Notification not found")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText(`Issue panel: ${notification.issueId}`)).toBeInTheDocument();
+  });
+
+  it("offers a retry when a linked chat fails to load", async () => {
+    const user = userEvent.setup();
+    navigation.conversationId = "conv_flaky";
+    navigation.pathname = "/org/acme/inbox/conv_flaky";
+    const getConversation = vi
+      .fn<InboxApi["getConversation"]>()
+      .mockRejectedValueOnce(new Error("Failed to load conversation"))
+      .mockResolvedValueOnce({ ...firstConversation, id: "conv_flaky", title: "Flaky chat" });
+
+    renderInbox(createInboxApi(async () => messagesFixture, getConversation));
+
+    expect(await screen.findByText("Couldn't load this chat.")).toBeInTheDocument();
+    expect(screen.queryByText("Select a conversation to view details")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Flaky chat")).toBeInTheDocument();
+    expect(getConversation).toHaveBeenCalledTimes(2);
   });
 });

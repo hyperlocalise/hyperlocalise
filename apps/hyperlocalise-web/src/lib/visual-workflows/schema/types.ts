@@ -14,8 +14,9 @@ import type { Edge, Node } from "@xyflow/react";
 import type { DifferentReviewer } from "@/lib/projects/jobs/different-reviewer";
 
 import type { LlmProvider } from "@/lib/database/types";
+import type { MachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
 import type { EmailProviderSlug } from "@/lib/email/constants";
-import type { TranslationQaCheckType } from "@/lib/qa/types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 
 import type { VisualAiAgentToolId } from "../catalog/ai-agent-tools";
 import type { SourcePathMatchSyntax } from "../dispatch/source-path-filter";
@@ -39,8 +40,10 @@ export type VisualCatalogType =
   | "trigger.job_changed"
   | "action.http"
   | "action.content_sync"
+  | "action.create_pull_request"
   | "action.notify_slack"
   | "action.notify_email"
+  | "action.create_issue"
   | "action.machine_translate"
   | "action.create_translation_job"
   | "action.create_task"
@@ -48,6 +51,7 @@ export type VisualCatalogType =
   | "action.check_progress"
   | "action.run_qa"
   | "action.list_source_files"
+  | "action.promote_to_master_tm"
   | "action.list_review_work"
   | "action.translation_as_source"
   | "action.find_string_context"
@@ -59,6 +63,9 @@ export type VisualCatalogType =
   | "action.crowdin_pre_translate"
   | "action.crowdin_create_task"
   | "action.crowdin_check_progress"
+  | "action.tms_create_job"
+  | "action.tms_check_progress"
+  | "action.tms_get_translations"
   | "logic.if"
   | "logic.switch"
   | "logic.set"
@@ -125,6 +132,20 @@ export const JOB_CHANGED_JOB_KINDS: readonly VisualJobChangedJobKind[] = JOB_KIN
 
 export type VisualCrowdinTaskType = "translate" | "proofread";
 
+/** The TMSs the provider-neutral TMS steps work with. Crowdin has steps of its own. */
+/** Where a Create Linear or Jira issue step can create one. */
+export const VISUAL_ISSUE_TRACKERS = ["linear", "jira"] as const;
+export type VisualIssueTracker = (typeof VISUAL_ISSUE_TRACKERS)[number];
+
+export const VISUAL_ISSUE_PRIORITIES = ["urgent", "high", "medium", "low"] as const;
+export type VisualIssuePriority = (typeof VISUAL_ISSUE_PRIORITIES)[number];
+
+export const VISUAL_TMS_PROVIDERS = ["smartling", "phrase", "lokalise"] as const;
+export type VisualTmsProvider = (typeof VISUAL_TMS_PROVIDERS)[number];
+
+/** Translations brought back go to review, or the ones that changed are approved. */
+export type VisualTmsImportMode = "needs_review" | "approve_changed";
+
 export type VisualComparisonOperator =
   | "equal"
   | "not_equal"
@@ -151,8 +172,14 @@ export type VisualArrayTransformOperation = "filter" | "map" | "reduce" | "find"
  * How Pick assignee chooses among the people of the matched rule: the first one listed, each in
  * turn across runs, or whoever has the fewest open jobs.
  */
-/** A model of a provider the workspace has its own key for, such as Anthropic's claude-sonnet-5. */
-export type VisualTranslationModel = { provider: LlmProvider; id: string };
+/**
+ * What a translate step runs with: a model of a provider the workspace has its own key for, such as
+ * Anthropic's claude-sonnet-5, or a machine translation engine. A model without a source is read as
+ * the workspace's own key, so an engine stores its source.
+ */
+export type VisualTranslationModel =
+  | { provider: LlmProvider; id: string }
+  | MachineTranslationChoice;
 
 export type VisualAssignmentStrategy = "first" | "round_robin" | "least_busy";
 
@@ -398,6 +425,28 @@ export type VisualNodeConfig =
       onError?: VisualNodeErrorBehavior;
     }
   | {
+      kind: "action.create_pull_request";
+      provider: "github" | "gitlab" | "bitbucket";
+      /** Workspace-owned connection or installation selected for the provider. */
+      connectionId: string;
+      /** Stable provider or internal repository identifier. */
+      repositoryId: string;
+      /** Provider-qualified repository path used for display and API routing. */
+      repositoryFullName: string;
+      headRef: string;
+      baseRef: string;
+      /** Commit, prepared change, or branch revision that the head ref must contain. */
+      changeReference: string;
+      title: string;
+      description: string;
+      draft: boolean;
+      /** Comma-separated provider usernames or stable reviewer identifiers. */
+      reviewers: string;
+      /** Comma-separated provider label names. */
+      labels: string;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
       kind: "action.notify_slack";
       channelId: string;
       message: string;
@@ -417,6 +466,22 @@ export type VisualNodeConfig =
       message: string;
       /** When the email is sent; each run when unset. */
       send?: VisualNotifySend;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.create_issue";
+      /** Empty until the person picks one; publishing asks for it. */
+      tracker: VisualIssueTracker | "";
+      /**
+       * A Linear team by its ID or key, or a Jira project as `<site ID>:<project ID>` or its key.
+       */
+      destination: string;
+      title: string;
+      description: string;
+      /** Empty leaves the priority to the tracker. */
+      priority: VisualIssuePriority | "";
+      /** Whose Linear or Jira account the step uses; set by the server when the workflow is saved. */
+      workosUserId?: string;
       onError?: VisualNodeErrorBehavior;
     }
   | {
@@ -562,6 +627,14 @@ export type VisualNodeConfig =
       onError?: VisualNodeErrorBehavior;
     }
   | {
+      kind: "action.promote_to_master_tm";
+      /** The project whose approved translations go into its Master TMs. */
+      projectId: string;
+      /** One language to promote; empty promotes every language. */
+      targetLocale: string;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
       kind: "action.list_review_work";
       projectId: string;
       /** Keeps only files whose path starts with this; empty looks at every file. */
@@ -700,6 +773,50 @@ export type VisualNodeConfig =
       workosUserId?: string;
       onError?: VisualNodeErrorBehavior;
     }
+  | {
+      kind: "action.tms_create_job";
+      /** Empty until the person picks one; publishing asks for it. */
+      provider: VisualTmsProvider | "";
+      /** The project's ID in the TMS. */
+      tmsProjectId: string;
+      /** The uploaded source file, a version of a project file here. */
+      sourceFileId: string;
+      /** Comma-separated language codes; empty means every target language of the TMS project. */
+      languageIds: string;
+      title: string;
+      description: string;
+      /** ISO date, a period such as `+3d`, or a template; empty means no due date. */
+      dueAt?: string;
+      /** Comma-separated user ids. Lokalise only: the other TMSs assign by their own workflow. */
+      assigneeIds: string;
+      /** Whose TMS connection the step uses; set by the server when the workflow is saved. */
+      workosUserId?: string;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.tms_check_progress";
+      provider: VisualTmsProvider | "";
+      tmsProjectId: string;
+      /** Comma-separated job ids; empty looks over every open job of the TMS project. */
+      jobIds: string;
+      /** Whose TMS connection the step uses; set by the server when the workflow is saved. */
+      workosUserId?: string;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.tms_get_translations";
+      provider: VisualTmsProvider | "";
+      tmsProjectId: string;
+      jobIds: string;
+      /** The source file the translations belong to, the one that was sent. */
+      sourceFileId: string;
+      /** Comma-separated language codes; empty means every language of the jobs. */
+      languageIds: string;
+      importMode: VisualTmsImportMode;
+      /** Whose TMS connection the step uses; set by the server when the workflow is saved. */
+      workosUserId?: string;
+      onError?: VisualNodeErrorBehavior;
+    }
   | { kind: "logic.if"; condition: string }
   | {
       kind: "logic.switch";
@@ -794,7 +911,10 @@ export type VisualNodeConfig =
       prompt: string;
       artifactReference?: string;
       jobReference?: string;
+      /** A fixed date and time. Wins over `dueInHours` when both are set. */
       deadline?: string;
+      /** Hours to decide in, counted from when the run asks for the approval. */
+      dueInHours?: number;
     }
   | {
       kind: "flow.wait";

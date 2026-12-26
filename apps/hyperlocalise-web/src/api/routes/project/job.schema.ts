@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { JOB_DESCRIPTION_MAX_LENGTH } from "@/lib/projects/jobs/job-description-limits";
+import { modelChoiceSchema } from "@/lib/providers/shared/model-preferences";
 import { pretranslationOverrideSchema } from "@/lib/projects/pretranslation-policy";
 import { DIFFERENT_REVIEWER_MODES } from "@/lib/projects/jobs/different-reviewer";
 import { z } from "zod";
@@ -21,6 +23,10 @@ import {
 } from "@/lib/projects/branches/project-branch-name";
 import * as schema from "@/lib/database/schema";
 import { supportedTranslationFileFormats } from "@/lib/translation/file-formats";
+import {
+  LANGUAGE_MODELS_METADATA_KEY,
+  MAX_LANGUAGE_MODELS_METADATA_LENGTH,
+} from "@/lib/translation/translation-model-choice";
 
 export const maxTranslationTargetLocales = 40;
 
@@ -74,7 +80,14 @@ export const workspaceJobParamsSchema = z.object({
 });
 
 const metadataSchema = z
-  .record(z.string().max(100), z.string().max(1000))
+  .record(z.string().max(100), z.string().max(MAX_LANGUAGE_MODELS_METADATA_LENGTH))
+  .refine(
+    (metadata) =>
+      Object.entries(metadata).every(
+        ([key, value]) => value.length <= 1000 || key === LANGUAGE_MODELS_METADATA_KEY,
+      ),
+    { message: "metadata values must be at most 1000 characters" },
+  )
   .refine((metadata) => Object.keys(metadata).length <= maxTranslationMetadataEntries, {
     message: `metadata must contain at most ${maxTranslationMetadataEntries} entries`,
   })
@@ -124,8 +137,8 @@ export type KeyJobNeeding = z.infer<typeof keyJobNeedingSchema>;
 export const keyTagSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
 /**
- * A key job's strings, picked one way only: by id, by key name (in any file), or by tags (the
- * strings carrying every tag at creation). The job stores its languages; the keys go in
+ * A key job's strings, picked one way only: by id, by key name (in any file), by tags (the
+ * strings carrying every tag at creation), by file, or by the file versions that changed them. The job stores its languages; the keys go in
  * `translation_job_keys`.
  */
 export const keysTranslationJobInputSchema = z
@@ -146,6 +159,11 @@ export const keysTranslationJobInputSchema = z
      * at least one of `targetLocales`. Every string of the files when omitted.
      */
     needing: keyJobNeedingSchema.optional(),
+    /**
+     * The strings these source file versions added or changed, as the project's source changes
+     * list them. A string changed again by a later version belongs to that version only.
+     */
+    sourceVersionIds: z.array(z.string().uuid()).min(1).max(maxKeyJobFiles).optional(),
     /** AI translation only: also replace translations that are not approved yet. */
     overwriteUnapproved: z.boolean().optional(),
     /** AI translation only: changes to the project's pre-translation settings for this job. */
@@ -158,10 +176,12 @@ export const keysTranslationJobInputSchema = z
   })
   .refine(
     (input) =>
-      [input.stringIds, input.keys, input.tags, input.sourceFileIds].filter(
+      [input.stringIds, input.keys, input.tags, input.sourceFileIds, input.sourceVersionIds].filter(
         (list) => list !== undefined,
       ).length === 1,
-    { message: "Pick strings with one of stringIds, keys, tags, or sourceFileIds" },
+    {
+      message: "Pick strings with one of stringIds, keys, tags, sourceFileIds, or sourceVersionIds",
+    },
   )
   .refine((input) => input.needing === undefined || input.sourceFileIds !== undefined, {
     message: "needing applies to sourceFileIds only",
@@ -213,8 +233,11 @@ const createJobSharedFields = {
    * people.
    */
   assignToAgent: z.boolean().optional(),
+  model: modelChoiceSchema.optional(),
+  /** What the person was told the AI work would cost, which the job's page compares with the charge. */
+  estimatedAiCostUsd: z.number().nonnegative().max(1_000_000).optional(),
   title: z.string().trim().min(1).max(256).optional(),
-  description: z.string().trim().max(2_048).optional(),
+  description: z.string().trim().max(JOB_DESCRIPTION_MAX_LENGTH).optional(),
   kind: z.enum(["translation", "proofread"]).optional(),
   dueAt: jobDueAtSchema.optional(),
   /**
@@ -261,7 +284,7 @@ export const createJobBodySchema = z.discriminatedUnion("type", [
 export const updateJobBodySchema = z
   .object({
     title: z.string().trim().min(1).max(256).optional(),
-    description: z.string().trim().max(2_048).nullable().optional(),
+    description: z.string().trim().max(JOB_DESCRIPTION_MAX_LENGTH).nullable().optional(),
     ownerWorkosUserId: z.string().trim().min(1).max(256).nullable().optional(),
     /** A vendor team to give a task to, in place of a person. */
     ownerTeamId: z.string().uuid().optional(),

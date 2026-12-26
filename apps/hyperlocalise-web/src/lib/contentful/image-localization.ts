@@ -38,6 +38,7 @@ export async function localizeContentfulAssetForLocale(input: {
   targetLocale: string;
   fieldName: string;
   organizationId?: string;
+  projectId?: string;
   runId?: string;
 }): Promise<
   Result<
@@ -82,6 +83,7 @@ export async function localizeContentfulAssetForLocale(input: {
         prompt,
         {
           organizationId: input.organizationId,
+          projectId: input.projectId ?? null,
           operationKey: `image-localization:contentful:${input.runId ?? input.assetId}:${input.targetLocale}`,
           source: "contentful_image_localization",
           dimensions: {

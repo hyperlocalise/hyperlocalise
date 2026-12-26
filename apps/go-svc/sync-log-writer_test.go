@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -22,11 +22,9 @@ func TestSyncLogConcurrentWriter(t *testing.T) {
 	if projectID == "" {
 		t.Skip("run by TestConcurrentWritersAcrossCodebases in internal/synclog")
 	}
-	pool, err := pgxpool.New(t.Context(), os.Getenv("DATABASE_URL"))
-	require.NoError(t, err)
-	defer pool.Close()
-	api := &editorCatAPI{pool: pool}
-	actor := editorCatActor{userID: os.Getenv("SYNC_LOG_USER"), organizationID: os.Getenv("SYNC_LOG_ORG"), organizationSlug: "sync-log", role: "admin"}
+	pool := testenv.NewPool(t)
+	api := &editorCatAPI{editorCatCore: editorCatCore{Pool: pool}}
+	actor := editorCatActor{UserID: os.Getenv("SYNC_LOG_USER"), OrganizationID: os.Getenv("SYNC_LOG_ORG"), OrganizationSlug: "sync-log", Role: "admin"}
 	project := editorCatProject{ID: projectID, Source: "native", SourceLocale: "en"}
 	keys := strings.Split(os.Getenv("SYNC_LOG_KEYS"), ",")
 	writes, err := strconv.Atoi(os.Getenv("SYNC_LOG_WRITES"))
@@ -38,7 +36,7 @@ func TestSyncLogConcurrentWriter(t *testing.T) {
 			[]string{"fr", "de"}[rand.IntN(2)], keys[rand.IntN(len(keys))], i, i%2 == 0)
 		_, _, err := api.saveTranslation(httptest.NewRequest("POST", "/", strings.NewReader(body)), actor, project)
 		var catErr *editorCatError
-		if errors.As(err, &catErr) && (catErr.code == "translation_key_not_found" || catErr.code == "group_membership_changed") {
+		if errors.As(err, &catErr) && (catErr.Code == "translation_key_not_found" || catErr.Code == "group_membership_changed") {
 			continue // the public API writer deleted this key
 		}
 		require.NoError(t, err)

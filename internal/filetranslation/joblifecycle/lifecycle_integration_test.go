@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -16,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/hyperlocalise/hyperlocalise/internal/storedfile"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -23,14 +23,7 @@ import (
 // These tests run against a migrated database: set DATABASE_URL to one created for tests.
 func integrationPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run job lifecycle database tests")
-	}
-	pool, err := pgxpool.New(context.Background(), url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
-	return pool
+	return testenv.NewPool(t)
 }
 
 type fixture struct {
@@ -93,23 +86,47 @@ func (f fixture) seedJob(t *testing.T, metadata map[string]string) string {
 	return jobID
 }
 
-// fakeAutumn allows every check and charges $0.25 for tokens.
+// fakeAutumn allows every check. Tokens cost $0.40, but the balance only covers $0.25.
+const tokenChargePath = "/v1/balances.track_tokens"
+
 type fakeAutumn struct {
 	mu    sync.Mutex
 	paths []string
+	// failTokens is how many token charges to refuse before taking them.
+	failTokens int
+}
+
+func (a *fakeAutumn) count(path string) int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	count := 0
+	for _, called := range a.paths {
+		if called == path {
+			count++
+		}
+	}
+	return count
 }
 
 func (a *fakeAutumn) client(t *testing.T) *autumn.Client {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
 		a.paths = append(a.paths, r.URL.Path)
+		refuse := r.URL.Path == tokenChargePath && a.failTokens > 0
+		if refuse {
+			a.failTokens--
+		}
 		a.mu.Unlock()
+		if refuse {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/v1/balances.check":
 			_, _ = w.Write([]byte(`{"allowed":true}`))
-		case "/v1/balances.track_tokens":
-			_, _ = w.Write([]byte(`{"value":0.25}`))
+		case tokenChargePath:
+			_, _ = w.Write([]byte(`{"value":0.4,"balance":{"remaining":0},"deductions":[{"feature_id":"ai_tokens","value":0.25}]}`))
 		default:
 			_, _ = w.Write([]byte(`{}`))
 		}
@@ -297,6 +314,39 @@ func TestJobLifecycle(t *testing.T) {
 	require.True(t, cancelled)
 }
 
+func TestCompleteKeepsFilesOfLanguagesEarlierRunsFinished(t *testing.T) {
+	pool := integrationPool(t)
+	f := seed(t, pool)
+	ctx := context.Background()
+	store := &Store{Pool: pool, Autumn: (&fakeAutumn{}).client(t)}
+	jobID := f.seedJob(t, nil)
+	files := &storedfile.Service{DB: pool, Objects: memoryRegistry(t)}
+	outputFor := func(runID, locale string) OutputFile {
+		filename := "messages." + locale + ".json"
+		id, err := files.CreateJobOutput(ctx, storedfile.JobOutputInput{
+			OrganizationID: f.orgID, ProjectID: f.projectID, JobID: jobID, RunID: runID, Locale: locale,
+			Filename: filename, ContentType: "application/json", Content: []byte(`{}`),
+		})
+		require.NoError(t, err)
+		return OutputFile{FileID: id.ID, Locale: locale, Filename: filename}
+	}
+	french, german := outputFor("run_1", "fr-FR"), outputFor("run_2", "de-DE")
+	require.NoError(t, store.RecordEvents(ctx, RecordEventsInput{JobID: jobID, Events: LocaleOutcomeEvents([]OutputFile{french}, nil, nil, nil)}))
+
+	_, err := store.Claim(ctx, ClaimInput{JobID: jobID, ProjectID: f.projectID, RunID: "run_2"})
+	require.NoError(t, err)
+	require.NoError(t, store.Complete(ctx, CompleteInput{
+		JobID: jobID, ProjectID: f.projectID, WorkflowRunID: "run_2", OutputFiles: []OutputFile{german},
+	}))
+	var raw []byte
+	require.NoError(t, pool.QueryRow(ctx, `select outcome_payload from jobs where id = $1`, jobID).Scan(&raw))
+	var outcome struct {
+		OutputFiles []OutputFile `json:"outputFiles"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &outcome))
+	require.Equal(t, []OutputFile{french, german}, outcome.OutputFiles)
+}
+
 func TestBillingWithoutAutumnLeavesUsagePending(t *testing.T) {
 	pool := integrationPool(t)
 	f := seed(t, pool)
@@ -322,9 +372,82 @@ func TestBillingWithoutAutumnLeavesUsagePending(t *testing.T) {
 	require.True(t, errors.Is(err, ErrUsageEventNotFound))
 }
 
+func TestRepeatedAICreditIsChargedOnce(t *testing.T) {
+	pool := integrationPool(t)
+	f := seed(t, pool)
+	ctx := context.Background()
+	for name, tc := range map[string]struct {
+		failTokens int
+		calls      int
+		statuses   []string
+	}{
+		"a finished charge is not taken again": {calls: 1, statuses: []string{TrackSucceeded, TrackAlreadyTracked}},
+		"a failed charge is tried again":       {failTokens: 1, calls: 2, statuses: []string{"", TrackSucceeded}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fake := &fakeAutumn{failTokens: tc.failTokens}
+			store := &Store{Pool: pool, Autumn: fake.client(t)}
+			jobID := f.seedJob(t, nil)
+			for _, want := range tc.statuses {
+				status, err := store.TrackAICredit(ctx, pool, AICreditInput{
+					OrganizationID: f.orgID, ParentOperationKey: "job:" + jobID + ":translation_jobs", JobID: jobID,
+					Source: translationJobCompleteSource, ModelID: "openai/gpt-6-luna",
+					TokenUsage: TokenUsage{InputTokens: 5, OutputTokens: 5, TotalTokens: 10},
+				})
+				if want == "" {
+					require.ErrorIs(t, err, ErrAutumnTrackingFailed)
+				} else {
+					require.NoError(t, err)
+				}
+				require.Equal(t, want, status)
+			}
+			require.Equal(t, tc.calls, fake.count(tokenChargePath))
+			var rowStatus, amount string
+			require.NoError(t, pool.QueryRow(ctx, `select status::text, amount_usd::float8::text from usage_events where operation_key = $1`,
+				"job:"+jobID+":translation_jobs:ai_tokens").Scan(&rowStatus, &amount))
+			require.Equal(t, []string{TrackSucceeded, "0.25"}, []string{rowStatus, amount})
+		})
+	}
+}
+
 func memoryRegistry(t *testing.T) *objectstore.Registry {
 	t.Helper()
 	registry, err := objectstore.NewRegistry("primary", map[string]objectstore.Store{"primary": memory.New()})
 	require.NoError(t, err)
 	return registry
+}
+
+func TestBillingChargesEachModelApart(t *testing.T) {
+	pool := integrationPool(t)
+	f := seed(t, pool)
+	ctx := context.Background()
+	store := &Store{Pool: pool}
+	jobID := f.seedJob(t, nil)
+	key := "job:" + jobID + ":translation_jobs"
+	_, err := store.CompleteAndTrackBillableUsage(ctx, pool, BillableUsageInput{
+		OrganizationID: f.orgID, OperationKey: key, AutumnEventName: translationJobCompletedEvent, JobID: jobID,
+		TokenUsage: WithBillingMetadata(&TokenUsage{InputTokens: 5, OutputTokens: 5, TotalTokens: 10}, nil),
+		OtherModelUsage: []TokenUsage{
+			{InputTokens: 20, OutputTokens: 10, TotalTokens: 30, ModelID: "anthropic/claude-sonnet-4.6", CredentialSource: CredentialSourceGateway},
+			{ModelID: "google/gemini-3-pro"},
+		},
+	})
+	require.NoError(t, err)
+	charged := map[string]int{}
+	rows, err := pool.Query(ctx, `select operation_key || ' ' || model_id, quantity from usage_events where job_id = $1 and feature_id = 'ai_tokens'`, jobID)
+	require.NoError(t, err)
+	for rows.Next() {
+		var row string
+		var quantity int
+		require.NoError(t, rows.Scan(&row, &quantity))
+		charged[row] = quantity
+	}
+	require.NoError(t, rows.Err())
+	require.Equal(t, map[string]int{
+		key + ":ai_tokens " + sandboxGatewayModelID:                                        10,
+		key + ":ai_tokens:gateway:anthropic/claude-sonnet-4.6 anthropic/claude-sonnet-4.6": 30,
+	}, charged)
+	var inputTokens int
+	require.NoError(t, pool.QueryRow(ctx, `select (dimensions->>'input_tokens')::int from usage_events where operation_key = $1`, key).Scan(&inputTokens))
+	require.Equal(t, 25, inputTokens)
 }

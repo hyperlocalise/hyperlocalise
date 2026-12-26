@@ -17,6 +17,7 @@ import {
   getStoredFileContent,
 } from "@/lib/file-storage/records";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
+import { foldEditedSegments } from "@/lib/projects/files/segment-edits";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
@@ -72,6 +73,8 @@ export async function loadProjectMarkupTranslationDownload(input: {
   approvedTranslationsOnly?: boolean;
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
+  /** Write a pseudo-translation of the source text instead of the translations. */
+  pseudo?: boolean;
   signal?: AbortSignal;
 }): Promise<
   Result<ProjectMarkupTranslationDownload | null, ProjectMarkupTranslationDownloadError>
@@ -89,6 +92,7 @@ export async function loadProjectMarkupTranslationDownload(input: {
     readyTranslationsOnly: true,
     approvedTranslationsOnly: input.approvedTranslationsOnly,
     branchName: input.branchName,
+    pseudo: input.pseudo,
   });
   if (translations.loadedKeyCount === 0) {
     return ok(null);
@@ -125,7 +129,8 @@ export async function loadProjectMarkupTranslationDownload(input: {
             sourcePath: basename(input.sourcePath),
             sourceLocale: "",
             targetLocale: input.targetLocale,
-            values: translations.prefilled,
+            // Already one value per paragraph, so go-svc has no split segments to join.
+            values: foldEditedSegments(translations.prefilled, translations.editedSegmentSources),
             sourceSpans: {},
           },
         },

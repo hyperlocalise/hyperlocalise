@@ -110,29 +110,46 @@ func (api *pipesAPI) connectedIntercomClient(ctx context.Context, actor pipesAct
 	if err != nil {
 		return intercomClient{}, cmsCredentialError(intercomPipesSlug, intercomName, http.StatusServiceUnavailable, err)
 	}
+	rejected := 0
 	for _, region := range intercomRegions {
 		client := intercomClient{api: api, token: token, region: region}
-		if client.accepted(ctx) {
+		err := client.probe(ctx)
+		if err == nil {
 			return client, nil
 		}
+		if isIntercomRejection(err) {
+			rejected++
+		}
+	}
+	if rejected == len(intercomRegions) {
+		return intercomClient{}, intercomUnauthorized()
 	}
 	return intercomClient{}, pipesFailure(http.StatusBadRequest, "intercom_region_unresolved", "Could not determine the Intercom region for this connected account.")
 }
 
 // intercomProviderError reports a rejected token; any other failure stays unexpected.
 func intercomProviderError(err error) error {
-	var failure *cmsRequestError
-	if errors.As(err, &failure) && (failure.status == http.StatusUnauthorized || failure.status == http.StatusForbidden) {
-		return pipesFailure(http.StatusUnauthorized, "intercom_unauthorized", "Intercom rejected this access token for the connected workspace.")
+	if isIntercomRejection(err) {
+		return intercomUnauthorized()
 	}
 	return err
 }
 
-func (c intercomClient) accepted(ctx context.Context) bool {
+func isIntercomRejection(err error) bool {
+	var failure *cmsRequestError
+	return errors.As(err, &failure) && (failure.status == http.StatusUnauthorized || failure.status == http.StatusForbidden)
+}
+
+func intercomUnauthorized() error {
+	return pipesFailure(http.StatusUnauthorized, "intercom_unauthorized", "Intercom no longer accepts this connection. Disconnect Intercom, then connect it again.")
+}
+
+// probe asks the client's region whether it knows the token.
+func (c intercomClient) probe(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, intercomProbeTimeout)
 	defer cancel()
 	_, err := c.get(ctx, "/me")
-	return err == nil
+	return err
 }
 
 func (c intercomClient) get(ctx context.Context, path string) ([]byte, error) {

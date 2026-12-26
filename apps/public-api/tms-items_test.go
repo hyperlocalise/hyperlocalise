@@ -121,6 +121,17 @@ func TestTMSItemRoutes(t *testing.T) {
 		require.Contains(t, w.Body.String(), "source_file_not_found")
 	})
 
+	t.Run("deleting a source file needs a role that may change projects", func(t *testing.T) {
+		for _, role := range []string{"translator", "reviewer"} {
+			store := &fakeResourceStore{}
+			scopes := authz.EffectivePermissions([]string{"files:read", "files:write"}, role)
+			w := sendResource(t, resourcePrincipal(scopes...), store, http.MethodDelete, "/v1/projects/project-1/source-files/file-1", "")
+			require.Equal(t, http.StatusForbidden, w.Code, role)
+			require.Contains(t, w.Body.String(), "projects:write", role)
+			require.Empty(t, store.deletedSourceIDs, role)
+		}
+	})
+
 	t.Run("creates a glossary term with defaults", func(t *testing.T) {
 		store := &fakeResourceStore{}
 		w := sendResource(t, resourcePrincipal(managerScopes...), store, http.MethodPost, "/v1/glossaries/glossary-1/terms",
@@ -145,12 +156,13 @@ func TestTMSItemRoutes(t *testing.T) {
 
 	t.Run("maps glossary term errors", func(t *testing.T) {
 		cases := map[error]int{
-			errGlossaryTermExists:       http.StatusConflict,
-			errGlossaryConceptNeedsTerm: http.StatusBadRequest,
-			errGlossaryConceptNotFound:  http.StatusNotFound,
-			errGlossaryWriteForbidden:   http.StatusForbidden,
-			errGlossaryNotNative:        http.StatusConflict,
-			errGlossaryNotFound:         http.StatusNotFound,
+			errGlossaryTermExists:        http.StatusConflict,
+			errGlossaryConceptNeedsTerm:  http.StatusBadRequest,
+			errGlossaryConceptNotFound:   http.StatusNotFound,
+			errGlossaryWriteForbidden:    http.StatusForbidden,
+			errGlossaryProposalsDisabled: http.StatusForbidden,
+			errGlossaryNotNative:         http.StatusConflict,
+			errGlossaryNotFound:          http.StatusNotFound,
 		}
 		for storeErr, status := range cases {
 			store := &fakeResourceStore{}

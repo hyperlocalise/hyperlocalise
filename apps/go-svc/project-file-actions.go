@@ -34,14 +34,24 @@ func (api *projectAPI) managedWorkflowProject(r *http.Request, actor projectActo
 	if err != nil {
 		return "", nil, err
 	}
-	grants, err := api.projectGrants(r.Context(), actor, projectID)
+	grants, err := api.requireProjectManagement(r.Context(), actor, projectID)
 	if err != nil {
 		return "", nil, err
 	}
-	if grants != nil && !grants.allowsAllLocales(projectGrantManage) {
-		return "", nil, projectGrantForbidden()
-	}
 	return projectID, grants, nil
+}
+
+// requireProjectManagement refuses someone whose grants on a project they can read do not let
+// them manage it on every language.
+func (api *projectAPI) requireProjectManagement(ctx context.Context, actor projectActor, projectID string) (*projectGrantScope, error) {
+	grants, err := api.projectGrants(ctx, actor, projectID)
+	if err != nil {
+		return nil, err
+	}
+	if grants != nil && !grants.AllowsAllLocales(projectGrantManage) {
+		return nil, projectGrantForbidden()
+	}
+	return grants, nil
 }
 
 // projectGrants is what the actor's grants allow on a project, or nil when they have all of it.
@@ -81,12 +91,16 @@ func (api *projectAPI) translateFileHandler(r *http.Request, actor projectActor)
 		Locales    []string `json:"locales"`
 		Branch     string   `json:"branch"`
 		ForceEmpty bool     `json:"forceEmpty"`
+		jobModelBody
 	}
 	if err := decodeProjectBody(r, &body); err != nil {
 		return nil, 0, err
 	}
 	if len(body.Locales) == 0 {
 		return nil, 0, invalidJobBody("Choose at least one language")
+	}
+	if err := refuseArchivedProject(r.Context(), api.pool, projectID); err != nil {
+		return nil, 0, err
 	}
 	branch := nativeproject.NormalizeBranchName(body.Branch)
 	if err := api.assertProjectBranchWritable(r, actor, projectID, branch); err != nil {
@@ -108,10 +122,14 @@ func (api *projectAPI) translateFileHandler(r *http.Request, actor projectActor)
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.ensureJobAIAllowed(ctx, actor.organizationID); err != nil {
+	model, err := api.pinJobModel(ctx, actor, projectID, body.jobModelBody, body.Locales)
+	if err != nil {
 		return nil, 0, err
 	}
-	request := jobCreateRequest{metadata: map[string]string{}, locales: body.Locales, branch: branch}
+	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, projectID, model.modelSource, body.Locales); err != nil {
+		return nil, 0, err
+	}
+	request := jobCreateRequest{metadata: map[string]string{}, locales: body.Locales, branch: branch, jobModel: model}
 	if body.ForceEmpty {
 		request.metadata["forceEmpty"] = "true"
 	}
@@ -148,7 +166,7 @@ func translationImportStatusOf(body map[string]any, actor projectActor, grants *
 // locale: their role approves, and their grants, if any, let them approve in that language.
 func mayApproveImport(actor projectActor, grants *projectGrantScope, locale string) bool {
 	return authz.HasCapability(actor.role, "reviews:approve") &&
-		(grants == nil || grants.allowsLocale(projectGrantApprove, locale))
+		(grants == nil || grants.AllowsLocale(projectGrantApprove, locale))
 }
 
 // overwriteApprovedForbidden refuses an import that asks to replace approved translations from
@@ -180,6 +198,9 @@ func translationFileFamily(filename string) string {
 		return "html"
 	case "xlf", "xlif":
 		return "xliff"
+	case "mqxlz":
+		// The same document, zipped.
+		return "mqxliff"
 	}
 	return extension
 }
@@ -194,7 +215,7 @@ func translationFileFits(filename, sourcePath string) bool {
 // importTranslationsHandler stores a translation file and starts its import. The stored file is
 // the import: it holds what the import does, and the workflow records its progress on it.
 func (api *projectAPI) importTranslationsHandler(r *http.Request, actor projectActor) (any, int, error) {
-	if !canWriteBackTranslation(actor) {
+	if !canImportTranslations(actor) {
 		return nil, 0, projectForbidden()
 	}
 	projectID, grants, err := api.managedWorkflowProject(r, actor)
@@ -311,6 +332,9 @@ func (api *projectAPI) uploadFileHandler(r *http.Request, actor projectActor) (a
 			map[string]any{"filename": sourcePath})
 	}
 	ctx := r.Context()
+	if err := refuseArchivedProject(ctx, api.pool, projectID); err != nil {
+		return nil, 0, err
+	}
 	if _, err := api.writableProjectBranch(ctx, actor, projectID, bodyString(body, "branch")); err != nil {
 		return nil, 0, err
 	}
@@ -369,7 +393,11 @@ func (api *projectAPI) recordSourceVersion(ctx context.Context, actor projectAct
 		return nil, false, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	// Checked again here: the branch may have been protected while the file was being stored.
+	// Checked again here: the project may have been archived, or the branch protected, while the
+	// file was being stored.
+	if err := refuseArchivedProject(ctx, tx, input.ProjectID); err != nil {
+		return nil, false, err
+	}
 	branch, err := nativeproject.AssertWritable(ctx, tx, input.ProjectID, input.Branch)
 	if err != nil {
 		return nil, false, branchFailure(err)

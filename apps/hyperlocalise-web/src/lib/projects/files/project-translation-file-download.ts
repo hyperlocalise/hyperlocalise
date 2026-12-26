@@ -24,6 +24,10 @@ import {
 import { err, isErr, isOk, ok, type Result } from "@/lib/primitives/result/results";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import {
+  loadProjectDeliveryRequirement,
+  requiresApproval,
+} from "@/lib/projects/delivery/delivery-requirement";
+import {
   documentStringsChangedSince,
   documentStringsCoverDocument,
 } from "./document-strings-changed";
@@ -55,6 +59,7 @@ import {
   isWrittenInSourceFormat,
   loadProjectSourceFormatTranslationDownload,
 } from "./source-format-translation-download";
+import { normalizeImportSettings } from "./source-file-import-settings-schema";
 import { loadProjectSubtitleTranslationDownload } from "./subtitle-translation-download";
 import {
   loadProjectTxtTranslationDownload,
@@ -65,6 +70,7 @@ import {
   loadProjectTranslationsAsPrefilledEntries,
 } from "@/lib/projects/translations/project-translation-service";
 import {
+  inferSupportedOfficeTranslationFileFormat,
   inferSupportedTranslationFileFormat,
   inferSupportedWholeFileTranslationFileFormat,
 } from "@/lib/translation/file-formats";
@@ -73,12 +79,20 @@ import {
 export type ProjectTranslationExportOptions = {
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
-  /** Only approved translations count as translated; others are written as untranslated. */
+  /**
+   * Only approved translations count as translated; others are written as untranslated. Always on
+   * when the project's `deliveryRequirement` asks for approval, which may also ask for reviews.
+   */
   approvedOnly?: boolean;
   /** Leave untranslated strings out of the file instead of keeping their source text. */
   skipUntranslatedStrings?: boolean;
   /** Answer `file_untranslated` instead of a file when no string has a translation. */
   skipUntranslatedFiles?: boolean;
+  /**
+   * Write a pseudo-translation of the source text instead of the translations. Every string has
+   * one, so the options about approved and untranslated strings do nothing.
+   */
+  pseudo?: boolean;
 };
 
 export type ProjectTranslationFileDownload = {
@@ -171,13 +185,20 @@ async function writeDocumentFromStrings(input: {
   targetLocale: string;
   branchName: string;
   approvedTranslationsOnly: boolean;
+  pseudo?: boolean;
+  htmlExcludedElements?: readonly string[];
+  htmlExcludedAttributes?: readonly string[];
 }): Promise<DocumentFromStrings | null> {
   const exportFailed = (failure: { code: string; message: string }): DocumentFromStrings =>
     err({ code: "export_failed", errorCode: failure.code, message: failure.message });
 
   switch (inferSupportedTranslationFileFormat(input.sourcePath)) {
     case "html": {
-      const html = await loadProjectHtmlTranslationDownload(input);
+      const html = await loadProjectHtmlTranslationDownload({
+        ...input,
+        excludedElements: input.htmlExcludedElements,
+        excludedAttributes: input.htmlExcludedAttributes,
+      });
       if (isErr(html)) {
         return html.error.code === "source_content_not_found"
           ? err({ code: "source_file_not_found" })
@@ -222,7 +243,7 @@ async function writeDocumentFromStrings(input: {
 /**
  * One source file in one locale, written in its own format: the same file the app's Download
  * translations, the public API and project builds return. `locale` must already be one of the
- * project's target locales.
+ * project's target locales, or a pseudo-locale with `pseudo`.
  */
 export async function loadProjectTranslationFileDownload(
   input: {
@@ -233,10 +254,14 @@ export async function loadProjectTranslationFileDownload(
     /** Read from the project when left out. */
     localeCodeMapping?: LocaleCodeMapping | null;
     fileStorageAdapter?: FileStorageAdapter;
+    /**
+     * The file is shown to someone who works on it, so the project's `deliveryRequirement` does
+     * not apply: a reviewer has to see the text that waits for their review.
+     */
+    preview?: boolean;
   } & ProjectTranslationExportOptions,
 ): Promise<Result<ProjectTranslationFileDownload, ProjectTranslationFileDownloadError>> {
   const branchName = resolvedProjectBranchName(input.branchName);
-  const approvedOnly = input.approvedOnly === true;
   const scope = {
     organizationId: input.organizationId,
     projectId: input.projectId,
@@ -247,7 +272,9 @@ export async function loadProjectTranslationFileDownload(
   if (!sourceFile) {
     return err({ code: "source_file_not_found" });
   }
-  if (input.skipUntranslatedStrings && !canSkipUntranslatedStrings(input.sourcePath)) {
+  const pseudo = input.pseudo === true;
+  const skipUntranslatedStrings = !pseudo && input.skipUntranslatedStrings;
+  if (skipUntranslatedStrings && !canSkipUntranslatedStrings(input.sourcePath)) {
     return err({ code: "skip_untranslated_strings_unsupported" });
   }
 
@@ -271,6 +298,9 @@ export async function loadProjectTranslationFileDownload(
       headers: extra.headers ?? {},
     });
 
+  const requirement = input.preview || pseudo ? "any" : await loadProjectDeliveryRequirement(scope);
+  const approvedOnly = !pseudo && (input.approvedOnly === true || requiresApproval(requirement));
+
   const isWholeFile = Boolean(inferSupportedWholeFileTranslationFileFormat(input.sourcePath));
   // Read once, and only when needed: the Office and PDF writers come first.
   let fileVariantLoad: ReturnType<typeof loadProjectFileVariant> | null = null;
@@ -280,15 +310,30 @@ export async function loadProjectTranslationFileDownload(
           ...scope,
           locale: input.locale,
           fileStorageAdapter: input.fileStorageAdapter,
+          requirement,
         })
       : Promise.resolve(null);
     return fileVariantLoad;
   };
 
+  const format = inferSupportedTranslationFileFormat(input.sourcePath);
+  const isHtml = format === "html";
+  const hasDocumentStringWriter =
+    isHtml ||
+    format === "markdown" ||
+    format === "mdx" ||
+    format === "asciidoc" ||
+    format === "txt";
+  const isOffice = Boolean(inferSupportedOfficeTranslationFileFormat(input.sourcePath));
+  // With `approvedOnly`, a document is written from its approved strings, never the saved file.
+  // A pseudo-translation is never a saved file.
+  const usesSavedFile = !pseudo && !(approvedOnly && (hasDocumentStringWriter || isOffice));
+
   // A saved file variant is a translation in itself; everything else needs a translated string.
   if (
     input.skipUntranslatedFiles &&
-    !(await loadFileVariant()) &&
+    !pseudo &&
+    !(usesSavedFile && (await loadFileVariant())) &&
     !(await hasTranslatedStrings({
       ...scope,
       targetLocale: input.locale,
@@ -304,7 +349,33 @@ export async function loadProjectTranslationFileDownload(
     targetLocale: input.locale,
     branchName,
     approvedTranslationsOnly: approvedOnly,
+    pseudo,
   };
+
+  const variantDownload = (variant: ProjectFileVariantDownload) =>
+    file(
+      variant.body,
+      variant.contentType,
+      fileVariantDownloadName({
+        sourcePath: input.sourcePath,
+        locale: localeCode,
+        storedFilename: variant.storedFilename,
+      }),
+      { sandbox: true },
+    );
+
+  // An Office file saved for the locale is its translation until a string is translated: written
+  // from its strings, the file would be the source again.
+  if (isOffice && usesSavedFile) {
+    const savedFile = await loadFileVariant();
+    if (savedFile) {
+      if (!(await hasTranslatedStrings({ ...stringOptions, approvedOnly }))) {
+        return variantDownload(savedFile);
+      }
+      await savedFile.body.cancel().catch(() => undefined);
+      fileVariantLoad = null;
+    }
+  }
 
   const officeDownload = await loadProjectOfficeTranslationDownload(stringOptions);
   if (isErr(officeDownload)) {
@@ -357,44 +428,45 @@ export async function loadProjectTranslationFileDownload(
 
   if (isWholeFile) {
     // Images, video, documents and text files are translated as whole files: the download
-    // is the file saved for the locale, or a page written from its strings. A document's
-    // strings win once one of them changed after the file was saved (an edit, approval or
-    // bilingual import after the job) and they translate the whole document; an upload or
-    // regeneration saved later wins over them, and so does a saved file the strings only
-    // partly translate (a regenerated or imported document, whose strings were not all written).
-    const fileVariant = await loadFileVariant();
-    const variantDownload = (variant: ProjectFileVariantDownload) =>
-      file(
-        variant.body,
-        variant.contentType,
-        fileVariantDownloadName({
-          sourcePath: input.sourcePath,
-          locale: localeCode,
-          storedFilename: variant.storedFilename,
-        }),
-        { sandbox: true },
-      );
-    if (
-      fileVariant &&
-      !(
-        (await documentStringsChangedSince({
-          ...scope,
-          repositorySourceFileId: sourceFile.id,
-          targetLocale: input.locale,
-          since: fileVariant.savedAt,
-        })) &&
-        (await documentStringsCoverDocument({
-          ...scope,
-          repositorySourceFileId: sourceFile.id,
-          targetLocale: input.locale,
-          approvedTranslationsOnly: approvedOnly,
-        }))
-      )
-    ) {
-      return variantDownload(fileVariant);
+    // is the file saved for the locale, or a page written from its strings.
+    // - When `approvedOnly` is set on a document with a string writer, always build from
+    //   approved strings so an unapproved saved job file is never served.
+    // - For HTML, any edit/import after the saved file always wins so corrections are never
+    //   masked when one or more keys are untranslated or rejected.
+    // - For other documents (Markdown/MDX/AsciiDoc/TXT), strings win once they changed after
+    //   the saved file and cover the document (preserving regenerated whole-file variants).
+    const htmlImportSettings = isHtml
+      ? normalizeImportSettings(sourceFile.importSettings).html
+      : null;
+    const htmlExcludedElements = htmlImportSettings?.excludedElements;
+    const htmlExcludedAttributes = htmlImportSettings?.excludedAttributes;
+    const fileVariant = usesSavedFile ? await loadFileVariant() : null;
+    if (fileVariant) {
+      const stringsChanged = await documentStringsChangedSince({
+        ...scope,
+        repositorySourceFileId: sourceFile.id,
+        targetLocale: input.locale,
+        since: fileVariant.savedAt,
+      });
+      const stringsWin =
+        stringsChanged &&
+        (isHtml ||
+          (await documentStringsCoverDocument({
+            ...scope,
+            repositorySourceFileId: sourceFile.id,
+            targetLocale: input.locale,
+            approvedTranslationsOnly: approvedOnly,
+          })));
+      if (!stringsWin) {
+        return variantDownload(fileVariant);
+      }
     }
 
-    const written = await writeDocumentFromStrings(stringOptions);
+    const written = await writeDocumentFromStrings({
+      ...stringOptions,
+      htmlExcludedElements,
+      htmlExcludedAttributes,
+    });
     if (written && isOk(written)) {
       await fileVariant?.body.cancel().catch(() => undefined);
       return file(written.value.content, written.value.contentType);
@@ -415,7 +487,7 @@ export async function loadProjectTranslationFileDownload(
     const sourceFormatDownload = await loadProjectSourceFormatTranslationDownload({
       ...stringOptions,
       fileStorageAdapter: input.fileStorageAdapter,
-      skipUntranslatedStrings: input.skipUntranslatedStrings,
+      skipUntranslatedStrings,
     });
     if (sourceFormatDownload?.kind === "file") {
       // A filled-in gettext template is a catalog, so it downloads as .po.
@@ -448,6 +520,7 @@ export async function loadProjectTranslationFileDownload(
     branchName,
     approvedTranslationsOnly: approvedOnly,
     includeAllSourceKeys: true,
+    pseudo,
   });
   if (result.loadedKeyCount === 0) {
     return err({ code: "translations_not_found" });

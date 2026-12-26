@@ -18,7 +18,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 const activityLogRequestTimeout = 30 * time.Second
@@ -58,6 +58,7 @@ var implementedActivityEventTypes = []string{
 	"translation_memory_entries_deleted",
 	"translation_memory_project_attached",
 	"translation_memory_project_detached",
+	"translation_memory_promoted",
 	"translation_memory_action_rejected",
 	"dictionary_created",
 	"dictionary_deleted",
@@ -66,6 +67,7 @@ var implementedActivityEventTypes = []string{
 	"dictionary_words_added",
 	"dictionary_words_removed",
 	"dictionary_words_moved",
+	"dictionary_word_match_case_changed",
 	"dictionary_updated",
 	"dictionary_status_changed",
 	"linked_domain_created",
@@ -80,8 +82,11 @@ var implementedActivityEventTypes = []string{
 	"job_retried",
 	"job_completed",
 	"job_opened",
+	"job_reopened",
 	"job_claimed",
 	"job_released",
+	"job_accepted",
+	"job_declined",
 	"automation_created",
 	"automation_deleted",
 	"automation_run_started",
@@ -105,6 +110,8 @@ var implementedActivityEventTypes = []string{
 	"string_segment_status_changed",
 	"string_segment_hidden",
 	"string_segment_unhidden",
+	"string_segment_source_approved",
+	"string_segment_source_review_requested",
 	"string_segment_locked",
 	"string_segment_unlocked",
 	"string_segment_commented",
@@ -124,7 +131,12 @@ var implementedActivityEventTypes = []string{
 	"ota_distribution_updated",
 	"ota_distribution_released",
 	"ota_distribution_rotated",
+	"ota_distribution_moved",
 	"ota_distribution_revoked",
+	"hyperlab_experiment_created",
+	"hyperlab_experiment_updated",
+	"hyperlab_experiment_status_changed",
+	"hyperlab_experiment_deleted",
 	"tms_agent_automation_updated",
 	"tms_agent_automation_removed",
 	"team_created",
@@ -139,6 +151,10 @@ var implementedActivityEventTypes = []string{
 	"guideline_document_uploaded",
 	"guideline_document_updated",
 	"guideline_document_deleted",
+	"guideline_document_linked",
+	"guideline_document_unlinked",
+	"guideline_document_source_changed",
+	"guideline_document_source_failed",
 	"guideline_document_project_attached",
 	"guideline_document_project_detached",
 	"project_branch_created",
@@ -219,7 +235,7 @@ func (api *activityLogAPI) actor(ctx context.Context, claims AuthClaims, slug st
 	if err != nil {
 		return activityLogActor{}, mapOrganizationAccessError(err, activityLogFailure)
 	}
-	return activityLogActor{userID: resolved.userID, organizationID: resolved.organizationID, organizationSlug: slug, role: resolved.role}, nil
+	return activityLogActor{userID: resolved.UserID, organizationID: resolved.OrganizationID, organizationSlug: slug, role: resolved.Role}, nil
 }
 
 func (api *activityLogAPI) serveHTTP(w http.ResponseWriter, r *http.Request) {
@@ -465,7 +481,9 @@ func encodeActivityLogCursor(cursor activityLogCursor, fingerprint string) strin
 		FilterFingerprint string `json:"filterFingerprint"`
 		ID                string `json:"id"`
 	}{
-		CreatedAt:         formatActivityLogTime(cursor.createdAt),
+		// Microseconds, as Postgres stores them: rounding to milliseconds would skip the
+		// events between the rounded time and the last row's own.
+		CreatedAt:         cursor.createdAt.UTC().Format(time.RFC3339Nano),
 		FilterFingerprint: fingerprint,
 		ID:                cursor.id,
 	})
@@ -498,29 +516,26 @@ func decodeActivityLogCursor(raw, fingerprint string) (activityLogCursor, error)
 	return activityLogCursor{createdAt: createdAt, id: payload.ID}, nil
 }
 
-func activityLogActorDisplayName(kind string, firstName, lastName *string) string {
-	return activityLogActorDisplayNameWithCredential(kind, firstName, lastName, nil)
+func activityLogActorDisplayName(kind string, firstName, lastName, email *string) string {
+	return activityLogActorDisplayNameWithCredential(kind, firstName, lastName, email, nil)
 }
 
-func activityLogActorDisplayNameWithCredential(kind string, firstName, lastName *string, credential *activityLogCredentialView) string {
+func activityLogActorDisplayNameWithCredential(kind string, firstName, lastName, email *string, credential *activityLogCredentialView) string {
 	switch kind {
 	case "system":
 		return "System"
 	case "agent":
 		return "Agent"
 	case "api_key":
-		person := activityLogPersonName(firstName, lastName)
-		if firstName != nil || lastName != nil {
-			if person != "Deleted user" {
-				return person
-			}
+		if person := activityLogPersonName(firstName, lastName, email); person != activityLogDeletedUserName {
+			return person
 		}
 		if credential != nil && credential.name != "" {
 			return credential.name
 		}
 		return "API credential"
 	default:
-		return activityLogPersonName(firstName, lastName)
+		return activityLogPersonName(firstName, lastName, email)
 	}
 }
 
@@ -532,12 +547,12 @@ type activityLogCredentialView struct {
 
 func activityLogActorViewFromRow(
 	kind string,
-	userID, credentialID, firstName, lastName *string,
+	userID, credentialID, firstName, lastName, email *string,
 	credential *activityLogCredentialView,
 ) activityLogActorView {
 	view := activityLogActorView{
 		CredentialID: credentialID,
-		DisplayName:  activityLogActorDisplayNameWithCredential(kind, firstName, lastName, credential),
+		DisplayName:  activityLogActorDisplayNameWithCredential(kind, firstName, lastName, email, credential),
 		Kind:         kind,
 		UserID:       userID,
 	}
@@ -595,7 +610,12 @@ func loadActivityLogCredentialViews(ctx context.Context, pool dictionaryPool, or
 	return views, rows.Err()
 }
 
-func activityLogPersonName(firstName, lastName *string) string {
+// activityLogDeletedUserName stands for a person whose user row is gone.
+const activityLogDeletedUserName = "Deleted user"
+
+// activityLogPersonName is a person's name, or their email address when they have none. Every user
+// row has an email, so pass the row's: without one the person counts as deleted.
+func activityLogPersonName(firstName, lastName, email *string) string {
 	// BOLT OPTIMIZATION: Direct string checking and concatenation avoids slice allocation (make([]string, 0, 2))
 	// and strings.Join overhead on activity log display name formatting.
 	var f, l string
@@ -614,7 +634,12 @@ func activityLogPersonName(firstName, lastName *string) string {
 	if l != "" {
 		return l
 	}
-	return "Deleted user"
+	if email != nil {
+		if e := strings.TrimSpace(*email); e != "" {
+			return e
+		}
+	}
+	return activityLogDeletedUserName
 }
 
 func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActor, query activityLogQuery) (any, int, error) {
@@ -688,7 +713,7 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 
 	rows, err := api.pool.Query(ctx, `
         select e.actor_credential_id, e.actor_kind, e.actor_user_id, e.created_at, e.event_type, e.id,
-               e.payload, e.target_id, e.target_kind, u.first_name, u.last_name
+               e.payload, e.target_id, e.target_kind, u.first_name, u.last_name, u.email
         from organization_activity_events e
         left join users u on u.id = e.actor_user_id
         where `+strings.Join(conditions, " and ")+`
@@ -711,6 +736,7 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 		targetKind        string
 		userFirstName     *string
 		userLastName      *string
+		userEmail         *string
 	}
 	events := make([]eventRow, 0)
 	for rows.Next() {
@@ -728,6 +754,7 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 			&row.targetKind,
 			&row.userFirstName,
 			&row.userLastName,
+			&row.userEmail,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -786,7 +813,7 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 			}
 		}
 		activityLogs = append(activityLogs, activityLogListItem{
-			Actor:     activityLogActorViewFromRow(row.actorKind, row.actorUserID, row.actorCredentialID, row.userFirstName, row.userLastName, credential),
+			Actor:     activityLogActorViewFromRow(row.actorKind, row.actorUserID, row.actorCredentialID, row.userFirstName, row.userLastName, row.userEmail, credential),
 			CreatedAt: formatActivityLogTime(row.createdAt),
 			EventType: row.eventType,
 			ID:        row.id,
@@ -811,7 +838,7 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 
 func (api *activityLogAPI) listActors(ctx context.Context, organizationID string) ([]activityLogActorView, error) {
 	userRows, err := api.pool.Query(ctx, `
-        select distinct e.actor_user_id, u.first_name, u.last_name
+        select distinct e.actor_user_id, u.first_name, u.last_name, u.email
         from organization_activity_events e
         inner join users u on u.id = e.actor_user_id
         where e.organization_id = $1 and e.actor_user_id is not null`, organizationID)
@@ -823,14 +850,14 @@ func (api *activityLogAPI) listActors(ctx context.Context, organizationID string
 	actors := make([]activityLogActorView, 0)
 	for userRows.Next() {
 		var userID string
-		var firstName, lastName *string
-		if err := userRows.Scan(&userID, &firstName, &lastName); err != nil {
+		var firstName, lastName, email *string
+		if err := userRows.Scan(&userID, &firstName, &lastName, &email); err != nil {
 			return nil, err
 		}
 		id := userID
 		actors = append(actors, activityLogActorView{
 			CredentialID: nil,
-			DisplayName:  activityLogPersonName(firstName, lastName),
+			DisplayName:  activityLogPersonName(firstName, lastName, email),
 			Kind:         "user",
 			UserID:       &id,
 		})

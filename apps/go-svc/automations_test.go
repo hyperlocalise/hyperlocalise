@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -126,6 +126,45 @@ func TestWorkspaceAutomationCRUD(t *testing.T) {
 	require.Contains(t, eventTypes, "automation_deleted")
 }
 
+func TestWorkspaceAutomationRefusesStaleEdits(t *testing.T) {
+	testenv.Require(t)
+	f := newAutomationFixture(t, "admin")
+	path := f.scope.OrgPath("/automations")
+	create := f.request(http.MethodPost, path, `{"name": "Shared", "instructions": "First version."}`)
+	require.Equal(t, http.StatusCreated, create.Code, create.Body.String())
+	var body struct {
+		Automation workspaceAutomationRecord `json:"automation"`
+	}
+	require.NoError(t, json.Unmarshal(create.Body.Bytes(), &body))
+	first := body.Automation
+	path += "/" + first.ID
+
+	saved := f.request(http.MethodPatch, path, `{"instructions": "Second version.", "expectedConfigVersion": 1}`)
+	require.Equal(t, http.StatusOK, saved.Code, saved.Body.String())
+
+	stale := f.request(http.MethodPatch, path, `{"name": "Stale", "instructions": "Stale.", "expectedConfigVersion": 1}`)
+	require.Equal(t, http.StatusConflict, stale.Code, stale.Body.String())
+	require.Contains(t, stale.Body.String(), `"version_conflict"`)
+
+	// A write that read the first version before the second was saved is not reported as saved.
+	write, err := parseWorkspaceAutomationUpdate(
+		httptest.NewRequest(http.MethodPatch, path, strings.NewReader(`{"instructions": "Raced."}`)), first)
+	require.NoError(t, err)
+	_, err = f.api.updateWorkspaceAutomation(t.Context(), f.scope.OrganizationID, first, write)
+	var failure *automationError
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, http.StatusConflict, failure.status)
+
+	invalid := f.request(http.MethodPatch, path, `{"name": "Bad", "expectedConfigVersion": 0}`)
+	require.Equal(t, http.StatusBadRequest, invalid.Code, invalid.Body.String())
+
+	detail := f.request(http.MethodGet, path, "")
+	require.NoError(t, json.Unmarshal(detail.Body.Bytes(), &body))
+	require.Equal(t, "Shared", body.Automation.Name)
+	require.Equal(t, "Second version.", body.Automation.Instructions)
+	require.Equal(t, 2, body.Automation.ConfigVersion)
+}
+
 func TestWorkspaceAutomationListIncludesLatestAgentRun(t *testing.T) {
 	testenv.Require(t)
 	f := newAutomationFixture(t, "admin")
@@ -214,7 +253,8 @@ func TestWorkspaceAutomationOverwritesClientPipesWorkosUserID(t *testing.T) {
             "hubspot": {
                 "enabled": true,
                 "workosUserId": "user_other_member"
-            }
+            },
+            "notion": {"enabled": true}
         }
     }`)
 	require.Equal(t, http.StatusCreated, create.Code, create.Body.String())
@@ -225,6 +265,7 @@ func TestWorkspaceAutomationOverwritesClientPipesWorkosUserID(t *testing.T) {
 	require.NoError(t, json.Unmarshal(create.Body.Bytes(), &created))
 	assertToolConfigWorkosUserID(t, created.Automation.ToolConfig, "mailchimp", f.scope.WorkOSUserID)
 	assertToolConfigWorkosUserID(t, created.Automation.ToolConfig, "hubspot", f.scope.WorkOSUserID)
+	assertToolConfigWorkosUserID(t, created.Automation.ToolConfig, "notion", f.scope.WorkOSUserID)
 	require.Equal(t, []any{"campaign_1"}, toolConfigField(t, created.Automation.ToolConfig, "mailchimp", "campaignIds"))
 
 	patch := f.request(http.MethodPatch, path+"/"+created.Automation.ID, `{
@@ -930,7 +971,7 @@ func TestWorkspaceAutomationDetailPushSummaries(t *testing.T) {
 			gotInclude = payload["includePushArticles"]
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"result":{"intercomPush":null,"sanityPush":null,"webflowPush":null,"storyblokPush":null,"brazePush":null,"googleDrivePush":null,"customerIoPush":null,"iterablePush":null,"loopsPush":null,"hubspotPush":{"eligibleLocaleCount":2,"mappedItemCount":1,"pushRunInProgress":false,"items":[]},"mailchimpPush":null}}`))
+		_, _ = w.Write([]byte(`{"result":{"intercomPush":null,"sanityPush":null,"webflowPush":null,"storyblokPush":null,"brazePush":null,"googleDrivePush":null,"customerIoPush":null,"iterablePush":null,"loopsPush":null,"hubspotPush":{"eligibleLocaleCount":2,"mappedItemCount":1,"pushRunInProgress":false,"items":[]},"mailchimpPush":null,"zendeskPush":null,"notionPush":null}}`))
 	}))
 	defer server.Close()
 	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", server.URL)

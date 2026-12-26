@@ -16,7 +16,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
+	"github.com/hyperlocalise/hyperlocalise/internal/glossaryimport"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5"
@@ -32,6 +34,15 @@ type interchangeConcept struct {
 	// Present records which concept fields were supplied by the import
 	// document so merge/update can skip omitted columns (native importer).
 	Present conceptFieldPresence
+	// SourceRow is the concept's first row in a CSV file or sheet, or 0 when unknown.
+	SourceRow int
+	// TermsOnly marks a row of the wide layout, which has one column per language: an existing
+	// concept keeps every field the row leaves blank, and existing terms keep theirs.
+	TermsOnly bool
+}
+
+func (p conceptFieldPresence) any() bool {
+	return p.PrimaryTerm || p.Subject || p.Definition || p.Translatable || p.Note || p.URL || p.Figure
 }
 
 type conceptFieldPresence struct {
@@ -41,6 +52,12 @@ type interchangeTerm struct {
 	ID, Locale, Term, Description, Note, PartOfSpeech, Gender, TermType, URL, Lemma, Status, Provenance, ReviewStatus, CreatedByUserID string
 	CaseSensitive, Forbidden                                                                                                           bool
 	CreatedAt, UpdatedAt                                                                                                               time.Time
+	// CaseSensitiveSet reports whether the file says how to match case. Without it a new term
+	// takes the glossary's default and an existing one keeps its setting.
+	CaseSensitiveSet bool
+	// Unreviewed marks a term the other tool calls new: it waits for review when it is added, and
+	// an existing term keeps its review status.
+	Unreviewed bool
 }
 
 type interchangeImportOptions struct {
@@ -54,6 +71,14 @@ type interchangeImportOptions struct {
 	// Actor names a public API token that started the import. Without it, the run's creator
 	// is recorded as a user.
 	Actor *interchangeImportActor `json:"actor"`
+	// ColumnMapping says what each column of a wide CSV or XLSX file holds. Without it the file
+	// must use the long layout, one row per term.
+	ColumnMapping map[string]glossaryimport.Target `json:"columnMapping"`
+	// PreviewForMode is the mode a preview run tries out. Blank means merge.
+	PreviewForMode string `json:"previewForMode"`
+	// Contributor marks an import by someone who may edit this glossary but does not manage it:
+	// the terms it adds are proposals until a manager approves them.
+	Contributor bool `json:"contributor"`
 }
 
 // deduplicateEnabled reports whether the import should merge concepts by source term.
@@ -74,6 +99,10 @@ type interchangeImportDiagnostic struct {
 	Concept  string
 	Term     string
 	Field    string
+	// SourceRow is the row in the file, or 0 when unknown.
+	SourceRow int
+	// TermText is shown on the review page. It is not stored with the report's entries.
+	TermText string
 }
 
 type interchangeExportOptions struct {
@@ -137,8 +166,10 @@ type runOutcome int
 
 const (
 	runDone runOutcome = iota
-	// runNotClaimed: the run had already ended, or another delivery holds it.
+	// runNotClaimed: the run had already ended.
 	runNotClaimed
+	// runHeld: another delivery is still running it, or ended without saying so.
+	runHeld
 	// runRefused: the file has errors that stop a replace. They are recorded on the run.
 	runRefused
 )
@@ -153,8 +184,8 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 	var organizationID, glossaryID, userID string
 	var options []byte
 	err := pool.QueryRow(ctx, `update glossary_import_runs set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, format, mode, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, glossary_id::text, coalesce(created_by_user_id::text,'')`, message.RunID, message.Operation).Scan(&operation, &format, &mode, &sourceLocation, &sourceKey, &options, &organizationID, &glossaryID, &userID)
-	if err == pgx.ErrNoRows {
-		return runNotClaimed, nil
+	if errors.Is(err, pgx.ErrNoRows) {
+		return unclaimedOutcome(ctx, pool, message.RunID)
 	}
 	if err != nil {
 		return runDone, err
@@ -175,7 +206,7 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 	}
 	if ctx.Err() != nil {
 		// The run stays claimed until the stale-claim window, so SQS must redeliver.
-		return runDone, fmt.Errorf("glossary interchange run interrupted: %w (%v)", ctx.Err(), runErr)
+		return runDone, fmt.Errorf("glossary interchange run interrupted: %w (%v)", ctx.Err(), runErr) //nolint:errorlint // only the interruption decides what happens next
 	}
 	failureCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -190,6 +221,18 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 		slog.WarnContext(ctx, "glossary_interchange_run_status_not_saved", append([]any{"run_status", status}, servicelog.ErrorAttrs(err)...)...)
 	}
 	return runDone, runErr
+}
+
+// unclaimedOutcome tells a run that has ended from one that is still marked as running.
+func unclaimedOutcome(ctx context.Context, pool *pgxpool.Pool, runID string) (runOutcome, error) {
+	var held bool
+	if err := pool.QueryRow(ctx, `select exists(select 1 from glossary_import_runs where id=$1 and status in ('queued','running'))`, runID).Scan(&held); err != nil {
+		return runDone, err
+	}
+	if held {
+		return runHeld, nil
+	}
+	return runNotClaimed, nil
 }
 
 func safeFailureMessage(err error) string {
@@ -261,33 +304,48 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 	if err != nil {
 		return err
 	}
-	concepts, diagnostics, err := decodeDocument(format, data)
-	if err != nil {
-		return permanentGlossaryInterchangeFailure("unreadable_file", err)
-	}
-	if len(diagnostics) > 0 {
-		return permanentGlossaryInterchangeFailure("invalid_rows", errors.New(diagnostics[0]))
-	}
 	var importOptions interchangeImportOptions
 	if err := json.Unmarshal(options, &importOptions); err != nil {
 		return permanentGlossaryInterchangeFailure("invalid_options", fmt.Errorf("decode import options: %w", err))
-	}
-	if importOptions.Actor != nil {
-		servicelog.Identify(ctx, "credential_id", importOptions.Actor.CredentialID)
 	}
 	var sourceLocale string
 	var localeCoverage []string
 	if err := pool.QueryRow(ctx, `select source_locale, locale_coverage from glossaries where id=(select glossary_id from glossary_import_runs where id=$1)`, runID).Scan(&sourceLocale, &localeCoverage); err != nil {
 		return err
 	}
-	configuredLocales := append([]string{sourceLocale}, localeCoverage...)
+	var concepts []interchangeConcept
 	var importDiagnostics []interchangeImportDiagnostic
+	wide := len(importOptions.ColumnMapping) > 0
+	if wide {
+		if concepts, importDiagnostics, err = decodeWide(format, data, importOptions.ColumnMapping, sourceLocale); err != nil {
+			return permanentGlossaryInterchangeFailure("unreadable_file", err)
+		}
+	} else {
+		var diagnostics []string
+		if concepts, diagnostics, err = decodeDocument(format, data); err != nil {
+			return permanentGlossaryInterchangeFailure("unreadable_file", err)
+		}
+		if len(diagnostics) > 0 {
+			return permanentGlossaryInterchangeFailure("invalid_rows", errors.New(diagnostics[0]))
+		}
+	}
+	if importOptions.Actor != nil {
+		servicelog.Identify(ctx, "credential_id", importOptions.Actor.CredentialID)
+	}
+	configuredLocales := append([]string{sourceLocale}, localeCoverage...)
 	filteredConcepts := make([]interchangeConcept, 0, len(concepts))
 	for _, concept := range concepts {
 		terms := make([]interchangeTerm, 0, len(concept.Terms))
 		for _, term := range concept.Terms {
 			rawLocale := normalizeGlossaryLocale(term.Locale)
-			locale, mapped := mappedImportLocale(rawLocale, configuredLocales, importOptions.LocaleMapping)
+			var locale string
+			var mapped bool
+			if wide {
+				// The importer chose this language for the column, so do not guess another region.
+				locale = configuredSpelling(rawLocale, configuredLocales)
+			} else {
+				locale, mapped = mappedImportLocale(rawLocale, configuredLocales, importOptions.LocaleMapping)
+			}
 			canonical, valid := canonicalGlossaryImportLocale(locale)
 			if !valid {
 				code := "invalid_locale"
@@ -302,6 +360,9 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 					Concept:  concept.ID,
 					Term:     term.ID,
 					Field:    "locale",
+
+					SourceRow: concept.SourceRow,
+					TermText:  term.Term,
 				})
 				continue
 			}
@@ -326,6 +387,9 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 					Code:     "concept_has_no_valid_terms",
 					Message:  "Concept has no valid terms and was not imported.",
 					Concept:  concept.ID,
+
+					SourceRow: concept.SourceRow,
+					TermText:  concept.PrimaryTerm,
 				})
 			}
 			continue
@@ -348,6 +412,9 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 						Message:  "Concept has no term in the glossary source locale.",
 						Concept:  concept.ID,
 						Field:    "sourceLocale",
+
+						SourceRow: concept.SourceRow,
+						TermText:  concept.PrimaryTerm,
 					})
 					continue
 				}
@@ -372,13 +439,14 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 		}
 		return errReplaceRefused
 	}
-	if mode == "preview" {
-		_, err = pool.Exec(ctx, `update glossary_import_runs set status='completed', processing_started_at=null, counts=$2::jsonb, completed_at=now() where id=$1`, runID, json.RawMessage(fmt.Sprintf(`{"concepts":%d,"terms":%d}`, len(concepts), countTerms(concepts))))
+	glossaryID, createdByUserID := "", ""
+	save := saveConceptOptions{sourceLocale: sourceLocale, deduplicate: importOptions.deduplicateEnabled(), contributor: importOptions.Contributor}
+	if err := pool.QueryRow(ctx, `select g.id::text, coalesce(r.created_by_user_id::text,''), g.default_include_word_forms, g.default_case_sensitive from glossary_import_runs r join glossaries g on g.id=r.glossary_id where r.id=$1`, runID).Scan(&glossaryID, &createdByUserID, &save.defaultIncludeWordForms, &save.defaultCaseSensitive); err != nil {
 		return err
 	}
-	glossaryID := ""
-	if err := pool.QueryRow(ctx, `select glossary_id from glossary_import_runs where id=$1`, runID).Scan(&glossaryID); err != nil {
-		return err
+	save.createdByUserID = createdByUserID
+	if mode == "preview" {
+		return previewImport(ctx, pool, runID, glossaryID, importOptions.PreviewForMode, concepts, importDiagnostics, save)
 	}
 	if mode == "replace" {
 		currentConcepts, err := loadConcepts(ctx, pool, glossaryID)
@@ -402,43 +470,30 @@ func runImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if mode == "replace" {
-		if _, err := tx.Exec(ctx, `delete from glossary_concepts where glossary_id=$1`, glossaryID); err != nil {
-			return err
-		}
+	applied, err := applyConcepts(ctx, tx, glossaryID, mode, concepts, importDiagnostics, save)
+	if err != nil {
+		return err
 	}
-	var mutationCounts importMutationCounts
-	for _, concept := range concepts {
-		counts, err := saveConcept(ctx, tx, glossaryID, concept, mode, saveConceptOptions{
-			sourceLocale: sourceLocale,
-			deduplicate:  importOptions.deduplicateEnabled(),
-		})
-		if err != nil {
-			return err
-		}
-		mutationCounts.ConceptsCreated += counts.ConceptsCreated
-		mutationCounts.ConceptsUpdated += counts.ConceptsUpdated
-		mutationCounts.ConceptsMerged += counts.ConceptsMerged
-		mutationCounts.TermsCreated += counts.TermsCreated
-		mutationCounts.TermsUpdated += counts.TermsUpdated
-		mutationCounts.TermsMerged += counts.TermsMerged
-	}
-	if err := refreshGlossaryLocaleCoverage(ctx, tx, glossaryID, sourceLocale); err != nil {
+	if err := refreshGlossaryLocaleCoverage(ctx, tx, glossaryID, sourceLocale, createdByUserID); err != nil {
 		return err
 	}
 	if err := recordGlossaryImportedActivity(ctx, tx, runID, glossaryID, countTerms(concepts), importOptions.Actor); err != nil {
 		return err
 	}
+	if err := recordGlossaryImportedHistory(ctx, tx, runID, applied.changes.counts, importOptions.Actor); err != nil {
+		return err
+	}
 	servicelog.NoteContext(ctx,
-		"concepts_created", mutationCounts.ConceptsCreated, "concepts_updated", mutationCounts.ConceptsUpdated, "concepts_merged", mutationCounts.ConceptsMerged,
-		"terms_created", mutationCounts.TermsCreated, "terms_updated", mutationCounts.TermsUpdated, "terms_merged", mutationCounts.TermsMerged,
+		"concepts_created", applied.mutations.ConceptsCreated, "concepts_updated", applied.mutations.ConceptsUpdated, "concepts_merged", applied.mutations.ConceptsMerged,
+		"terms_created", applied.mutations.TermsCreated, "terms_updated", applied.mutations.TermsUpdated, "terms_merged", applied.mutations.TermsMerged,
 	)
-	countsJSON, _ := json.Marshal(map[string]int{
+	counts := map[string]int{
 		"concepts": len(concepts), "terms": countTerms(concepts),
-		"created": mutationCounts.TermsCreated, "updated": mutationCounts.TermsUpdated, "merged": mutationCounts.TermsMerged,
-		"conceptsCreated": mutationCounts.ConceptsCreated, "conceptsUpdated": mutationCounts.ConceptsUpdated, "conceptsMerged": mutationCounts.ConceptsMerged,
-		"termsCreated": mutationCounts.TermsCreated, "termsUpdated": mutationCounts.TermsUpdated, "termsMerged": mutationCounts.TermsMerged,
-	})
+		"created": applied.mutations.TermsCreated, "updated": applied.mutations.TermsUpdated, "merged": applied.mutations.TermsMerged,
+		"conceptsCreated": applied.mutations.ConceptsCreated, "conceptsUpdated": applied.mutations.ConceptsUpdated, "conceptsMerged": applied.mutations.ConceptsMerged,
+		"termsCreated": applied.mutations.TermsCreated, "termsUpdated": applied.mutations.TermsUpdated, "termsMerged": applied.mutations.TermsMerged,
+	}
+	countsJSON, _ := json.Marshal(counts)
 	// Completing the run in the import transaction keeps a retry from re-applying committed rows.
 	if _, err := tx.Exec(ctx, `update glossary_import_runs set status='completed', processing_started_at=null, counts=$2::jsonb, completed_at=now() where id=$1`, runID, countsJSON); err != nil {
 		return err
@@ -467,15 +522,36 @@ func persistImportDiagnostics(ctx context.Context, pool *pgxpool.Pool, runID str
 	if _, err := pool.Exec(ctx, `delete from glossary_import_report_entries where run_id=$1`, runID); err != nil {
 		return err
 	}
-	for _, diagnostic := range diagnostics {
-		if _, err := pool.Exec(ctx, `insert into glossary_import_report_entries (run_id, severity, code, message, concept_id, term_id, field) values ($1,$2,$3,$4,$5,$6,$7)`, runID, diagnostic.Severity, diagnostic.Code, diagnostic.Message, diagnostic.Concept, diagnostic.Term, diagnostic.Field); err != nil {
+	for start := 0; start < len(diagnostics); start += importBatchTerms {
+		var severities, codes, messages, conceptIDs, termIDs, fields []string
+		var sourceRows []int
+		for _, diagnostic := range diagnostics[start:min(start+importBatchTerms, len(diagnostics))] {
+			severities = append(severities, diagnostic.Severity)
+			codes = append(codes, diagnostic.Code)
+			messages = append(messages, diagnostic.Message)
+			sourceRows = append(sourceRows, diagnostic.SourceRow)
+			conceptIDs = append(conceptIDs, diagnostic.Concept)
+			termIDs = append(termIDs, diagnostic.Term)
+			fields = append(fields, diagnostic.Field)
+		}
+		// Reports list diagnostics by created_at, so each one is a microsecond after the last.
+		if _, err := pool.Exec(ctx, `insert into glossary_import_report_entries (run_id, severity, code, message, source_row, concept_id, term_id, field, created_at)
+			select $1::uuid, d.severity, d.code, d.message, nullif(d.source_row, 0), d.concept_id, d.term_id, d.field, now() + ($2::bigint + d.position) * interval '1 microsecond'
+			from unnest($3::text[], $4::text[], $5::text[], $6::int[], $7::text[], $8::text[], $9::text[]) with ordinality
+			  as d(severity, code, message, source_row, concept_id, term_id, field, position)`,
+			runID, start, severities, codes, messages, sourceRows, conceptIDs, termIDs, fields); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func loadConcepts(ctx context.Context, pool *pgxpool.Pool, glossaryID string) ([]interchangeConcept, error) {
+// conceptReader is a pool or a transaction.
+type conceptReader interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+func loadConcepts(ctx context.Context, pool conceptReader, glossaryID string) ([]interchangeConcept, error) {
 	rows, err := pool.Query(ctx, `select c.id,c.primary_term,c.subject,c.definition,c.translatable,coalesce(c.note,''),coalesce(c.url,''),coalesce(c.figure,''),coalesce(c.created_by_user_id::text,''),c.created_at,c.updated_at from glossary_concepts c where c.glossary_id=$1 and c.archived_at is null order by c.id`, glossaryID)
 	if err != nil {
 		return nil, err
@@ -574,13 +650,44 @@ type importMutationCounts struct {
 	TermsMerged     int
 }
 
+func (c *importMutationCounts) add(other importMutationCounts) {
+	c.ConceptsCreated += other.ConceptsCreated
+	c.ConceptsUpdated += other.ConceptsUpdated
+	c.ConceptsMerged += other.ConceptsMerged
+	c.TermsCreated += other.TermsCreated
+	c.TermsUpdated += other.TermsUpdated
+	c.TermsMerged += other.TermsMerged
+}
+
 type saveConceptOptions struct {
 	sourceLocale string
 	deduplicate  bool
+	// contributor stores the terms the import adds as proposals by createdByUserID.
+	contributor     bool
+	createdByUserID string
+	// Matching settings a new term takes when the file does not say.
+	defaultIncludeWordForms bool
+	defaultCaseSensitive    bool
 }
 
-func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchangeConcept, mode string, options saveConceptOptions) (importMutationCounts, error) {
-	var counts importMutationCounts
+// savedConcept is what saveConcept did with one concept of the file.
+type savedConcept struct {
+	importMutationCounts
+	// ConceptID is the concept the file's row became or changed.
+	ConceptID string
+	// SkipCode says why the mode left the concept out, and is blank when it was saved.
+	SkipCode string
+}
+
+const (
+	skipConceptExists   = "concept_exists"
+	skipConceptNotFound = "concept_not_found"
+)
+
+// saveConcept saves one concept. saveConcepts does the same for many at once, and must follow any
+// change made here.
+func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchangeConcept, mode string, options saveConceptOptions) (savedConcept, error) {
+	var counts savedConcept
 	var conceptID string
 	lookupErr := pgx.ErrNoRows
 	// matchedByDedupe is set only when the case-insensitive source-term lookup found the concept.
@@ -594,22 +701,24 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 	// Only match on an explicitly supplied primary term. Decode may derive
 	// PrimaryTerm from the first term when the cell is blank; using that for
 	// identity would merge unrelated concepts because primary_term is not unique.
-	if lookupErr == pgx.ErrNoRows && shouldLookupConceptByPrimaryTerm(c) {
-		lookupErr = tx.QueryRow(ctx, `select id from glossary_concepts where glossary_id=$1 and primary_term=$2 and archived_at is null limit 1`, glossaryID, c.PrimaryTerm).Scan(&conceptID)
+	if errors.Is(lookupErr, pgx.ErrNoRows) && shouldLookupConceptByPrimaryTerm(c) {
+		lookupErr = tx.QueryRow(ctx, `select id from glossary_concepts where glossary_id=$1 and primary_term=$2 and archived_at is null order by created_at, id limit 1`, glossaryID, c.PrimaryTerm).Scan(&conceptID)
 	}
-	if lookupErr == pgx.ErrNoRows && options.deduplicate {
+	if errors.Is(lookupErr, pgx.ErrNoRows) && options.deduplicate {
 		if sourceTerm := conceptSourceTerm(c, options.sourceLocale); sourceTerm != "" {
 			lookupErr = tx.QueryRow(ctx, findConceptBySourceTermSQL, glossaryID, options.sourceLocale, sourceTerm).Scan(&conceptID)
 			matchedByDedupe = lookupErr == nil
 		}
 	}
-	if lookupErr != nil && lookupErr != pgx.ErrNoRows {
+	if lookupErr != nil && !errors.Is(lookupErr, pgx.ErrNoRows) {
 		return counts, lookupErr
 	}
 	if mode == "create" && lookupErr == nil {
+		counts.SkipCode = skipConceptExists
 		return counts, nil
 	}
-	if mode == "update" && lookupErr == pgx.ErrNoRows {
+	if mode == "update" && errors.Is(lookupErr, pgx.ErrNoRows) {
+		counts.SkipCode = skipConceptNotFound
 		return counts, nil
 	}
 	if conceptID == "" {
@@ -621,15 +730,21 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 		if strings.TrimSpace(primaryTerm) == "" && len(c.Terms) > 0 {
 			primaryTerm = c.Terms[0].Term
 		}
-		if err := tx.QueryRow(ctx, `insert into glossary_concepts (glossary_id,primary_term,subject,definition,translatable,note,url,figure) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`, glossaryID, primaryTerm, c.Subject, c.Definition, translatable, c.Note, c.URL, c.Figure).Scan(&conceptID); err != nil {
+		reviewStatus := "approved"
+		if options.contributor {
+			reviewStatus = "proposed"
+		}
+		if err := tx.QueryRow(ctx, `insert into glossary_concepts (glossary_id,primary_term,subject,definition,translatable,note,url,figure,review_status) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`, glossaryID, primaryTerm, c.Subject, c.Definition, translatable, c.Note, c.URL, c.Figure, reviewStatus).Scan(&conceptID); err != nil {
 			return counts, err
 		}
 		counts.ConceptsCreated = 1
 	} else {
 		// Match native merge: only write fields the import actually supplied.
-		query, args := conceptMergeUpdate(conceptID, c)
-		if _, err := tx.Exec(ctx, query, args...); err != nil {
-			return counts, err
+		if !c.TermsOnly || c.Present.any() {
+			query, args := conceptMergeUpdate(conceptID, c)
+			if _, err := tx.Exec(ctx, query, args...); err != nil {
+				return counts, err
+			}
 		}
 		if mode == "merge" {
 			counts.ConceptsMerged = 1
@@ -637,18 +752,15 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 			counts.ConceptsUpdated = 1
 		}
 	}
+	counts.ConceptID = conceptID
 	for _, t := range c.Terms {
-		provenance := t.Provenance
-		if provenance == "" {
-			provenance = "manual"
-		}
-		reviewStatus := t.ReviewStatus
-		if reviewStatus == "" {
-			reviewStatus = "proposed"
-		}
-		status := t.Status
-		if status == "" {
-			status = "draft"
+		write := newTermWrite(glossaryID, conceptID, t, c.TermsOnly, options)
+		updated := func() {
+			if mode == "merge" {
+				counts.TermsMerged++
+			} else {
+				counts.TermsUpdated++
+			}
 		}
 		if stableTermID := strings.TrimPrefix(t.ID, "t-"); mode != "create" {
 			if _, parseErr := uuid.Parse(stableTermID); parseErr == nil {
@@ -660,17 +772,13 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 					if glossaryTermBelongsToOtherConcept(existingConceptID, conceptID) {
 						return counts, permanentGlossaryInterchangeFailure("term_in_another_concept", fmt.Errorf("term id %q belongs to another concept in this glossary", stableTermID))
 					}
-					if err = updateGlossaryTerm(ctx, tx, stableTermID, t, status, provenance, reviewStatus); err != nil {
+					if err = write.update(ctx, tx, stableTermID); err != nil {
 						return counts, err
 					}
-					if mode == "merge" {
-						counts.TermsMerged++
-					} else {
-						counts.TermsUpdated++
-					}
+					updated()
 					continue
 				}
-				if err != pgx.ErrNoRows {
+				if !errors.Is(err, pgx.ErrNoRows) {
 					return counts, err
 				}
 			}
@@ -682,22 +790,17 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 			var existingTermID string
 			err := tx.QueryRow(ctx, findConceptTermCaseInsensitiveSQL, glossaryID, conceptID, t.Locale, t.Term).Scan(&existingTermID)
 			if err == nil {
-				if err = updateGlossaryTerm(ctx, tx, existingTermID, t, status, provenance, reviewStatus); err != nil {
+				if err = write.update(ctx, tx, existingTermID); err != nil {
 					return counts, err
 				}
-				if mode == "merge" {
-					counts.TermsMerged++
-				} else {
-					counts.TermsUpdated++
-				}
+				updated()
 				continue
 			}
-			if err != pgx.ErrNoRows {
+			if !errors.Is(err, pgx.ErrNoRows) {
 				return counts, err
 			}
 		}
-		_, err := tx.Exec(ctx, `insert into glossary_terms (glossary_id,concept_id,locale,term,source_term,target_term,description,note,part_of_speech,gender,term_type,url,lemma,status,case_sensitive,forbidden,provenance,review_status) values ($1,$2,$3,$4,$4,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) on conflict (concept_id,locale,term) where concept_id is not null and locale is not null and term is not null do update set description=excluded.description,note=excluded.note,part_of_speech=excluded.part_of_speech,gender=excluded.gender,term_type=excluded.term_type,url=excluded.url,lemma=excluded.lemma,status=excluded.status,case_sensitive=excluded.case_sensitive,forbidden=excluded.forbidden,provenance=excluded.provenance,review_status=excluded.review_status,updated_at=now()`, glossaryID, conceptID, t.Locale, t.Term, t.Description, t.Note, t.PartOfSpeech, t.Gender, t.TermType, t.URL, t.Lemma, status, t.CaseSensitive, t.Forbidden, provenance, reviewStatus)
-		if err != nil {
+		if err := write.upsert(ctx, tx); err != nil {
 			return counts, err
 		}
 		if mode == "merge" {
@@ -707,12 +810,6 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 		}
 	}
 	return counts, nil
-}
-
-// updateGlossaryTerm overwrites an existing term with the imported values, including its text.
-func updateGlossaryTerm(ctx context.Context, tx pgx.Tx, termID string, t interchangeTerm, status, provenance, reviewStatus string) error {
-	_, err := tx.Exec(ctx, `update glossary_terms set locale=$2,term=$3,source_term=$3,target_term=$3,description=$4,note=$5,part_of_speech=$6,gender=$7,term_type=$8,url=$9,lemma=$10,status=$11,case_sensitive=$12,forbidden=$13,provenance=$14,review_status=$15,updated_at=now() where id=$1`, termID, t.Locale, t.Term, t.Description, t.Note, t.PartOfSpeech, t.Gender, t.TermType, t.URL, t.Lemma, status, t.CaseSensitive, t.Forbidden, provenance, reviewStatus)
-	return err
 }
 
 func conceptMergeUpdate(conceptID string, c interchangeConcept) (string, []any) {
@@ -921,6 +1018,9 @@ func decodeXLSX(data []byte) ([]interchangeConcept, []string, error) {
 		return nil, nil, err
 	}
 	defer func() { _ = f.Close() }()
+	if !glossaryimport.HasInterchangeSheets(f) {
+		return decodeLongSheet(data)
+	}
 	conceptRows, err := f.GetRows("Concepts")
 	if err != nil {
 		return nil, nil, err
@@ -943,7 +1043,7 @@ func decodeXLSX(data []byte) ([]interchangeConcept, []string, error) {
 			continue
 		}
 		byID[id] = len(concepts)
-		concept := interchangeConcept{ID: id}
+		concept := interchangeConcept{ID: id, SourceRow: rowIndex + 2}
 		if primaryTerm := rowValue(row, conceptHeader, "primaryterm"); primaryTerm != "" {
 			applyPresentConceptString(&concept.PrimaryTerm, &concept.Present.PrimaryTerm, primaryTerm, conceptHeader, "primaryterm")
 		}
@@ -977,7 +1077,7 @@ func decodeXLSX(data []byte) ([]interchangeConcept, []string, error) {
 			Description: rowValue(row, termHeader, "description"), Note: rowValue(row, termHeader, "note"), PartOfSpeech: rowValue(row, termHeader, "partofspeech"),
 			Gender: rowValue(row, termHeader, "gender"), TermType: rowValue(row, termHeader, "termtype"), URL: rowValue(row, termHeader, "url"), Lemma: rowValue(row, termHeader, "lemma"),
 			Status: rowValue(row, termHeader, "status"), Provenance: rowValue(row, termHeader, "provenance"), ReviewStatus: rowValue(row, termHeader, "reviewstatus"),
-			CaseSensitive: strings.ToLower(rowValue(row, termHeader, "casesensitive")) == "true", Forbidden: strings.ToLower(rowValue(row, termHeader, "forbidden")) == "true",
+			CaseSensitive: strings.ToLower(rowValue(row, termHeader, "casesensitive")) == "true", CaseSensitiveSet: rowValue(row, termHeader, "casesensitive") != "", Forbidden: strings.ToLower(rowValue(row, termHeader, "forbidden")) == "true",
 		})
 	}
 	// Match CSV/TBX and the native importer: derive primaryTerm from the first
@@ -1015,6 +1115,28 @@ func decodeCSV(data []byte) ([]interchangeConcept, []string, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	return decodeLongRows(rows)
+}
+
+// decodeLongSheet reads a workbook without our two sheets whose first sheet has one row per term.
+func decodeLongSheet(data []byte) ([]interchangeConcept, []string, error) {
+	table, err := glossaryimport.ReadTable("xlsx", data)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !glossaryimport.IsLongHeader(table[0].Cells) {
+		return nil, nil, errors.New("the workbook has no Concepts and Terms sheets, and its first sheet has no locale and term columns")
+	}
+	// Keep the blank rows, so the numbers in messages match the sheet.
+	first := table[0].Number
+	rows := make([][]string, table[len(table)-1].Number-first+1)
+	for _, row := range table {
+		rows[row.Number-first] = row.Cells
+	}
+	return decodeLongRows(rows)
+}
+
+func decodeLongRows(rows [][]string) ([]interchangeConcept, []string, error) {
 	if len(rows) == 0 {
 		return nil, nil, nil
 	}
@@ -1023,13 +1145,10 @@ func decodeCSV(data []byte) ([]interchangeConcept, []string, error) {
 	for i, h := range rows[0] {
 		header[strings.ToLower(strings.TrimSpace(h))] = i
 	}
-	if _, ok := header["conceptid"]; ok {
-		if _, hasLocale := header["locale"]; hasLocale {
-			if _, hasTerm := header["term"]; hasTerm {
-				start = 1
-			}
-		}
-	} else {
+	if glossaryimport.IsLongHeader(rows[0]) {
+		// Without a conceptId column, a term is its own concept.
+		start = 1
+	} else if _, ok := header["conceptid"]; !ok {
 		header = map[string]int{"conceptid": 0, "locale": 1, "term": 2}
 	}
 	get := func(r []string, k string) string {
@@ -1057,7 +1176,7 @@ func decodeCSV(data []byte) ([]interchangeConcept, []string, error) {
 		}
 		c := by[id]
 		if c == nil {
-			c = &interchangeConcept{ID: id}
+			c = &interchangeConcept{ID: id, SourceRow: start + rowIndex + 1}
 			by[id] = c
 			order = append(order, id)
 		}
@@ -1088,7 +1207,7 @@ func decodeCSV(data []byte) ([]interchangeConcept, []string, error) {
 			ID: get(r, "termid"), Locale: locale, Term: term, Description: get(r, "description"), Note: get(r, "termnote"),
 			PartOfSpeech: get(r, "partofspeech"), Gender: get(r, "gender"), TermType: get(r, "termtype"), URL: get(r, "termurl"),
 			Lemma: get(r, "lemma"), Status: get(r, "status"), Provenance: get(r, "provenance"), ReviewStatus: get(r, "reviewstatus"),
-			CaseSensitive: strings.ToLower(get(r, "casesensitive")) == "true", Forbidden: strings.ToLower(get(r, "forbidden")) == "true",
+			CaseSensitive: strings.ToLower(get(r, "casesensitive")) == "true", CaseSensitiveSet: get(r, "casesensitive") != "", Forbidden: strings.ToLower(get(r, "forbidden")) == "true",
 		})
 	}
 	out := make([]interchangeConcept, 0, len(order))
@@ -1182,7 +1301,7 @@ func applyPresentConceptBool(dst *bool, present *bool, value string, header map[
 	*present = true
 }
 
-func refreshGlossaryLocaleCoverage(ctx context.Context, tx pgx.Tx, glossaryID, sourceLocale string) error {
+func refreshGlossaryLocaleCoverage(ctx context.Context, tx pgx.Tx, glossaryID, sourceLocale, updatedByUserID string) error {
 	_, err := tx.Exec(ctx, `
 		update glossaries g
 		set locale_coverage = coalesce(
@@ -1198,8 +1317,9 @@ func refreshGlossaryLocaleCoverage(ctx context.Context, tx pgx.Tx, glossaryID, s
 			'[]'::jsonb
 		),
 		-- go-svc keys cached glossary reads to updated_at, so this invalidates them.
-		updated_at = now()
-		where g.id = $1`, glossaryID, sourceLocale)
+		updated_at = now(),
+		updated_by_user_id = nullif($3, '')::uuid
+		where g.id = $1`, glossaryID, sourceLocale, updatedByUserID)
 	return err
 }
 
@@ -1236,4 +1356,30 @@ func recordGlossaryImportedActivity(ctx context.Context, tx pgx.Tx, runID, gloss
 		return permanentGlossaryInterchangeFailure("invalid_activity", fmt.Errorf("validate glossary_imported activity: %w", err))
 	}
 	return activitylog.NewStore(tx).Insert(ctx, event)
+}
+
+// recordGlossaryImportedHistory adds the import's one entry to the glossary's history, in the
+// import's transaction, and logs the glossary for open editors. The counts are of concepts.
+func recordGlossaryImportedHistory(ctx context.Context, tx pgx.Tx, runID string, counts conceptChangeCounts, actor *interchangeImportActor) error {
+	attributes, err := json.Marshal(map[string]any{
+		"resourceKind": "glossary", "runId": runID,
+		"created": counts.New, "updated": counts.Updated, "skipped": counts.Skipped,
+	})
+	if err != nil {
+		return err
+	}
+	actorKind, credentialID := "user", ""
+	if actor != nil && actor.Kind == "api_key" && actor.CredentialID != "" {
+		actorKind, credentialID = "api_key", actor.CredentialID
+	}
+	var log languagelog.Log
+	var glossaryID string
+	if err := tx.QueryRow(ctx, `insert into glossary_history_events (organization_id, glossary_id, event_type, actor_kind, actor_user_id, actor_credential_id, version, attributes)
+		select organization_id, glossary_id, 'imported', $2, created_by_user_id, nullif($3, ''), 1, $4::jsonb || jsonb_build_object('filename', source_filename)
+		from glossary_import_runs where id=$1
+		returning organization_id::text, glossary_id::text, coalesce(actor_user_id::text, '')`,
+		runID, actorKind, credentialID, string(attributes)).Scan(&log.OrganizationID, &glossaryID, &log.UserID); err != nil {
+		return fmt.Errorf("record glossary import history: %w", err)
+	}
+	return log.Glossary(ctx, tx, glossaryID)
 }

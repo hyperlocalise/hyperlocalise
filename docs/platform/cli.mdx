@@ -10,14 +10,14 @@ Before you begin, [install Hyperlocalise CLI](/cli/getting-started/install) and 
 ## Create an API key
 
 1. Open **Settings** → **API Keys**.
-2. Click **Create API key**.
+2. Click **Create key**.
 3. Enter a **Key name** such as `Production CI`.
 4. Click **Create key**.
 5. Click **Copy**. Platform shows the secret once.
 
 Treat the key like a password. Do not commit it to git. Revoke it from the same page if it leaks.
 
-Omitting permissions grants every scope the owner can hold. CLI sync needs `files:read` and `files:write`. Job permissions matter when your own scripts create or poll jobs. TMX import and export on the public API need `memories:read` and `memories:write`.
+Omitting permissions grants every scope the owner can hold. CLI sync needs `files:read` and `files:write`, and `sync push` uploads source files only with a key owned by an admin, localization manager or developer. Job permissions matter when your own scripts create or poll jobs. TMX import and export on the public API need `memories:read` and `memories:write`.
 
 ## Point the CLI at the project
 

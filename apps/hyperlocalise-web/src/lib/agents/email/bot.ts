@@ -50,7 +50,12 @@ import {
   linkJobToInteraction,
 } from "@/lib/conversations/interactions";
 import { resolveInboundEmailOrganization } from "./organizations";
-import type { EmailBotState, PendingEmailAgentTask, RawEmailMessage } from "./types";
+import type {
+  EmailAttachment,
+  EmailBotState,
+  PendingEmailAgentTask,
+  RawEmailMessage,
+} from "./types";
 import { isInboundSenderAuthenticated } from "./sender-authentication";
 import { lookupUserByEmail } from "./users";
 
@@ -243,7 +248,8 @@ function attachmentName(att: { filename: string | null; id: string }) {
 function formatPendingAttachmentList(pending: PendingEmailAgentTask) {
   const fileLines = pending.attachments.map((att) => `- ${attachmentName(att)}`);
   const imageLines =
-    pending.imageAttachments?.map((att, index) => `- ${att.name ?? `image-${index + 1}`}`) ?? [];
+    pending.imageAttachments?.map((att, index) => `- ${att.filename ?? `image-${index + 1}`}`) ??
+    [];
   return [...imageLines, ...fileLines].join("\n");
 }
 
@@ -262,7 +268,7 @@ function buildSupportedRequestHelp() {
     "",
     "Supported files include documents, spreadsheets, JSON, or text files.",
     "",
-    "—Hyperlocalise Agent",
+    "Hyperlocalise Agent",
   ].join("\n");
 }
 
@@ -279,7 +285,7 @@ function buildUnsupportedCapabilityMessage(intent: EmailRequestIntent) {
     "",
     "For now, this inbox can translate supported files and localize images when you include a target language.",
     "",
-    "—Hyperlocalise Agent",
+    "Hyperlocalise Agent",
   ].join("\n");
 }
 
@@ -289,7 +295,7 @@ function buildImageStateLostMessage(pending: PendingEmailAgentTask) {
     "",
     "Please resend the image with the target language if you still need the image localized.",
     "",
-    "—Hyperlocalise Agent",
+    "Hyperlocalise Agent",
     `Request ID: ${pending.requestId}`,
   ].join("\n");
 }
@@ -308,7 +314,7 @@ function buildClarificationMessage(pending: PendingEmailAgentTask) {
     "- English to Vietnamese",
     "- source: en-US, target: vi-VN",
     "",
-    "—Hyperlocalise Agent",
+    "Hyperlocalise Agent",
     `Request ID: ${pending.requestId}`,
   ].join("\n");
 }
@@ -324,7 +330,7 @@ function buildConfirmationMessage(pending: PendingEmailAgentTask) {
     `Target: ${pending.targetLocale}`,
     pending.instructions ? `Instructions: ${pending.instructions}` : null,
     "",
-    "—Hyperlocalise Agent",
+    "Hyperlocalise Agent",
     `Request ID: ${pending.requestId}`,
   ]
     .filter((line): line is string => line !== null)
@@ -336,7 +342,7 @@ function buildIntakeReceipt(input: {
   skippedDuplicateCount: number;
 }) {
   const lines = [
-    `Thanks. I've queued ${input.pending.attachments.length === 1 ? "the file" : "the files"} for translation into ${input.pending.targetLocale}. You should receive the finished ${input.pending.attachments.length === 1 ? "file" : "files"} in this thread shortly — usually within a minute or two.`,
+    `Thanks. I've queued ${input.pending.attachments.length === 1 ? "the file" : "the files"} for translation into ${input.pending.targetLocale}. You should receive the finished ${input.pending.attachments.length === 1 ? "file" : "files"} in this thread shortly, usually within a minute or two.`,
     "",
     "Files:",
     formatPendingAttachmentList(input.pending),
@@ -348,11 +354,87 @@ function buildIntakeReceipt(input: {
       ? `I skipped ${input.skippedDuplicateCount} duplicate file request${input.skippedDuplicateCount === 1 ? "" : "s"} that were already in progress.`
       : null,
     "",
-    "—Hyperlocalise Agent",
+    "Hyperlocalise Agent",
     `Request ID: ${input.pending.requestId}`,
   ];
 
   return lines.filter((line): line is string => line !== null).join("\n");
+}
+
+function buildImageFailureMessage(imageName: string | null | undefined) {
+  return [
+    `Sorry, I couldn't localize ${imageName ?? "your image"}.`,
+    "",
+    "Could you send it again? If it fails a second time, try another image file.",
+    "",
+    "Hyperlocalise Agent",
+  ].join("\n");
+}
+
+function buildUnexpectedFailureMessage() {
+  return [
+    "Sorry, something went wrong on our end and I couldn't finish this request.",
+    "",
+    "Could you send it again in a few minutes?",
+    "",
+    "Hyperlocalise Agent",
+  ].join("\n");
+}
+
+/** Localizes each image. When one fails the sender is told, and the others still go on. */
+async function localizeImages(input: {
+  thread: Thread<EmailBotState>;
+  messageText: string;
+  images: Message["attachments"];
+  raw: Pick<RawEmailMessage, "emailId" | "subject" | "messageId">;
+  intent: EmailRequestIntent;
+  organizationId: string;
+  conversationId?: string;
+  handleImageAttachment: typeof handleImageAttachment;
+}) {
+  const { thread, images, raw, intent, organizationId, conversationId } = input;
+  for (const image of images) {
+    try {
+      await input.handleImageAttachment(thread, { text: input.messageText }, image, raw, intent, {
+        organizationId,
+        interactionId: conversationId,
+      });
+    } catch (error) {
+      logger.error(
+        { thread: thread.id, error: error instanceof Error ? error.message : String(error) },
+        "image localization failed",
+      );
+      await thread.post(buildImageFailureMessage(image.name));
+    }
+  }
+}
+
+/** The images of a request that waited for an answer, which Resend still holds. */
+async function fetchPendingImages(
+  pending: PendingEmailAgentTask,
+  fetchDownloadUrls: typeof fetchAttachmentDownloadUrls,
+): Promise<Message["attachments"] | null> {
+  try {
+    const files = await fetchDownloadUrls(pending.emailId, pending.imageAttachments ?? []);
+    return files.map(({ filename, contentType, downloadUrl }) => ({
+      type: "image" as const,
+      name: filename,
+      mimeType: contentType,
+      fetchData: async () => {
+        const response = await fetch(downloadUrl, { redirect: "error" });
+        if (!response.ok) {
+          throw new Error(`Failed to download attachment: ${response.status}`);
+        }
+        return Buffer.from(await response.arrayBuffer());
+      },
+    }));
+  } catch (error) {
+    logger.warn(
+      { req: pending.requestId, error: error instanceof Error ? error.message : String(error) },
+      "pending images could not be fetched again",
+    );
+    return null;
+  }
 }
 
 async function enqueuePendingTranslation(input: {
@@ -397,7 +479,7 @@ async function enqueuePendingTranslation(input: {
         "",
         "Please use the active email address shown in Hyperlocalise, or ask an admin to enable the email agent.",
         "",
-        "—Hyperlocalise Agent",
+        "Hyperlocalise Agent",
         `Request ID: ${pending.requestId}`,
       ].join("\n"),
     );
@@ -414,57 +496,58 @@ async function enqueuePendingTranslation(input: {
   let pendingForReceipt = pending;
   if (pending.imageAttachments && pending.imageAttachments.length > 0) {
     log.info({ count: pending.imageAttachments.length }, "handling pending image attachments");
-    const imageMessage = pending.imageMessage;
-    const rawForImage = pending.imageRaw ?? {
-      emailId: pending.emailId,
-      messageId: pending.originalMessageId,
-      subject: pending.subject,
-    };
-    const imageIntent: EmailRequestIntent = {
-      kind: "translate",
-      sourceLocale: pending.sourceLocale,
-      targetLocale: pending.targetLocale,
-      instructions: pending.instructions,
-      confidence: 1,
-      missingFields: [],
-    };
-    if (imageMessage) {
-      for (const imageAttachment of pending.imageAttachments) {
-        await handleImageAttachment(
-          thread,
-          imageMessage,
-          imageAttachment,
-          rawForImage,
-          imageIntent,
-          {
-            organizationId,
-            interactionId: conversationId,
-          },
-        );
-      }
+    const images = await fetchPendingImages(pending, fetchAttachmentDownloadUrls);
+    if (images) {
+      await localizeImages({
+        thread,
+        messageText: pending.imageMessageText ?? "",
+        images,
+        raw: {
+          emailId: pending.emailId,
+          messageId: pending.originalMessageId,
+          subject: pending.subject,
+        },
+        intent: {
+          kind: "translate",
+          sourceLocale: pending.sourceLocale,
+          targetLocale: pending.targetLocale,
+          instructions: pending.instructions,
+          confidence: 1,
+          missingFields: [],
+        },
+        organizationId,
+        conversationId,
+        handleImageAttachment,
+      });
     } else {
-      log.warn("pending image attachments are missing source message data");
       await thread.post(buildImageStateLostMessage(pending));
-      pendingForReceipt = {
-        ...pending,
-        imageAttachments: undefined,
-      };
     }
+    // The images are done, so the receipt below is about the files only.
+    pendingForReceipt = { ...pending, imageAttachments: undefined };
   }
 
-  const attachmentUrls = await fetchAttachmentDownloadUrls(pending.emailId, pending.attachments);
+  let attachmentUrls: Awaited<ReturnType<typeof fetchAttachmentDownloadUrls>> = [];
+  try {
+    attachmentUrls = await fetchAttachmentDownloadUrls(pending.emailId, pending.attachments);
+  } catch (error) {
+    log.error(
+      { error: error instanceof Error ? error.message : String(error) },
+      "failed to retrieve attachment URLs",
+    );
+  }
   if (attachmentUrls.length === 0) {
-    log.error("failed to retrieve attachment URLs");
     await thread.post(
       [
-        `Sorry — I couldn't retrieve the attachments for this request. This sometimes happens when the file is too large or the download link expired.`,
+        `Sorry, I couldn't retrieve the attachments for this request. This sometimes happens when the file is too large or the download link expired.`,
         "",
         "Could you resend the file and try again?",
         "",
-        "—Hyperlocalise Agent",
+        "Hyperlocalise Agent",
         `Request ID: ${pending.requestId}`,
       ].join("\n"),
     );
+    // The files sent again are a new request, not more files for this one.
+    await thread.setState({ pendingEmailAgentTask: undefined });
     return;
   }
 
@@ -551,7 +634,7 @@ async function enqueuePendingTranslation(input: {
         "",
         "If you meant to send a different file or change the language, just reply with the new details.",
         "",
-        "—Hyperlocalise Agent",
+        "Hyperlocalise Agent",
         `Request ID: ${pending.requestId}`,
       ].join("\n"),
     );
@@ -559,16 +642,19 @@ async function enqueuePendingTranslation(input: {
     return;
   }
 
-  for (const { task, jobId } of queuedTasks) {
+  for (const [index, { task, jobId }] of queuedTasks.entries()) {
     let result: { ids: string[] };
     try {
       result = await queue.enqueue(task);
     } catch (error) {
-      await failTranslationJobBeforeRun({
-        organizationId,
-        jobId,
-        reason: error instanceof Error ? error.message : "email translation queue unavailable",
-      });
+      // Neither this job nor the ones after it will run.
+      for (const { jobId: failedJobId } of queuedTasks.slice(index)) {
+        await failTranslationJobBeforeRun({
+          organizationId,
+          jobId: failedJobId,
+          reason: error instanceof Error ? error.message : "email translation queue unavailable",
+        });
+      }
       throw error;
     }
     if (result.ids.length > 0) {
@@ -599,9 +685,9 @@ function createPendingRequest(input: {
   senderEmail: string;
   raw: RawEmailMessage;
   inboundEmailAddress: string;
-  attachments: Array<{ id: string; filename: string | null; contentType: string }>;
-  imageAttachments?: Message["attachments"];
-  imageMessage?: Message;
+  attachments: EmailAttachment[];
+  imageAttachments?: EmailAttachment[];
+  imageMessageText?: string;
   intent: EmailRequestIntent;
 }) {
   const subject = input.raw.subject ?? "";
@@ -618,12 +704,7 @@ function createPendingRequest(input: {
     inboundEmailAddress: input.inboundEmailAddress,
     attachments: input.attachments,
     imageAttachments: input.imageAttachments,
-    imageMessage: input.imageMessage,
-    imageRaw: {
-      emailId,
-      messageId: originalMessageId,
-      subject,
-    },
+    imageMessageText: input.imageMessageText,
     sourceLocale: input.intent.sourceLocale,
     targetLocale: input.intent.targetLocale,
     instructions: input.intent.instructions,
@@ -739,7 +820,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
             "",
             "Please send from an address that passes SPF, DKIM, or DMARC for your domain, or reply in an existing thread you started from your workspace email.",
             "",
-            "—Hyperlocalise Agent",
+            "Hyperlocalise Agent",
           ].join("\n"),
         );
         return;
@@ -753,7 +834,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
             "",
             "If you already have an account, try sending from your workspace email address, or ask an admin to invite you.",
             "",
-            "—Hyperlocalise Agent",
+            "Hyperlocalise Agent",
           ].join("\n"),
         );
         return;
@@ -775,7 +856,11 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
             );
             pending = {
               ...pending,
-              attachments: [...pending.attachments, ...fileAttachments],
+              attachments: [
+                ...pending.attachments,
+                // Resend keeps them with this email, not with the one that started the request.
+                ...fileAttachments.map((att) => ({ ...att, emailId: raw.emailId })),
+              ],
             };
           }
         }
@@ -834,7 +919,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
               "",
               "Please use the active email address shown in Hyperlocalise, or ask an admin to enable the email agent.",
               "",
-              "—Hyperlocalise Agent",
+              "Hyperlocalise Agent",
             ].join("\n"),
           );
           return;
@@ -842,10 +927,11 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
 
         const pendingAiFeatures = await ensureAiFeaturesAllowed({
           organizationId: conversationOrganizationId,
+          projectId: null,
         });
         if (!pendingAiFeatures.ok) {
           await thread.post(
-            [formatAiFeaturesRefusal(pendingAiFeatures.error), "", "—Hyperlocalise Agent"].join(
+            [formatAiFeaturesRefusal(pendingAiFeatures.error), "", "Hyperlocalise Agent"].join(
               "\n",
             ),
           );
@@ -877,16 +963,19 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
             "",
             "Please use the active email address shown in Hyperlocalise, or ask an admin to enable the email agent.",
             "",
-            "—Hyperlocalise Agent",
+            "Hyperlocalise Agent",
           ].join("\n"),
         );
         return;
       }
 
-      const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: organization.id });
+      const aiFeatures = await ensureAiFeaturesAllowed({
+        organizationId: organization.id,
+        projectId: null,
+      });
       if (!aiFeatures.ok) {
         await thread.post(
-          [formatAiFeaturesRefusal(aiFeatures.error), "", "—Hyperlocalise Agent"].join("\n"),
+          [formatAiFeaturesRefusal(aiFeatures.error), "", "Hyperlocalise Agent"].join("\n"),
         );
         return;
       }
@@ -960,11 +1049,11 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
         log.error({ messageId: raw.messageId }, "missing email metadata");
         await thread.post(
           [
-            "Sorry — I couldn't process this email because some technical metadata was missing.",
+            "Sorry, I couldn't process this email because some technical metadata was missing.",
             "",
             "Please resend the request. If this keeps happening, contact support and include the original message.",
             "",
-            "—Hyperlocalise Agent",
+            "Hyperlocalise Agent",
           ].join("\n"),
         );
         return;
@@ -972,6 +1061,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
 
       const imageAttachments = message.attachments.filter((att) => att.type === "image");
       const fileAttachments = attachments.filter((att) => !att.contentType.startsWith("image/"));
+      const rawImageAttachments = attachments.filter((att) => att.contentType.startsWith("image/"));
       if (imageAttachments.length === 0 && fileAttachments.length === 0) {
         log.info("no supported attachments found");
         return;
@@ -986,8 +1076,8 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
               raw,
               inboundEmailAddress: organization.inboundEmailAddress,
               attachments: fileAttachments,
-              imageAttachments,
-              imageMessage: message,
+              imageAttachments: rawImageAttachments,
+              imageMessageText: message.text,
               intent,
             });
             await thread.post(buildClarificationMessage(pendingRequest));
@@ -1003,7 +1093,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
               "- Target: Japanese",
               "- English to Vietnamese",
               "",
-              "—Hyperlocalise Agent",
+              "Hyperlocalise Agent",
             ].join("\n"),
           );
           return;
@@ -1019,23 +1109,23 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
                 "",
                 "Please resend it with the target language and any specific instructions you have in mind.",
                 "",
-                "—Hyperlocalise Agent",
+                "Hyperlocalise Agent",
               ].join("\n"),
             );
             return;
           }
         } else {
           log.info({ count: imageAttachments.length }, "handling image attachments");
-          for (const imageAttachment of imageAttachments) {
-            await dependencies.handleImageAttachment(
-              thread,
-              message,
-              imageAttachment,
-              raw,
-              intent,
-              { organizationId: organization.id, interactionId: conversationId },
-            );
-          }
+          await localizeImages({
+            thread,
+            messageText: message.text,
+            images: imageAttachments,
+            raw,
+            intent,
+            organizationId: organization.id,
+            conversationId,
+            handleImageAttachment: dependencies.handleImageAttachment,
+          });
         }
       }
 
@@ -1044,21 +1134,16 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
         return;
       }
 
+      const imagesWait =
+        rawImageAttachments.length > 0 &&
+        (!intent.targetLocale || intent.confidence < intentConfirmationThreshold);
       const pendingRequest = createPendingRequest({
         senderEmail,
         raw,
         inboundEmailAddress: organization.inboundEmailAddress,
         attachments: fileAttachments,
-        imageAttachments:
-          imageAttachments.length > 0 &&
-          (!intent.targetLocale || intent.confidence < intentConfirmationThreshold)
-            ? imageAttachments
-            : undefined,
-        imageMessage:
-          imageAttachments.length > 0 &&
-          (!intent.targetLocale || intent.confidence < intentConfirmationThreshold)
-            ? message
-            : undefined,
+        imageAttachments: imagesWait ? rawImageAttachments : undefined,
+        imageMessageText: imagesWait ? message.text : undefined,
         intent,
       });
 
@@ -1093,6 +1178,11 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
         { error: error instanceof Error ? error.message : String(error) },
         "unhandled error in email handler",
       );
+      try {
+        await thread.post(buildUnexpectedFailureMessage());
+      } catch {
+        // The sender can't be reached either. Keep the original error.
+      }
       throw error;
     }
   };

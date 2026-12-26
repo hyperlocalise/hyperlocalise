@@ -110,7 +110,7 @@ func TestCheckHTTPError(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error")
 	}
-	ae, ok := err.(*apiError)
+	ae, ok := errors.AsType[*apiError](err)
 	if !ok || ae.StatusCode != http.StatusBadGateway {
 		t.Fatalf("err = %v", err)
 	}
@@ -220,7 +220,7 @@ func TestTrackHTTPError(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error")
 	}
-	ae, ok := err.(*apiError)
+	ae, ok := errors.AsType[*apiError](err)
 	if !ok || ae.StatusCode != http.StatusTooManyRequests {
 		t.Fatalf("err = %v", err)
 	}
@@ -267,6 +267,45 @@ func TestTrackTokensUsesAPIVersion230(t *testing.T) {
 	}
 	if body["cache_read_tokens"] != float64(2) {
 		t.Fatalf("cache_read_tokens = %#v", body["cache_read_tokens"])
+	}
+}
+
+func TestTrackTokensChargedUSD(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name, response string
+		want           float64
+	}{
+		{"covered in full", `{"value":0.5,"balance":{"remaining":1},"deductions":[{"feature_id":"ai_tokens","value":0.25},{"feature_id":"ai_tokens","value":0.25}]}`, 0.5},
+		{"balance ran out", `{"value":0.5,"balance":{"remaining":0},"deductions":[{"feature_id":"ai_tokens","value":0.125}]}`, 0.125},
+		{"nothing left", `{"value":0.5,"balance":{"remaining":0},"deductions":[]}`, 0},
+		{"other credit is not AI credit", `{"value":0.5,"balance":{"remaining":0},"deductions":[{"feature_id":"ai_tokens","value":0.125},{"feature_id":"other_credits","value":375}]}`, 0.125},
+		{"unlimited balance", `{"value":0.5,"balance":{"unlimited":true},"deductions":[]}`, 0.5},
+		{"queued", `{"value":0.5,"balance":null}`, 0.5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(tc.response))
+			}))
+			t.Cleanup(srv.Close)
+			client, err := NewClient(Config{SecretKey: "k", BaseURL: srv.URL, HTTPClient: srv.Client()})
+			if err != nil {
+				t.Fatal(err)
+			}
+			res, err := client.TrackTokensCharged(context.Background(), TrackTokensRequest{CustomerID: "org_1", ModelID: "openai/gpt-6-luna", OutputTokens: 1})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := res.ChargedUSD(); got != tc.want {
+				t.Fatalf("ChargedUSD() = %v, want %v", got, tc.want)
+			}
+			if res.Value != 0.5 {
+				t.Fatalf("Value = %v, want the full price", res.Value)
+			}
+		})
 	}
 }
 

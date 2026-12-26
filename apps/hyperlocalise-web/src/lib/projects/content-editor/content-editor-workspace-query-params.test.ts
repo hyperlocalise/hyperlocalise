@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CONTENT_EDITOR_SEARCH_MAX_LENGTH } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -18,6 +19,7 @@ import {
   parseCatWorkspaceQueueFilterParam,
   parseCatWorkspaceQueueSortParam,
   parseCatWorkspaceSearchParam,
+  clampContentEditorSearch,
 } from "./content-editor-workspace-query-params";
 
 describe("parseCatWorkspaceQueueFilterParam", () => {
@@ -31,9 +33,19 @@ describe("parseCatWorkspaceQueueFilterParam", () => {
 });
 
 describe("parseCatWorkspaceQueueSortParam", () => {
-  it("accepts untranslated first and rejects unknown values", () => {
+  it("accepts all supported sort options and rejects unknown values", () => {
     expect(parseCatWorkspaceQueueSortParam("untranslated_first")).toBe("untranslated_first");
     expect(parseCatWorkspaceQueueSortParam("file_order")).toBe("file_order");
+    expect(parseCatWorkspaceQueueSortParam("file_order_desc")).toBe("file_order_desc");
+    expect(parseCatWorkspaceQueueSortParam("key_asc")).toBe("key_asc");
+    expect(parseCatWorkspaceQueueSortParam("key_desc")).toBe("key_desc");
+    expect(parseCatWorkspaceQueueSortParam("source_length_asc")).toBe("source_length_asc");
+    expect(parseCatWorkspaceQueueSortParam("source_length_desc")).toBe("source_length_desc");
+    expect(parseCatWorkspaceQueueSortParam("updated_desc")).toBe("updated_desc");
+    expect(parseCatWorkspaceQueueSortParam("updated_asc")).toBe("updated_asc");
+    expect(parseCatWorkspaceQueueSortParam("created_desc")).toBe("created_desc");
+    expect(parseCatWorkspaceQueueSortParam("created_asc")).toBe("created_asc");
+    expect(parseCatWorkspaceQueueSortParam("qa_issues_desc")).toBe("qa_issues_desc");
     expect(parseCatWorkspaceQueueSortParam("alpha")).toBeUndefined();
     expect(parseCatWorkspaceQueueSortParam(undefined)).toBeUndefined();
   });
@@ -105,5 +117,31 @@ describe("buildCatNavigationSearchParams", () => {
     expect(next.get("queueFilter")).toBe("qa_issues");
     expect(next.get("queueSort")).toBe("untranslated_first");
     expect(next.get("segment")).toBeNull();
+  });
+});
+
+describe("clampContentEditorSearch", () => {
+  it("keeps a search within the limit as it is, trimmed", () => {
+    expect(clampContentEditorSearch("  café  ")).toBe("café");
+    expect(clampContentEditorSearch(null)).toBe("");
+  });
+
+  it("shortens a long search to the limit the server accepts", () => {
+    const clamped = clampContentEditorSearch("a".repeat(500));
+    expect(clamped).toBe("a".repeat(CONTENT_EDITOR_SEARCH_MAX_LENGTH));
+  });
+
+  it("never cuts an emoji in half", () => {
+    const clamped = clampContentEditorSearch(`a${"🛒".repeat(200)}`);
+    // "a" and 127 emoji are 255 units; half of the 128th emoji would make 256.
+    expect(clamped).toBe(`a${"🛒".repeat(127)}`);
+    expect(clamped.length).toBeLessThanOrEqual(CONTENT_EDITOR_SEARCH_MAX_LENGTH);
+    expect(clamped.isWellFormed()).toBe(true);
+  });
+
+  it("shortens a search read from a link", () => {
+    expect(parseCatWorkspaceSearchParam("é".repeat(300))).toBe(
+      "é".repeat(CONTENT_EDITOR_SEARCH_MAX_LENGTH),
+    );
   });
 });

@@ -1,0 +1,107 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { ReactElement } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+
+import type { IssueTrackerFailure } from "@/components/issue-tracker/use-issue-destinations";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
+import {
+  IssueTrackerIcon,
+  type IssueTrackerName,
+} from "@/components/issue-tracker/issue-tracker-icon";
+import { PropertyPill } from "@/components/ui/property-menu";
+import { StatusPanelControl, StatusPanelRow } from "@/components/ui/status-panel";
+import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
+import type { QueryIssue, TrackerIssue } from "@/lib/go-svc/go-svc-dev-tools-api";
+
+import { IssuePanelLink } from "@/packages/queries/answering-queries/issue-panel-link";
+
+export type IssueTrackerRowProps = {
+  organizationSlug: string;
+  projectId: string;
+  issue: GoSvcIssueSheetIssue;
+  disabled: boolean;
+};
+
+/** The query's issue in a tracker, or the menu to make one while the query is open. */
+export function IssueTrackerRow({
+  issue,
+  disabled,
+  organizationSlug,
+  projectId,
+  tracker,
+  trackerIssue,
+  messages,
+  menu,
+}: IssueTrackerRowProps & {
+  tracker: IssueTrackerName;
+  trackerIssue: TrackerIssue | null | undefined;
+  messages: Record<"trigger" | "link" | "alreadySent", MessageDescriptor>;
+  menu: (parts: {
+    trigger: (state: { sending: boolean }) => ReactElement;
+    /** Shows the issue here, and that it is new. */
+    onCreated: (created: QueryIssue) => Promise<void>;
+    failure: IssueTrackerFailure;
+  }) => ReactElement;
+}) {
+  const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
+  const queryClient = useQueryClient();
+
+  if (trackerIssue) {
+    return (
+      <StatusPanelRow
+        icon={<IssueTrackerIcon tracker={tracker} />}
+        label={
+          <IssuePanelLink href={trackerIssue.url} newTab>
+            <FormattedMessage {...messages.link} values={{ identifier: trackerIssue.identifier }} />
+          </IssuePanelLink>
+        }
+        detail={done.markAt()}
+      />
+    );
+  }
+  const isOpen = issue.status === "open" || issue.status === "in_progress";
+  if (!issue.canSendToIssueTracker || !isOpen) return null;
+
+  async function onCreated({ alreadySent }: QueryIssue) {
+    await queryClient.invalidateQueries({
+      queryKey: ["issue-detail", organizationSlug, projectId],
+    });
+    done.show(intl.formatMessage(alreadySent ? messages.alreadySent : doneMarkMessages.created));
+  }
+
+  return (
+    <StatusPanelControl>
+      <WithFailureNotice notice={failure.notice}>
+        {menu({
+          onCreated,
+          failure,
+          trigger: ({ sending }) => (
+            <PropertyPill
+              icon={<IssueTrackerIcon tracker={tracker} />}
+              empty
+              disabled={disabled || sending}
+            >
+              <FormattedMessage {...messages.trigger} />
+            </PropertyPill>
+          ),
+        })}
+      </WithFailureNotice>
+    </StatusPanelControl>
+  );
+}

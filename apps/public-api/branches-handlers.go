@@ -18,8 +18,10 @@ var branchErrorResponses = map[string]struct {
 	"protected_branch":           {http.StatusConflict, "This branch is protected"},
 	"cannot_merge_into_self":     {http.StatusBadRequest, "Choose a different branch to merge into"},
 	"cannot_merge_merged_branch": {http.StatusConflict, "This branch is already merged"},
+	"branch_busy":                {http.StatusConflict, "Strings on these branches keep changing. Nothing was merged. Try again in a moment"},
 	"has_child_branches":         {http.StatusConflict, "Merge or delete child branches first"},
 	"default_branch_required":    {http.StatusBadRequest, "The default branch is required"},
+	nativeproject.ArchivedCode:   {http.StatusConflict, nativeproject.ArchivedMessage},
 }
 
 func writeBranchStoreError(w http.ResponseWriter, err error, operation string) {

@@ -316,3 +316,20 @@ func wrapCrowdinData(items ...any) []map[string]any {
 	}
 	return out
 }
+
+func TestWithoutStringsOfFiles(t *testing.T) {
+	t.Parallel()
+	got := withoutStringsOfFiles([]tmscatalog.File{
+		{ResourceType: "file", SourcePath: "web/app.json"},
+		{ResourceType: "file", SourcePath: "web/app.json.bak"},
+		{ResourceType: "key", SourcePath: "web/app.json/keys/h1"},
+		// Phrase Strings lists strings that belong to no file.
+		{ResourceType: "key", SourcePath: "keys/cart/pay"},
+		{ResourceType: "key", SourcePath: "keys/cart"},
+	})
+	paths := make([]string, 0, len(got))
+	for _, file := range got {
+		paths = append(paths, file.SourcePath)
+	}
+	require.Equal(t, []string{"web/app.json", "web/app.json.bak", "keys/cart/pay", "keys/cart"}, paths)
+}

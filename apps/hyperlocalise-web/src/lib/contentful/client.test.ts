@@ -88,6 +88,57 @@ describe("ContentfulManagementClient", () => {
     expect(successfulPut).toBeDefined();
   });
 
+  it("waits and tries again while Contentful is busy, and keeps the entry's tags", async () => {
+    const metadata = { tags: [{ sys: { type: "Link", linkType: "Tag", id: "campaign" } }] };
+    const busy = () =>
+      new Response(null, { status: 429, headers: { "x-contentful-ratelimit-reset": "2" } });
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(busy())
+      .mockResolvedValueOnce(busy())
+      .mockResolvedValueOnce(Response.json(entry(2)));
+    const sleep = vi.fn(async () => {});
+    const client = new ContentfulManagementClient({
+      accessToken: "token",
+      spaceId: "space",
+      environmentId: "master",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      sleep,
+    });
+
+    const result = await client.updateEntryDraft({
+      entry: { ...entry(1), metadata },
+      translations: [{ fieldId: "title", locale: "fr-FR", value: "Bonjour" }],
+    });
+
+    expect(isErr(result)).toBe(false);
+    expect(sleep.mock.calls).toEqual([[2000], [2000]]);
+    expect(parseRequestBody(fetchImpl.mock.lastCall?.[1]?.body)).toEqual({
+      fields: { title: { "en-US": "Hello", "fr-FR": "Bonjour" } },
+      metadata,
+    });
+  });
+
+  it.each([
+    ["the limit lasts long", "3600", 1],
+    ["it stays busy", "1", 6],
+  ])("gives up when %s", async (_name, reset, calls) => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(null, { status: 429, headers: { "x-contentful-ratelimit-reset": reset } }),
+    );
+    const client = new ContentfulManagementClient({
+      accessToken: "token",
+      spaceId: "space",
+      environmentId: "master",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      sleep: async () => {},
+    });
+
+    expect(await client.getEntry("entry-1")).toMatchObject({ error: { status: 429 } });
+    expect(fetchImpl).toHaveBeenCalledTimes(calls);
+  });
+
   it("creates, updates, lists, and deletes provider webhooks", async () => {
     const webhooks = new Map<string, { version: number; body: Record<string, unknown> }>();
     let nextId = 1;
@@ -200,6 +251,33 @@ describe("ContentfulManagementClient", () => {
     expect(emptyListResult.value).toHaveLength(0);
   });
 
+  it("reads every page of a space's languages", async () => {
+    const codes = Array.from({ length: 101 }, (_, index) => `x-${index}`);
+    const fetchImpl = vi.fn(async (url: string) => {
+      const { searchParams } = new URL(url);
+      const skip = Number(searchParams.get("skip"));
+      return Response.json({
+        total: codes.length,
+        items: codes
+          .slice(skip, skip + Number(searchParams.get("limit")))
+          .map((code) => ({ code, name: code })),
+      });
+    });
+    const client = new ContentfulManagementClient({
+      accessToken: "token",
+      spaceId: "space",
+      environmentId: "master",
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    const result = await client.listLocales();
+    if (isErr(result)) {
+      throw new Error("expected locales");
+    }
+    expect(result.value.map(({ code }) => code)).toEqual(codes);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it("lists content types for the configured environment", async () => {
     const fetchImpl = vi.fn(async (url: string) => {
       if (url.includes("/content_types?limit=100&skip=0")) {
@@ -301,5 +379,41 @@ describe("ContentfulManagementClient", () => {
       "The access token you sent could not be found or is invalid.",
     );
     expect(result.error.contentfulErrorId).toBe("AccessTokenInvalid");
+  });
+
+  it("lists published entries over several pages, smaller ones when an answer is too large", async () => {
+    const all = Array.from({ length: 60 }, (_, index) => ({
+      sys: {
+        id: `entry-${index}`,
+        version: 3,
+        publishedVersion: index === 1 ? undefined : 2,
+        contentType: { sys: { id: "blogPost" } },
+      },
+      fields: {},
+    }));
+    const limits: number[] = [];
+    const client = new ContentfulManagementClient({
+      accessToken: "token",
+      spaceId: "space",
+      environmentId: "master",
+      fetchImpl: (async (url: string) => {
+        const { searchParams } = new URL(url);
+        expect(searchParams.get("content_type")).toBe("blogPost");
+        const [skip, limit] = [Number(searchParams.get("skip")), Number(searchParams.get("limit"))];
+        limits.push(limit);
+        return limit > 25
+          ? Response.json({ message: "Response size too big." }, { status: 400 })
+          : Response.json({ total: all.length, items: all.slice(skip, skip + limit) });
+      }) as typeof fetch,
+    });
+
+    const listed = await client.listPublishedEntries({ contentTypeId: "blogPost" });
+    if (isErr(listed)) {
+      throw new Error("expected entries");
+    }
+    expect(listed.value.map(({ sys }) => sys.id)).toEqual(
+      all.filter(({ sys }) => sys.publishedVersion).map(({ sys }) => sys.id),
+    );
+    expect(limits).toEqual([100, 25, 25, 25]);
   });
 });

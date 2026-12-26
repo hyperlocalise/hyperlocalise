@@ -103,7 +103,7 @@ describe("semantic intent styling", () => {
     ]) {
       expect(notice).not.toHaveClass("bg-card");
       expect(notice).not.toHaveClass("text-destructive");
-      expect(notice).not.toHaveClass("*:data-[slot=alert-description]:text-destructive/90");
+      expect(notice).not.toHaveClass("*:data-[slot=alert-description]:text-destructive");
     }
     expect(badgeVariants({ variant: "outline", intent: "info", appearance: "muted" })).toContain(
       "bg-info-muted",
@@ -121,7 +121,6 @@ describe("semantic intent styling", () => {
         render={<a href="#details" ref={ref} />}
         onClick={onClick}
         aria-invalid="true"
-        className="ms-2"
       >
         Details
       </Badge>,
@@ -130,7 +129,7 @@ describe("semantic intent styling", () => {
     expect(link).toHaveAttribute("href", "#details");
     expect(link).toHaveAttribute("aria-invalid", "true");
     expect(link).toHaveAttribute("data-slot", "badge");
-    expect(link).toHaveClass("focus-visible:ring-[3px]", "aria-invalid:border-destructive", "ms-2");
+    expect(link).toHaveClass("focus-visible:ring-[3px]", "aria-invalid:border-destructive");
     expect(ref.current).toBe(link);
     fireEvent.click(link);
     expect(onClick).toHaveBeenCalledOnce();
@@ -193,7 +192,7 @@ describe("legacy compatibility", () => {
     expect(screen.getByTestId("destructive-alert")).toHaveClass(
       "bg-card",
       "text-destructive",
-      "*:data-[slot=alert-description]:text-destructive/90",
+      "*:data-[slot=alert-description]:text-destructive",
     );
     expect(screen.getAllByRole("alert")).toHaveLength(2);
   });

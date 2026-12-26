@@ -10,9 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { requireAppCapability } from "@/lib/workos/app-auth";
+import { redirect } from "next/navigation";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
-import { CdnDestinationsPageContent } from "../_components/cdn-destinations-page-content";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "settingsCdn");
@@ -26,13 +25,12 @@ export default function CdnSettingsPage({
   return <CdnSettingsPageLoader params={params} />;
 }
 
+/** The page moved to Integrations; old links and bookmarks still open it. */
 async function CdnSettingsPageLoader({
   params,
 }: {
   params: Promise<{ organizationSlug: string }>;
 }) {
   const { organizationSlug } = await params;
-  await requireAppCapability("projects:read", { organizationSlug });
-
-  return <CdnDestinationsPageContent organizationSlug={organizationSlug} />;
+  return redirect(`/org/${organizationSlug}/settings/integrations/storage`);
 }

@@ -1,0 +1,29 @@
+{
+  "format": "hlpreview",
+  "version": 1,
+  "source": {
+    "type": "html",
+    "screenId": "pricing-card",
+    "title": "Pricing card"
+  },
+  "locale": "ar",
+  "direction": "rtl",
+  "viewport": {
+    "width": 375,
+    "height": 667
+  },
+  "nodes": [
+    {
+      "id": "plan-name",
+      "key": "pricing.plan.pro"
+    },
+    {
+      "id": "plan-price",
+      "key": "pricing.plan.price"
+    },
+    {
+      "id": "plan-cta",
+      "key": "pricing.cta"
+    }
+  ]
+}

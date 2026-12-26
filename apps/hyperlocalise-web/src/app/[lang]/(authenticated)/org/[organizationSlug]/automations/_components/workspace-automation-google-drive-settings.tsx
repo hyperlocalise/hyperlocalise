@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
 
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -29,11 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
-import {
-  GoogleDriveFolderTree,
-  type GoogleDriveTreeToggleChange,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-folder-tree";
-import { googleDriveFolderManagementMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-folder-management.messages";
+import { WorkspaceGoogleDriveFolderTree } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/workspace-google-drive-folder-tree";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
@@ -44,6 +39,8 @@ import {
   resolveGoogleDriveTranslationOutput,
   type GoogleDriveTranslationOutput,
 } from "@/lib/google-drive/translation-filename";
+import { googleDriveFolderManagementMessages } from "@/packages/integrations/connecting-google-drive/google-drive-folder-management.messages";
+import type { GoogleDriveTreeToggleChange } from "@/packages/integrations/connecting-google-drive/google-drive-folder-tree";
 
 import { workspaceAutomationGoogleDriveSettingsMessages as messages } from "./workspace-automation-google-drive-settings.messages";
 
@@ -83,7 +80,7 @@ export function WorkspaceAutomationGoogleDriveSettings({
     queryFn: ({ signal }) => client.googleDrive.listFolders(organizationSlug, { signal }),
   });
 
-  const folders = foldersQuery.data ?? [];
+  const folders = useMemo(() => foldersQuery.data ?? [], [foldersQuery.data]);
 
   const selectedDriveIds = useMemo(() => {
     const selectedRecords = new Set(form.googleDriveFolderIds);
@@ -139,7 +136,7 @@ export function WorkspaceAutomationGoogleDriveSettings({
         </TypographyP>
       ) : null}
       {foldersQuery.isPending ? (
-        <Skeleton className="h-40 rounded-lg" />
+        <Skeleton shape="control" height={40} />
       ) : foldersQuery.isError ? (
         <TypographyP size="small" tone="critical">
           <FormattedMessage {...googleDriveFolderManagementMessages.browseFailed} />
@@ -149,14 +146,14 @@ export function WorkspaceAutomationGoogleDriveSettings({
           <FormattedMessage {...googleDriveFolderManagementMessages.emptyFolders} />
         </TypographyP>
       ) : (
-        <GoogleDriveFolderTree
+        <WorkspaceGoogleDriveFolderTree
           organizationSlug={organizationSlug}
           selectedDriveIds={selectedDriveIds}
           connectedItems={folders}
           onToggle={toggleSelection}
         />
       )}
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="google-drive-translation-output">
           <FormattedMessage {...messages.translationOutputLabel} />
         </Label>
@@ -172,7 +169,7 @@ export function WorkspaceAutomationGoogleDriveSettings({
             });
           }}
         >
-          <SelectTrigger id="google-drive-translation-output" className="w-full">
+          <SelectTrigger id="google-drive-translation-output" width="full">
             <SelectValue>
               <FormattedMessage
                 {...TRANSLATION_OUTPUT_MESSAGE[form.googleDriveTranslationOutput]}
@@ -191,8 +188,8 @@ export function WorkspaceAutomationGoogleDriveSettings({
             ))}
           </SelectContent>
         </Select>
-      </div>
-      <Label className="flex items-center gap-2 font-normal">
+      </Rows>
+      <Label weight="regular">
         <Checkbox
           checked={form.googleDriveIncludeTranslatedFiles}
           onCheckedChange={(value) =>

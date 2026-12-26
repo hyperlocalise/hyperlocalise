@@ -12,47 +12,100 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo } from "react";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
+import { QaIcon } from "@/components/ui/app-icons";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { ClockCounterClockwiseIcon, GearIcon } from "@phosphor-icons/react";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { QaCleanScan } from "@/packages/qa/reviewing-findings/qa-clean-scan";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QaFindingsTable } from "@/components/qa/qa-findings-table";
-import { QaFindingFilterBar } from "@/components/qa/qa-filter";
-import { QaNotice, QaRunStatus } from "@/components/qa/qa-status";
-import { qaMessages as m } from "@/components/qa/qa.messages";
+import {
+  QaExportMenu,
+  triggerQaExportDownload,
+  type QaExportFormat,
+  type QaExportProgress,
+} from "@/packages/qa/reviewing-findings/qa-export-menu";
+import {
+  QaFindingsSkeleton,
+  QaNoMatches,
+} from "@/packages/qa/reviewing-findings/qa-findings-skeleton";
+import { WorkspaceQaFindingsTable } from "@/components/qa/workspace-qa-findings-table";
+import { QaOverviewBackdrop } from "@/components/qa/qa-overview-backdrop";
+import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
+import { qaCheckLabel } from "@/packages/qa/setting-checks/qa-check-label";
+import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { QaFindingFilterBar } from "@/packages/qa/reviewing-findings/qa-finding-filter-bar";
+import {
+  QA_SCAN_STALL_MS,
+  QaNotice,
+  QaRunStatus,
+} from "@/packages/qa/following-scans/qa-run-status";
+import { qaMessages as m } from "@/packages/qa/reviewing-findings/qa.messages";
+import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
-import {
-  createProjectQaReportClient,
-  type ProjectQaFinding,
-  type ProjectQaReport,
-  type ProjectQaSettingsUpdate,
-} from "@/lib/qa/qa-report-client";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
+import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
+import type { ProjectQaFinding } from "@/packages/qa/reviewing-findings/qa-finding";
+import type { ProjectQaReport } from "@/packages/qa/following-scans/qa-report";
+import type { ProjectQaSettingsUpdate } from "@/packages/qa/setting-checks/qa-settings";
 import {
   buildQaScorecardCsv,
+  buildQaScorecardXlsx,
+  QA_EXPORT_CSV_CONTENT_TYPE,
+  QA_EXPORT_XLSX_CONTENT_TYPE,
+  QA_EXPORT_PAGE_SIZE,
   QA_SCORECARD_MAX_FINDINGS,
   qaScorecardFilename,
 } from "@/lib/qa/qa-scorecard";
 import { workspaceQaReportsQueryKey } from "@/lib/qa/use-workspace-qa-reports";
-import { ProjectPageShell, ProjectSectionHeader } from "../../_components/project-page-shell";
-import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
+import { PageHeader } from "@/components/ui/page-header";
+import { ProjectPageShell } from "../../_components/project-page-shell";
+import { QA_FILTER_ALL } from "@/packages/qa/reviewing-findings/qa-filters-store";
 import { QaProjectUiStoreProvider, useQaProjectUiStore } from "../store/qa-project-store-context";
 import { qaProjectMessages as messages } from "../qa-project.messages";
-import { QaProjectOverview } from "./qa-project-overview";
-import { QaProjectSettingsDialog } from "./qa-project-settings-dialog";
-import { QaScanPicker } from "./qa-scan-picker";
+import {
+  QaProjectBreakdown,
+  QaProjectOverview,
+  qaBreakdownCounts,
+} from "@/packages/qa/following-scans/qa-project-overview";
+import { QaSettingsDialog } from "@/packages/qa/setting-checks/qa-settings-dialog";
+import { QaScanPicker } from "@/packages/qa/following-scans/qa-scan-picker";
 
 const PAGE_SIZE = 100;
+/** How often a running scan is read without live sync. */
+const SCAN_POLL_MS = 2000;
+/**
+ * A scan can work on one page of strings for a while. Live sync is silent then, so read now and
+ * then whether the scan is still at it, before the page would call it stuck.
+ */
+const LIVE_SCAN_CHECK_MS = QA_SCAN_STALL_MS / 2;
+const isScanRunning = (report: { status: string }) =>
+  report.status === "running" || report.status === "queued";
 type QaScanStartErrorCode = "qa_scan_in_progress" | "qa_scan_start_failed";
 
 class QaScanStartError extends Error {
   constructor(readonly code: QaScanStartErrorCode) {
-    super("Could not start QA scan");
+    super("Couldn't start QA scan");
     this.name = "QaScanStartError";
   }
 }
@@ -61,43 +114,57 @@ export function QaProjectPageContent({
   organizationSlug,
   projectId,
   canPromoteFindings,
+  canSendToIssueTracker,
 }: {
   organizationSlug: string;
   projectId: string;
   canPromoteFindings: boolean;
+  canSendToIssueTracker: boolean;
 }) {
   return (
     <QaProjectUiStoreProvider organizationSlug={organizationSlug} projectId={projectId}>
-      <QaProjectPageContentView canPromoteFindings={canPromoteFindings} />
+      <QaProjectPageContentView
+        canPromoteFindings={canPromoteFindings}
+        canSendToIssueTracker={canSendToIssueTracker}
+      />
     </QaProjectUiStoreProvider>
   );
 }
 
 const QaProjectPageContentView = observer(function QaProjectPageContentView({
   canPromoteFindings,
+  canSendToIssueTracker,
 }: {
   canPromoteFindings: boolean;
+  canSendToIssueTracker: boolean;
 }) {
   const intl = useIntl();
+  const exportFailure = useFailureNotice();
+  const stopFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const api = useMemo(() => createProjectQaReportClient(client), [client]);
   const pageStore = useQaProjectUiStore();
+  const { workspaceFeatureFlags } = useAppShellStore();
   const organizationSlug = pageStore.organizationSlug;
   const projectId = pageStore.projectId;
   const locale = pageStore.locale;
   const checkType = pageStore.checkType;
   const severity = pageStore.severity;
   const status = pageStore.status;
+  const search = pageStore.search.text;
+  /** The last finding was just handled, and the list still says so. */
+  const [keepsTable, setKeepsTable] = useState(false);
   const selectedRunId = pageStore.selectedRunId;
   const listKey = ["project-qa-reports", organizationSlug, projectId];
   const param = { organizationSlug, projectId };
+  const [isLive, setIsLive] = useState(false);
   const list = useQuery({
     queryKey: listKey,
     queryFn: () => api.listReports({ param }),
     refetchInterval: (query) =>
-      query.state.data?.reports.some((report) => ["running", "queued"].includes(report.status))
-        ? 2000
+      query.state.data?.reports.some(isScanRunning)
+        ? livePollInterval(isLive, query, SCAN_POLL_MS) || LIVE_SCAN_CHECK_MS
         : false,
   });
   const reports = list.data?.reports ?? [];
@@ -116,13 +183,27 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
     isLatestReport && report?.status === "failed"
       ? (lastSuccessfulFromList ?? lastSuccessful.data ?? null)
       : null;
-  const running = reports.some((row) => ["running", "queued"].includes(row.status));
+  const runningScan = reports.find(isScanRunning);
+  const running = runningScan !== undefined;
+  useProjectStatusChanges({
+    projectId,
+    kind: "scans",
+    ids: runningScan ? [runningScan.id] : [],
+    enabled: running,
+    onChange: () => void queryClient.invalidateQueries({ queryKey: listKey, exact: true }),
+    onLive: setIsLive,
+  });
   const latestRevision = reports[0] ? `${reports[0].id}:${reports[0].status}` : null;
   useEffect(() => {
     if (!latestRevision) return;
     void queryClient.invalidateQueries({ queryKey: workspaceQaReportsQueryKey(organizationSlug) });
   }, [latestRevision, organizationSlug, queryClient]);
   const settings = list.data?.settings;
+  // A link from a finding on the workspace page opens the settings at its check.
+  const requestedCheck = useSearchParams().get("settings");
+  useEffect(() => {
+    if (requestedCheck) pageStore.settings.open(requestedCheck);
+  }, [requestedCheck, pageStore]);
   const detail = useInfiniteQuery({
     // A changed run state creates a fresh result query, including the final
     // transition to succeeded. Never leave a cached running snapshot visible.
@@ -135,9 +216,12 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
       checkType,
       severity,
       status,
+      search,
     ],
     enabled: Boolean(report && report.status === "succeeded"),
     initialPageParam: 0,
+    // A filter keeps the old rows, dimmed, until the new ones arrive, so the page doesn't flash.
+    placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) =>
       api.getRun({
         param: { ...param, runId: report!.id },
@@ -146,6 +230,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           checkType: checkType === QA_FILTER_ALL ? undefined : checkType,
           severity: severity === QA_FILTER_ALL ? undefined : severity,
           status,
+          search,
           limit: String(PAGE_SIZE),
           offset: String(pageParam),
         },
@@ -156,17 +241,24 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
     },
   });
   const findings = detail.data?.pages.flatMap((page) => page.findings) ?? [];
+  const [exportProgress, setExportProgress] = useState<QaExportProgress | null>(null);
   const exportScorecard = useMutation({
-    mutationFn: async (target: ProjectQaReport) => {
+    onMutate: () => {
+      exportFailure.clear();
+      setExportProgress(null);
+    },
+    mutationFn: async ({ target, format }: { target: ProjectQaReport; format: QaExportFormat }) => {
       const all: ProjectQaFinding[] = [];
       let total = 0;
       do {
         const page = await api.getRun({
           param: { ...param, runId: target.id },
-          query: { status: "all", limit: String(PAGE_SIZE), offset: String(all.length) },
+          query: { status: "all", limit: String(QA_EXPORT_PAGE_SIZE), offset: String(all.length) },
         });
         total = page.total;
         all.push(...page.findings);
+        const exported = Math.min(total, QA_SCORECARD_MAX_FINDINGS);
+        setExportProgress({ completed: Math.min(all.length, exported), total: exported });
         if (page.findings.length === 0) break;
       } while (all.length < total && all.length < QA_SCORECARD_MAX_FINDINGS);
       const input = {
@@ -175,21 +267,13 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         findings: all.slice(0, QA_SCORECARD_MAX_FINDINGS),
         truncated: total > QA_SCORECARD_MAX_FINDINGS,
       };
-      const blob = new Blob([buildQaScorecardCsv(input)], { type: "text/csv;charset=utf-8" });
-      const objectUrl = URL.createObjectURL(blob);
-      try {
-        const anchor = document.createElement("a");
-        anchor.href = objectUrl;
-        anchor.download = qaScorecardFilename(input);
-        anchor.rel = "noopener";
-        document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-      } finally {
-        URL.revokeObjectURL(objectUrl);
-      }
+      const blob =
+        format === "xlsx"
+          ? new Blob([await buildQaScorecardXlsx(input)], { type: QA_EXPORT_XLSX_CONTENT_TYPE })
+          : new Blob([buildQaScorecardCsv(input)], { type: QA_EXPORT_CSV_CONTENT_TYPE });
+      triggerQaExportDownload(blob, qaScorecardFilename({ ...input, format }));
     },
-    onError: () => toast.error(intl.formatMessage(messages.scorecardExportFailed)),
+    onError: () => exportFailure.show(intl.formatMessage(messages.scorecardExportFailed)),
   });
   const start = useMutation({
     mutationFn: async () => {
@@ -215,11 +299,12 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
     },
   });
   const stop = useMutation({
+    onMutate: stopFailure.clear,
     mutationFn: async (runId: string) => {
       const response = await api.stopScan({ param: { ...param, runId } });
       // 409 means the scan already finished or stopped; the refreshed list shows which.
       if (!response.ok && response.status !== 409) {
-        throw new Error("Could not stop QA scan");
+        throw new Error("Couldn't stop QA scan");
       }
     },
     onSuccess: async () => {
@@ -229,14 +314,15 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
       ]);
     },
     onError: () => {
-      toast.error(intl.formatMessage(m.stopScanError));
+      stopFailure.show(intl.formatMessage(qaScanMessages.stopScanError));
     },
   });
+  const settingsMark = useDoneMark();
   const settingsMutation = useMutation({
     mutationFn: (json: ProjectQaSettingsUpdate) => api.updateSettings({ param, json }),
     onSuccess: async () => {
-      pageStore.closeSettings();
-      toast.success(intl.formatMessage(m.policySaved));
+      pageStore.settings.close();
+      settingsMark.show(intl.formatMessage(doneMarkMessages.saved));
       await queryClient.invalidateQueries({ queryKey: listKey });
     },
   });
@@ -248,48 +334,71 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   const unsupported =
     list.error instanceof GoSvcClientError && list.error.code === "qa_scan_not_supported";
   const viewingOlderScan = Boolean(report && reports[0] && report.id !== reports[0].id);
+  const isClean = report?.findingCount === 0 && !filtered && !viewingOlderScan;
   return (
     <ProjectPageShell data-testid="page-project-qa">
-      <ProjectSectionHeader
-        section={intl.formatMessage(messages.title)}
-        actions={
+      <PageHeader
+        titleVisibility="visible"
+        icon={QaIcon}
+        title={intl.formatMessage(messages.title)}
+        description={intl.formatMessage(messages.pageDescription)}
+        controls={
           list.isSuccess ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <QaScanPicker
                 reports={reports}
                 selectedId={report?.id}
                 onSelect={(runId) => pageStore.selectRun(runId, reports[0]?.id)}
               />
+              {report?.status === "succeeded" ? (
+                <QaExportMenu
+                  label={intl.formatMessage(messages.exportScorecard)}
+                  exportingLabel={intl.formatMessage(messages.exportingScorecard)}
+                  isExporting={exportScorecard.isPending}
+                  progress={exportProgress}
+                  onExport={(format) => exportScorecard.mutate({ target: report, format })}
+                />
+              ) : null}
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => {
                   settingsMutation.reset();
-                  pageStore.openSettings();
+                  pageStore.settings.open();
                 }}
               >
                 <GearIcon data-icon="inline-start" />
                 {intl.formatMessage(messages.openSettings)}
               </Button>
-              {settings?.canRun ? (
-                <Button
-                  size="sm"
-                  disabled={running || start.isPending}
-                  onClick={() => start.mutate()}
-                >
-                  {intl.formatMessage(running || start.isPending ? messages.running : messages.run)}
-                </Button>
-              ) : null}
-            </div>
+              {settingsMark.markAt()}
+            </Row>
+          ) : null
+        }
+        actions={
+          list.isSuccess && settings?.canRun ? (
+            <Button
+              size="sm"
+              pending={running || start.isPending}
+              pendingLabel={intl.formatMessage(messages.running)}
+              onClick={() => start.mutate()}
+            >
+              {intl.formatMessage(messages.run)}
+            </Button>
           ) : null
         }
       />
       {list.isPending ? (
-        <Skeleton className="h-24 w-full" aria-label={intl.formatMessage(m.loading)} />
+        <Skeleton
+          role="status"
+          height={24}
+          width="full"
+          aria-label={intl.formatMessage(m.loading)}
+        />
       ) : null}
       {list.isError ? (
-        <QaNotice
-          message={intl.formatMessage(unsupported ? messages.unsupported : m.loadError)}
+        <LoadError
+          size="compact"
+          title={intl.formatMessage(unsupported ? messages.unsupported : m.loadError)}
           onRetry={
             unsupported
               ? undefined
@@ -299,34 +408,33 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           }
         />
       ) : null}
-      {start.isError ? (
-        <QaNotice
-          message={intl.formatMessage(
-            start.error instanceof QaScanStartError && start.error.code === "qa_scan_in_progress"
-              ? messages.runInProgress
-              : messages.runError,
-          )}
-          onRetry={
-            start.error instanceof QaScanStartError && start.error.code === "qa_scan_in_progress"
-              ? undefined
-              : () => start.mutate()
+      {exportFailure.notice}
+      {start.error instanceof QaScanStartError && start.error.code === "qa_scan_in_progress" ? (
+        <QaNotice message={intl.formatMessage(messages.runInProgress)} />
+      ) : start.isError ? (
+        <FailureNotice
+          title={intl.formatMessage(messages.runError)}
+          action={
+            <Button variant="outline" size="sm" onClick={() => start.mutate()}>
+              {intl.formatMessage(qaScanMessages.retry)}
+            </Button>
           }
         />
       ) : null}
       {viewingOlderScan && report ? (
-        <Alert announce="static" className="border-warning-border bg-warning-muted">
+        <Alert announce="static" intent="warning">
           <ClockCounterClockwiseIcon />
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-foreground">
-            <span>
+          <AlertDescription layout="row">
+            <Text tagName="span" size="inherit">
               {intl.formatMessage(messages.olderScanBanner, {
                 date: intl.formatDate(report.completedAt ?? report.createdAt, {
                   dateStyle: "medium",
                   timeStyle: "short",
                 }),
               })}
-            </span>
+            </Text>
             <Button variant="outline" size="sm" onClick={() => pageStore.selectLatestRun()}>
-              {intl.formatMessage(m.latest)}
+              {intl.formatMessage(qaScanMessages.latest)}
             </Button>
           </AlertDescription>
         </Alert>
@@ -336,15 +444,11 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           report={report}
           reports={reports}
           cadence={settings?.cadence}
-          onSelectLocale={(value) => pageStore.showFindingsFor({ locale: value })}
-          onSelectCheck={(value) => pageStore.showFindingsFor({ checkType: value })}
-          onSelectRun={(runId) => pageStore.selectRun(runId, reports[0]?.id)}
-          onExportScorecard={() => exportScorecard.mutate(report)}
-          isExportingScorecard={exportScorecard.isPending}
+          backdrop={<QaOverviewBackdrop />}
         />
       ) : null}
       {list.isSuccess ? (
-        <section className="flex flex-col gap-5">
+        <Rows tagName="section" spacing="3u">
           {report?.status === "succeeded" ? null : (
             <QaRunStatus
               report={report}
@@ -370,61 +474,96 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
               }
             />
           )}
+          {stopFailure.notice}
           {report?.status === "succeeded" ? (
             <>
               <QaRunStatus report={report} />
-              <QaFindingFilterBar
-                values={{ locale, checkType, severity, status }}
-                locales={Object.keys(report.summary.byLocale)}
-                total={detail.data?.pages[0]?.total}
-                isFiltered={filtered}
-                onChange={(key, value) => {
-                  if (key !== "projectId") pageStore.setFilter(key, value);
-                }}
-                onClear={() => pageStore.clearFindingFilters()}
-              />
-              {detail.isPending ? (
-                <Skeleton className="h-40 w-full" aria-label={intl.formatMessage(m.loading)} />
-              ) : null}
-              {detail.isError ? (
-                <QaNotice
-                  message={intl.formatMessage(m.loadError)}
-                  onRetry={() => {
-                    void detail.refetch();
-                  }}
+              <Grid columns={{ base: 1, large: ["14rem", "fill"] }} spacing="3u" alignY="start">
+                <QaProjectBreakdown
+                  report={report}
+                  locale={locale}
+                  checkType={checkType}
+                  severity={severity}
+                  onFilter={(key, value) => pageStore.setFilter(key, value)}
                 />
-              ) : null}
-              {detail.isSuccess && findings.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  {intl.formatMessage(
-                    report.findingCount === 0 && !filtered ? m.clean : m.noMatches,
-                  )}
-                </p>
-              ) : null}
-              {findings.length ? (
-                <QaFindingsTable
-                  key={`${report.id}-${locale}-${checkType}-${severity}-${status}`}
-                  organizationSlug={organizationSlug}
-                  projectId={projectId}
-                  findings={findings}
-                  total={detail.data?.pages[0]?.total ?? 0}
-                  shownCount={findings.length}
-                  canPromote={canReview}
-                  promoteScope="project"
-                  hasMore={detail.hasNextPage}
-                  isLoadingMore={detail.isFetchingNextPage}
-                  onLoadMore={() => {
-                    void detail.fetchNextPage();
-                  }}
-                />
-              ) : null}
-              <p className="text-xs text-muted-foreground">{intl.formatMessage(m.snapshot)}</p>
+                <Rows spacing="1.5u" minWidth="0">
+                  <QaFindingFilterBar
+                    values={{ locale, checkType, severity, status }}
+                    search={pageStore.search}
+                    isSearching={detail.isPlaceholderData}
+                    locales={qaBreakdownCounts(report.summary.byLocale).map(([value, count]) => ({
+                      value,
+                      label: formatLocaleOptionLabel(intl, value),
+                      count,
+                    }))}
+                    checks={qaBreakdownCounts(report.summary.byCheckType).map(([value, count]) => ({
+                      value,
+                      label: qaCheckLabel(value, intl),
+                      count,
+                    }))}
+                    total={detail.data?.pages[0]?.total}
+                    onChange={(key, value) => {
+                      if (key !== "projectId") pageStore.setFilter(key, value);
+                    }}
+                    onClear={() => pageStore.clearFindingFilters()}
+                  />
+                  {detail.isPending ? <QaFindingsSkeleton /> : null}
+                  {detail.isError ? (
+                    <LoadError
+                      size="compact"
+                      title={intl.formatMessage(m.loadError)}
+                      onRetry={() => {
+                        void detail.refetch();
+                      }}
+                    />
+                  ) : null}
+                  {detail.isSuccess && findings.length === 0 && !keepsTable && isClean ? (
+                    <QaCleanScan />
+                  ) : detail.isSuccess && findings.length === 0 && !keepsTable ? (
+                    <QaNoMatches
+                      message={intl.formatMessage(
+                        report.findingCount === 0 && !filtered ? m.clean : m.noMatches,
+                      )}
+                      onClear={filtered ? () => pageStore.clearFindingFilters() : undefined}
+                    />
+                  ) : null}
+                  {findings.length || keepsTable ? (
+                    <Box entrance="fade" pending={detail.isPlaceholderData}>
+                      <WorkspaceQaFindingsTable
+                        showsOpenOnly={status === "open"}
+                        onKeepOpen={setKeepsTable}
+                        key={`${report.id}-${locale}-${checkType}-${severity}-${status}-${search}`}
+                        organizationSlug={organizationSlug}
+                        projectId={projectId}
+                        findings={findings}
+                        total={detail.data?.pages[0]?.total ?? 0}
+                        shownCount={findings.length}
+                        canPromote={canReview}
+                        canSendToIssueTracker={canSendToIssueTracker}
+                        promoteScope="project"
+                        onOpenCheckSetting={(check) => pageStore.settings.open(check)}
+                        hasMore={detail.hasNextPage}
+                        isLoadingMore={detail.isFetchingNextPage}
+                        onLoadMore={() => {
+                          void detail.fetchNextPage();
+                        }}
+                      />
+                    </Box>
+                  ) : null}
+                  <Text size="xsmall" tone="subtle">
+                    {intl.formatMessage(m.snapshot)}
+                  </Text>
+                </Rows>
+              </Grid>
             </>
           ) : null}
-        </section>
+        </Rows>
       ) : null}
-      <QaProjectSettingsDialog
+      <QaSettingsDialog
+        store={pageStore.settings}
+        hasGuidelineCheck={workspaceFeatureFlags.knowledge}
         settings={settings}
+        findingsByCheck={report?.status === "succeeded" ? report.summary.byCheckType : undefined}
         isSaving={settingsMutation.isPending}
         isError={settingsMutation.isError}
         onSave={(json) => settingsMutation.mutate(json)}

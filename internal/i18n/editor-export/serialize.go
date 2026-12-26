@@ -21,6 +21,16 @@ func Serialize(format Format, rows []Row) (Result, error) {
 			ContentType: "text/csv; charset=utf-8",
 			Extension:   "csv",
 		}, nil
+	case FormatDOCX:
+		body, err := SerializeDOCX(rows)
+		if err != nil {
+			return Result{}, err
+		}
+		return Result{
+			Body:        body,
+			ContentType: docxContentType,
+			Extension:   "docx",
+		}, nil
 	case FormatTMX:
 		return Result{
 			Body:        SerializeTMX(rows),
@@ -54,6 +64,16 @@ func Serialize(format Format, rows []Row) (Result, error) {
 	}
 }
 
+// SerializeForPerson encodes rows as Serialize does, for a file that a person opens: a CSV is safe
+// to open in a spreadsheet.
+func SerializeForPerson(format Format, rows []Row) (Result, error) {
+	result, err := Serialize(format, rows)
+	if err == nil && format == FormatCSV {
+		result.Body = SerializeSpreadsheetCSV(rows)
+	}
+	return result, err
+}
+
 // Parse reads a bilingual CAT export back into rows.
 func Parse(format Format, body []byte) ([]Row, error) {
 	body = stripBOM(body)
@@ -64,6 +84,8 @@ func Parse(format Format, body []byte) ([]Row, error) {
 	switch format {
 	case FormatCSV:
 		rows, err = ParseCSV(body)
+	case FormatDOCX:
+		rows, err = ParseDOCX(body)
 	case FormatTMX:
 		rows, err = ParseTMX(body)
 	case FormatXLF, FormatXLIFF:

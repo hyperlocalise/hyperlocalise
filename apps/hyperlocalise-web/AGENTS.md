@@ -9,6 +9,49 @@ generated files. From the repository root:
 node scripts/add-bsl-headers.mjs apps/hyperlocalise-web
 ```
 
+# Design
+
+Before building or changing UI, read [`DESIGN.md`](../../DESIGN.md), and find the component to use in [`COMPONENTS.md`](COMPONENTS.md). `COMPONENTS.md` wins over the generic `shadcn` skill. New raw layout and text tags in features fail `vp check`; its Raw HTML section says what to use instead.
+
+For bulk actions and anything that can take longer than a second, follow its
+[Progress and waiting](../../DESIGN.md#progress-and-waiting) rules: `OperationProgress` and `useBulkRun`,
+with the result where the run started, never a bare spinner or an invented percentage.
+
+Every component in `src/components/ui` has a story that covers its variants, sizes, disabled and
+invalid states. After changing one, run its story in Chromium in light, dark and right-to-left, with
+accessibility checks: `vp test run --config vite.ui-stories.config.ts src/components/ui/<name>`.
+`vp run test:ui-stories` runs them all. It doesn't run in CI, so run it before you open a pull request.
+`vp run test:stories` runs every story in the app once, in light mode (about 10 minutes).
+It also fails when a story that shows a whole page has more than six text styles, or not exactly one
+24px `h1` ([`page-text.ts`](.storybook/page-text.ts)). After you fix a page in
+[`page-text-known-problems.json`](.storybook/page-text-known-problems.json), the run tells you to
+take it off that list. For a story that wraps a part of a page in its own `main`, set
+`parameters: { pageText: { disable: true } }`.
+`vp run test:phone` opens every page story at 375px with a touch screen (about 5 minutes; use
+`--shard=1/2` and `--shard=2/2` for two runs). It doesn't run a story's `play`. It fails on what
+breaks "Small screens" in DESIGN.md ([`phone-page.ts`](.storybook/phone-page.ts)), except the
+problems in [`phone-page-known-problems.json`](.storybook/phone-page-known-problems.json), a list
+that only gets shorter. For a list page, name its first row with
+`parameters: { phone: { firstRow: "[role=row]" } }`.
+
+Design system stories are also the documentation, for people and for agents. Follow
+[`button.stories.tsx`](src/components/ui/button.stories.tsx): `tags: ["autodocs"]` on the meta, a
+`Default` story whose `args` drive every control, then one story per idea with a sentence above it
+on when to use it. Describe the component in a comment above the component itself. For a component
+with parts, list them in `subcomponents` (see
+[`dialog.stories.tsx`](src/components/ui/dialog.stories.tsx)). Popups start closed and open in
+`play`, which doesn't run on the documentation page. Give a story that only checks behavior `tags:
+["!autodocs"]`, which leaves it off that page. To show a story at phone width, set `globals: {
+viewport: { value: "mobile1", isRotated: false } }`; Storybook ignores
+`parameters.viewport.defaultViewport`.
+After changing a feature, run its own: add `--project light <path>` to the first command.
+Install the browser once with `vp run e2e:install`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
+A pull request that changes UI has screenshots in its description, taken from stories or sample data
+because the repository is public. To add them without keeping them on `main`: commit the images, remove
+them in the next commit, push both together, and link them by commit
+(`https://github.com/<owner>/<repo>/blob/<sha>/<path>.png?raw=true`).
+
 # Client state
 
 Follow [`MOBX.md`](./MOBX.md) when adding or changing MobX stores, controllers, or
@@ -78,6 +121,8 @@ Several Cloud surfaces call the Go service directly from the browser (CAT segmen
 - Requests use `Authorization: Bearer` and `credentials: "omit"`. Do not send the `wos-session` cookie to `api.hyperlocalise.com`.
 - Add new resource methods on dedicated `go-svc-*-api.ts` modules composed by `GoSvcClient`; map failures with `GoSvcClientError` and [`go-svc-error.ts`](src/lib/go-svc/go-svc-error.ts) where transport errors need user-facing copy.
 - Native project list, create, detail, update, delete, locale progress, open-job count, content-editor behavior, and native file list use browser `GoSvcClient` on `/v1/orgs/{slug}/projects...`. Encoded TMS project IDs stay on Hono.
+- Live TMS projects, files, members, jobs, job files, job comments and language progress (Crowdin, Phrase, Lokalise, Smartling) use browser `GoSvcClient.tms` with `ext:{provider}:{project}[:{job}]` ids (Go: `internal/tmscatalog`, on the TMS clients in the root `internal/tmsapi` that the CLI also uses). Do not re-add them to Hono `/tms-provider`, which keeps the connection status and job file detail for the content editor; that reads the job and its files from go-svc through [`tms-provider-live-job-files.ts`](src/lib/providers/jobs/tms-provider-live-job-files.ts). For the content editor, the Hono routes check access and record activity, then [`tms-provider-live-strings.ts`](src/lib/providers/jobs/tms-provider-live-strings.ts) calls go-svc's `/internal/tms/strings/{action}` to list, search and filter strings (one file, or All Files on Crowdin), to read or save a string's translation, comments and issues, and to hide strings. [`tms-match-search.ts`](src/lib/providers/capabilities/tms-match-search.ts) looks up glossary and translation memory matches through `/internal/tms/matches/{kind}`. Jobs of a connected TMS have no agent runs: that was removed in HL-2119. Do not call a TMS for these from TypeScript. The connected TMS's glossary and translation memory lists are `tms.listGlossaries` and `tms.listTranslationMemories`; `glossary.get` and `memory.get` also take a live id (`crowdin:glossary:{id}`, `{provider}:tm:{id}`). This app still mints the TMS token. See [the ADR](../../docs/adr/2026-12-23-web-tms-jobs-on-go-svc-design.md).
+- All glossary routes (list, create, get, update, delete, projects, concepts, terms, history, import, export) use browser `GoSvcClient.glossary` on `/v1/orgs/{slug}/glossaries...`. Do not re-add a Hono `/glossaries` route. go-svc also reads live Crowdin glossaries (`crowdin:glossary:{id}`, linked from editor glossary matches) straight from Crowdin: the glossary, its concepts and a concept's terms. They are read-only; every write is refused with `external_tms_glossary_immutable` ([`glossary-tms-live.go`](../go-svc/glossary-tms-live.go)).
 - Version branches (list, create, rename, protect, sync, merge preview, merge, delete) and the branch picker (`/files/branches`, native and TMS projects) use browser `GoSvcClient.projectBranch`. go-svc also deletes the screenshot images a merge or delete leaves unused. Do not re-add a Hono `/branches` route or merge code in TypeScript. `projectBranchService` keeps only the reads and write checks other Hono routes need.
 - Conversation list, conversation detail, recent messages, and linked jobs use browser `GoSvcClient` on `/v1/orgs/{slug}/conversations...`. Conversation create, reply, and chat streams stay on Hono. Do not re-add those GET routes to Hono. Crowdin embed inbox reads still use the embed-session header against same-origin Hono and need a follow-up because go-svc does not accept that header.
 - Workspace settings (`GET`/`PATCH /v1/orgs/{slug}/workspace`) and billing resource usage (`GET /v1/orgs/{slug}/billing/resource-usage`) use browser `GoSvcClient`. After a slug change the settings page writes `hl_active_org_slug` through a same-origin server action. Do not re-add those Hono routes. Webhook endpoints and `/api/autumn` stay on Hono.
@@ -86,13 +131,13 @@ Several Cloud surfaces call the Go service directly from the browser (CAT segmen
 - Public job reads (`GET /v1/jobs/latest`, `/v1/jobs/{jobId}`, `/v1/jobs/{jobId}/status`, `/v1/jobs/{jobId}/analysis`) are served for PAT clients on `https://public-api.hyperlocalise.com`. Do not re-add them to Hono. `POST /api/v1/jobs` stays on Hono.
 - Public task writes (`POST /v1/jobs/{jobId}/claim`, `/complete`, `/release`, `/analysis`) are served by go-svc for personal access tokens and agents, with the app's rules (`public-job-writes.go`). The Hono `/api/v1/jobs/:jobId/...` routes stay for released CLIs and only hand the request to go-svc ([`go-svc-public-forward.ts`](src/api/go-svc-public-forward.ts)). Do not re-add the task logic to Hono.
 - Public file routes (`POST /v1/files`, `GET /v1/files/{fileId}/download`, `GET /v1/projects/{projectId}/files/download` and `/images/download`, `POST /v1/projects/{projectId}/files/translation-source`) and public media (`GET /media/{fileId}`) are served by go-svc (`public-files.go`). The Hono routes, including `/api/public/media/:fileId`, only check the key's permission and hand the request to go-svc. go-svc asks this app, through `/api/internal/iris/project-action`, to send an upload to a project of another TMS (`tms_source_upload`, [`public-file-actions.ts`](src/lib/projects/files/public-file-actions.ts)) and to build a translation-as-source file (`translation_as_source_build` with `publicErrors`). Do not re-add the file logic to Hono.
-- Job bulk actions, task audiences, hand-out, claim, release, agent runs (list, start, review) and adding strings to a key job use browser `GoSvcClient.job` on `/v1/orgs/{slug}/jobs/...` and `/v1/orgs/{slug}/projects/{projectId}/jobs/{jobId}/keys`. go-svc asks this app through `/api/internal/iris/job-action` ([`go-svc-job-actions.ts`](src/lib/projects/jobs/go-svc-job-actions.ts)) for bulk cancel and giving out an `auto` task. Do not re-add those Hono routes.
-- Job retry, cancel, mark failed, mark done, Iris job creation, agent run start, write-back after a review, adding strings to a key job, QA scan start from go-svc and the query CSV import are all in go-svc, with their checks, gates and database writes. Browser code uses `GoSvcClient.job` and `GoSvcClient.issueSheet.importCsv`. This app only starts the workflow for a row go-svc has already committed, through the `translation_job_start`, `agent_run_start`, `qa_scan_start`, `task_analysis_start`, `translation_import_start` and `source_ingest_start` job actions; answer `workflow_queue_unavailable` (503) when a run did not start, so go-svc can mark its row failed. Do not re-add those Hono routes.
+- Job bulk actions, task audiences, hand-out, claim, release and adding strings to a key job use browser `GoSvcClient.job` on `/v1/orgs/{slug}/jobs/...` and `/v1/orgs/{slug}/projects/{projectId}/jobs/{jobId}/keys`. go-svc asks this app through `/api/internal/iris/job-action` ([`go-svc-job-actions.ts`](src/lib/projects/jobs/go-svc-job-actions.ts)) for bulk cancel and giving out an `auto` task. Do not re-add those Hono routes.
+- Job retry, cancel, mark failed, mark done, Iris job creation, adding strings to a key job, QA scan start from go-svc and the query CSV import are all in go-svc, with their checks, gates and database writes. Browser code uses `GoSvcClient.job` and `GoSvcClient.issueSheet.importCsv`. This app only starts the workflow for a row go-svc has already committed, through the `translation_job_start`, `qa_scan_start`, `task_analysis_start`, `translation_import_start` and `source_ingest_start` job actions (`notification_emails_start` sends the immediate emails of notifications go-svc saved); answer `workflow_queue_unavailable` (503) when a run did not start, so go-svc can mark its row failed. Do not re-add those Hono routes.
 - Uploading a source file, importing a translation file, translating a file, file settings (segmentation, placeholders, import) and using a translation as another project's source are checked and saved in go-svc. This app keeps `/api/internal/iris/project-action` ([`iris-project-actions.ts`](src/lib/projects/iris-project-actions.ts)) for file downloads, bilingual import, `queue_source_ingest` (public API), `tms_source_upload` (public API uploads to a project of another TMS) and building a translation-as-source file, which go-svc then records as a version.
 - Runs started by hand (workspace automations, visual workflow runs and tests) are saved in go-svc. Through `/api/internal/iris/automation-action` ([`iris-automation-actions.ts`](src/lib/automations/iris-automation-actions.ts)) this app works out a run's input without saving it (`workspace_automation_run_prepare`, `visual_workflow_run_prepare`, `visual_workflow_test_prepare`), then starts the saved run once (`workspace_automation_run_start`, `visual_workflow_run_start`). The payload encryption key stays in this app; do not add it to go-svc.
 - Integration connections that sign in or take an API key (status, availability, authorize URL, disconnect) use browser `GoSvcClient.pipes` on `/v1/orgs/{slug}/pipes/{provider}...`. Do not re-add a Hono `/pipes` route.
-- go-svc also serves the integration settings, connections and content pickers that do not need `PROVIDER_CREDENTIALS_MASTER_KEY`. Do not re-add these Hono routes: Braze, Customer.io, Iterable, Loops, HubSpot and Mailchimp (`GoSvcClient.marketing`); Webflow, Storyblok, Sanity and Intercom (`GoSvcClient.cms`); Bitbucket, Linear, Figma connections and the email agent (`GoSvcClient.devTools`); Google Drive folders (`GoSvcClient.googleDrive`); webhook endpoints and CDN destinations (`GoSvcClient.settings`).
-- These stay on Hono because they encrypt or decrypt credentials here: Contentful, Semrush, Zernio, MCP servers, GitLab, Canva, AI provider credentials, and the webhook endpoint "send test" route.
+- go-svc also serves the integration settings, connections and content pickers that do not need `PROVIDER_CREDENTIALS_MASTER_KEY`. Do not re-add these Hono routes: Braze, Customer.io, Iterable, Loops, HubSpot and Mailchimp (`GoSvcClient.marketing`); Webflow, Storyblok, Sanity and Intercom (`GoSvcClient.cms`); Bitbucket, Linear, Jira, Figma connections and the email agent (`GoSvcClient.devTools`); Google Drive folders (`GoSvcClient.googleDrive`); webhook endpoints and CDN destinations (`GoSvcClient.settings`).
+- These stay on Hono because they encrypt or decrypt credentials here: Contentful, Zendesk, Semrush, Zernio, MCP servers, GitLab, Canva, AI provider credentials, and the webhook endpoint "send test" route.
 - Stored file bytes go through go-svc, which picks the store from each row's `storageProvider` (`vercel_blob` or an `OBJECT_STORAGE_LOCATIONS` ID; this app asks for `s3` for every new file with `NEW_FILE_STORAGE_PROVIDER`; see [the ADR](../../docs/adr/2026-12-14-stored-file-providers-design.md)). Server code reads, writes and deletes through [`getStoredFileStore`](src/lib/file-storage/stored-file-store.ts) and `createStoredFile`; links come from `storedFileAppUrl` or `getStoredFileStore().downloadUrl`, never the deprecated `storage_url` / `download_url` columns. Browser uploads ask go-svc for a signed upload (`uploadProjectFile`, `uploadFileThroughGoSvc`) and send the `uploadId`. Public web chat visitors are not signed in, so the web-chat route checks them and starts their uploads with `startVisitorUpload`. Project file upload, translation import (and its status) and bilingual import use `GoSvcClient.project` on `/v1/orgs/{slug}/projects/{id}/files...`. Do not re-add Hono upload routes or import `@vercel/blob` in this app; the in-memory adapter from `getFileStorageAdapter` is for tests only.
 - Domains research, Search Console, linked-domain lifecycle management, and Hyperlab use browser `GoSvcClient` on org-scoped `/v1/orgs/{slug}/domains/...` and `/v1/orgs/{slug}/hyperlab/...` routes with the WorkOS session Bearer token. Linked-domain management uses `/domains/linked-domains`.
 
@@ -100,7 +145,7 @@ See [`docs/adr/2026-09-22-web-go-svc-api-client-design.md`](../../docs/adr/2026-
 
 ## Browser E2E (local only, workos-emulate)
 
-Browser flows live under [`src/e2e/`](src/e2e/) and talk to a local [WorkOS emulator](https://github.com/workos/emulate). They exercise the real AuthKit authorize → callback → sealed session → membership reconcile path. They are **not** part of `vp test` and are **not** wired into CI yet.
+Browser flows live under [`src/e2e/`](src/e2e/) and talk to a local [WorkOS emulator](https://github.com/workos/emulate). `auth.e2e.ts` exercises the real AuthKit authorize → callback → sealed session path through the emulator's login page. Other flows sign in faster: `loginAsIdentity` gets real emulator tokens with the password grant and sets the sealed `wos-session` cookie itself ([`src/e2e/helpers/session-cookie.ts`](src/e2e/helpers/session-cookie.ts)); `E2E_LOGIN=form` makes them use the login page too. Membership reconcile still runs on the first signed-in request. They are **not** part of `vp test` and are **not** wired into CI yet.
 
 See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md).
 
@@ -113,29 +158,25 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 
 ### Production-mode stack in Docker
 
-[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) runs the web app (`next start`), go-svc and public-api with emulated WorkOS, AWS, AI, Autumn, Vercel Sandbox and Vercel Blob. The full guide is [`docs/contributing/e2e-testing.mdx`](../../docs/contributing/e2e-testing.mdx): what each stand-in can do, settings, writing a Playwright test, adding a service, and common problems. Update that page when the stack changes.
+[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) runs the web app (`next start`), go-svc and public-api with emulated WorkOS, AWS, AI, Autumn, Crowdin, GitLab, Jira, Lara, Linear, Resend, Slack, Vercel Sandbox, Vercel Blob and turbopuffer. The full guide is [`docs/contributing/e2e-testing.mdx`](../../docs/contributing/e2e-testing.mdx): what each stand-in can do, settings, writing a Playwright test, adding a service, and common problems. Update that page when the stack changes.
 
 From the repository root:
 
 ```bash
-docker compose -f docker-compose.e2e.yml build ai-mock
-docker compose -f docker-compose.e2e.yml build autumn-mock
-docker compose -f docker-compose.e2e.yml build blob-mock
-docker compose -f docker-compose.e2e.yml build go-svc
-docker compose -f docker-compose.e2e.yml build public-api
-docker compose -f docker-compose.e2e.yml build workers
+docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock notion-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock seo-tools-mock slack-mock smartling-mock storyblok-mock string-tms-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock zernio-mock mock-gateway pgbouncer go-svc public-api workers
 docker compose -f docker-compose.e2e.yml build web
 docker compose -f docker-compose.e2e.yml up --detach --wait
 ```
 
 Then run `vp run e2e:install` once and `vp run test:e2e` from this folder. `docker compose -p hyperlocalise-e2e down` removes the stack and its data.
 
-- Build one image at a time, with the stack stopped.
+- Build with the stack stopped. Build `web` on its own: its `next build` needs most of Docker's memory. The other images can build together.
 - Settings come from [`e2e/e2e.env`](e2e/e2e.env), which must hold only fake and local values. Real keys go in `.env.e2e`.
 - Autumn is a mock ([`docker/autumn-mock-e2e/server.mjs`](../../docker/autumn-mock-e2e/server.mjs)). New workspaces are on Growth; `setWorkspacePlan` in [`src/e2e/helpers/billing.ts`](src/e2e/helpers/billing.ts) changes the plan.
+- A service whose HTTPS address is fixed in the code is reached through the mock gateway ([`docker/mock-gateway-e2e/routes.mjs`](../../docker/mock-gateway-e2e/routes.mjs)). It refuses and logs a call to a host that has no mock.
 - All state is in memory. Run `down` and `up` instead of restarting one container.
 - Keep Floci's port 4566 on loopback. It mounts the Docker socket.
-- Only `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true`. With it, `next.config.ts` aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts), keeps `data-testid` attributes, skips the type check and uses four build workers. Never set it for another build. Every other build, and the dev server, removes `data-testid`, so app code and analytics must never read it.
+- Only `Dockerfile.e2e` sets `E2E_IMAGE_BUILD=true`. With it, `next.config.ts` aliases `@vercel/sandbox` to [`src/e2e/sandbox/vercel-sandbox.ts`](src/e2e/sandbox/vercel-sandbox.ts), keeps `data-testid` attributes, skips the type check, uses four build workers and pre-renders marketing pages in the default locale only (the others render on first request). Never set it for another build. Every other build, and the dev server, removes `data-testid`, so app code and analytics must never read it.
 
 Do not type the app's labels in an e2e test. Open pages with `openPage` and a `page-*` test ID, find controls by role and `uiText(message)` from [`src/e2e/helpers/ui-text.ts`](src/e2e/helpers/ui-text.ts), and put test IDs on containers, never on buttons or fields. Never use a message's `id`: it is a hash of the text. The rules are in [Find elements](../../docs/contributing/e2e-testing.mdx#find-elements). `vp check` does not lint or type-check `src/e2e`.
 
@@ -147,6 +188,8 @@ Helpers in [`src/e2e/fixtures/browser.ts`](src/e2e/fixtures/browser.ts) provisio
 
 - **Do not add barrel files** (`index.ts` / `index.tsx`) that re-export a folder’s public API. Import the concrete module instead, for example `@/components/theme-toggle/theme-toggle` rather than `@/components/theme-toggle`.
 - **Prefer direct file paths** for components, hooks, messages, and utilities so bundlers and static analysis see explicit dependencies.
+- **Shared code never imports from `src/app`.** Pages use `src/components`, `src/hooks` and `src/lib`, not the other way round. When a page's component is needed somewhere else, move it to `src/components` first. `hyperlocalise/no-page-imports` fails `vp check` on new cases; older ones are listed in [`page-imports.json`](oxlint-plugin/page-imports.json), and that list only gets shorter.
+- **Feature packages live in `src/packages/<area>`**, such as `src/packages/jobs/tracking-jobs`. The folders there now are the areas; add one named after what it is about when none fits. Each package is one feature. Name a feature after what people do, starting with an "-ing" verb (`editing-markdown`, `mentioning`), and a component with a noun (`MarkdownEditor`, `MentionList`). Files at the top of a package are its public API and its subfolders are private. Never add a `components`, `shared`, `common`, `utils`, `helpers` or `misc` folder. A package gets its data and actions from the app: no fetching, navigation or app-wide stores. It imports only its own files, other packages, the design system (`components/ui`, `unicorn-icon`), `src/lib/primitives` and npm packages. `hyperlocalise/package-boundaries` checks the names and imports, and a test checks that every public component has a story. Older imports of private files are listed in [`package-imports.json`](oxlint-plugin/package-imports.json), and that list only gets shorter. See [`editing-markdown`](src/packages/documents/editing-markdown/README.md).
 - **Colocate related files in folders** when a feature has multiple modules (component, messages, tests), but export from the implementation file, not an `index.ts` shim.
 
 # Internationalization (react-intl)
@@ -177,6 +220,12 @@ Error: Failed to collect configuration for /[lang]/blog
 ```
 
 ## Message catalogs (`lang/*.json`)
+
+Text that people see belongs in a messages file. `hyperlocalise/no-hard-coded-text` fails `vp check` when it is written straight into JSX or into props such as `placeholder` and `aria-label`. For text that is the same in every language, add the word to the rule's `allow` list in `vite.config.ts`, or disable the rule on that line and say why. Marketing, legal pages and emails are left out on purpose.
+
+Don't use em dashes in text that people or agents read. Use a full stop, comma, colon or parentheses. `hyperlocalise/no-em-dash-copy` checks this.
+
+A message with a number in front of a noun needs a plural: `{count, plural, one {# file} other {# files}}`, with `count` passed as a number. `hyperlocalise/require-plural` checks this.
 
 Do not edit `lang/en-US.json` (or any other `lang/*.json`) when you add or change messages. The Hyperlocalise Web localize workflow ([`.github/workflows/hyperlocalise-web-localize.yml`](../../.github/workflows/hyperlocalise-web-localize.yml)) extracts `lang/en-US.json` from source and syncs translations after merge. Hand edits only cause merge conflicts.
 
@@ -408,9 +457,9 @@ For GitHub Actions, consider using [`voidzero-dev/setup-vp`](https://github.com/
 
 ## Learned Workspace Facts
 
-- Base UI `DropdownMenuItem` handlers use `onClick`, not Radix-style `onSelect`; menu actions silently no-op if `onSelect` is used.
+- `DropdownMenu` is built on ui-sdk. `DropdownMenuItem` takes `onClick` or `onSelect`; a Promise returned from `onSelect` keeps the menu open until it settles. Use `closeOnSelect`, not Base UI's `closeOnClick`, and put fields in a `DropdownMenuPanel`.
 - Browser E2E loads `e2e/e2e.env` and the optional `.env.e2e`, never `.env`.
 - When `vp` is unavailable in agent shells, run E2E with `vp run test:e2e` after fixing PATH, or invoke vitest through the project's `vite-plus` dependency with `--config vite.e2e.config.ts`.
 - Reports reads and writes are in go-svc; do not re-add them to Hono. The web app only records the work, refreshes the daily summary and keeps the MCP `get_report` tool's input checks.
-- Reports: any write to `reporting_analyses` or `reporting_activity` must mark its days for the daily summary in the same transaction (`markSummaryDays`), or the Reports page silently goes stale. See [`docs/adr/2026-10-23-reports-rework-design.md`](../../docs/adr/2026-10-23-reports-rework-design.md).
+- Reports: any write to `reporting_analyses` or `reporting_activity` must mark its strings for the daily summary in the same transaction (`markSummaryStrings`, or `MarkSummaryStrings` in Go), or the Reports page silently goes stale. See [`docs/adr/2026-12-22-reports-changed-strings-design.md`](../../docs/adr/2026-12-22-reports-changed-strings-design.md).
 - `next build` / Vercel type-check omit `*.test.*`, `*.fixture.ts`, `*.stories.*`, `*-msw-handlers.ts`, and `*.story-view.*` (see `.vercelignore` and `tsconfig.build.json`). Never import a fixture from a file that is not one of those suffixes.

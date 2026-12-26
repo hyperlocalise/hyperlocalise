@@ -213,3 +213,42 @@ func TestProjectTemplateStore(t *testing.T) {
 	_, err = f.store.getProjectTemplate(ctx, f.actor, tmpl.ID)
 	require.ErrorIs(t, err, projecttemplate.ErrNotFound)
 }
+
+func TestProjectTemplateKeepsPretranslationSettings(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	f.store.autumn = allowingAutumn(t)
+	// Each one differs from its default, so a mixed-up column shows.
+	threshold, on, off := 85, true, false
+	want := nativeproject.Pretranslation{MemoryThreshold: 85, ConfirmExactMatches: true, LockExactMatches: true, StrictTerminology: true, MemoryExamples: true}
+	name := "Settings"
+	locale := "en"
+	targets := []string{"fr"}
+	tmpl, err := f.store.createProjectTemplate(ctx, f.actor, projecttemplate.Body{
+		Name: &name, SourceLocale: &locale, TargetLocales: &targets,
+		Pretranslation: &nativeproject.PretranslationPatch{
+			MemoryThreshold: &threshold, ConfirmExactMatches: &on, LockExactMatches: &on, AIFill: &off,
+			StrictTerminology: &on, MemoryExamples: &on,
+		},
+	}, nil)
+	require.NoError(t, err)
+	require.Equal(t, want, tmpl.Pretranslation)
+
+	created, err := f.store.createProject(ctx, f.actor, projectCreate{
+		ProjectRequest: projecttemplate.ProjectRequest{Name: "From settings"}, TemplateID: &tmpl.ID,
+	})
+	require.NoError(t, err)
+	require.Equal(t, &want, created.Pretranslation)
+
+	copied := "Copy"
+	fromProject, err := f.store.createProjectTemplate(ctx, f.actor, projecttemplate.Body{Name: &copied}, &created.ID)
+	require.NoError(t, err)
+	require.Equal(t, want, fromProject.Pretranslation)
+
+	updated, err := f.store.updateProjectTemplate(ctx, f.actor, tmpl.ID, projecttemplate.Body{
+		Pretranslation: &nativeproject.PretranslationPatch{MemoryExamples: &off},
+	})
+	require.NoError(t, err)
+	want.MemoryExamples = false
+	require.Equal(t, want, updated.Pretranslation)
+}

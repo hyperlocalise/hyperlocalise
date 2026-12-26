@@ -35,6 +35,21 @@ function setup(body: unknown, status = 200) {
   return { api, expectCall };
 }
 
+describe("go-svc settings api: company sign-in", () => {
+  it("reads the setup and asks for a setup page", async () => {
+    const signIn = { available: true, domains: [], singleSignOn: [], userSync: [] };
+    const read = setup({ signIn });
+    await expect(read.api.getSignInSetup("acme")).resolves.toEqual(signIn);
+    read.expectCall("GET", "/sign-in");
+
+    const link = setup({ url: "https://setup.example.com" }, 201);
+    await expect(link.api.createSignInPortalLink("acme", "user_sync")).resolves.toBe(
+      "https://setup.example.com",
+    );
+    link.expectCall("POST", "/sign-in/portal-link", { step: "user_sync" });
+  });
+});
+
 describe("go-svc settings api: webhook endpoints", () => {
   const webhookEndpoint = { id: "wh-1", url: "https://hooks.example.com/in" };
 
@@ -119,6 +134,12 @@ describe("go-svc settings api: CDN destinations", () => {
     };
     await expect(api.createCdnDestination("acme", input)).resolves.toEqual(destination);
     expectCall("POST", "/cdn-destinations", input);
+  });
+
+  it("tests a saved destination", async () => {
+    const { api, expectCall } = setup({ destination });
+    await expect(api.testCdnDestination("acme", "cdn-1")).resolves.toEqual(destination);
+    expectCall("POST", "/cdn-destinations/cdn-1/test");
   });
 
   it("deletes a destination and passes on the reason it cannot", async () => {

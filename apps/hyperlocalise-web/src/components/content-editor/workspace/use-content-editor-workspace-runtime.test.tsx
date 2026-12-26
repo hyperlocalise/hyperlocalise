@@ -12,16 +12,18 @@
  */
 // @vitest-environment happy-dom
 
+import { toast } from "sonner";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  contentEditorSegmentsFixture,
   createContentEditorWorkspaceState,
   mockValidateFormat,
 } from "@/components/content-editor/shared/content-editor.fixture";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { ContentEditorSegmentConcordanceResult } from "@/components/content-editor/shared/dependencies";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
 import { findAdjacentSegmentIdMatching } from "./controllers/content-editor-navigation-controller";
@@ -205,6 +207,37 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     expect(store.getSegmentView("seg-02")?.targetText).toBe("Suggestion IA");
+  });
+
+  it("keeps plural forms the translator wrote that a TM match lacks", () => {
+    const initialState = createContentEditorWorkspaceState({
+      fileContext: { targetLocale: "pl-PL" },
+      segments: contentEditorSegmentsFixture.map((segment) =>
+        segment.id === "seg-02"
+          ? {
+              ...segment,
+              sourceText: "{count, plural, one {# item} other {# items}}",
+              messageFormat: "icu",
+              targetLocale: "pl-PL",
+              targetText: "{count, plural, few {# elementy} other {stare}}",
+            }
+          : segment,
+      ),
+    });
+    const { result, store } = renderController(initialState);
+
+    act(() => {
+      result.current.dependencies.editing.onUseTmMatch("seg-02", {
+        id: "tm-1",
+        sourceText: "{count, plural, one {# item} other {# items}}",
+        targetText: "{count, plural, one {# element} other {# elementu}}",
+        matchPercent: 100,
+      });
+    });
+
+    expect(store.getSegmentView("seg-02")?.targetText).toBe(
+      "{count, plural, one {# element} few {# elementy} other {# elementu}}",
+    );
   });
 
   it("does not write a TM match to the hidden single-target draft while variant editors are expected", () => {
@@ -736,7 +769,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
   it("stores comment post errors without losing the current segment", async () => {
     const { result, store } = renderController(undefined, {
       review: {
-        onAddComment: vi.fn().mockRejectedValue(new Error("Failed to post comment.")),
+        onAddComment: vi.fn().mockRejectedValue(new Error("Couldn't post the comment.")),
       },
     });
 
@@ -747,9 +780,9 @@ describe("useContentEditorWorkspaceRuntime", () => {
           type: "comment",
         });
       }),
-    ).rejects.toThrow("Failed to post comment.");
+    ).rejects.toThrow("Couldn't post the comment.");
 
-    expect(store.segments.commentPostError).toBe("Failed to post comment.");
+    expect(store.segments.commentPostError).toBe("Couldn't post the comment.");
     expect(store.queue.selectedSegmentId).toBe("seg-02");
   });
 
@@ -874,6 +907,33 @@ describe("useContentEditorWorkspaceRuntime", () => {
     expect(store.queue.selectedSegmentId).toBe("seg-03");
   });
 
+  it("offers the untranslated list when the next untranslated string is too far down", async () => {
+    // Without the page on screen the result falls back to a toast.
+    const told = vi.spyOn(toast, "warning");
+    const onQueueFilterChange = vi.fn();
+    const { result, store } = renderController(undefined, {
+      hasMoreQueue: true,
+      onLoadMoreQueue: vi.fn(),
+      findNextUntranslated: async () => ({ segmentId: "seg-far", rowsAhead: 52_000 }),
+      onQueueFilterChange,
+    });
+    const lastId = store.filteredQueueSegments.at(-1)!.id;
+
+    await act(async () => {
+      result.current.dependencies.navigation.onSelectSegment(lastId);
+      result.current.dependencies.navigation.onNextUntranslatedSegment?.();
+    });
+
+    expect(told).toHaveBeenCalledWith(
+      "The next untranslated string is 52,000 strings further down",
+      expect.objectContaining({ action: expect.objectContaining({ label: "Show untranslated" }) }),
+    );
+    const { action } = told.mock.lastCall![1] as unknown as { action: { onClick: () => void } };
+    action.onClick();
+    expect(onQueueFilterChange).toHaveBeenCalledWith("untranslated");
+    told.mockRestore();
+  });
+
   it("does not re-select when focusing the current dirty segment", () => {
     const onSelectSegment = vi.fn();
     const { result, store } = renderController(undefined, {
@@ -924,6 +984,8 @@ describe("useContentEditorWorkspaceRuntime", () => {
     });
 
     act(() => {
+      // Bulk approve skips untranslated rows, so both ticked rows get text.
+      store.setTargetText("seg-02", "Deuxième");
       store.toggleSegmentChecked("seg-02", true);
       store.toggleSegmentChecked("seg-03", true);
     });

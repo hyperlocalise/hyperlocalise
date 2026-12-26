@@ -114,3 +114,30 @@ func TestMissingPluralCheckNeedsATargetLocale(t *testing.T) {
 		}
 	}
 }
+
+func TestEmptyPluralCases(t *testing.T) {
+	cases := []struct {
+		name    string
+		locale  string
+		message string
+		want    []string
+	}{
+		{"blank other", "de-DE", "{count, plural, one {Ein Element} other {}}", []string{"other"}},
+		{"whitespace few", "pl-PL", "{count, plural, one {# plik} few {  } many {# plików} other {# pliku}}", []string{"few"}},
+		{"pound only is text", "en-US", "{count, plural, one {#} other {#}}", nil},
+		{"blank exact case is allowed", "en-US", "{count, plural, =0 {} one {# file} other {# files}}", nil},
+		{"unused category is not asked for", "ja", "{count, plural, one {} other {# 件}}", nil},
+		{"blank many for millions", "fr-FR", "{count, plural, one {# fichier} many {} other {# fichiers}}", []string{"many"}},
+		{"no many for millions", "fr-FR", "{count, plural, one {# fichier} other {# fichiers}}", nil},
+		{"nested in a tag", "en-US", "<b>{count, plural, one {# file} other {}}</b>", []string{"other"}},
+		{"filled", "en-US", "{count, plural, one {# file} other {# files}}", nil},
+		{"not ICU", "en-US", "plain text", nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := EmptyPluralCases(tc.locale, tc.message); !slices.Equal(got, tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

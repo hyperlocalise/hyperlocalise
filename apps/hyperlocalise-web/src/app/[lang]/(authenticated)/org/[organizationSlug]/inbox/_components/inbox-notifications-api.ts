@@ -12,48 +12,12 @@
  */
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 import type { GoSvcInboxApi } from "@/lib/go-svc/go-svc-inbox-api";
-import type { IssuePriority } from "@/lib/projects/issue-sheet/issue-list-constants";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
-export type InboxIssueNotification = {
-  id: string;
-  organizationId: string;
-  projectId: string;
-  issueId: string | null;
-  qaRunId?: string | null;
-  jobId?: string | null;
-  translationCommentId?: string | null;
-  priority: IssuePriority | null;
-  type: IssueNotificationType;
-  payload: {
-    issueTitle: string;
-    projectId: string;
-    errorCount?: number;
-    errorsChange?: number;
-    errorCode?: string | null;
-    commentId?: string;
-    commentExcerpt?: string;
-    previousStatus?: string;
-    nextStatus?: string;
-    previousAssigneeUserId?: string | null;
-    nextAssigneeUserId?: string | null;
-    jobKind?: string;
-    dueAt?: string | null;
-    targetLocale?: string | null;
-    targetLocales?: string[];
-    translationKeyId?: string;
-    externalStringId?: string;
-    sourcePath?: string;
-    threadCommentId?: string;
-  };
-  actor: {
-    userId: string;
-    displayName: string;
-    email: string | null;
-    avatarUrl: string | null;
-  } | null;
-  readAt: string | null;
-  createdAt: string;
-};
+import type { InboxIssueNotification } from "@/packages/inbox/browsing-inbox/inbox-notification";
+
+/** As go-svc sends it. A kind the Inbox doesn't know yet fails the type check below. */
+type StoredNotification = Omit<InboxIssueNotification, "type"> & { type: IssueNotificationType };
 
 export type InboxNotificationsApi = {
   list(
@@ -66,13 +30,14 @@ export type InboxNotificationsApi = {
     notificationId: string,
   ): Promise<{ id: string; readAt: string | null }>;
   markAllRead(organizationSlug: string): Promise<number>;
-  getById(organizationSlug: string, notificationId: string): Promise<InboxIssueNotification>;
+  /** Null when the notification does not exist, or its reader can no longer open what it is about. */
+  getById(organizationSlug: string, notificationId: string): Promise<InboxIssueNotification | null>;
 };
 
 export function createInboxNotificationsApi(client: GoSvcInboxApi): InboxNotificationsApi {
   return {
     async list(organizationSlug, options = {}) {
-      return client.listNotifications<InboxIssueNotification>(organizationSlug, {
+      return client.listNotifications<StoredNotification>(organizationSlug, {
         limit: options.limit ?? 50,
         offset: options.offset ?? 0,
         ...(options.unreadOnly ? { unreadOnly: true } : {}),
@@ -98,19 +63,24 @@ export function createInboxNotificationsApi(client: GoSvcInboxApi): InboxNotific
     },
 
     async getById(organizationSlug, notificationId) {
-      const body = await client.getNotification<InboxIssueNotification>(
-        organizationSlug,
-        notificationId,
-      );
-      return body.notification;
+      try {
+        const body = await client.getNotification<StoredNotification>(
+          organizationSlug,
+          notificationId,
+        );
+        return body.notification;
+      } catch (error) {
+        // 400: the id in the URL is not an id at all. 404: gone, or no longer the reader's to see.
+        if (error instanceof GoSvcClientError && (error.status === 400 || error.status === 404)) {
+          return null;
+        }
+        throw error;
+      }
     },
   };
 }
 
-export function notificationsQueryKey(organizationSlug: string) {
-  return ["issue-notifications", organizationSlug] as const;
-}
-
-export function notificationsUnreadCountQueryKey(organizationSlug: string) {
-  return ["issue-notifications-unread-count", organizationSlug] as const;
-}
+export {
+  notificationsQueryKey,
+  notificationsUnreadCountQueryKey,
+} from "@/lib/notifications/inbox-query-keys";

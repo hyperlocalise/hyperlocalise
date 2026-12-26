@@ -12,9 +12,9 @@ import (
 const memoryMatchSchemaVersion = 1
 
 const (
-	// maxMemories and maxTexts bound one invocation; the web app sends far fewer texts, as a
-	// synchronous Lambda response is limited to 6 MB.
-	maxMemories  = 100
+	// maxTexts bounds one invocation; the web app sends far fewer texts, as a synchronous Lambda
+	// response is limited to 6 MB. The number of memories has no limit of its own: a project can
+	// attach any number, and the web app sends them all, so refusing some would cost it matches.
 	maxTexts     = 20_000
 	maxLocaleLen = 64
 )
@@ -53,9 +53,6 @@ type memoryMatchResponse struct {
 func (request memoryMatchRequest) validate() error {
 	if request.SchemaVersion != memoryMatchSchemaVersion {
 		return fmt.Errorf("unsupported schemaVersion %d", request.SchemaVersion)
-	}
-	if len(request.MemoryIDs) > maxMemories {
-		return fmt.Errorf("at most %d memoryIds", maxMemories)
 	}
 	for _, id := range request.MemoryIDs {
 		if _, err := uuid.Parse(id); err != nil {

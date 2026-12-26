@@ -8,6 +8,8 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 // ErrUnsupported means the provider has no glossary or memory export here yet.
@@ -83,6 +85,29 @@ func New(providerKind string, credentials Credentials, httpClient HTTPDoer) (Pro
 	default:
 		return nil, ErrUnsupported
 	}
+}
+
+// apiConfig signs a shared TMS client in with the minted token.
+func apiConfig(credentials Credentials, baseURL string, httpClient HTTPDoer) tmsapi.Config {
+	return tmsapi.Config{
+		BaseURL: baseURL,
+		HTTP:    httpClient,
+		Auth:    tmsapi.HeaderAuth(credentials.HeaderName, credentials.HeaderValue),
+	}
+}
+
+// refusedBy turns a refusal into a ProviderError, which leaves the response body
+// behind because it can hold customer text.
+func refusedBy(provider string, err error) error {
+	var refused *tmsapi.Error
+	if !errors.As(err, &refused) {
+		return err
+	}
+	message := refused.Message
+	if message != "" {
+		message = provider + ": " + message
+	}
+	return &ProviderError{Status: refused.Status, Message: message}
 }
 
 // ProviderError is a TMS refusing a request, with its own message when it gave one.

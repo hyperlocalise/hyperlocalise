@@ -1,0 +1,426 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { randomUUID } from "node:crypto";
+
+import type { Locator, Page } from "playwright";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
+
+import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.messages";
+import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { jobsViewSwitchMessages } from "@/packages/jobs/tracking-jobs/jobs-view-switch.messages";
+import { jobsSectionMessages } from "@/packages/jobs/tracking-jobs/jobs-section.messages";
+import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
+import { jobBoardMessages } from "@/packages/jobs/tracking-jobs/job-board.messages";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
+
+import { organizationPath } from "../constants";
+import {
+  getE2ePage,
+  loginAsAdmin,
+  loginAsIdentity,
+  openPage,
+  useE2eBrowser,
+} from "../fixtures/browser";
+import { openSecondBrowser } from "../helpers/access-fixture";
+import type { EmulatorIdentity } from "../helpers/emulator-identity";
+import {
+  provisionJobsListFixture,
+  type JobsListDateGroup,
+  type JobsListFixture,
+  type JobsListStatus,
+  type SeededListJob,
+} from "../helpers/jobs-list-fixture";
+import { chooseStatus, searchBox, waitForListQuery } from "../helpers/jobs-list-toolbar";
+import { toggleFilter } from "../helpers/filter-menu";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
+import { uiText } from "../helpers/ui-text";
+
+/** Time for the first jobs to arrive from go-svc after the page opens. */
+const LIST_LOAD_TIMEOUT_MS = 30_000;
+const DATE_GROUP_ORDER: readonly JobsListDateGroup[] = [
+  "today",
+  "yesterday",
+  "previousWeek",
+  "older",
+];
+const BOARD_STATUS_ORDER: readonly JobsListStatus[] = [
+  "queued",
+  "running",
+  "waiting_for_review",
+  "failed",
+  "succeeded",
+  "cancelled",
+];
+
+let admin: EmulatorIdentity;
+let world: JobsListFixture;
+
+function workspaceJobsPath() {
+  return organizationPath(admin.organizationSlug, "/jobs");
+}
+
+function projectJobsPath(projectId: string) {
+  return organizationPath(admin.organizationSlug, `/projects/${projectId}/jobs`);
+}
+
+function jobTitle(scope: Locator | Page, job: SeededListJob) {
+  return scope.getByText(job.title, { exact: true });
+}
+
+/** Waits for exactly these seeded jobs to show in the list, and no other seeded job. */
+async function expectShownJobs(scope: Locator | Page, shown: readonly SeededListJob[]) {
+  const shownIds = new Set(shown.map((job) => job.id));
+  for (const job of shown) {
+    await jobTitle(scope, job).first().waitFor({ state: "visible", timeout: LIST_LOAD_TIMEOUT_MS });
+  }
+  for (const job of world.jobs) {
+    if (!shownIds.has(job.id)) {
+      await jobTitle(scope, job).first().waitFor({ state: "hidden" });
+    }
+  }
+}
+
+function jobsWhere(predicate: (job: SeededListJob) => boolean) {
+  return world.jobs.filter(predicate);
+}
+
+function toggleAvailableToMe(page: Page) {
+  return toggleFilter(
+    page,
+    uiText(jobToolbarMessages.availabilityLabel),
+    uiText(jobToolbarMessages.availableToMe),
+  );
+}
+
+/** An active filter below the search. Its button's name holds the field and the value. */
+function activeFilter(page: Page, field: string, value: string) {
+  return page.getByRole("button", {
+    name: uiText(viewToolbarMessages.changeFilter, { field, value }),
+    exact: true,
+  });
+}
+
+function activeStatus(page: Page, status: JobsListStatus) {
+  return activeFilter(
+    page,
+    uiText(jobToolbarMessages.statusLabel),
+    uiText(getJobStatusMessage(status)),
+  );
+}
+
+function removeFilterButton(page: Page, field: string) {
+  return page.getByRole("button", {
+    name: uiText(viewToolbarMessages.removeFilter, { field }),
+    exact: true,
+  });
+}
+
+function clearFiltersButton(page: Page) {
+  return page.getByRole("button", { name: uiText(viewToolbarMessages.clearFilters), exact: true });
+}
+
+async function openWorkspaceJobs(page: Page) {
+  await openPage(page, workspaceJobsPath(), "page-jobs");
+  await expectShownJobs(page, world.jobs);
+}
+
+async function showProjectAs(page: Page, projectId: string, view: "row" | "board") {
+  await openPage(page, projectJobsPath(projectId), "page-project-jobs");
+  const message =
+    view === "row" ? jobsViewSwitchMessages.viewModeRow : jobsViewSwitchMessages.viewModeBoard;
+  await page.getByRole("button", { name: uiText(message), exact: true }).click();
+}
+
+describe("finding jobs on the jobs list", () => {
+  useE2eBrowser();
+
+  beforeAll(async () => {
+    admin = await loginAsAdmin(getE2ePage());
+    world = await provisionJobsListFixture(admin);
+  }, 120_000);
+
+  // @journey home.jobs.find
+  it("searches by job title and by source file name, and clearing the search brings every job back", async () => {
+    const page = getE2ePage();
+    await openWorkspaceJobs(page);
+    const [running] = jobsWhere((job) => job.status === "running");
+
+    await searchBox(page).fill(running!.title);
+    await expectShownJobs(page, [running!]);
+
+    // The job's title does not name its file: search finds it by the file name alone.
+    expect(world.titledFileJob.title).not.toContain(world.titledFileName);
+    await searchBox(page).fill(world.titledFileName);
+    await expectShownJobs(page, [world.titledFileJob]);
+    await waitForListQuery(page, { search: world.titledFileName });
+
+    await searchBox(page).fill("");
+    await expectShownJobs(page, world.jobs);
+    await waitForListQuery(page, {});
+  }, 120_000);
+
+  // @journey home.jobs.find
+  it("filters by status alone and with search, and Remove and Clear filters drop the filters", async () => {
+    const page = getE2ePage();
+    await openWorkspaceJobs(page);
+
+    await chooseStatus(page, "failed");
+    await expectShownJobs(
+      page,
+      jobsWhere((job) => job.status === "failed"),
+    );
+    await activeStatus(page, "failed").waitFor();
+
+    await searchBox(page).fill(world.projectB.name);
+    await expectShownJobs(
+      page,
+      jobsWhere((job) => job.status === "failed" && job.project === "b"),
+    );
+    await waitForListQuery(page, { status: "failed", search: world.projectB.name });
+
+    await removeFilterButton(page, uiText(jobToolbarMessages.statusLabel)).click();
+    await expectShownJobs(
+      page,
+      jobsWhere((job) => job.project === "b"),
+    );
+    await activeStatus(page, "failed").waitFor({ state: "hidden" });
+
+    await chooseStatus(page, "succeeded");
+    await expectShownJobs(
+      page,
+      jobsWhere((job) => job.status === "succeeded" && job.project === "b"),
+    );
+    await clearFiltersButton(page).click();
+    await expectShownJobs(page, world.jobs);
+    await expect(searchBox(page).inputValue()).resolves.toBe("");
+    await waitForListQuery(page, {});
+  }, 120_000);
+
+  // @journey home.jobs.save
+  it("saves the filters as a view with an icon, and opens it as a list in a project", async () => {
+    const page = getE2ePage();
+    const waiting = jobsWhere((job) => job.status === "waiting_for_review");
+    await openWorkspaceJobs(page);
+    await chooseStatus(page, "waiting_for_review");
+    await expectShownJobs(page, waiting);
+
+    await saveViewButton(page).click();
+    const newView = viewForm(page);
+    await newView.name.fill("To review");
+    await pickViewIcon(page, { icon: "eye", color: "Sky" });
+    await newView.create.click();
+    await savedView(page, "To review", { open: true }).waitFor();
+
+    // My jobs has tabs of its own, so its views are separate.
+    await openPage(page, organizationPath(admin.organizationSlug, "/my-jobs"), "page-my-jobs");
+    await page
+      .getByRole("button", { name: uiText(viewToolbarMessages.newView), exact: true })
+      .waitFor();
+    await expect(savedView(page, "To review").count()).resolves.toBe(0);
+
+    await showProjectAs(page, world.projectB.id, "board");
+    await savedView(page, "To review").click();
+    await savedView(page, "To review", { open: true }).waitFor();
+    await activeStatus(page, "waiting_for_review").waitFor();
+    await waitForListQuery(page, { status: "waiting_for_review" });
+    await expectShownJobs(
+      page,
+      waiting.filter((job) => job.project === "b"),
+    );
+  }, 120_000);
+
+  // @journey home.jobs.scope
+  it("Available to me shows only the open task the person may claim", async () => {
+    const page = getE2ePage();
+    await openWorkspaceJobs(page);
+
+    await toggleAvailableToMe(page);
+    await expectShownJobs(page, [world.openTask]);
+    const availability = uiText(jobToolbarMessages.availabilityLabel);
+    await activeFilter(page, availability, uiText(jobToolbarMessages.availableToMe)).waitFor();
+    await waitForListQuery(page, { available: "1" });
+
+    await removeFilterButton(page, availability).click();
+    await expectShownJobs(page, world.jobs);
+    await waitForListQuery(page, {});
+  }, 120_000);
+
+  // @journey home.jobs
+  it("shows native jobs without Native and TMS tabs when no TMS is connected", async () => {
+    const page = getE2ePage();
+    await openWorkspaceJobs(page);
+
+    await expect(page.getByRole("tablist").count()).resolves.toBe(0);
+    await expect(
+      page.getByRole("tab", { name: uiText(jobsPageViewMessages.tms), exact: true }).count(),
+    ).resolves.toBe(0);
+  }, 120_000);
+
+  // @journey home.jobs
+  it("groups jobs by the day they were last updated, newest first", async () => {
+    const page = getE2ePage();
+    await openWorkspaceJobs(page);
+
+    const groupNames = await page
+      .getByRole("button", {
+        name: new RegExp(
+          `^(?:${DATE_GROUP_ORDER.map((group) => uiText(jobListMessages[group])).join("|")}) \\d+$`,
+        ),
+        expanded: true,
+      })
+      // The button ends with the number of jobs in the group.
+      .evaluateAll((buttons) => buttons.map((button) => button.textContent?.replace(/\d+$/, "")));
+    expect(groupNames).toEqual(DATE_GROUP_ORDER.map((group) => uiText(jobListMessages[group])));
+
+    for (const group of DATE_GROUP_ORDER) {
+      // The page's own section holds every group: the group's section is the last, innermost one.
+      const section = page
+        .locator("section")
+        .filter({
+          has: page.getByRole("button", {
+            name: new RegExp(`^${uiText(jobListMessages[group])} \\d+$`),
+            expanded: true,
+          }),
+        })
+        .last();
+      const text = await section.innerText();
+      // `world.jobs` is newest first, so each group's titles must come in this order.
+      const positions = jobsWhere((job) => job.group === group).map((job) =>
+        text.indexOf(job.title),
+      );
+      expect(positions.length).toBeGreaterThan(0);
+      expect(positions.every((position) => position >= 0)).toBe(true);
+      expect(positions).toEqual([...positions].sort((left, right) => left - right));
+      for (const job of jobsWhere((other) => other.group !== group)) {
+        expect(text).not.toContain(job.title);
+      }
+    }
+  }, 120_000);
+
+  // @journey home.jobs.board
+  it("puts each job of the project in the board column for its status", async () => {
+    const page = getE2ePage();
+    await showProjectAs(page, world.projectA.id, "board");
+
+    for (const status of BOARD_STATUS_ORDER) {
+      const label = uiText(getJobStatusMessage(status));
+      const expected = jobsWhere((job) => job.project === "a" && job.status === status);
+      if (status === "cancelled") {
+        // Cancelled starts folded away.
+        await page
+          .getByRole("button", {
+            name: new RegExp(` ${label}$`),
+            expanded: false,
+          })
+          .click();
+      }
+      const column = page.getByRole("region", {
+        name: uiText(jobBoardMessages.columnAriaLabel, {
+          status: label,
+          count: expected.length,
+        }),
+        exact: true,
+      });
+      await column.waitFor({ state: "visible", timeout: LIST_LOAD_TIMEOUT_MS });
+      for (const job of expected) {
+        await jobTitle(column, job).waitFor();
+      }
+    }
+  }, 120_000);
+
+  // @journey home.jobs.board
+  it("shows only that project's jobs on a project's list", async () => {
+    const page = getE2ePage();
+    await showProjectAs(page, world.projectA.id, "row");
+    await expectShownJobs(
+      page,
+      jobsWhere((job) => job.project === "a"),
+    );
+
+    await showProjectAs(page, world.projectB.id, "row");
+    await expectShownJobs(
+      page,
+      jobsWhere((job) => job.project === "b"),
+    );
+  }, 120_000);
+
+  // @journey home.jobs.find
+  it("keeps search and filters after a reload and in a copied link opened elsewhere", async () => {
+    const page = getE2ePage();
+    await openWorkspaceJobs(page);
+    const failed = jobsWhere((job) => job.status === "failed" && job.project === "a");
+
+    await chooseStatus(page, "failed");
+    await searchBox(page).fill(world.projectA.name);
+    await expectShownJobs(page, failed);
+    await waitForListQuery(page, { status: "failed", search: world.projectA.name });
+    const copiedUrl = page.url();
+
+    async function expectSameView(target: Page) {
+      await target.getByTestId("page-jobs").waitFor({ state: "visible" });
+      await expectShownJobs(target, failed);
+      await expect(searchBox(target).inputValue()).resolves.toBe(world.projectA.name);
+      await activeStatus(target, "failed").waitFor();
+      await expect(searchBox(target).inputValue()).resolves.toBe(world.projectA.name);
+    }
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expectSameView(page);
+
+    const second = await openSecondBrowser(page);
+    try {
+      await loginAsIdentity(second.page, admin);
+      await second.page.goto(copiedUrl, { waitUntil: "domcontentloaded" });
+      await expectSameView(second.page);
+    } finally {
+      await second.close();
+    }
+
+    await clearFiltersButton(page).click();
+    await waitForListQuery(page, {});
+  }, 120_000);
+
+  // @journey home.jobs.find
+  it("shows the empty state, not an error, when no job matches", async () => {
+    const page = getE2ePage();
+    await openWorkspaceJobs(page);
+
+    await searchBox(page).fill(`no job matches ${randomUUID()}`);
+    await page.getByText(uiText(jobsSectionMessages.noMatches), { exact: true }).waitFor();
+    await expectShownJobs(page, []);
+    await expect(
+      page.getByText(uiText(jobsPageContentMessages.loadJobsFailed)).count(),
+    ).resolves.toBe(0);
+
+    await searchBox(page).fill("");
+    await expectShownJobs(page, world.jobs);
+  }, 120_000);
+
+  // @journey home.jobs.scope
+  it("shows a translator only the jobs of projects they can reach", async () => {
+    const page = getE2ePage();
+    const second = await openSecondBrowser(page);
+    try {
+      await loginAsIdentity(second.page, world.translator);
+      await openPage(second.page, workspaceJobsPath(), "page-jobs");
+      await expectShownJobs(
+        second.page,
+        jobsWhere((job) => job.project === "a"),
+      );
+    } finally {
+      await second.close();
+    }
+  }, 120_000);
+});

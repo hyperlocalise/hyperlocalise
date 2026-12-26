@@ -21,7 +21,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 import { IntlProvider, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -54,12 +54,20 @@ export type UserEditorLayoutsApi = {
 
 type UserPreferencesContextValue = {
   isLoading: boolean;
+  /** The account did not load: `preferences` holds defaults, not the person's own. */
+  isError: boolean;
+  isRetrying: boolean;
+  retry: () => void;
   isSaving: boolean;
   preferences: UserPreferences;
+  /** When the person signed up, or null when that is not known. */
+  joinedAt: Date | null;
   update: (patch: Partial<UserPreferences>) => Promise<void>;
   /** Null until the session's token is ready. */
   editorLayouts: UserEditorLayoutsApi | null;
 };
+
+const SAVE_PREFERENCES_MUTATION_KEY = ["save-user-preferences"] as const;
 
 const UserPreferencesContext = createContext<UserPreferencesContextValue | null>(null);
 
@@ -84,12 +92,24 @@ export type EditorRowPreferences = Pick<UserPreferences, "editorDensity" | "edit
 export function useEditorRowPreferences(): EditorRowPreferences | null {
   const value = useContext(UserPreferencesContext);
   return useMemo(() => {
-    if (!value || value.isLoading) {
+    if (!value || value.isLoading || value.isError) {
       return null;
     }
     const { editorDensity, editorOneLine } = value.preferences;
     return { editorDensity, editorOneLine };
   }, [value]);
+}
+
+function withPatches(
+  account: SessionAccount,
+  patches: readonly Partial<UserPreferences>[],
+  locale: Parameters<typeof buildDefaultUserPreferences>[0],
+): SessionAccount {
+  if (patches.length === 0) {
+    return account;
+  }
+  const saved = parseUserPreferences(account.preferences) ?? buildDefaultUserPreferences(locale);
+  return { ...account, preferences: Object.assign({}, saved, ...patches) };
 }
 
 export function UserPreferencesProvider({ children }: { children: ReactNode }) {
@@ -106,36 +126,54 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     enabled: !clientLoading,
     queryFn: () => client.account.get(),
   });
+  const { refetch } = query;
 
+  // A save sends every preference, so two at once would undo each other's change. They run one at
+  // a time (`scope`). The query cache holds only what the server confirmed, so each save sends its
+  // own change without those still waiting, and a failed one leaves nothing to roll back.
   const saveMutation = useMutation({
-    mutationFn: (next: UserPreferences) => client.account.updatePreferences(next),
-    onMutate: async (next) => {
+    mutationKey: SAVE_PREFERENCES_MUTATION_KEY,
+    scope: { id: "user-preferences" },
+    mutationFn: async (patch: Partial<UserPreferences>) => {
+      // Loads the account when that failed before: defaults sent in its place would replace every
+      // other preference the person has.
+      const confirmed = await queryClient.fetchQuery({
+        queryKey: USER_PREFERENCES_QUERY_KEY,
+        queryFn: () => client.account.get(),
+        staleTime: "static",
+      });
+      const latest =
+        parseUserPreferences(confirmed.preferences) ?? buildDefaultUserPreferences(locale);
+      return client.account.updatePreferences({ ...latest, ...patch });
+    },
+    onSuccess: async (account) => {
+      // A load that started before this save could otherwise put the old preferences back.
       await queryClient.cancelQueries({ queryKey: USER_PREFERENCES_QUERY_KEY });
-      const previous = queryClient.getQueryData<SessionAccount>(USER_PREFERENCES_QUERY_KEY);
-      queryClient.setQueryData<SessionAccount>(USER_PREFERENCES_QUERY_KEY, (current) =>
-        current ? { ...current, preferences: next } : current,
-      );
-      return { previous };
+      queryClient.setQueryData<SessionAccount>(USER_PREFERENCES_QUERY_KEY, account);
     },
-    onSuccess: (account) => {
-      queryClient.setQueryData(USER_PREFERENCES_QUERY_KEY, account);
-    },
-    onError: (_error, _next, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(USER_PREFERENCES_QUERY_KEY, context.previous);
-      }
+    onError: () => {
       toast.error(intl.formatMessage(messages.saveError));
     },
   });
 
-  const savedPreferences = parseUserPreferences(query.data?.preferences);
+  /** Changes not saved yet, oldest first. Shown on top of the confirmed account. */
+  const pendingPatches = useMutationState({
+    filters: { mutationKey: SAVE_PREFERENCES_MUTATION_KEY, status: "pending" },
+    select: (mutation) => mutation.state.variables as Partial<UserPreferences>,
+  });
+  const account = useMemo(
+    () => (query.data ? withPatches(query.data, pendingPatches, locale) : undefined),
+    [locale, pendingPatches, query.data],
+  );
+
+  const savedPreferences = parseUserPreferences(account?.preferences);
   const preferences = savedPreferences ?? buildDefaultUserPreferences(locale);
 
   useEffect(() => {
-    if (!query.data) {
+    if (!account) {
       return;
     }
-    if (query.data.preferences == null) {
+    if (account.preferences == null) {
       if (persistedDefaults.current) {
         return;
       }
@@ -143,7 +181,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
       saveMutation.mutate(buildDefaultUserPreferences(locale));
       return;
     }
-    const saved = parseUserPreferences(query.data.preferences);
+    const saved = parseUserPreferences(account.preferences);
     if (!saved) {
       return;
     }
@@ -152,22 +190,22 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
       redirectedLocale.current = true;
       navigateToAppLocale(saved.locale);
     }
-    // Persist-once and locale redirect are keyed off the GET payload, not mutation identity.
+    // Persist-once and locale redirect are keyed off the account, not mutation identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, query.data, setTheme]);
+  }, [locale, account, setTheme]);
 
+  const { mutateAsync: savePatch } = saveMutation;
   const update = useCallback(
     async (patch: Partial<UserPreferences>) => {
-      const next = { ...preferences, ...patch };
       if (patch.theme) {
         setTheme(patch.theme);
       }
-      await saveMutation.mutateAsync(next);
+      await savePatch(patch);
       if (patch.locale && patch.locale !== locale) {
         navigateToAppLocale(patch.locale);
       }
     },
-    [locale, preferences, saveMutation, setTheme],
+    [locale, savePatch, setTheme],
   );
 
   const editorLayouts = useMemo(
@@ -181,15 +219,31 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     [client, clientLoading],
   );
 
+  const createdAt = query.data?.createdAt;
   const value = useMemo(
     (): UserPreferencesContextValue => ({
       isLoading: query.isLoading || clientLoading,
+      isError: query.isLoadingError,
+      isRetrying: query.isFetching,
+      retry: () => void refetch(),
       isSaving: saveMutation.isPending,
       preferences,
+      joinedAt: createdAt ? new Date(createdAt) : null,
       update,
       editorLayouts,
     }),
-    [clientLoading, editorLayouts, preferences, query.isLoading, saveMutation.isPending, update],
+    [
+      clientLoading,
+      createdAt,
+      editorLayouts,
+      preferences,
+      query.isFetching,
+      query.isLoading,
+      query.isLoadingError,
+      refetch,
+      saveMutation.isPending,
+      update,
+    ],
   );
 
   // Same locale as the parent I18nProvider (a locale change navigates), so reuse its catalog.

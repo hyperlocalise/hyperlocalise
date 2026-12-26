@@ -73,7 +73,7 @@ func webhookEndpointPathID(r *http.Request) (string, error) {
 }
 
 func (api *settingsAPI) listWebhookEndpoints(r *http.Request, actor organizationActor) (any, int, error) {
-	items, err := api.webhookStore().List(r.Context(), actor.organizationID)
+	items, err := api.webhookStore().List(r.Context(), actor.OrganizationID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -96,7 +96,7 @@ func (api *settingsAPI) createWebhookEndpoint(r *http.Request, actor organizatio
 	if err != nil {
 		return nil, 0, err
 	}
-	created, err := api.webhookStore().Create(r.Context(), actor.organizationID, actor.userID, input)
+	created, err := api.webhookStore().Create(r.Context(), actor.OrganizationID, actor.UserID, input)
 	if err != nil {
 		return nil, 0, mapWebhookError(err)
 	}
@@ -151,7 +151,7 @@ func (api *settingsAPI) updateWebhookEndpoint(r *http.Request, actor organizatio
 	if err != nil {
 		return nil, 0, err
 	}
-	item, err := api.webhookStore().Update(r.Context(), actor.organizationID, endpointID, patch)
+	item, err := api.webhookStore().Update(r.Context(), actor.OrganizationID, endpointID, patch)
 	if err != nil {
 		return nil, 0, mapWebhookError(err)
 	}
@@ -262,7 +262,7 @@ func (api *settingsAPI) deleteWebhookEndpoint(r *http.Request, actor organizatio
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.webhookStore().Delete(r.Context(), actor.organizationID, endpointID); err != nil {
+	if err := api.webhookStore().Delete(r.Context(), actor.OrganizationID, endpointID); err != nil {
 		return nil, 0, mapWebhookError(err)
 	}
 	api.publishActivity(r.Context(), actor, "webhook_endpoint_deleted", webhookTargetKind, endpointID,
@@ -279,7 +279,7 @@ func (api *settingsAPI) rotateWebhookSecret(r *http.Request, actor organizationA
 	if err != nil {
 		return nil, 0, err
 	}
-	rotated, err := api.webhookStore().RotateSecret(r.Context(), actor.organizationID, endpointID, grace)
+	rotated, err := api.webhookStore().RotateSecret(r.Context(), actor.OrganizationID, endpointID, grace)
 	if err != nil {
 		return nil, 0, mapWebhookError(err)
 	}
@@ -330,7 +330,7 @@ func (api *settingsAPI) redeliverWebhookDelivery(r *http.Request, actor organiza
 	if err != nil {
 		return nil, 0, mapWebhookError(err)
 	}
-	item, err := api.webhookStore().Redeliver(r.Context(), actor.organizationID, endpointID, deliveryID)
+	item, err := api.webhookStore().Redeliver(r.Context(), actor.OrganizationID, endpointID, deliveryID)
 	if err != nil {
 		return nil, 0, mapWebhookError(err)
 	}
@@ -350,7 +350,7 @@ func (api *settingsAPI) listWebhookDeliveries(r *http.Request, actor organizatio
 		}
 		limit = min(parsed, 100)
 	}
-	items, err := api.webhookStore().Deliveries(r.Context(), actor.organizationID, endpointID, limit)
+	items, err := api.webhookStore().Deliveries(r.Context(), actor.OrganizationID, endpointID, limit)
 	if err != nil {
 		return nil, 0, mapWebhookError(err)
 	}

@@ -43,8 +43,12 @@ func (api *qaReportAPI) explainFindingHandler(r *http.Request, actor qaReportAct
 	if err != nil {
 		return nil, 0, err
 	}
-	if _, err := api.ownedNativeProject(r.Context(), actor, row.ProjectID); err != nil {
+	project, err := api.ownedNativeProject(r.Context(), actor, row.ProjectID)
+	if err != nil {
 		return nil, 0, err
+	}
+	if !project.canReadLocale(row.TargetLocale) {
+		return nil, 0, qaReportFailure(404, "qa_finding_not_found", "Finding not found")
 	}
 	if !row.explainable() {
 		return nil, 0, qaReportFailure(409, "qa_finding_not_explainable", "This finding cannot be explained")
@@ -93,15 +97,21 @@ func (api *qaReportAPI) explainFindingHandler(r *http.Request, actor qaReportAct
 		return nil, 0, qaReportFailure(502, "guideline_explain_failed", "No explanation was available for this finding")
 	}
 	message := qaGuidelineMessage(explained)
+	passageText := qaCitedPassageText(result.Passages, explained.PassageID)
 	tokens := qaGuidelineRelatedTokens(row.TargetText, explained)
 	rawTokens, err := json.Marshal(tokens)
 	if err != nil {
 		return nil, 0, err
 	}
-	tag, err := api.pool.Exec(r.Context(), `update translation_qa_findings
-        set message = $3, related_tokens = $4::jsonb, reasoning_available = false
-        where id = $1 and organization_id = $2 and check_type = 'guideline' and reasoning_available = true`,
-		id, actor.organizationID, message, rawTokens)
+	// The words that a finding marks decide which findings repeat it, so the run changes too.
+	tag, err := api.pool.Exec(r.Context(), `with explained as (
+            update translation_qa_findings
+            set message = $3, related_tokens = $4::jsonb, passage_text = $5, reasoning_available = false
+            where id = $1 and organization_id = $2 and check_type = 'guideline' and reasoning_available = true
+            returning run_id
+        )
+        update translation_qa_runs r set updated_at = now() from explained where r.id = explained.run_id`,
+		id, actor.organizationID, message, rawTokens, passageText)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -112,6 +122,7 @@ func (api *qaReportAPI) explainFindingHandler(r *http.Request, actor qaReportAct
 		"id":                 id.String(),
 		"message":            message,
 		"relatedTokens":      tokens,
+		"passageText":        passageText,
 		"reasoningAvailable": false,
 	}}, http.StatusOK, nil
 }
@@ -151,6 +162,17 @@ func firstExplainedTargetFinding(findings []check.Finding, segmentID string) (ch
 		return finding, true
 	}
 	return check.Finding{}, false
+}
+
+// qaCitedPassageText returns the guideline text a finding cites, or nil when the
+// result does not have it.
+func qaCitedPassageText(passages []check.Passage, passageID string) *string {
+	for _, passage := range passages {
+		if text := strings.TrimSpace(passage.Text); passage.ID == passageID && text != "" {
+			return &text
+		}
+	}
+	return nil
 }
 
 func qaGuidelineMessage(finding check.Finding) string {

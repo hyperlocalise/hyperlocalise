@@ -13,6 +13,7 @@
 import { Hono } from "hono";
 
 import { verifyCronRequest } from "@/api/routes/cron/cron-auth";
+import { alwaysApplyExistingSetupGuidance } from "@/lib/engine-setup/always-apply-existing-setup-guidance";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { createLogger } from "@/lib/log";
 
@@ -23,6 +24,26 @@ function goSvcErrorCode(error: unknown) {
     return error.code;
   }
   return "unknown_error";
+}
+
+async function updateSetupGuidance() {
+  try {
+    const count = await alwaysApplyExistingSetupGuidance();
+    if (count > 0) logger.info({ count }, "setup guidance set to always apply");
+  } catch (error) {
+    // The next tick tries again; the sweep must not depend on it.
+    logger.error({ code: goSvcErrorCode(error) }, "setup guidance update failed");
+  }
+}
+
+/** Reads the pages that linked guidelines follow. The ingest sweep must not depend on it. */
+async function checkLinkedPages() {
+  try {
+    const sources = await createGoSvcServerClient().guidelines.sweepSources();
+    if (sources.checked > 0) logger.info(sources, "linked guidelines checked");
+  } catch (error) {
+    logger.error({ code: goSvcErrorCode(error) }, "linked guideline check failed");
+  }
 }
 
 export function createGuidelineIngestSweepRoutes() {
@@ -44,6 +65,9 @@ export function createGuidelineIngestSweepRoutes() {
       );
       return c.json({ error: "unauthorized" }, 401);
     }
+
+    await updateSetupGuidance();
+    await checkLinkedPages();
 
     try {
       const results = await createGoSvcServerClient().guidelines.sweep();

@@ -1,6 +1,7 @@
 package runsvc
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -106,12 +107,12 @@ func TestAcceptTranslatedOutputRecoversIntercomLinks(t *testing.T) {
 
 func TestValidationErrorFromSegment(t *testing.T) {
 	invariantErr := validationErrorFromSegment(segmentvalidate.FirstValidationError("", "Hello {name}", "Hi {user}"))
-	if _, ok := invariantErr.(*invariantViolationError); !ok {
+	if _, ok := errors.AsType[*invariantViolationError](invariantErr); !ok {
 		t.Fatalf("expected invariantViolationError, got %T", invariantErr)
 	}
 
 	postErr := validationErrorFromSegment(segmentvalidate.FirstValidationError("/a.md", "Hello.", "Bonjour.\n\n# Bad"))
-	if _, ok := postErr.(*postTranslateValidationError); !ok {
+	if _, ok := errors.AsType[*postTranslateValidationError](postErr); !ok {
 		t.Fatalf("expected postTranslateValidationError, got %T", postErr)
 	}
 }

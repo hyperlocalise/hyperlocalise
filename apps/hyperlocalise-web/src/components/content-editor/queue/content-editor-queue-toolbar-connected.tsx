@@ -17,18 +17,27 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
-import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
+import { Box } from "@/components/ui/layout/box";
+import {
+  ViewToolbarExtensionActiveFilters,
+  ViewToolbarExtensionViews,
+  ViewToolbarExtensionControls,
+} from "@/components/ui/view-toolbar-connected";
+
+import type { CatBilingualImportHandler } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
+import type { ContentEditorFindReplaceHandlers } from "@/packages/content-editor/replacing-text/find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
 import {
   contentEditorQueueFilterValues,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "./content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import { ContentEditorQueueToolbar } from "./content-editor-queue-toolbar";
 import { CAT_QUEUE_TOOLBAR_HOST_ID } from "./content-editor-queue-toolbar-host";
+import type { ContentEditorQueueViewState } from "@/packages/content-editor/filtering-strings/saved-view-format";
 import { ContentEditorViewMenu } from "./content-editor-view-menu";
+import { ContentEditorSavedViews } from "./content-editor-saved-views";
 import { useContentEditorGrouping } from "@/components/content-editor/groups/content-editor-grouping-context";
 import {
   useContentEditorBulkActionStore,
@@ -65,6 +74,7 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkUnhide,
     onBulkLock,
     onBulkUnlock,
+    onBulkApproveSource,
     onBulkCreateTask,
     onBulkEditTags,
     onDownloadFilteredView,
@@ -96,6 +106,7 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkUnhide?: () => void;
     onBulkLock?: () => void;
     onBulkUnlock?: () => void;
+    onBulkApproveSource?: () => void;
     onBulkCreateTask?: () => void;
     onBulkEditTags?: () => void;
     onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
@@ -170,6 +181,22 @@ export const ContentEditorQueueToolbarConnected = observer(
       [onQueueSortChange, store],
     );
 
+    const openSavedView = ({
+      filter,
+      qualifier,
+      advanced,
+      search,
+      sort,
+    }: ContentEditorQueueViewState) => {
+      handleFilterChange(filter);
+      onQueueFilterQualifierChange?.(qualifier);
+      // The editor stays on the task it was opened for.
+      const jobId = queueAdvanced?.jobId;
+      onQueueAdvancedChange?.(jobId ? { ...advanced, jobId } : advanced);
+      handleSearchChange(search);
+      handleSortChange(sort);
+    };
+
     if (fileViewOnly) {
       // File view lists the queue's strings beside the document, so merging identical strings
       // still applies there. Keep the View menu, which holds that choice, without the queue tools.
@@ -181,6 +208,10 @@ export const ContentEditorQueueToolbarConnected = observer(
 
     const toolbar = (
       <ContentEditorQueueToolbar
+        savedViews={
+          <ViewToolbarExtensionViews store={store.viewToolbar} maxVisibleSavedViews={2} />
+        }
+        extensionControls={<ViewToolbarExtensionControls store={store.viewToolbar} />}
         search={queue.search}
         onSearchChange={onQueueSearchChange ? handleSearchChange : undefined}
         isSearching={isSearching}
@@ -210,16 +241,20 @@ export const ContentEditorQueueToolbarConnected = observer(
         onBulkUnhide={onBulkUnhide}
         onBulkLock={onBulkLock}
         onBulkUnlock={onBulkUnlock}
+        onBulkApproveSource={onBulkApproveSource}
         onBulkCreateTask={onBulkCreateTask}
         onDismissNewTaskHint={showNewTaskHint ? dismissNewTaskHint : undefined}
         onBulkEditTags={onBulkEditTags}
         isBulkActionPending={bulk.isPending}
+        bulkAction={bulk.isPending ? bulk.action : null}
         bulkActionLocale={store.showsMultilingual ? store.fileContext.targetLocale : undefined}
         bulkProgress={
           bulk.isPending && bulk.totalCount > 0
-            ? `${bulk.completedCount}/${bulk.totalCount}`
+            ? { completed: bulk.completedCount, total: bulk.totalCount }
             : undefined
         }
+        onStopBulkAction={bulk.isPending && bulk.canStop ? () => bulk.stop() : undefined}
+        isBulkActionStopping={bulk.isStopping}
         onDownloadFilteredView={onDownloadFilteredView}
         isDownloadingFilteredView={isDownloadingFilteredView}
         onImportBilingualFile={onImportBilingualFile}
@@ -232,14 +267,52 @@ export const ContentEditorQueueToolbarConnected = observer(
       return null;
     }
 
+    const activeFilters = (
+      <>
+        {organizationSlug && projectId && onQueueAdvancedChange && onQueueSearchChange ? (
+          <ContentEditorSavedViews
+            toolbar={store.viewToolbar}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            state={{
+              filter: store.queue.filter,
+              qualifier: queueFilterQualifier,
+              advanced: queueAdvanced,
+              search: queue.search,
+              sort: queueSort,
+            }}
+            onOpen={openSavedView}
+          />
+        ) : null}
+        <ViewToolbarExtensionActiveFilters store={store.viewToolbar} />
+      </>
+    );
+
     if (!host) {
       return (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2">
-          {toolbar}
-        </div>
+        <>
+          <Box
+            display="flex"
+            flexSize="fixed"
+            flexWrap="wrap"
+            alignY="center"
+            spacing="1u"
+            border="bottom"
+            paddingX="2u"
+            paddingY="1u"
+          >
+            {toolbar}
+          </Box>
+          {activeFilters}
+        </>
       );
     }
 
-    return createPortal(toolbar, host);
+    return (
+      <>
+        {createPortal(toolbar, host)}
+        {activeFilters}
+      </>
+    );
   },
 );

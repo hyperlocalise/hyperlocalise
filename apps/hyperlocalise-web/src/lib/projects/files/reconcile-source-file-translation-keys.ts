@@ -26,7 +26,10 @@ import {
 import { hideKeysMissingFromSync, unhideKeysSyncHid } from "./hide-keys-missing-from-sync";
 import { pluralCategoriesUsedByLocales, withTargetPluralForms } from "./target-plural-form-entries";
 import { htmlInlineTagsForTexts } from "./html-inline-tags";
+import { applySegmentEdits, isSegmentJoinKey, normalizeSegmentEdits } from "./segment-edits";
 import { sourceEdgeWhitespaceSignificant } from "./source-edge-whitespace";
+import { isYamlFilename } from "./yaml-locale-root";
+import { withYamlPluralForms } from "./yaml-plural-forms";
 import { SYNC_REPORT_KEY_LIMIT, type SourceFileSyncReport } from "./source-file-sync-report";
 
 const logger = createLogger("reconcile-source-file-translation-keys");
@@ -48,6 +51,22 @@ function officeInlineTagsByKey(entries: ProjectSourceStringEntry[]): {
       ),
     ),
   };
+}
+
+/**
+ * HTML tags are found from the page, which has no join markers; a joined segment keeps the
+ * tags its entry names for them.
+ */
+function withJoinMarkerTags(
+  tagsByKey: Map<string, Record<string, string>>,
+  entries: ProjectSourceStringEntry[],
+): Map<string, Record<string, string>> {
+  for (const entry of entries) {
+    if (entry.inlineTags && isSegmentJoinKey(entry.key)) {
+      tagsByKey.set(entry.key, { ...entry.inlineTags, ...tagsByKey.get(entry.key) });
+    }
+  }
+  return tagsByKey;
 }
 
 /**
@@ -91,8 +110,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
    */
   sourcePath?: string;
 }) {
-  const { entries: fileEntries, duplicateKeys } = uniqueSourceEntries(input.entries);
-  const keys = new Set(fileEntries.map((entry) => entry.key));
+  const { entries: readEntries, duplicateKeys } = uniqueSourceEntries(input.entries);
   if (duplicateKeys.length > 0) {
     logger.warn(
       {
@@ -119,6 +137,26 @@ export async function reconcileSourceFileTranslationKeys(input: {
       )
       .for("update");
     if (!file) throw new Error("Source file not found");
+    // Segments translators split or joined replace the paragraphs they cover, when those still
+    // read as they did.
+    const { entries: editedEntries, staleCount: staleSegmentEditCount } = applySegmentEdits(
+      readEntries,
+      normalizeSegmentEdits(file.segmentEdits),
+    );
+    if (staleSegmentEditCount > 0) {
+      logger.info(
+        {
+          projectId: input.projectId,
+          sourceFileVersionId: input.sourceFileVersionId,
+          staleSegmentEditCount,
+        },
+        "segment edits whose paragraphs changed were not applied",
+      );
+    }
+    const fileEntries = isYamlFilename(file.sourcePath)
+      ? withYamlPluralForms(editedEntries)
+      : editedEntries;
+    const keys = new Set(fileEntries.map((entry) => entry.key));
 
     const [version] = await tx
       .select()
@@ -235,9 +273,12 @@ export async function reconcileSourceFileTranslationKeys(input: {
         entries,
         ...(input.sourceHtml
           ? {
-              inlineTagsByKey: htmlInlineTagsForTexts(
-                input.sourceHtml,
-                new Map(entries.map((entry) => [entry.key, entry.text])),
+              inlineTagsByKey: withJoinMarkerTags(
+                htmlInlineTagsForTexts(
+                  input.sourceHtml,
+                  new Map(entries.map((entry) => [entry.key, entry.text])),
+                ),
+                entries,
               ),
             }
           : officeInlineTagsByKey(entries)),
@@ -276,7 +317,7 @@ export async function reconcileSourceFileTranslationKeys(input: {
     }
     if (rereadsReconciledVersion) {
       // Keys from the earlier read of this version still carry its id; the ones this read
-      // dropped must lose it, so they are deleted or hidden like keys a new upload drops.
+      // dropped must lose it, so they are hidden like keys a new upload drops.
       await releaseKeysMissingFromReread(tx, {
         repositorySourceFileId: file.id,
         sourceFileVersionId: version.id,
@@ -287,8 +328,10 @@ export async function reconcileSourceFileTranslationKeys(input: {
     // Keys an upload no longer has are hidden, whatever brought the file in, so a partial file
     // or a branch that briefly drops keys loses no translations, and translation jobs skip
     // hidden keys. They come back with their translations when a later version has them again.
-    // Only an uploader who asks for it deletes them. Only keys hidden this way are unhidden.
-    const keepsMissingKeys = !version.deleteMissingKeys;
+    // Only an uploader who asks for it deletes them, and only when the upload is first read: a
+    // later read with other file settings leaves out strings the uploaded file still has. Only
+    // keys hidden this way are unhidden.
+    const keepsMissingKeys = rereadsReconciledVersion || !version.deleteMissingKeys;
     await unhideKeysSyncHid(tx, {
       repositorySourceFileId: file.id,
       sourceFileVersionId: version.id,

@@ -27,11 +27,7 @@ import {
 } from "@/components/marketing/alternatives/alternative-content";
 import { AlternativePage } from "@/components/marketing/alternatives/alternative-page";
 import { JsonLd } from "@/components/seo/json-ld";
-import {
-  DEFAULT_APP_LOCALE,
-  normalizeAppLocale,
-  SUPPORTED_APP_LOCALES,
-} from "@/lib/app-i18n/locales";
+import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { buildBreadcrumbJsonLd, stripBrandTitleSuffix } from "@/lib/seo/breadcrumb-json-ld";
 import {
   getLocalizedAbsoluteUrl,
@@ -39,12 +35,16 @@ import {
   localizedOpenGraph,
 } from "@/lib/seo/localized-alternates";
 
+import { marketingPrerenderLocales } from "../../prerender-locales";
+
 type AlternativeRouteProps = {
   params: Promise<{ lang: string; slug: string }>;
 };
 
 export function generateStaticParams() {
-  return SUPPORTED_APP_LOCALES.flatMap((lang) => alternativeSlugs.map((slug) => ({ lang, slug })));
+  return marketingPrerenderLocales().flatMap((lang) =>
+    alternativeSlugs.map((slug) => ({ lang, slug })),
+  );
 }
 
 export async function generateMetadata({ params }: AlternativeRouteProps): Promise<Metadata> {

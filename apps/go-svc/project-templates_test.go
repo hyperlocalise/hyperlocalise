@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -20,6 +20,7 @@ type projectTemplateResponse struct {
 		TeamID                             *string  `json:"teamId"`
 		SourceTextEditable                 bool     `json:"sourceTextEditable"`
 		ApprovedTranslationsOnSourceChange string   `json:"approvedTranslationsOnSourceChange"`
+		DeliveryRequirement                string   `json:"deliveryRequirement"`
 		MemoryIDs                          []string `json:"memoryIds"`
 		GlossaryIDs                        []string `json:"glossaryIds"`
 		DefaultJobTemplateID               *string  `json:"defaultJobTemplateId"`
@@ -63,6 +64,7 @@ func TestProjectTemplateCreateAndApply(t *testing.T) {
 		"translationContext":                 "Product UI, formal tone",
 		"sourceTextEditable":                 true,
 		"approvedTranslationsOnSourceChange": "needs_review",
+		"deliveryRequirement":                "two_reviews",
 		"memoryIds":                          []string{memoryID},
 		"glossaryIds":                        []string{glossaryID},
 	})
@@ -90,12 +92,13 @@ func TestProjectTemplateCreateAndApply(t *testing.T) {
 
 	ctx := t.Context()
 	var editable bool
-	var sourceChange string
+	var sourceChange, delivery string
 	require.NoError(t, scope.Pool.QueryRow(ctx, `
-		select source_text_editable, approved_translations_on_source_change from projects where id=$1`,
-		project.Project.ID).Scan(&editable, &sourceChange))
+		select source_text_editable, approved_translations_on_source_change, delivery_requirement from projects where id=$1`,
+		project.Project.ID).Scan(&editable, &sourceChange, &delivery))
 	require.True(t, editable)
 	require.Equal(t, "needs_review", sourceChange)
+	require.Equal(t, "two_reviews", delivery)
 
 	var memories []string
 	rows, err := scope.Pool.Query(ctx, `select memory_id::text from project_memories where project_id=$1`, project.Project.ID)
@@ -176,7 +179,9 @@ func TestProjectTemplatePermissions(t *testing.T) {
 	})
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 
+	scope.SetRole(t, "admin")
 	tmpl := createTemplate(t, admin, scope, map[string]any{"name": "Shared", "sourceLocale": "en", "targetLocales": []string{"fr"}})
+	scope.SetRole(t, "developer")
 
 	list := projectMutationRequest(developer, scope, http.MethodGet, scope.OrgPath("/project-templates"), nil)
 	require.Equal(t, http.StatusOK, list.Code, list.Body.String())
@@ -203,7 +208,11 @@ func TestProjectTemplateFromProjectUpdateDelete(t *testing.T) {
 	var project projectResponseBody
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &project))
 
+	_, err := scope.Pool.Exec(t.Context(), `update projects set delivery_requirement='one_review' where id=$1`, project.Project.ID)
+	require.NoError(t, err)
+
 	tmpl := createTemplate(t, api, scope, map[string]any{"name": "From marketing", "fromProjectId": project.Project.ID})
+	require.Equal(t, "one_review", tmpl.ProjectTemplate.DeliveryRequirement)
 	require.Equal(t, "en", tmpl.ProjectTemplate.SourceLocale)
 	require.Equal(t, []string{"fr", "de"}, tmpl.ProjectTemplate.TargetLocales)
 	require.Equal(t, "Formal tone", tmpl.ProjectTemplate.TranslationContext)
@@ -218,6 +227,13 @@ func TestProjectTemplateFromProjectUpdateDelete(t *testing.T) {
 	require.Equal(t, []string{"ja"}, patched.ProjectTemplate.TargetLocales)
 	require.Nil(t, patched.ProjectTemplate.TeamID)
 	require.Equal(t, "Formal tone", patched.ProjectTemplate.TranslationContext, "absent fields keep their value")
+	require.Equal(t, "one_review", patched.ProjectTemplate.DeliveryRequirement)
+
+	patch = projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{"deliveryRequirement": "approved"})
+	require.Equal(t, http.StatusOK, patch.Code, patch.Body.String())
+	require.Contains(t, patch.Body.String(), `"deliveryRequirement":"approved"`)
+	unknown := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{"deliveryRequirement": "three_reviews"})
+	require.Equal(t, http.StatusBadRequest, unknown.Code, unknown.Body.String())
 
 	empty := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{})
 	require.Equal(t, http.StatusBadRequest, empty.Code, empty.Body.String())
@@ -226,6 +242,47 @@ func TestProjectTemplateFromProjectUpdateDelete(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, del.Code, del.Body.String())
 	get := projectMutationRequest(api, scope, http.MethodGet, path, nil)
 	require.Equal(t, http.StatusNotFound, get.Code, get.Body.String())
+}
+
+func TestProjectTemplateTeamOfOthers(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "developer"})
+	developer := &projectAPI{pool: scope.Pool, membership: scope.Membership("developer"), autumn: allowingAutumn(t)}
+	admin := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin"), autumn: allowingAutumn(t)}
+	var otherTeam string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+		insert into teams (organization_id, slug, name) values ($1, 'not-mine', 'Not mine') returning id::text`,
+		scope.OrganizationID).Scan(&otherTeam))
+	ownTeam := scope.MustTeam(t, "mine", "Mine", "member")
+
+	scope.SetRole(t, "admin")
+	tmpl := createTemplate(t, admin, scope, map[string]any{
+		"name": "Team template", "sourceLocale": "en", "targetLocales": []string{"fr"}, "teamId": otherTeam,
+	})
+	create := func(api *projectAPI, body map[string]any) (int, projectResponseBody) {
+		body["templateId"] = tmpl.ProjectTemplate.ID
+		rec := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects"), body)
+		var project projectResponseBody
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &project), rec.Body.String())
+		return rec.Code, project
+	}
+
+	status, project := create(admin, map[string]any{"name": "By an admin"})
+	require.Equal(t, http.StatusCreated, status)
+	require.Equal(t, otherTeam, *project.Project.TeamID, "an admin may use every team")
+
+	scope.SetRole(t, "developer")
+	status, project = create(developer, map[string]any{"name": "By a developer"})
+	require.Equal(t, http.StatusCreated, status)
+	require.Equal(t, ownTeam, *project.Project.TeamID, "the project goes to the developer's own team")
+	var joined bool
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+		select exists(select 1 from team_memberships where team_id=$1 and user_id=$2)`,
+		otherTeam, scope.UserID).Scan(&joined))
+	require.False(t, joined, "a template does not let anyone into its team")
+
+	status, _ = create(developer, map[string]any{"name": "Asked for", "teamId": otherTeam})
+	require.Equal(t, http.StatusBadRequest, status, "a team the request names is still refused")
 }
 
 func seedJobTemplate(t *testing.T, scope *testenv.Scope, name string, archived bool) string {
@@ -373,4 +430,88 @@ func TestProjectTemplateWritableMemorySkipsArchived(t *testing.T) {
 	}
 	require.NoError(t, rows.Err())
 	require.Equal(t, map[string]bool{archivedID: false, activeID: true}, writable)
+}
+
+func projectMemoryStates(t *testing.T, scope *testenv.Scope, projectID string) map[string]string {
+	t.Helper()
+	states := map[string]string{}
+	rows, err := scope.Pool.Query(t.Context(), `select memory_id::text, writable, master_promotion from project_memories where project_id=$1`, projectID)
+	require.NoError(t, err)
+	defer rows.Close()
+	for rows.Next() {
+		var id, promotion string
+		var writable bool
+		require.NoError(t, rows.Scan(&id, &writable, &promotion))
+		if writable {
+			promotion = "writable"
+		}
+		states[id] = promotion
+	}
+	require.NoError(t, rows.Err())
+	return states
+}
+
+func seedNamedMemory(t *testing.T, scope *testenv.Scope, name, source, status string) string {
+	t.Helper()
+	var id string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+		insert into memories (organization_id, created_by_user_id, name, description, source, status)
+		values ($1, $2, $3, '', $4, $5) returning id::text`,
+		scope.OrganizationID, scope.UserID, name, source, status).Scan(&id))
+	return id
+}
+
+func TestProjectTemplateMemoryRoles(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin"), autumn: allowingAutumn(t)}
+	working := seedNamedMemory(t, scope, "Working", "native", "active")
+	master := seedNamedMemory(t, scope, "Master", "native", "active")
+	manual := seedNamedMemory(t, scope, "Manual master", "native", "active")
+	archived := seedNamedMemory(t, scope, "Archived master", "native", "archived")
+	reference := seedNamedMemory(t, scope, "Reference", "native", "active")
+
+	tmpl := createTemplate(t, api, scope, map[string]any{
+		"name": "Roles", "sourceLocale": "en", "targetLocales": []string{"fr"},
+		"memoryIds": []string{reference, working, master, manual, archived},
+		"memoryRoles": map[string]any{
+			reference: map[string]any{"role": "reference"},
+			working:   map[string]any{"role": "working"},
+			master:    map[string]any{"role": "master", "autoPromote": true},
+			manual:    map[string]any{"role": "master", "autoPromote": false},
+			archived:  map[string]any{"role": "master", "autoPromote": true},
+		},
+	})
+	get := projectMutationRequest(api, scope, http.MethodGet, scope.OrgPath("/project-templates/"+tmpl.ProjectTemplate.ID), nil)
+	require.Equal(t, http.StatusOK, get.Code, get.Body.String())
+	require.Contains(t, get.Body.String(), `"memoryRoles"`)
+
+	rec := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects"), map[string]any{
+		"name": "From roles", "templateId": tmpl.ProjectTemplate.ID,
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var project projectResponseBody
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &project))
+	require.Equal(t, map[string]string{
+		reference: "none", working: "writable", master: "auto", manual: "manual",
+		archived: "none", // an archived memory cannot be a master, so it is a reference memory
+	}, projectMemoryStates(t, scope, project.Project.ID))
+
+	// Saving the project as a template keeps each memory's role.
+	copied := createTemplate(t, api, scope, map[string]any{"name": "Copied roles", "fromProjectId": project.Project.ID})
+	rec = projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects"), map[string]any{
+		"name": "From copied roles", "templateId": copied.ProjectTemplate.ID,
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &project))
+	require.Equal(t, map[string]string{
+		reference: "none", working: "writable", master: "auto", manual: "manual", archived: "none",
+	}, projectMemoryStates(t, scope, project.Project.ID))
+
+	external := seedNamedMemory(t, scope, "Connected", "external_tms", "active")
+	bad := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/project-templates"), map[string]any{
+		"name": "Bad", "sourceLocale": "en", "targetLocales": []string{"fr"},
+		"memoryIds": []string{external}, "memoryRoles": map[string]any{external: map[string]any{"role": "master"}},
+	})
+	require.Equal(t, http.StatusBadRequest, bad.Code, bad.Body.String())
 }

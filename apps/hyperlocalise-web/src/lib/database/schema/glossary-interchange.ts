@@ -47,6 +47,10 @@ export const glossaryImportRuns = pgTable(
       .$type<Record<string, number>>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    // What a preview run found: the first changed and skipped rows, for the Review import page.
+    preview: jsonb("preview").$type<Record<string, unknown>>(),
+    // The run that applied this preview, so a preview commits at most once.
+    committedRunId: uuid("committed_run_id"),
     backupFileId: text("backup_file_id"),
     sourceObjectLocation: text("source_object_location"),
     sourceObjectKey: text("source_object_key"),

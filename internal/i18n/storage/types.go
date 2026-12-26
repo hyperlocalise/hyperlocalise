@@ -26,6 +26,10 @@ type Entry struct {
 	Provenance EntryProvenance   `json:"provenance,omitempty"`
 	Remote     RemoteMeta        `json:"remote,omitempty"`
 	Metadata   map[string]string `json:"metadata,omitempty"`
+	// Source is set by a local store: the source text, where the source locale file has the key.
+	Source string `json:"-"`
+	// SyncedHash is set by a local store: the hash of the text that both sides had after the last sync.
+	SyncedHash string `json:"-"`
 }
 
 // EntryProvenance stores local state for LLM vs human-curated flows.
@@ -195,6 +199,13 @@ type StorageAdapter interface {
 	Capabilities() Capabilities
 	Pull(ctx context.Context, req PullRequest) (PullResult, error)
 	Push(ctx context.Context, req PushRequest) (PushResult, error)
+}
+
+// TextNormalizer is for an adapter whose TMS writes some texts in its own way, such as an ICU plural
+// with a line for each form. Sync takes two texts with the same NormalText as equal, and keeps the
+// local spelling. Sidecars keep a hash of the NormalText, so it must not change between releases.
+type TextNormalizer interface {
+	NormalText(text string) string
 }
 
 // FileWorkflowAdapter is the parallel provider contract for file-oriented workflows.

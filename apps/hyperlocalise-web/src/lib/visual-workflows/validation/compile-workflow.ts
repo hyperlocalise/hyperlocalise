@@ -64,6 +64,22 @@ function isValidSelectPath(value: unknown): boolean {
   );
 }
 
+function isValidPullRequestRef(value: string): boolean {
+  if (!value || value.includes("{{")) return Boolean(value);
+  for (let index = 0; index < value.length; index += 1) {
+    const character = value[index]!;
+    if (character.charCodeAt(0) <= 32 || "~^:?*[\\".includes(character)) return false;
+  }
+  return !(
+    value.startsWith("/") ||
+    value.endsWith("/") ||
+    value.endsWith(".") ||
+    value.includes("..") ||
+    value.includes("@{") ||
+    value.includes("//")
+  );
+}
+
 export function compileWorkflowIssues(
   definition: VisualWorkflowDefinition,
 ): VisualWorkflowValidationIssue[] {
@@ -364,6 +380,25 @@ export function compileWorkflowIssues(
         }
       }
     }
+    if (node.config.kind === "action.create_pull_request") {
+      for (const field of ["headRef", "baseRef"] as const) {
+        const value = node.config[field].trim();
+        if (!node.inputs?.[field] && value && !isValidPullRequestRef(value)) {
+          add("invalid_node_config", node.id, undefined, { field, reason: "invalid" });
+        }
+      }
+      if (
+        !node.inputs?.headRef &&
+        !node.inputs?.baseRef &&
+        node.config.headRef.trim() &&
+        node.config.headRef.trim() === node.config.baseRef.trim()
+      ) {
+        add("invalid_node_config", node.id, undefined, {
+          field: "headRef",
+          reason: "invalid",
+        });
+      }
+    }
     if (node.config.kind === "action.run_qa") {
       const source = node.config.source ?? "";
       const translation = node.config.translation ?? "";
@@ -413,6 +448,17 @@ export function compileWorkflowIssues(
         field: "destinationProjectId",
         reason: "required",
       });
+    // The TMS is a setting a person picks, not an input a step can supply.
+    if (
+      (node.config.kind === "action.tms_create_job" ||
+        node.config.kind === "action.tms_check_progress" ||
+        node.config.kind === "action.tms_get_translations") &&
+      !node.config.provider
+    )
+      add("invalid_node_config", node.id, undefined, { field: "provider", reason: "required" });
+    // Which tracker gets the issue is a setting a person picks too.
+    if (node.config.kind === "action.create_issue" && !node.config.tracker)
+      add("invalid_node_config", node.id, undefined, { field: "tracker", reason: "required" });
     // With nobody to pick from, every run would stop at this step.
     if (
       node.config.kind === "action.pick_assignee" &&

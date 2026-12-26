@@ -19,17 +19,27 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { resolveWorkspaceFileTranslationPipelineFlag } from "@/lib/flags/workspace-flags";
+import { storedPreferences } from "@/lib/providers/model-preferences";
+import { isMachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
 import { loadSandboxByokCredential } from "@/lib/translation/sandbox-byok";
 import { resolveSandboxLlmProfile } from "@/lib/translation/sandbox-llm";
-import { readTranslationModelChoice } from "@/lib/translation/translation-model-choice";
+import { loadTranslationModelGroups } from "@/lib/translation/translation-model-groups";
 
-import { isFileTranslationPipelineFormat } from "./file-translation-pipeline-plan";
+import {
+  isFileTranslationPipelineFormat,
+  pipelineLocaleModels,
+  type PipelineLanguages,
+} from "./file-translation-pipeline-plan";
 
 /** The message the file-translation-prepare Lambda reads. Matches its Go contract. */
 export type FileTranslationPrepareMessage = {
   version: 1;
   jobId: string;
   runId: string;
+  /** Run only these of the job's languages. */
+  targetLocales?: string[];
+  /** The model of each language, as the AI Gateway names it. Left out when all use the default. */
+  localeModels?: Record<string, string>;
 };
 
 let client: SQSClient | null = null;
@@ -55,10 +65,15 @@ function prepareQueueUrl(): string | null {
 
 /**
  * Whether a file job runs on the queued Go pipeline: the queue is set up, the workspace has the
- * rollout flag, the file is a key-value format, and the job uses the managed model. Every other
- * file job runs in the sandbox workflow.
+ * rollout flag, the file is a key-value format, and all of its languages use managed LLMs. Every
+ * other file job runs in the sandbox workflow.
  */
-async function runsOnPipeline(jobId: string): Promise<{ organizationId: string } | null> {
+async function runsOnPipeline(
+  jobId: string,
+  targetLocales?: string[],
+): Promise<
+  (Pick<FileTranslationPrepareMessage, "localeModels"> & { organizationId: string }) | null
+> {
   if (!prepareQueueUrl()) return null;
   const [job] = await db
     .select({
@@ -74,6 +89,7 @@ async function runsOnPipeline(jobId: string): Promise<{ organizationId: string }
   const input = job.inputPayload as {
     fileFormat?: string;
     metadata?: Record<string, string>;
+    targetLocales?: string[];
   } | null;
   if (!input?.fileFormat || !isFileTranslationPipelineFormat(input.fileFormat)) return null;
   if (
@@ -81,21 +97,40 @@ async function runsOnPipeline(jobId: string): Promise<{ organizationId: string }
   ) {
     return null;
   }
-  const byok = await loadSandboxByokCredential(
-    job.organizationId,
-    readTranslationModelChoice(input.metadata),
-  );
-  if (byok) return null;
   if (resolveSandboxLlmProfile(env, null).provider !== "ai_gateway") return null;
-  return { organizationId: job.organizationId };
+  // The pipeline runs managed LLMs, through the AI Gateway. A job with a language on a workspace's
+  // own key or on a machine translation engine goes to the workflow, whether the job pinned that
+  // model or the workspace has set it.
+  const groups = await loadTranslationModelGroups({
+    organizationId: job.organizationId,
+    metadata: input.metadata,
+    targetLocales: targetLocales?.length ? targetLocales : (input.targetLocales ?? []),
+  });
+  const languages: PipelineLanguages[] = [];
+  for (const group of groups) {
+    const model = group.model ?? (await storedPreferences(job.organizationId))?.translation;
+    if (model && isMachineTranslationChoice(model)) return null;
+    const credential = await loadSandboxByokCredential(job.organizationId, model);
+    languages.push({ locales: group.locales, credential });
+  }
+  const localeModels = pipelineLocaleModels(languages);
+  if (!localeModels) return null;
+  return {
+    organizationId: job.organizationId,
+    ...(Object.keys(localeModels).length > 0 ? { localeModels } : {}),
+  };
 }
 
 /**
  * Starts a file job on the queued Go pipeline when it qualifies, and returns the run ID that
  * owns it. Returns null when the job should run in the sandbox workflow instead.
+ * `targetLocales` limits the run to those of the job's languages.
  */
-export async function startFileTranslationPipeline(jobId: string): Promise<string | null> {
-  const eligible = await runsOnPipeline(jobId);
+export async function startFileTranslationPipeline(
+  jobId: string,
+  targetLocales?: string[],
+): Promise<string | null> {
+  const eligible = await runsOnPipeline(jobId, targetLocales);
   if (!eligible) return null;
   const runId = `ftp_${randomUUID()}`;
   await sqsClient().send(
@@ -105,6 +140,8 @@ export async function startFileTranslationPipeline(jobId: string): Promise<strin
         version: 1,
         jobId,
         runId,
+        ...(targetLocales?.length ? { targetLocales } : {}),
+        ...(eligible.localeModels ? { localeModels: eligible.localeModels } : {}),
       } satisfies FileTranslationPrepareMessage),
       // Fair queues: one workspace's large jobs do not hold up the others.
       MessageGroupId: eligible.organizationId,

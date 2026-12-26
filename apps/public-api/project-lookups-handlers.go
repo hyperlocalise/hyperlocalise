@@ -115,7 +115,7 @@ func (s apiServer) moveProjectSourceFile(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	p, ok := s.authenticateWithStore(w, r, "files:write")
+	p, ok := s.authenticateSourceFileWriter(w, r)
 	if !ok {
 		return
 	}
@@ -144,7 +144,8 @@ func (s apiServer) moveProjectSourceFile(w http.ResponseWriter, r *http.Request)
 	}{item})
 }
 
-// projectContentSyncRoute reads a project's built-in content sync and its latest runs.
+// projectContentSyncRoute reads a project's built-in content syncs and their latest runs. contentSync
+// is the first of them, from when a project had one at most.
 func (s apiServer) projectContentSyncRoute(w http.ResponseWriter, r *http.Request) {
 	if !allowMethods(w, r, http.MethodGet) {
 		return
@@ -157,12 +158,17 @@ func (s apiServer) projectContentSyncRoute(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	item, err := s.store.getProjectContentSync(r.Context(), p, projectID)
+	syncs, err := s.store.listProjectContentSyncs(r.Context(), p, projectID)
 	if err != nil {
-		writeStoreError(w, err, "get content sync")
+		writeStoreError(w, err, "list content syncs")
 		return
 	}
+	first := projectContentSync{Runs: []contentSyncRun{}}
+	if len(syncs) > 0 {
+		first = syncs[0]
+	}
 	writeJSON(w, http.StatusOK, struct {
-		ContentSync projectContentSync `json:"contentSync"`
-	}{item})
+		ContentSync  projectContentSync   `json:"contentSync"`
+		ContentSyncs []projectContentSync `json:"contentSyncs"`
+	}{first, syncs})
 }

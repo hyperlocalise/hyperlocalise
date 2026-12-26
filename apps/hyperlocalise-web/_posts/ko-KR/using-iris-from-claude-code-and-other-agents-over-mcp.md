@@ -94,7 +94,7 @@ What screen do I have open in Hyperlocalise? Don't change anything.
 
 앱 화면에 표시된 내용을 설명해야 합니다. 도구가 없으면 Iris가 실행 중인지 확인하세요. 서버는 앱이 열려 있는 동안에만 존재합니다.
 
-> **Iris의 MCP 서버는 호스팅된 [Hyperlocalise MCP 서버](/use-cases/localisation-for-ai-coding-agents)와 다릅니다.** `hyperlocalise.com/mcp`의 호스팅 서버를 사용하면 어디서든 에이전트가 프로젝트, 소스 파일, 번역 키에 접근할 수 있습니다. Iris의 로컬 서버는 Mac에서 이미지, 동영상, 음성 같은 창작 작업을 추가로 지원합니다. 많은 팀이 두 서버를 모두 연결합니다.
+> **Iris의 MCP 서버는 호스팅된 [Hyperlocalise MCP 서버](/use-cases/localisation-for-ai-coding-agents)와 다릅니다.** `www.hyperlocalise.com/mcp`의 호스팅 서버를 사용하면 에이전트가 어디서든 프로젝트, 소스 파일, 번역 키에 접근할 수 있습니다. Iris의 로컬 서버는 Mac에서 이미지, 동영상, 음성 같은 크리에이티브 작업을 추가로 처리합니다. 많은 팀이 두 서버를 모두 연결합니다.
 
 ## 에이전트가 완료할 수 있는 작업을 맡기세요.
 

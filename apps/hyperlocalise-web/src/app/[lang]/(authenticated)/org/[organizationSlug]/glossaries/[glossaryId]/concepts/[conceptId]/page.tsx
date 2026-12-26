@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { hasCapability } from "@/api/auth/policy";
+import { decodeGlossaryRouteId } from "@/lib/glossary/glossary-detail-id";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { GlossaryConceptDetail } from "../../_components/glossary-concept-detail";
@@ -46,7 +47,7 @@ async function GlossaryConceptPageLoader({
   return (
     <GlossaryConceptDetail
       organizationSlug={organizationSlug}
-      glossaryId={glossaryId}
+      glossaryId={decodeGlossaryRouteId(glossaryId)}
       conceptId={conceptId}
       canManageGlossaries={hasCapability(auth.membership.role, "glossaries:write")}
     />

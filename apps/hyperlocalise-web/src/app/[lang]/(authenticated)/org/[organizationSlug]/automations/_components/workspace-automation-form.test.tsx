@@ -158,7 +158,9 @@ describe("WorkspaceAutomationEditor Bitbucket repo tool", () => {
       errors: { bitbucketRepository: "Connect Bitbucket in Integrations before using it." },
     });
 
-    expect(await screen.findByText("acme/docs")).toBeTruthy();
+    // The options stay in the page, hidden, so look at the trigger instead of the text.
+    const repository = await screen.findByRole("combobox", { name: "Repository" });
+    await waitFor(() => expect(repository.textContent).toContain("acme/docs"));
     expect(screen.getByText("Connect Bitbucket in Integrations before using it.")).toBeTruthy();
   });
 

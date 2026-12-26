@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { generateText, isStepCount, Output, ToolLoopAgent, type ToolSet } from "ai";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { defineAgentTool, type AgentToolExecuteOptions } from "@/agents/_runtime/define-agent-tool";
@@ -38,11 +38,14 @@ import {
   trackAiCallTokenUsage,
   withAgentRuntimeUsageMetering,
 } from "@/lib/billing/agent-runtime-usage";
+import { glossaryHiddenFromAiSql } from "@/lib/ai/ai-policy";
 import { db, schema } from "@/lib/database/client";
 import { resolveWorkspaceKnowledgeFlag } from "@/lib/flags/workspace-flags";
 import { searchGlossaryConcordance } from "@/lib/glossary/glossary-concordance";
+import { createLogger } from "@/lib/log";
 import { loadUploadedGuidelinesContext } from "@/lib/knowledge-memory/uploaded-guidelines-context";
 import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 
 import {
   VISUAL_AI_AGENT_STEP_LIMIT,
@@ -54,6 +57,8 @@ import type { WorkflowOutputField } from "../schema/types";
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 import { WORKFLOW_LIMITS } from "./limits";
 import { workflowStructuredOutputSchema } from "./structured-output";
+
+const logger = createLogger("visual-workflow-ai-agent");
 
 const WEB_SEARCH_STEP_LIMIT = 8;
 const GITHUB_SANDBOX_TIMEOUT_MS = WORKFLOW_LIMITS.aiTimeoutMs + 5 * 60 * 1000;
@@ -200,6 +205,7 @@ function createSearchWebTool(input: VisualAiAgentNodeInput) {
       });
       const result = await withAgentRuntimeUsageMetering({
         organizationId: input.organizationId,
+        projectId: null,
         operationKey: `visual-workflow-web-search:${input.visualWorkflowRunId ?? "test"}:${input.nodeId}:${options.toolCallId ?? crypto.randomUUID()}:agent_runs`,
         source: "visual_workflow_web_search_agent",
         dimensions: { surface: "visual_workflow", agent_surface: "web_search", provider },
@@ -236,6 +242,7 @@ function createSearchGlossaryTool(organizationId: string) {
             eq(schema.glossaries.source, "native"),
             eq(schema.glossaries.status, "active"),
             eq(schema.glossaries.sourceLocale, input.sourceLocale),
+            sql`not ${glossaryHiddenFromAiSql()}`,
           ),
         );
       if (glossaries.length === 0) {
@@ -387,6 +394,7 @@ export async function runVisualAiAgentNode(
     // Before the checkout, so a model or key problem does not cost a sandbox.
     const languageModel = await resolveHyperlocaliseAgentLanguageModel({
       organizationId: input.organizationId,
+      projectId: null,
     });
     if (repository) {
       try {
@@ -395,7 +403,11 @@ export async function runVisualAiAgentNode(
           visualWorkflowRunId: input.visualWorkflowRunId,
           target: repository,
         });
-      } catch {
+      } catch (error) {
+        logger.error(
+          { runId: input.visualWorkflowRunId, ...safeErrorLogFields(error) },
+          "AI agent step could not check out its repository",
+        );
         return failure(
           "github_repository_unavailable",
           "The GitHub repository could not be checked out. Check the branch and the GitHub connection.",
@@ -432,7 +444,8 @@ export async function runVisualAiAgentNode(
       model: languageModel.model,
       ...(system ? { system } : {}),
       prompt: input.prompt,
-      maxRetries: 0,
+      // Asks a busy model again. It repeats only the refused request, never a tool that already ran.
+      maxRetries: 2,
       ...(hasTools
         ? {
             tools: toolSet,
@@ -463,7 +476,17 @@ export async function runVisualAiAgentNode(
         ...(json !== undefined ? { json } : {}),
       },
     };
-  } catch {
+  } catch (error) {
+    if (!input.signal?.aborted) {
+      logger.error(
+        {
+          runId: input.visualWorkflowRunId,
+          timedOut: timeout.aborted,
+          ...safeErrorLogFields(error),
+        },
+        "AI agent step failed",
+      );
+    }
     return failure(
       "ai_agent_failed",
       "AI generation failed or returned an invalid structured result.",

@@ -28,56 +28,18 @@ env:
   NODE_OPTIONS: --max-old-space-size=8192
 
 jobs:
-  web-check:
-    name: Hyperlocalise Web Check
+  # Checks and tests share one job: the checks took about 30 seconds, and a
+  # separate job is billed a whole minute plus its own install. Tests run even
+  # when a check fails, so both report.
+  # PRs run vp test --changed against the merge base; push to prod and
+  # workflow_dispatch run the full vp test suite.
+  # No Next.js build here: Vercel builds every PR preview and prod deploy with
+  # the real environment, and reports it as the "Vercel" status.
+  web-test:
+    name: Hyperlocalise Web Test
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    # drizzle-kit generate reads DATABASE_URL from config; no live DB needed.
-    env:
-      DATABASE_URL: postgres://hyperlocalise:hyperlocalise@127.0.0.1:5432/hyperlocalise?sslmode=disable
-    defaults:
-      run:
-        working-directory: apps/hyperlocalise-web
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
-        with:
-          node-version: "24.24.0"
-          working-directory: apps/hyperlocalise-web
-          cache: true
-          # setup-vp defaults to `vp install` at the repo root, which has no
-          # package.json. The next step installs in apps/hyperlocalise-web.
-          run-install: false
-
-      - name: Install hyperlocalise-web dependencies
-        run: vp install --frozen-lockfile
-
-      - name: Check for Drizzle migration collisions
-        run: vp run db:check-migrations
-
-      - name: Check for Drizzle migration drift
-        run: |
-          set -euo pipefail
-          vp run db:generate
-          if [ -n "$(git status --porcelain drizzle)" ]; then
-            echo "::error::Drizzle schema and migrations are out of sync."
-            echo "Run 'vp run db:generate' locally and commit the generated files."
-            git status --porcelain drizzle
-            git --no-pager diff -- drizzle
-            exit 1
-          fi
-
-      - name: Check hyperlocalise-web
-        run: vp check
-
-  # PRs run vp test --changed against the merge base; draft PRs skip Next.js build.
-  # push to prod and workflow_dispatch run the full vp test suite (and build).
-  web-test-build:
-    name: Hyperlocalise Web Test/Build
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    # Usually under 10 minutes, including the full suite on prod.
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:18
@@ -152,16 +114,53 @@ jobs:
           run-install: false
 
       - name: Install hyperlocalise-web dependencies
+        id: install
         run: vp install --frozen-lockfile
+
+      - name: Check billing line items
+        if: "!cancelled()"
+        working-directory: ${{ github.workspace }}
+        run: node scripts/check-line-items.mjs
+
+      # drizzle-kit generate reads DATABASE_URL from config; it needs no live DB.
+      - name: Check for Drizzle migration collisions
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: vp run db:check-migrations
+
+      - name: Check for Drizzle migration drift
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: |
+          set -euo pipefail
+          vp run db:generate
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "::error::Drizzle schema and migrations are out of sync."
+            echo "Run 'vp run db:generate' locally and commit the generated files."
+            git status --porcelain drizzle
+            git --no-pager diff -- drizzle
+            exit 1
+          fi
+
+      - name: Check hyperlocalise-web
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: vp check
+
+      # vp check only type-checks files oxlint lints. This checks the whole
+      # tsconfig program with tsrs, after generating Next.js route types.
+      - name: Type-check hyperlocalise-web
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        run: vp run typecheck
 
       # TODO: Re-enable xmllint installation once RELAX NG validation test is stable in CI.
       # - name: Install xmllint
       #   run: sudo apt-get update && sudo apt-get install -y libxml2-utils
 
       - name: Migrate hyperlocalise-web database
+        id: migrate
+        if: "!cancelled() && steps.install.outcome == 'success'"
         run: vp run db:migrate
 
       - name: Cache Vitest
+        if: "!cancelled() && steps.migrate.outcome == 'success'"
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
@@ -175,6 +174,7 @@ jobs:
             ${{ runner.os }}-vitest-
 
       - name: Test hyperlocalise-web
+        if: "!cancelled() && steps.migrate.outcome == 'success'"
         env:
           VITEST_CHANGED_SINCE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
         run: |
@@ -196,16 +196,3 @@ jobs:
             echo "Running full test suite"
             vp test
           fi
-
-      - name: Cache Next.js build
-        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: apps/hyperlocalise-web/.next/cache
-          key: ${{ runner.os }}-nextjs-${{ hashFiles('apps/hyperlocalise-web/pnpm-lock.yaml', 'apps/hyperlocalise-web/package.json') }}-${{ hashFiles('apps/hyperlocalise-web/src/**/*.ts', 'apps/hyperlocalise-web/src/**/*.tsx', 'apps/hyperlocalise-web/src/**/*.js', 'apps/hyperlocalise-web/src/**/*.jsx', 'apps/hyperlocalise-web/next.config.*', 'apps/hyperlocalise-web/postcss.config.*') }}
-          restore-keys: |
-            ${{ runner.os }}-nextjs-${{ hashFiles('apps/hyperlocalise-web/pnpm-lock.yaml', 'apps/hyperlocalise-web/package.json') }}-
-
-      - name: Build hyperlocalise-web
-        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-        run: vp run build

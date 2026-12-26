@@ -1,0 +1,1 @@
+ALTER TABLE "guideline_documents" ADD COLUMN "sweep_attempts" integer DEFAULT 0 NOT NULL;

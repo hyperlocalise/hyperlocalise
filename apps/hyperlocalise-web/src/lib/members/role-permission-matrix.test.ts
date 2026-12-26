@@ -33,6 +33,7 @@ describe("role-permission-matrix", () => {
       "work-jobs",
       "run-ai",
       "push-drafts",
+      "import-translations",
       "approve-reviews",
       "approve-write-back",
       "create-projects",
@@ -47,6 +48,7 @@ describe("role-permission-matrix", () => {
       "manage-integrations",
       "manage-credentials",
       "update-settings",
+      "manage-workspace",
       "manage-billing",
     ]);
   });
@@ -59,6 +61,7 @@ describe("role-permission-matrix", () => {
       "jobs:write",
       "ai_actions:run",
       "write_back:translation",
+      "translations:import",
       "reviews:approve",
       "write_back:approve",
       "projects:create",
@@ -72,6 +75,7 @@ describe("role-permission-matrix", () => {
       "integrations:write",
       "provider_credentials:write",
       "workspace:update",
+      "workspace:manage",
       "billing:write",
     ]);
   });

@@ -70,7 +70,12 @@ export function createVisualWorkflowWebhookRoutes(
     }),
     async (c) => {
       const { visualWorkflowId } = c.req.valid("param");
-      const { token: queryToken, ...query } = c.req.query();
+      const { token: queryToken, ...rawQuery } = c.req.query();
+      const query = Object.fromEntries(
+        Object.entries(rawQuery).filter(
+          (entry): entry is [string, string] => entry[1] !== undefined,
+        ),
+      );
       const token = c.req.header(VISUAL_WORKFLOW_WEBHOOK_TOKEN_HEADER) ?? queryToken;
       if (!token) {
         return unauthorizedResponse(c, "missing_webhook_token");

@@ -5,13 +5,14 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 func TestBracketedLocaleCopyName(t *testing.T) {
 	for name, want := range map[string]bool{
 		"Welcome [fr-FR]": true, "Welcome [fr-FR]  ": true, "[vi-VN]": true,
 		"Welcome": false, "Welcome [fr-FR extra": false, "Welcome [fr-FR] extra": false, "[]": false, "": false,
+		"Newsletter [March]": false, "Sale [VIP]": false, "Welcome [2027]": false,
 	} {
 		require.Equal(t, want, isBracketedLocaleCopyName(name), name)
 	}
@@ -60,7 +61,12 @@ func TestGetHubspotLibraryFailures(t *testing.T) {
 	_, _, err = api.getHubspotLibrary(marketingGet("/hubspot/library"), marketingActor)
 	requirePipesFailure(t, err, http.StatusServiceUnavailable, "hubspot_pipes_unavailable")
 
-	for _, status := range []int{0, 401, 403, 429, 500} {
+	for _, status := range []int{401, 403} {
+		api, _ := marketingTestAPI(t, marketingStatus(status))
+		_, _, err := api.getHubspotLibrary(marketingGet("/hubspot/library"), marketingActor)
+		requireMarketingMessage(t, err, http.StatusBadRequest, "hubspot_pipes_needs_reauthorization", "Reconnect HubSpot in Integrations, then try again.")
+	}
+	for _, status := range []int{0, 429, 500} {
 		api, _ := marketingTestAPI(t, marketingStatus(status))
 		_, _, err := api.getHubspotLibrary(marketingGet("/hubspot/library"), marketingActor)
 		requireMarketingMessage(t, err, http.StatusServiceUnavailable, "hubspot_pipes_unavailable", "HubSpot did not accept the request. Wait a moment and try again.")

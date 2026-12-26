@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -22,9 +23,7 @@ func newGuidelineFixture(t *testing.T) (guidelineFixture, string) {
 	if url == "" {
 		t.Skip("set DATABASE_URL to run guideline database tests")
 	}
-	pool, err := pgxpool.New(t.Context(), url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
+	pool := testenv.NewPool(t)
 	require.NoError(t, pool.Ping(t.Context()))
 	return guidelineFixture{pool: pool}, url
 }
@@ -220,4 +219,41 @@ func TestNewConnectsAndCloses(t *testing.T) {
 	source.Close()
 	_, err = source.Current(t.Context(), guidelines.Scope{OrganizationID: uuid.NewString()})
 	require.ErrorContains(t, err, "query guideline documents")
+}
+
+func TestDocumentAIOffFollowsTheProjectsItAppliesTo(t *testing.T) {
+	f, _ := newGuidelineFixture(t)
+	orgID := f.organization(t)
+	legalID, websiteID := f.project(t, orgID), f.project(t, orgID)
+	f.exec(t, `update projects set ai_disabled = true where id = $1`, legalID)
+	documentID, _ := f.document(t, orgID, nil, nil, "ready", false, "Legal guide")
+	off := func() bool {
+		t.Helper()
+		got, err := DocumentAIOff(t.Context(), f.pool, orgID, documentID)
+		require.NoError(t, err)
+		docs, err := NewWithPool(f.pool).Current(t.Context(), guidelines.Scope{OrganizationID: orgID})
+		require.NoError(t, err)
+		require.Len(t, docs, 1)
+		require.Equal(t, got, docs[0].AIDisabled)
+		return got
+	}
+	assign := func(projectID string) {
+		f.exec(t, `insert into guideline_document_projects (organization_id, document_id, project_id) values ($1, $2, $3)`, orgID, documentID, projectID)
+	}
+
+	require.False(t, off(), "a document for all projects")
+	f.exec(t, `update guideline_documents set is_global = false where id = $1`, documentID)
+	require.False(t, off(), "a document for no project yet")
+	assign(legalID)
+	require.True(t, off(), "a document for a project with AI off")
+	assign(websiteID)
+	require.False(t, off(), "a document that a project with AI on uses too")
+	f.exec(t, `delete from guideline_document_projects where document_id = $1`, documentID)
+	f.exec(t, `update guideline_documents set project_id = $2 where id = $1`, documentID, legalID)
+	got, err := DocumentAIOff(t.Context(), f.pool, orgID, documentID)
+	require.NoError(t, err)
+	require.True(t, got, "a document that belongs to a project with AI off")
+	f.exec(t, `update guideline_documents set project_id = null, is_global = true where id = $1`, documentID)
+	f.exec(t, `update organizations set ai_disabled = true where id = $1`, orgID)
+	require.True(t, off(), "any document of a workspace with AI off")
 }

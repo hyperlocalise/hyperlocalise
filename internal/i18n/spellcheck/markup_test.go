@@ -1,6 +1,9 @@
 package spellcheck
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestStripMarkup(t *testing.T) {
 	tests := []struct {
@@ -107,7 +110,7 @@ func TestStripMarkup(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := stripMarkup(tt.in)
+			got := strings.NewReplacer(string(placeholderGap), " ", string(inlineTagGap), " ").Replace(stripMarkup(tt.in))
 			if got != tt.want {
 				t.Errorf("stripMarkup(%q) = %q, want %q", tt.in, got, tt.want)
 			}

@@ -1,0 +1,99 @@
+---
+title: "Usage metering"
+description: "Record billable usage, and move a call site from the old charges to the meter."
+---
+
+Product code records what was used. A private billing service works out the price and charges for it. This repository is public, so never add a price, cost, markup or margin here.
+
+1. The work finishes, and the same transaction adds a row to `usage_outbox`.
+2. A worker in go-svc sends the row to the billing service.
+3. The billing service charges for it and writes the `work_ledger` line.
+
+## Record usage
+
+<CodeGroup>
+
+```go Go
+err := meter.Record(ctx, tx, &billingv1.RecordRequest{
+	OperationKey:   operationKey,
+	OrganizationId: organizationID,
+	LineItemId:     "media.image",
+	Quantity:       "2",
+	Unit:           "image",
+	CompletedAt:    timestamppb.Now(),
+})
+```
+
+```ts TypeScript
+const recorded = await recordUsage(tx, {
+  operationKey,
+  organizationId,
+  lineItemId: "media.image",
+  quantity: "2",
+  unit: "image",
+  completedAt: timestampFromDate(new Date()),
+});
+```
+
+</CodeGroup>
+
+- Pass the transaction that saves the work. Then neither is saved without the other.
+- Make the operation key where the work happens, and save it with the work. Every attempt at the same work must use the same key. A key that is already recorded is ignored, so a new random key on a retry charges twice.
+- Send one record for each model call. The price can depend on the length of a single prompt.
+- Count each token in one pool only. `quantity` is the sum of the pools.
+- Record work done with the customer's own key with the `BYOK` credential source. It is never charged.
+- Do not record failed work.
+
+An invalid record writes nothing and leaves the transaction usable: Go returns `ErrInvalidRecord`, and TypeScript returns an `invalid_usage_record` error. A database error fails the transaction.
+
+### Lara translations
+
+Lara is billed per source character, for each target language, as `mt.lara.characters`. Lara Think has its own price, so each effort has its own line item, such as `mt.lara_think.low.characters`; [`lara-engines.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/hyperlocalise-web/src/lib/providers/lara/lara-engines.ts) lists them. Use `addLaraCharacters` (`lara-characters.ts`) and `recordLaraUsage` in [`src/lib/billing/lara-usage.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/hyperlocalise-web/src/lib/billing/lara-usage.ts).
+
+- Count the text exactly as it was sent to Lara, with spaces, tags and placeholders. Never count the translation.
+- Never count a string that Lara Think could not reason about. Lara then sends a standard translation with a warning, and we fail the string.
+- Count a string once for each language whose translation was kept. Translation memory matches, failed strings and repeated requests are free.
+- One Lara Think job can cost far more than the cent the usual check asks for. Before a string, file, connected-tool or Contentful job sends text to Lara Think, call `holdLaraCredit` ([`src/lib/billing/lara-credit-hold.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/hyperlocalise-web/src/lib/billing/lara-credit-hold.ts)) with the characters it still has to send, and `releaseLaraCredit` once its usage is recorded or it stopped. The hold is never a charge. A hold that is not released ends by itself after 12 hours.
+- The hold needs the customer rate of each Lara Think effort, such as `LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS`. Without it, these jobs are refused.
+- No older charge covers Lara, so its usage is always recorded.
+
+## Ask before expensive work
+
+`Client.Authorize` in Go and `authorizeUsage` in TypeScript ask whether work may start, and hold its estimated amount. Send the `hold_id` back with the record. An error means there is no answer: cheap work may go ahead, and expensive work must not.
+
+The billing service accepts connections only from inside our AWS network, so the web app asks through go-svc.
+
+## Move a call site to the meter
+
+`USAGE_METER_MODES` sets the mode of each call site, for example `web-chat=shadow,translation-job=live`.
+
+| Mode | Records usage | Charges the old way |
+| --- | --- | --- |
+| `off` (default) | No | Yes |
+| `shadow` | Yes | Yes |
+| `live` | Yes | No |
+
+Go code reads it with `meter.ParseModes` and `Modes.For`. TypeScript uses `parseMeterModes` and `meterPlan`.
+
+<Warning>
+The billing service cannot tell a shadow record from a live one: it charges for every record it receives. While any call site is in `shadow`, the service must charge a test account and not real customers. Move every call site to `live` or `off`, and let the outbox empty, before the service charges real customers.
+</Warning>
+
+## Delivery
+
+go-svc runs the worker when `BILLING_SVC_URL` and `BILLING_SVC_SECRET` are set. Several processes can run it at once. A failed send is tried again after 40 seconds, then at growing intervals of up to 10 minutes, until it succeeds.
+
+| Status | Meaning |
+| --- | --- |
+| `pending` | Waiting to be sent, or to be sent again. `last_error` says why the last attempt failed. |
+| `sent` | The billing service recorded it. The service sets `amount_usd`. |
+| `unknown` | The billing service has it but does not know yet if it was charged. The worker never sends it again. |
+| `failed` | The billing service refused it, for example for an unknown line item. |
+
+Each request is signed like those to our other private services. `X-Billing-Timestamp` is the Unix time in seconds, and `X-Billing-Signature` is `v1=` and the hex HMAC-SHA256 of `timestamp.METHOD.path.body`.
+
+### Watch it
+
+Once a minute, every go-svc process logs `usage_outbox_stats` with `pending`, `retrying`, `unknown`, `failed` and `lag_seconds`, the age of the oldest pending row. The counts cover the whole table, so a metric made from them must use the maximum and not the sum.
+
+A failed call logs `usage_outbox_send_failed`, and a refused record logs `usage_outbox_record_refused`. A record with a field go-svc does not know logs `usage_outbox_record_unreadable` and stays `pending` until a go-svc that knows the field is deployed. Deploy go-svc before code that sends a new field.

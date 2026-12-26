@@ -119,6 +119,61 @@ msgstr[1] "%d files"
 	}
 }
 
+func TestMarshalTargetFromSourceAddsYAMLPluralFormsTheTargetUses(t *testing.T) {
+	source := `en:
+  files:
+    # Shown in the file list
+    one: "%{count} file"
+    other: "%{count} files"
+  size:
+    other: Other
+    small: Small
+`
+	values := map[string]string{
+		"en.files.one":   "%{count} plik",
+		"en.files.few":   "%{count} pliki",
+		"en.files.many":  "%{count} plików",
+		"en.files.other": "%{count} pliku",
+		"en.size.other":  "Inny",
+		"en.size.few":    "stale",
+	}
+	want := `pl:
+  files:
+    # Shown in the file list
+    one: "%{count} plik"
+    few: "%{count} pliki"
+    many: "%{count} plików"
+    other: "%{count} pliku"
+  size:
+    other: Inny
+    small: Small
+`
+	got, err := MarshalTargetFromSource("config/locales/en.yml", []byte(source), values, "en-US", "pl")
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if string(got) != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+
+	// French has no few: a stale one is left out.
+	got, err = MarshalTargetFromSource("config/locales/en.yml", []byte(source), map[string]string{"en.files.few": "x"}, "en-US", "fr")
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if strings.Contains(string(got), "few") {
+		t.Fatalf("few written for French:\n%s", got)
+	}
+
+	got, _, err = MarshalTargetFromSourceWithOptions("en.yml", []byte(source), map[string]string{"en.files.few": "%{count} pliki"}, "en-US", "pl", TargetFromSourceOptions{SkipUntranslated: true})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if want := "pl:\n  files:\n    few: \"%{count} pliki\"\n"; string(got) != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 func TestSplitPluralFormKey(t *testing.T) {
 	cases := map[string][2]string{
 		"items.few":        {"items.", "few"},

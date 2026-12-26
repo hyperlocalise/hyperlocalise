@@ -12,11 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import type { ComponentProps } from "react";
 import { observer } from "mobx-react-lite";
 
-import { ContentEditorGlossaryGuidance } from "@/components/content-editor/intelligence/content-editor-glossary-guidance";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { ContentEditorWorkspaceAddToGlossary } from "@/components/content-editor/intelligence/content-editor-workspace-add-to-glossary";
+import { renderGlossaryLink } from "@/components/content-editor/intelligence/render-glossary-link";
+import { ContentEditorGlossaryGuidance } from "@/packages/content-editor/using-glossaries/glossary-guidance";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import {
@@ -53,23 +56,14 @@ const SegmentGlossaryGuidance = observer(function SegmentGlossaryGuidance({
       targetText={segment.targetText}
       sourceLocale={segment.sourceLocale}
       targetLocale={segment.targetLocale}
-      isTranslationLocked={Boolean(segment.isLocked)}
+      isTranslationLocked={isContentEditorSegmentReadOnly(segment)}
     />
   );
 });
 
-/**
- * The glossary guidance for a string, wired to the workspace stores. The workspace mounts
- * the floating panel the footer opens; the Glossary view docks the same guidance.
- */
+/** The glossary guidance for a string, wired to the workspace stores. */
 export const ContentEditorWorkspaceGlossaryGuidance = observer(
-  function ContentEditorWorkspaceGlossaryGuidance({
-    segment,
-    variant,
-  }: {
-    segment: ContentEditorSegment;
-    variant: NonNullable<GlossaryGuidanceProps["variant"]>;
-  }) {
+  function ContentEditorWorkspaceGlossaryGuidance({ segment }: { segment: ContentEditorSegment }) {
     const store = useContentEditorWorkspace();
     const inputs = readViewInputs(store);
     const { shell, organizationSlug, projectId } = inputs;
@@ -79,11 +73,16 @@ export const ContentEditorWorkspaceGlossaryGuidance = observer(
     return (
       <SegmentGlossaryGuidance
         segment={segment}
-        variant={variant}
         intelligence={selectSegmentIntelligence(store, segment.id)}
         isLoading={selectIsConcordanceLoading(store, segment.id)}
-        organizationSlug={organizationSlug}
-        projectId={projectId}
+        renderAddToGlossary={(form) => (
+          <ContentEditorWorkspaceAddToGlossary
+            {...form}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+          />
+        )}
+        renderGlossaryLink={renderGlossaryLink}
         teamGlossaries={fileContext.teamGlossaries}
         contributorTeams={fileContext.contributorTeams}
         projectTeamId={fileContext.projectTeamId}

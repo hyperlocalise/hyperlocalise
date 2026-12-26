@@ -28,11 +28,35 @@ Choose the source locale actually used in your files and at least one target loc
 4. Choose the source locale.
 5. Choose the target locales. Remove any preselected languages you do not need. The source locale cannot also be a target.
 6. Optionally expand **Settings** and add a **Description** for scope, ownership, or release notes.
-7. Select **Save project**.
+7. Optionally set a [due date](/platform/projects/settings#project-due-date) for the whole project.
+8. Select **Save project**. If you close the form with changes instead, it asks before discarding them.
 
 <Note>
 The form starts with `en-US` as the source and `fr-FR` and `de-DE` as targets. Check these values before saving; they may not match your content.
 </Note>
+
+## Copy a project
+
+To start a project like one you already have:
+
+1. Open **Projects**.
+2. Open the project's **⋯** menu and select **Copy project**.
+3. Change the name, the languages and the description if you need to.
+4. Admins and localization managers can keep or clear **Share the copy with the same teams and people**.
+5. Select **Save project**.
+
+| Copied | Not copied |
+| --- | --- |
+| Languages and their codes, description, translation context, icon and team | Source files, strings and translations |
+| Translation memories with their roles and penalties, glossaries, guidelines and dictionaries | Jobs, queries, QA results and reports |
+| Editor, pre-translation, delivery and QA settings, and placeholder patterns | Repositories, content sync and other connections |
+| Default job template, query columns and templates, and custom field values | Automations, workflows and releases |
+
+The copy uses the same translation memories and glossaries as the original, not copies of them. Approved translations of both projects go into the same working memory. Attach another memory in the copy's settings to keep them apart.
+
+You need permission to change the original's settings. If you aren't in its team, and are not an admin or localization manager, the copy goes to your own team. People limited to languages that the copy doesn't have don't get access to it.
+
+If you copy settings often, save the project as a [template](/platform/projects/templates) instead.
 
 ## Check the result
 
@@ -49,6 +73,7 @@ You can update native project details and locales later in [project settings](/p
 | A name or locale validation error | Enter a non-empty name of at most 200 characters, select at least one target locale, and remove the source locale from targets. |
 | A project-limit message | Ask an administrator to check [billing and usage](/platform/workspace/billing). Retrying does not increase the allowance. |
 | “Unable to verify project limits” | Try again later. If it persists, [contact support](/platform/help/contact-support) with the timestamp and error. |
+| No **Create project** button | Your role cannot create projects. Admins, localization managers and developers can. Ask an administrator to [change your role](/platform/workspace/roles). |
 | An access error | Confirm the workspace and your [role and project access](/platform/projects/access). |
 | The project is missing from the list | Clear the search, confirm the workspace, and refresh the list before creating another project. |
 

@@ -103,15 +103,28 @@ function containsOnTokenBoundaries(text: string, term: string) {
   return false;
 }
 
+/** A source term with the settings that decide which text it matches. */
+export type GlossarySourceTerm = {
+  sourceTerm: string;
+  caseSensitive: boolean;
+  /** True when word forms are off: only the term as written matches the source text. */
+  exactFormOnly?: boolean;
+};
+
+/** Whether `term` matches every text the same term with `other`'s settings matches. */
+export function glossarySourceTermCovers(term: GlossarySourceTerm, other: GlossarySourceTerm) {
+  return (
+    (!term.caseSensitive || (other.caseSensitive && term.sourceTerm === other.sourceTerm)) &&
+    (!term.exactFormOnly || other.exactFormOnly === true)
+  );
+}
+
 /**
  * Whether `sourceText` contains the glossary term on token boundaries. Also accepts the
  * validated English variants Crowdin's concordance accepts (a trailing "s", or a prefix of an
  * "-ing" term). Use it for source text only; target text uses textContainsGlossaryTerm.
  */
-export function concordanceSourceContainsTerm(
-  sourceText: string,
-  input: { sourceTerm: string; caseSensitive: boolean },
-) {
+export function concordanceSourceContainsTerm(sourceText: string, input: GlossarySourceTerm) {
   const normalizedSourceText = input.caseSensitive ? sourceText : sourceText.toLocaleLowerCase();
   const normalizedSourceTerm = input.caseSensitive
     ? input.sourceTerm
@@ -123,7 +136,8 @@ export function concordanceSourceContainsTerm(
   if (containsOnTokenBoundaries(normalizedSourceText, normalizedSourceTerm)) {
     return true;
   }
-  if (UNSPACED_SCRIPT_PATTERN.test(normalizedSourceTerm)) {
+  // `exactFormOnly` is a term with "Include word forms" off.
+  if (input.exactFormOnly || UNSPACED_SCRIPT_PATTERN.test(normalizedSourceTerm)) {
     return false;
   }
 

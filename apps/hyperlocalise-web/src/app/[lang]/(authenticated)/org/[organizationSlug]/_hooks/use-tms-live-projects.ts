@@ -15,32 +15,32 @@
 import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useQuery } from "@tanstack/react-query";
 
-import { apiClient } from "@/lib/api-client-instance";
-import { readTmsProviderListResponse } from "@/lib/providers/jobs/tms-provider-list-fetch";
+import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 
 import type { ApiProject } from "../projects/_components/project-list";
 
 export const tmsLiveProjectsQueryKey = (organizationSlug: string) =>
   ["translation-projects", organizationSlug, "tms-live"] as const;
 
-export async function fetchTmsLiveProjects(organizationSlug: string) {
-  const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects.$get({
-    param: { organizationSlug },
-  });
-
-  return readTmsProviderListResponse<ApiProject>(
-    response,
-    "projects",
-    "Failed to load TMS projects",
+export async function fetchTmsLiveProjects(tmsApi: GoSvcTmsApi, organizationSlug: string) {
+  return loadTmsLiveList(
+    async () => (await tmsApi.listProjects<ApiProject>(organizationSlug)).projects,
+    "Couldn't load TMS projects",
   );
 }
 
 export function useTmsLiveProjects(organizationSlug: string, options?: { enabled?: boolean }) {
-  const enabled = useExternalTmsEnabled() && (options?.enabled ?? true);
+  const externalTmsEnabled = useExternalTmsEnabled();
+  const enabled = externalTmsEnabled && (options?.enabled ?? true);
+  const { client: goSvcClient } = useGoSvcClient();
   return useQuery({
     queryKey: tmsLiveProjectsQueryKey(organizationSlug),
     enabled,
+    // Without external TMS access there are none, and nothing is left to load.
+    placeholderData: externalTmsEnabled ? undefined : [],
     select: (projects) => (enabled ? projects : []),
-    queryFn: () => fetchTmsLiveProjects(organizationSlug),
+    queryFn: () => fetchTmsLiveProjects(goSvcClient.tms, organizationSlug),
   });
 }

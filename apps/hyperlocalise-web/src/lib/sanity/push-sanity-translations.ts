@@ -23,25 +23,26 @@ import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-wi
 import { isErr } from "@/lib/primitives/result/results";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
-import { applySanityTranslationsToDocument } from "./apply-translations";
-import type { SanityFieldValue } from "./sanity-field-value";
+import { applySanityTranslationsToDocument, mergeSanityTranslation } from "./apply-translations";
+import type { SanityDocumentRecord, SanityFieldValue } from "./sanity-field-value";
 import { createSanityClient } from "./client";
 import { SANITY_PUSH_CONCURRENCY, SANITY_PUSH_STALE_CONFIG } from "./constants";
 import {
-  createSanityDraftTranslationDocument,
   fetchSanityDocumentById,
-  fetchSanityPublishedOrDraftDocument,
+  fetchSanityTranslationMetadataLinks,
   isSameSanityDocumentId,
-  patchSanityDraftDocument,
+  omitSanitySystemFields,
   resolveSanityTranslatedDocumentId,
-  upsertSanityTranslationMetadataLink,
+  saveLinkedSanityTranslation,
+  saveSanityDraftDocument,
 } from "./content-api";
 import {
   hashSanityTranslationMap,
   parseSanityTranslationMapJson,
+  readSanityPushedHash,
   readSanityTranslationMap,
 } from "./document-json";
-import { extractSanityDocumentSourceMap } from "./extract-source";
+import { extractSanityDocumentSourceMap, extractSanityTargetLocaleMap } from "./extract-source";
 import { loadSanityPipesAccessToken } from "./pipes";
 import { isSanityLocaleSupportedForDocumentType } from "./locale-catalog";
 import { mapProjectLocalesToSanity, normalizeSanityLocaleTag } from "./sanity-locale";
@@ -65,49 +66,9 @@ export type SanityPushSkipReason =
   | "unchanged"
   | "remote_newer"
   | "unsupported_for_type"
-  | "source_changed";
-
-export const SANITY_REMOTE_NEWER_SLACK_MS = 5000;
-const SANITY_CONTENT_HASH_PATTERN = /^[0-9a-f]{64}$/;
-
-export function encodeSanityLastPushRecord(hash: string, pushedAt: Date): string {
-  return `${hash}:${Math.floor(pushedAt.getTime() / 1000)}`;
-}
-
-export function parseSanityLastPushRecord(value: string | undefined): {
-  hash: string;
-  pushedAt: Date | null;
-} {
-  if (!value) {
-    return { hash: "", pushedAt: null };
-  }
-  const separatorIndex = value.indexOf(":");
-  if (separatorIndex === 64 && SANITY_CONTENT_HASH_PATTERN.test(value.slice(0, 64))) {
-    const pushedAtSeconds = Number(value.slice(65));
-    if (Number.isFinite(pushedAtSeconds) && pushedAtSeconds > 0) {
-      return {
-        hash: value.slice(0, 64),
-        pushedAt: new Date(pushedAtSeconds * 1000),
-      };
-    }
-    return { hash: value.slice(0, 64), pushedAt: null };
-  }
-  return { hash: value, pushedAt: null };
-}
-
-export function lastPushedAtForSanityLocale(
-  mapping: {
-    lastPushedAt: Date | null | undefined;
-    lastPushContentHash?: Record<string, string> | null;
-  },
-  locale: string,
-): Date | null {
-  const parsed = parseSanityLastPushRecord(mapping.lastPushContentHash?.[locale]);
-  if (parsed.pushedAt) {
-    return parsed.pushedAt;
-  }
-  return mapping.lastPushedAt ?? null;
-}
+  | "source_changed"
+  | "source_file_missing"
+  | "document_deleted";
 
 export type SanityPushSkip = {
   locale: string;
@@ -125,6 +86,8 @@ export type PushSanityTranslationsResult = {
   documentsProcessed: number;
   unmappedLocales: string[];
   skipped: SanityPushSkip[];
+  /** What Sanity answered for each document that failed. */
+  failures: Array<{ documentId: string; message: string }>;
   summary?: string;
 };
 
@@ -135,13 +98,17 @@ export function sanityPushSkipMessage(skip: Omit<SanityPushSkip, "message">): st
     case "incomplete_translations":
       return `${skip.locale} is not fully approved (${skip.translatedKeyCount ?? 0} of ${skip.sourceKeyCount ?? 0} keys).`;
     case "unchanged":
-      return `${skip.locale} is already pushed and overwrite is off.`;
+      return `${skip.locale} is already up to date in Sanity.`;
     case "remote_newer":
-      return `${skip.locale} has a newer Sanity draft and overwrite is off.`;
+      return `${skip.locale} was changed in Sanity and overwrite is off.`;
     case "unsupported_for_type":
       return `${skip.locale} is not configured for this Sanity document type.`;
     case "source_changed":
       return "The Sanity source changed after import; re-import before pushing.";
+    case "source_file_missing":
+      return "The project no longer has the file of this Sanity document.";
+    case "document_deleted":
+      return "This document no longer exists in Sanity.";
   }
 }
 
@@ -150,26 +117,6 @@ export function isSanityImportedSourceCurrent(input: {
   importedSourceHash: string;
 }): boolean {
   return input.liveSourceHash === input.importedSourceHash;
-}
-
-export function isSanityRemoteDraftNewer(
-  remoteUpdatedAt: string | undefined,
-  lastPushedAt: Date | null | undefined,
-): boolean {
-  if (!remoteUpdatedAt || !lastPushedAt) {
-    return false;
-  }
-  const remote = new Date(remoteUpdatedAt);
-  if (Number.isNaN(remote.getTime())) {
-    return false;
-  }
-  return remote.getTime() > lastPushedAt.getTime() + SANITY_REMOTE_NEWER_SLACK_MS;
-}
-
-function sanityDocumentUpdatedAt(
-  doc: { _updatedAt?: SanityFieldValue } | null,
-): string | undefined {
-  return typeof doc?._updatedAt === "string" ? doc._updatedAt : undefined;
 }
 
 export function recordSanityPushSkip(skip: Omit<SanityPushSkip, "message">): SanityPushSkip {
@@ -209,10 +156,10 @@ export function summarizeSanityPushResult(input: {
     return `Skipped ${skippedLocaleCount} ${localeLabel} because not every key is approved.`;
   }
   if (reasons.size === 1 && reasons.has("unchanged")) {
-    return `Skipped ${skippedLocaleCount} ${localeLabel} because Sanity drafts are already up to date.`;
+    return `Skipped ${skippedLocaleCount} ${localeLabel} because Sanity is already up to date.`;
   }
   if (reasons.size === 1 && reasons.has("remote_newer")) {
-    return `Skipped ${skippedLocaleCount} ${localeLabel} because Sanity drafts were updated remotely.`;
+    return `Skipped ${skippedLocaleCount} ${localeLabel} because their text was changed in Sanity.`;
   }
   if (reasons.size === 1 && reasons.has("unmapped")) {
     return `Skipped ${skippedLocaleCount} ${localeLabel} with no matching Sanity language tag.`;
@@ -222,6 +169,12 @@ export function summarizeSanityPushResult(input: {
   }
   if (reasons.size === 1 && reasons.has("source_changed")) {
     return "Skipped because the Sanity source changed after import.";
+  }
+  if (reasons.size === 1 && reasons.has("source_file_missing")) {
+    return "Skipped because the project no longer has the file.";
+  }
+  if (reasons.size === 1 && reasons.has("document_deleted")) {
+    return "Skipped because the document no longer exists in Sanity.";
   }
   return `Skipped ${skippedLocaleCount} ${localeLabel}. See skip reasons for each locale.`;
 }
@@ -367,12 +320,12 @@ export async function runPushSanityTranslations(input: {
     configuredTargetLocales: sanity.targetLocales.length > 0 ? sanity.targetLocales : undefined,
   });
 
-  const client = createSanityClient({
-    token: tokenResult.value,
-    projectId: sanityProjectId,
-    dataset,
-    includeDrafts: true,
-  });
+  const connection = { token: tokenResult.value, projectId: sanityProjectId, dataset };
+  const client = createSanityClient({ ...connection, includeDrafts: true });
+  // Translations are of the text that was imported, which is the published one without drafts.
+  const importedClient = sanity.includeDrafts
+    ? client
+    : createSanityClient({ ...connection, includeDrafts: false });
 
   const mappings = selectSanityPushMappings(
     (
@@ -406,11 +359,13 @@ export async function runPushSanityTranslations(input: {
     documentsProcessed: 0,
     unmappedLocales: [...localeMapping.unmappedProjectTargets],
     skipped: [],
+    failures: [],
   };
 
   await mapWithConcurrency(mappings, SANITY_PUSH_CONCURRENCY, async (mapping) => {
     const lastPushHashes = { ...mapping.lastPushContentHash };
     const translatedDocumentIds = { ...mapping.translatedDocumentIds };
+    const linkedLocales = new Set<string>();
     let pushedForDocument = 0;
     try {
       const latest = await getLatestRepositorySourceFileVersion({
@@ -418,8 +373,15 @@ export async function runPushSanityTranslations(input: {
         projectId,
         sourcePath: mapping.sourcePath,
       });
+      const skipDocument = (reason: SanityPushSkipReason) => {
+        for (const locale of localeMapping.jobTargetLocales) {
+          result.skipped.push(
+            recordSanityPushSkip({ locale, documentId: mapping.documentId, reason }),
+          );
+        }
+      };
       if (!latest?.storedFileId) {
-        result.failedLocales += localeMapping.jobTargetLocales.length;
+        skipDocument("source_file_missing");
         return;
       }
       const stored = await getStoredFileContent({
@@ -433,11 +395,9 @@ export async function runPushSanityTranslations(input: {
         return;
       }
 
-      const sourceDoc =
-        (await fetchSanityDocumentById(client, mapping.documentId)) ??
-        (await fetchSanityDocumentById(client, `drafts.${mapping.documentId}`));
+      const sourceDoc = await fetchSanityDocumentById(importedClient, mapping.documentId);
       if (!sourceDoc) {
-        result.failedLocales += localeMapping.jobTargetLocales.length;
+        skipDocument("document_deleted");
         return;
       }
 
@@ -462,10 +422,20 @@ export async function runPushSanityTranslations(input: {
             reason: "source_changed",
           }),
         );
-        result.skippedLocales += 1;
         return;
       }
-      let fieldLevelDocument = sourceDoc;
+      // Drafts of the studio's editors stay: field-level translations go into the newest draft.
+      let fieldLevelDocument =
+        importedClient === client
+          ? sourceDoc
+          : ((await fetchSanityDocumentById(client, mapping.documentId)) ?? sourceDoc);
+      if (mapping.i18nMode === "document") {
+        // Somebody may have added a translation in Sanity since the import.
+        for (const link of await fetchSanityTranslationMetadataLinks(client, mapping.documentId)) {
+          linkedLocales.add(normalizeSanityLocaleTag(link.sanityLocale));
+          translatedDocumentIds[link.sanityLocale] = link.documentRef;
+        }
+      }
 
       for (let index = 0; index < localeMapping.jobTargetLocales.length; index += 1) {
         const projectLocale = localeMapping.jobTargetLocales[index]!;
@@ -478,7 +448,6 @@ export async function runPushSanityTranslations(input: {
               reason: "unmapped",
             }),
           );
-          result.skippedLocales += 1;
           continue;
         }
         if (
@@ -496,7 +465,6 @@ export async function runPushSanityTranslations(input: {
               reason: "unsupported_for_type",
             }),
           );
-          result.skippedLocales += 1;
           continue;
         }
         if (
@@ -526,13 +494,49 @@ export async function runPushSanityTranslations(input: {
               sourceKeyCount: sourceKeys.length,
             }),
           );
-          result.skippedLocales += 1;
           continue;
         }
 
-        const contentHash = hashSanityTranslationMap(approvedMap);
-        const previousPush = parseSanityLastPushRecord(lastPushHashes[projectLocale]);
-        if (previousPush.hash === contentHash && !pushSettings.overwriteSanityDrafts) {
+        let targetId = resolveSanityTranslatedDocumentId(translatedDocumentIds, sanityLocale);
+        if (targetId && isSameSanityDocumentId(targetId, mapping.documentId)) {
+          targetId = undefined;
+        }
+        const currentTarget =
+          mapping.i18nMode === "field"
+            ? fieldLevelDocument
+            : targetId
+              ? await fetchSanityDocumentById(client, targetId)
+              : null;
+        const translated =
+          mapping.i18nMode === "field"
+            ? applySanityTranslationsToDocument({
+                document: fieldLevelDocument,
+                i18nMode: "field",
+                targetSanityLocale: sanityLocale,
+                sourceSanityLocale,
+                translations: approvedMap,
+              })
+            : applySanityTranslationsToDocument({
+                document: currentTarget
+                  ? (mergeSanityTranslation(sourceDoc, currentTarget) as SanityDocumentRecord)
+                  : omitSanitySystemFields(sourceDoc),
+                i18nMode: "document",
+                targetSanityLocale: sanityLocale,
+                translations: approvedMap,
+              });
+
+        const textOf = (document: SanityDocumentRecord) =>
+          extractSanityTargetLocaleMap({
+            document,
+            i18nMode: mapping.i18nMode,
+            targetSanityLocale: sanityLocale,
+          });
+        const contentHash = hashSanityTranslationMap(textOf(translated));
+        const currentText = currentTarget ? textOf(currentTarget) : {};
+        const currentHash = hashSanityTranslationMap(currentText);
+        const isLinked =
+          mapping.i18nMode === "field" || linkedLocales.has(normalizeSanityLocaleTag(sanityLocale));
+        if (currentHash === contentHash && isLinked) {
           result.skipped.push(
             recordSanityPushSkip({
               locale: projectLocale,
@@ -540,100 +544,56 @@ export async function runPushSanityTranslations(input: {
               reason: "unchanged",
             }),
           );
-          result.skippedLocales += 1;
+          continue;
+        }
+        const seenHashes = [
+          mapping.importedTranslationHashes[projectLocale],
+          readSanityPushedHash(lastPushHashes[projectLocale]),
+          contentHash,
+        ];
+        if (
+          !pushSettings.overwriteSanityDrafts &&
+          Object.keys(currentText).length > 0 &&
+          !seenHashes.includes(currentHash)
+        ) {
+          result.skipped.push(
+            recordSanityPushSkip({
+              locale: projectLocale,
+              documentId: mapping.documentId,
+              reason: "remote_newer",
+            }),
+          );
           continue;
         }
 
-        if (!pushSettings.overwriteSanityDrafts) {
-          let remoteUpdatedAt = sanityDocumentUpdatedAt(sourceDoc);
-          if (mapping.i18nMode === "document") {
-            const targetId = resolveSanityTranslatedDocumentId(translatedDocumentIds, sanityLocale);
-            if (targetId && !isSameSanityDocumentId(targetId, mapping.documentId)) {
-              const remoteTarget = await fetchSanityPublishedOrDraftDocument(client, targetId);
-              remoteUpdatedAt = sanityDocumentUpdatedAt(remoteTarget);
-            } else {
-              remoteUpdatedAt = undefined;
-            }
-          }
-          if (
-            isSanityRemoteDraftNewer(
-              remoteUpdatedAt,
-              lastPushedAtForSanityLocale(
-                {
-                  lastPushedAt: mapping.lastPushedAt,
-                  lastPushContentHash: lastPushHashes,
-                },
-                projectLocale,
-              ),
-            )
-          ) {
-            result.skipped.push(
-              recordSanityPushSkip({
-                locale: projectLocale,
-                documentId: mapping.documentId,
-                reason: "remote_newer",
-              }),
-            );
-            result.skippedLocales += 1;
-            continue;
-          }
-        }
-
         if (mapping.i18nMode === "field") {
-          fieldLevelDocument = applySanityTranslationsToDocument({
-            document: fieldLevelDocument,
-            i18nMode: "field",
-            targetSanityLocale: sanityLocale,
-            sourceSanityLocale,
-            translations: approvedMap,
-          });
-          await patchSanityDraftDocument({
+          await saveSanityDraftDocument({
             client,
             publishedDocumentId: mapping.documentId,
-            document: fieldLevelDocument,
+            document: translated,
+          });
+          fieldLevelDocument = translated;
+        } else if (targetId && isLinked) {
+          await saveSanityDraftDocument({
+            client,
+            publishedDocumentId: targetId,
+            document: translated,
           });
         } else {
-          const nextDoc = applySanityTranslationsToDocument({
-            document: sourceDoc,
-            i18nMode: "document",
-            targetSanityLocale: sanityLocale,
-            translations: approvedMap,
+          const newId = targetId ?? crypto.randomUUID();
+          await saveLinkedSanityTranslation({
+            client,
+            targetDocumentId: newId,
+            document: translated,
+            sourceDocumentId: mapping.documentId,
+            sourceLocale: sourceSanityLocale,
+            targetLocale: sanityLocale,
           });
-          const translatedPayload = {
-            ...nextDoc,
-            _type: mapping.documentType,
-            language: sanityLocale,
-          };
-          let targetId = resolveSanityTranslatedDocumentId(translatedDocumentIds, sanityLocale);
-          if (targetId && isSameSanityDocumentId(targetId, mapping.documentId)) {
-            targetId = undefined;
-          }
-
-          if (!targetId) {
-            targetId = await createSanityDraftTranslationDocument({
-              client,
-              document: translatedPayload,
-            });
-            await upsertSanityTranslationMetadataLink({
-              client,
-              sourceDocumentId: mapping.documentId,
-              sourceLocale: sourceSanityLocale,
-              targetLocale: sanityLocale,
-              targetDocumentId: targetId,
-              documentType: mapping.documentType,
-            });
-            translatedDocumentIds[sanityLocale] = targetId;
-          } else {
-            await patchSanityDraftDocument({
-              client,
-              publishedDocumentId: targetId,
-              document: translatedPayload,
-            });
-          }
+          translatedDocumentIds[sanityLocale] = newId;
         }
 
         const pushedAt = new Date();
-        lastPushHashes[projectLocale] = encodeSanityLastPushRecord(contentHash, pushedAt);
+        lastPushHashes[projectLocale] = contentHash;
         result.pushedLocales += 1;
         pushedForDocument += 1;
         await persistSanityPushMappingState({
@@ -671,13 +631,12 @@ export async function runPushSanityTranslations(input: {
         throw error;
       }
       logger.warn({ error, mappingId: mapping.id }, "sanity_push_failed");
+      const message = error instanceof Error ? error.message : "sanity_push_failed";
       await db
         .update(schema.sanityDocumentSyncStates)
         .set({
           status: "push_failed",
-          lastError: {
-            message: error instanceof Error ? error.message : "sanity_push_failed",
-          },
+          lastError: { message },
           lastPushContentHash: lastPushHashes,
           translatedDocumentIds,
           ...(pushedForDocument > 0 ? { lastPushedAt: new Date() } : {}),
@@ -685,6 +644,7 @@ export async function runPushSanityTranslations(input: {
         })
         .where(eq(schema.sanityDocumentSyncStates.id, mapping.id));
       result.failedLocales += 1;
+      result.failures.push({ documentId: mapping.documentId, message });
     }
   });
 

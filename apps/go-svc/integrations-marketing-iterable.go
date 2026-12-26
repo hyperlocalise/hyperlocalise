@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"golang.org/x/sync/errgroup"
@@ -17,6 +18,10 @@ var iterableBaseURLs = map[string]string{
 
 // iterableMediums is also the order templates are listed in.
 var iterableMediums = []string{"Email", "InApp", "Push", "SMS"}
+
+// iterableLocalizedCopyName matches the templates that a push makes. isIterableLocalizedCopyName in the web
+// app has the same rule.
+var iterableLocalizedCopyName = regexp.MustCompile(`^HL .+ \(localized(?: in-app)?(?: \d+)?\)$`)
 
 func (api *pipesAPI) iterableClient(apiKey, region string) marketingClient {
 	return marketingClient{
@@ -114,6 +119,9 @@ func listIterableTemplates(ctx context.Context, client marketingClient, medium s
 			return nil, err
 		}
 		for _, template := range body.Templates {
+			if iterableLocalizedCopyName.MatchString(strings.TrimSpace(template.Name)) {
+				continue
+			}
 			items = append(items, marketingItem{ID: template.ID.String(), Name: template.Name})
 		}
 		if body.NextPageURL == "" || len(body.Templates) == 0 {

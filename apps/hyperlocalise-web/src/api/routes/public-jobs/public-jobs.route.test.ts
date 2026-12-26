@@ -25,7 +25,7 @@ vi.mock("@/lib/billing/ai-features", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/billing/ai-features")>();
   return {
     ...actual,
-    ensureAiFeaturesAllowed: ensureAiFeaturesAllowedMock,
+    ensureTranslationAiFeaturesAllowed: ensureAiFeaturesAllowedMock,
   };
 });
 
@@ -135,6 +135,9 @@ describe("publicJobRoutes", () => {
     expect(enqueueJob).not.toHaveBeenCalled();
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: project.organizationId,
+      projectId: project.id,
+      metadata: null,
+      targetLocales: ["fr-FR"],
     });
   });
   it("rejects job creation with 402 when the AI credit is used up", async () => {
@@ -367,6 +370,59 @@ describe("publicJobRoutes", () => {
     });
   });
 
+  it("refuses AI translation of a file whose source text all waits for review", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    const sourceFile = await insertStoredSourceFile({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      filename: "source.xliff",
+      contentType: "application/xliff+xml",
+      sourceKind: "repository_file",
+      metadata: { sourcePath: "locales/en/source.xliff", sourceHash: "sha256:review" },
+    });
+    const create = (step?: "translate") =>
+      client.api.v1.jobs.$post(
+        {
+          json: {
+            type: "file",
+            projectId: project.id,
+            fileInput: {
+              sourceFileId: sourceFile.id,
+              fileFormat: "xliff",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+              ...(step ? { step } : {}),
+            },
+          },
+        },
+        { headers: { "x-api-key": apiKey } },
+      );
+    // The first job records the file's version, which its strings belong to.
+    expect((await create()).status).toBe(201);
+    const [version] = await db
+      .select({ fileId: schema.repositorySourceFileVersions.repositorySourceFileId })
+      .from(schema.repositorySourceFileVersions)
+      .where(eq(schema.repositorySourceFileVersions.storedFileId, sourceFile.id));
+    await db.insert(schema.projectTranslationKeys).values({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      repositorySourceFileId: version!.fileId,
+      key: "save",
+      sourceText: "Save",
+      normalizedSourceText: "save",
+    });
+    await db
+      .update(schema.projects)
+      .set({ sourceReviewRequired: true })
+      .where(eq(schema.projects.id, project.id));
+
+    const refused = await create();
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: "source_review_pending" });
+    // People can still be given the file: they translate it once it is approved.
+    expect((await create("translate")).status).toBe(201);
+  });
+
   it("binds a public file job to the requested branch version", async () => {
     const { apiKey, project } = await createPublicApiFixture();
     const sourceFile = await insertStoredSourceFile({
@@ -525,6 +581,38 @@ describe("publicJobRoutes job fields and idempotency", () => {
     expect(job?.inputPayload).toMatchObject({
       metadata: { title: "Spring campaign", description: "Landing page" },
     });
+  });
+
+  it("drops a model a client tries to pin through metadata", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+
+    const response = await client.api.v1.jobs.$post(
+      {
+        json: {
+          type: "string",
+          projectId: project.id,
+          stringInput: {
+            sourceText: "Hello world",
+            sourceLocale: "en-US",
+            targetLocales: ["fr-FR"],
+            metadata: {
+              tone: "formal",
+              modelSource: "managed",
+              modelProvider: "openai",
+              modelId: "not-a-model",
+            },
+          },
+        },
+      },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { job: { id: string } };
+    const job = await jobRow(body.job.id);
+    expect(job?.inputPayload).toMatchObject({ metadata: { tone: "formal" } });
+    expect(job?.inputPayload).not.toHaveProperty("metadata.modelSource");
+    expect(job?.inputPayload).not.toHaveProperty("metadata.modelId");
   });
 
   it("stores title, due date and owner on a file job", async () => {

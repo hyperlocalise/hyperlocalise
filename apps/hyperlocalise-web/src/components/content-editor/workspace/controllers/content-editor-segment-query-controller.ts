@@ -13,6 +13,7 @@
 import {
   QueriesObserver,
   QueryObserver,
+  type FetchQueryOptions,
   type QueryClient,
   type QueryKey,
   type QueryObserverOptions,
@@ -30,7 +31,7 @@ import type {
   WorkspaceControllerLifecycle,
 } from "../content-editor-workspace-orchestrator";
 import { isSegmentTargetQuerySettledWithoutData } from "../content-editor-workspace-segment-target-query-status";
-import type { ContentEditorViewId } from "../views/content-editor-view-registry";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
 
 type SegmentTarget = ProjectFileContentEditorTranslation | null;
 type SegmentComments = ProjectFileContentEditorComment[];
@@ -51,6 +52,9 @@ type SegmentCommentsQueryOptions = QueryObserverOptions<
 >;
 
 /** Views that don't read the selected string's own target and comments. */
+/** Waits for the selection to settle before reading the neighbours' comments. */
+const NEIGHBOUR_COMMENTS_PREFETCH_DELAY_MS = 250;
+
 const MULTILINGUAL_ONLY_VIEWS: ReadonlySet<ContentEditorViewId> = new Set([
   "multilingual",
   "files",
@@ -95,6 +99,7 @@ export type ContentEditorSegmentQueryWorkspace = Pick<
   | "setCommentsLoading"
   | "setQueueTargetLoadingSegmentIds"
   | "setSegmentTargetLoading"
+  | "showsFileViewFields"
   | "showsGrid"
   | "showsMultilingual"
   | "ui"
@@ -123,7 +128,7 @@ function planEquals(left: SyncPlan | null, right: SyncPlan | null) {
 
 /**
  * Observes the selected segment's target and comments, and the targets of the rows around
- * it, in the query cache, and applies each result to the workspace in one MobX action.
+ * it or on screen, in the query cache, and applies each result to the workspace in one MobX action.
  *
  * Selection changes reach the queries through a MobX reaction, not a React render, so a
  * new selection's cached target, comments and loading flags land in the same update as
@@ -138,6 +143,7 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
   private selectedComments: QueryObserver<SegmentComments, Error> | undefined;
   private neighbourTargets: QueriesObserver | undefined;
   private unsubscribers: Array<() => void> = [];
+  private commentsPrefetchTimer: ReturnType<typeof setTimeout> | undefined;
   private disposePlanReaction: IReactionDisposer | undefined;
   /** Set while options change: observers notify synchronously, and one apply follows. */
   private isSyncing = false;
@@ -171,6 +177,7 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
   }
 
   dispose() {
+    clearTimeout(this.commentsPrefetchTimer);
     this.disposePlanReaction?.();
     this.disposePlanReaction = undefined;
     this.teardownObservers();
@@ -180,6 +187,27 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
   /** The store was reset for a new file or locale: every result applies again. */
   invalidateFileScope() {
     this.forgetApplied();
+  }
+
+  /**
+   * Reads one string's target, from the cache when it is there. Bulk actions use it for ticked
+   * rows the list has not drawn yet, whose translations nothing else has asked for.
+   */
+  async loadTarget(segmentId: string) {
+    const { ports, workspace } = this;
+    if (
+      !ports ||
+      (ports.fileScopeKey !== undefined && ports.fileScopeKey !== workspace.fileScopeKey)
+    ) {
+      return;
+    }
+    const generation = workspace.fileScopeGeneration;
+    const target = await ports.queryClient.fetchQuery(
+      ports.targetQuery(segmentId, { enabled: true }) as FetchQueryOptions<SegmentTarget, Error>,
+    );
+    if (workspace.fileScopeGeneration === generation) {
+      workspace.applySegmentTarget(segmentId, target);
+    }
   }
 
   private readPlan(): SyncPlan | null {
@@ -196,7 +224,12 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
       ? (workspace.findSegmentIdByKeyOrId(rawSelectedId) ?? rawSelectedId)
       : null;
     const showsGrid = workspace.showsGrid;
-    const viewportIds = showsGrid ? workspace.ui.loadSideBySideSegmentIds : undefined;
+    // The grid's rows are among the file's strings.
+    const onScreenIds = workspace.showsFileViewFields
+      ? workspace.queue.segments.map((segment) => segment.id)
+      : showsGrid
+        ? workspace.ui.loadSideBySideSegmentIds
+        : undefined;
     const workspaceFileScopeKey = workspace.fileScopeKey;
 
     const ports = this.ports;
@@ -207,7 +240,7 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
       return { ports, enabled: false, selectedSegmentId: null, neighbourSegmentIds: [] };
     }
 
-    const candidateIds = viewportIds ?? ports.adjacentSegmentIds(rawSelectedId);
+    const candidateIds = onScreenIds ?? ports.adjacentSegmentIds(rawSelectedId);
     const neighbourSegmentIds = [
       ...new Set(
         candidateIds
@@ -277,6 +310,24 @@ export class ContentEditorSegmentQueryController implements WorkspaceControllerL
     }
 
     this.applyResults();
+    this.prefetchNeighbourComments(plan);
+  }
+
+  /**
+   * Reads the comments of the strings either side of the selection once it settles, so
+   * moving to the next string shows its comments without a loading state.
+   */
+  private prefetchNeighbourComments(plan: SyncPlan) {
+    clearTimeout(this.commentsPrefetchTimer);
+    const selectedId = plan.selectedSegmentId;
+    if (!plan.enabled || !selectedId) return;
+    const { ports } = plan;
+    this.commentsPrefetchTimer = setTimeout(() => {
+      for (const segmentId of ports.adjacentSegmentIds(selectedId)) {
+        if (segmentId === selectedId) continue;
+        void ports.queryClient.prefetchQuery(ports.commentsQuery(segmentId, { enabled: true }));
+      }
+    }, NEIGHBOUR_COMMENTS_PREFETCH_DELAY_MS);
   }
 
   /** Observers notify outside MobX when a fetch starts or settles. */

@@ -2,9 +2,17 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "servicelog",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "doc.go",
+        "failure.go",
+        "handler.go",
+        "line.go",
+        "path.go",
+        "recorder.go",
+        "request.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/servicelog",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "@com_github_datadog_dd_trace_go_v2//ddtrace/ext",
         "@com_github_datadog_dd_trace_go_v2//ddtrace/tracer",
@@ -15,7 +23,12 @@ go_library(
 
 go_test(
     name = "servicelog_test",
-    srcs = glob(["*_test.go"]),
+    srcs = [
+        "handler_test.go",
+        "line_test.go",
+        "path_test.go",
+        "request_test.go",
+    ],
     embed = [":servicelog"],
     deps = [
         "@com_github_jackc_pgx_v5//pgconn",

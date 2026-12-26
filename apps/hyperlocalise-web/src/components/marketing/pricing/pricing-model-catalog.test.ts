@@ -479,6 +479,10 @@ describe("pricing model catalog", () => {
           "ElevenLabs Forced Alignment",
         ],
         [
+          "elevenlabs-lipsync",
+          "ElevenLabs Lipsync",
+        ],
+        [
           "image-edit",
           "Image Edit",
         ],

@@ -14,7 +14,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/stretchr/testify/require"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 const testWorkOSClientID = "client_test_go_svc"
@@ -56,10 +56,10 @@ func accessTokenVerifier(t *testing.T, fixture accessTokenFixture) *WorkOSSessio
 	t.Helper()
 	t.Setenv("WORKOS_CLIENT_ID", testWorkOSClientID)
 	verifier := mustVerifier(t)
-	verifier.clientID = testWorkOSClientID
-	verifier.apiBaseURL = publicauth.WorkOSProductionAPIURL
-	verifier.jwks = publicauth.NewJWKS("https://jwks.test/sso/jwks/" + testWorkOSClientID)
-	verifier.jwks.Fetch = func(_ context.Context, _ string) (*workos.JWKSResponse, error) {
+	verifier.ClientID = testWorkOSClientID
+	verifier.APIBaseURL = publicauth.WorkOSProductionAPIURL
+	verifier.JWKS = publicauth.NewJWKS("https://jwks.test/sso/jwks/" + testWorkOSClientID)
+	verifier.JWKS.Fetch = func(_ context.Context, _ string) (*workos.JWKSResponse, error) {
 		return fixture.jwks, nil
 	}
 	return verifier
@@ -327,9 +327,9 @@ func TestAuthMiddlewareAcceptsVerifiedWorkOSAccessToken(t *testing.T) {
 }
 
 func TestIssuerAllowed(t *testing.T) {
-	require.True(t, issuerAllowed("https://api.workos.com", "https://api.workos.com", "client_1"))
-	require.True(t, issuerAllowed("https://api.workos.com/client_1", "https://api.workos.com", "client_1"))
-	require.True(t, issuerAllowed("https://api.workos.com/user_management/client_1", "https://api.workos.com", "client_1"))
-	require.False(t, issuerAllowed("https://authkit.example", "https://api.workos.com", "client_1"))
-	require.False(t, issuerAllowed("", "https://api.workos.com", "client_1"))
+	require.True(t, publicauth.IssuerAllowed("https://api.workos.com", "https://api.workos.com", "client_1"))
+	require.True(t, publicauth.IssuerAllowed("https://api.workos.com/client_1", "https://api.workos.com", "client_1"))
+	require.True(t, publicauth.IssuerAllowed("https://api.workos.com/user_management/client_1", "https://api.workos.com", "client_1"))
+	require.False(t, publicauth.IssuerAllowed("https://authkit.example", "https://api.workos.com", "client_1"))
+	require.False(t, publicauth.IssuerAllowed("", "https://api.workos.com", "client_1"))
 }

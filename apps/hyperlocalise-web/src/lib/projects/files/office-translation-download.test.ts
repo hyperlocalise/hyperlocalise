@@ -54,6 +54,7 @@ import {
   officeTranslationDownloadFilename,
   projectOfficeTranslationDownloadPath,
 } from "./office-translation-download";
+import { segmentJoinKey, segmentJoinText } from "./segment-edits";
 
 const INPUT = {
   organizationId: "org_1",
@@ -66,6 +67,7 @@ function readyTranslations(overrides?: {
   prefilled?: Record<string, string>;
   loadedKeyCount?: number;
   translatedKeyCount?: number;
+  editedSegmentSources?: Record<string, string>;
 }) {
   return {
     prefilled: overrides?.prefilled ?? { "home.cta": "Essai gratuit" },
@@ -74,6 +76,7 @@ function readyTranslations(overrides?: {
     loadedKeyCount: overrides?.loadedKeyCount ?? 4,
     maxKeyCount: 5_000,
     translatedKeyCount: overrides?.translatedKeyCount ?? 1,
+    editedSegmentSources: overrides?.editedSegmentSources ?? {},
   };
 }
 
@@ -110,7 +113,7 @@ describe("projectOfficeTranslationDownloadPath", () => {
         targetLocale: "fr-FR",
       }),
     ).toBe(
-      "/api/orgs/acme%20team/projects/project%2F1/files/translations/download?sourcePath=copy%2FQ3+strings.xlsx&locale=fr-FR",
+      "/api/orgs/acme%20team/projects/project%2F1/files/translations/download?sourcePath=copy%2FQ3+strings.xlsx&locale=fr-FR&preview=true",
     );
   });
 });
@@ -168,7 +171,7 @@ describe("loadProjectOfficeTranslationDownload", () => {
     expect(sheet.D2?.v).toBe("Home");
   });
 
-  it("forwards ready-only and optional approved-only gates to the prefill loader", async () => {
+  it("forwards ready-only, same-as-source and optional approved-only gates to the prefill loader", async () => {
     await loadProjectOfficeTranslationDownload({ ...INPUT, approvedTranslationsOnly: true });
 
     expect(mocks.loadProjectTranslationsAsPrefilledEntries).toHaveBeenCalledWith({
@@ -178,6 +181,7 @@ describe("loadProjectOfficeTranslationDownload", () => {
       targetLocale: INPUT.targetLocale,
       readyTranslationsOnly: true,
       approvedTranslationsOnly: true,
+      keepSameAsSource: true,
     });
   });
 
@@ -261,6 +265,47 @@ describe("loadProjectOfficeTranslationDownload", () => {
     );
     expect(entries.value.find((entry) => entry.key === "word/document.xml#5")?.text).toBe(
       "Cell text",
+    );
+  });
+
+  it("writes split and joined segments into their own Word paragraphs", async () => {
+    const template = Buffer.from(await ooxmlFixture("docx-basic"));
+    const source = await readDocxEntries(template);
+    if (!isOk(source)) {
+      throw new Error(source.error.code);
+    }
+    const [first, second, third] = source.value;
+    const joinKey = segmentJoinKey([first!.key, second!.key]);
+    mocks.getStoredFileContent.mockResolvedValue({ content: template });
+    mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue(
+      readyTranslations({
+        prefilled: {
+          [joinKey]: segmentJoinText([first!.text, second!.text].map((text) => `FR ${text}`)),
+          [`${third!.key}#srx.0`]: "FR ",
+          [`${third!.key}#srx.1`]: third!.text,
+        },
+        editedSegmentSources: {
+          [joinKey]: segmentJoinText([first!.text, second!.text]),
+          [`${third!.key}#srx.0`]: "Source ",
+          [`${third!.key}#srx.1`]: third!.text,
+        },
+      }),
+    );
+
+    const result = await loadProjectOfficeTranslationDownload({
+      ...INPUT,
+      sourcePath: "docs/report.docx",
+    });
+
+    if (!isOk(result) || !result.value) {
+      throw new Error("expected a generated Word file");
+    }
+    const entries = await readDocxEntries(result.value.content);
+    if (!isOk(entries)) {
+      throw new Error(entries.error.code);
+    }
+    expect(entries.value.slice(0, 3).map(({ text }) => text)).toEqual(
+      [first, second, third].map((entry) => `FR ${entry!.text}`),
     );
   });
 

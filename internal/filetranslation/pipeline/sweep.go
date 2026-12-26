@@ -16,8 +16,9 @@ type DB interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// Sweep limits. A chunk's message gets 3 receives 12 minutes apart before the queue gives up,
-// so a queued chunk last picked up ResendChunkAfter ago has lost its message.
+// Sweep limits. A chunk's message gets 3 receives at most 12 minutes apart before the queue gives up,
+// so a queued chunk last picked up, or sent and never picked up, ResendChunkAfter ago has lost
+// its message.
 const (
 	ResendChunkAfter  = 40 * time.Minute
 	StallAfter        = 90 * time.Minute
@@ -56,9 +57,12 @@ type ChunkRef struct {
 }
 
 // ChunksToResend claims the queued chunks of translating runs that have no message left: never
-// sent (the sender stopped between saving and sending), or last picked up longer ago than the
-// queue's retries take. A chunk waiting in the queue was sent and not yet picked up, so it is
-// left alone. Claimed chunks are stamped as sent now.
+// sent (the sender stopped between saving and sending), sent but never picked up for longer than
+// the queue's retries take (the send failed after the chunk was stamped, or the message went to
+// the dead-letter queue before a Lambda recorded it), or last picked up longer ago than that. A
+// chunk sent recently and not yet picked up is waiting in the queue, so it is left alone. Claimed
+// chunks are stamped as sent now; the chunk Lambda tolerates the duplicate message a slow queue
+// may then get.
 func ChunksToResend(ctx context.Context, db DB) ([]ChunkRef, error) {
 	rows, err := db.Query(ctx, `
 update file_translation_chunks c
@@ -69,7 +73,11 @@ where r.job_id = c.job_id
     select c2.id from file_translation_chunks c2
     join file_translation_runs r2 on r2.job_id = c2.job_id and r2.status = 'translating'
     where c2.status = 'queued'
-      and (c2.sent_at is null or c2.received_at < now() - $1::interval)
+      and (
+        c2.sent_at is null
+        or (c2.received_at is null and c2.sent_at < now() - $1::interval)
+        or c2.received_at < now() - $1::interval
+      )
     limit $2
     for update of c2 skip locked
   )

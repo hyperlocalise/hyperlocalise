@@ -12,19 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type DragEvent,
-} from "react";
+import { formatFileSize } from "./format-file-size";
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent } from "react";
 import { motion, useAnimationControls } from "motion/react";
 import { CheckIcon, UploadSimpleIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
-import { cn } from "@/lib/primitives/cn";
 import { uploadDropzoneMessages as messages } from "./upload-dropzone.messages";
 
 /* Reduced motion is read once on mount, not subscribed. */
@@ -35,12 +28,6 @@ const stillness = () =>
 const MAX = 5;
 
 type F = { id: string; name: string; ext: string; size: number; tint: string };
-
-const formatBytes = (intl: IntlShape, bytes: number) =>
-  bytes >= 1e6
-    ? intl.formatMessage(messages.sizeMb, { size: (bytes / 1e6).toFixed(1) })
-    : intl.formatMessage(messages.sizeKb, { size: Math.round(bytes / 1e3) });
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 function isAcceptedType(file: File, accept: string) {
   return accept.split(",").some((part) => {
@@ -91,11 +78,12 @@ function Page({ f, size = 40 }: { f: F; size?: number }) {
 
 function Roll({ value }: { value: number }) {
   const intl = useIntl();
-  const s = String(Math.round(value));
+  const s = String(Math.floor(value));
   return (
     <span
+      role="img"
       className="upl-roll"
-      aria-label={intl.formatNumber(value / 100, { style: "percent", maximumFractionDigits: 0 })}
+      aria-label={intl.formatNumber(Math.floor(value) / 100, { style: "percent" })}
     >
       {s.split("").map((d, i) => (
         <span key={s.length - i} className="upl-roll-col">
@@ -114,11 +102,6 @@ function Roll({ value }: { value: number }) {
 type Phase = { kind: "idle" } | { kind: "up"; f: F; p: number } | { kind: "done"; f: F };
 
 export type UploadDropzoneProps = {
-  /* progress climb, 0..100 */
-  speed?: number;
-  /* land-spring overshoot, 0..100 */
-  bounce?: number;
-  corner?: number;
   accept?: string;
   maxMb?: number;
   disabled?: boolean;
@@ -131,13 +114,13 @@ export type UploadDropzoneProps = {
   invalidTitle?: string;
   failedTitle?: string;
   onUpload?: (file: File) => void | Promise<void>;
-  className?: string;
 };
 
+/**
+ * Takes one screenshot in the content editor, and animates the upload. Everywhere else, use
+ * `FileDropArea`.
+ */
 export function UploadDropzone({
-  speed = 50,
-  bounce = 40,
-  corner = 20,
   accept,
   maxMb = MAX,
   disabled = false,
@@ -150,7 +133,6 @@ export function UploadDropzone({
   invalidTitle,
   failedTitle,
   onUpload,
-  className,
 }: UploadDropzoneProps) {
   const intl = useIntl();
   const still = stillness();
@@ -164,8 +146,6 @@ export function UploadDropzone({
   const shake = useAnimationControls();
   const raf = useRef(0);
   const timers = useRef<number[]>([]);
-  const knobs = useRef({ speed });
-  knobs.current = { speed };
 
   useEffect(
     () => () => {
@@ -206,9 +186,7 @@ export function UploadDropzone({
           uploadError = error;
         });
     }
-    const secs =
-      (4 - (clamp(knobs.current.speed, 0, 100) / 100) * 3.2) *
-      (0.7 + Math.min(1, f.size / 5e6) * 0.6);
+    const secs = 2.4 * (0.7 + Math.min(1, f.size / 5e6) * 0.6);
     const tick = (t: number) => {
       const dt = prev ? Math.min(0.05, (t - prev) / 1000) : 0;
       prev = t;
@@ -320,7 +298,6 @@ export function UploadDropzone({
     }
   };
 
-  const r = Math.max(0, corner);
   const up = phase.kind !== "idle";
   const f = phase.kind !== "idle" ? phase.f : null;
   const idleLabel =
@@ -331,17 +308,7 @@ export function UploadDropzone({
   const hintLabel = hint ?? intl.formatMessage(messages.hint, { limit: maxMb });
 
   return (
-    <div
-      className={cn("upl", className)}
-      data-wide={wide || undefined}
-      data-compact={compact || undefined}
-      style={
-        {
-          "--upl-r": `${r}px`,
-          "--upl-spring": `cubic-bezier(0.3, ${1 + (bounce / 100) * 0.9}, 0.4, 1)`,
-        } as CSSProperties
-      }
-    >
+    <div className="upl" data-wide={wide || undefined} data-compact={compact || undefined}>
       <motion.div animate={shake} className="upl-zone-wrap">
         <div
           ref={zone}
@@ -350,7 +317,8 @@ export function UploadDropzone({
           data-refuse={refuse ? true : undefined}
           data-busy={up || undefined}
           data-gulp={gulp || undefined}
-          aria-label={idleLabel}
+          // Idle, the title and hint name the button. The rolling percentage would not read well.
+          aria-label={up ? idleLabel : undefined}
           aria-live="polite"
           role="button"
           tabIndex={disabled || up ? undefined : 0}
@@ -379,8 +347,7 @@ export function UploadDropzone({
                 <UploadSimpleIcon size={18} weight="regular" />
               </span>
               <span className="upl-say">
-                <b>{idleLabel}</b>
-                <span>{hintLabel}</span>
+                <b>{idleLabel}</b> <span>{hintLabel}</span>
               </span>
             </>
           ) : (
@@ -392,7 +359,7 @@ export function UploadDropzone({
                   <FormattedMessage
                     {...messages.meta}
                     values={{
-                      size: formatBytes(intl, f.size),
+                      size: formatFileSize(intl, f.size),
                       status:
                         phase.kind === "done" ? (
                           intl.formatMessage(messages.uploaded)
@@ -425,7 +392,8 @@ export function UploadDropzone({
         ref={input}
         type="file"
         accept={accept}
-        className="sr-only"
+        // The zone opens it. Off screen it would be a second, unnamed tab stop.
+        hidden
         disabled={disabled || up}
         onChange={(event) => {
           const file = event.target.files?.[0];

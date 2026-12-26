@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -70,6 +70,20 @@ func TestDiscoverStoryblokEmpty(t *testing.T) {
 	_, body, err = callCMS(t, (&pipesAPI{providerHTTP: provider}).discoverStoryblokConnection, "/", `{"accessToken":"pat","spaceId":"42"}`)
 	require.NoError(t, err)
 	require.Equal(t, true, body["storyblokDiscovery"].(map[string]any)["translationExportAvailable"])
+}
+
+func TestDiscoverStoryblokReadsEveryFolder(t *testing.T) {
+	const path = "mapi.storyblok.com/v1/spaces/42/stories"
+	page := func(count int) cmsAnswer {
+		folder := `{"id":900719925474099312,"name":"News","slug":"news","is_folder":true}`
+		return cmsAnswer{body: `{"stories":[` + strings.TrimSuffix(strings.Repeat(folder+",", count), ",") + `]}`}
+	}
+	provider := storyblokTestProvider("mapi.storyblok.com")
+	provider.answers[path] = []cmsAnswer{page(storyblokPageSize), page(1)}
+	_, body, err := callCMS(t, (&pipesAPI{providerHTTP: provider}).discoverStoryblokConnection, "/", `{"accessToken":"pat"}`)
+	require.NoError(t, err)
+	require.Len(t, body["storyblokDiscovery"].(map[string]any)["folders"], storyblokPageSize+1)
+	require.Equal(t, "2", provider.requests[3].URL.Query().Get("page"))
 }
 
 func TestDiscoverStoryblokErrors(t *testing.T) {
@@ -202,10 +216,28 @@ func TestUpdateStoryblokConnection(t *testing.T) {
 		require.Equal(t, cmsValid, args[8])
 		require.Equal(t, "user_owner", args[12])
 	})
-	t.Run("another space needs a new check", func(t *testing.T) {
-		args := update(t, &pipesAPI{}, `{"spaceId":"43","folderSlugs":["/a/"]}`)
-		require.Equal(t, cmsUnvalidated, args[8])
+	t.Run("another region is checked with the saved token", func(t *testing.T) {
+		provider := storyblokTestProvider("mapi.storyblok.com")
+		args := update(t, &pipesAPI{accounts: cmsAccountsWith("saved"), providerHTTP: provider}, `{"region":"eu","folderSlugs":["/a/"]}`)
+		require.Equal(t, cmsValid, args[8])
 		require.Equal(t, `["a"]`, *args[6].(*string))
+		require.Equal(t, "user_owner", args[12])
+		require.Equal(t, "saved", provider.requests[0].Header.Get("Authorization"))
+	})
+	t.Run("a space that the saved token does not reach changes nothing", func(t *testing.T) {
+		for _, test := range []struct {
+			accounts *stubPipesAccounts
+			code     string
+		}{
+			{cmsAccountsWith("saved"), "storyblok_validation_failed"},
+			{&stubPipesAccounts{}, "storyblok_not_connected"},
+		} {
+			pool := &cmsRowPool{row: storyblokTestRow(true)}
+			api := &pipesAPI{pool: pool, accounts: test.accounts, providerHTTP: storyblokTestProvider("api-us.storyblok.com")}
+			_, _, err := callCMS(t, api.updateStoryblokConnection, "/", `{"spaceId":"43"}`, "connectionId", cmsTestConnectionID)
+			requirePipesFailure(t, err, http.StatusBadRequest, test.code)
+			require.Len(t, pool.args, 1)
+		}
 	})
 	t.Run("a new token is checked and moves the connection", func(t *testing.T) {
 		activity := &recordingActivityLogPublisher{}
@@ -267,11 +299,13 @@ func TestStoryblokConnectionLifecycle(t *testing.T) {
 	require.Equal(t, created, decodeCMSConnection(t, rec.Body.Bytes(), "storyblokConnection"))
 
 	rec = pipesRequest(t, h, scope, http.MethodPatch, base+"/"+id, `{"region":"eu","enabled":false}`)
+	requirePipesError(t, rec, http.StatusBadRequest, "storyblok_validation_failed")
+	rec = pipesRequest(t, h, scope, http.MethodPatch, base+"/"+id, `{"displayName":"News","enabled":false}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	updated := decodeCMSConnection(t, rec.Body.Bytes(), "storyblokConnection")
-	require.Equal(t, cmsUnvalidated, updated["validationStatus"])
-	require.Equal(t, "eu", updated["region"])
-	rec = pipesRequest(t, h, scope, http.MethodPatch, base+"/"+id, `{"region":"us","enabled":true}`)
+	require.Equal(t, cmsValid, updated["validationStatus"])
+	require.Equal(t, "News", updated["displayName"])
+	rec = pipesRequest(t, h, scope, http.MethodPatch, base+"/"+id, `{"enabled":true}`)
 	require.Equal(t, true, decodeCMSConnection(t, rec.Body.Bytes(), "storyblokConnection")["enabled"])
 	rec = pipesRequest(t, h, scope, http.MethodPost, base+"/"+id+"/validate", "")
 	require.Equal(t, cmsValid, decodeCMSConnection(t, rec.Body.Bytes(), "storyblokConnection")["validationStatus"])

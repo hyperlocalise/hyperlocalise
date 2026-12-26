@@ -12,6 +12,8 @@
  */
 import { z } from "zod";
 
+import { isMachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
+
 /*
  * What a translation job gave the model: identities and counts only. Guideline text,
  * passages, instructions and prompts never belong here, because the activity log copies it.
@@ -65,6 +67,10 @@ const translationMemoryUseSchema = z.object({
 export const generationProvenanceSchema = z.object({
   trigger: generationTriggerSchema.optional(),
   model: generationModelSchema.optional(),
+  /** Which model translated which languages, when the job used more than one. */
+  languageModels: z
+    .array(generationModelSchema.extend({ locales: z.array(z.string().min(1)).min(1) }))
+    .optional(),
   guidelines: guidelinesUsedSchema,
   glossaries: z.array(glossaryUseSchema),
   translationMemories: z.array(translationMemoryUseSchema),
@@ -81,9 +87,96 @@ export type GenerationProvenance = z.infer<typeof generationProvenanceSchema>;
 
 export const NO_GUIDELINES_USED: GuidelinesUsed = { documents: [] };
 
+/**
+ * What a job on a machine translation engine used, with its engine's `machineTranslationModelId`.
+ * An engine is sent the string alone: no guidelines, terms, matches or instructions.
+ */
+export function machineTranslationProvenance(
+  modelId: string,
+  credentialSource: GenerationModel["credentialSource"],
+): GenerationProvenance & { model: GenerationModel } {
+  return {
+    model: generationModelFromGatewayId(modelId, credentialSource),
+    guidelines: NO_GUIDELINES_USED,
+    glossaries: [],
+    translationMemories: [],
+    customInstructions: false,
+  };
+}
+
 export function parseGenerationProvenance(value: unknown): GenerationProvenance | null {
   const parsed = generationProvenanceSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
+}
+
+/** The model that translated a language. */
+export function generationModelForLocale(
+  provenance: Pick<GenerationProvenance, "model" | "languageModels"> | null,
+  locale: string,
+): GenerationModel | undefined {
+  const own = provenance?.languageModels?.find(({ locales }) => locales.includes(locale));
+  if (!own) return provenance?.model;
+  const { locales: _locales, ...model } = own;
+  return model;
+}
+
+/**
+ * The model fields of a job's provenance. A job that mixes models is named after its first LLM,
+ * for readers that know one model per job.
+ */
+export function generationModelsOf(
+  groups: ReadonlyArray<{ model: GenerationModel; locales: string[] }>,
+): Pick<GenerationProvenance, "model" | "languageModels"> {
+  const main =
+    groups.find(({ model }) => !isMachineTranslationProvider(model.provider)) ?? groups[0];
+  return {
+    ...(main ? { model: main.model } : {}),
+    ...(groups.length > 1
+      ? { languageModels: groups.map(({ model, locales }) => ({ ...model, locales })) }
+      : {}),
+  };
+}
+
+/**
+ * Adds what one model of a job was given to what the job's other models were. `locales` are the
+ * languages it translated.
+ */
+export function mergeModelProvenance(
+  earlier: GenerationProvenance | null,
+  next: Omit<GenerationProvenance, "trigger" | "languageModels"> & { model: GenerationModel },
+  locales: readonly string[],
+): GenerationProvenance {
+  const groups = [
+    ...(earlier?.languageModels ?? []).flatMap(({ locales: earlierLocales, ...model }) => {
+      const kept = earlierLocales.filter((locale) => !locales.includes(locale));
+      return kept.length > 0 ? [{ model, locales: kept }] : [];
+    }),
+    { model: next.model, locales: [...locales] },
+  ];
+  const { model } = generationModelsOf(groups);
+  return {
+    model,
+    languageModels: groups.map((group) => ({ ...group.model, locales: group.locales })),
+    guidelines: {
+      documents: latestById(
+        [...(earlier?.guidelines.documents ?? []), ...next.guidelines.documents],
+        ({ documentId, locale }) => `${documentId}:${locale ?? ""}`,
+      ),
+    },
+    glossaries: latestById(
+      [...(earlier?.glossaries ?? []), ...next.glossaries],
+      ({ glossaryId }) => glossaryId,
+    ),
+    translationMemories: latestById(
+      [...(earlier?.translationMemories ?? []), ...next.translationMemories],
+      ({ memoryId }) => memoryId,
+    ),
+    customInstructions: Boolean(earlier?.customInstructions) || next.customInstructions,
+  };
+}
+
+function latestById<T>(items: readonly T[], idOf: (item: T) => string): T[] {
+  return [...new Map(items.map((item) => [idOf(item), item])).values()];
 }
 
 export function parseGenerationTrigger(value: unknown): GenerationTrigger | null {

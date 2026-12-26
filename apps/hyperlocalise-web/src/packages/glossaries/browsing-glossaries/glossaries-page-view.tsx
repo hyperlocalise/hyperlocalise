@@ -1,0 +1,402 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { ReactNode } from "react";
+import { PlusIcon } from "@phosphor-icons/react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
+import { Button } from "@/components/ui/button";
+import { WorkspaceListHeader } from "@/components/workspace-list-header";
+import { Row } from "@/components/ui/layout/row";
+
+import { groupByTmsProvider } from "./listing-glossaries/provider-groups";
+import { GroupedTable } from "@/components/ui/grouped-table";
+import { PageShell } from "@/components/ui/page-shell";
+
+import {
+  CreateGlossaryDialog,
+  type GlossaryCreateProject,
+} from "./creating-glossaries/create-glossary-dialog";
+import { GlossariesListFilters } from "./filtering-glossaries/glossaries-list-filters";
+import {
+  mergeGlossaryPages,
+  type GlossaryCreateErrors,
+  type GlossaryCreateForm,
+  type GlossaryFilterField,
+  type GlossaryFilterValues,
+  type GlossaryListLinks,
+  type GlossaryListQuery,
+  type GlossaryListRow,
+  type GlossarySort,
+} from "./glossary-list";
+import { GlossariesEmptyState } from "./glossaries-empty-state";
+import { useGlossariesTableColumns } from "./listing-glossaries/glossaries-table";
+import { ConnectProviderButton } from "./connect-provider-button";
+import { glossariesPageViewMessages } from "./glossaries-page-view.messages";
+
+/** The glossaries of the workspace and of a connected TMS, or what one is for while there are none. */
+export function GlossariesPageView({
+  links,
+  nativeGlossaries,
+  externalGlossaries,
+  nativeTotal,
+  externalTotal,
+  nativeQuery,
+  externalQuery,
+  allowCreateGlossaries,
+  externalTmsEnabled = true,
+  hasConnectedProvider,
+  useLiveProviderGlossaries,
+  useLiveCrowdinGlossaries,
+  connectedProviderKinds,
+  isProviderProjectChosen,
+  providerProjectPicker,
+  renderProviderIcon,
+  searchQuery,
+  onSearchQueryChange,
+  hasActiveFilters,
+  onClearFilters,
+  nativeHasMore,
+  nativeIsLoadingMore,
+  onNativeLoadMore,
+  externalHasMore,
+  externalIsLoadingMore,
+  onExternalLoadMore,
+  filters,
+  onFilterChange,
+  sort,
+  onSortChange,
+  unfilteredTotal,
+  filterProjects,
+  createDialogOpen,
+  onCreateDialogOpenChange,
+  createForm,
+  onCreateFormChange,
+  projects,
+  createErrors,
+  createFailure,
+  isCreating,
+  onSubmitCreateGlossary,
+}: {
+  links: GlossaryListLinks;
+  nativeGlossaries: GlossaryListRow[];
+  externalGlossaries: GlossaryListRow[];
+  nativeTotal: number;
+  externalTotal: number;
+  nativeQuery: GlossaryListQuery;
+  externalQuery: GlossaryListQuery;
+  allowCreateGlossaries: boolean;
+  /** Whether the workspace may connect a TMS. Without it the page only speaks of its own glossaries. */
+  externalTmsEnabled?: boolean;
+  hasConnectedProvider: boolean;
+  useLiveProviderGlossaries: boolean;
+  useLiveCrowdinGlossaries: boolean;
+  connectedProviderKinds?: readonly string[];
+  isProviderProjectChosen: boolean;
+  /** Picks the TMS project whose glossaries are read live. */
+  providerProjectPicker?: ReactNode;
+  /** The logo of a TMS, or of Hyperlocalise for "native". */
+  renderProviderIcon: (providerKind: string) => ReactNode;
+  searchQuery: string;
+  onSearchQueryChange: (value: string) => void;
+  hasActiveFilters: boolean;
+  onClearFilters: () => void;
+  nativeHasMore: boolean;
+  nativeIsLoadingMore: boolean;
+  onNativeLoadMore: () => void;
+  externalHasMore: boolean;
+  externalIsLoadingMore: boolean;
+  onExternalLoadMore: () => void;
+  filters: GlossaryFilterValues;
+  onFilterChange: (field: GlossaryFilterField, value: string | null) => void;
+  sort: GlossarySort;
+  onSortChange: (sort: GlossarySort) => void;
+  /** Glossaries the reader can open before any filter; null when that is not known. */
+  unfilteredTotal: number | null;
+  filterProjects: ReadonlyArray<{ id: string; name: string }>;
+  createDialogOpen: boolean;
+  onCreateDialogOpenChange: (open: boolean) => void;
+  createForm: GlossaryCreateForm;
+  onCreateFormChange: (form: GlossaryCreateForm) => void;
+  projects: GlossaryCreateProject[];
+  createErrors: GlossaryCreateErrors;
+  createFailure?: ReactNode;
+  isCreating: boolean;
+  onSubmitCreateGlossary: () => void;
+}) {
+  const intl = useIntl();
+  const columns = useGlossariesTableColumns(links);
+  const liveProjectSelectionRequired =
+    useLiveProviderGlossaries && !useLiveCrowdinGlossaries && !isProviderProjectChosen;
+  const nativeEmptyTitle = allowCreateGlossaries
+    ? intl.formatMessage(glossariesPageViewMessages.emptyTitle)
+    : intl.formatMessage(glossariesPageViewMessages.nativeEmptyTitle);
+  const nativeEmptyDescription = allowCreateGlossaries
+    ? intl.formatMessage(glossariesPageViewMessages.emptyDescriptionCreate)
+    : intl.formatMessage(glossariesPageViewMessages.nativeEmptyDescription);
+  const nativeSectionTitle = intl.formatMessage(glossariesPageViewMessages.nativeSectionTitle);
+  const providerGroups = externalTmsEnabled
+    ? groupByTmsProvider({
+        items: liveProjectSelectionRequired ? [] : externalGlossaries,
+        connectedKinds: connectedProviderKinds ?? [],
+      })
+    : [];
+  const liveProviderKind = useLiveProviderGlossaries ? (connectedProviderKinds?.[0] ?? null) : null;
+  const providerConnectAction =
+    externalTmsEnabled && !hasConnectedProvider ? (
+      <ConnectProviderButton integrationsLink={links.integrations} />
+    ) : undefined;
+  const hasAnyResults = nativeTotal > 0 || (externalTmsEnabled && externalTotal > 0);
+  const groupNoResults = {
+    title: intl.formatMessage(glossariesPageViewMessages.groupNoFilterMatches),
+  };
+  const queriesHaveNoResults = nativeQuery.isSuccess && externalQuery.isSuccess && !hasAnyResults;
+  // Live non-Crowdin glossaries are listed per TMS project, so an empty list
+  // there needs the project picker rather than the first-run explainer.
+  const showFirstRunExplainer =
+    allowCreateGlossaries &&
+    queriesHaveNoResults &&
+    !hasActiveFilters &&
+    !(useLiveProviderGlossaries && !useLiveCrowdinGlossaries);
+  const showNoFilterMatches = queriesHaveNoResults && hasActiveFilters;
+  // A live provider keeps its table: the picker for its TMS projects is in there.
+  const showTable = !showFirstRunExplainer && (!showNoFilterMatches || useLiveProviderGlossaries);
+  const liveProviderControls = useLiveProviderGlossaries ? (
+    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end">
+      {providerProjectPicker}
+    </div>
+  ) : null;
+  const includeNative = filters.source !== "external_tms";
+  const includeExternal =
+    externalTmsEnabled && filters.source !== "native" && !liveProjectSelectionRequired;
+  const unifiedQuery: GlossaryListQuery = {
+    isLoading:
+      (includeNative && nativeQuery.isLoading) || (includeExternal && externalQuery.isLoading),
+    isError: (includeNative && nativeQuery.isError) || (includeExternal && externalQuery.isError),
+    isSuccess:
+      (!includeNative || nativeQuery.isSuccess || nativeQuery.isError) &&
+      (!includeExternal || externalQuery.isSuccess || externalQuery.isError),
+    error: includeNative
+      ? (nativeQuery.error ?? (includeExternal ? externalQuery.error : null))
+      : externalQuery.error,
+    refetch: () => {
+      if (includeNative) nativeQuery.refetch?.();
+      if (includeExternal) externalQuery.refetch?.();
+    },
+  };
+  const unified = mergeGlossaryPages(
+    [
+      { rows: includeNative ? nativeGlossaries : [], hasMore: includeNative && nativeHasMore },
+      {
+        rows: includeExternal ? externalGlossaries : [],
+        hasMore: includeExternal && externalHasMore,
+      },
+    ],
+    sort,
+  );
+  const unifiedGroup = {
+    id: "glossaries",
+    title: intl.formatMessage(glossariesPageViewMessages.pageTitle),
+    count:
+      (filters.source === "external_tms" ? 0 : nativeTotal) + (includeExternal ? externalTotal : 0),
+    items: unified.rows,
+    query: unifiedQuery,
+    emptyTitle: liveProjectSelectionRequired
+      ? intl.formatMessage(glossariesPageViewMessages.chooseTmsProjectTitle)
+      : nativeEmptyTitle,
+    emptyDescription: liveProjectSelectionRequired
+      ? intl.formatMessage(glossariesPageViewMessages.chooseTmsProjectDescription)
+      : nativeEmptyDescription,
+    emptyAction: allowCreateGlossaries ? (
+      <Button type="button" size="sm" onClick={() => onCreateDialogOpenChange(true)}>
+        <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
+      </Button>
+    ) : undefined,
+    isFiltered: hasActiveFilters,
+    noResults: groupNoResults,
+    headerActions: liveProviderControls,
+    hasMore: unified.nextList !== null,
+    isLoadingMore: nativeIsLoadingMore || externalIsLoadingMore,
+    onLoadMore: unified.nextList === 0 ? onNativeLoadMore : onExternalLoadMore,
+  };
+  return (
+    <PageShell spacing="3u" data-testid="page-glossaries">
+      <WorkspaceListHeader
+        title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
+        actions={
+          allowCreateGlossaries ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => onCreateDialogOpenChange(true)}
+              width="full-on-mobile"
+            >
+              <PlusIcon />
+              <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
+            </Button>
+          ) : null
+        }
+        search={{
+          value: searchQuery,
+          onChange: onSearchQueryChange,
+          placeholder: intl.formatMessage(glossariesPageViewMessages.searchPlaceholder),
+        }}
+      />
+
+      {showFirstRunExplainer ? null : (
+        <GlossariesListFilters
+          filters={filters}
+          offersSource={externalTmsEnabled}
+          projects={filterProjects}
+          sort={sort}
+          shownCount={unifiedGroup.count}
+          totalCount={nativeQuery.isSuccess && externalQuery.isSuccess ? unfilteredTotal : null}
+          onFilterChange={onFilterChange}
+          onClearAll={onClearFilters}
+          onSortChange={onSortChange}
+        />
+      )}
+
+      {showNoFilterMatches ? (
+        <Empty size="compact" frame="dashed">
+          <EmptyDescription>
+            <FormattedMessage {...glossariesPageViewMessages.noFilterMatches} />
+          </EmptyDescription>
+          <EmptyContent>
+            <Button type="button" size="sm" variant="outline" onClick={onClearFilters}>
+              <FormattedMessage {...glossariesPageViewMessages.clearFilters} />
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : null}
+
+      {allowCreateGlossaries && hasAnyResults && liveProviderControls ? (
+        <Row spacing="0" alignX="end" width="auto">
+          {liveProviderControls}
+        </Row>
+      ) : null}
+
+      {showFirstRunExplainer ? (
+        <GlossariesEmptyState
+          onCreate={() => onCreateDialogOpenChange(true)}
+          secondaryAction={providerConnectAction}
+        />
+      ) : null}
+
+      {showTable ? (
+        <GroupedTable
+          ariaLabel={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
+          columns={columns}
+          getRowId={(glossary) => glossary.id}
+          groups={
+            allowCreateGlossaries && hasAnyResults
+              ? [unifiedGroup]
+              : [
+                  {
+                    id: "hyperlocalise",
+                    title: nativeSectionTitle,
+                    icon: renderProviderIcon("native"),
+                    count: nativeTotal,
+                    items: nativeGlossaries,
+                    query: nativeQuery,
+                    emptyTitle: nativeEmptyTitle,
+                    isFiltered: hasActiveFilters,
+                    noResults: groupNoResults,
+                    emptyDescription: nativeEmptyDescription,
+                    emptyAction: allowCreateGlossaries ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => onCreateDialogOpenChange(true)}
+                      >
+                        <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
+                      </Button>
+                    ) : (
+                      providerConnectAction
+                    ),
+                    hasMore: nativeHasMore,
+                    isLoadingMore: nativeIsLoadingMore,
+                    onLoadMore: onNativeLoadMore,
+                  },
+                  ...providerGroups.map((group, index) => ({
+                    id: group.id,
+                    isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
+                    noResults: groupNoResults,
+                    title: group.title,
+                    icon: renderProviderIcon(group.id),
+                    count: liveProjectSelectionRequired ? 0 : group.items.length,
+                    items: group.items,
+                    query: liveProjectSelectionRequired
+                      ? { isLoading: false, isError: false, isSuccess: true, error: null }
+                      : externalQuery,
+                    emptyTitle: liveProjectSelectionRequired
+                      ? intl.formatMessage(glossariesPageViewMessages.chooseTmsProjectTitle)
+                      : !hasConnectedProvider
+                        ? intl.formatMessage(glossariesPageViewMessages.emptyTitleConnectProvider)
+                        : intl.formatMessage(glossariesPageViewMessages.externalEmptyTitle, {
+                            provider: group.title,
+                          }),
+                    emptyDescription: liveProjectSelectionRequired
+                      ? intl.formatMessage(glossariesPageViewMessages.chooseTmsProjectDescription)
+                      : !hasConnectedProvider
+                        ? intl.formatMessage(
+                            glossariesPageViewMessages.emptyDescriptionWithoutProvider,
+                          )
+                        : useLiveCrowdinGlossaries
+                          ? intl.formatMessage(glossariesPageViewMessages.crowdinEmptyDescription)
+                          : intl.formatMessage(
+                              glossariesPageViewMessages.emptyDescriptionWithProvider,
+                              {
+                                provider: group.title,
+                              },
+                            ),
+                    emptyAction: liveProjectSelectionRequired ? undefined : providerConnectAction,
+                    headerActions:
+                      liveProviderKind && group.id === liveProviderKind
+                        ? liveProviderControls
+                        : undefined,
+                    hasMore:
+                      !liveProjectSelectionRequired &&
+                      externalHasMore &&
+                      index === providerGroups.length - 1,
+                    isLoadingMore: externalIsLoadingMore,
+                    onLoadMore: onExternalLoadMore,
+                  })),
+                ].filter(
+                  (group) =>
+                    filters.source === null ||
+                    (filters.source === "native"
+                      ? group.id === "hyperlocalise"
+                      : group.id !== "hyperlocalise"),
+                )
+          }
+          showGroupHeaders={!(allowCreateGlossaries && hasAnyResults)}
+        />
+      ) : null}
+
+      <CreateGlossaryDialog
+        open={createDialogOpen}
+        onOpenChange={onCreateDialogOpenChange}
+        form={createForm}
+        onFormChange={onCreateFormChange}
+        projects={projects}
+        errors={createErrors}
+        failure={createFailure}
+        isCreating={isCreating}
+        onSubmit={onSubmitCreateGlossary}
+      />
+    </PageShell>
+  );
+}

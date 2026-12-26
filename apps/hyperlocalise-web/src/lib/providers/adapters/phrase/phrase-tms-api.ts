@@ -18,6 +18,10 @@ import { normalizeProviderBaseUrl } from "@/lib/providers/shared/provider-url-sa
 
 export const PHRASE_TMS_DEFAULT_BASE_URL = "https://cloud.memsource.com/web";
 
+const PHRASE_TMS_PAGE_SIZE = 50;
+/** The most jobs Phrase counts segments for in one request. */
+const PHRASE_TMS_COUNT_BATCH_SIZE = 100;
+
 export function resolvePhraseTmsBaseUrl(input: { baseUrl?: string | null }): string {
   const explicitBaseUrl = input.baseUrl?.trim();
   if (!explicitBaseUrl) {
@@ -48,90 +52,38 @@ export interface PhraseTmsApiClientOptions {
   fetchFn?: typeof fetch;
 }
 
-export interface PhraseTmsJobPart {
-  uid: string;
-  innerId: string;
-  status: string;
-  targetLang: string;
-  filename: string;
-  dateDue: string | null;
-  dateCreated: string | null;
-  workflowStep: {
-    id: string | null;
-    name: string | null;
-    order: number | null;
-    workflowLevel: number | null;
-  } | null;
-  owner: {
-    email: string | null;
-    userName: string | null;
-  } | null;
-  importStatus: {
-    status: string | null;
-    errorMessage: string | null;
-  } | null;
-}
-
-export interface PhraseTmsResourceReference {
-  uid: string;
-  name: string;
-  id: string | null;
-}
-
-export interface PhraseTmsSearchSegmentResult {
-  score: number | null;
-  segmentId: string | null;
-  sourceText: string;
-  targetText: string;
-  targetLocale: string | null;
-  transMemoryUid: string | null;
-  transMemoryName: string | null;
-}
-
-export interface PhraseTmsConversationUser {
-  uid: string | null;
-  userName: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  email: string | null;
-}
-
-export interface PhraseTmsConversationComment {
-  id: string;
-  text: string;
-  createdAt: string | null;
-  updatedAt: string | null;
-  author: PhraseTmsConversationUser | null;
-}
-
-export interface PhraseTmsLqaConversationReference {
-  segmentId: string | null;
-  commentedText: string | null;
-  errorCategoryId: number | null;
-  severityId: number | null;
-  repeated: string | null;
-}
-
-export interface PhraseTmsConversation {
-  id: string;
-  type: "lqa" | "plain";
-  description: string | null;
-  deleted: boolean;
-  createdAt: string | null;
-  updatedAt: string | null;
-  resolvedAt: string | null;
-  state: "open" | "resolved" | "unknown";
-  author: PhraseTmsConversationUser | null;
-  resolver: PhraseTmsConversationUser | null;
-  comments: PhraseTmsConversationComment[];
-  lqaReference: PhraseTmsLqaConversationReference | null;
-}
-
 export interface PhraseTmsAuthenticatedUser {
   uid: string;
   username: string;
   email: string | null;
   fullName: string | null;
+}
+
+export interface PhraseTmsProject {
+  uid: string;
+  name: string;
+  sourceLang: string | null;
+  targetLangs: string[];
+}
+
+/** One file in one language, in one step of the project's workflow. */
+export interface PhraseTmsJob {
+  uid: string;
+  status: string;
+  targetLang: string;
+  filename: string;
+  dateDue: string | null;
+  /** 1 for the first step of the project's workflow. */
+  workflowLevel: number;
+  /** RUNNING, OK or ERROR: whether Phrase has read the file. */
+  importStatus: string | null;
+}
+
+export interface PhraseTmsJobCounts {
+  jobUid: string;
+  segments: number;
+  translatedSegments: number;
+  confirmedSegments: number;
 }
 
 export class PhraseTmsApiError extends Error {
@@ -182,116 +134,146 @@ export class PhraseTmsApiClient {
     };
   }
 
-  async listJobParts(projectUid: string, workflowLevel: number): Promise<PhraseTmsJobPart[]> {
-    const jobs: PhraseTmsJobPart[] = [];
-    let pageNumber = 0;
-    const pageSize = 50;
+  async getProject(projectUid: string): Promise<PhraseTmsProject> {
+    const project = await this.get<PhraseTmsProjectApiRecord>(
+      `/api2/v1/projects/${encodeURIComponent(projectUid)}`,
+    );
+    return {
+      uid: project.uid ?? projectUid,
+      name: project.name ?? "",
+      sourceLang: project.sourceLang ?? null,
+      targetLangs: project.targetLangs ?? [],
+    };
+  }
 
-    while (true) {
-      const path = this.buildPath(`/api2/v2/projects/${encodeURIComponent(projectUid)}/jobs`, {
-        pageNumber,
-        pageSize,
-        workflowLevel,
+  /** Uploads a file and creates a job for it in each language. Phrase reads the file afterwards. */
+  async createJobs(
+    projectUid: string,
+    input: { filename: string; content: Uint8Array; targetLangs: string[]; due?: string },
+  ): Promise<{ jobs: PhraseTmsJob[]; unsupportedFiles: string[] }> {
+    const response = await this.request<{
+      jobs?: PhraseTmsJobApiRecord[];
+      unsupportedFiles?: string[];
+    }>(`/api2/v1/projects/${encodeURIComponent(projectUid)}/jobs`, {
+      method: "POST",
+      headers: {
+        ...this.authHeaders(),
+        "Content-Type": "application/octet-stream",
+        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(input.filename)}`,
+        Memsource: JSON.stringify({
+          targetLangs: input.targetLangs,
+          ...(input.due ? { due: input.due } : {}),
+        }),
+      },
+      body: new Blob([new Uint8Array(input.content)]),
+    });
+    return {
+      jobs: (response.jobs ?? []).map(normalizePhraseTmsJob),
+      unsupportedFiles: response.unsupportedFiles ?? [],
+    };
+  }
+
+  async getJob(projectUid: string, jobUid: string): Promise<PhraseTmsJob> {
+    return normalizePhraseTmsJob(
+      await this.get<PhraseTmsJobApiRecord>(
+        `/api2/v1/projects/${encodeURIComponent(projectUid)}/jobs/${encodeURIComponent(jobUid)}`,
+      ),
+    );
+  }
+
+  /** Jobs in the project's first workflow step with one of the statuses. */
+  async listJobs(
+    projectUid: string,
+    options: { statuses: readonly string[]; maxPages: number },
+  ): Promise<PhraseTmsJob[]> {
+    const jobs: PhraseTmsJob[] = [];
+    for (let pageNumber = 0; pageNumber < options.maxPages; pageNumber += 1) {
+      const params = new URLSearchParams({
+        pageNumber: String(pageNumber),
+        pageSize: String(PHRASE_TMS_PAGE_SIZE),
       });
-      const page = await this.get<PhraseTmsJobsPageApiRecord>(path);
-      jobs.push(...(page.content ?? []).map(normalizePhraseTmsJobPart));
-
-      const totalPages = page.totalPages ?? 0;
-      if (pageNumber + 1 >= totalPages || (page.content?.length ?? 0) < pageSize) {
-        break;
-      }
-
-      pageNumber += 1;
+      for (const status of options.statuses) params.append("status", status);
+      const page = await this.get<{ content?: PhraseTmsJobApiRecord[]; totalPages?: number }>(
+        `/api2/v2/projects/${encodeURIComponent(projectUid)}/jobs?${params.toString()}`,
+      );
+      jobs.push(...(page.content ?? []).map(normalizePhraseTmsJob));
+      if (pageNumber + 1 >= (page.totalPages ?? 1)) break;
     }
-
     return jobs;
   }
 
-  async listAllJobParts(projectUid: string, maxWorkflowLevel = 15): Promise<PhraseTmsJobPart[]> {
-    const byUid = new Map<string, PhraseTmsJobPart>();
-
-    for (let workflowLevel = 1; workflowLevel <= maxWorkflowLevel; workflowLevel += 1) {
-      const jobParts = await this.listJobParts(projectUid, workflowLevel);
-      if (jobParts.length === 0) {
-        break;
-      }
-
-      for (const jobPart of jobParts) {
-        byUid.set(jobPart.uid, jobPart);
-      }
+  async getSegmentCounts(
+    projectUid: string,
+    jobUids: readonly string[],
+  ): Promise<PhraseTmsJobCounts[]> {
+    const counts: PhraseTmsJobCounts[] = [];
+    for (let start = 0; start < jobUids.length; start += PHRASE_TMS_COUNT_BATCH_SIZE) {
+      const response = await this.request<{
+        segmentsCountsResults?: Array<{
+          jobPartUid: string;
+          counts?: {
+            segmentsCount?: number;
+            translatedSegmentsCount?: number;
+            completedSegmentsCount?: number;
+          };
+        }>;
+      }>(`/api2/v1/projects/${encodeURIComponent(projectUid)}/jobs/segmentsCount`, {
+        method: "POST",
+        headers: { ...this.authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jobs: jobUids.slice(start, start + PHRASE_TMS_COUNT_BATCH_SIZE).map((uid) => ({ uid })),
+        }),
+      });
+      counts.push(
+        ...(response.segmentsCountsResults ?? []).map((item) => ({
+          jobUid: item.jobPartUid,
+          segments: item.counts?.segmentsCount ?? 0,
+          translatedSegments: item.counts?.translatedSegmentsCount ?? 0,
+          confirmedSegments: item.counts?.completedSegmentsCount ?? 0,
+        })),
+      );
     }
-
-    return [...byUid.values()];
+    return counts;
   }
 
-  async getProjectTranslationMemories(input: {
-    projectUid: string;
-    targetLang?: string | null;
-    workflowStepUid?: string | null;
-  }): Promise<PhraseTmsResourceReference[]> {
-    const path = this.buildPath(
-      `/api2/v3/projects/${encodeURIComponent(input.projectUid)}/transMemories`,
-      {
-        targetLang: input.targetLang,
-        wfStepUid: input.workflowStepUid,
-      },
+  /** Asks Phrase to write the translated file, and returns the id to download it with. */
+  async requestTargetFile(projectUid: string, jobUid: string): Promise<string> {
+    const response = await this.request<{ asyncRequest?: { id?: string | number } }>(
+      `/api2/v2/projects/${encodeURIComponent(projectUid)}/jobs/${encodeURIComponent(jobUid)}/targetFile`,
+      { method: "PUT", headers: this.authHeaders() },
     );
-    const response = await this.get<PhraseTmsTransMemoriesApiRecord>(path);
-    return normalizePhraseTmsResourceList(response.transMemories);
-  }
-
-  async getProjectTermBases(projectUid: string): Promise<PhraseTmsResourceReference[]> {
-    const path = `/api2/v1/projects/${encodeURIComponent(projectUid)}/termBases`;
-    const response = await this.get<PhraseTmsTermBasesApiRecord>(path);
-    return normalizePhraseTmsResourceList(response.termBases);
-  }
-
-  async listLqaConversations(jobUid: string): Promise<PhraseTmsConversation[]> {
-    const path = `/api2/v1/jobs/${encodeURIComponent(jobUid)}/conversations/lqas`;
-    const response = await this.get<PhraseTmsLqaConversationsApiRecord>(path);
-    return (response.conversations ?? []).map((conversation) =>
-      normalizePhraseTmsConversation(conversation, "lqa"),
-    );
-  }
-
-  async listPlainConversations(jobUid: string): Promise<PhraseTmsConversation[]> {
-    const path = `/api2/v1/jobs/${encodeURIComponent(jobUid)}/conversations/plains`;
-    const response = await this.get<PhraseTmsPlainConversationsApiRecord>(path);
-    return (response.conversations ?? []).map((conversation) =>
-      normalizePhraseTmsConversation(conversation, "plain"),
-    );
-  }
-
-  async searchJobTranslationMemorySegment(input: {
-    projectUid: string;
-    jobUid: string;
-    segment: string;
-    maxSegments?: number;
-    scoreThreshold?: number;
-  }): Promise<PhraseTmsSearchSegmentResult[]> {
-    const path = `/api2/v1/projects/${encodeURIComponent(input.projectUid)}/jobs/${encodeURIComponent(input.jobUid)}/transMemories/searchSegment`;
-    const response = await this.post<PhraseTmsSearchSegmentResponseApiRecord>(path, {
-      segment: input.segment,
-      maxSegments: input.maxSegments ?? 5,
-      scoreThreshold: input.scoreThreshold ?? 0.5,
-    });
-    return normalizePhraseTmsSearchSegmentResults(response.searchResults);
-  }
-
-  private buildPath(
-    path: string,
-    query: Record<string, string | number | null | undefined>,
-  ): string {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(query)) {
-      if (value === null || value === undefined || value === "") {
-        continue;
-      }
-      params.set(key, String(value));
+    const id = response.asyncRequest?.id;
+    if (!id) {
+      throw new PhraseTmsApiError("Phrase TMS did not start writing the file", 502, response);
     }
+    return String(id);
+  }
 
-    const queryString = params.toString();
-    return queryString ? `${path}?${queryString}` : path;
+  /** Whether work Phrase does in the background is over, and why it failed when it did. */
+  async getAsyncRequest(
+    asyncRequestId: string,
+  ): Promise<{ finished: boolean; error: string | null }> {
+    const request = await this.get<{
+      asyncResponse?: { errorCode?: string | null; errorDesc?: string | null } | null;
+    }>(`/api2/v1/async/${encodeURIComponent(asyncRequestId)}`);
+    const response = request.asyncResponse;
+    return {
+      finished: Boolean(response),
+      error: response?.errorDesc?.trim() || response?.errorCode?.trim() || null,
+    };
+  }
+
+  /** Each request id gives its file once. */
+  async downloadTargetFile(
+    projectUid: string,
+    jobUid: string,
+    asyncRequestId: string,
+  ): Promise<Uint8Array> {
+    const response = await this.send(
+      `/api2/v2/projects/${encodeURIComponent(projectUid)}/jobs/${encodeURIComponent(jobUid)}/downloadTargetFile/${encodeURIComponent(asyncRequestId)}`,
+      { method: "GET", headers: { ...this.authHeaders(), Accept: "*/*" } },
+    );
+    return new Uint8Array(await response.arrayBuffer());
   }
 
   private authHeaders(): Record<string, string> {
@@ -309,18 +291,12 @@ export class PhraseTmsApiClient {
     });
   }
 
-  private async post<T>(path: string, body: Record<string, unknown>): Promise<T> {
-    return this.request<T>(path, {
-      method: "POST",
-      headers: {
-        ...this.authHeaders(),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
+  private async request<T>(path: string, init: RequestInit): Promise<T> {
+    const response = await this.send(path, init);
+    return response.json() as Promise<T>;
   }
 
-  private async request<T>(path: string, init: RequestInit): Promise<T> {
+  private async send(path: string, init: RequestInit): Promise<Response> {
     const url = `${this.baseUrl}${path}`;
     const response = await this.fetchFn(url, { ...init, redirect: "error" });
 
@@ -339,7 +315,7 @@ export class PhraseTmsApiClient {
       );
     }
 
-    return response.json() as Promise<T>;
+    return response;
   }
 }
 
@@ -352,19 +328,6 @@ export function phraseTmsAuthorizationHeader(token: string): string {
   return `ApiToken ${trimmed}`;
 }
 
-export function mapPhraseTmsFetcherError(error: unknown) {
-  if (error instanceof PhraseTmsApiError && error.status === 401) {
-    return new Error("phrase_auth_invalid");
-  }
-
-  return error instanceof Error ? error : new Error("phrase_fetch_failed");
-}
-
-type PhraseTmsJobsPageApiRecord = {
-  content?: PhraseTmsJobPartApiRecord[];
-  totalPages?: number;
-};
-
 type PhraseTmsWhoAmIApiRecord = {
   user?: {
     id?: string | null;
@@ -376,284 +339,32 @@ type PhraseTmsWhoAmIApiRecord = {
   } | null;
 };
 
-type PhraseTmsJobPartApiRecord = {
+type PhraseTmsProjectApiRecord = {
+  uid?: string | null;
+  name?: string | null;
+  sourceLang?: string | null;
+  targetLangs?: string[] | null;
+};
+
+type PhraseTmsJobApiRecord = {
   uid: string;
-  innerId?: string;
-  status?: string;
-  targetLang?: string;
-  filename?: string;
+  status?: string | null;
+  targetLang?: string | null;
+  filename?: string | null;
   dateDue?: string | null;
-  dateCreated?: string | null;
-  workflowStep?: {
-    id?: string | null;
-    name?: string | null;
-    order?: number | null;
-    workflowLevel?: number | null;
-  } | null;
-  owner?: {
-    email?: string | null;
-    userName?: string | null;
-  } | null;
-  importStatus?: {
-    status?: string | null;
-    errorMessage?: string | null;
-  } | null;
+  workflowLevel?: number | null;
+  workflowStep?: { workflowLevel?: number | null } | null;
+  importStatus?: { status?: string | null } | null;
 };
 
-type PhraseTmsTransMemoriesApiRecord = {
-  transMemories?: PhraseTmsResourceApiRecord[];
-};
-
-type PhraseTmsTermBasesApiRecord = {
-  termBases?: PhraseTmsResourceApiRecord[];
-};
-
-type PhraseTmsResourceApiRecord = {
-  uid?: string;
-  name?: string;
-  id?: string | number | null;
-};
-
-type PhraseTmsSearchSegmentResponseApiRecord = {
-  searchResults?: PhraseTmsSearchSegmentApiRecord[];
-};
-
-type PhraseTmsSearchSegmentApiRecord = {
-  score?: number;
-  segmentId?: string;
-  source?: { text?: string; lang?: string };
-  translations?: Array<{ text?: string; lang?: string }>;
-  transMemory?: { uid?: string; name?: string };
-};
-
-type PhraseTmsLqaConversationsApiRecord = {
-  conversations?: PhraseTmsConversationApiRecord[];
-};
-
-type PhraseTmsPlainConversationsApiRecord = {
-  conversations?: PhraseTmsConversationApiRecord[];
-};
-
-type PhraseTmsConversationApiRecord = {
-  id?: string;
-  type?: string;
-  lqaDescription?: string;
-  deleted?: boolean;
-  dateCreated?: string | null;
-  dateModified?: string | null;
-  dateEdited?: string | null;
-  createdBy?: PhraseTmsUserApiRecord | null;
-  status?: {
-    name?: string;
-    date?: string | null;
-    by?: PhraseTmsUserApiRecord | null;
-  } | null;
-  comments?: PhraseTmsCommentApiRecord[];
-  references?: {
-    segmentId?: string;
-    commentedText?: string;
-    lqa?: Array<{
-      errorCategoryId?: number;
-      severityId?: number;
-      repeated?: string;
-    }>;
-  } | null;
-};
-
-type PhraseTmsUserApiRecord = {
-  uid?: string;
-  userName?: string | null;
-  firstName?: string | null;
-  lastName?: string | null;
-  email?: string | null;
-};
-
-type PhraseTmsCommentApiRecord = {
-  id?: string;
-  text?: string;
-  dateCreated?: string | null;
-  dateModified?: string | null;
-  createdBy?: PhraseTmsUserApiRecord | null;
-};
-
-function normalizePhraseTmsSearchSegmentResults(
-  results: PhraseTmsSearchSegmentApiRecord[] | undefined,
-): PhraseTmsSearchSegmentResult[] {
-  if (!results?.length) {
-    return [];
-  }
-
-  const normalized: PhraseTmsSearchSegmentResult[] = [];
-
-  for (const result of results) {
-    const sourceText = result.source?.text?.trim() ?? "";
-    if (!sourceText) {
-      continue;
-    }
-
-    const targetTranslation =
-      result.translations?.find((translation) => translation.text?.trim()) ?? null;
-    const targetText = targetTranslation?.text?.trim() ?? "";
-    if (!targetText) {
-      continue;
-    }
-
-    normalized.push({
-      score: result.score ?? null,
-      segmentId: result.segmentId?.trim() || null,
-      sourceText,
-      targetText,
-      targetLocale: targetTranslation?.lang?.trim() || null,
-      transMemoryUid: result.transMemory?.uid?.trim() || null,
-      transMemoryName: result.transMemory?.name?.trim() || null,
-    });
-  }
-
-  return normalized;
-}
-
-function normalizePhraseTmsJobPart(job: PhraseTmsJobPartApiRecord): PhraseTmsJobPart {
+function normalizePhraseTmsJob(record: PhraseTmsJobApiRecord): PhraseTmsJob {
   return {
-    uid: job.uid,
-    innerId: job.innerId?.trim() || job.uid,
-    status: job.status?.trim() || "NEW",
-    targetLang: job.targetLang?.trim() || "",
-    filename: job.filename?.trim() || "Untitled job",
-    dateDue: job.dateDue ?? null,
-    dateCreated: job.dateCreated ?? null,
-    workflowStep: job.workflowStep
-      ? {
-          id: job.workflowStep.id ?? null,
-          name: job.workflowStep.name ?? null,
-          order: job.workflowStep.order ?? null,
-          workflowLevel: job.workflowStep.workflowLevel ?? null,
-        }
-      : null,
-    owner: job.owner
-      ? {
-          email: job.owner.email ?? null,
-          userName: job.owner.userName ?? null,
-        }
-      : null,
-    importStatus: job.importStatus
-      ? {
-          status: job.importStatus.status ?? null,
-          errorMessage: job.importStatus.errorMessage ?? null,
-        }
-      : null,
+    uid: record.uid,
+    status: record.status ?? "NEW",
+    targetLang: record.targetLang ?? "",
+    filename: record.filename ?? "",
+    dateDue: record.dateDue ?? null,
+    workflowLevel: record.workflowLevel ?? record.workflowStep?.workflowLevel ?? 1,
+    importStatus: record.importStatus?.status ?? null,
   };
-}
-
-function normalizePhraseTmsConversationUser(
-  user: PhraseTmsUserApiRecord | null | undefined,
-): PhraseTmsConversationUser | null {
-  if (!user) {
-    return null;
-  }
-
-  const externalUserId = user.uid?.trim() || user.userName?.trim() || null;
-  if (!externalUserId) {
-    return null;
-  }
-
-  return {
-    uid: user.uid?.trim() || null,
-    userName: user.userName?.trim() || null,
-    firstName: user.firstName?.trim() || null,
-    lastName: user.lastName?.trim() || null,
-    email: user.email?.trim() || null,
-  };
-}
-
-function mapPhraseTmsConversationState(
-  statusName: string | null | undefined,
-): PhraseTmsConversation["state"] {
-  if (statusName === "resolved") {
-    return "resolved";
-  }
-  if (statusName === "unresolved") {
-    return "open";
-  }
-  return "unknown";
-}
-
-function normalizePhraseTmsConversationComment(
-  comment: PhraseTmsCommentApiRecord,
-): PhraseTmsConversationComment | null {
-  const id = comment.id?.trim();
-  const text = comment.text?.trim();
-  if (!id || !text) {
-    return null;
-  }
-
-  return {
-    id,
-    text,
-    createdAt: comment.dateCreated ?? null,
-    updatedAt: comment.dateModified ?? null,
-    author: normalizePhraseTmsConversationUser(comment.createdBy),
-  };
-}
-
-function normalizePhraseTmsConversationReference(
-  references: PhraseTmsConversationApiRecord["references"],
-): PhraseTmsLqaConversationReference | null {
-  const lqa = references?.lqa?.[0];
-  const segmentId = references?.segmentId?.trim() || null;
-  const commentedText = references?.commentedText?.trim() || null;
-
-  if (!lqa && !segmentId && !commentedText) {
-    return null;
-  }
-
-  return {
-    segmentId,
-    commentedText,
-    errorCategoryId: lqa?.errorCategoryId ?? null,
-    severityId: lqa?.severityId ?? null,
-    repeated: lqa?.repeated ?? null,
-  };
-}
-
-function normalizePhraseTmsConversation(
-  conversation: PhraseTmsConversationApiRecord,
-  type: PhraseTmsConversation["type"],
-): PhraseTmsConversation {
-  const statusName = conversation.status?.name ?? null;
-
-  return {
-    id: conversation.id?.trim() || "",
-    type,
-    description: conversation.lqaDescription?.trim() || null,
-    deleted: conversation.deleted ?? false,
-    createdAt: conversation.dateCreated ?? null,
-    updatedAt: conversation.dateModified ?? conversation.dateEdited ?? null,
-    resolvedAt: statusName === "resolved" ? (conversation.status?.date ?? null) : null,
-    state: mapPhraseTmsConversationState(statusName),
-    author: normalizePhraseTmsConversationUser(conversation.createdBy),
-    resolver:
-      statusName === "resolved"
-        ? normalizePhraseTmsConversationUser(conversation.status?.by)
-        : null,
-    comments: (conversation.comments ?? [])
-      .map((comment) => normalizePhraseTmsConversationComment(comment))
-      .filter((comment): comment is PhraseTmsConversationComment => comment != null),
-    lqaReference: normalizePhraseTmsConversationReference(conversation.references),
-  };
-}
-
-function normalizePhraseTmsResourceList(
-  resources: PhraseTmsResourceApiRecord[] | undefined,
-): PhraseTmsResourceReference[] {
-  if (!resources) {
-    return [];
-  }
-
-  return resources
-    .map((resource) => ({
-      uid: resource.uid?.trim() || "",
-      name: resource.name?.trim() || "",
-      id: resource.id == null ? null : String(resource.id),
-    }))
-    .filter((resource) => resource.uid.length > 0);
 }

@@ -12,7 +12,7 @@ go_library(
         "types.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/exa",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = ["@org_golang_x_text//language"],
 )
 

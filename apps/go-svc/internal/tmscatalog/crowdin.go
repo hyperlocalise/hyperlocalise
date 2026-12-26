@@ -1,16 +1,15 @@
 package tmscatalog
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const (
@@ -32,12 +31,16 @@ const (
 type crowdin struct {
 	credentials Credentials
 	http        HTTPDoer
-	pollEvery   time.Duration
+	api         *tmsapi.Crowdin
+	// apiErr is why there is no api: the credential's base URL is not a URL.
+	apiErr    error
+	pollEvery time.Duration
 }
 
 func newCrowdin(credentials Credentials, httpClient HTTPDoer) *crowdin {
 	credentials.BaseURL = strings.TrimRight(strings.TrimSpace(credentials.BaseURL), "/")
-	return &crowdin{credentials: credentials, http: httpClient, pollEvery: crowdinExportPoll}
+	api, err := tmsapi.NewCrowdin(apiConfig(credentials, credentials.BaseURL, httpClient))
+	return &crowdin{credentials: credentials, http: httpClient, api: api, apiErr: err, pollEvery: crowdinExportPoll}
 }
 
 type crowdinLanguageResource struct {
@@ -74,24 +77,15 @@ func (c *crowdin) ExportMemory(ctx context.Context, externalID string, maxBytes 
 }
 
 func (c *crowdin) listResources(ctx context.Context, path string, count func(crowdinLanguageResource) *int) ([]Resource, error) {
-	resources := []Resource{}
-	for offset := 0; ; offset += crowdinPageLimit {
-		var page struct {
-			Data []struct {
-				Data crowdinLanguageResource `json:"data"`
-			} `json:"data"`
-		}
-		query := "?limit=" + strconv.Itoa(crowdinPageLimit) + "&offset=" + strconv.Itoa(offset)
-		if err := c.doJSON(ctx, http.MethodGet, path+query, nil, &page); err != nil {
-			return nil, err
-		}
-		for _, item := range page.Data {
-			resources = append(resources, crowdinResource(item.Data, count(item.Data)))
-		}
-		if len(page.Data) < crowdinPageLimit {
-			return resources, nil
-		}
+	items, err := crowdinList[crowdinLanguageResource](ctx, c, path)
+	if err != nil {
+		return nil, err
 	}
+	resources := make([]Resource, 0, len(items))
+	for _, item := range items {
+		resources = append(resources, crowdinResource(item, count(item)))
+	}
+	return resources, nil
 }
 
 func crowdinResource(r crowdinLanguageResource, count *int) Resource {
@@ -129,8 +123,10 @@ func (c *crowdin) export(ctx context.Context, exportsPath, format string, maxByt
 	statusPath := exportsPath + "/" + url.PathEscape(status.Identifier)
 	for status.Status != crowdinExportFinished {
 		switch status.Status {
-		case "failed", "canceled":
-			return nil, fmt.Errorf("crowdin: the export %s", status.Status)
+		case "failed":
+			return nil, &ProviderError{Status: http.StatusBadGateway, Message: "Crowdin: the export failed"}
+		case "canceled":
+			return nil, &ProviderError{Status: http.StatusBadGateway, Message: "Crowdin: the export was canceled"}
 		}
 		select {
 		case <-ctx.Done():
@@ -174,58 +170,32 @@ func (c *crowdin) export(ctx context.Context, exportsPath, format string, maxByt
 }
 
 func (c *crowdin) doJSON(ctx context.Context, method, path string, body any, out any) error {
-	var reader io.Reader
-	if body != nil {
-		raw, err := json.Marshal(body)
-		if err != nil {
-			return err
-		}
-		reader = bytes.NewReader(raw)
+	if c.apiErr != nil {
+		return c.apiErr
 	}
-	req, err := http.NewRequestWithContext(ctx, method, c.credentials.BaseURL+path, reader)
-	if err != nil {
-		return err
-	}
-	req.Header.Set(c.credentials.HeaderName, c.credentials.HeaderValue)
-	req.Header.Set("Accept", "application/json")
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	res, err := c.http.Do(req)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode < 200 || res.StatusCode > 299 {
-		return crowdinError(res)
-	}
-	if out == nil || res.StatusCode == http.StatusNoContent {
-		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, crowdinMaxErrorBytes))
-		return nil
-	}
-	return json.NewDecoder(res.Body).Decode(out)
+	return refusedBy("Crowdin", c.api.JSON(ctx, method, path, body, out))
 }
 
 func crowdinGet[T any](ctx context.Context, c *crowdin, path string) (T, error) {
-	var body struct {
-		Data T `json:"data"`
-	}
-	var zero T
-	if err := c.doJSON(ctx, http.MethodGet, path, nil, &body); err != nil {
-		return zero, err
-	}
-	return body.Data, nil
+	return crowdinSend[T](ctx, c, http.MethodGet, path, nil)
 }
 
 func crowdinSend[T any](ctx context.Context, c *crowdin, method, path string, payload any) (T, error) {
-	var body struct {
-		Data T `json:"data"`
+	if c.apiErr != nil {
+		var zero T
+		return zero, c.apiErr
 	}
-	var zero T
-	if err := c.doJSON(ctx, method, path, payload, &body); err != nil {
-		return zero, err
+	item, err := tmsapi.CrowdinSend[T](ctx, c.api, method, path, payload)
+	return item, refusedBy("Crowdin", err)
+}
+
+// crowdinList reads a whole collection. path can have a query.
+func crowdinList[T any](ctx context.Context, c *crowdin, path string) ([]T, error) {
+	if c.apiErr != nil {
+		return nil, c.apiErr
 	}
-	return body.Data, nil
+	items, err := tmsapi.CrowdinList[T](ctx, c.api, path)
+	return items, refusedBy("Crowdin", err)
 }
 
 func crowdinIntID(raw, field string) (int, error) {
@@ -279,30 +249,3 @@ func crowdinUsesPerUserAuth(authMode string) bool {
 }
 
 // crowdinError keeps Crowdin's own message: {"error":{"code":401,"message":"..."}}.
-func crowdinError(res *http.Response) error {
-	raw, _ := io.ReadAll(io.LimitReader(res.Body, crowdinMaxErrorBytes))
-	var body struct {
-		Error struct {
-			Message string `json:"message"`
-		} `json:"error"`
-		Errors []struct {
-			Error struct {
-				Message string `json:"message"`
-			} `json:"error"`
-		} `json:"errors"`
-	}
-	_ = json.Unmarshal(raw, &body)
-	message := strings.TrimSpace(body.Error.Message)
-	if message == "" {
-		for _, item := range body.Errors {
-			if text := strings.TrimSpace(item.Error.Message); text != "" {
-				message = text
-				break
-			}
-		}
-	}
-	if message != "" {
-		message = "Crowdin: " + message
-	}
-	return &ProviderError{Status: res.StatusCode, Message: message}
-}

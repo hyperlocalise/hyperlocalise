@@ -1,0 +1,9 @@
+# Shared file-format fixtures read by Go tests in several packages.
+filegroup(
+    name = "fixtures",
+    srcs = glob(
+        ["**"],
+        exclude = ["BUILD.bazel"],
+    ),
+    visibility = ["//visibility:public"],
+)

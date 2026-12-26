@@ -2,7 +2,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "synctag",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = ["synctag.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/synctag",
     visibility = ["//:__subpackages__"],
     deps = [
@@ -13,7 +13,7 @@ go_library(
 
 go_test(
     name = "synctag_test",
-    srcs = glob(["*_test.go"]),
+    srcs = ["synctag_test.go"],
     embed = [":synctag"],
     deps = ["@com_github_jackc_pgx_v5//pgconn"],
 )

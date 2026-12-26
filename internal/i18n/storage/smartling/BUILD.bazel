@@ -2,18 +2,44 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "smartling",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "adapter.go",
+        "collaboration.go",
+        "discovery.go",
+        "file_type.go",
+        "glob.go",
+        "glossary_v3.go",
+        "http_client.go",
+        "project-status.go",
+        "source-strings.go",
+        "translation_memory.go",
+        "translation_memory_admin.go",
+        "translation_memory_export.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/storage/smartling",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/csvsafe",
         "//internal/i18n/locales",
         "//internal/i18n/storage",
+        "//internal/tmsapi",
     ],
 )
 
 go_test(
     name = "smartling_test",
-    srcs = glob(["*_test.go"]),
+    srcs = [
+        "adapter_test.go",
+        "collaboration_test.go",
+        "discovery_test.go",
+        "glob_test.go",
+        "glossary_test.go",
+        "glossary_v3_test.go",
+        "http_client_test.go",
+        "project-status_test.go",
+        "translation_memory_admin_test.go",
+        "translation_memory_test.go",
+    ],
     embed = [":smartling"],
+    deps = ["//internal/i18n/storage"],
 )

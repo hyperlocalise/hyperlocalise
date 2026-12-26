@@ -26,8 +26,10 @@ export type ContentEditorGroupStatus = NonNullable<ContentEditorQueueRow["groupS
 export type ContentEditorRowMutation =
   | { kind: "set_hidden"; segmentIds: readonly string[]; isHidden: boolean }
   | { kind: "set_locked"; segmentIds: readonly string[]; isLocked: boolean }
+  | { kind: "set_source_review"; segmentIds: readonly string[]; isPending: boolean }
   | { kind: "set_max_length"; segmentIds: readonly string[]; maxLength: number | null }
   | { kind: "set_design_url"; segmentIds: readonly string[]; designUrl: string | null }
+  | { kind: "set_context"; segmentIds: readonly string[]; context: string | null }
   | {
       kind: "set_tags";
       segmentIds: readonly string[];
@@ -72,7 +74,7 @@ function withoutKey<T extends object, K extends keyof T>(row: T, key: K): T {
   return rest as T;
 }
 
-function applyFlag<K extends "isHidden" | "isLocked">(
+function applyFlag<K extends "isHidden" | "isLocked" | "sourceReviewPending">(
   row: ContentEditorQueueRow,
   key: K,
   value: boolean,
@@ -114,7 +116,13 @@ function applyToOneRow(
     case "set_hidden":
       return applyFlag(row, "isHidden", mutation.isHidden);
     case "set_locked":
-      return applyFlag(row, "isLocked", mutation.isLocked);
+      return applyFlag(
+        mutation.isLocked ? row : withoutKey(row, "lockedBy"),
+        "isLocked",
+        mutation.isLocked,
+      );
+    case "set_source_review":
+      return applyFlag(row, "sourceReviewPending", mutation.isPending);
     case "set_max_length": {
       if (mutation.maxLength == null || mutation.maxLength <= 0) {
         return withoutKey(row, "maxLength");
@@ -125,6 +133,10 @@ function applyToOneRow(
       return (row.designUrl ?? null) === mutation.designUrl
         ? row
         : { ...row, designUrl: mutation.designUrl };
+    case "set_context":
+      return (row.context ?? null) === mutation.context
+        ? row
+        : { ...row, context: mutation.context };
     case "set_tags": {
       const tags = nextTags(row.tags, mutation.addTags, mutation.removeTags);
       return sameStrings(row.tags, tags) ? row : { ...row, tags };

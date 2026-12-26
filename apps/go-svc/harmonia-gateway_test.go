@@ -6,8 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/harmoniafeed"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/harmoniagateway"
+	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
+	"github.com/hyperlocalise/hyperlocalise/internal/harmoniagateway"
+	"github.com/hyperlocalise/hyperlocalise/internal/harmoniaservice"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/stretchr/testify/require"
 )
@@ -34,7 +36,7 @@ func (f taskFixture) harmoniaAuthorize(t *testing.T, role string, scope *harmoni
 	if role == vendorRole {
 		seeded = "reviewer"
 	}
-	authorizer := harmoniaAuthorizer{pool: f.scope.Pool, membership: f.scope.Membership(seeded)}
+	authorizer := harmoniaservice.Authorizer{Pool: f.scope.Pool, Membership: f.scope.Membership(seeded)}
 	identity := harmoniagateway.Identity{UserID: f.scope.UserID, Credential: AuthClaims{UserID: f.scope.WorkOSUserID}}
 	return authorizer.Authorize(t.Context(), identity, scope)
 }
@@ -109,20 +111,20 @@ func TestHarmoniaAuthorizerTeamAndGrants(t *testing.T) {
 func TestHarmoniaAuthenticatorMapsLocalUser(t *testing.T) {
 	f := newTaskFixture(t, "admin")
 	expires := time.Now().Add(5 * time.Minute)
-	authenticator := harmoniaAuthenticator{
-		verifier: harmoniaStubVerifier{claims: AuthClaims{UserID: f.scope.WorkOSUserID, SessionID: "session", ExpiresAt: expires}},
-		db:       f.scope.Pool,
+	authenticator := harmoniaservice.Authenticator{
+		Verifier: harmoniaStubVerifier{claims: AuthClaims{UserID: f.scope.WorkOSUserID, SessionID: "session", ExpiresAt: expires}},
+		DB:       f.scope.Pool,
 	}
 	identity, err := authenticator.Authenticate(t.Context(), "token")
 	require.NoError(t, err)
 	require.Equal(t, f.scope.UserID, identity.UserID)
 	require.Equal(t, expires, identity.ExpiresAt)
 
-	authenticator.verifier = harmoniaStubVerifier{err: newAuthError("invalid_access_token", "invalid access token")}
+	authenticator.Verifier = harmoniaStubVerifier{err: newAuthError("invalid_access_token", "invalid access token")}
 	_, err = authenticator.Authenticate(t.Context(), "token")
 	require.ErrorIs(t, err, harmoniagateway.ErrUnauthenticated)
 
-	authenticator.verifier = harmoniaStubVerifier{claims: AuthClaims{UserID: "user_unknown", ExpiresAt: expires}}
+	authenticator.Verifier = harmoniaStubVerifier{claims: AuthClaims{UserID: "user_unknown", ExpiresAt: expires}}
 	_, err = authenticator.Authenticate(t.Context(), "token")
 	require.ErrorIs(t, err, harmoniagateway.ErrUnauthenticated)
 }
@@ -143,7 +145,7 @@ func (s harmoniaStubVerifier) VerifyAccessToken(context.Context, string) (AuthCl
 func TestHarmoniaStoreSnapshotAndChanges(t *testing.T) {
 	f := newTaskFixture(t, "admin")
 	ctx := t.Context()
-	store := harmoniaStore{pool: f.scope.Pool}
+	store := harmoniaservice.Store{Pool: f.scope.Pool}
 	scope := f.harmoniaScope(t, f.path, "fr")
 
 	var translationID, otherTranslation, commentID, lockID string
@@ -182,6 +184,9 @@ func TestHarmoniaStoreSnapshotAndChanges(t *testing.T) {
 	require.Equal(t, harmoniav1.TranslationStatus_TRANSLATION_STATUS_APPROVED, translation.GetStatus())
 	require.Equal(t, harmoniav1.TranslationOrigin_TRANSLATION_ORIGIN_MEMORY, translation.GetOrigin())
 	require.Equal(t, []string{f.scope.UserID}, records[2].GetComment().GetMentionedUserIds())
+	require.False(t, translation.GetSourceOutdated())
+	require.Empty(t, records[2].GetComment().GetAuthorName())
+	require.False(t, records[2].GetComment().GetLinkedToQuery())
 	require.Equal(t, f.keyID, records[3].GetSegmentLock().GetKeyId())
 
 	_, err = f.scope.Pool.Exec(ctx, `update project_translations set text = 'Salut' where id = $1`, translationID)
@@ -208,4 +213,148 @@ func TestHarmoniaStoreSnapshotAndChanges(t *testing.T) {
 	require.Equal(t, "00000000-0000-0000-0000-000000000002", changes[1].GetTombstone().GetId(),
 		"a tombstone whose key is gone may be the scope's; one on another file's live key is not")
 	require.Equal(t, harmoniav1.EntityKind_ENTITY_KIND_COMMENT, changes[2].GetTombstone().GetKind())
+}
+
+func TestHarmoniaStoreSendsEditorFields(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	ctx := t.Context()
+	store := harmoniaservice.Store{Pool: f.scope.Pool}
+
+	_, err := f.scope.Pool.Exec(ctx, `update project_translation_keys set design_url = 'https://design.example/1' where id = $1`, f.keyID)
+	require.NoError(t, err)
+	_, err = f.scope.Pool.Exec(ctx, `
+        insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin, source_outdated)
+        values ($1, $2, $3, 'fr', 'Bonjour', 'needs_review', 'manual', 'human', true)`,
+		f.scope.OrganizationID, f.scope.ProjectID, f.keyID)
+	require.NoError(t, err)
+	comment := func() *harmoniav1.Comment {
+		var found *harmoniav1.Comment
+		_, err := store.Snapshot(ctx, f.harmoniaScope(t, f.path, "fr"), 100, func(page []*harmoniav1.Record) error {
+			for _, record := range page {
+				if key := record.GetKey(); key != nil {
+					require.Equal(t, "https://design.example/1", key.GetDesignUrl())
+				}
+				if translation := record.GetTranslation(); translation != nil {
+					require.True(t, translation.GetSourceOutdated())
+				}
+				if record.GetComment() != nil {
+					found = record.GetComment()
+				}
+			}
+			return nil
+		})
+		require.NoError(t, err)
+		require.NotNil(t, found)
+		return found
+	}
+
+	_, err = f.scope.Pool.Exec(ctx, `
+        insert into project_translation_comments (organization_id, project_id, translation_key_id, target_locale, type, status, text, author_user_id)
+        values ($1, $2, $3, 'fr', 'issue', 'unresolved', 'Check this', $4)`,
+		f.scope.OrganizationID, f.scope.ProjectID, f.keyID, f.scope.UserID)
+	require.NoError(t, err)
+	_, err = f.scope.Pool.Exec(ctx, `update users set first_name = null, last_name = null where id = $1`, f.scope.UserID)
+	require.NoError(t, err)
+	require.Empty(t, comment().GetAuthorName(), "an email address never stands in for a name")
+
+	_, err = f.scope.Pool.Exec(ctx, `update users set first_name = 'Ada', last_name = 'Lovelace' where id = $1`, f.scope.UserID)
+	require.NoError(t, err)
+	require.Equal(t, "Ada Lovelace", comment().GetAuthorName())
+	require.Equal(t, "unresolved", comment().GetStatus())
+}
+
+func TestHarmoniaPeople(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "reviewer", WithProject: true})
+	_, err := scope.Pool.Exec(t.Context(), `
+        update users set first_name = 'Ada', last_name = 'Lovelace' where id = $1`, scope.UserID)
+	require.NoError(t, err)
+	people := harmoniaservice.People{DB: scope.Pool}
+
+	person, err := people.Person(t.Context(), scope.UserID, scope.OrganizationID)
+	require.NoError(t, err)
+	require.Equal(t, harmoniagateway.Person{Name: "Ada Lovelace"}, person)
+
+	team := mustVendorTeam(t, scope, scope.UserID)
+	person, err = people.Person(t.Context(), scope.UserID, scope.OrganizationID)
+	require.NoError(t, err)
+	require.Equal(t, team, person.VendorTeamID)
+
+	// Someone with no name is not shown by their email address.
+	_, err = scope.Pool.Exec(t.Context(), `
+        update users set first_name = null, last_name = null where id = $1`, scope.UserID)
+	require.NoError(t, err)
+	person, err = people.Person(t.Context(), scope.UserID, scope.OrganizationID)
+	require.NoError(t, err)
+	require.Empty(t, person.Name)
+}
+
+// What a client needs to draw the file's list without the REST API.
+func TestHarmoniaStoreSendsListFields(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	ctx := t.Context()
+	store := harmoniaservice.Store{Pool: f.scope.Pool}
+	key := func(locale string) *harmoniav1.Key {
+		var found *harmoniav1.Key
+		_, err := store.Snapshot(ctx, f.harmoniaScope(t, f.path, locale), 100, func(page []*harmoniav1.Record) error {
+			for _, record := range page {
+				if record.GetKey() != nil {
+					found = record.GetKey()
+				}
+			}
+			return nil
+		})
+		require.NoError(t, err)
+		require.NotNil(t, found)
+		return found
+	}
+
+	_, err := f.scope.Pool.Exec(ctx, `
+        update project_translation_keys
+        set position = null, type = null, metadata = '{"contentKind":"other"}', inline_tags = null,
+            plural_category = null, plural_target_only = false
+        where id = $1`, f.keyID)
+	require.NoError(t, err)
+	plain := key("fr")
+	require.Zero(t, plain.GetPosition())
+	require.Empty(t, plain.GetType())
+	require.Empty(t, plain.GetContentKind())
+	require.Empty(t, plain.GetInlineTags())
+	require.Empty(t, plain.GetPluralCategory())
+	require.False(t, plain.GetUnusedPluralForm())
+
+	_, err = f.scope.Pool.Exec(ctx, `
+        update project_translation_keys
+        set position = 7, type = 'text', metadata = '{"contentKind":"image_url"}', inline_tags = '{"PH_1":"<b>"}',
+            plural_category = 'few', plural_target_only = true
+        where id = $1`, f.keyID)
+	require.NoError(t, err)
+	french := key("fr")
+	require.Equal(t, int32(7), french.GetPosition())
+	require.Equal(t, "text", french.GetType())
+	require.Equal(t, "image_url", french.GetContentKind())
+	require.Equal(t, map[string]string{"PH_1": "<b>"}, french.GetInlineTags())
+	require.Equal(t, "few", french.GetPluralCategory())
+	require.True(t, french.GetUnusedPluralForm(), "French has no few")
+	require.False(t, key("pl").GetUnusedPluralForm(), "Polish has")
+
+	for change, unlisted := range map[string]bool{
+		`is_hidden = true`: false,
+		`is_hidden = true, hidden_by_sync_at = now()`:               true,
+		`hidden_by_sync_at = null, source_text = ':::callout info'`: true,
+		`is_hidden = false, source_text = 'Hello'`:                  false,
+	} {
+		_, err = f.scope.Pool.Exec(ctx, `update project_translation_keys set is_hidden = false, hidden_by_sync_at = null, source_text = 'Hello' where id = $1`, f.keyID)
+		require.NoError(t, err)
+		_, err = f.scope.Pool.Exec(ctx, `update project_translation_keys set `+change+` where id = $1`, f.keyID)
+		require.NoError(t, err)
+		require.Equal(t, unlisted, key("fr").GetUnlisted(), change)
+	}
+	french = key("fr")
+
+	changes, err := store.Changes(ctx, f.harmoniaScope(t, f.path, "fr"), []harmoniafeed.Change{
+		{Kind: harmoniafeed.KindTranslationKey, EntityID: f.keyID, Version: french.GetVersion()},
+	})
+	require.NoError(t, err)
+	require.Len(t, changes, 1)
+	require.Equal(t, int32(7), changes[0].GetUpsert().GetKey().GetPosition())
 }

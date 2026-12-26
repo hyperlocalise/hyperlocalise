@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -65,6 +65,10 @@ func TestValidateIrisLocaliseModels(t *testing.T) {
 		{"alignment ok", irisGenerateRequest{"model": "elevenlabs-forced-alignment", "audio": assetField(), "text": "Bonjour"}, ""},
 		{"alignment needs text", irisGenerateRequest{"model": "elevenlabs-forced-alignment", "audio": assetField()}, "text is required"},
 		{"alignment text length", irisGenerateRequest{"model": "elevenlabs-forced-alignment", "audio": assetField(), "text": strings.Repeat("a", 100_001)}, "text is too long"},
+		{"elevenlabs lipsync ok", irisGenerateRequest{"model": "elevenlabs-lipsync", "video": assetField(), "audio": assetField()}, ""},
+		{"elevenlabs lipsync own audio ok", irisGenerateRequest{"model": "elevenlabs-lipsync", "video": assetField()}, ""},
+		{"elevenlabs lipsync needs video", irisGenerateRequest{"model": "elevenlabs-lipsync", "audio": assetField()}, "video is required"},
+		{"elevenlabs lipsync audio asset", irisGenerateRequest{"model": "elevenlabs-lipsync", "video": assetField(), "audio": "https://example.com/a.mp3"}, "audio"},
 		{"lipsync ok", irisGenerateRequest{"model": "sync-lipsync-2", "video": assetField(), "audio": assetField(), "syncMode": "loop"}, ""},
 		{"lipsync needs audio", irisGenerateRequest{"model": "sync-lipsync-2", "video": assetField()}, "audio is required"},
 		{"lipsync mode", irisGenerateRequest{"model": "sync-lipsync-2", "video": assetField(), "audio": assetField(), "syncMode": "stretch"}, "syncMode"},

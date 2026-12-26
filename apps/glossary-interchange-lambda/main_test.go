@@ -93,7 +93,7 @@ func TestEncodeDocumentCSVRoundTrips(t *testing.T) {
 	require.False(t, concepts[1].Translatable)
 	require.Len(t, concepts[0].Terms, 2)
 	first := concepts[0].Terms[0]
-	require.Equal(t, interchangeTerm{ID: "term-1", Locale: "en-US", Term: "Checkout", Description: "Pay", Note: "+note", PartOfSpeech: "noun", Gender: "neuter", TermType: "fullForm", URL: "https://example.com/t", Lemma: "checkout", Status: "approved", Provenance: "manual", ReviewStatus: "approved", CaseSensitive: true}, first)
+	require.Equal(t, interchangeTerm{ID: "term-1", Locale: "en-US", Term: "Checkout", Description: "Pay", Note: "+note", PartOfSpeech: "noun", Gender: "neuter", TermType: "fullForm", URL: "https://example.com/t", Lemma: "checkout", Status: "approved", Provenance: "manual", ReviewStatus: "approved", CaseSensitive: true, CaseSensitiveSet: true}, first)
 	require.True(t, concepts[0].Terms[1].Forbidden)
 	require.Equal(t, "en-US", concepts[1].Terms[0].Locale)
 }

@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 // pipesAccountRef names whose connected account a credential comes from. A saved connection can

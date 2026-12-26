@@ -12,37 +12,48 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ContentEditorGroupVariantsGate } from "../groups/content-editor-group-variants";
+import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-strings/use-split-and-join-shortcuts";
+import { useContentEditorSegmentEditSelection } from "@/components/content-editor/segment/use-segment-edit-selection";
+import { ContentEditorStringFailure } from "@/packages/content-editor/showing-failures/failure-notices";
+import { ContentEditorStringResult } from "@/packages/content-editor/showing-results/result-notices";
+import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
+import { ContentEditorGroupVariantsGate } from "@/components/content-editor/groups/content-editor-workspace-group-variants";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
-import { useMemo } from "react";
+import { observer } from "mobx-react-lite";
+import { useTranslationsToCompare } from "@/components/content-editor/segment/use-translations-to-compare";
 import { useIntl } from "react-intl";
 
+import { ContentEditorWorkspaceSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-workspace-segment-actions-menu";
+import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
+import { Box } from "@/components/ui/layout/box";
 
-import { ContentEditorEditorActions } from "./content-editor-editor-actions";
-import { ContentEditorEditorAiRecommendation } from "./content-editor-editor-ai-recommendation";
-import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comments-section";
-import { ContentEditorEditorFormatChecksSection } from "./content-editor-editor-format-checks-section";
-import { ContentEditorEditorHeader } from "./content-editor-editor-header";
-import { ContentEditorEditorMqmErrorSection } from "./content-editor-editor-mqm-error-section";
-import { useContentEditorEditorHotkeys } from "./content-editor-editor-hotkeys";
-import { ContentEditorEditorShortcutHintBar } from "./content-editor-editor-shortcut-hint-bar";
+import { ContentEditorEditorActions } from "@/packages/content-editor/editing-one-string/translation-buttons";
+import { ContentEditorWorkspaceAiRecommendation } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";
+import { ContentEditorEditorCommentsSection } from "@/packages/content-editor/commenting-on-strings/comments-section";
+import { ContentEditorEditorFormatChecksSection } from "@/packages/content-editor/showing-checks/format-checks-section";
+import { ContentEditorEditorHeader } from "@/packages/content-editor/editing-one-string/string-header";
+import { ContentEditorEditorMqmErrorSection } from "@/packages/content-editor/showing-checks/mark-error-section";
+import { useContentEditorEditorHotkeys } from "@/packages/content-editor/editing-one-string/use-editing-shortcuts";
+import { ContentEditorEditorShortcutHintBar } from "@/packages/content-editor/using-shortcuts/shortcut-hint-bar";
 import {
   ContentEditorEditorImageSourceSection,
   ContentEditorEditorImageTargetSection,
-} from "./content-editor-editor-image-sections";
+} from "@/packages/content-editor/translating-media/image-sections";
 import {
   ContentEditorEditorVideoSourceSection,
   ContentEditorEditorVideoTargetSection,
-} from "./content-editor-editor-video-sections";
+} from "@/packages/content-editor/translating-media/video-sections";
 import type { ContentEditorEditorPanelProps } from "./content-editor-editor-panel.types";
-import { ContentEditorEditorSourceSection } from "./content-editor-editor-source-section";
-import { ContentEditorEditorTargetSection } from "./content-editor-editor-target-section";
+import { ContentEditorEditorSourceSection } from "@/packages/content-editor/editing-one-string/source-section";
+import { ContentEditorWorkspaceTranslationSection } from "@/components/content-editor/editor/content-editor-workspace-translation-section";
 
 function isImageEditorSegment(segment: ContentEditorEditorPanelProps["segment"]) {
   return segment.contentKind === "image_file" || segment.contentKind === "image_url";
@@ -56,7 +67,7 @@ function isAssetEditorSegment(segment: ContentEditorEditorPanelProps["segment"])
   return isImageEditorSegment(segment) || isVideoEditorSegment(segment);
 }
 
-export function ContentEditorEditorPanel({
+export const ContentEditorEditorPanel = observer(function ContentEditorEditorPanel({
   segment,
   segmentPosition,
   totalSegments,
@@ -86,6 +97,9 @@ export function ContentEditorEditorPanel({
   commentPostError,
   providerKind = null,
   onTargetChange,
+  pluralForms,
+  onPluralFormFocus,
+  onPluralFormChange,
   onCopySource,
   onClearTarget,
   onUseAiSuggestion,
@@ -115,48 +129,46 @@ export function ContentEditorEditorPanel({
   showKeyboardHints = false,
 }: ContentEditorEditorPanelProps) {
   const intl = useIntl();
+  const translationsToCompare = useTranslationsToCompare(segment);
   const isMac = useIsMac();
+  const ui = useOptionalCatWorkspace()?.ui;
   const upgradeHref = useAiFeaturesUpgradeHref();
   const resolvedPrimaryActionLabel =
-    primaryActionLabel ?? intl.formatMessage(contentEditorEditorPanelMessages.approve);
+    primaryActionLabel ?? intl.formatMessage(translationActionsMessages.approve);
   const supportsIssueComments = providerKind === "crowdin" && canAddComment;
   // Divergent grouped rows are edited per translation; the single-target actions would
   // overwrite every copy with this row's translation.
   const hasTranslationVariants = useHasGroupTranslationVariants(segment, segment.targetLocale);
 
-  const actionState = useMemo(() => {
+  // The selected segment is a cached view that reads the live draft through getters, so it keeps
+  // its identity while the person types. Read the values first: the React Compiler then caches on
+  // them, where a computation over `segment` itself is cached on its identity and goes stale.
+  const targetText = segment.targetText;
+  const targetAssetUrl = isAssetEditorSegment(segment) ? segment.targetAssetUrl : undefined;
+  const isSegmentLocked = isContentEditorSegmentReadOnly(segment);
+  const actionState = (() => {
     const isActionBlocked = isApproving || isSavingDraft || isSegmentTargetLoading || isImageBusy;
-    const hasTargetText = isAssetEditorSegment(segment)
-      ? Boolean(segment.targetAssetUrl || segment.targetText.trim())
-      : segment.targetText.trim().length > 0;
+    const hasTargetText = Boolean(targetAssetUrl) || targetText.trim().length > 0;
 
     return {
       canTriggerApprove:
         canApprove &&
         hasTargetText &&
         !isActionBlocked &&
-        !segment.isLocked &&
+        !isSegmentLocked &&
+        !hasTranslationVariants,
+      // Saving a draft needs edit rights, not approval: a translator saves drafts too.
+      canTriggerSaveDraft:
+        canEditTranslations &&
+        hasTargetText &&
+        !isActionBlocked &&
+        !isSegmentLocked &&
         !hasTranslationVariants,
       canTriggerFindContext:
         canLookupContext && !isApproving && !isSavingDraft && !isLookingUpContext && !isImageBusy,
-      canEditTarget: canEditTranslations && !isEditorBusy && !isImageBusy && !segment.isLocked,
+      canEditTarget: canEditTranslations && !isEditorBusy && !isImageBusy && !isSegmentLocked,
     };
-  }, [
-    canApprove,
-    canEditTranslations,
-    canLookupContext,
-    isAiSuggestionLoading,
-    isApproving,
-    isEditorBusy,
-    isFormatChecksLoading,
-    isImageBusy,
-    isLookingUpContext,
-    isPostingComment,
-    isSavingDraft,
-    isSegmentTargetLoading,
-    hasTranslationVariants,
-    segment,
-  ]);
+  })();
 
   const sectionResetKeys = [segment.id];
   const isAssetSegment = isAssetEditorSegment(segment);
@@ -165,10 +177,12 @@ export function ContentEditorEditorPanel({
   const canEditSingleTarget =
     actionState.canEditTarget && !isAssetSegment && !hasTranslationVariants;
 
+  useSplitAndJoinShortcuts(segment, useContentEditorSegmentEditSelection());
   useContentEditorEditorHotkeys({
     hasPreviousSegment,
     hasNextSegment,
     canTriggerApprove: actionState.canTriggerApprove,
+    canTriggerSaveDraft: actionState.canTriggerSaveDraft,
     canTriggerFindContext: actionState.canTriggerFindContext,
     canEditTarget: canEditSingleTarget && !isSegmentTargetLoading,
     onPrevious,
@@ -180,17 +194,31 @@ export function ContentEditorEditorPanel({
     onCopySource,
     onClearTarget,
     onAskQuestion,
+    onSearchSelection: ui ? (text) => ui.requestTmSearch(text) : undefined,
   });
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <Box display="flex" height="full" minHeight="0" flexDirection="column" background="canvas">
       <ContentEditorSectionErrorBoundary section="editor.header" resetKeys={sectionResetKeys}>
         <ContentEditorEditorHeader
           segment={segment}
           segmentPosition={segmentPosition}
           totalSegments={totalSegments}
           isTargetDirty={isTargetDirty}
-          segmentShareUrl={segmentShareUrl}
+          actionsMenu={
+            <ContentEditorWorkspaceSegmentActionsMenu
+              segment={segment}
+              segmentShareUrl={segmentShareUrl}
+              onAddToIssueSheet={onAddToIssueSheet}
+              isAddToIssueSheetDisabled={isApproving || isSavingDraft}
+              activity={{
+                segmentId: segment.id,
+                sourcePath: segment.sourcePath,
+                targetLocale: segment.targetLocale,
+                label: segment.key,
+              }}
+            />
+          }
           hasPreviousSegment={hasPreviousSegment}
           hasNextSegment={hasNextSegment}
           isMac={isMac}
@@ -199,11 +227,10 @@ export function ContentEditorEditorPanel({
           isNavigationBlocked={isApproving || isSavingDraft}
           canEditTranslations={canEditTranslations}
           onToggleLocked={onToggleLocked}
-          onAddToIssueSheet={onAddToIssueSheet}
         />
       </ContentEditorSectionErrorBoundary>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <Box minHeight="0" flexSize="grow" overflow="scrollY" scrollbarGutter="both">
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-5 sm:px-6 lg:space-y-7 lg:px-8 lg:py-8">
           <ContentEditorSectionErrorBoundary section="editor.source" resetKeys={sectionResetKeys}>
             {isVideoEditorSegment(segment) || segment.looksLikeVideoUrl ? (
@@ -230,6 +257,7 @@ export function ContentEditorEditorPanel({
               <ContentEditorEditorSourceSection
                 sourceText={segment.sourceText}
                 targetText={segment.targetText}
+                translations={translationsToCompare}
                 sourceLocale={segment.sourceLocale}
                 segmentKey={segment.key}
                 sourcePath={segment.sourcePath}
@@ -240,24 +268,36 @@ export function ContentEditorEditorPanel({
 
           <ContentEditorSectionErrorBoundary section="editor.target" resetKeys={sectionResetKeys}>
             {isVideoEditorSegment(segment) ? (
-              <ContentEditorEditorVideoTargetSection
-                segment={segment}
-                canEdit={actionState.canEditTarget}
-                isBusy={isImageBusy}
-                isLoading={isSegmentTargetLoading}
-                onUpload={onUploadImage}
-                onRegenerate={onRegenerateImage}
-              />
+              <ContentEditorPresenceField
+                segmentIds={[segment.id]}
+                targetLocale={segment.targetLocale}
+                isOpen
+              >
+                <ContentEditorEditorVideoTargetSection
+                  segment={segment}
+                  canEdit={actionState.canEditTarget}
+                  isBusy={isImageBusy}
+                  isLoading={isSegmentTargetLoading}
+                  onUpload={onUploadImage}
+                  onRegenerate={onRegenerateImage}
+                />
+              </ContentEditorPresenceField>
             ) : isImageEditorSegment(segment) ? (
-              <ContentEditorEditorImageTargetSection
-                segment={segment}
-                canEdit={actionState.canEditTarget}
-                isBusy={isImageBusy}
-                isGenerating={isImageGenerating}
-                isLoading={isSegmentTargetLoading}
-                onUpload={onUploadImage}
-                onRegenerate={onRegenerateImage}
-              />
+              <ContentEditorPresenceField
+                segmentIds={[segment.id]}
+                targetLocale={segment.targetLocale}
+                isOpen
+              >
+                <ContentEditorEditorImageTargetSection
+                  segment={segment}
+                  canEdit={actionState.canEditTarget}
+                  isBusy={isImageBusy}
+                  isGenerating={isImageGenerating}
+                  isLoading={isSegmentTargetLoading}
+                  onUpload={onUploadImage}
+                  onRegenerate={onRegenerateImage}
+                />
+              </ContentEditorPresenceField>
             ) : (
               <ContentEditorGroupVariantsGate
                 segment={segment}
@@ -274,16 +314,27 @@ export function ContentEditorEditorPanel({
                     : undefined
                 }
               >
-                <ContentEditorEditorTargetSection
+                <ContentEditorWorkspaceTranslationSection
                   segment={segment}
                   canEditTarget={actionState.canEditTarget}
                   isLoading={isSegmentTargetLoading}
                   onTargetChange={onTargetChange}
+                  pluralForms={pluralForms}
+                  onPluralFormFocus={onPluralFormFocus}
+                  onPluralFormChange={onPluralFormChange}
                   onCopySource={onCopySource}
                   onClearTarget={onClearTarget}
                 />
               </ContentEditorGroupVariantsGate>
             )}
+            <ContentEditorStringFailure
+              segmentId={segment.id}
+              targetLocale={segment.targetLocale}
+              formatChecks={formatChecks}
+            />
+            <Box position="relative">
+              <ContentEditorStringResult segmentId={segment.id} />
+            </Box>
           </ContentEditorSectionErrorBoundary>
 
           <ContentEditorSectionErrorBoundary section="editor.actions" resetKeys={sectionResetKeys}>
@@ -291,6 +342,7 @@ export function ContentEditorEditorPanel({
               primaryActionLabel={resolvedPrimaryActionLabel}
               isMac={isMac}
               canTriggerApprove={actionState.canTriggerApprove}
+              canTriggerSaveDraft={actionState.canTriggerSaveDraft}
               isApproving={isApproving}
               isSavingDraft={isSavingDraft}
               onApprove={onApprove}
@@ -306,13 +358,18 @@ export function ContentEditorEditorPanel({
               section="editor.aiRecommendation"
               resetKeys={sectionResetKeys}
             >
-              <ContentEditorEditorAiRecommendation
+              <ContentEditorWorkspaceAiRecommendation
                 intelligence={intelligence}
                 isLoading={isAiSuggestionLoading}
                 error={aiRecommendationError}
                 aiCreditExhausted={aiRecommendationCreditExhausted}
                 onUseAiSuggestion={onUseAiSuggestion}
                 onGenerateAiRecommendation={onGenerateAiRecommendation}
+                pluralTarget={{
+                  sourceText: segment.sourceText,
+                  messageFormat: segment.messageFormat,
+                  locale: segment.targetLocale,
+                }}
               />
             </ContentEditorSectionErrorBoundary>
           ) : null}
@@ -323,7 +380,8 @@ export function ContentEditorEditorPanel({
               resetKeys={sectionResetKeys}
             >
               <ContentEditorEditorFormatChecksSection
-                formatChecks={formatChecks}
+                formatChecks={withoutSaveFailureChecks(formatChecks)}
+                scope={`${segment.id}:${segment.targetLocale}`}
                 isLoading={isFormatChecksLoading}
                 explainingCheckId={explainingGuidelineCheckId}
                 onExplain={onExplainGuideline}
@@ -364,10 +422,10 @@ export function ContentEditorEditorPanel({
             />
           </ContentEditorSectionErrorBoundary>
         </div>
-      </div>
+      </Box>
       {showKeyboardHints ? <ContentEditorEditorShortcutHintBar isMac={isMac} /> : null}
-    </div>
+    </Box>
   );
-}
+});
 
 export type { ContentEditorEditorPanelProps } from "./content-editor-editor-panel.types";

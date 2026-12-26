@@ -10,11 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
   getLatestRepositorySourceFileVersion,
   getStoredFileContent,
 } from "@/lib/file-storage/records";
 import { getProjectSourceLocale } from "@/lib/projects/files/office-source-entries";
+import { foldEditedSegments } from "@/lib/projects/files/segment-edits";
 import { getRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings";
 import type { ExcelImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
@@ -50,8 +52,16 @@ export function projectOfficeTranslationDownloadPath(input: {
   projectId: string;
   sourcePath: string;
   targetLocale: string;
+  /** The version branch. Another than the default goes in the query, or the route writes main's file. */
+  branchName?: string | null;
 }) {
   const params = new URLSearchParams({ sourcePath: input.sourcePath, locale: input.targetLocale });
+  const branch = input.branchName?.trim();
+  if (branch && branch !== DEFAULT_PROJECT_BRANCH_NAME) {
+    params.set("branch", branch);
+  }
+  // The File view shows text in review too, whatever the project's delivery requirement.
+  params.set("preview", "true");
   return `/api/orgs/${encodeURIComponent(input.organizationSlug)}/projects/${encodeURIComponent(input.projectId)}/files/translations/download?${params.toString()}`;
 }
 
@@ -160,6 +170,8 @@ export async function loadProjectOfficeTranslationDownload(input: {
   approvedTranslationsOnly?: boolean;
   /** The file's branch; the default branch's file when left out, its import settings from any. */
   branchName?: string | null;
+  /** Write a pseudo-translation of the source text instead of the translations. */
+  pseudo?: boolean;
 }): Promise<
   Result<ProjectOfficeTranslationDownload | null, ProjectOfficeTranslationDownloadError>
 > {
@@ -176,7 +188,10 @@ export async function loadProjectOfficeTranslationDownload(input: {
       targetLocale: input.targetLocale,
       readyTranslationsOnly: true,
       approvedTranslationsOnly: input.approvedTranslationsOnly,
+      // The Excel writer clears a cell without a value, so a saved copy of the source must be here.
+      keepSameAsSource: true,
       branchName: input.branchName,
+      pseudo: input.pseudo,
     }),
     getLatestRepositorySourceFileVersion({
       organizationId: input.organizationId,
@@ -211,7 +226,7 @@ export async function loadProjectOfficeTranslationDownload(input: {
   const generated = await applyOfficeTranslations({
     format,
     template: stored.value.content,
-    values: translations.prefilled,
+    values: foldEditedSegments(translations.prefilled, translations.editedSegmentSources),
     sourceLocale: sourceLocale.value,
     targetLocale: input.targetLocale,
     excelImportSettings: importSettings?.importSettings.excel,

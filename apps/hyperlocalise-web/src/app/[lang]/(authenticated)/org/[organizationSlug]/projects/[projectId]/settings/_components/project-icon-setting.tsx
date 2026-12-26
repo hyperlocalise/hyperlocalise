@@ -14,14 +14,17 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { ProjectIconPicker } from "@/components/project-icon/project-icon-picker";
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
+import { ProjectIconPicker } from "@/packages/projects/choosing-project-icons/project-icon-picker";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { resolveProjectIcon, type ProjectIcon } from "@/lib/projects/project-icon";
+import {
+  resolveProjectIcon,
+  type ProjectIcon,
+} from "@/packages/projects/choosing-project-icons/project-icon";
 
-import type { ProjectListRow } from "../../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { translationProjectQueryKey } from "../../_components/project-page-shell";
 import { projectIconSettingMessages } from "./project-icon-setting.messages";
 
@@ -34,10 +37,13 @@ const projectsQueryKey = (organizationSlug: string) => ["translation-projects", 
 export function ProjectIconSetting({
   organizationSlug,
   project,
+  failure,
   disabled = false,
 }: {
   organizationSlug: string;
   project: ProjectListRow;
+  /** Kept by the parent, which shows the notice under the row of fields. */
+  failure: FailureNoticeState;
   disabled?: boolean;
 }) {
   const intl = useIntl();
@@ -49,6 +55,7 @@ export function ProjectIconSetting({
     mutationFn: (icon: ProjectIcon | null) =>
       goSvcClient.project.update(organizationSlug, project.id, { icon }),
     onMutate: async (icon) => {
+      failure.clear();
       await queryClient.cancelQueries({ queryKey: projectKey });
       const previous = queryClient.getQueryData<ProjectListRow>(projectKey);
       queryClient.setQueryData<ProjectListRow>(projectKey, (current) =>
@@ -60,9 +67,8 @@ export function ProjectIconSetting({
       if (context?.previous) {
         queryClient.setQueryData(projectKey, context.previous);
       }
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(projectIconSettingMessages.saveFailed)),
-      );
+      const title = intl.formatMessage(projectIconSettingMessages.saveFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
     },
     onSettled: () =>
       Promise.all([

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { useId } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -21,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { WorkspaceSetupHeadline } from "@/components/workspace-setup/workspace-setup-layout";
+import { Row } from "@/components/ui/layout/row";
 
 import {
   useWorkspaceSetupController,
@@ -55,14 +57,14 @@ export const ProjectStep = observer(function ProjectStep() {
           void controller.createProject();
         }}
       >
-        <div className="flex w-full max-w-[460px] flex-col gap-5">
+        <Box width="full" maxWidth="step" display="flex" flexDirection="column" spacing="3u">
           {store.projectRequestError ? (
             <Alert variant="destructive">
               <AlertDescription>{store.projectRequestError}</AlertDescription>
             </Alert>
           ) : null}
           <Field>
-            <FieldContent className="gap-2">
+            <FieldContent>
               <FieldLabel htmlFor={nameId}>
                 <FormattedMessage {...messages.projectNameLabel} />
               </FieldLabel>
@@ -97,14 +99,17 @@ export const ProjectStep = observer(function ProjectStep() {
                 : undefined
             }
           />
-        </div>
-        <div className="flex items-center gap-2">
-          <Button type="submit" size="lg" disabled={store.isCreatingProject}>
-            <FormattedMessage
-              {...(store.isCreatingProject ? messages.creatingProject : messages.createProject)}
-            />
+        </Box>
+        <Row spacing="1u" alignY="center">
+          <Button
+            type="submit"
+            size="lg"
+            pending={store.isCreatingProject}
+            pendingLabel={<FormattedMessage {...messages.creatingProject} />}
+          >
+            <FormattedMessage {...messages.createProject} />
           </Button>
-        </div>
+        </Row>
       </form>
     </>
   );

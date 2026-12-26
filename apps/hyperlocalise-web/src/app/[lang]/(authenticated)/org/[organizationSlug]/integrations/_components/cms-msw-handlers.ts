@@ -17,8 +17,6 @@ import {
   intercomCollectionSummariesFixture,
   intercomHelpCenterSummariesFixture,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/intercom-api.fixture";
-import type { PipesProviderAvailability } from "@/lib/pipes/availability";
-import type { PipesStatus } from "@/lib/pipes/types";
 
 import {
   sanityDatasetsFixture,
@@ -30,6 +28,8 @@ import {
   storyblokDiscoveryFixture,
   webflowConnectionFixture,
   webflowDiscoveryFixture,
+  zendeskConnectionFixture,
+  zendeskHelpCenterFixture,
 } from "./cms.fixture";
 
 const BASE = "*/v1/orgs/:organizationSlug";
@@ -175,37 +175,43 @@ export function createIntercomMswHandlers({ state = "loaded" }: { state?: CmsMsw
   ];
 }
 
-/** The connection status and sign-in options of a provider that connects through WorkOS Pipes. */
-export function createCmsPipeMswHandlers({
-  status = {},
-  availability = {},
+export function createZendeskMswHandlers({
+  connections = [zendeskConnectionFixture],
   state = "loaded",
+  helpCenterState = "loaded",
+  saveError,
 }: {
-  status?: Partial<PipesStatus>;
-  availability?: Partial<PipesProviderAvailability>;
+  connections?: (typeof zendeskConnectionFixture)[];
   state?: CmsMswState;
+  helpCenterState?: CmsMswState;
+  /** The code that a new connection is refused with. */
+  saveError?: string;
 } = {}) {
+  let saved = connections;
+  // The web app serves these itself, not go-svc.
+  const path = "*/api/orgs/:organizationSlug/zendesk-connections";
   return [
-    http.get(`${BASE}/pipes/:provider/availability`, () =>
-      HttpResponse.json({
-        availability: {
-          workosConfigured: true,
-          providerConfigured: true,
-          providerEnabled: true,
-          supportedAuthMethods: ["oauth", "api_key"],
-          ...availability,
-        },
-      }),
+    http.get(path, () => read(state, { zendeskConnections: saved }, { zendeskConnections: [] })),
+    http.get(`${path}/:connectionId/help-center`, () =>
+      read(
+        helpCenterState,
+        { zendeskHelpCenter: zendeskHelpCenterFixture },
+        { zendeskHelpCenter: { ...zendeskHelpCenterFixture, sections: [] } },
+      ),
     ),
-    http.get(`${BASE}/pipes/:provider`, ({ params }) => {
-      const pipe = {
-        provider: params.provider,
-        connected: false,
-        needsReauthorization: false,
-        apiKeyLast4: null,
-      };
-      return read(state, { pipe: { ...pipe, ...status } }, { pipe });
+    http.post(path, () => {
+      if (saveError) {
+        return HttpResponse.json({ error: saveError }, { status: 400 });
+      }
+      saved = [zendeskConnectionFixture];
+      return HttpResponse.json({ zendeskConnection: zendeskConnectionFixture }, { status: 201 });
     }),
-    http.delete(`${BASE}/pipes/:provider`, () => new HttpResponse(null, { status: 204 })),
+    http.patch(`${path}/:connectionId`, () =>
+      HttpResponse.json({ zendeskConnection: zendeskConnectionFixture }),
+    ),
+    http.delete(`${path}/:connectionId`, ({ params }) => {
+      saved = saved.filter((connection) => connection.id !== params.connectionId);
+      return new HttpResponse(null, { status: 204 });
+    }),
   ];
 }

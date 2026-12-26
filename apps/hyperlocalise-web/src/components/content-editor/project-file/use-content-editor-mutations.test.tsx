@@ -13,9 +13,10 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite-plus/test";
-import { QueryClient } from "@tanstack/react-query";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
+import { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import {
   contentEditorApiTestContext,
   createCatComment,
@@ -26,9 +27,13 @@ import {
   errorResponse,
   jsonResponse,
 } from "@/components/content-editor/shared/content-editor-api.fixture";
+import { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import { ContentEditorSessionExpiredError } from "@/components/content-editor/shared/content-editor-session-expired-error";
+import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 
 const {
   contentEditorTranslationsPostMock,
@@ -39,6 +44,7 @@ const {
   contentEditorStringsHiddenPostMock,
   contentEditorStringsLockedPostMock,
   contentEditorImagesRegeneratePostMock,
+  contentEditorImagesUploadPostMock,
   invalidateSegmentTargetMock,
   syncSegmentTargetAfterSaveMock,
   invalidateSegmentCommentsMock,
@@ -51,6 +57,7 @@ const {
   contentEditorStringsHiddenPostMock: vi.fn(),
   contentEditorStringsLockedPostMock: vi.fn(),
   contentEditorImagesRegeneratePostMock: vi.fn(),
+  contentEditorImagesUploadPostMock: vi.fn(),
   invalidateSegmentTargetMock: vi.fn(),
   syncSegmentTargetAfterSaveMock: vi.fn(),
   invalidateSegmentCommentsMock: vi.fn(),
@@ -82,6 +89,9 @@ vi.mock("@/lib/api-client-instance", () => ({
                       },
                     },
                     images: {
+                      upload: {
+                        $post: (...args: unknown[]) => contentEditorImagesUploadPostMock(...args),
+                      },
                       regenerate: {
                         $post: (...args: unknown[]) =>
                           contentEditorImagesRegeneratePostMock(...args),
@@ -111,7 +121,17 @@ vi.mock("@/lib/api-client-instance", () => ({
   },
 }));
 
-vi.mock("./use-content-editor-segment-target", () => ({
+const toastErrorMock = vi.hoisted(() => vi.fn());
+vi.mock("sonner", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("sonner")>();
+  return {
+    ...actual,
+    toast: Object.assign(actual.toast, { error: toastErrorMock }),
+  };
+});
+
+vi.mock("./use-content-editor-segment-target", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./use-content-editor-segment-target")>()),
   useInvalidateCatSegmentTarget: () => invalidateSegmentTargetMock,
   useSyncCatSegmentTargetAfterSave: () => syncSegmentTargetAfterSaveMock,
 }));
@@ -121,7 +141,15 @@ vi.mock("./use-content-editor-segment-comments", async (importOriginal) => ({
   useInvalidateCatSegmentComments: () => invalidateSegmentCommentsMock,
 }));
 
+import { ContentEditorStaleFileError } from "@/packages/content-editor/working-together/file-save";
+import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
+import {
+  ContentEditorRejectedSaveError,
+  ContentEditorUnansweredSaveError,
+  type ContentEditorLiveSync,
+} from "./live-sync/content-editor-live-sync";
 import { useContentEditorMutations } from "./use-content-editor-mutations";
+import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import type { ContentEditorQueueRowSync } from "./queue-sync/content-editor-queue-sync";
 import type { ContentEditorRowMutation } from "./queue-sync/content-editor-row-mutation";
 
@@ -172,17 +200,22 @@ function renderCatMutations(
   queryClient?: QueryClient,
   branch?: string | null,
   groupScope?: { sourcePath: string } | null,
+  liveSync?: ContentEditorLiveSync,
+  refusedSaves?: ContentEditorRefusedSaves,
 ) {
   return renderHook(
     () =>
       useContentEditorMutations({
         ...contentEditorApiTestContext,
         contentEditorFile,
+        failures: new ContentEditorFailures(),
         queueSync: queueSyncFake.sync,
         onTranslationSaved,
         goSvcClient,
         branch,
         groupScope,
+        liveSync,
+        refusedSaves,
       }),
     {
       wrapper: ({ children }) => (
@@ -224,6 +257,27 @@ afterEach(() => {
 });
 
 describe("useContentEditorMutations", () => {
+  it("keeps a save made offline until the network is back, without live sync", async () => {
+    const translation = createCatTranslation({});
+    contentEditorTranslationsPostMock.mockResolvedValue(jsonResponse({ translation }));
+    const { result } = renderCatMutations();
+    onlineManager.setOnline(false);
+    try {
+      let saved: Promise<unknown> | undefined;
+      act(() => {
+        saved = result.current.saveTranslation({ externalStringId: "segment-1", text: "Bonjour" });
+      });
+      await waitFor(() => expect(result.current.saveMutation.isPaused).toBe(true));
+      expect(contentEditorTranslationsPostMock).not.toHaveBeenCalled();
+      await act(async () => {
+        onlineManager.setOnline(true);
+        expect(await saved).toEqual(translation);
+      });
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
   it("saves translations and notes the saved row without reading the queue again", async () => {
     const translation = createCatTranslation({ isApproved: true });
     contentEditorTranslationsPostMock.mockResolvedValue(jsonResponse({ translation }));
@@ -251,6 +305,8 @@ describe("useContentEditorMutations", () => {
     );
     expect(onTranslationSaved).toHaveBeenCalledWith("segment-1", "Bonjour", true);
     expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledWith(["segment-1"]);
+    // A cached Approved list nothing shows would miss the row: it is dropped, to read it again.
+    expect(queueSyncFake.sync.dropInactiveLists).toHaveBeenCalledTimes(1);
     expect(queueSyncFake.sync.refreshRows).not.toHaveBeenCalled();
     expect(queueSyncFake.sync.refreshAfterUnknownChanges).not.toHaveBeenCalled();
     // A row outside a grouped list has no summary to settle.
@@ -356,6 +412,248 @@ describe("useContentEditorMutations", () => {
     expect(contentEditorTranslationsPostMock).not.toHaveBeenCalled();
   });
 
+  it("sends the version of the translation the editor loaded, and refreshes it when stale", async () => {
+    const queryClient = new QueryClient();
+    const targetKey = projectFileCatSegmentTargetQueryKey({
+      ...contentEditorApiTestContext,
+      externalStringId: "segment-1",
+    });
+    queryClient.setQueryData(targetKey, createCatTranslation({ text: "Bonjour", version: 3 }));
+    const saveTranslation = vi
+      .fn()
+      .mockResolvedValueOnce({ translation: createCatTranslation({ version: 4 }) })
+      .mockRejectedValueOnce(
+        new GoSvcClientError({ code: "stale_base", message: "Translation changed", status: 409 }),
+      );
+    const goSvcClient = { cat: { saveTranslation } } as unknown as GoSvcClient;
+    const { result } = renderCatMutations(
+      createCatFileResponse({ provider: undefined }).contentEditorFile,
+      goSvcClient,
+      queryClient,
+    );
+
+    await act(async () => {
+      await result.current.saveTranslation({
+        externalStringId: "segment-1",
+        text: "Salut",
+        approve: true,
+      });
+    });
+    expect(saveTranslation).toHaveBeenLastCalledWith(
+      "acme",
+      "project_1",
+      expect.objectContaining({ text: "Salut", baseVersion: 3 }),
+      {},
+    );
+
+    // The save's answer becomes the new base (the real sync writes it to the cache), and a
+    // refusal shows the other person's text.
+    queryClient.setQueryData(targetKey, createCatTranslation({ text: "Salut", version: 4 }));
+    await act(async () => {
+      await expect(
+        result.current.saveTranslation({ externalStringId: "segment-1", text: "Coucou" }),
+      ).rejects.toBeInstanceOf(ContentEditorStaleTranslationError);
+    });
+    expect(saveTranslation).toHaveBeenLastCalledWith(
+      "acme",
+      "project_1",
+      expect.objectContaining({ text: "Coucou", baseVersion: 4 }),
+      {},
+    );
+    expect(invalidateSegmentTargetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
+      { evenIfLive: true },
+    );
+    expect(toastErrorMock).toHaveBeenCalledTimes(1);
+    expect(toastErrorMock).toHaveBeenCalledWith(
+      "Couldn't save the translation",
+      expect.objectContaining({
+        description: expect.stringContaining(
+          "Someone changed this translation after you opened it.",
+        ),
+      }),
+    );
+  });
+
+  it("sends the source the person translated, and asks about a newer one", async () => {
+    const queryClient = new QueryClient();
+    const saveTranslation = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new GoSvcClientError({
+          code: "source_changed",
+          message: "Source changed",
+          status: 409,
+          details: { sourceText: "Price list" },
+        }),
+      )
+      .mockResolvedValue({ translation: createCatTranslation() });
+    queueSyncFake.sync.refreshRows.mockResolvedValue(undefined);
+    const refusedSaves = new ContentEditorRefusedSaves();
+    let listed = "Pricing";
+    refusedSaves.attachDrafts({
+      isDirty: () => true,
+      subscribe: () => () => undefined,
+      unsavedText: () => "Coucou",
+      sourceText: () => listed,
+    });
+    const cell = {
+      sourcePath: contentEditorApiTestContext.sourcePath,
+      targetLocale: "fr",
+      segmentId: "segment-1",
+    };
+    const { typedOver } = refusedSaves.conflicts;
+    typedOver.follow([cell]);
+    // The list read a newer source, which must not pass for the one they translated.
+    listed = "Prices";
+    const { result } = renderCatMutations(
+      createCatFileResponse({ provider: undefined }).contentEditorFile,
+      { cat: { saveTranslation } } as unknown as GoSvcClient,
+      queryClient,
+      undefined,
+      undefined,
+      undefined,
+      refusedSaves,
+    );
+    const save = () =>
+      result.current.saveTranslation({ externalStringId: "segment-1", text: "Coucou" });
+
+    await act(async () => {
+      await expect(save()).rejects.toBeInstanceOf(ContentEditorStaleTranslationError);
+    });
+    expect(saveTranslation.mock.lastCall![2]).toMatchObject({ baseSourceText: "Pricing" });
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
+    const change = typedOver.changeOn(["segment-1"], "fr")!;
+    expect(change).toMatchObject({ before: "Pricing", refused: { approve: false } });
+
+    typedOver.accept(change);
+    await act(async () => {
+      await save();
+    });
+    expect(saveTranslation.mock.lastCall![2]).toMatchObject({ baseSourceText: "Prices" });
+  });
+
+  it("refuses a save over a text that was read under the person's own", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      projectFileCatSegmentTargetQueryKey({
+        ...contentEditorApiTestContext,
+        externalStringId: "segment-1",
+      }),
+      createCatTranslation({ text: "Salut", version: 4 }),
+    );
+    const saveTranslation = vi.fn();
+    const refusedSaves = new ContentEditorRefusedSaves();
+    refusedSaves.attachDrafts({
+      isDirty: () => true,
+      subscribe: () => () => undefined,
+      unsavedText: () => "Coucou",
+      typedOverText: () => "Bonjour",
+    });
+    const { result } = renderCatMutations(
+      createCatFileResponse({ provider: undefined }).contentEditorFile,
+      { cat: { saveTranslation } } as unknown as GoSvcClient,
+      queryClient,
+      undefined,
+      undefined,
+      undefined,
+      refusedSaves,
+    );
+    await act(async () => {
+      await expect(
+        result.current.saveTranslation({ externalStringId: "segment-1", text: "Coucou" }),
+      ).rejects.toBeInstanceOf(ContentEditorStaleTranslationError);
+    });
+    expect(saveTranslation).not.toHaveBeenCalled();
+    expect(refusedSaves.conflicts.noticeOn(["segment-1"], "fr")).toMatchObject({ theirs: "Salut" });
+  });
+
+  it("sends the text a TMS string showed, and refreshes it when the TMS has another", async () => {
+    const queryClient = new QueryClient();
+    const { result } = renderCatMutations(undefined, undefined, queryClient);
+    const targetKey = projectFileCatSegmentTargetQueryKey({
+      ...contentEditorApiTestContext,
+      externalResourceId: createCatFileResponse().contentEditorFile.provider?.externalResourceId,
+      resourceType: createCatFileResponse().contentEditorFile.provider?.resourceType,
+      externalStringId: "segment-1",
+    });
+    const save = () =>
+      result.current.saveTranslation({ externalStringId: "segment-1", text: "Coucou" });
+    const sentBase = () => contentEditorTranslationsPostMock.mock.lastCall?.[0].json.baseText;
+    contentEditorTranslationsPostMock.mockImplementation(async () =>
+      jsonResponse({ translation: createCatTranslation({ text: "Coucou" }) }),
+    );
+
+    await act(async () => {
+      await save();
+    });
+    expect(contentEditorTranslationsPostMock.mock.lastCall?.[0].json).not.toHaveProperty(
+      "baseText",
+    );
+    queryClient.setQueryData(targetKey, null);
+    await act(async () => {
+      await save();
+    });
+    expect(sentBase()).toBe("");
+
+    queryClient.setQueryData(targetKey, createCatTranslation({ text: "Bonjour" }));
+    contentEditorTranslationsPostMock.mockImplementation(async () =>
+      jsonResponse({ error: "stale_base", message: "Changed in Lokalise" }, 409),
+    );
+    await act(async () => {
+      await expect(save()).rejects.toBeInstanceOf(ContentEditorStaleTranslationError);
+    });
+    expect(sentBase()).toBe("Bonjour");
+    expect(invalidateSegmentTargetMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
+      { evenIfLive: true },
+    );
+    expect(toastErrorMock).toHaveBeenLastCalledWith(
+      "Couldn't save the translation",
+      expect.objectContaining({
+        description: expect.stringContaining(
+          "Someone changed this translation after you opened it.",
+        ),
+      }),
+    );
+  });
+
+  it("asks the person to sign in again when the session has ended, in a new tab", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const saveTranslation = vi
+      .fn()
+      .mockRejectedValue(
+        new GoSvcClientError({ code: "unauthorized", message: "Unauthorized", status: 401 }),
+      );
+    const goSvcClient = { cat: { saveTranslation } } as unknown as GoSvcClient;
+    const { result } = renderCatMutations(
+      createCatFileResponse({ provider: undefined }).contentEditorFile,
+      goSvcClient,
+      new QueryClient(),
+    );
+
+    await act(async () => {
+      await expect(
+        result.current.saveTranslation({ externalStringId: "segment-1", text: "Salut" }),
+      ).rejects.toBeInstanceOf(ContentEditorSessionExpiredError);
+    });
+
+    expect(toastErrorMock).toHaveBeenCalledTimes(1);
+    const [message, options] = toastErrorMock.mock.calls[0]!;
+    expect(message).toContain("Your session has ended");
+    expect(options).toMatchObject({
+      duration: Number.POSITIVE_INFINITY,
+      action: { label: "Sign in" },
+    });
+    options.action.onClick();
+    expect(open).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/auth\/sign-in\?returnTo=/),
+      "_blank",
+      "noopener",
+    );
+    open.mockRestore();
+  });
+
   it("sends the open version branch on native translation saves", async () => {
     const translation = createCatTranslation();
     const saveTranslation = vi.fn().mockResolvedValue({ translation });
@@ -419,6 +717,78 @@ describe("useContentEditorMutations", () => {
       }),
       expect.anything(),
     );
+  });
+
+  it("sends back the version the reviewer saw, and shows the newer text when refused", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      projectFileCatSegmentTargetQueryKey({
+        ...contentEditorApiTestContext,
+        externalStringId: "segment-1",
+      }),
+      createCatTranslation({ text: "Bonjour", version: 3 }),
+    );
+    const sendBackTranslation = vi
+      .fn()
+      .mockRejectedValue(
+        new GoSvcClientError({ code: "stale_base", message: "Translation changed", status: 409 }),
+      );
+    const { result } = renderCatMutations(
+      createCatFileResponse({ provider: undefined }).contentEditorFile,
+      { cat: { sendBackTranslation } } as unknown as GoSvcClient,
+      queryClient,
+    );
+
+    await act(async () => {
+      await expect(
+        result.current.sendBack({ externalStringId: "segment-1", reason: "Too short" }),
+      ).rejects.toThrow(/^Someone changed this translation/);
+    });
+    expect(sendBackTranslation).toHaveBeenCalledExactlyOnceWith(
+      "acme",
+      "project_1",
+      "segment-1",
+      expect.objectContaining({ reason: "Too short", baseVersion: 3 }),
+      {},
+    );
+    expect(invalidateSegmentTargetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
+      { evenIfLive: true },
+    );
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
+  });
+
+  it("names the file a save started from, and reports the newer one when refused", async () => {
+    contentEditorImagesUploadPostMock.mockResolvedValue(
+      jsonResponse(
+        {
+          error: "stale_base",
+          message: "File changed",
+          details: { targetAssetUrl: "/api/orgs/acme/projects/p1/assets/theirs" },
+        },
+        409,
+      ),
+    );
+    const { result } = renderCatMutations();
+
+    let refused: unknown;
+    await act(async () => {
+      refused = await result.current
+        .uploadImage({
+          externalStringId: "segment-1",
+          file: new File(["= Guide"], "guide.adoc"),
+          baseFileId: "mine",
+        })
+        .catch((error: unknown) => error);
+    });
+
+    expect(contentEditorImagesUploadPostMock.mock.calls[0]?.[0]).toMatchObject({
+      form: { baseFileId: "mine" },
+    });
+    expect(refused).toBeInstanceOf(ContentEditorStaleFileError);
+    expect((refused as ContentEditorStaleFileError).staleFile).toEqual({
+      theirsSrc: "/api/orgs/acme/projects/p1/assets/theirs",
+    });
   });
 
   it("never reads the queue again for rapid inline saves", async () => {
@@ -541,6 +911,8 @@ describe("useContentEditorMutations", () => {
           variant: {
             sourcePath: contentEditorApiTestContext.sourcePath,
             occurrenceIds: ["segment-1", "segment-2"],
+            seenTexts: ["Giá"],
+            rowId: "segment-1",
           },
         })
         .then(() => {
@@ -557,6 +929,55 @@ describe("useContentEditorMutations", () => {
       await save;
     });
     expect(settled).toBe(true);
+  });
+
+  it("saves an All Files variant whose first occurrence is not the queue's row", async () => {
+    const saveTranslation = vi.fn().mockResolvedValue({ translation: createCatTranslation() });
+    const goSvcClient = { cat: { saveTranslation } } as unknown as GoSvcClient;
+    const allFilesQueue = {
+      ...createCatFileResponse({ provider: undefined }).contentEditorFile,
+      sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
+      segments: [
+        createCatSegment({
+          externalStringId: "segment-1",
+          sourcePath: "locales/en.json",
+          occurrenceCount: 2,
+        }),
+      ],
+    };
+    const { result } = renderHook(
+      () =>
+        useContentEditorMutations({
+          ...contentEditorApiTestContext,
+          sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
+          contentEditorFile: allFilesQueue,
+          failures: new ContentEditorFailures(),
+          queueSync: queueSyncFake.sync,
+          goSvcClient,
+          groupScope: { sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH },
+        }),
+      { wrapper: ContentEditorTestProviders },
+    );
+
+    // segment-9 is another file's copy: the queue only holds segment-1, its row.
+    await act(async () => {
+      await result.current.saveTranslation({
+        externalStringId: "segment-9",
+        text: "Bảng giá",
+        variant: {
+          sourcePath: "locales/other.json",
+          occurrenceIds: ["segment-9"],
+          seenTexts: ["Giá"],
+          rowId: "segment-1",
+        },
+      });
+    });
+    expect(saveTranslation).toHaveBeenCalledTimes(1);
+    expect(saveTranslation.mock.calls[0]![2]).toMatchObject({
+      sourcePath: "locales/other.json",
+      externalStringId: "segment-9",
+      group: { occurrenceIds: ["segment-9"], baseTexts: ["Giá"] },
+    });
   });
 
   it("does not read the queue again for a write in a bulk operation", async () => {
@@ -628,6 +1049,26 @@ describe("useContentEditorMutations", () => {
     expect(onTranslationSaved).not.toHaveBeenCalled();
   });
 
+  it("saves another language of a segment that is locked in the queue's language", async () => {
+    contentEditorTranslationsPostMock.mockResolvedValue(
+      jsonResponse({ translation: createCatTranslation({ isApproved: false }) }),
+    );
+    const { result } = renderCatMutations({
+      ...createCatFileResponse().contentEditorFile,
+      segments: [createCatSegment({ isLocked: true })],
+    });
+
+    await act(async () => {
+      await result.current.saveTranslation({
+        externalStringId: "segment-1",
+        targetLocale: "it-IT",
+        text: "Ciao",
+      });
+    });
+
+    expect(contentEditorTranslationsPostMock).toHaveBeenCalled();
+  });
+
   it("saves a selected segment whose All Files queue page was evicted", async () => {
     const translation = createCatTranslation();
     contentEditorTranslationsPostMock.mockResolvedValue(jsonResponse({ translation }));
@@ -653,6 +1094,7 @@ describe("useContentEditorMutations", () => {
           sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
           contentEditorFile: allFilesQueue,
           retainedSegmentIdentityRef,
+          failures: new ContentEditorFailures(),
           queueSync: queueSyncFake.sync,
         }),
       { wrapper: ContentEditorTestProviders },
@@ -673,6 +1115,54 @@ describe("useContentEditorMutations", () => {
     );
   });
 
+  it("saves a string the All Files queue does not hold with the file it carries", async () => {
+    const translation = createCatTranslation();
+    contentEditorTranslationsPostMock.mockResolvedValue(jsonResponse({ translation }));
+
+    const allFilesQueue = {
+      ...createCatFileResponse().contentEditorFile,
+      sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
+      provider: null,
+      segments: [
+        createCatSegment({ externalStringId: "files-other", sourcePath: "res/values/strings.xml" }),
+      ],
+    };
+    const { result } = renderHook(
+      () =>
+        useContentEditorMutations({
+          ...contentEditorApiTestContext,
+          sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
+          contentEditorFile: allFilesQueue,
+          failures: new ContentEditorFailures(),
+          queueSync: queueSyncFake.sync,
+        }),
+      { wrapper: ContentEditorTestProviders },
+    );
+
+    // Polish `few`, which a German queue leaves out, saved from All languages.
+    await expect(
+      result.current.saveTranslation({ externalStringId: "files-few", text: "%d pliki" }),
+    ).rejects.toThrow();
+    await act(async () => {
+      await result.current.saveTranslation({
+        externalStringId: "files-few",
+        targetLocale: "pl-PL",
+        text: "%d pliki",
+        fileIdentity: { sourcePath: "res/values/strings.xml" },
+      });
+    });
+
+    expect(contentEditorTranslationsPostMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        json: expect.objectContaining({
+          sourcePath: "res/values/strings.xml",
+          externalStringId: "files-few",
+          targetLocale: "pl-PL",
+        }),
+      }),
+    );
+  });
+
   it("throws when saving with a provider record missing an external resource id", async () => {
     const { result } = renderCatMutations({
       ...createCatFileResponse().contentEditorFile,
@@ -687,7 +1177,7 @@ describe("useContentEditorMutations", () => {
         externalStringId: "segment-1",
         text: "Bonjour",
       }),
-    ).rejects.toThrow("Cannot save translation because the provider file identifier is missing.");
+    ).rejects.toThrow("Couldn't save the translation. The provider's file identifier is missing.");
     expect(contentEditorTranslationsPostMock).not.toHaveBeenCalled();
   });
 
@@ -731,7 +1221,7 @@ describe("useContentEditorMutations", () => {
 
   it("surfaces API errors when posting comments fails", async () => {
     contentEditorCommentsPostMock.mockResolvedValue(
-      errorResponse("comment_post_failed", "Failed to post comment.", 403),
+      errorResponse("comment_post_failed", "Couldn't post the comment.", 403),
     );
 
     const { result } = renderCatMutations();
@@ -741,7 +1231,7 @@ describe("useContentEditorMutations", () => {
         externalStringId: "segment-1",
         text: "Needs review.",
       }),
-    ).rejects.toThrow("Failed to post comment.");
+    ).rejects.toThrow("Couldn't post the comment.");
   });
 
   it("resolves comments and invalidates related queries", async () => {
@@ -767,6 +1257,28 @@ describe("useContentEditorMutations", () => {
     expect(invalidateSegmentTargetMock).toHaveBeenCalled();
     expect(invalidateSegmentCommentsMock).toHaveBeenCalled();
     expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledWith(["segment-1"]);
+  });
+
+  it("counts strings while hiding them takes more than one request", async () => {
+    contentEditorStringsHiddenPostMock.mockImplementation(async () =>
+      jsonResponse({ updatedCount: 200, isHidden: true }),
+    );
+    const onProgress = vi.fn();
+    const { result } = renderCatMutations();
+
+    await act(async () => {
+      await result.current.setStringsHidden({
+        externalStringIds: Array.from({ length: 250 }, (_, index) => `segment-${index}`),
+        isHidden: true,
+        onProgress,
+      });
+    });
+
+    expect(onProgress.mock.calls).toEqual([
+      [0, 250],
+      [200, 250],
+      [250, 250],
+    ]);
   });
 
   it("hides strings at once, writes them to the queue and refreshes file metadata", async () => {
@@ -928,6 +1440,7 @@ describe("useContentEditorMutations", () => {
         useContentEditorMutations({
           ...contentEditorApiTestContext,
           contentEditorFile: nativeFile,
+          failures: new ContentEditorFailures(),
           queueSync: queueSyncFake.sync,
         }),
       { wrapper: ContentEditorTestProviders },
@@ -1235,12 +1748,127 @@ describe("useContentEditorMutations optimistic queue rows", () => {
     expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
     // The server decides how often the new text repeats and which group it joins.
     expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
-    expect(invalidateQueries).toHaveBeenCalledWith({
-      queryKey: [
-        "project-file-content-editor-segment-target",
-        contentEditorApiTestContext.organizationSlug,
-        contentEditorApiTestContext.projectId,
-      ],
+    expect(invalidateQueries).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: [
+          "project-file-content-editor-segment-target",
+          contentEditorApiTestContext.organizationSlug,
+          contentEditorApiTestContext.projectId,
+        ],
+      }),
+    );
+  });
+
+  describe("source review", () => {
+    const groupScope = { sourcePath: contentEditorApiTestContext.sourcePath };
+
+    function renderReview(
+      answer: (body: { externalStringIds: string[]; group?: unknown }) => object,
+    ) {
+      const setSourceApproved = vi.fn(async (_org, _project, body) => answer(body));
+      const goSvcClient = { cat: { setSourceApproved } } as unknown as GoSvcClient;
+      const { result } = renderCatMutations(
+        nativeFileWith([
+          createCatSegment({ sourceText: "Checkout", sourceReviewPending: true }),
+          createCatSegment({
+            externalStringId: "segment-2",
+            sourceText: "Pay",
+            sourceReviewPending: true,
+          }),
+          createCatSegment({
+            externalStringId: "segment-3",
+            sourceText: "Save",
+            occurrenceCount: 3,
+            sourceReviewPending: true,
+          }),
+        ]),
+        goSvcClient,
+        undefined,
+        undefined,
+        groupScope,
+      );
+      return { result, bodies: () => setSourceApproved.mock.calls.map((call) => call[2]) };
+    }
+
+    it("approves the text on screen in one request, and a merged row's copies in its own", async () => {
+      const { result, bodies } = renderReview((body) => ({
+        updatedIds: body.group ? ["segment-3", "copy-1"] : body.externalStringIds,
+        changedIds: [],
+        approvedAt: body.group ? "second" : "first",
+      }));
+
+      let saved: unknown;
+      await act(async () => {
+        saved = await result.current.approveSourceText({
+          externalStringIds: ["segment-1", "segment-2", "segment-3"],
+        });
+      });
+
+      expect(saved).toEqual({
+        approvals: [
+          { externalStringIds: ["segment-1", "segment-2"], approvedAt: "first" },
+          { externalStringIds: ["segment-3", "copy-1"], approvedAt: "second" },
+        ],
+        changedIds: [],
+      });
+      expect(bodies()).toEqual([
+        {
+          sourcePath: groupScope.sourcePath,
+          externalStringIds: ["segment-1", "segment-2"],
+          sourceTexts: ["Checkout", "Pay"],
+          isApproved: true,
+        },
+        {
+          sourcePath: groupScope.sourcePath,
+          externalStringIds: ["segment-3"],
+          sourceTexts: ["Save"],
+          isApproved: true,
+          group: groupScope,
+        },
+      ]);
+      expect(queueSyncFake.rowMutations[0]!.mutation).toEqual({
+        kind: "set_source_review",
+        segmentIds: ["segment-1", "segment-2", "segment-3"],
+        isPending: false,
+      });
+      expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
+    });
+
+    it("reads the rows again when a text changed before the approval arrived", async () => {
+      const { result } = renderReview(() => ({
+        updatedIds: ["segment-1"],
+        changedIds: ["segment-2"],
+        approvedAt: "first",
+      }));
+      await act(async () => {
+        await result.current.approveSourceText({ externalStringIds: ["segment-1", "segment-2"] });
+      });
+      expect(queueSyncFake.rowMutations[0]!.confirm).not.toHaveBeenCalled();
+      expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1);
+      expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1", "segment-2"]);
+    });
+
+    it("takes back only the approvals it is given, copies included", async () => {
+      const { result, bodies } = renderReview(() => ({
+        updatedIds: ["segment-3", "copy-1"],
+        changedIds: [],
+        approvedAt: null,
+      }));
+      await act(async () => {
+        await result.current.undoSourceApproval({
+          rowIds: ["segment-3"],
+          approvals: [{ externalStringIds: ["segment-3", "copy-1"], approvedAt: "second" }],
+        });
+      });
+      expect(bodies()).toEqual([
+        {
+          sourcePath: groupScope.sourcePath,
+          externalStringIds: ["segment-3", "copy-1"],
+          isApproved: false,
+          approvedAt: "second",
+        },
+      ]);
+      expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-3"]);
     });
   });
 
@@ -1414,6 +2042,105 @@ describe("useContentEditorMutations optimistic queue rows", () => {
         await result.current.saveTranslation({ externalStringId: "segment-1", text: "Bonjour" });
       });
       expect(queueSyncFake.sync.beginRowMutation).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("with live edits", () => {
+    const shown = createCatTranslation({ text: "Bonjour", version: 3 });
+    const live = {
+      editRoute: vi.fn(() => "live"),
+      save: vi.fn(),
+      addComment: vi.fn(() => Promise.resolve(true)),
+      resolveComment: vi.fn(() => Promise.resolve(true)),
+      onSettled: vi.fn(() => () => {}),
+    };
+    const rest = { saveTranslation: vi.fn(), saveComment: vi.fn() };
+    const nativeFile = { ...createCatFileResponse().contentEditorFile, provider: null };
+
+    function renderLive(route: string) {
+      live.editRoute.mockReturnValue(route);
+      live.save.mockResolvedValue({ ...shown, text: "Salut" });
+      const queryClient = createMutationTestQueryClient();
+      const target = {
+        organizationSlug: contentEditorApiTestContext.organizationSlug,
+        projectId: contentEditorApiTestContext.projectId,
+        sourcePath: contentEditorApiTestContext.sourcePath,
+        externalResourceId: undefined,
+        resourceType: undefined,
+        targetLocale: contentEditorApiTestContext.targetLocale,
+        externalStringId: "segment-1",
+      };
+      queryClient.setQueryData(projectFileCatSegmentTargetQueryKey(target), shown);
+      return renderCatMutations(
+        {
+          ...nativeFile,
+          segments: nativeFile.segments.map((segment) => ({
+            ...segment,
+            externalResourceId: undefined,
+            resourceType: undefined,
+          })),
+        } as typeof nativeFile,
+        { cat: rest } as unknown as GoSvcClient,
+        queryClient,
+        null,
+        null,
+        live as unknown as ContentEditorLiveSync,
+      );
+    }
+    const variables = { externalStringId: "segment-1", text: "Salut", approve: false };
+
+    it("saves and comments through them, against the version on screen", async () => {
+      const { result } = renderLive("live");
+      await act(async () => {
+        await expect(result.current.saveTranslation(variables)).resolves.toMatchObject({
+          text: "Salut",
+        });
+        await result.current.postComment({ externalStringId: "segment-1", text: "Why?" });
+      });
+      expect(live.save).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ baseVersion: 3, baseText: "Bonjour", approve: false }),
+        { waitForAnswer: false },
+      );
+      expect(live.addComment).toHaveBeenCalledTimes(1);
+      expect(rest.saveTranslation).not.toHaveBeenCalled();
+      expect(rest.saveComment).not.toHaveBeenCalled();
+    });
+
+    it("refuses a document's paragraph that the server refused or did not answer", async () => {
+      const { result } = renderLive("live");
+      const saveParagraph = () =>
+        result.current.saveTranslation({ ...variables, baseVersion: 2, requireAnswer: true });
+      live.save.mockRejectedValueOnce(
+        new ContentEditorRejectedSaveError({
+          reason: RejectReason.CONFLICT,
+          message: "stale_base",
+        } as ContentEditorRejectedSaveError["rejection"]),
+      );
+      await act(async () => {
+        await expect(saveParagraph()).rejects.toBeInstanceOf(ContentEditorStaleTranslationError);
+      });
+      expect(live.save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ baseVersion: 2 }),
+        expect.objectContaining({ requireAnswer: true }),
+      );
+      live.save.mockRejectedValueOnce(new ContentEditorUnansweredSaveError());
+      await act(async () => {
+        await expect(saveParagraph()).rejects.toThrow();
+      });
+    });
+
+    it("keeps a save that REST could not deliver", async () => {
+      rest.saveTranslation.mockRejectedValue(
+        new GoSvcClientError({ code: "network_error", message: "Unable to reach go-svc" }),
+      );
+      const { result } = renderLive("rest_then_live");
+      await act(async () => {
+        await expect(result.current.saveTranslation(variables)).resolves.toMatchObject({
+          text: "Salut",
+        });
+      });
+      expect(rest.saveTranslation).toHaveBeenCalledTimes(1);
+      expect(live.save).toHaveBeenCalledTimes(1);
     });
   });
 });

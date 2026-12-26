@@ -10,7 +10,7 @@ go_library(
         "media.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/fal",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
 )
 
 go_test(

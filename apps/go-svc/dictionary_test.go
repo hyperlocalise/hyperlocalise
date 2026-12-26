@@ -11,10 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/acceptedwords"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 func TestDictionarySessionAndOrigin(t *testing.T) {
@@ -193,6 +194,13 @@ func TestDictionaryListPagination(t *testing.T) {
 	require.Contains(t, filtered.Body.String(), first)
 	require.NotContains(t, filtered.Body.String(), second)
 
+	searched := dictionaryRequest(api, scope, "GET", scope.OrgPath("/dictionaries?limit=1&search=ALPH"), "")
+	require.Equal(t, 200, searched.Code, searched.Body.String())
+	require.Contains(t, searched.Body.String(), first)
+	require.Contains(t, searched.Body.String(), `"total":1`)
+	wildcard := dictionaryRequest(api, scope, "GET", scope.OrgPath("/dictionaries?search=%25"), "")
+	require.Contains(t, wildcard.Body.String(), `"total":0`)
+
 	invalid := dictionaryRequest(api, scope, "GET", scope.OrgPath("/dictionaries?limit=999&offset=20&projectId="+scope.ProjectID), "")
 	require.Equal(t, 200, invalid.Code, invalid.Body.String())
 	require.Contains(t, invalid.Body.String(), `"total":2`)
@@ -228,7 +236,14 @@ func TestDictionaryNormalizeWords(t *testing.T) {
 		{"İ", "İ", "i\u0307", true},
 		{"l’esprit", "l’esprit", "l’esprit", true},
 		{"品牌١", "品牌١", "品牌١", true},
-		{"two words", "", "", false},
+		{"Hyper \u00a0 Localise", "Hyper Localise", "hyper localise", true},
+		{"Node.js", "Node.js", "node.js", true},
+		{"AT&T", "AT&T", "at&t", true},
+		{".NET", ".NET", ".net", true},
+		{"a  " + strings.Repeat("x", 62), "a " + strings.Repeat("x", 62), "a " + strings.Repeat("x", 62), true},
+		{"...", "", "", false},
+		{"&", "", "", false},
+		{"a/b", "", "", false},
 		{"#comment", "", "", false},
 		{"emoji😀", "", "", false},
 		{strings.Repeat("x", 65), "", "", false},
@@ -241,7 +256,7 @@ func TestDictionaryNormalizeWords(t *testing.T) {
 			require.Equal(t, tc.folded, word.folded)
 		})
 	}
-	words := parseDictionaryWords("# ignore\r\nAuthKit\r\nauthkit\n\nCafe\u0301\nCafé\ninvalid phrase\nHyperlocalise")
+	words := parseDictionaryWords("# ignore\r\nAuthKit\r\nauthkit\n\nCafe\u0301\nCafé\ninvalid!word\nHyperlocalise")
 	require.Equal(t, []normalizedDictionaryWord{{"AuthKit", "authkit"}, {"Café", "café"}, {"Hyperlocalise", "hyperlocalise"}}, words)
 }
 
@@ -294,16 +309,16 @@ func TestDictionaryLocaleAndPageValidation(t *testing.T) {
 }
 
 func TestDictionaryResolvedWordPriorityAndCaps(t *testing.T) {
-	rows := []dictionaryResolvedWord{
-		{word: "authkit", folded: "authkit", dictionaryID: "b", priority: 10, createdAt: testDictionaryTime},
-		{word: "AuthKit", folded: "authkit", dictionaryID: "a", priority: 0, createdAt: testDictionaryTime},
-		{word: "HYPERLOCALISE", folded: "hyperlocalise", dictionaryID: "b", priority: 0, createdAt: testDictionaryTime.Add(time.Second)},
-		{word: "Hyperlocalise", folded: "hyperlocalise", dictionaryID: "a", priority: 0, createdAt: testDictionaryTime},
-		{word: "ZED", folded: "zed", dictionaryID: "b", priority: 0, createdAt: testDictionaryTime},
-		{word: "Zed", folded: "zed", dictionaryID: "a", priority: 0, createdAt: testDictionaryTime},
+	rows := []acceptedwords.Word{
+		{Word: "authkit", Folded: "authkit", DictionaryID: "b", Priority: 10, CreatedAt: testDictionaryTime},
+		{Word: "AuthKit", Folded: "authkit", DictionaryID: "a", Priority: 0, CreatedAt: testDictionaryTime},
+		{Word: "HYPERLOCALISE", Folded: "hyperlocalise", DictionaryID: "b", Priority: 0, CreatedAt: testDictionaryTime.Add(time.Second)},
+		{Word: "Hyperlocalise", Folded: "hyperlocalise", DictionaryID: "a", Priority: 0, CreatedAt: testDictionaryTime},
+		{Word: "ZED", Folded: "zed", DictionaryID: "b", Priority: 0, CreatedAt: testDictionaryTime},
+		{Word: "Zed", Folded: "zed", DictionaryID: "a", Priority: 0, CreatedAt: testDictionaryTime},
 	}
-	require.Equal(t, []string{"AuthKit", "Hyperlocalise", "Zed"}, mergeDictionaryWords(rows))
-	require.Empty(t, mergeDictionaryWords(nil))
+	require.Equal(t, []string{"AuthKit", "Hyperlocalise", "Zed"}, acceptedwords.Merge(rows).Words)
+	require.Empty(t, acceptedwords.Merge(nil).Words)
 
 	priority0 := 0
 	priority10 := 10
@@ -313,112 +328,8 @@ func TestDictionaryResolvedWordPriorityAndCaps(t *testing.T) {
 		{ID: "empty", WordsVersion: 1},
 	}
 	selected, resolved := selectResolvedDictionaries(attached, rows[:2])
-	require.Equal(t, []string{"AuthKit"}, resolved)
+	require.Equal(t, []string{"AuthKit"}, resolved.Words)
 	require.Equal(t, []string{"a", "empty"}, dictionaryIDsForTest(selected))
-	words := make([]string, 6000)
-	for i := range words {
-		words[i] = "word"
-	}
-	require.Len(t, capDictionaryWords(words), 5000)
-	for i := range words {
-		words[i] = strings.Repeat("界", 64)
-	}
-	capped := capDictionaryWords(words)
-	require.Less(t, len(capped), 5000)
-	encoded, err := json.Marshal(capped)
-	require.NoError(t, err)
-	require.LessOrEqual(t, len(encoded), dictionaryMaxResolvedBytes)
-	next, err := json.Marshal(append(capped, words[0]))
-	require.NoError(t, err)
-	require.Greater(t, len(next), dictionaryMaxResolvedBytes)
-}
-
-func TestIsSimpleASCIIJSON(t *testing.T) {
-	for _, word := range []string{"", "AuthKit", "word-1", "A Z", "~!@#$%^*()", "0123456789"} {
-		require.True(t, isSimpleASCIIJSON(word), word)
-		encoded, err := json.Marshal(word)
-		require.NoError(t, err)
-		require.Equal(t, len(word)+2, len(encoded), "fast-path length must match json.Marshal for %q", word)
-	}
-
-	for _, word := range []string{
-		`quote"here`,
-		`back\slash`,
-		"a&b",
-		"a<b",
-		"a>b",
-		"line\nbreak",
-		"tab\there",
-		"hi\x1f",
-		string([]byte{0x00}),
-	} {
-		require.False(t, isSimpleASCIIJSON(word), word)
-		encoded, err := json.Marshal(word)
-		require.NoError(t, err)
-		require.NotEqual(t, len(word)+2, len(encoded), "escaped JSON length must differ from raw+2 for %q", word)
-	}
-
-	for _, word := range []string{"café", "你好", "\x7f"} {
-		// Reject non-simple input even when marshaled length happens to equal len+2.
-		require.False(t, isSimpleASCIIJSON(word), word)
-	}
-}
-
-func TestCapDictionaryWordsFastPathMatchesMarshalBudget(t *testing.T) {
-	referenceCap := func(words []string) []string {
-		result := make([]string, 0, min(len(words), dictionaryMaxResolvedWords))
-		bytes := 2
-		for _, word := range words {
-			encoded, err := json.Marshal(word)
-			if err != nil {
-				break
-			}
-			extra := len(encoded)
-			if len(result) > 0 {
-				extra++
-			}
-			if len(result) >= dictionaryMaxResolvedWords || bytes+extra > dictionaryMaxResolvedBytes {
-				break
-			}
-			result = append(result, word)
-			bytes += extra
-		}
-		return result
-	}
-
-	t.Run("simple ascii only", func(t *testing.T) {
-		words := make([]string, 100)
-		for i := range words {
-			words[i] = "Brand" + strings.Repeat("x", i%8)
-		}
-		require.Equal(t, referenceCap(words), capDictionaryWords(words))
-	})
-
-	t.Run("html and quote escapes near byte budget", func(t *testing.T) {
-		// Escaped forms are longer than len(word)+2; misclassifying them as
-		// simple ASCII would over-fill the resolved dictionary payload.
-		filler := strings.Repeat("w", 200)
-		words := []string{}
-		for len(words) < 2000 {
-			words = append(words, filler, `a&b`, `a<b`, `a>b`, `say"hi`, `path\ok`, "café")
-		}
-		got := capDictionaryWords(words)
-		want := referenceCap(words)
-		require.Equal(t, want, got)
-		encoded, err := json.Marshal(got)
-		require.NoError(t, err)
-		require.LessOrEqual(t, len(encoded), dictionaryMaxResolvedBytes)
-		if len(got) < len(words) {
-			next, err := json.Marshal(append(got, words[len(got)]))
-			require.NoError(t, err)
-			require.Greater(t, len(next), dictionaryMaxResolvedBytes)
-		}
-	})
-
-	t.Run("control characters use marshal path", func(t *testing.T) {
-		words := []string{"ok", "bad\x00", "also\x1f", "fine"}
-		require.Equal(t, referenceCap(words), capDictionaryWords(words))
-	})
 }
 
 func dictionaryIDsForTest(dictionaries []dictionaryRecord) []string {
@@ -460,7 +371,7 @@ func TestDictionaryPostgresLifecycle(t *testing.T) {
 		{"GET", scope.OrgPath("/dictionaries?limit=1"), "", 200},
 		{"POST", path + "/words", `{"locale":"en_us","word":"AuthKit"}`, 201},
 		{"POST", path + "/words", `{"locale":"en-US","word":"authkit"}`, 409},
-		{"POST", path + "/words/import", `{"locale":"en-US","content":"AuthKit\nHyperlocalise\ninvalid phrase"}`, 200},
+		{"POST", path + "/words/import", `{"locale":"en-US","content":"AuthKit\nHyperlocalise\ninvalid!word"}`, 200},
 		{"GET", path + "/words?locale=en-US", "", 200},
 		{"POST", path + "/projects", `{"projectId":"` + scope.ProjectID + `"}`, 200},
 		{"POST", scope.OrgPath("/projects/" + scope.ProjectID + "/dictionaries"), `{"dictionaryId":"` + body.Dictionary.ID + `"}`, 200},

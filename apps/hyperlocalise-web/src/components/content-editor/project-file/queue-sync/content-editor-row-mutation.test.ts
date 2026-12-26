@@ -49,12 +49,12 @@ describe("applyRowMutation", () => {
         isHidden: false,
       });
       expect(hidden).not.toHaveProperty("isHidden");
-      const unlocked = applyRowMutation(row({ isLocked: true }), {
-        kind: "set_locked",
-        segmentIds: ["segment-1"],
-        isLocked: false,
-      });
+      const unlocked = applyRowMutation(
+        row({ isLocked: true, lockedBy: { name: "Mai Tran", at: "2026-12-18T09:00:00.000Z" } }),
+        { kind: "set_locked", segmentIds: ["segment-1"], isLocked: false },
+      );
       expect(unlocked).not.toHaveProperty("isLocked");
+      expect(unlocked).not.toHaveProperty("lockedBy");
     });
 
     it("keeps the row object when the flag already has the value", () => {
@@ -145,6 +145,32 @@ describe("applyRowMutation", () => {
           designUrl: null,
         }),
       ).toBe(unlinked);
+    });
+  });
+
+  describe("set_context", () => {
+    it("sets and clears the context note", () => {
+      const noted = applyRowMutation(row({ context: null }), {
+        kind: "set_context",
+        segmentIds: ["segment-1"],
+        context: "Checkout button",
+      });
+      expect(noted.context).toBe("Checkout button");
+      expect(
+        applyRowMutation(noted, { kind: "set_context", segmentIds: ["segment-1"], context: null })
+          .context,
+      ).toBeNull();
+    });
+
+    it("keeps the row when the note is unchanged", () => {
+      const noted = row({ context: "Checkout button" });
+      expect(
+        applyRowMutation(noted, {
+          kind: "set_context",
+          segmentIds: ["segment-1"],
+          context: "Checkout button",
+        }),
+      ).toBe(noted);
     });
   });
 

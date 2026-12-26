@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 )
 
 // Memory entry review statuses (memory_entries.review_status).
@@ -32,11 +34,40 @@ const EXPORT_REVIEW_STATUS_ALL = "all"
 // detail view reads; the external* keys keep the source tool's dates and authors.
 const (
 	METADATA_CONTEXT_KEY             = "context"
+	MetadataSegmentKey               = "segmentKey"
+	MetadataExternalProject          = "externalProject"
 	METADATA_EXTERNAL_CREATED_AT_KEY = "externalCreatedAt"
 	METADATA_EXTERNAL_UPDATED_AT_KEY = "externalUpdatedAt"
 	METADATA_EXTERNAL_CREATED_BY_KEY = "externalCreatedBy"
 	METADATA_EXTERNAL_UPDATED_BY_KEY = "externalUpdatedBy"
 )
+
+// Statuses of a finished import (memory_import_attempts.status).
+const (
+	ImportStatusCompleted           = "completed"
+	ImportStatusPartiallySuccessful = "partially_successful"
+	ImportStatusFailed              = "failed"
+)
+
+// The failure an import records when nothing in the file could be read. The reasons are in its
+// diagnostics.
+const (
+	ImportFailureCode                = "memory_interchange_failed"
+	ImportFailureNoImportableEntries = "memory import contains no importable translation units"
+)
+
+// ImportStatus returns how an import ended: failed when every unit was refused or the file could
+// not be read, partially successful when only some were.
+func ImportStatus(totalRead, failed int) string {
+	switch {
+	case failed == 0:
+		return ImportStatusCompleted
+	case totalRead == 0:
+		return ImportStatusFailed
+	default:
+		return ImportStatusPartiallySuccessful
+	}
+}
 
 // ImportOptions are the per-import choices a caller makes.
 type ImportOptions struct {
@@ -112,6 +143,12 @@ func ImportMetadataJSON(candidate Candidate) []byte {
 	if value := strings.TrimSpace(candidate.Context); value != "" {
 		metadata[METADATA_CONTEXT_KEY] = value
 	}
+	if value := strings.TrimSpace(candidate.SegmentKey); value != "" {
+		metadata[MetadataSegmentKey] = value
+	}
+	if value := strings.TrimSpace(candidate.Project); value != "" {
+		metadata[MetadataExternalProject] = value
+	}
 	if candidate.CreatedAt != nil {
 		metadata[METADATA_EXTERNAL_CREATED_AT_KEY] = candidate.CreatedAt.UTC().Format(time.RFC3339)
 	}
@@ -137,6 +174,17 @@ type ExportFilter struct {
 	TargetLocale string
 	// ReviewStatus is approved, pending, rejected, or "" for every status.
 	ReviewStatus string
+	// AllProjectNames lets the export name every project of the memory's organization.
+	AllProjectNames bool
+	// ProjectIDs are the projects the export may name when AllProjectNames is off. The caller
+	// lists only projects the person exporting can open.
+	ProjectIDs []string
+	// TargetLocales are the only target languages the person exporting may read, or nil for all.
+	TargetLocales []string
+	// EntryIDs are the only entries to export, or nil for every entry the other filters allow.
+	EntryIDs []string
+	// Matching exports only the entries the entry list shows for these filters, or nil.
+	Matching *memoryentries.Filters
 }
 
 // ParseExportReviewStatus validates an export's reviewStatus option. Empty means approved only,
@@ -159,6 +207,13 @@ func ParseExportReviewStatus(raw string) (string, error) {
 func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
 	where := `e.memory_id=$1`
 	args := []any{memoryID}
+	if filter.Matching != nil {
+		where, args = memoryentries.Where(memoryID, nil, *filter.Matching)
+	}
+	if filter.EntryIDs != nil {
+		args = append(args, filter.EntryIDs)
+		where += ` and e.id=any($` + strconv.Itoa(len(args)) + `::uuid[])`
+	}
 	if filter.SourceLocale != "" {
 		args = append(args, filter.SourceLocale)
 		where += ` and e.source_locale=$` + strconv.Itoa(len(args))
@@ -167,17 +222,32 @@ func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
 		args = append(args, filter.TargetLocale)
 		where += ` and e.target_locale=$` + strconv.Itoa(len(args))
 	}
+	if filter.TargetLocales != nil {
+		args = append(args, filter.TargetLocales)
+		where += ` and e.target_locale=any($` + strconv.Itoa(len(args)) + `::text[])`
+	}
 	if filter.ReviewStatus != "" {
 		args = append(args, filter.ReviewStatus)
 		where += ` and e.review_status=$` + strconv.Itoa(len(args))
 	}
+	projectName, projectJoin := `''`, ``
+	if filter.AllProjectNames || len(filter.ProjectIDs) > 0 {
+		projectName = `coalesce(p.name, '')`
+		projectJoin = `
+		left join projects p on p.id=e.metadata->>'projectId' and p.organization_id=(select organization_id from memories where id=$1)`
+		if !filter.AllProjectNames {
+			args = append(args, filter.ProjectIDs)
+			projectJoin += ` and p.id=any($` + strconv.Itoa(len(args)) + `::text[])`
+		}
+	}
 	return `select e.source_locale, e.target_locale, e.source_text, e.target_text, e.match_score, e.external_key,
 		e.review_status, e.metadata, e.created_at, e.updated_at,
 		coalesce(nullif(trim(concat(coalesce(cu.first_name,''),' ',coalesce(cu.last_name,''))),''), cu.email, ''),
-		coalesce(nullif(trim(concat(coalesce(mu.first_name,''),' ',coalesce(mu.last_name,''))),''), mu.email, '')
+		coalesce(nullif(trim(concat(coalesce(mu.first_name,''),' ',coalesce(mu.last_name,''))),''), mu.email, ''),
+		` + projectName + `
 		from memory_entries e
 		left join users cu on cu.id=e.created_by_user_id
-		left join users mu on mu.id=e.modified_by_user_id
+		left join users mu on mu.id=e.modified_by_user_id` + projectJoin + `
 		where ` + where + ` order by e.created_at asc, e.id asc`, args
 }
 
@@ -192,15 +262,18 @@ func ScanExportRow(row RowScanner) (Candidate, error) {
 	var candidate Candidate
 	var metadata []byte
 	var createdAt, updatedAt time.Time
-	var createdBy, changedBy string
+	var createdBy, changedBy, project string
 	if err := row.Scan(
 		&candidate.SourceLocale, &candidate.TargetLocale, &candidate.SourceText, &candidate.TargetText,
 		&candidate.MatchScore, &candidate.ExternalKey, &candidate.ReviewStatus, &metadata,
-		&createdAt, &updatedAt, &createdBy, &changedBy,
+		&createdAt, &updatedAt, &createdBy, &changedBy, &project,
 	); err != nil {
 		return Candidate{}, err
 	}
 	applyExportMetadata(&candidate, metadata, createdAt, updatedAt, createdBy, changedBy)
+	if project != "" {
+		candidate.Project = project
+	}
 	return candidate, nil
 }
 
@@ -222,15 +295,9 @@ func applyExportMetadata(candidate *Candidate, raw []byte, createdAt, updatedAt 
 		utc := fallback.UTC()
 		return &utc
 	}
-	firstNonEmpty := func(values ...string) string {
-		for _, value := range values {
-			if value != "" {
-				return value
-			}
-		}
-		return ""
-	}
 	candidate.Context = text(METADATA_CONTEXT_KEY)
+	candidate.SegmentKey = text(MetadataSegmentKey)
+	candidate.Project = text(MetadataExternalProject)
 	candidate.CreatedAt = date(METADATA_EXTERNAL_CREATED_AT_KEY, createdAt)
 	candidate.ChangedAt = date(METADATA_EXTERNAL_UPDATED_AT_KEY, updatedAt)
 	candidate.CreatedBy = firstNonEmpty(text(METADATA_EXTERNAL_CREATED_BY_KEY), strings.TrimSpace(createdBy))

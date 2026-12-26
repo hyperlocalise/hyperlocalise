@@ -60,6 +60,7 @@ type figmaVisualContextSyncResult struct {
 }
 
 func (api *editorCatAPI) registerInternal(mux *http.ServeMux) {
+	api.registerInternalMemoryUsage(mux)
 	mux.HandleFunc("POST /internal/figma/visual-context/sync", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
 			writeUnauthorized(w, "service authentication unavailable")
@@ -74,7 +75,7 @@ func (api *editorCatAPI) registerInternal(mux *http.ServeMux) {
 
 func (api *editorCatAPI) syncFigmaVisualContext(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	if api.pool == nil {
+	if api.Pool == nil {
 		writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 		return
 	}
@@ -180,7 +181,7 @@ func (api *editorCatAPI) applyFigmaVisualContextSync(r *http.Request, payload fi
 	}
 	ctx := r.Context()
 	var source string
-	err = api.pool.QueryRow(ctx, `select source from projects where id=$1 and organization_id=$2`,
+	err = api.Pool.QueryRow(ctx, `select source from projects where id=$1 and organization_id=$2`,
 		payload.ProjectID, payload.OrganizationID).Scan(&source)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, missingEditorCatProject()
@@ -195,7 +196,7 @@ func (api *editorCatAPI) applyFigmaVisualContextSync(r *http.Request, payload fi
 	for _, binding := range payload.Bindings {
 		requestedIDs = append(requestedIDs, binding.TranslationKeyID)
 	}
-	rows, err := api.pool.Query(ctx, `
+	rows, err := api.Pool.Query(ctx, `
         select id::text from project_translation_keys
         where organization_id=$1 and project_id=$2 and id = any($3::uuid[])`,
 		payload.OrganizationID, payload.ProjectID, requestedIDs,
@@ -254,7 +255,7 @@ func (api *editorCatAPI) applyFigmaVisualContextSync(r *http.Request, payload fi
 	cfg, _ := decodeVisualContextConfig(data, payload.ContentType)
 	name := optionalTrimmedVisualContextName(payload.Name)
 
-	tx, err := api.pool.Begin(ctx)
+	tx, err := api.Pool.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}

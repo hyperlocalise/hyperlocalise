@@ -35,7 +35,7 @@ export class GoSvcDictionaryApi {
 
   list(
     organizationSlug: string,
-    query: GoSvcPageQuery & { projectId?: string } = {},
+    query: GoSvcPageQuery & { search?: string; projectId?: string } = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ dictionaries: DictionaryRecord[]; total: number }>(
@@ -65,7 +65,13 @@ export class GoSvcDictionaryApi {
   update(
     organizationSlug: string,
     dictionaryId: string,
-    body: { name?: string; description?: string; status?: DictionaryRecord["status"] },
+    body: {
+      name?: string;
+      description?: string;
+      status?: DictionaryRecord["status"];
+      /** Replaces the whole list. */
+      sharedLocales?: string[];
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ dictionary: DictionaryRecord }>(
@@ -113,12 +119,25 @@ export class GoSvcDictionaryWordsApi {
   add(
     organizationSlug: string,
     dictionaryId: string,
-    body: { locale: string; word: string },
+    body: { locale: string; word: string; matchCase?: boolean },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ word: DictionaryWord }>(
       orgPath(organizationSlug, "dictionaries", dictionaryId, "words"),
       { method: "POST", body, ...options },
+    );
+  }
+
+  update(
+    organizationSlug: string,
+    dictionaryId: string,
+    wordId: string,
+    body: { matchCase: boolean },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ word: DictionaryWord }>(
+      orgPath(organizationSlug, "dictionaries", dictionaryId, "words", wordId),
+      { method: "PATCH", body, ...options },
     );
   }
 
@@ -145,6 +164,8 @@ export class GoSvcDictionaryWordsApi {
       /** "paste" for words typed into the app; defaults to "file". */
       origin?: "file" | "paste";
       fileName?: string;
+      /** Turns Match case on for every word added. */
+      matchCase?: boolean;
     },
     options: GoSvcRequestOptions = {},
   ) {
@@ -259,6 +280,8 @@ export class GoSvcProjectDictionariesApi {
     return this.request.json<{
       locale: string;
       words: string[];
+      /** The entries of `words` accepted only as written. */
+      caseSensitiveWords?: string[];
       wordsVersion: string;
       dictionaryIds: string[];
     }>(orgPath(organizationSlug, "projects", projectId, "dictionaries", "resolved"), {

@@ -160,6 +160,8 @@ func TestDictionaryWordCreateReturnsAuthorAndSource(t *testing.T) {
 	require.Equal(t, "manual", body.Word.Source)
 	require.NotNil(t, body.Word.CreatedBy)
 	require.Equal(t, scope.UserID, body.Word.CreatedBy.UserID)
+	// The test user has no name, only an email address.
+	require.Contains(t, body.Word.CreatedBy.Name, "@example.com")
 }
 
 func TestDictionaryImportDryRunOriginAndEvents(t *testing.T) {
@@ -183,7 +185,7 @@ func TestDictionaryImportDryRunOriginAndEvents(t *testing.T) {
 		publisher := &recordingActivityLogPublisher{}
 		api.activityLog = publisher
 		id := scope.MustDictionary(t, "", "Brand names")
-		rec := dictionaryRequest(api, scope, "POST", scope.OrgPath("/dictionaries/"+id+"/words/import"), `{"locale":"en-US","content":"Iris\niris\nbad word","fileName":"brand-terms.csv"}`)
+		rec := dictionaryRequest(api, scope, "POST", scope.OrgPath("/dictionaries/"+id+"/words/import"), `{"locale":"en-US","content":"Iris\niris\nbad!word","fileName":"brand-terms.csv"}`)
 		require.Equal(t, 200, rec.Code, rec.Body.String())
 		var source string
 		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select source from spellcheck_word_library_words where library_id=$1`, id).Scan(&source))

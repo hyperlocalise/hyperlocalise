@@ -15,14 +15,11 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
-import {
-  PageHeader,
-  WorkspacePageShell,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-resource-shared";
+import { Box } from "@/components/ui/layout/box";
+import { PageHeader } from "@/components/ui/page-header";
+import { PageShell } from "@/components/ui/page-shell";
 import { AutomationsMockUI } from "@/components/marketing/product/automations-mock-ui";
-import { DomainsMockUI } from "@/components/marketing/product/domains-mock-ui";
 import { GuidelineMockUI } from "@/components/marketing/product/guideline-mock-ui";
-import { HyperlabMockUI } from "@/components/marketing/product/hyperlab-mock-ui";
 import { ReportsMockUI } from "@/components/marketing/product/reports-mock-ui";
 import type { MarketingMockMeshPosition } from "@/components/marketing/product/marketing-mock-shell";
 
@@ -47,10 +44,6 @@ function FeatureTeaserShowcase({ feature, aside }: { feature: FeatureTeaserId; a
       return <AutomationsMockUI {...teaserMockProps} aside={aside} />;
     case "guideline":
       return <GuidelineMockUI {...teaserMockProps} aside={aside} />;
-    case "domains":
-      return <DomainsMockUI {...teaserMockProps} aside={aside} />;
-    case "hyperlab":
-      return <HyperlabMockUI {...teaserMockProps} aside={aside} />;
     case "reports":
       return <ReportsMockUI {...teaserMockProps} aside={aside} />;
   }
@@ -70,15 +63,15 @@ export function FeatureTeaserPage({ feature }: { feature: FeatureTeaserId }) {
   );
 
   return (
-    <WorkspacePageShell>
+    <PageShell>
       <PageHeader
         title={intl.formatMessage(config.pageTitle)}
         statusLabel={intl.formatMessage(featureTeaserMessages.previewBadge)}
       />
 
-      <section aria-label={intl.formatMessage(config.pageTitle)}>
+      <Box tagName="section" aria-label={intl.formatMessage(config.pageTitle)}>
         <FeatureTeaserShowcase feature={feature} aside={ctaPanel} />
-      </section>
-    </WorkspacePageShell>
+      </Box>
+    </PageShell>
   );
 }

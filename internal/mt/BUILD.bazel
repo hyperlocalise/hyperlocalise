@@ -37,5 +37,8 @@ go_test(
         "validate_test.go",
     ],
     embed = [":mt"],
-    deps = ["@com_github_stretchr_testify//require"],
+    deps = [
+        "@com_github_stretchr_testify//require",
+        "@com_github_translated_lara_go//lara",
+    ],
 )

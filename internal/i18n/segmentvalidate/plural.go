@@ -102,3 +102,73 @@ func missingPluralCheck(locale, target string) (Check, bool) {
 		RelatedTokens: cases,
 	}, true
 }
+
+// EmptyPluralCases returns the plural or selectordinal categories, `other` included, that an
+// ICU block in message has a case for but whose text is blank, such as
+// `{count, plural, one {Ein Element} other {}}`. A form the locale selects shows nothing when
+// its case is blank, so approval needs text in each. Exact cases such as `=0 {}` may be blank
+// on purpose and are left alone, as are categories the locale never selects.
+func EmptyPluralCases(locale, message string) []string {
+	if strings.TrimSpace(locale) == "" || !strings.ContainsAny(message, "{") {
+		return nil
+	}
+	elements, err := icuparser.Parse(message, nil)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	seen := map[string]struct{}{}
+	var walk func([]icuparser.Element)
+	walk = func(elements []icuparser.Element) {
+		for _, element := range elements {
+			switch element := element.(type) {
+			case icuparser.PluralElement:
+				pluralType := string(element.Type())
+				for _, option := range element.Options {
+					walk(option.Value)
+					if option.Selector != "other" && !pluralrules.Selects(locale, pluralType, option.Selector) {
+						continue
+					}
+					if !blankElements(option.Value) {
+						continue
+					}
+					if _, ok := seen[option.Selector]; ok {
+						continue
+					}
+					seen[option.Selector] = struct{}{}
+					out = append(out, option.Selector)
+				}
+			case icuparser.SelectElement:
+				for _, option := range element.Options {
+					walk(option.Value)
+				}
+			case icuparser.TagElement:
+				walk(element.Children)
+			}
+		}
+	}
+	walk(elements)
+	return out
+}
+
+// blankElements reports whether a case's text is only whitespace.
+func blankElements(elements []icuparser.Element) bool {
+	for _, element := range elements {
+		literal, ok := element.(icuparser.LiteralElement)
+		if !ok || strings.TrimSpace(literal.Value) != "" {
+			return false
+		}
+	}
+	return true
+}
+
+func EmptyPluralMessage(locale string, cases []string) string {
+	if len(cases) == 1 {
+		return fmt.Sprintf("Locale %s needs text in plural case %q.", locale, cases[0])
+	}
+	quoted := make([]string, len(cases))
+	for i, category := range cases {
+		quoted[i] = fmt.Sprintf("%q", category)
+	}
+	return fmt.Sprintf("Locale %s needs text in plural cases %s.", locale, strings.Join(quoted, ", "))
+}

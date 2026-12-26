@@ -11,10 +11,11 @@ import (
 )
 
 type glossaryConceptPageResponse struct {
-	Concepts   []glossaryConceptPageRow `json:"concepts"`
-	NextCursor *string                  `json:"nextCursor"`
-	Total      int                      `json:"total"`
-	Pagination struct {
+	Concepts          []glossaryConceptPageRow `json:"concepts"`
+	NextCursor        *string                  `json:"nextCursor"`
+	Total             int                      `json:"total"`
+	UsageStatusCounts map[string]int           `json:"usageStatusCounts"`
+	Pagination        struct {
 		Limit    int  `json:"limit"`
 		Returned int  `json:"returned"`
 		HasMore  bool `json:"hasMore"`
@@ -106,4 +107,70 @@ func TestGlossaryConceptPageFiltersAndSort(t *testing.T) {
 		require.Equal(t, http.StatusBadRequest, rec.Code)
 		require.Contains(t, rec.Body.String(), "invalid_glossary_payload")
 	})
+}
+
+func TestGlossaryConceptPageUsageStatus(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	glossaryID := scope.MustGlossary(t, "", "Product terms", "en-US")
+	signIn := mustGlossaryConcept(t, scope, glossaryID, "Sign in", "", "")
+	mustGlossaryTerm(t, scope, glossaryID, signIn, "en-US", "Sign in")
+	login := mustGlossaryTerm(t, scope, glossaryID, signIn, "en-US", "Login")
+	mustGlossaryTerm(t, scope, glossaryID, signIn, "fr-FR", "Se connecter")
+	cart := mustGlossaryConcept(t, scope, glossaryID, "Shopping cart", "", "")
+	mustGlossaryTerm(t, scope, glossaryID, cart, "en-US", "Shopping cart")
+	einkauf := mustGlossaryTerm(t, scope, glossaryID, cart, "de-DE", "Einkaufswagen")
+	_, err := scope.Pool.Exec(t.Context(), `update glossary_terms set status='not_recommended', forbidden=true where id=$1`, login)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update glossary_terms set status='obsolete' where id=$1`, einkauf)
+	require.NoError(t, err)
+
+	base := scope.OrgPath("/glossaries/" + glossaryID + "/concepts/page?sort=primary_term&sortDir=asc")
+	page := func(t *testing.T, query string) glossaryConceptPageResponse {
+		t.Helper()
+		rec := glossaryRequest(api, scope, http.MethodGet, base+query, "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		return decodeGlossaryConceptPage(t, rec)
+	}
+	primaryTerms := func(page glossaryConceptPageResponse) []string {
+		names := []string{}
+		for _, concept := range page.Concepts {
+			names = append(names, concept.PrimaryTerm)
+		}
+		return names
+	}
+
+	all := page(t, "")
+	require.Equal(t, []string{"Shopping cart", "Sign in"}, primaryTerms(all))
+	terms := []string{}
+	for _, term := range all.Concepts[1].Terms {
+		terms = append(terms, term.Term)
+	}
+	require.ElementsMatch(t, []string{"Sign in", "Login", "Se connecter"}, terms)
+	require.Equal(t, map[string]int{"preferred": 2, "admitted": 0, "deprecated": 1, "forbidden": 1}, all.UsageStatusCounts)
+
+	forbidden := page(t, "&usageStatus=forbidden")
+	require.Equal(t, []string{"Sign in"}, primaryTerms(forbidden))
+	// The counts ignore the page's filters.
+	require.Equal(t, all.UsageStatusCounts, forbidden.UsageStatusCounts)
+	// A forbidden term counts as forbidden only, not as deprecated too.
+	require.Equal(t, []string{"Shopping cart"}, primaryTerms(page(t, "&usageStatus=deprecated")))
+
+	rec := glossaryRequest(api, scope, http.MethodGet, base+"&usageStatus=obsolete", "")
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+}
+
+func TestGlossaryConceptPageSyncedGlossary(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	glossaryID := scope.MustGlossary(t, "", "Synced terms", "en-US")
+	concept := mustGlossaryConcept(t, scope, glossaryID, "Checkout", "", "")
+	mustGlossaryTerm(t, scope, glossaryID, concept, "en-US", "Checkout")
+	_, err := scope.Pool.Exec(t.Context(), `update glossaries set source='external_tms' where id=$1`, glossaryID)
+	require.NoError(t, err)
+
+	rec := glossaryRequest(api, scope, http.MethodGet, scope.OrgPath("/glossaries/"+glossaryID+"/concepts/page"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	page := decodeGlossaryConceptPage(t, rec)
+	require.Equal(t, 1, page.Total)
+	require.Equal(t, "Checkout", page.Concepts[0].PrimaryTerm)
+	require.Len(t, page.Concepts[0].Terms, 1)
 }

@@ -6,9 +6,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -31,6 +32,20 @@ func overviewRequest(api *overviewAPI, scope *testenv.Scope, path string) *httpt
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 	return rec
+}
+
+// overviewTranslationMetrics returns the translations per day that the dashboard shows.
+func overviewTranslationMetrics(t *testing.T, api *overviewAPI, scope *testenv.Scope) overviewMetricSeries {
+	t.Helper()
+	rec := overviewRequest(api, scope, scope.OrgPath("/overview/metrics"))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Metrics struct {
+			Translations overviewMetricSeries `json:"translations"`
+		} `json:"metrics"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	return body.Metrics.Translations
 }
 
 func TestOverviewRoutes(t *testing.T) {
@@ -66,6 +81,68 @@ func TestOverviewRoutes(t *testing.T) {
 		require.GreaterOrEqual(t, body.Metrics.Jobs.Count, 1)
 		require.Equal(t, 1, body.Metrics.Issues.Open)
 		require.Nil(t, body.Metrics.Automations)
+	})
+
+	t.Run("adds up translations per day across the projects a member can open", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "member", false)
+		projects := &projectAPI{pool: scope.Pool}
+		first := scope.ProjectID
+		second := scope.MustProject(t, "second_"+uuid.NewString(), "Second")
+		hidden := scope.MustProject(t, "hidden_"+uuid.NewString(), "Hidden")
+		_, err := scope.Pool.Exec(t.Context(), `update projects set team_id=$2 where id = any($1::text[])`,
+			[]string{first, second}, scope.MustTeam(t, "mine", "Mine", "member"))
+		require.NoError(t, err)
+		_, err = scope.Pool.Exec(t.Context(), `update projects set team_id=$2 where id=$1`,
+			hidden, scope.MustTeam(t, "other", "Other", ""))
+		require.NoError(t, err)
+
+		// The handler shares this clock, so the days match even if the test runs across midnight.
+		now := time.Now().UTC()
+		api.now = func() time.Time { return now }
+		twoDaysAgo := now.Add(-48 * time.Hour)
+		add := func(projectID, locale string, updatedAt time.Time) {
+			key := mustProjectTranslationKey(t, projects, scope.OrganizationID, projectID, uuid.NewString(), "Hello")
+			mustProjectTranslation(t, projects, scope.OrganizationID, projectID, key, locale, "Bonjour", "draft", updatedAt)
+		}
+		add(first, "fr-FR", now)
+		add(first, "de-DE", twoDaysAgo)
+		add(second, "fr-FR", twoDaysAgo)
+		add(second, "de-DE", now.Add(-30*24*time.Hour))
+		add(hidden, "fr-FR", now)
+
+		require.Equal(t, overviewMetricSeries{Count: 3, Series: []int{0, 0, 0, 0, 2, 0, 1}}, overviewTranslationMetrics(t, api, scope))
+	})
+
+	t.Run("counts an admin's translations in every team by UTC day, and no other workspace's", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "admin", false)
+		other := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+		projects := &projectAPI{pool: scope.Pool}
+		withoutTeam := scope.ProjectID
+		inTeam := scope.MustProject(t, "team_"+uuid.NewString(), "Team")
+		_, err := scope.Pool.Exec(t.Context(), `update projects set team_id=$2 where id=$1`,
+			inTeam, scope.MustTeam(t, "other", "Other", ""))
+		require.NoError(t, err)
+
+		now := time.Date(2026, 6, 15, 12, 0, 0, 0, time.UTC)
+		api.now = func() time.Time { return now }
+		midnight := time.Date(2026, 6, 15, 0, 0, 0, 0, time.UTC)
+		add := func(workspace *testenv.Scope, projectID string, updatedAt time.Time) {
+			key := mustProjectTranslationKey(t, projects, workspace.OrganizationID, projectID, uuid.NewString(), "Hello")
+			mustProjectTranslation(t, projects, workspace.OrganizationID, projectID, key, "fr-FR", "Bonjour", "draft", updatedAt)
+		}
+		add(scope, withoutTeam, midnight)
+		add(scope, inTeam, midnight.Add(-time.Second))
+		add(scope, inTeam, midnight.AddDate(0, 0, -6))
+		// Seven days ago is inside the lookback but before the first day of the chart.
+		add(scope, inTeam, midnight.AddDate(0, 0, -6).Add(-time.Second))
+		add(other, other.ProjectID, midnight)
+
+		require.Equal(t, overviewMetricSeries{Count: 3, Series: []int{1, 0, 0, 0, 0, 1, 1}}, overviewTranslationMetrics(t, api, scope))
+	})
+
+	t.Run("shows a week of zeros without translations", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "admin", false)
+		require.Equal(t, overviewMetricSeries{Series: make([]int, overviewLookbackDays)}, overviewTranslationMetrics(t, api, scope))
 	})
 
 	t.Run("returns ranked job activity", func(t *testing.T) {
@@ -145,9 +222,11 @@ func TestOverviewRoutes(t *testing.T) {
 
 	t.Run("loads extras for materialized projects beyond the preview limit", func(t *testing.T) {
 		api, scope := overviewTestAPI(t, "admin", false)
+		credentialID := mustProviderCredential(t, scope, "crowdin")
 		older := "ext:crowdin:older"
 		middle := "ext:crowdin:middle"
 		newer := "ext:crowdin:newer"
+		newest := "ext:crowdin:newest"
 		for _, project := range []struct {
 			id, name, identifier string
 			updatedAt            string
@@ -155,14 +234,16 @@ func TestOverviewRoutes(t *testing.T) {
 			{older, "Older Crowdin", "OLDCRWD", "2026-01-01T00:00:00Z"},
 			{middle, "Middle Crowdin", "MIDCRWD", "2026-02-01T00:00:00Z"},
 			{newer, "Newer Crowdin", "NEWCRWD", "2026-03-01T00:00:00Z"},
+			{newest, "Newest Crowdin", "NWSTCRWD", "2026-04-01T00:00:00Z"},
 		} {
 			_, err := scope.Pool.Exec(t.Context(), `
                 insert into projects (
                     id, organization_id, created_by_user_id, name, identifier, source,
-                    external_provider_kind, external_project_id, created_at, updated_at
-                ) values ($1, $2, $3, $4, $5, 'external_tms', 'crowdin', $6, $7, $7)`,
+                    external_provider_kind, external_project_id, external_provider_credential_id,
+                    created_at, updated_at
+                ) values ($1, $2, $3, $4, $5, 'external_tms', 'crowdin', $6, $7, $8, $8)`,
 				project.id, scope.OrganizationID, scope.UserID, project.name, project.identifier,
-				strings.TrimPrefix(project.id, "ext:crowdin:"), project.updatedAt)
+				strings.TrimPrefix(project.id, "ext:crowdin:"), credentialID, project.updatedAt)
 			require.NoError(t, err)
 		}
 		_, err := scope.Pool.Exec(t.Context(), `
@@ -192,7 +273,7 @@ func TestOverviewRoutes(t *testing.T) {
 				previewIDs = append(previewIDs, project.ID)
 			}
 		}
-		require.Equal(t, []string{newer, middle}, previewIDs)
+		require.Equal(t, []string{newest, newer, middle}, previewIDs)
 
 		rec = overviewRequest(api, scope, scope.OrgPath("/overview/projects")+"?id="+older)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -208,12 +289,55 @@ func TestOverviewRoutes(t *testing.T) {
 		require.Contains(t, byID, older)
 		require.NotContains(t, byID, middle)
 		require.NotContains(t, byID, newer)
+		require.NotContains(t, byID, newest)
 		require.Equal(t, 1, byID[older].FailedCount)
 		require.NotNil(t, byID[older].Domain)
 		require.Equal(t, scope.Slug+".docs.example", *byID[older].Domain)
 		require.NotNil(t, byID[older].LatestJobTitle)
 		require.Equal(t, "text", byID[older].LatestJobTitle.Kind)
 		require.Equal(t, "Broken", byID[older].LatestJobTitle.Text)
+	})
+
+	t.Run("skips synced projects whose connection was removed", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "admin", false)
+		credentialID := mustProviderCredential(t, scope, "crowdin")
+		connected := "ext:crowdin:connected"
+		orphaned := "ext:crowdin:orphaned"
+		for _, project := range []struct {
+			id, identifier string
+			credentialID   *string
+			updatedAt      string
+		}{
+			{connected, "CONCRWD", &credentialID, "2026-01-01T00:00:00Z"},
+			{orphaned, "ORPCRWD", nil, "2026-02-01T00:00:00Z"},
+		} {
+			_, err := scope.Pool.Exec(t.Context(), `
+                insert into projects (
+                    id, organization_id, created_by_user_id, name, identifier, source,
+                    external_provider_kind, external_project_id, external_provider_credential_id,
+                    created_at, updated_at
+                ) values ($1, $2, $3, $1, $4, 'external_tms', 'crowdin', $1, $5, $6, $6)`,
+				project.id, scope.OrganizationID, scope.UserID, project.identifier, project.credentialID, project.updatedAt)
+			require.NoError(t, err)
+		}
+
+		for _, path := range []string{
+			scope.OrgPath("/overview/projects"),
+			scope.OrgPath("/overview/projects") + "?id=" + orphaned + "&id=" + connected,
+		} {
+			rec := overviewRequest(api, scope, path)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var body struct {
+				Projects []overviewProjectItem `json:"projects"`
+			}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			ids := make([]string, 0, len(body.Projects))
+			for _, project := range body.Projects {
+				ids = append(ids, project.ID)
+			}
+			require.Contains(t, ids, connected, path)
+			require.NotContains(t, ids, orphaned, path)
+		}
 	})
 
 	t.Run("returns open board issues", func(t *testing.T) {

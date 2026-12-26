@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { JOB_DESCRIPTION_MAX_LENGTH } from "@/lib/projects/jobs/job-description-limits";
 import { DIFFERENT_REVIEWER_MODES } from "@/lib/projects/jobs/different-reviewer";
 import { createHash } from "node:crypto";
 
@@ -45,7 +46,7 @@ export const maxPublicJobIdempotencyKeyLength = 255;
  * The steps a file job can be made a task for a person at. Stored as the visual workflow Assign
  * task step stores them: `edit` for post-edit.
  */
-export const PUBLIC_TASK_STEPS = ["post_edit", "proofread"] as const;
+export const PUBLIC_TASK_STEPS = ["translate", "post_edit", "proofread"] as const;
 export type PublicTaskStep = (typeof PUBLIC_TASK_STEPS)[number];
 
 function publicTaskAssigneeSchema() {
@@ -61,7 +62,7 @@ export type PublicTaskAssignee = z.infer<ReturnType<typeof publicTaskAssigneeSch
 /** Fields every public job takes, whatever its input. Stored as the in-app job editor stores them. */
 const createPublicJobSharedFields = {
   title: z.string().trim().min(1).max(256).optional(),
-  description: z.string().trim().max(2_048).optional(),
+  description: z.string().trim().max(JOB_DESCRIPTION_MAX_LENGTH).optional(),
   dueAt: z.string().datetime({ offset: true }).optional(),
   ownerEmail: z.string().trim().email().max(320).optional(),
   /**
@@ -152,6 +153,10 @@ export const createPublicJobBodySchema = z.discriminatedUnion("type", [
         .refine((input) => input.sourceFileIds === undefined, {
           message: "Pick strings with one of stringIds, keys, or tags",
           path: ["sourceFileIds"],
+        })
+        .refine((input) => input.sourceVersionIds === undefined, {
+          message: "Pick strings with one of stringIds, keys, or tags",
+          path: ["sourceVersionIds"],
         }),
     })
     .strict(),

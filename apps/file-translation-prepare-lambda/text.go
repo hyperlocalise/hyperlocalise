@@ -61,14 +61,32 @@ func extractSourceEntries(path string, content []byte, importOptions translation
 	slices.Sort(keys)
 	keys = slices.Compact(keys)
 	entries := make([]projecttm.SourceEntry, 0, len(keys))
+	storedKey := storedKeys(keys)
 	for _, key := range javaScriptObjectOrder(keys) {
 		text := texts[key]
 		if jsTrim(text) == "" {
 			continue
 		}
-		entries = append(entries, projecttm.SourceEntry{Key: key, SourceText: text})
+		entries = append(entries, projecttm.SourceEntry{Key: storedKey(key), SourceText: text})
 	}
 	return entries, nil
+}
+
+// storedKeys returns what the project calls each of a file's keys. Ingest stores keys trimmed (a
+// gettext msgid often ends in a line break), and the finished file is written from trimmed keys
+// too. A key keeps its spelling when another key of the file trims to the same, so the two stay
+// apart.
+func storedKeys(keys []string) func(string) string {
+	trimmedCount := make(map[string]int, len(keys))
+	for _, key := range keys {
+		trimmedCount[jsTrim(key)]++
+	}
+	return func(key string) string {
+		if trimmed := jsTrim(key); trimmed != "" && trimmedCount[trimmed] == 1 {
+			return trimmed
+		}
+		return key
+	}
 }
 
 // entryText is an entry's text: a plain string, or an object's string "text".
@@ -188,7 +206,7 @@ func importSettingsActive(sourcePath string, options translationfileparser.Impor
 			len(json.CharacterLimitFields) > 0 || json.HTMLSubfilter || json.ICUSubfilter
 	case "html", "htm":
 		html := options.HTML
-		return len(html.ExcludedElements) > 0 || len(html.MetaNames) > 0 || html.ICUSubfilter
+		return len(html.ExcludedElements) > 0 || len(html.ExcludedAttributes) > 0 || len(html.MetaNames) > 0 || html.ICUSubfilter
 	case "xlsx", "xls":
 		excel := options.Excel
 		columns := excel.Columns

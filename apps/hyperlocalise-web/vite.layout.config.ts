@@ -19,6 +19,6 @@ export default defineConfig({
   ...config,
   test: {
     ...config.test,
-    include: ["src/components/ui/layout/*.browser.tsx"],
+    include: ["src/components/ui/layout/*.browser.tsx", "src/lib/visual-context/*.browser.ts"],
   },
 });

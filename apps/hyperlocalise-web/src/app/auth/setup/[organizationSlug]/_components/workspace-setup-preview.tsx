@@ -12,35 +12,46 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import {
+  AutomationsIcon,
+  GlossariesIcon,
+  InboxIcon,
+  JobsIcon,
+  OverviewIcon,
+  ProjectsIcon,
+  TranslationMemoriesIcon,
+} from "@/components/ui/app-icons";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import {
-  BookOpenTextIcon,
-  CaretRightIcon,
-  DatabaseIcon,
-  FolderSimpleIcon,
-  GearIcon,
-  LightningIcon,
-  ListChecksIcon,
-  SquaresFourIcon,
-  TrayIcon,
-} from "@phosphor-icons/react";
+import { CaretRightIcon, GearIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
+import { getRoleLabel } from "@/packages/workspace/managing-members/members";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { Box } from "@/components/ui/layout/box";
+import { Badge } from "@/components/ui/badge";
+import { Column } from "@/components/ui/layout/column";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { Language } from "@/components/ui/language";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import type { SyncProvider } from "@/packages/projects/syncing-content/content-sync";
+import { OriginIcon } from "@/packages/projects/tracking-syncs/origin-icon";
 import { cn } from "@/lib/primitives/cn";
 
 import { useWorkspaceSetupStore } from "../store/workspace-setup-store-context";
-import { LocaleFlag } from "./setup-locale-fields";
 import { workspaceSetupMessages as messages } from "./workspace-setup.messages";
 
 export type WorkspaceSetupPreviewView =
   | { kind: "project"; name: string; sourceLocale: string; targetLocales: string[] }
+  | {
+      kind: "content";
+      files: { key: string; name: string }[];
+      syncs: { id: string; provider: SyncProvider; name: string }[];
+    }
   | { kind: "knowledge"; glossaryName: string | null; memoryName: string | null }
   | {
       kind: "team";
@@ -49,12 +60,12 @@ export type WorkspaceSetupPreviewView =
     };
 
 const RAIL_ICONS = [
-  SquaresFourIcon,
-  FolderSimpleIcon,
-  TrayIcon,
-  ListChecksIcon,
-  BookOpenTextIcon,
-  LightningIcon,
+  OverviewIcon,
+  ProjectsIcon,
+  InboxIcon,
+  JobsIcon,
+  GlossariesIcon,
+  AutomationsIcon,
   GearIcon,
 ];
 
@@ -71,50 +82,66 @@ function Detail({ label, value }: { label: ReactNode; value: ReactNode }) {
   );
 }
 
-function PreviewLocale({ locale }: { locale: string }) {
-  const intl = useIntl();
-  return (
-    <span className="flex items-center gap-1.5">
-      <LocaleFlag flag={getLocaleFlagEmoji(locale)} />
-      {formatLocaleDisplayName(intl, locale)}
-    </span>
-  );
-}
-
 function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
   const intl = useIntl();
   switch (view.kind) {
     case "project":
       return (
         <>
-          <div className="flex flex-col gap-0.5">
+          <Rows spacing="0.25u">
             <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.previewProjectSection} />
             </Text>
             <Title tagName="p" typographyRole="page-title" lineClamp={1}>
               {view.name || <FormattedMessage {...messages.previewUntitledProject} />}
             </Title>
-          </div>
+          </Rows>
           <div className="flex w-56 flex-col gap-2.5 rounded-xl border border-border px-3.5 py-3">
             <Detail
               label={<FormattedMessage {...messages.previewSourceLocale} />}
-              value={<PreviewLocale locale={view.sourceLocale} />}
+              value={<Language locale={view.sourceLocale} show="name" />}
             />
             <Detail
               label={<FormattedMessage {...messages.previewTargetLocales} />}
               value={
                 view.targetLocales.length > 0 ? (
-                  <span className="flex flex-col gap-1">
+                  <Rows tagName="span" spacing="0.5u">
                     {view.targetLocales.map((locale) => (
-                      <PreviewLocale key={locale} locale={locale} />
+                      <Language key={locale} locale={locale} show="name" />
                     ))}
-                  </span>
+                  </Rows>
                 ) : (
                   <FormattedMessage {...messages.previewNone} />
                 )
               }
             />
           </div>
+        </>
+      );
+    case "content":
+      return (
+        <>
+          <Title tagName="p" typographyRole="page-title">
+            <FormattedMessage {...messages.previewFilesSection} />
+          </Title>
+          {view.files.length + view.syncs.length > 0 ? (
+            <List variant="divided">
+              {view.syncs.map(({ id, provider, name }) => (
+                <PreviewResource
+                  key={id}
+                  icon={<OriginIcon origin={provider} size="small" />}
+                  name={name}
+                />
+              ))}
+              {view.files.map(({ key, name }) => (
+                <PreviewResource key={key} icon={<FileKindIcon path={name} />} name={name} />
+              ))}
+            </List>
+          ) : (
+            <PreviewEmpty>
+              <FormattedMessage {...messages.previewFilesEmpty} />
+            </PreviewEmpty>
+          )}
         </>
       );
     case "knowledge":
@@ -124,33 +151,26 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
             <FormattedMessage {...messages.previewKnowledgeSection} />
           </Title>
           {view.glossaryName || view.memoryName ? (
-            <ul className="flex flex-col">
+            <List variant="divided">
               {view.glossaryName ? (
-                <Text
-                  tagName="li"
-                  size="small"
-                  className="flex items-center gap-2.5 border-b border-border py-2.5"
-                >
-                  <BookOpenTextIcon aria-hidden className="size-4 text-muted-foreground" />
-                  {view.glossaryName}
-                </Text>
+                <PreviewResource
+                  icon={<GlossariesIcon aria-hidden className="size-4 text-muted-foreground" />}
+                  name={view.glossaryName}
+                />
               ) : null}
               {view.memoryName ? (
-                <Text tagName="li" size="small" className="flex items-center gap-2.5 py-2.5">
-                  <DatabaseIcon aria-hidden className="size-4 text-muted-foreground" />
-                  {view.memoryName}
-                </Text>
+                <PreviewResource
+                  icon={
+                    <TranslationMemoriesIcon aria-hidden className="size-4 text-muted-foreground" />
+                  }
+                  name={view.memoryName}
+                />
               ) : null}
-            </ul>
+            </List>
           ) : (
-            <Text
-              tagName="div"
-              size="small"
-              tone="subtle"
-              className="flex h-32 items-center justify-center rounded-xl border border-dashed border-border bg-muted"
-            >
+            <PreviewEmpty>
               <FormattedMessage {...messages.previewKnowledgeEmpty} />
-            </Text>
+            </PreviewEmpty>
           )}
         </>
       );
@@ -160,7 +180,7 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
           <Title tagName="p" typographyRole="page-title">
             <FormattedMessage {...messages.previewMembersSection} />
           </Title>
-          <ul className="flex flex-col">
+          <List spacing="0">
             <PreviewMember
               name={view.you}
               role={getRoleLabel("admin", intl)}
@@ -174,41 +194,54 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
                 note={<FormattedMessage {...messages.previewPending} />}
               />
             ))}
-          </ul>
+          </List>
         </>
       );
   }
 }
 
+function PreviewEmpty({ children }: { children: ReactNode }) {
+  return (
+    <Box
+      background="muted"
+      border="standard"
+      borderStyle="dashed"
+      borderRadius="panel"
+      padding="5u"
+    >
+      <Text size="small" tone="subtle" alignment="center">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+function PreviewResource({ icon, name }: { icon: ReactNode; name: string }) {
+  return (
+    <ListItem>
+      <Row spacing="1u" alignY="center">
+        {icon}
+        <Text tagName="span" size="small">
+          {name}
+        </Text>
+      </Row>
+    </ListItem>
+  );
+}
+
 function PreviewMember({ name, role, note }: { name: string; role: string; note: ReactNode }) {
   return (
     <li className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0">
-      <Text
-        tagName="span"
-        size="xsmall"
-        weight="bold"
-        tone="inherit"
-        className={cn(
-          "flex size-6 shrink-0 items-center justify-center rounded-full",
-          identityTintClass(name),
-        )}
-      >
-        {identityInitials(name)}
-      </Text>
-      <Text tagName="span" size="small" lineClamp={1} className="min-w-0 grow">
+      <PersonAvatar name={name} />
+      <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {name}
       </Text>
-      <Text tagName="span" size="small" tone="subtle" className="w-32 shrink-0">
-        {role}
-      </Text>
-      <Text
-        tagName="span"
-        size="xsmall"
-        weight="medium"
-        className="shrink-0 rounded-full bg-secondary px-2 py-0.5"
-      >
-        {note}
-      </Text>
+      <Column width="8rem" alignY="center">
+        <Text size="small" tone="subtle">
+          {role}
+        </Text>
+      </Column>
+      <Badge variant="secondary">{note}</Badge>
     </li>
   );
 }
@@ -216,16 +249,18 @@ function PreviewMember({ name, role, note }: { name: string; role: string; note:
 /** A stylised app window showing the workspace as setup fills it. Decorative only. */
 export function WorkspaceSetupPreview({
   workspaceName,
-  initials,
+  userName,
   view,
 }: {
   workspaceName: string;
-  initials: string;
+  userName: string;
   view: WorkspaceSetupPreviewView;
 }) {
   const section =
     view.kind === "project" ? (
       view.name || <FormattedMessage {...messages.previewUntitledProject} />
+    ) : view.kind === "content" ? (
+      <FormattedMessage {...messages.previewFilesSection} />
     ) : view.kind === "knowledge" ? (
       <FormattedMessage {...messages.previewKnowledgeSection} />
     ) : (
@@ -236,7 +271,7 @@ export function WorkspaceSetupPreview({
     <div className="absolute top-[60%] left-[12%] flex h-[70%] w-[88%] flex-col overflow-hidden rounded-xl bg-sidebar text-foreground shadow-[0_24px_64px_rgb(10_20_60/0.28),0_0_0_1px_rgb(255_255_255/0.4)]">
       <div className="flex h-11 shrink-0 items-center gap-3 px-3.5">
         <span className="size-5 shrink-0 rounded-md bg-primary-solid" />
-        <span className="flex min-w-0 items-center gap-1.5">
+        <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
           <Text tagName="span" size="small" tone="subtle" lineClamp={1}>
             {workspaceName}
           </Text>
@@ -244,18 +279,11 @@ export function WorkspaceSetupPreview({
           <Text tagName="span" size="small" weight="medium" lineClamp={1}>
             {section}
           </Text>
-        </span>
-        <span className="grow" />
-        <Text
-          tagName="span"
-          size="xsmall"
-          weight="bold"
-          className="flex size-6 items-center justify-center rounded-full bg-secondary"
-        >
-          {initials}
-        </Text>
+        </Row>
+        <Box tagName="span" flexSize="grow" />
+        <PersonAvatar name={userName} />
       </div>
-      <div className="flex grow pr-2 pb-2">
+      <div className="flex grow pe-2 pb-2">
         <div className="flex w-11 shrink-0 flex-col items-center gap-1.5 pt-1">
           {RAIL_ICONS.map((Icon, index) => (
             <span
@@ -269,7 +297,7 @@ export function WorkspaceSetupPreview({
             </span>
           ))}
         </div>
-        <div className="flex grow flex-col gap-5 rounded-[10px] border border-border bg-surface px-6 py-5">
+        <div className="flex grow flex-col gap-5 rounded-xl border border-border bg-surface px-6 py-5">
           <PreviewBody view={view} />
         </div>
       </div>
@@ -296,6 +324,15 @@ export const ConnectedWorkspaceSetupPreview = observer(function ConnectedWorkspa
         targetLocales: store.targetLocales,
       };
       break;
+    case "content":
+      view = {
+        kind: "content",
+        files: store.sourceFiles
+          .filter(({ wrongLocale }) => !wrongLocale)
+          .map(({ key, file }) => ({ key, name: file.name })),
+        syncs: store.syncs.map(({ id, provider, name }) => ({ id, provider, name })),
+      };
+      break;
     case "knowledge":
       view = {
         kind: "knowledge",
@@ -313,11 +350,5 @@ export const ConnectedWorkspaceSetupPreview = observer(function ConnectedWorkspa
       break;
   }
 
-  return (
-    <WorkspaceSetupPreview
-      workspaceName={workspaceName}
-      initials={identityInitials(userName)}
-      view={view}
-    />
-  );
+  return <WorkspaceSetupPreview workspaceName={workspaceName} userName={userName} view={view} />;
 });

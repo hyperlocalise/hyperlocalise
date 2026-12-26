@@ -75,6 +75,20 @@ describe("mapProjectToListRow", () => {
     expect(row.updated).toContain("2026");
   });
 
+  it("keeps times as ISO, so the overview can compare them and show them in any time zone", () => {
+    const row = mapProjectToListRow(
+      createProject({
+        updatedAt: "2026-04-30T03:20:00.000Z",
+        lastSyncedAt: "2026-04-30T03:20:45.000Z",
+        lastSyncErrorAt: "2026-04-29T01:00:00.000Z",
+      }),
+    );
+
+    expect(row.updated).toBe("2026-04-30T03:20:00.000Z");
+    expect(row.lastSyncedAt).toBe("2026-04-30T03:20:45.000Z");
+    expect(row.lastSyncErrorAt).toBe("2026-04-29T01:00:00.000Z");
+  });
+
   it("maps logo and last activity fields for live TMS projects", () => {
     const row = mapProjectToListRow(
       createProject({

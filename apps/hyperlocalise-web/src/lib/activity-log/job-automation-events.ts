@@ -102,7 +102,13 @@ export async function enqueueJobCancelledActivity(
   });
 }
 
-export type JobUpdatedField = "title" | "description" | "dueAt" | "owner" | "audience";
+export type JobUpdatedField =
+  | "title"
+  | "description"
+  | "dueAt"
+  | "owner"
+  | "audience"
+  | "afterJobId";
 
 /**
  * Names the fields a job update set. The owner is reported as "owner", so no user id or email

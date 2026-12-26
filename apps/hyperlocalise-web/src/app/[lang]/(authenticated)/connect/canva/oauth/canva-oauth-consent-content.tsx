@@ -20,6 +20,8 @@ import {
   OauthConsentSelectField,
 } from "@/components/oauth-consent/oauth-consent-card";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 
 import { canvaOauthConsentMessages } from "./canva-oauth-consent.messages";
 
@@ -71,7 +73,7 @@ export function CanvaOauthConsentContent({
         <form method="post" action="/api/oauth/canva/consent" className="mt-5 flex flex-col gap-4">
           <label
             htmlFor={workspaceFieldId}
-            className="flex flex-col gap-2 text-left text-sm font-medium text-foreground"
+            className="flex flex-col gap-2 text-start text-sm font-medium text-foreground"
           >
             <FormattedMessage {...canvaOauthConsentMessages.workspaceLabel} />
             <OauthConsentSelectField
@@ -82,19 +84,19 @@ export function CanvaOauthConsentContent({
               options={workspaceOptions}
             />
           </label>
-          <div className="flex flex-wrap justify-center gap-2">
+          <Row spacing="1u" alignX="center" wrap="wrap" constrainChildren={false}>
             <Button type="submit">
               <FormattedMessage {...canvaOauthConsentMessages.allow} />
             </Button>
             <Button type="submit" variant="outline" formAction="/api/oauth/canva/deny">
               <FormattedMessage {...canvaOauthConsentMessages.deny} />
             </Button>
-          </div>
+          </Row>
         </form>
       ) : hasRequest ? (
-        <p className="mt-5 text-center text-sm text-muted-foreground">
+        <Box tagName="p" textAlign="center" textSize="small" textTone="subtle" paddingTop="2u">
           <FormattedMessage {...canvaOauthConsentMessages.noWorkspaces} />
-        </p>
+        </Box>
       ) : null}
     </OauthConsentCard>
   );

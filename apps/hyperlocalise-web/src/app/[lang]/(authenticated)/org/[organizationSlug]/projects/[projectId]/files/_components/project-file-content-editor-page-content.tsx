@@ -19,10 +19,12 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
-import { ContentEditorWorkspaceSkeleton } from "@/components/content-editor/workspace/content-editor-workspace-skeleton";
+import { ContentEditorWorkspaceSkeleton } from "@/components/content-editor/workspace/content-editor-workspace";
 import { ContentEditorBrazeIngestButton } from "@/components/content-editor/page/content-editor-braze-ingest-button";
 import { ContentEditorBrazePushButton } from "@/components/content-editor/page/content-editor-braze-push-button";
 import { ContentEditorCustomerIoIngestButton } from "@/components/content-editor/page/content-editor-customer-io-ingest-button";
@@ -45,6 +47,10 @@ import { ContentEditorWebflowIngestButton } from "@/components/content-editor/pa
 import { ContentEditorWebflowPushButton } from "@/components/content-editor/page/content-editor-webflow-push-button";
 import { ContentEditorStoryblokIngestButton } from "@/components/content-editor/page/content-editor-storyblok-ingest-button";
 import { ContentEditorStoryblokPushButton } from "@/components/content-editor/page/content-editor-storyblok-push-button";
+import { ContentEditorZendeskIngestButton } from "@/components/content-editor/page/content-editor-zendesk-ingest-button";
+import { ContentEditorZendeskPushButton } from "@/components/content-editor/page/content-editor-zendesk-push-button";
+import { ContentEditorNotionIngestButton } from "@/components/content-editor/page/content-editor-notion-ingest-button";
+import { ContentEditorNotionPushButton } from "@/components/content-editor/page/content-editor-notion-push-button";
 import { ContentEditorPageRoot } from "@/components/content-editor/page/content-editor-page-root";
 import { createContentEditorLoadingWorkspaceState } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { ProjectFileContentEditorWorkspace } from "@/components/content-editor/project-file/project-file-content-editor-workspace";
@@ -52,8 +58,9 @@ import {
   attemptCatPageNavigation,
   type ContentEditorPageNavigationGuardRef,
 } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
-import { useAppShellSidebar } from "@/components/app-shell/store/use-app-shell-sidebar";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { useIsUnconfirmed } from "@/lib/harmonia/use-is-unconfirmed";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
@@ -80,9 +87,13 @@ import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-ed
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 
-import { ProjectPageShell, useProjectPageQuery } from "../../_components/project-page-shell";
+import {
+  ProjectPageShell,
+  translationProjectQueryKey,
+  useProjectPageQuery,
+} from "../../_components/project-page-shell";
 import { useContentEditorRepositoryScope } from "../../jobs/[jobId]/strings/_components/use-content-editor-repository-scope";
 import {
   fetchProjectFiles,
@@ -142,7 +153,9 @@ function ProjectFileContentEditorPageContentInner({
   sourcePaths = null,
   canWriteDictionaries = false,
   canReviewQaFindings = false,
+  canImportTranslations = false,
   canManageAutomations = false,
+  canHideFiles = false,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -163,9 +176,14 @@ function ProjectFileContentEditorPageContentInner({
   canWriteDictionaries?: boolean;
   /** Whether the role may review QA findings and mark MQM errors. */
   canReviewQaFindings?: boolean;
+  /** Whether the role may import a bilingual file. */
+  canImportTranslations?: boolean;
   canManageAutomations?: boolean;
+  /** Managers and above hide native files from the files panel for everyone on the project. */
+  canHideFiles?: boolean;
 }) {
   const intl = useIntl();
+  const hideFailure = useFailureNotice();
   const router = useRouter();
   const pageNavigationGuardRef = useRef<ContentEditorPageNavigationGuardRef["current"]>(null);
   const queryClient = useQueryClient();
@@ -196,8 +214,14 @@ function ProjectFileContentEditorPageContentInner({
     highlightLocale,
   });
 
+  const filesQueryKey = projectFilesQueryKey(
+    organizationSlug,
+    projectId,
+    PROJECT_FILES_MAX_LIMIT,
+    branch,
+  );
   const filesQuery = useQuery({
-    queryKey: projectFilesQueryKey(organizationSlug, projectId, PROJECT_FILES_MAX_LIMIT, branch),
+    queryKey: filesQueryKey,
     queryFn: () =>
       fetchProjectFiles(
         goSvcClient,
@@ -228,9 +252,23 @@ function ProjectFileContentEditorPageContentInner({
   );
 
   const canUseAllFiles = contentEditorAllFilesEnabled;
+  // With Harmonia, a page starts with what an earlier visit loaded. That is good to look at, but not
+  // to choose a file or a language by, or to say that a file is missing. The same goes for what
+  // another page loaded, and for the files of another list that stand in for these.
+  const keepsAnswers = useHarmoniaReads() !== null;
+  const isProjectSaved = useIsUnconfirmed(translationProjectQueryKey(organizationSlug, projectId));
+  const areFilesSaved = useIsUnconfirmed(filesQueryKey);
+  const isProjectUnconfirmed =
+    isProjectSaved ||
+    (keepsAnswers && projectQuery.isFetching && !projectQuery.isFetchedAfterMount);
+  const areFilesUnconfirmed =
+    areFilesSaved || (keepsAnswers && filesQuery.isFetching && !filesQuery.isFetchedAfterMount);
 
   useEffect(() => {
     if (!allFiles || canUseAllFiles || !projectQuery.data) {
+      return;
+    }
+    if (isProjectUnconfirmed || areFilesUnconfirmed) {
       return;
     }
 
@@ -253,11 +291,13 @@ function ProjectFileContentEditorPageContentInner({
     }
   }, [
     allFiles,
+    areFilesUnconfirmed,
     branch,
     canUseAllFiles,
     contentEditorFiles,
     filesHref,
     highlightLocale,
+    isProjectUnconfirmed,
     organizationSlug,
     projectId,
     projectQuery.data,
@@ -271,13 +311,9 @@ function ProjectFileContentEditorPageContentInner({
     enabled: hasFileReference,
     preferencePath: repositoryPreferencePath ?? null,
   });
-  useAppShellSidebar({
-    forceCollapsed: hasFileReference,
-    preferredOpen: hasFileReference ? false : null,
-  });
 
   useEffect(() => {
-    if (!allFiles || highlightLocale || !projectQuery.data) {
+    if (!allFiles || highlightLocale || !projectQuery.data || isProjectUnconfirmed) {
       return;
     }
 
@@ -297,6 +333,7 @@ function ProjectFileContentEditorPageContentInner({
     allFiles,
     branch,
     highlightLocale,
+    isProjectUnconfirmed,
     organizationSlug,
     projectId,
     projectQuery.data,
@@ -307,20 +344,29 @@ function ProjectFileContentEditorPageContentInner({
   if (!sourcePath && !allFiles) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.chooseSourceFile} />
           </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
-        </div>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
+        </Box>
       </ProjectPageShell>
     );
   }
 
-  if (projectQuery.isLoading || (!canOpenFromUrlIdentity && filesQuery.isLoading)) {
+  const mayBeNewFile =
+    areFilesUnconfirmed &&
+    !allFiles &&
+    !filesQuery.data?.some((entry) => entry.sourcePath === sourcePath);
+  if (
+    projectQuery.isLoading ||
+    (!canOpenFromUrlIdentity && (filesQuery.isLoading || mayBeNewFile))
+  ) {
     return (
       <ContentEditorPageRoot
         initialState={createContentEditorLoadingWorkspaceState({
@@ -350,22 +396,25 @@ function ProjectFileContentEditorPageContentInner({
     );
   }
 
-  if (projectQuery.isError || (!canOpenFromUrlIdentity && filesQuery.isError)) {
+  // Not when a read in the background fails: that must not close the editor on someone who types.
+  if (projectQuery.isLoadingError || (!canOpenFromUrlIdentity && filesQuery.isLoadingError)) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="text-destructive" size="small">
-            {projectQuery.error instanceof Error
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
+          <TypographyP tone="critical" size="small">
+            {projectQuery.isLoadingError && projectQuery.error instanceof Error
               ? projectQuery.error.message
               : filesQuery.error instanceof Error
                 ? filesQuery.error.message
                 : intl.formatMessage(messages.unableToLoad)}
           </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
-        </div>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -385,18 +434,22 @@ function ProjectFileContentEditorPageContentInner({
   if (!allFiles && !canOpenFromUrlIdentity && !file) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="font-mono" size="small" tone="content">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
+          <TypographyP font="mono" size="small" tone="content">
             {sourcePath}
           </TypographyP>
-          <TypographyP className="mt-2" size="small" tone="subtle">
-            <FormattedMessage {...messages.sourceFileMissing} />
-          </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
-        </div>
+          <Box paddingTop="1u">
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...messages.sourceFileMissing} />
+            </TypographyP>
+          </Box>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -404,15 +457,17 @@ function ProjectFileContentEditorPageContentInner({
   if (!allFiles && file?.provider && !supportsProviderContentEditorFile(file)) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.providerTypeUnsupported} />
           </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
-        </div>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -463,15 +518,17 @@ function ProjectFileContentEditorPageContentInner({
   if (!targetLocale) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.chooseTargetLocale} />
           </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
-        </div>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -480,11 +537,11 @@ function ProjectFileContentEditorPageContentInner({
   if (projectQuery.isSuccess && !sourceLocale) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
-          <TypographyP className="text-destructive" size="small">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
+          <TypographyP tone="critical" size="small">
             <FormattedMessage {...messages.missingSourceLocale} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -492,12 +549,22 @@ function ProjectFileContentEditorPageContentInner({
   if (!sourceLocale) {
     return (
       <ProjectPageShell>
-        <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+        <Box
+          display="flex"
+          minHeight="section"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="surface"
+          padding="2u"
+        >
           <Spinner />
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.loadingFile} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -610,18 +677,43 @@ function ProjectFileContentEditorPageContentInner({
   const resolvedSourcePath = allFiles
     ? CONTENT_EDITOR_ALL_FILES_SOURCE_PATH
     : (sourcePath as string);
+  const handleSetFileHidden = async (fileSourcePath: string, hidden: boolean) => {
+    hideFailure.clear();
+    try {
+      await goSvcClient.project.setFileHidden(organizationSlug, projectId, {
+        sourcePath: fileSourcePath,
+        isHidden: hidden,
+        branch,
+      });
+    } catch (error) {
+      hideFailure.show(intl.formatMessage(messages.setFileHiddenFailed), error);
+      return false;
+    }
+    await queryClient.invalidateQueries({
+      queryKey: projectFilesQueryKey(organizationSlug, projectId),
+    });
+    return true;
+  };
+  // Provider files are hidden in their TMS, not here.
+  const canHideNativeFiles = canHideFiles && !parseProviderProjectId(projectId);
   const pageActions = {
     onSelectFile: handleFileChange,
     onSelectAllFiles: canUseAllFiles ? handleSelectAllFiles : undefined,
     onLocaleChange: handleLocaleChange,
     onRepositoryChange: handleRepositoryChange,
+    onSetFileHidden: canHideNativeFiles ? handleSetFileHidden : undefined,
   };
   const repositoryBanner = repositoryScope.isError ? (
-    <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
+    <Box
+      flexSize="fixed"
+      border="bottom"
+      paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+      paddingY="0.5u"
+    >
       <TypographyP size="xsmall" tone="subtle">
         <FormattedMessage {...messages.repositoriesLoadFailed} />
       </TypographyP>
-    </div>
+    </Box>
   ) : null;
 
   return (
@@ -703,6 +795,34 @@ function ProjectFileContentEditorPageContentInner({
               pageNavigationGuardRef={pageNavigationGuardRef}
             />
             <ContentEditorStoryblokPushButton
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              canManageAutomations={canManageAutomations}
+              sourcePath={sourcePath}
+              pageNavigationGuardRef={pageNavigationGuardRef}
+            />
+            <ContentEditorZendeskIngestButton
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              canManageAutomations={canManageAutomations}
+              sourcePath={sourcePath}
+              pageNavigationGuardRef={pageNavigationGuardRef}
+            />
+            <ContentEditorZendeskPushButton
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              canManageAutomations={canManageAutomations}
+              sourcePath={sourcePath}
+              pageNavigationGuardRef={pageNavigationGuardRef}
+            />
+            <ContentEditorNotionIngestButton
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              canManageAutomations={canManageAutomations}
+              sourcePath={sourcePath}
+              pageNavigationGuardRef={pageNavigationGuardRef}
+            />
+            <ContentEditorNotionPushButton
               organizationSlug={organizationSlug}
               projectId={projectId}
               canManageAutomations={canManageAutomations}
@@ -812,13 +932,27 @@ function ProjectFileContentEditorPageContentInner({
       }
       banners={
         <>
+          {hideFailure.notice ? (
+            <Box
+              flexSize="fixed"
+              paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+              paddingY="1u"
+            >
+              {hideFailure.notice}
+            </Box>
+          ) : null}
           {repositoryBanner}
           {localeFallbackMessage ? (
-            <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
+            <Box
+              flexSize="fixed"
+              border="bottom"
+              paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+              paddingY="0.5u"
+            >
               <TypographyP size="xsmall" tone="subtle">
                 {localeFallbackMessage}
               </TypographyP>
-            </div>
+            </Box>
           ) : null}
         </>
       }
@@ -842,6 +976,7 @@ function ProjectFileContentEditorPageContentInner({
         highlightLocale={highlightLocale}
         repositoryScope={repositoryScope.lookupScope}
         canLookupFreshContext={repositoryScope.canLookupFreshContext}
+        isRepositoryMissing={repositoryScope.isRepositoryMissing}
         initialSegmentKey={initialSegmentKey}
         initialQueueFilter={initialQueueFilter}
         initialQueueSort={initialQueueSort}
@@ -855,6 +990,7 @@ function ProjectFileContentEditorPageContentInner({
         pageNavigationGuardRef={pageNavigationGuardRef}
         canWriteDictionaries={canWriteDictionaries}
         canReviewQaFindings={canReviewQaFindings}
+        canImportTranslations={canImportTranslations}
       />
     </ContentEditorPageRoot>
   );

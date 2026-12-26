@@ -34,6 +34,15 @@ type Event struct {
 	Payload any
 }
 
+// LocaleProgress is the payload of a locale_progress event.
+type LocaleProgress struct {
+	// TranslatedCount are the strings with a translation, reused or new.
+	TranslatedCount int `json:"translatedCount"`
+	TotalCount      int `json:"totalCount"`
+	// HeldCount are the strings left for people, which are not translated.
+	HeldCount int `json:"heldCount,omitempty"`
+}
+
 // RecordEventsInput is events for one job from one run.
 type RecordEventsInput struct {
 	JobID string
@@ -132,14 +141,19 @@ func errorName(err error) string {
 }
 
 // LocaleOutcomeEvents ports localeOutcomeEvents: locale_completed for each output file and
-// locale_failed for each failed locale.
-func LocaleOutcomeEvents(outputFiles []OutputFile, failedLocales []string) []Event {
+// locale_failed, with why, for each failed locale. held is how many strings of a locale were left
+// for people.
+func LocaleOutcomeEvents(outputFiles []OutputFile, failedLocales []string, failures map[string]LocaleFailure, held map[string]int) []Event {
 	events := make([]Event, 0, len(outputFiles)+len(failedLocales))
 	for _, file := range outputFiles {
-		events = append(events, Event{Type: EventLocaleCompleted, Locale: file.Locale, Payload: map[string]any{"fileId": file.FileID}})
+		payload := map[string]any{"fileId": file.FileID}
+		if held[file.Locale] > 0 {
+			payload["heldCount"] = held[file.Locale]
+		}
+		events = append(events, Event{Type: EventLocaleCompleted, Locale: file.Locale, Payload: payload})
 	}
 	for _, locale := range failedLocales {
-		events = append(events, Event{Type: EventLocaleFailed, Locale: locale, Payload: map[string]any{}})
+		events = append(events, Event{Type: EventLocaleFailed, Locale: locale, Payload: failures[locale].payload()})
 	}
 	return events
 }

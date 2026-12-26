@@ -12,30 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CopyIcon, CheckIcon } from "@phosphor-icons/react";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-  InputGroupText,
-} from "@/components/ui/input-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/primitives/cn";
-import type { ComponentProps } from "react";
-import {
-  createElement,
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { useIntl } from "react-intl";
-
-import { snippetMessages } from "./snippet.messages";
+import { CopyButton } from "@/components/ui/copy-button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Text } from "@/components/ui/typography";
+import type { ComponentProps, ReactNode } from "react";
+import { createContext, useContext, useMemo } from "react";
 
 interface SnippetContextType {
   code: string;
@@ -49,14 +30,12 @@ export type SnippetProps = ComponentProps<typeof InputGroup> & {
   code: string;
 };
 
-export const Snippet = ({ code, className, children, ...props }: SnippetProps) => {
+export const Snippet = ({ code, children, ...props }: SnippetProps) => {
   const contextValue = useMemo(() => ({ code }), [code]);
 
   return (
     <SnippetContext.Provider value={contextValue}>
-      <InputGroup className={cn("font-mono", className)} {...props}>
-        {children}
-      </InputGroup>
+      <InputGroup {...props}>{children}</InputGroup>
     </SnippetContext.Provider>
   );
 };
@@ -65,92 +44,25 @@ export type SnippetAddonProps = ComponentProps<typeof InputGroupAddon>;
 
 export const SnippetAddon = (props: SnippetAddonProps) => <InputGroupAddon {...props} />;
 
-export type SnippetTextProps = ComponentProps<typeof InputGroupText>;
-
-export const SnippetText = ({ className, ...props }: SnippetTextProps) => (
-  <InputGroupText className={cn("ps-2 font-normal text-muted-foreground", className)} {...props} />
+/** Before the code, and not copied with it, such as `$`. */
+export const SnippetText = ({ children }: { children: ReactNode }) => (
+  <InputGroupAddon>
+    <Text tagName="span" font="mono" size="small" tone="subtle">
+      {children}
+    </Text>
+  </InputGroupAddon>
 );
 
 export type SnippetInputProps = Omit<ComponentProps<typeof InputGroupInput>, "readOnly" | "value">;
 
-export const SnippetInput = ({ className, ...props }: SnippetInputProps) => {
+export const SnippetInput = (props: SnippetInputProps) => {
   const { code } = useContext(SnippetContext);
 
-  return (
-    <InputGroupInput
-      className={cn("text-foreground", className)}
-      readOnly
-      value={code}
-      {...props}
-    />
-  );
+  return <InputGroupInput font="mono" readOnly value={code} {...props} />;
 };
 
-export type SnippetCopyButtonProps = ComponentProps<typeof InputGroupButton> & {
-  onCopy?: () => void;
-  onError?: (error: Error) => void;
-  timeout?: number;
-};
-
-export const SnippetCopyButton = ({
-  onCopy,
-  onError,
-  timeout = 2000,
-  children,
-  className,
-  ...props
-}: SnippetCopyButtonProps) => {
-  const [isCopied, setIsCopied] = useState(false);
-  const timeoutRef = useRef<number>(0);
+/** Copies the snippet's code. `label` names what is copied. */
+export const SnippetCopyButton = ({ label }: { label?: string }) => {
   const { code } = useContext(SnippetContext);
-  const intl = useIntl();
-
-  const copyToClipboard = useCallback(async () => {
-    if (typeof window === "undefined" || !navigator?.clipboard?.writeText) {
-      onError?.(new Error("Clipboard API not available"));
-      return;
-    }
-
-    try {
-      if (!isCopied) {
-        await navigator.clipboard.writeText(code);
-        setIsCopied(true);
-        onCopy?.();
-        timeoutRef.current = window.setTimeout(() => setIsCopied(false), timeout);
-      }
-    } catch (error) {
-      onError?.(error as Error);
-    }
-  }, [code, onCopy, onError, timeout, isCopied]);
-
-  useEffect(
-    () => () => {
-      window.clearTimeout(timeoutRef.current);
-    },
-    [],
-  );
-
-  const Icon = isCopied ? CheckIcon : CopyIcon;
-  const tooltipText = isCopied
-    ? intl.formatMessage(snippetMessages.copied)
-    : intl.formatMessage(snippetMessages.copy);
-
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <InputGroupButton
-            aria-label={tooltipText}
-            className={className}
-            onClick={copyToClipboard}
-            size="icon-sm"
-            {...props}
-          >
-            {children ?? createElement(Icon, { className: "size-3.5", size: 14 })}
-          </InputGroupButton>
-        }
-      />
-      <TooltipContent>{tooltipText}</TooltipContent>
-    </Tooltip>
-  );
+  return <CopyButton value={code} label={label} />;
 };

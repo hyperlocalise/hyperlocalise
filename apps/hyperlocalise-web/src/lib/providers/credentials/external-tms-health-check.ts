@@ -15,9 +15,11 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/database/client";
 
 import { crowdinAuthenticatedUserUrl } from "@/lib/providers/adapters/crowdin/crowdin-api";
+import { resolveLokaliseBaseUrl } from "@/lib/providers/adapters/lokalise/lokalise-api";
 import {
   classifySmartlingHttpError,
   parseSmartlingCredentials,
+  resolveSmartlingApiRoot,
 } from "@/lib/providers/adapters/smartling/smartling-api";
 import { resolvePhraseBaseUrl } from "@/lib/providers/adapters/phrase/phrase-api";
 import {
@@ -28,7 +30,6 @@ import {
   type ExternalTmsCredential,
   type ExternalTmsProviderKind,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
-import { normalizeProviderBaseUrl } from "@/lib/providers/shared/provider-url-safety";
 
 export type ExternalTmsHealthStatus = "connected" | "degraded" | "error";
 export type ExternalTmsAvailability = "available" | "unavailable" | "unknown";
@@ -173,7 +174,8 @@ export async function persistExternalTmsProviderHealth(input: {
     .where(eq(schema.organizationExternalTmsProviderCredentials.id, input.credentialId));
 }
 
-async function validateExternalTmsCredential(input: {
+/** Asks the provider whether it accepts a credential, stored or about to be. */
+export async function validateExternalTmsCredential(input: {
   providerKind: ExternalTmsProviderKind;
   secretMaterial: string;
   baseUrl: string | null;
@@ -340,26 +342,32 @@ function buildValidationRequest(input: {
       baseUrl: input.baseUrl,
     });
     return {
-      url: `${baseUrl}/v2/user`,
+      url: `${baseUrl}/user`,
       init: { headers: { Authorization: `token ${input.secretMaterial}` } },
     };
   }
 
   if (input.providerKind === "lokalise") {
-    const baseUrl = normalizeProviderBaseUrl(input.baseUrl, "https://api.lokalise.com");
+    const baseUrl = resolveLokaliseBaseUrl(input.baseUrl);
     return {
-      url: `${baseUrl}/api2/projects?limit=1`,
+      url: `${baseUrl}/projects?limit=1`,
       init: { headers: { "X-Api-Token": input.secretMaterial } },
     };
   }
 
   if (input.providerKind === "smartling") {
     const credentials = parseSmartlingCredentials(input.secretMaterial);
-    const baseUrl = normalizeProviderBaseUrl(input.baseUrl, "https://api.smartling.com");
+    let baseUrl: string;
+    try {
+      baseUrl = resolveSmartlingApiRoot(input.baseUrl);
+    } catch {
+      return null;
+    }
     return {
       url: `${baseUrl}/auth-api/v2/authenticate`,
       init: {
         method: "POST",
+        redirect: "error",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userIdentifier: credentials.userIdentifier,

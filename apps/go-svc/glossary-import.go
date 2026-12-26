@@ -10,7 +10,9 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -18,7 +20,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
-	"github.com/jackc/pgx/v5"
 	"golang.org/x/text/language"
 )
 
@@ -102,12 +103,15 @@ func (api *glossaryAPI) getGlossaryImportBackupHandler(r *http.Request, actor gl
 	if !validGlossaryID(reportID) {
 		return nil, 0, missingGlossary()
 	}
+	if g.readLocales != nil {
+		return nil, 0, glossaryLanguagesLimited()
+	}
 	if api.objects == nil {
 		return nil, 0, glossaryFailure(503, "object_storage_unavailable", "Glossary object storage is unavailable")
 	}
 	var location, key, filename, contentType string
 	err := api.pool.QueryRow(r.Context(), `select coalesce(backup_object_location,''), coalesce(backup_object_key,''), coalesce(source_filename,''), 'application/xml; charset=utf-8' from glossary_import_runs where id=$1 and glossary_id=$2 and organization_id=$3 and operation='import' and status='completed'`, reportID, g.ID, actor.organizationID).Scan(&location, &key, &filename, &contentType)
-	if errorsIsNoRows(err) {
+	if isNoRows(err) {
 		return nil, 0, missingGlossary()
 	}
 	if err != nil {
@@ -129,12 +133,17 @@ func (api *glossaryAPI) getGlossaryImportBackupHandler(r *http.Request, actor gl
 	if err != nil {
 		return nil, 0, err
 	}
-	if filename == "" {
-		filename = "glossary-backup.tbx"
-	} else {
-		filename = "glossary-backup-" + filename
+	return interchangeDownload{contentType: contentType, filename: glossaryBackupFilename(filename), body: data}, http.StatusOK, nil
+}
+
+// glossaryBackupFilename names a backup after the file whose import replaced the glossary. The
+// backup is TBX whatever that file was.
+func glossaryBackupFilename(importedFilename string) string {
+	name := strings.TrimSuffix(importedFilename, path.Ext(importedFilename))
+	if name == "" {
+		return "glossary-backup.tbx"
 	}
-	return interchangeDownload{contentType: contentType, filename: filename, body: data}, http.StatusOK, nil
+	return "glossary-backup-" + name + ".tbx"
 }
 
 func (api *glossaryAPI) getGlossaryImportReport(ctx context.Context, actor glossaryActor, g glossaryRecord, reportID string) (any, int, error) {
@@ -150,18 +159,26 @@ func (api *glossaryAPI) getGlossaryImportReport(ctx context.Context, actor gloss
 		options, sourceTotals, counts                          []byte
 		createdAt                                              time.Time
 		completedAt                                            *time.Time
+		preview                                                []byte
+		committedRunID                                         *string
 	)
-	err := api.pool.QueryRow(ctx, `select id, organization_id, glossary_id, operation, created_by_user_id, format, mode, status, source_filename, source_sha256, options, source_totals, counts, backup_file_id, source_object_location, source_object_key, result_object_location, result_object_key, result_filename, result_content_type, backup_object_location, backup_object_key, error_code, error_message, created_at, completed_at from glossary_import_runs where id=$1 and glossary_id=$2 and organization_id=$3`, reportID, g.ID, actor.organizationID).Scan(
-		&id, &orgID, &glossaryID, &operation, &createdBy, &format, &mode, &status, &sourceFilename, &sourceSha, &options, &sourceTotals, &counts, &backupFileID, &sourceObjectLocation, &sourceObjectKey, &resultObjectLocation, &resultObjectKey, &resultFilename, &resultContentType, &backupObjectLocation, &backupObjectKey, &errorCode, &errorMessage, &createdAt, &completedAt,
+	err := api.pool.QueryRow(ctx, `select id, organization_id, glossary_id, operation, created_by_user_id, format, mode, status, source_filename, source_sha256, options, source_totals, counts, backup_file_id, source_object_location, source_object_key, result_object_location, result_object_key, result_filename, result_content_type, backup_object_location, backup_object_key, error_code, error_message, created_at, completed_at, preview, (select c.id from glossary_import_runs c where c.id=r.committed_run_id and c.status<>'failed') from glossary_import_runs r where id=$1 and glossary_id=$2 and organization_id=$3`, reportID, g.ID, actor.organizationID).Scan(
+		&id, &orgID, &glossaryID, &operation, &createdBy, &format, &mode, &status, &sourceFilename, &sourceSha, &options, &sourceTotals, &counts, &backupFileID, &sourceObjectLocation, &sourceObjectKey, &resultObjectLocation, &resultObjectKey, &resultFilename, &resultContentType, &backupObjectLocation, &backupObjectKey, &errorCode, &errorMessage, &createdAt, &completedAt, &preview, &committedRunID,
 	)
-	if errorsIsNoRows(err) {
+	if isNoRows(err) {
 		return nil, 0, missingGlossary()
 	}
 	if err != nil {
 		return nil, 0, err
 	}
 	entries := []map[string]any{}
-	rows, err := api.pool.Query(ctx, `select id, severity, code, message, source_row, concept_id, term_id, field, created_at from glossary_import_report_entries where run_id=$1 order by created_at, id`, reportID)
+	// The preview and the messages quote terms in any language, and so can the error of a file
+	// that could not be read. The error code stays.
+	limited := g.readLocales != nil
+	if limited {
+		errorMessage = nil
+	}
+	rows, err := api.pool.Query(ctx, `select id, severity, code, message, source_row, concept_id, term_id, field, created_at from glossary_import_report_entries where run_id=$1 and not $2::boolean order by created_at, id`, reportID, limited)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -194,16 +211,16 @@ func (api *glossaryAPI) getGlossaryImportReport(ctx context.Context, actor gloss
 		"sourceSha256": sourceSha, "options": jsonObjectOrEmpty(options), "sourceTotals": jsonObjectOrEmpty(sourceTotals),
 		"counts": jsonObjectOrEmpty(counts), "backupFileId": backupFileID,
 		"resultFilename": resultFilename, "resultContentType": resultContentType,
-		"resultReady": resultObjectKey != nil && *resultObjectKey != "",
-		"backupReady": backupObjectKey != nil && *backupObjectKey != "",
+		"resultReady": !limited && resultObjectKey != nil && *resultObjectKey != "",
+		"backupReady": !limited && backupObjectKey != nil && *backupObjectKey != "",
 		"errorCode":   errorCode, "errorMessage": errorMessage,
 		"createdAt": formatGlossaryTime(createdAt), "completedAt": formatGlossaryTimePtr(completedAt),
+		"committedRunId": committedRunID,
+	}
+	if len(preview) > 0 && !limited {
+		report["preview"] = json.RawMessage(preview)
 	}
 	return map[string]any{"report": report, "entries": entries}, 200, nil
-}
-
-func errorsIsNoRows(err error) bool {
-	return err != nil && (err == pgx.ErrNoRows || strings.Contains(err.Error(), "no rows"))
 }
 
 func jsonObjectOrEmpty(raw []byte) json.RawMessage {
@@ -896,7 +913,7 @@ func parseGlossaryTBX(content string) ([]glossaryImportConcept, []glossaryImport
 	concepts := make([]glossaryImportConcept, 0, strings.Count(content, "<conceptEntry")+strings.Count(content, "<termEntry"))
 	for {
 		tok, err := decoder.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
@@ -1091,228 +1108,68 @@ func importConceptSourceTerm(concept glossaryImportConcept, sourceLocale string)
 	return ""
 }
 
-// importedConceptID keeps an imported concept's ID for a new concept only when no concept holds
-// it. A file exported from another glossary, or naming an archived concept of this one, carries
-// IDs that are taken, so those concepts get fresh IDs instead of failing the import.
-func importedConceptID(ctx context.Context, db dictionaryDB, incomingID string) (string, error) {
-	if !validGlossaryID(incomingID) {
-		return uuid.NewString(), nil
-	}
-	var taken bool
-	if err := db.QueryRow(ctx, `select exists(select 1 from glossary_concepts where id=$1)`, incomingID).Scan(&taken); err != nil {
-		return "", err
-	}
-	if taken {
-		return uuid.NewString(), nil
-	}
-	return incomingID, nil
-}
-
-var errGlossaryImportTermIDConflict = errors.New("glossary import term id conflict")
-
-func isGlossaryImportTermConflict(err error) bool {
-	return errors.Is(err, errGlossaryImportTermIDConflict)
-}
-
-func lookupImportGlossaryTerm(ctx context.Context, db dictionaryDB, glossaryID, conceptID, termID, locale, text string) (string, bool, error) {
-	if validGlossaryID(termID) {
-		var existing string
-		err := db.QueryRow(ctx, `select id from glossary_terms where glossary_id=$1 and concept_id=$2 and id=$3 and archived_at is null`, glossaryID, conceptID, termID).Scan(&existing)
-		if err == nil {
-			return existing, true, nil
-		}
-		if !errorsIsNoRows(err) {
-			return "", false, err
-		}
-		var otherConcept string
-		conflictErr := db.QueryRow(ctx, `select concept_id from glossary_terms where glossary_id=$1 and id=$2 and archived_at is null`, glossaryID, termID).Scan(&otherConcept)
-		if conflictErr == nil {
-			return "", false, errGlossaryImportTermIDConflict
-		}
-		if !errorsIsNoRows(conflictErr) {
-			return "", false, conflictErr
-		}
-	}
-	var existing string
-	err := db.QueryRow(ctx, `select id from glossary_terms where glossary_id=$1 and concept_id=$2 and locale=$3 and lower(term)=lower($4) and archived_at is null limit 1`, glossaryID, conceptID, locale, text).Scan(&existing)
-	if err == nil {
-		return existing, false, nil
-	}
-	if errorsIsNoRows(err) {
-		return "", false, nil
-	}
-	return "", false, err
-}
-
-// findImportConceptBySourceTermSQL finds the oldest live concept of a glossary with a live term in
-// the source language whose text matches, ignoring case. It filters on glossary_terms.glossary_id
-// and lower(source_term) so Postgres can use idx_glossary_terms_glossary_source_term_ci; every term
-// write keeps source_term equal to term.
-const findImportConceptBySourceTermSQL = `select c.id from glossary_terms t
-	join glossary_concepts c on c.id = t.concept_id and c.glossary_id = $1 and c.archived_at is null
-	where t.glossary_id = $1 and t.archived_at is null and lower(t.source_term) = lower($3) and lower(t.locale) = lower($2)
-	order by c.created_at, c.id limit 1`
-
 func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryActor, g glossaryRecord, payload glossaryImportPayload, mode string, concepts []glossaryImportConcept, parseDiagnostics []glossaryImportDiagnostic) ([]glossaryConceptRecord, map[string]int, []glossaryImportDiagnostic, string, error) {
+	proposal, err := contributorProposal(actor, g)
+	if err != nil {
+		return nil, nil, nil, "", err
+	}
 	counts := glossaryImportCounts(concepts, parseDiagnostics)
 	diagnostics := []glossaryImportDiagnostic{}
-	appliedIDs := []string{}
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
 		return nil, nil, nil, "", err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// Batches lock their concepts in the file's order, so two imports into one glossary could each
+	// wait for the other. They take turns instead.
+	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`, "glossary_import:"+g.ID); err != nil {
+		return nil, nil, nil, "", err
+	}
 	if mode == "replace" {
 		if _, err := tx.Exec(ctx, `delete from glossary_concepts where glossary_id=$1`, g.ID); err != nil {
 			return nil, nil, nil, "", err
 		}
 	}
-	for _, incoming := range concepts {
-		existingID := ""
-		exists := false
-		if validGlossaryID(incoming.ID) {
-			lookupErr := tx.QueryRow(ctx, `select id from glossary_concepts where glossary_id=$1 and id=$2 and archived_at is null`, g.ID, incoming.ID).Scan(&existingID)
-			exists = lookupErr == nil
-			if lookupErr != nil && !errorsIsNoRows(lookupErr) {
-				return nil, nil, nil, "", lookupErr
-			}
-		}
-		if !exists && !validGlossaryID(incoming.ID) {
-			lookupErr := tx.QueryRow(ctx, `select id from glossary_concepts where glossary_id=$1 and lower(primary_term)=lower($2) and archived_at is null limit 1`, g.ID, incoming.PrimaryTerm).Scan(&existingID)
-			exists = lookupErr == nil
-			if lookupErr != nil && !errorsIsNoRows(lookupErr) {
-				return nil, nil, nil, "", lookupErr
-			}
-		}
-		if !exists && glossaryImportDeduplicateEnabled(payload.Deduplicate) {
-			if sourceTerm := importConceptSourceTerm(incoming, g.SourceLocale); sourceTerm != "" {
-				lookupErr := tx.QueryRow(ctx, findImportConceptBySourceTermSQL, g.ID, g.SourceLocale, sourceTerm).Scan(&existingID)
-				exists = lookupErr == nil
-				if lookupErr != nil && !errorsIsNoRows(lookupErr) {
-					return nil, nil, nil, "", lookupErr
-				}
-			}
-		}
-		switch mode {
-		case "create":
-			if exists {
-				counts["skipped"]++
-				counts["conceptsSkipped"]++
-				continue
-			}
-		case "update":
-			if !exists {
-				counts["failed"]++
-				counts["conceptsFailed"]++
-				id := incoming.ID
-				diagnostics = append(diagnostics, glossaryImportDiagnostic{Severity: "error", Code: "concept_not_found", Message: "Concept not found for update", ConceptID: &id})
-				continue
-			}
-		}
-		primary := incoming.PrimaryTerm
-		if primary == "" && len(incoming.Terms) > 0 {
-			primary = incoming.Terms[0].Term
-		}
-		var conceptID string
-		if exists {
-			conceptID = existingID
-			_, err = tx.Exec(ctx, `update glossary_concepts set primary_term=$3, subject=$4, definition=$5, note=$6, modified_by_user_id=$7, version=version+1, updated_at=now() where id=$1 and glossary_id=$2`, conceptID, g.ID, primary, incoming.Subject, incoming.Definition, incoming.Note, actor.userID)
-			if err != nil {
-				return nil, nil, nil, "", err
-			}
-			if mode == "merge" || mode == "replace" {
-				counts["merged"]++
-				counts["conceptsMerged"]++
-			} else {
-				counts["updated"]++
-				counts["conceptsUpdated"]++
-			}
-		} else {
-			conceptID, err = importedConceptID(ctx, tx, incoming.ID)
-			if err != nil {
-				return nil, nil, nil, "", err
-			}
-			err = tx.QueryRow(ctx, `insert into glossary_concepts (id, glossary_id, primary_term, subject, definition, note, created_by_user_id, modified_by_user_id) values ($1,$2,$3,$4,$5,$6,$7,$7) returning id`, conceptID, g.ID, primary, incoming.Subject, incoming.Definition, incoming.Note, actor.userID).Scan(&conceptID)
-			if err != nil {
-				return nil, nil, nil, "", err
-			}
-			counts["created"]++
-			counts["conceptsCreated"]++
-		}
-		for _, term := range incoming.Terms {
-			locale := strings.ReplaceAll(trimGlossaryInput(term.Locale), "_", "-")
-			text := trimGlossaryInput(term.Term)
-			if locale == "" || text == "" {
-				continue
-			}
-			termExists, _, termErr := lookupImportGlossaryTerm(ctx, tx, g.ID, conceptID, term.ID, locale, text)
-			if termErr != nil {
-				if isGlossaryImportTermConflict(termErr) {
-					counts["failed"]++
-					id := term.ID
-					conceptRef := conceptID
-					diagnostics = append(diagnostics, glossaryImportDiagnostic{
-						Severity: "error", Code: "term_id_conflict", Message: "Term id belongs to another concept in this glossary",
-						ConceptID: &conceptRef, TermID: &id,
-					})
-					continue
-				}
-				return nil, nil, nil, "", termErr
-			}
-			if termExists != "" {
-				if mode == "create" {
-					counts["termsSkipped"]++
-					counts["skipped"]++
-					continue
-				}
-				_, err = tx.Exec(ctx, `update glossary_terms set locale=$4, term=$5, source_term=$5, target_term=$5, description=$6, note=$7, part_of_speech=$8, status=$9, forbidden=$10, review_status=coalesce($12, review_status), modified_by_user_id=$11, version=version+1, updated_at=now() where id=$1 and concept_id=$2 and glossary_id=$3`,
-					termExists, conceptID, g.ID, locale, text, term.Description, term.Note, term.PartOfSpeech, firstNonEmpty(term.Status, "draft"), term.Forbidden, actor.userID, emptyToNil(&term.ReviewStatus))
-				if err != nil {
-					return nil, nil, nil, "", err
-				}
-				counts["termsMerged"]++
-				continue
-			}
-			status := firstNonEmpty(term.Status, "draft")
-			forbidden := term.Forbidden
-			inserted, err := insertGlossaryTerm(ctx, tx, g, conceptID, actor.userID, glossaryConceptTermInput{
-				Locale: locale, Term: text, Description: &term.Description, Note: &term.Note, PartOfSpeech: &term.PartOfSpeech, Status: &status, Forbidden: &forbidden,
-			})
-			if err != nil {
-				return nil, nil, nil, "", err
-			}
-			if term.ReviewStatus != "" {
-				if _, err = tx.Exec(ctx, `update glossary_terms set review_status=$2 where id=$1`, inserted.ID, term.ReviewStatus); err != nil {
-					return nil, nil, nil, "", err
-				}
-			}
-			counts["termsCreated"]++
-			counts["created"]++
-		}
-		appliedIDs = append(appliedIDs, conceptID)
+	w := glossaryImportWriter{
+		tx: tx, glossary: g, userID: actor.userID, mode: mode, proposal: proposal, counts: counts,
+		deduplicate: glossaryImportDeduplicateEnabled(payload.Deduplicate), batchSize: glossaryImportBatchSize, newID: uuid.NewString,
+	}
+	if err := w.apply(ctx, concepts); err != nil {
+		return nil, nil, nil, "", err
+	}
+	for _, d := range w.diagnostics {
+		diagnostics = append(diagnostics, d.diagnostic)
 	}
 	allDiagnostics := append(append([]glossaryImportDiagnostic{}, parseDiagnostics...), diagnostics...)
 	reportID, err := api.persistGlossaryImportRun(ctx, tx, actor, g, payload, mode, "completed", concepts, counts, allDiagnostics, nil)
 	if err != nil {
 		return nil, nil, nil, "", err
 	}
+	if err := appendGlossaryHistory(ctx, tx, glossaryHistoryInput{
+		organizationID: actor.organizationID, glossaryID: g.ID, resourceKind: "glossary",
+		eventType: "imported", actorUserID: actor.userID,
+		attributes: map[string]any{
+			"runId": reportID, "filename": payload.SourceFilename,
+			"created": counts["conceptsCreated"],
+			"updated": counts["conceptsUpdated"] + counts["conceptsMerged"],
+			"skipped": counts["conceptsSkipped"],
+		},
+	}); err != nil {
+		return nil, nil, nil, "", err
+	}
 	if err := refreshGlossaryLocaleCoverage(ctx, tx, g.ID, g.SourceLocale); err != nil {
+		return nil, nil, nil, "", err
+	}
+	if err := actor.languageLog().Glossary(ctx, tx, g.ID); err != nil {
 		return nil, nil, nil, "", err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, nil, nil, "", err
 	}
-	applied := []glossaryConceptRecord{}
-	for _, conceptID := range appliedIDs {
-		value, _, getErr := api.getConcept(ctx, g, conceptID)
-		if getErr != nil {
-			continue
-		}
-		if envelope, ok := value.(map[string]any); ok {
-			if concept, ok := envelope["concept"].(glossaryConceptRecord); ok {
-				applied = append(applied, concept)
-			}
-		}
+	// The import is saved, so failing to read it back leaves concepts out of the response only.
+	applied, err := importedConcepts(ctx, api.pool, g, w.appliedIDs)
+	if err != nil {
+		slog.ErrorContext(ctx, "glossary_import_read_back_failed", "glossary_id", g.ID, "error", err)
 	}
 	return applied, counts, diagnostics, reportID, nil
 }
@@ -1344,11 +1201,8 @@ func (api *glossaryAPI) persistGlossaryImportRun(ctx context.Context, db diction
 			return "", err
 		}
 	}
-	for _, d := range diagnostics {
-		if _, err := db.Exec(ctx, `insert into glossary_import_report_entries (run_id, severity, code, message, source_row, concept_id, term_id, field) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
-			reportID, d.Severity, d.Code, d.Message, d.SourceRow, d.ConceptID, d.TermID, d.Field); err != nil {
-			return "", err
-		}
+	if err := recordGlossaryImportDiagnostics(ctx, db, reportID, diagnostics); err != nil {
+		return "", err
 	}
 	return reportID, nil
 }

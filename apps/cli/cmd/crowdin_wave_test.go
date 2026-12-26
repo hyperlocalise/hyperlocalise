@@ -350,7 +350,7 @@ func TestCrowdinAutoTranslate(t *testing.T) {
 	}
 }
 
-func TestCrowdinAutoTranslateRejectsMT(t *testing.T) {
+func TestCrowdinAutoTranslateMTNeedsEngine(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
 	writeMinimalCrowdinConfig(t, dir)
@@ -358,7 +358,7 @@ func TestCrowdinAutoTranslateRejectsMT(t *testing.T) {
 	cmd := newRootCmd("")
 	cmd.SetArgs([]string{"crowdin", "auto-translate", "--language", "fr", "--file", "messages.json", "--method", "mt"})
 	err := cmd.Execute()
-	if err == nil || !strings.Contains(err.Error(), "tm only") {
+	if err == nil || !strings.Contains(err.Error(), "needs --engine-id") {
 		t.Fatalf("error = %v", err)
 	}
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/webhookendpoint"
 )
 
@@ -22,8 +23,8 @@ const (
 )
 
 // settingsAPI serves the workspace settings pages the web app keeps under /settings: job
-// templates, webhook endpoints and CDN destinations. Each route ports the matching Hono route and
-// checks the same capability.
+// templates, webhook endpoints, CDN destinations and company sign-in. Each route ports the matching Hono route and
+// checks the same capability. It also serves the views people save of their lists.
 type settingsAPI struct {
 	pool           dictionaryPool
 	membership     organizationMembershipLookup
@@ -32,6 +33,9 @@ type settingsAPI struct {
 	// cdnWorkflow runs a CDN destination create or update in the web app, which holds the
 	// credential encryption key and the bucket check. Nil uses callWebWorkflow.
 	cdnWorkflow func(ctx context.Context, action string, payload map[string]any) (any, int, error)
+	// signIn reads and opens the setup of SSO and user sync. Nil when WorkOS is not configured.
+	signIn signInProvider
+	autumn *autumn.Client
 }
 
 type settingsError struct {
@@ -63,12 +67,14 @@ func (api *settingsAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	api.registerJobTemplates(route)
 	api.registerWebhookEndpoints(route)
 	api.registerCDNDestinations(route)
+	api.registerSavedViews(route)
+	api.registerSignIn(route)
 }
 
 // requireSettingsCapability refuses a member whose role lacks the capability, as the Hono route does.
 func requireSettingsCapability(capability string, fn settingsHandler) settingsHandler {
 	return func(r *http.Request, actor organizationActor) (any, int, error) {
-		if !authz.HasCapability(actor.role, capability) {
+		if !authz.HasCapability(actor.Role, capability) {
 			return nil, 0, settingsFailure(http.StatusForbidden, "forbidden", "Insufficient permissions")
 		}
 		return fn(r, actor)
@@ -162,9 +168,9 @@ func decodeSettingsBody(r *http.Request, target any, invalidCode string) error {
 func (api *settingsAPI) publishActivity(ctx context.Context, actor organizationActor, eventType, targetKind, targetID string, payload map[string]any) {
 	publishActivityEvent(ctx, api.activityLog, "settings", activityLogEventInput{
 		ActorKind:      "user",
-		ActorUserID:    actor.userID,
+		ActorUserID:    actor.UserID,
 		EventType:      eventType,
-		OrganizationID: actor.organizationID,
+		OrganizationID: actor.OrganizationID,
 		Payload:        payload,
 		TargetID:       targetID,
 		TargetKind:     targetKind,

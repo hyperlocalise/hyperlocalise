@@ -12,7 +12,6 @@
  */
 
 // @vitest-environment happy-dom
-import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
@@ -42,9 +41,8 @@ vi.mock("@workos-inc/authkit-nextjs/components", () => ({
   }),
 }));
 
-vi.mock("@workos-inc/widgets", () => ({
-  WorkOsWidgets: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  Pipes: () => <button type="button">Connect Google Search Console</button>,
+vi.mock("@/components/pipes-widget/pipes-widget", () => ({
+  PipesWidget: () => <button type="button">Connect Google Search Console</button>,
 }));
 
 vi.mock("../../integrations/_components/pipes-connection-panel", () => ({

@@ -3,29 +3,15 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
-	"net/url"
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/acceptedwords"
 	"github.com/jackc/pgx/v5"
-	"golang.org/x/text/collate"
-	"golang.org/x/text/language"
 )
-
-func normalizeDictionaryProjectID(raw string) string {
-	value := trimDictionaryInput(raw)
-	for i := 0; i < 2 && strings.Contains(value, "%"); i++ {
-		decoded, err := url.PathUnescape(value)
-		if err != nil || decoded == value {
-			break
-		}
-		value = decoded
-	}
-	return trimDictionaryInput(value)
-}
 
 func (api *dictionaryAPI) ownedProject(ctx context.Context, actor dictionaryActor, raw string) (string, error) {
 	id := normalizeDictionaryProjectID(raw)
@@ -34,7 +20,7 @@ func (api *dictionaryAPI) ownedProject(ctx context.Context, actor dictionaryActo
 	}
 	var found string
 	err := api.pool.QueryRow(ctx, `select p.id from projects p where p.id=$1 and p.organization_id=$2 and ($3 or exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$4 and t.organization_id=$2 and (t.id=p.team_id or (p.team_id is null and t.slug='default'))) or `+projectGrantAccessSQLParams("p.id", 4, 2)+`)`, id, actor.organizationID, actor.canWrite(), actor.userID).Scan(&found)
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return "", missingDictionaryProject()
 	}
 	return found, err
@@ -106,12 +92,34 @@ func (api *dictionaryAPI) attachDictionary(ctx context.Context, actor dictionary
 		return 0, false, err
 	}
 	if err := tx.QueryRow(ctx, `select priority from project_spellcheck_word_libraries where project_id=$1 and library_id=$2 and organization_id=$3`, projectID, dictionaryID, actor.organizationID).Scan(&value); err != nil {
-		if err == pgx.ErrNoRows {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, false, missingDictionary()
 		}
 		return 0, false, err
 	}
+	if tag.RowsAffected() > 0 {
+		if err := actor.languageLog().Projects(ctx, tx, projectID); err != nil {
+			return 0, false, err
+		}
+	}
 	return value, tag.RowsAffected() > 0, tx.Commit(ctx)
+}
+
+// detachDictionary reports whether the project used the dictionary.
+func (api *dictionaryAPI) detachDictionary(ctx context.Context, actor dictionaryActor, projectID, dictionaryID string) (bool, error) {
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	tag, err := tx.Exec(ctx, `delete from project_spellcheck_word_libraries where project_id=$1 and library_id=$2 and organization_id=$3`, projectID, dictionaryID, actor.organizationID)
+	if err != nil || tag.RowsAffected() == 0 {
+		return false, err
+	}
+	if err := actor.languageLog().Projects(ctx, tx, projectID); err != nil {
+		return false, err
+	}
+	return true, tx.Commit(ctx)
 }
 
 func (api *dictionaryAPI) listDictionaryProjects(r *http.Request, actor dictionaryActor, d dictionaryRecord) (any, int, error) {
@@ -156,11 +164,11 @@ func (api *dictionaryAPI) detachDictionaryProject(r *http.Request, actor diction
 	if err != nil {
 		return nil, 0, err
 	}
-	tag, err := api.pool.Exec(r.Context(), `delete from project_spellcheck_word_libraries where library_id=$1 and project_id=$2 and organization_id=$3`, d.ID, projectID, actor.organizationID)
+	detached, err := api.detachDictionary(r.Context(), actor, projectID, d.ID)
 	if err != nil {
 		return nil, 0, err
 	}
-	if tag.RowsAffected() > 0 {
+	if detached {
 		api.publishActivity(r.Context(), activityLogEventInput{
 			ActorUserID:    actor.userID,
 			EventType:      "dictionary_project_detached",
@@ -258,11 +266,11 @@ func (api *dictionaryAPI) detachProjectDictionary(r *http.Request, actor diction
 	if !validDictionaryID(dictionaryID) {
 		return nil, 0, missingDictionary()
 	}
-	tag, err := api.pool.Exec(ctx, `delete from project_spellcheck_word_libraries where project_id=$1 and library_id=$2 and organization_id=$3`, projectID, dictionaryID, actor.organizationID)
+	detached, err := api.detachDictionary(ctx, actor, projectID, dictionaryID)
 	if err != nil {
 		return nil, 0, err
 	}
-	if tag.RowsAffected() > 0 {
+	if detached {
 		api.publishActivity(r.Context(), activityLogEventInput{
 			ActorUserID:    actor.userID,
 			EventType:      "dictionary_project_detached",
@@ -305,7 +313,7 @@ func (api *dictionaryAPI) resolvedWords(ctx context.Context, actor dictionaryAct
 	return resolvedDictionaryResponse(locale, selected, words), 200, nil
 }
 
-func resolvedDictionaryResponse(locale string, dictionaries []dictionaryRecord, words []string) map[string]any {
+func resolvedDictionaryResponse(locale string, dictionaries []dictionaryRecord, words acceptedwords.Resolved) map[string]any {
 	ids := []string{}
 	versions := []string{}
 	for _, d := range dictionaries {
@@ -314,27 +322,15 @@ func resolvedDictionaryResponse(locale string, dictionaries []dictionaryRecord, 
 	}
 	sort.Strings(versions)
 	versions = append(versions, locale)
-	return map[string]any{"locale": locale, "words": words, "wordsVersion": strings.Join(versions, ","), "dictionaryIds": ids}
+	return map[string]any{"locale": locale, "words": words.Words, "caseSensitiveWords": words.CaseSensitive, "wordsVersion": strings.Join(versions, ","), "dictionaryIds": ids}
 }
 
-func loadResolvedDictionarySelection(ctx context.Context, db dictionaryDB, actor dictionaryActor, projectID, locale string, dictionaries []dictionaryRecord) ([]dictionaryRecord, []string, error) {
-	rows, err := db.Query(ctx, `select w.word,w.word_normalized,a.priority,a.created_at,a.library_id from project_spellcheck_word_libraries a join spellcheck_word_libraries d on d.id=a.library_id join spellcheck_word_library_words w on w.library_id=d.id where a.project_id=$1 and a.organization_id=$2 and d.organization_id=$2 and d.status='active' and w.locale=$3 order by a.priority,a.created_at,a.library_id`, projectID, actor.organizationID, locale)
+func loadResolvedDictionarySelection(ctx context.Context, db dictionaryDB, actor dictionaryActor, projectID, locale string, dictionaries []dictionaryRecord) ([]dictionaryRecord, acceptedwords.Resolved, error) {
+	rows, err := acceptedwords.Load(ctx, db, actor.organizationID, projectID, locale)
 	if err != nil {
-		return nil, nil, err
+		return nil, acceptedwords.Resolved{}, err
 	}
-	defer rows.Close()
-	wordRows := []dictionaryResolvedWord{}
-	for rows.Next() {
-		var row dictionaryResolvedWord
-		if err := rows.Scan(&row.word, &row.folded, &row.priority, &row.createdAt, &row.dictionaryID); err != nil {
-			return nil, nil, err
-		}
-		wordRows = append(wordRows, row)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, nil, err
-	}
-	selected, words := selectResolvedDictionaries(dictionaries, wordRows)
+	selected, words := selectResolvedDictionaries(dictionaries, rows)
 	return selected, words, nil
 }
 
@@ -342,25 +338,21 @@ func loadResolvedDictionarySelection(ctx context.Context, db dictionaryDB, actor
 // word. A library whose tokens all lose to a higher-priority library is omitted
 // from dictionaryIds and wordsVersion. Libraries with no tokens for this locale
 // stay, so an empty attachment still identifies itself.
-func selectResolvedDictionaries(dictionaries []dictionaryRecord, rows []dictionaryResolvedWord) ([]dictionaryRecord, []string) {
-	words := mergeDictionaryWords(rows)
+func selectResolvedDictionaries(dictionaries []dictionaryRecord, rows []acceptedwords.Word) ([]dictionaryRecord, acceptedwords.Resolved) {
+	winners := acceptedwords.Winners(rows)
+	words := acceptedwords.Resolve(winners)
 	appeared := map[string]struct{}{}
-	winners := map[string]dictionaryResolvedWord{}
 	for _, row := range rows {
-		appeared[row.dictionaryID] = struct{}{}
-		existing, ok := winners[row.folded]
-		if !ok || dictionaryWordWins(row, existing) {
-			winners[row.folded] = row
-		}
+		appeared[row.DictionaryID] = struct{}{}
 	}
 	keptWords := map[string]struct{}{}
-	for _, word := range words {
+	for _, word := range words.Words {
 		keptWords[word] = struct{}{}
 	}
 	winnerIDs := map[string]struct{}{}
 	for _, row := range winners {
-		if _, ok := keptWords[row.word]; ok {
-			winnerIDs[row.dictionaryID] = struct{}{}
+		if _, ok := keptWords[row.Word]; ok {
+			winnerIDs[row.DictionaryID] = struct{}{}
 		}
 	}
 	selected := make([]dictionaryRecord, 0, len(dictionaries))
@@ -373,41 +365,5 @@ func selectResolvedDictionaries(dictionaries []dictionaryRecord, rows []dictiona
 			selected = append(selected, d)
 		}
 	}
-	if words == nil {
-		words = []string{}
-	}
 	return selected, words
-}
-
-type dictionaryResolvedWord struct {
-	word, folded, dictionaryID string
-	priority                   int
-	createdAt                  time.Time
-}
-
-func dictionaryWordWins(candidate, existing dictionaryResolvedWord) bool {
-	if candidate.priority != existing.priority {
-		return candidate.priority < existing.priority
-	}
-	if !candidate.createdAt.Equal(existing.createdAt) {
-		return candidate.createdAt.Before(existing.createdAt)
-	}
-	return candidate.dictionaryID < existing.dictionaryID
-}
-
-func mergeDictionaryWords(rows []dictionaryResolvedWord) []string {
-	winners := make(map[string]dictionaryResolvedWord, len(rows))
-	for _, row := range rows {
-		existing, ok := winners[row.folded]
-		if !ok || dictionaryWordWins(row, existing) {
-			winners[row.folded] = row
-		}
-	}
-	words := make([]string, 0, len(winners))
-	for _, row := range winners {
-		words = append(words, row.word)
-	}
-	collator := collate.New(language.English)
-	sort.Slice(words, func(i, j int) bool { return collator.CompareString(words[i], words[j]) < 0 })
-	return capDictionaryWords(words)
 }

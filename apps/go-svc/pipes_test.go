@@ -8,11 +8,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 type stubPipesAccounts struct {
@@ -125,14 +126,18 @@ func (s *stubPipesAccounts) DeleteOrganizationConnectedAccount(_ context.Context
 }
 
 type stubDriveHTTP struct {
-	status   int
-	body     string
-	err      error
+	status int
+	body   string
+	err    error
+	// Folder details are fetched several at a time.
+	mu       sync.Mutex
 	lastAuth string
 }
 
 func (s *stubDriveHTTP) Do(req *http.Request) (*http.Response, error) {
+	s.mu.Lock()
 	s.lastAuth = req.Header.Get("Authorization")
+	s.mu.Unlock()
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -284,6 +289,57 @@ func TestPipesWriteRequiresCapability(t *testing.T) {
 
 	rec = pipesRequest(t, h, scope, http.MethodPut, scope.OrgPath("/pipes/resend"), `{"secret":"re_123"}`)
 	require.Equal(t, http.StatusForbidden, rec.Code)
+}
+
+// A reviewer sends QA findings to Linear and Jira as themselves, so they manage those connections.
+func TestPipesReviewerConnectsOnlyIssueTrackers(t *testing.T) {
+	oauth := []workos.ConnectedAccountAuthMethod{workos.ConnectedAccountAuthMethodOAuth}
+	newAccounts := func() *stubPipesAccounts {
+		return &stubPipesAccounts{
+			accounts:     map[string]*workos.ConnectedAccount{"linear": {State: workos.ConnectedAccountStateConnected}},
+			availability: map[string]*workos.DataIntegration{"linear": {Enabled: true}, "jira": {Enabled: true}, "notion": {Enabled: true}},
+			methods:      map[string][]workos.ConnectedAccountAuthMethod{"linear": oauth, "jira": oauth, "notion": oauth},
+			authorizeURL: "https://workos.test/authorize",
+		}
+	}
+
+	reviewer := testenv.Seed(t, testenv.Options{Role: "reviewer"})
+	accounts := newAccounts()
+	h := pipesHandler(reviewer, "reviewer", accounts)
+	rec := pipesRequest(t, h, reviewer, http.MethodGet, reviewer.OrgPath("/pipes/linear/authorize-url"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "https://workos.test/authorize")
+	require.Len(t, accounts.authorizeParams, 1)
+	require.Equal(t, reviewer.WorkOSUserID, accounts.authorizeParams[0].UserID)
+	rec = pipesRequest(t, h, reviewer, http.MethodGet, reviewer.OrgPath("/pipes/linear"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"connected":true`)
+	rec = pipesRequest(t, h, reviewer, http.MethodDelete, reviewer.OrgPath("/pipes/linear"), "")
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+	require.Equal(t, []string{"linear"}, accounts.deleted)
+	rec = pipesRequest(t, h, reviewer, http.MethodGet, reviewer.OrgPath("/pipes/jira/authorize-url"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	refused := func(scope *testenv.Scope, h *handler, provider string) {
+		t.Helper()
+		for _, route := range []struct{ method, path string }{
+			{http.MethodGet, "/pipes/" + provider},
+			{http.MethodGet, "/pipes/" + provider + "/authorize-url"},
+			{http.MethodPut, "/pipes/" + provider},
+			{http.MethodDelete, "/pipes/" + provider},
+		} {
+			requirePipesError(t, pipesRequest(t, h, scope, route.method, scope.OrgPath(route.path), `{"secret":"key"}`), http.StatusForbidden, "forbidden")
+		}
+	}
+	refused(reviewer, h, "notion")
+	requirePipesError(t, pipesRequest(t, h, reviewer, http.MethodGet, reviewer.OrgPath("/pipes"), ""), http.StatusForbidden, "forbidden")
+
+	translator := testenv.Seed(t, testenv.Options{Role: "translator"})
+	refused(translator, pipesHandler(translator, "translator", newAccounts()), "linear")
+
+	// A developer may see connections but not change them, Linear included.
+	developer := testenv.Seed(t, testenv.Options{Role: "developer"})
+	requirePipesError(t, pipesRequest(t, pipesHandler(developer, "developer", newAccounts()), developer, http.MethodGet, developer.OrgPath("/pipes/linear/authorize-url"), ""), http.StatusForbidden, "forbidden")
 }
 
 func TestPipesAPIKeyAndBrazeSettings(t *testing.T) {
@@ -515,7 +571,9 @@ func TestPipesGoogleDriveFolders(t *testing.T) {
 
 	drive.body = `{"id":"file-1","name":"notes.txt","mimeType":"text/plain"}`
 	rec = pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/pipes/google-drive/folders"), `{"folderId":"file-1","pathLabel":"My Drive/notes.txt"}`)
-	requirePipesError(t, rec, http.StatusBadRequest, "invalid_payload")
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"mimeType":"text/plain"`)
+	require.Contains(t, rec.Body.String(), `"isFolder":false`)
 
 	drive.body = `{"id":"root","name":"My Drive","mimeType":"application/vnd.google-apps.folder"}`
 	rec = pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/pipes/google-drive/folders"), `{"folderId":"root","pathLabel":"My Drive"}`)
@@ -554,7 +612,7 @@ func TestPipesGoogleDriveWriteRequiresCapability(t *testing.T) {
 func TestPipesProviderSlugsMatchWebProviders(t *testing.T) {
 	webProviders := []string{
 		"ahrefs", "atlassian", "bitbucket", "braze", "customer-io", "gitlab", "google-drive",
-		"google-search-console", "hubspot", "intercom", "iterable", "linear", "loops", "mailchimp",
+		"google-search-console", "hubspot", "intercom", "iterable", "jira", "linear", "loops", "mailchimp",
 		"notion", "resend", "sanity", "sendgrid", "similarweb", "storyblok", "webflow",
 	}
 	for _, provider := range webProviders {

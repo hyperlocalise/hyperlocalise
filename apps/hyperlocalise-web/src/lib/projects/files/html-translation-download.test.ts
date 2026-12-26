@@ -31,11 +31,13 @@ vi.mock("@/lib/file-storage/records", () => ({
   getStoredFileContent: (...args: unknown[]) => mocks.getStoredFileContent(...args),
 }));
 
+import { extractHtmlIngestEntriesInOrder } from "./html-ingest-entries";
 import {
   htmlTranslationDownloadFailure,
   loadProjectHtmlTranslationDownload,
   projectHtmlTranslationDownloadPath,
 } from "./html-translation-download";
+import { segmentJoinKey, segmentJoinText } from "./segment-edits";
 
 const INPUT = {
   organizationId: "org_1",
@@ -63,6 +65,7 @@ describe("loadProjectHtmlTranslationDownload", () => {
       prefilled: {},
       loadedKeyCount: 0,
       translatedKeyCount: 0,
+      editedSegmentSources: {},
     });
     mocks.getLatestRepositorySourceFileVersion.mockResolvedValue({ storedFileId: "stored_1" });
     mocks.getStoredFileContent.mockResolvedValue({
@@ -83,6 +86,7 @@ describe("loadProjectHtmlTranslationDownload", () => {
       prefilled: { "html.p": "欢迎" },
       loadedKeyCount: 1,
       translatedKeyCount: 1,
+      editedSegmentSources: {},
     });
     mocks.getLatestRepositorySourceFileVersion.mockResolvedValue({ storedFileId: "stored_1" });
     mocks.getStoredFileContent.mockResolvedValue({
@@ -111,6 +115,7 @@ describe("loadProjectHtmlTranslationDownload", () => {
       prefilled: { "html.p": "欢迎", "html.p[1]": "品牌" },
       loadedKeyCount: 2,
       translatedKeyCount: 2,
+      editedSegmentSources: {},
     });
     mocks.getLatestRepositorySourceFileVersion.mockResolvedValue({ storedFileId: "stored_1" });
     mocks.getStoredFileContent.mockResolvedValue({
@@ -130,11 +135,42 @@ describe("loadProjectHtmlTranslationDownload", () => {
     expect(html).not.toContain("品牌");
   });
 
+  it("writes split and joined segments into their own paragraphs", async () => {
+    const html = "<p>The quick brown fox</p><p>jumps.</p><p>First. Second.</p>";
+    const [fox, jumps, sentences] = extractHtmlIngestEntriesInOrder(html).map(({ key }) => key);
+    const joinKey = segmentJoinKey([fox!, jumps!]);
+    mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
+      prefilled: {
+        [joinKey]: segmentJoinText(["Le vif renard", "saute."]),
+        [`${sentences}#srx.0`]: "Un. ",
+        [`${sentences}#srx.1`]: "Deux.",
+      },
+      loadedKeyCount: 3,
+      translatedKeyCount: 3,
+      editedSegmentSources: {
+        [joinKey]: segmentJoinText(["The quick brown fox", "jumps."]),
+        [`${sentences}#srx.0`]: "First. ",
+        [`${sentences}#srx.1`]: "Second.",
+      },
+    });
+    mocks.getLatestRepositorySourceFileVersion.mockResolvedValue({ storedFileId: "stored_1" });
+    mocks.getStoredFileContent.mockResolvedValue({ content: Buffer.from(html, "utf-8") });
+
+    const result = await loadProjectHtmlTranslationDownload(INPUT);
+    if (!isOk(result) || !result.value) {
+      throw new Error("expected HTML download");
+    }
+    expect(result.value.content.toString("utf-8")).toBe(
+      "<p>Le vif renard</p><p>saute.</p><p>Un. Deux.</p>",
+    );
+  });
+
   it("keeps the .htm extension", async () => {
     mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
       prefilled: { "html.p": "欢迎" },
       loadedKeyCount: 1,
       translatedKeyCount: 1,
+      editedSegmentSources: {},
     });
     mocks.getLatestRepositorySourceFileVersion.mockResolvedValue({ storedFileId: "stored_1" });
     mocks.getStoredFileContent.mockResolvedValue({
@@ -152,11 +188,37 @@ describe("loadProjectHtmlTranslationDownload", () => {
     expect(result.value.extension).toBe(".htm");
   });
 
+  it("respects excludedElements including self-closing img tags when rendering HTML", async () => {
+    mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
+      prefilled: { "html.p": "欢迎" },
+      loadedKeyCount: 1,
+      translatedKeyCount: 1,
+      editedSegmentSources: {},
+    });
+    mocks.getLatestRepositorySourceFileVersion.mockResolvedValue({ storedFileId: "stored_1" });
+    mocks.getStoredFileContent.mockResolvedValue({
+      content: Buffer.from('<img src="badge.png" alt="App Store" /><p>Welcome</p>', "utf-8"),
+    });
+
+    const result = await loadProjectHtmlTranslationDownload({
+      ...INPUT,
+      excludedElements: ["img"],
+    });
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result) || !result.value) {
+      throw new Error("expected HTML download");
+    }
+    expect(result.value.content.toString("utf-8")).toBe(
+      '<img src="badge.png" alt="App Store" /><p>欢迎</p>',
+    );
+  });
+
   it("reports source_content_not_found when the source version is missing", async () => {
     mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
       prefilled: { "html.p": "欢迎" },
       loadedKeyCount: 1,
       translatedKeyCount: 1,
+      editedSegmentSources: {},
     });
     mocks.getLatestRepositorySourceFileVersion.mockResolvedValue(null);
 
@@ -175,7 +237,22 @@ describe("projectHtmlTranslationDownloadPath", () => {
         targetLocale: "zh-CN",
       }),
     ).toBe(
-      "/api/orgs/acme/projects/project_1/files/translations/download?sourcePath=emails%2Fwelcome.html&locale=zh-CN",
+      "/api/orgs/acme/projects/project_1/files/translations/download?sourcePath=emails%2Fwelcome.html&locale=zh-CN&preview=true",
+    );
+  });
+
+  it("keeps a version branch other than main, so the preview shows that branch's file", () => {
+    const base = {
+      organizationSlug: "acme",
+      projectId: "project_1",
+      sourcePath: "guide.md",
+      targetLocale: "fr-FR",
+    };
+    expect(projectHtmlTranslationDownloadPath({ ...base, branchName: "main" })).toBe(
+      projectHtmlTranslationDownloadPath(base),
+    );
+    expect(projectHtmlTranslationDownloadPath({ ...base, branchName: "release/2.0" })).toBe(
+      "/api/orgs/acme/projects/project_1/files/translations/download?sourcePath=guide.md&locale=fr-FR&branch=release%2F2.0&preview=true",
     );
   });
 });

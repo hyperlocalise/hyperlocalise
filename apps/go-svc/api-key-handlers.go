@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
@@ -70,7 +72,7 @@ func ownerScope(actor organizationActor, mayActOnOthers bool) *string {
 	if mayActOnOthers {
 		return nil
 	}
-	return &actor.userID
+	return &actor.UserID
 }
 
 func (api *apiKeyAPI) listAPIKeysHandler(r *http.Request, actor organizationActor) (any, int, error) {
@@ -78,7 +80,30 @@ func (api *apiKeyAPI) listAPIKeysHandler(r *http.Request, actor organizationActo
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"apiKeys": keys, "grantablePermissions": authz.GrantableAPIKeyScopes(actor.role)}, http.StatusOK, nil
+	return map[string]any{"apiKeys": keys, "grantablePermissions": api.offeredScopes(r.Context(), actor)}, http.StatusOK, nil
+}
+
+// offeredScopes are the scopes a person may give a key, without those of a feature that is not on
+// for their workspace.
+func (api *apiKeyAPI) offeredScopes(ctx context.Context, actor organizationActor) []string {
+	scopes := authz.GrantableAPIKeyScopes(actor.Role)
+	if !slices.Contains(scopes, "evals:read") || api.evalsEnabled(ctx, actor) {
+		return scopes
+	}
+	return slices.DeleteFunc(scopes, func(scope string) bool { return strings.HasPrefix(scope, "evals:") })
+}
+
+func (api *apiKeyAPI) evalsEnabled(ctx context.Context, actor organizationActor) bool {
+	claims, ok := ctx.Value(authContextKey{}).(AuthClaims)
+	if api.flags == nil || !ok {
+		return false
+	}
+	var workosOrganizationID string
+	if err := api.pool.QueryRow(ctx, `select workos_organization_id from organizations where id = $1`, actor.OrganizationID).Scan(&workosOrganizationID); err != nil {
+		return false
+	}
+	enabled, err := api.flags.Enabled(ctx, workosOrganizationID, claims.UserID, workspaceEvalsFlag)
+	return err == nil && enabled
 }
 
 func (api *apiKeyAPI) listAPIKeys(ctx context.Context, actor organizationActor) ([]apiKeySummary, error) {
@@ -90,7 +115,7 @@ func (api *apiKeyAPI) listAPIKeys(ctx context.Context, actor organizationActor) 
         where k.organization_id = $1
           and ($2::uuid is null or k.created_by_user_id = $2::uuid)
         order by k.created_at, k.id`,
-		actor.organizationID, ownerScope(actor, canAdministerOtherUsersAPIKeys(actor.role)))
+		actor.OrganizationID, ownerScope(actor, canAdministerOtherUsersAPIKeys(actor.Role)))
 	if err != nil {
 		return nil, err
 	}
@@ -219,12 +244,12 @@ func (api *apiKeyAPI) createAPIKeyHandler(r *http.Request, actor organizationAct
 
 func (api *apiKeyAPI) createAPIKey(ctx context.Context, actor organizationActor, req createAPIKeyRequest) (createdAPIKey, error) {
 	var created createdAPIKey
-	grantable := authz.GrantableAPIKeyScopes(actor.role)
+	grantable := api.offeredScopes(ctx, actor)
 	requested := grantable
 	if req.permissions != nil {
 		requested = req.permissions
 	}
-	refused := authz.RefusedAPIKeyScopes(actor.role, requested)
+	refused := authz.RefusedAPIKeyScopes(actor.Role, requested)
 	if len(grantable) == 0 || len(refused) > 0 {
 		reported := refused
 		if len(reported) == 0 {
@@ -255,7 +280,7 @@ func (api *apiKeyAPI) createAPIKey(ctx context.Context, actor organizationActor,
         where organization_id=$1 and user_id=$2
           and workos_membership_id is not null and workos_membership_id not in ('', 'replacing')
           and workos_membership_id not like 'replacing:%'
-        for share`, actor.organizationID, actor.userID).Scan(&locked)
+        for share`, actor.OrganizationID, actor.UserID).Scan(&locked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return created, apiKeyFailure(http.StatusForbidden, "organization_access_denied", organizationAccessMessage("organization_access_denied"))
 	}
@@ -271,7 +296,7 @@ func (api *apiKeyAPI) createAPIKey(ctx context.Context, actor organizationActor,
         insert into organization_api_keys (organization_id, name, key_hash, key_prefix, permissions, created_by_user_id)
         values ($1, $2, $3, $4, $5::jsonb, $6)
         returning id, name, key_prefix, permissions, created_at`,
-		actor.organizationID, req.name, publicauth.HashAPIKey(plainKey), apiKeyPrefix(plainKey), string(permissionsJSON), actor.userID,
+		actor.OrganizationID, req.name, publicauth.HashAPIKey(plainKey), apiKeyPrefix(plainKey), string(permissionsJSON), actor.UserID,
 	).Scan(&created.ID, &created.Name, &created.KeyPrefix, &permissions, &createdAt)
 	if err != nil {
 		return created, apiKeyInternalFailure("internal_error", "The token could not be created", err)
@@ -280,7 +305,7 @@ func (api *apiKeyAPI) createAPIKey(ctx context.Context, actor organizationActor,
 	created.CreatedAt = formatMemberTime(createdAt)
 
 	var owner apiKeyOwnerRow
-	err = tx.QueryRow(ctx, `select id::text, email, first_name, last_name from users where id=$1`, actor.userID).
+	err = tx.QueryRow(ctx, `select id::text, email, first_name, last_name from users where id=$1`, actor.UserID).
 		Scan(&owner.userID, &owner.email, &owner.firstName, &owner.lastName)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return created, err
@@ -288,9 +313,9 @@ func (api *apiKeyAPI) createAPIKey(ctx context.Context, actor organizationActor,
 	created.Owner = owner.toOwner()
 
 	if auditErr := api.audit.emitPatCreated(ctx, patCreatedAuditInput{
-		actorUserID:    actor.userID,
-		ownerUserID:    actor.userID,
-		organizationID: actor.organizationID,
+		actorUserID:    actor.UserID,
+		ownerUserID:    actor.UserID,
+		organizationID: actor.OrganizationID,
 		tokenID:        created.ID,
 		keyPrefix:      created.KeyPrefix,
 		permissions:    requested,
@@ -310,9 +335,9 @@ func (api *apiKeyAPI) createAPIKey(ctx context.Context, actor organizationActor,
 	}
 
 	api.publishActivity(ctx, activityLogEventInput{
-		ActorUserID:    actor.userID,
+		ActorUserID:    actor.UserID,
 		EventType:      "organization_api_key_created",
-		OrganizationID: actor.organizationID,
+		OrganizationID: actor.OrganizationID,
 		Payload: map[string]any{
 			"apiKeyId":    created.ID,
 			"keyPrefix":   created.KeyPrefix,
@@ -339,7 +364,7 @@ func (api *apiKeyAPI) revokeAPIKeyHandler(r *http.Request, actor organizationAct
 }
 
 func (api *apiKeyAPI) revokeAPIKey(ctx context.Context, actor organizationActor, apiKeyID string) error {
-	owner := ownerScope(actor, canRevokeOtherUsersAPIKeys(actor.role))
+	owner := ownerScope(actor, canRevokeOtherUsersAPIKeys(actor.Role))
 	var (
 		tokenID, keyPrefix, name, organizationID string
 		ownerUserID                              *string
@@ -350,14 +375,14 @@ func (api *apiKeyAPI) revokeAPIKey(ctx context.Context, actor organizationActor,
           and ($3::uuid is null or created_by_user_id = $3::uuid)
           and revoked_at is null
         returning id, key_prefix, name, organization_id, created_by_user_id::text`,
-		apiKeyID, actor.organizationID, owner).Scan(&tokenID, &keyPrefix, &name, &organizationID, &ownerUserID)
+		apiKeyID, actor.OrganizationID, owner).Scan(&tokenID, &keyPrefix, &name, &organizationID, &ownerUserID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		var exists int
 		err = api.pool.QueryRow(ctx, `
             select 1 from organization_api_keys
             where id=$1 and organization_id=$2
               and ($3::uuid is null or created_by_user_id = $3::uuid)`,
-			apiKeyID, actor.organizationID, owner).Scan(&exists)
+			apiKeyID, actor.OrganizationID, owner).Scan(&exists)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apiKeyNotFound()
 		}
@@ -368,7 +393,7 @@ func (api *apiKeyAPI) revokeAPIKey(ctx context.Context, actor organizationActor,
 	}
 
 	err = api.audit.emitPatRevoked(ctx, patRevokedAuditInput{
-		actorUserID:    actor.userID,
+		actorUserID:    actor.UserID,
 		ownerUserID:    ownerUserID,
 		organizationID: organizationID,
 		tokenID:        tokenID,
@@ -377,7 +402,7 @@ func (api *apiKeyAPI) revokeAPIKey(ctx context.Context, actor organizationActor,
 	})
 	logPatAuditFailure(ctx, patRevokedAuditAction, organizationID, tokenID, err)
 	api.publishActivity(ctx, activityLogEventInput{
-		ActorUserID:    actor.userID,
+		ActorUserID:    actor.UserID,
 		EventType:      "organization_api_key_revoked",
 		OrganizationID: organizationID,
 		Payload: map[string]any{
@@ -429,33 +454,47 @@ func (api *apiKeyAPI) updateAPIKeyHandler(r *http.Request, actor organizationAct
 }
 
 func (api *apiKeyAPI) updateAPIKeyPermissions(ctx context.Context, actor organizationActor, id string, permissions []string) error {
-	tx, err := api.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	var ownerID, prefix string
-	err = tx.QueryRow(ctx, `
-        select created_by_user_id::text, key_prefix from organization_api_keys
+	visibleOwner := ownerScope(actor, canRevokeOtherUsersAPIKeys(actor.Role))
+	var ownerID string
+	err := api.pool.QueryRow(ctx, `
+        select created_by_user_id::text from organization_api_keys
         where id=$1 and organization_id=$2 and revoked_at is null and created_by_user_id is not null
-          and ($3::uuid is null or created_by_user_id=$3::uuid)
-        for update`, id, actor.organizationID, ownerScope(actor, canRevokeOtherUsersAPIKeys(actor.role))).Scan(&ownerID, &prefix)
+          and ($3::uuid is null or created_by_user_id=$3::uuid)`, id, actor.OrganizationID, visibleOwner).Scan(&ownerID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return apiKeyNotFound()
 	}
 	if err != nil {
 		return err
 	}
-	ownerRole := actor.role
-	if ownerID != actor.userID {
-		owner, err := resolveOrganizationActorByID(ctx, api.pool, api.membership, ownerID, actor.organizationID)
+	// Looking up the owner's role can call WorkOS, so it happens before the transaction holds
+	// a connection and the row. The update below still requires the same owner.
+	ownerRole := actor.Role
+	if ownerID != actor.UserID {
+		owner, err := resolveOrganizationActorByID(ctx, api.pool, api.membership, ownerID, actor.OrganizationID)
 		if err != nil {
 			return err
 		}
-		ownerRole = owner.role
+		ownerRole = owner.Role
 	}
-	refused := authz.RefusedAPIKeyScopes(actor.role, permissions)
+
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var prefix string
+	err = tx.QueryRow(ctx, `
+        select key_prefix from organization_api_keys
+        where id=$1 and organization_id=$2 and revoked_at is null and created_by_user_id=$3::uuid
+        for update`, id, actor.OrganizationID, ownerID).Scan(&prefix)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apiKeyNotFound()
+	}
+	if err != nil {
+		return err
+	}
+	refused := authz.RefusedAPIKeyScopes(actor.Role, permissions)
 	refused = append(refused, authz.RefusedAPIKeyScopes(ownerRole, permissions)...)
 	if len(refused) > 0 {
 		return apiKeyFailureDetails(http.StatusForbidden, "api_key_permissions_not_grantable",
@@ -466,11 +505,11 @@ func (api *apiKeyAPI) updateAPIKeyPermissions(ctx context.Context, actor organiz
 		return err
 	}
 	if _, err = tx.Exec(ctx, `update organization_api_keys set permissions=$1::jsonb, updated_at=now() where id=$2 and organization_id=$3`,
-		string(encoded), id, actor.organizationID); err != nil {
+		string(encoded), id, actor.OrganizationID); err != nil {
 		return err
 	}
 	if err := api.audit.emitPatUpdated(ctx, patCreatedAuditInput{
-		actorUserID: actor.userID, ownerUserID: ownerID, organizationID: actor.organizationID,
+		actorUserID: actor.UserID, ownerUserID: ownerID, organizationID: actor.OrganizationID,
 		tokenID: id, keyPrefix: prefix, permissions: permissions,
 	}); err != nil {
 		return apiKeyInternalFailure("access_token_audit_failed", "The token could not be recorded safely", err)

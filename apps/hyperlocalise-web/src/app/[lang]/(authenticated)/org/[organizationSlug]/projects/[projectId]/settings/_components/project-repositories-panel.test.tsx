@@ -69,7 +69,7 @@ describe("ProjectRepositoriesPanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Add repository" }));
     await userEvent.click(await screen.findByText("acme/web"));
 
-    expect(await screen.findByText("Searched first")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Remove acme/web" })).toBeInTheDocument();
   });
 
   it("says repositories could not be loaded when every provider fails", async () => {
@@ -80,7 +80,7 @@ describe("ProjectRepositoriesPanel", () => {
     await waitFor(() => expect(add).toBeEnabled());
     await userEvent.click(add);
 
-    expect(await screen.findByText(/Repositories couldn't be loaded/)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't load repositories/)).toBeInTheDocument();
   });
 
   it("waits for the access token", async () => {

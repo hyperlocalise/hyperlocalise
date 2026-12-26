@@ -28,7 +28,7 @@ const HASHED_HTML_KEY = /^html\.([0-9a-f]{16})(?:\.(\d+))?(#srx\.\d+)?$/;
  */
 export const HTML_TAG_PATTERN = /<[A-Za-z/!?](?:[^>"']*(?:"[^"]*"|'[^']*'))*[^>]*>/g;
 // oxlint-disable-next-line no-control-regex
-const HTML_PLACEHOLDER_TOKEN = /\x1eHLHTPH_[0-9A-F]{12}_\d+\x1f/g;
+export const HTML_PLACEHOLDER_TOKEN = /\x1eHLHTPH_[0-9A-F]{12}_\d+\x1f/g;
 /** Quoted-attribute patterns for translated attributes: `img alt` and `meta content`. */
 const VOID_ATTR_PATTERNS: Record<string, { double: RegExp; single: RegExp }> = {
   alt: { double: /[\s]alt\s*=\s*"([^"]*)"/i, single: /[\s]alt\s*=\s*'([^']*)'/i },
@@ -133,7 +133,7 @@ const HTML_RAW_TEXT_ELEMENTS = new Set([
   "xmp",
   "plaintext",
 ]);
-const HTML_BLOCK_ELEMENTS = new Set([
+export const HTML_BLOCK_ELEMENTS: ReadonlySet<string> = new Set([
   "address",
   "article",
   "aside",
@@ -178,7 +178,12 @@ const HTML_BLOCK_ELEMENTS = new Set([
   "legend",
   "option",
 ]);
-const HTML_STRUCTURAL_ELEMENTS = new Set(["html", "body", "template", "colgroup"]);
+export const HTML_STRUCTURAL_ELEMENTS: ReadonlySet<string> = new Set([
+  "html",
+  "body",
+  "template",
+  "colgroup",
+]);
 const HTML_VOID_ELEMENTS = new Set([
   "area",
   "base",
@@ -271,6 +276,7 @@ export function isHashedHtmlEntryKey(key: string): boolean {
 type HtmlExtractOptions = HtmlKeyLayoutOptions & {
   foldInline?: boolean;
   excludedElements?: readonly string[];
+  excludedAttributes?: readonly string[];
   /** Extra `<meta name|property>` values whose content is translated (import settings). */
   metaNames?: readonly string[];
 };
@@ -324,9 +330,19 @@ export function rewriteHashedHtmlSegmentKeys(
 export function remapHtmlEntriesToSentenceKeys(
   html: string,
   entries: Record<string, string>,
+  excludedElements?: readonly string[],
+  excludedAttributes?: readonly string[],
 ): Record<string, string> {
-  const sentenceEntries = extractHtmlIngestEntriesInOrder(html, { sentences: true });
-  const splitEntries = extractHtmlIngestEntriesInOrder(html, { sentences: false });
+  const sentenceEntries = extractHtmlIngestEntriesInOrder(html, {
+    sentences: true,
+    excludedElements,
+    excludedAttributes,
+  });
+  const splitEntries = extractHtmlIngestEntriesInOrder(html, {
+    sentences: false,
+    excludedElements,
+    excludedAttributes,
+  });
   const sentenceFit = sentenceEntries.filter(
     (entry) =>
       entries[entry.key] !== undefined && htmlPlaceholdersMatch(entry.text, entries[entry.key]!),
@@ -351,9 +367,14 @@ export function remapHtmlEntriesToSentenceKeys(
 
   const piecesByBlock = htmlSplitPiecesBySentenceKey(html);
   const rewritten = new Map(
-    extractHtmlIngestEntriesInOrder(rewriteHtmlIngestTexts(html, entries, false), {
-      sentences: true,
-    }).map((entry) => [entry.key, entry.text]),
+    extractHtmlIngestEntriesInOrder(
+      rewriteHtmlIngestTexts(html, entries, false, undefined, excludedElements, excludedAttributes),
+      {
+        sentences: true,
+        excludedElements,
+        excludedAttributes,
+      },
+    ).map((entry) => [entry.key, entry.text]),
   );
   for (const entry of sentenceEntries) {
     const pieces = piecesByBlock.get(entry.key);
@@ -409,6 +430,7 @@ export function extractHtmlIngestEntriesInOrder(
     foldInline: options?.foldInline === true,
     sentences,
     excludedElements: options?.excludedElements,
+    excludedAttributes: options?.excludedAttributes,
     metaNames: options?.metaNames,
     onText(key, text, _raw, _stack, _placeholders, legacyText) {
       entries.push(legacyText === text ? { key, text } : { key, text, legacyText });
@@ -551,13 +573,27 @@ function extractFoldedHtmlUnits(html: string, options?: HtmlKeyLayoutOptions): F
 export function applyHtmlIngestTranslations(
   html: string,
   translations: Record<string, string>,
-  options?: HtmlKeyLayoutOptions,
+  options?: HtmlKeyLayoutOptions & {
+    excludedElements?: readonly string[];
+    excludedAttributes?: readonly string[];
+  },
 ): string {
   const sentences = usesHtmlSentences(options);
-  const values = sentences ? remapHtmlEntriesToSentenceKeys(html, translations) : translations;
+  const excludedElements = options?.excludedElements;
+  const excludedAttributes = options?.excludedAttributes;
+  const values = sentences
+    ? remapHtmlEntriesToSentenceKeys(html, translations, excludedElements, excludedAttributes)
+    : translations;
   const metaNames = htmlMetaNamesInTranslations(values);
   return applyMarkedHeadTranslations(
-    rewriteHtmlIngestTexts(html, values, sentences, metaNames),
+    rewriteHtmlIngestTexts(
+      html,
+      values,
+      sentences,
+      metaNames,
+      excludedElements,
+      excludedAttributes,
+    ),
     values,
     sentences,
     htmlHeadMetaNames(metaNames),
@@ -569,11 +605,15 @@ function rewriteHtmlIngestTexts(
   translations: Record<string, string>,
   sentences: boolean,
   metaNames?: readonly string[],
+  excludedElements?: readonly string[],
+  excludedAttributes?: readonly string[],
 ): string {
   let out = "";
   walkHtmlDocument(html, {
     sentences,
     metaNames,
+    excludedElements,
+    excludedAttributes,
     attrTranslation: (key) => translations[key],
     onLiteral(raw) {
       out += raw;
@@ -668,6 +708,7 @@ function walkHtmlDocument(
     foldInline?: boolean;
     sentences?: boolean;
     excludedElements?: readonly string[];
+    excludedAttributes?: readonly string[];
     metaNames?: readonly string[];
     onLiteral?: (raw: string) => void;
     onText?: (
@@ -688,6 +729,11 @@ function walkHtmlDocument(
   const sentences = handlers.sentences === true;
   const foldInline = handlers.foldInline === true || sentences;
   const skip = htmlSkipElements(handlers.excludedElements);
+  const skipAttrs = new Set(
+    (handlers.excludedAttributes ?? [])
+      .map((name) => name.trim().toLowerCase())
+      .filter((name) => name.length > 0),
+  );
   const metaNames = htmlHeadMetaNames(handlers.metaNames);
   const trimsSpace = sentences || handlers.foldInline !== true;
   const occurrences = new Map<string, number>();
@@ -708,7 +754,7 @@ function walkHtmlDocument(
     let out = "";
     let pos = 0;
     for (const attr of attrs) {
-      if (!htmlAttrTranslatable(name, attr.name, tag, attrs)) continue;
+      if (skipAttrs.has(attr.name) || !htmlAttrTranslatable(name, attr.name, tag, attrs)) continue;
       const decoded = unescapeHtml(tag.slice(attr.start, attr.end));
       if (!isTranslatableChunk(decoded)) continue;
       const key = htmlSlotKey(htmlPathFromStack(stack, [name, attr.name]), occurrences);
@@ -820,6 +866,10 @@ function walkHtmlDocument(
   };
 
   const handleVoidTranslatable = (raw: string, tag: string, attrName: string) => {
+    if (skipAttrs.has(attrName)) {
+      buffer += raw;
+      return;
+    }
     const split = splitVoidAttrTag(raw, attrName);
     const decoded = split ? unescapeHtml(split.rawVal) : "";
     if (split && isTranslatableChunk(decoded)) {
@@ -946,7 +996,10 @@ function walkHtmlDocument(
           emitLiteral(token.raw);
           break;
         case "selfClosing":
-          if (foldInline && isFoldBoundary(token.name)) {
+          if (skip.has(token.name)) {
+            flushBuffer();
+            emitLiteral(token.raw);
+          } else if (foldInline && isFoldBoundary(token.name)) {
             flushBuffer();
             emitMarkup(token.raw);
           } else if (!sentences && HTML_VOID_TRANSLATABLE_ATTRS[token.name]) {

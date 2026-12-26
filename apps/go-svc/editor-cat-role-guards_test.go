@@ -23,13 +23,13 @@ func TestEditorCatActorApproveAndManageRoles(t *testing.T) {
 		{"translator", false, false, false},
 		{"member", false, false, false},
 	} {
-		actor := editorCatActor{role: tc.role}
-		require.Equal(t, tc.approve, actor.canApproveLocale("fr"), tc.role)
-		require.Equal(t, tc.manage, actor.canManageSegments(), tc.role)
-		require.Equal(t, tc.reviewApproveFull, actor.canReviewApprove(), tc.role)
+		actor := editorCatActor{Role: tc.role}
+		require.Equal(t, tc.approve, actor.CanApproveLocale("fr"), tc.role)
+		require.Equal(t, tc.manage, actor.CanManageSegments(), tc.role)
+		require.Equal(t, tc.reviewApproveFull, actor.CanReviewApprove(), tc.role)
 	}
-	require.False(t, editorCatActor{role: "admin", vendor: true}.canManageSegments(), "a vendor never manages strings")
-	require.False(t, editorCatActor{role: "reviewer", vendor: true}.canApproveLocale("fr"), "a vendor outside a task never approves")
+	require.False(t, editorCatActor{Role: "admin", Vendor: true}.CanManageSegments(), "a vendor never manages strings")
+	require.False(t, editorCatActor{Role: "reviewer", Vendor: true}.CanApproveLocale("fr"), "a vendor outside a task never approves")
 }
 
 func TestEditorCatTranslatorCannotApproveOrManageStrings(t *testing.T) {
@@ -44,6 +44,7 @@ func TestEditorCatTranslatorCannotApproveOrManageStrings(t *testing.T) {
         ) values ($1, $2, $3, 'hero.png', 'fr', 'draft')`,
 		scope.OrganizationID, scope.ProjectID, imageFileID)
 	require.NoError(t, err)
+	editorCatGiveTask(t, scope, "fr")
 
 	for _, tc := range []struct {
 		name, method, path, body string
@@ -92,11 +93,18 @@ func TestEditorCatTranslatorCannotApproveOrManageStrings(t *testing.T) {
 	})
 }
 
-func TestEditorCatQueueReportsApproveRight(t *testing.T) {
+func TestEditorCatQueueReportsApproveAndManageRights(t *testing.T) {
 	for _, tc := range []struct {
 		role    string
 		approve bool
-	}{{"translator", false}, {"developer", false}, {"reviewer", true}} {
+		manage  bool
+	}{
+		{"translator", false, false},
+		{"developer", false, false},
+		{"reviewer", true, false},
+		{"localization_manager", true, true},
+		{"admin", true, true},
+	} {
 		t.Run(tc.role, func(t *testing.T) {
 			api, scope := editorCatTestAPI(t, tc.role)
 			fileID := mustEditorCatSourceFile(t, scope, "a.json")
@@ -109,6 +117,7 @@ func TestEditorCatQueueReportsApproveRight(t *testing.T) {
 			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 			require.True(t, body.ContentEditorQueue.CanEditTranslations)
 			require.Equal(t, tc.approve, body.ContentEditorQueue.CanApproveTranslations)
+			require.Equal(t, tc.manage, body.ContentEditorQueue.CanManageStrings)
 		})
 	}
 }
@@ -148,6 +157,7 @@ func TestEditorCatUndoRefusesSomeoneElsesOperation(t *testing.T) {
 	mustEditorCatTranslation(t, scope, first, "fr", "Adhérent", "draft")
 
 	body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + first + `","text":"Membre","group":{"sourcePath":"*","sourcePaths":["a.json","b.json"]}}`
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"), body)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var operationID string
@@ -206,12 +216,44 @@ func TestEditorCatRefusesMustFixFailures(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 }
 
+func TestEditorCatRefusesToApproveEmptyText(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "reviewer")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	path := editorCatPathFor(scope, "/files/detail/cat/translations")
+	body := func(text string) string {
+		return `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","text":"` + text + `","approve":true}`
+	}
+
+	for _, text := range []string{"", "   "} {
+		rec := editorCatRequestScope(api, scope, http.MethodPost, path, body(text))
+		require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), "cat_translation_empty")
+	}
+	var count int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from project_translations where translation_key_id=$1`, keyID).Scan(&count))
+	require.Zero(t, count, "nothing is written for a refused approval")
+
+	// An empty translation saved earlier cannot be approved through the status route either.
+	mustEditorCatTranslation(t, scope, keyID, "fr", "", "draft")
+	rec := editorCatRequestScope(api, scope, http.MethodPatch, editorCatPathFor(scope, "/files/detail/cat/translations/status"),
+		`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","status":"approved"}`)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	var status string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID).Scan(&status))
+	require.Equal(t, "draft", status)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, path, body("Bonjour"))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+}
+
 func TestEditorCatTranslatorCannotReplaceApprovedTranslation(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "approved")
 
+	editorCatGiveTask(t, scope, "fr")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"),
 		`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","text":"Salut"}`)
 	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
@@ -229,6 +271,7 @@ func TestEditorCatSavingIdenticalTextKeepsStatus(t *testing.T) {
 	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
 	mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "approved")
 
+	editorCatGiveTask(t, scope, "fr")
 	editorCatSave(t, api, scope, keyID, "Bonjour")
 
 	var status string
@@ -251,4 +294,47 @@ func TestEditorCatReviewerCanReplaceApprovedTranslation(t *testing.T) {
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text, status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID).Scan(&text, &status))
 	require.Equal(t, "Salut", text)
 	require.Equal(t, "draft", status)
+}
+
+func TestEditorCatImageLanguagesOfSharedProject(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "reviewer")
+	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_image_variants (
+            organization_id, project_id, repository_source_file_id, source_path, target_locale, status
+        ) values ($1, $2, $3, 'hero.png', 'fr', 'needs_review'), ($1, $2, $3, 'hero.png', 'de', 'needs_review')`,
+		scope.OrganizationID, scope.ProjectID, fileID)
+	require.NoError(t, err)
+	// The project belongs to a team the reviewer is not in; a grant shares French only.
+	theirs := scope.MustTeam(t, "theirs", "Theirs", "")
+	_, err = scope.Pool.Exec(t.Context(), `update projects set team_id=$2 where id=$1`, scope.ProjectID, theirs)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_access_grants (organization_id, project_id, user_id, role, locales)
+        values ($1, $2, $3, 'reviewer', '{fr}')`, scope.OrganizationID, scope.ProjectID, scope.UserID)
+	require.NoError(t, err)
+
+	approve := func(locale string) *httptest.ResponseRecorder {
+		return editorCatRequestScope(api, scope, http.MethodPatch, editorCatPathFor(scope, "/files/detail/cat/images/status"),
+			`{"sourcePath":"hero.png","targetLocale":"`+locale+`","status":"approved"}`)
+	}
+	rec := approve("fr")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	requireEditorCatError(t, approve("de"), http.StatusForbidden, "forbidden")
+
+	rec = editorCatMultipartScope(t, api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/images/upload"),
+		map[string]string{"sourcePath": "hero.png", "targetLocale": "de"}, map[string][]byte{"file": []byte("image")}, nil)
+	requireEditorCatError(t, rec, http.StatusForbidden, "forbidden")
+
+	statuses := map[string]string{}
+	rows, err := scope.Pool.Query(t.Context(), `select target_locale, status from project_image_variants where project_id=$1`, scope.ProjectID)
+	require.NoError(t, err)
+	defer rows.Close()
+	for rows.Next() {
+		var locale, status string
+		require.NoError(t, rows.Scan(&locale, &status))
+		statuses[locale] = status
+	}
+	require.NoError(t, rows.Err())
+	require.Equal(t, map[string]string{"fr": "approved", "de": "needs_review"}, statuses)
 }

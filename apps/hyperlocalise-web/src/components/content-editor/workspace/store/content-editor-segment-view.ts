@@ -10,15 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { stripLeakedInternalMarkupFromStoredMessage } from "@/components/content-editor/message-format/content-editor-internal-markup";
-import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { stripLeakedInternalMarkupFromStoredMessage } from "@/packages/strings/showing-messages/internal-markup";
+import { strictestMaxLength } from "@/packages/content-editor/translating-identical-strings/string-copies";
+import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type {
   ContentEditorFileContext,
   ContentEditorQueueSegment,
   ContentEditorSegment,
   ContentEditorSegmentComment,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import type { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 
@@ -62,10 +63,7 @@ export function composeSegmentView(input: {
   const { fileContext, meta, draft, comments, openIssueCount, intelligence } = input;
   const segmentType = intelligence?.segmentType;
   const contextLabel = intelligence?.productMeaning?.trim() || undefined;
-  const maxLength =
-    intelligence?.maxLength != null && intelligence.maxLength > 0
-      ? intelligence.maxLength
-      : undefined;
+  const maxLength = strictestMaxLength(intelligence?.maxLength, meta.otherCopiesMaxLength);
 
   const messageFormat = meta.messageFormat ?? fileContext.messageFormat;
   const placeholderPatterns = meta.placeholderPatterns ?? fileContext.placeholderPatterns;
@@ -129,8 +127,10 @@ export function composeLazySegmentView(
       return read.intelligence()?.productMeaning?.trim() || base.contextLabel;
     },
     get maxLength() {
-      const maxLength = read.intelligence()?.maxLength;
-      return maxLength != null && maxLength > 0 ? maxLength : base.maxLength;
+      return (
+        strictestMaxLength(read.intelligence()?.maxLength, meta.otherCopiesMaxLength) ??
+        base.maxLength
+      );
     },
     get comments() {
       const fields = commentFields();
@@ -166,10 +166,18 @@ export function toQueueSegment(
     | "sourceTextEditable"
     | "isHidden"
     | "isLocked"
+    | "lockedBy"
+    | "outsideTask"
+    | "sourceReviewPending"
     | "occurrenceCount"
+    | "otherCopiesMaxLength"
     | "groupStatus"
+    | "targetStatus"
     | "divergentLocales"
     | "repetitionCount"
+    | "pluralCategory"
+    | "pluralBase"
+    | "otherLocalePluralForms"
   >,
 ): ContentEditorQueueSegment {
   return {
@@ -194,10 +202,21 @@ export function toQueueSegment(
       : {}),
     ...(segment.isHidden ? { isHidden: true } : {}),
     ...(segment.isLocked ? { isLocked: true } : {}),
+    ...(segment.isLocked && segment.lockedBy ? { lockedBy: segment.lockedBy } : {}),
+    ...(segment.outsideTask ? { outsideTask: true } : {}),
+    ...(segment.sourceReviewPending ? { sourceReviewPending: true } : {}),
     ...(segment.sourceTextEditable ? { sourceTextEditable: true } : {}),
     ...(segment.occurrenceCount ? { occurrenceCount: segment.occurrenceCount } : {}),
+    ...(segment.otherCopiesMaxLength ? { otherCopiesMaxLength: segment.otherCopiesMaxLength } : {}),
     ...(segment.groupStatus ? { groupStatus: segment.groupStatus } : {}),
+    ...(segment.targetStatus ? { targetStatus: segment.targetStatus } : {}),
     ...(segment.divergentLocales?.length ? { divergentLocales: segment.divergentLocales } : {}),
     ...(segment.repetitionCount ? { repetitionCount: segment.repetitionCount } : {}),
+    ...(segment.pluralCategory && segment.pluralBase
+      ? { pluralCategory: segment.pluralCategory, pluralBase: segment.pluralBase }
+      : {}),
+    ...(segment.otherLocalePluralForms?.length
+      ? { otherLocalePluralForms: segment.otherLocalePluralForms }
+      : {}),
   };
 }

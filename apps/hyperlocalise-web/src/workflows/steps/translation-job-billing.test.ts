@@ -35,6 +35,7 @@ import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
 import {
   completeFileTranslationJobStep,
+  failTranslationJobStep,
   markEmailTranslationJobSucceeded,
 } from "@/workflows/steps/translation-job";
 
@@ -341,7 +342,7 @@ describe("translation job workflow billing", () => {
       failedLocales: ["ja-JP", "ko-KR"],
       followUpJobId: "job_retry",
       message:
-        "the translation environment disconnected mid-run. This is usually temporary — try again.",
+        "the translation environment disconnected mid-run. This is usually temporary. Try again.",
       code: "sandbox_timeout",
     });
 
@@ -354,9 +355,72 @@ describe("translation job workflow billing", () => {
         failedLocales: ["ja-JP", "ko-KR"],
         followUpJobId: "job_retry",
         message:
-          "the translation environment disconnected mid-run. This is usually temporary — try again.",
+          "the translation environment disconnected mid-run. This is usually temporary. Try again.",
         code: "sandbox_timeout",
       },
+    });
+  });
+
+  it("keeps the files of languages an earlier run finished", async () => {
+    stubAutumnFetch();
+    const { project, user } = await projectFixture.createStoredProjectFixture();
+    const workflowRunId = `run_${randomUUID()}`;
+    const { job } = await insertRunningTranslationJob({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      createdByUserId: user.id,
+      workflowRunId,
+      type: "file",
+      usageSource: "translation_job_create",
+    });
+    await db
+      .update(schema.jobs)
+      .set({ inputPayload: { targetLocales: ["fr-FR", "de-DE", "es-ES"] } })
+      .where(eq(schema.jobs.id, job.id));
+    const addFile = async (locale: string) => {
+      const id = `file_${randomUUID()}`;
+      const filename = `messages.${locale}.json`;
+      await db.insert(schema.storedFiles).values({
+        id,
+        organizationId: project.organizationId,
+        projectId: project.id,
+        role: "output",
+        sourceKind: "job_output",
+        storageProvider: "s3",
+        storageKey: id,
+        storageUrl: id,
+        filename,
+        contentType: "application/json",
+        byteSize: 2,
+        sha256: "hash",
+      });
+      return { fileId: id, locale, filename };
+    };
+    const french = await addFile("fr-FR");
+    const oldGerman = await addFile("de-DE");
+    await db.insert(schema.jobEvents).values(
+      [french, oldGerman].map(({ fileId, locale }) => ({
+        jobId: job.id,
+        organizationId: project.organizationId,
+        workflowRunId: "run_earlier",
+        type: "locale_completed" as const,
+        locale,
+        payload: { fileId },
+      })),
+    );
+
+    const german = { fileId: "file_new_de", locale: "de-DE", filename: "messages.de-DE.json" };
+    await completeFileTranslationJobStep({
+      jobId: job.id,
+      projectId: project.id,
+      workflowRunId,
+      outputFiles: [german],
+      failedLocales: ["es-ES"],
+    });
+
+    expect((await getJobState(job.id))?.outcomePayload).toEqual({
+      outputFiles: [french, german],
+      failedLocales: ["es-ES"],
     });
   });
 
@@ -378,12 +442,16 @@ describe("translation job workflow billing", () => {
       projectId: project.id,
       workflowRunId,
       outputFiles: [{ fileId: "file_fr", locale: "fr-FR", filename: "messages.fr.json" }],
-      tokenUsage: {
-        inputTokens: 40,
-        outputTokens: 12,
-        totalTokens: 55,
-        cacheReadTokens: 3,
-      },
+      tokenUsage: [
+        {
+          inputTokens: 40,
+          outputTokens: 12,
+          totalTokens: 55,
+          cacheReadTokens: 3,
+          modelId: "openai/gpt-6-luna",
+          credentialSource: "gateway",
+        },
+      ],
     });
 
     await expect(getUsageEvent(operationKey)).resolves.toMatchObject({
@@ -466,5 +534,66 @@ describe("translation job workflow billing", () => {
       jobId: job.id,
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("records what Lara translated, once per language, also when the job fails", async () => {
+    stubAutumnFetch();
+    const { project, user } = await projectFixture.createStoredProjectFixture();
+    const newJob = async () => {
+      const workflowRunId = `run_${randomUUID()}`;
+      const { job } = await insertRunningTranslationJob({
+        organizationId: project.organizationId,
+        projectId: project.id,
+        createdByUserId: user.id,
+        workflowRunId,
+        type: "file",
+        usageSource: "translation_job_create",
+      });
+      return { jobId: job.id, workflowRunId };
+    };
+    const recorded = async ({ jobId, workflowRunId }: { jobId: string; workflowRunId: string }) => {
+      const rows = await db
+        .select({ key: schema.usageOutbox.operationKey })
+        .from(schema.usageOutbox)
+        .where(eq(schema.usageOutbox.organizationId, project.organizationId));
+      return rows
+        .map(({ key }) => key)
+        .filter((key) => key.startsWith(`job:${jobId}:run:${workflowRunId}:lara:`))
+        .toSorted();
+    };
+
+    const completed = await newJob();
+    const completion = {
+      ...completed,
+      projectId: project.id,
+      outputFiles: [],
+      laraCharacters: { lara: { "fr-FR": 10, "de-DE": 3 } },
+    };
+    await completeFileTranslationJobStep(completion);
+    await completeFileTranslationJobStep(completion);
+    expect(await recorded(completed)).toEqual([
+      expect.stringMatching(/:lara:de-DE$/),
+      expect.stringMatching(/:lara:fr-FR$/),
+    ]);
+
+    const failed = await newJob();
+    await failTranslationJobStep({
+      ...failed,
+      projectId: project.id,
+      code: "file_translation_failed",
+      message: "stopped",
+      laraCharacters: { lara: { "fr-FR": 4 } },
+    });
+    expect(await recorded(failed)).toHaveLength(1);
+
+    const email = await newJob();
+    await markEmailTranslationJobSucceeded({
+      ...email,
+      sourceFilename: "welcome.html",
+      outputFilename: "welcome.fr.html",
+      targetLocale: "fr-FR",
+      laraCharacters: { lara: { "fr-FR": 7 } },
+    });
+    expect(await recorded(email)).toHaveLength(1);
   });
 });

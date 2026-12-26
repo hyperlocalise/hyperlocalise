@@ -4,11 +4,14 @@ go_library(
     name = "locales",
     srcs = ["normalize.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/locales",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
 )
 
 go_test(
     name = "locales_test",
-    srcs = ["normalize_test.go"],
+    srcs = [
+        "normalize_scout_test.go",
+        "normalize_test.go",
+    ],
     embed = [":locales"],
 )

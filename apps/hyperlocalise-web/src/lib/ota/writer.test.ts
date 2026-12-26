@@ -759,4 +759,58 @@ describe("otaDistributionWriter", () => {
       expect(missingDestination.error).toEqual({ code: "destination_not_found" });
     }
   });
+  it("keeps a released distribution at its destination and refuses a release after a move", async () => {
+    const { user, project } = await fixture.createStoredProjectFixture();
+    const file = await seedSourceFile({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      sourcePath: "messages.json",
+    });
+    const created = await otaDistributionWriter.create({
+      projectId: project.id,
+      name: "Move",
+      fileIds: [file.id],
+      locales: ["fr-FR"],
+      format: "json",
+      actorUserId: user.id,
+    });
+    if (!isOk(created)) {
+      throw new Error("expected distribution");
+    }
+
+    // A release whose snapshot went to another destination than the row now names records nothing.
+    const stale = await otaDistributionWriter.release({
+      distributionId: created.value.id,
+      actorUserId: user.id,
+      expectedDestinationId: crypto.randomUUID(),
+    });
+    expect(isErr(stale) && stale.error).toEqual({ code: "destination_changed" });
+    const releasesAfterStale = await db
+      .select()
+      .from(schema.otaReleases)
+      .where(eq(schema.otaReleases.distributionId, created.value.id));
+    expect(releasesAfterStale).toHaveLength(0);
+
+    const released = await otaDistributionWriter.release({
+      distributionId: created.value.id,
+      actorUserId: user.id,
+      expectedDestinationId: null,
+    });
+    expect(isOk(released)).toBe(true);
+
+    const moved = await otaDistributionWriter.update({
+      distributionId: created.value.id,
+      actorUserId: user.id,
+      destinationId: crypto.randomUUID(),
+    });
+    expect(isErr(moved) && moved.error).toEqual({ code: "destination_change_requires_migration" });
+
+    const sameDestination = await otaDistributionWriter.update({
+      distributionId: created.value.id,
+      actorUserId: user.id,
+      name: "Moved name",
+      destinationId: null,
+    });
+    expect(isOk(sameDestination) && sameDestination.value.name).toBe("Moved name");
+  });
 });

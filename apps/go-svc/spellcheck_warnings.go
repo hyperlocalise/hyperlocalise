@@ -25,14 +25,14 @@ func spellingWarningChecks(issues []SpellingIssue) []segmentvalidate.Check {
 		}
 
 		relatedTokens := make([]string, 0, 1+len(suggestions))
-		relatedTokens = append(relatedTokens, issue.Word)
+		relatedTokens = append(relatedTokens, issue.Word.Text)
 		relatedTokens = append(relatedTokens, suggestions...)
 
 		checks = append(checks, segmentvalidate.Check{
-			ID:            spellingCheckID(issue.Word),
+			ID:            spellingCheckID(issue.Word.Text),
 			Label:         "Spelling",
 			Status:        segmentvalidate.StatusWarn,
-			Message:       spellingMessage(issue.Word, suggestions),
+			Message:       spellingMessage(issue.Word.Text, suggestions),
 			Category:      QA_MODE_SPELLING,
 			RelatedTokens: relatedTokens,
 		})

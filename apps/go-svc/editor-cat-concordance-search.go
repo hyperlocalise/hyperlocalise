@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -164,16 +165,16 @@ func (api *editorCatAPI) searchConcordanceText(r *http.Request, actor editorCatA
 }
 
 func (api *editorCatAPI) searchConcordanceMemoryText(ctx context.Context, actor editorCatActor, project editorCatProject, input editorCatConcordanceSearchInput) ([]editorCatTmSearchEntry, error) {
-	args := []any{actor.organizationID, project.ID, input.sourceLocale, input.targetLocale, input.pattern}
+	args := []any{actor.OrganizationID, project.ID, input.sourceLocale, input.targetLocale, input.pattern}
 	fullText := ""
 	if editorCatTmSearchUsesFullText(input.query) {
-		if tsQuery := buildMemoryEntryTsQuery(input.query); tsQuery != "" {
+		if tsQuery := memoryentries.TsQuery(input.query); tsQuery != "" {
 			args = append(args, tsQuery)
 			fullText = `and e.search_vector @@ to_tsquery('simple', $6)`
 		}
 	}
 	args = append(args, editorCatTmSearchLimit)
-	rows, err := api.pool.Query(ctx, `
+	rows, err := api.Pool.Query(ctx, `
         select e.id::text, e.memory_id::text, m.name, e.source_text, e.target_text,
                e.source_locale, e.target_locale, e.provenance, e.updated_at,
                nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
@@ -208,12 +209,12 @@ func (api *editorCatAPI) searchConcordanceMemoryText(ctx context.Context, actor 
 }
 
 func (api *editorCatAPI) searchConcordanceGlossaryText(ctx context.Context, actor editorCatActor, project editorCatProject, input editorCatConcordanceSearchInput) ([]editorCatGlossarySearchTerm, error) {
-	rows, err := api.pool.Query(ctx, `
+	rows, err := api.Pool.Query(ctx, `
         select st.concept_id::text, g.name, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false)
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
-            and st.review_status='approved'
+            and st.review_status='approved' and ($7::boolean or `+glossaryTermReadPredicate("g", "st", 1, 8, 9)+`)
         left join glossary_terms tt on tt.glossary_id = g.id and tt.concept_id = st.concept_id
             and tt.locale=$4 and tt.archived_at is null and tt.review_status='approved'
         where pg.project_id=$2 and g.organization_id=$1 and g.status='active' and g.source='native'
@@ -221,7 +222,8 @@ func (api *editorCatAPI) searchConcordanceGlossaryText(ctx context.Context, acto
           and `+editorCatGlossarySearchScopeSQL[input.scope]+`
         order by pg.priority, st.term
         limit $6`,
-		actor.organizationID, project.ID, input.sourceLocale, input.targetLocale, input.pattern, editorCatGlossarySearchLimit)
+		actor.OrganizationID, project.ID, input.sourceLocale, input.targetLocale, input.pattern, editorCatGlossarySearchLimit,
+		grantReadsSource(actor, project, input.sourceLocale), actor.UserID, false)
 	if err != nil {
 		return nil, err
 	}
@@ -240,7 +242,7 @@ func (api *editorCatAPI) searchConcordanceGlossaryText(ctx context.Context, acto
 func (api *editorCatAPI) searchConcordanceStringText(ctx context.Context, actor editorCatActor, project editorCatProject, input editorCatConcordanceSearchInput) ([]editorCatTranslatedStringMatch, error) {
 	// A string on several branches, or under several keys, with the same translation is one
 	// result: the most recently changed one.
-	rows, err := api.pool.Query(ctx, `
+	rows, err := api.Pool.Query(ctx, `
         select id, key, source_text, text, status, updated_at
         from (
             select distinct on (k.source_text, t.text)
@@ -255,7 +257,7 @@ func (api *editorCatAPI) searchConcordanceStringText(ctx context.Context, actor 
         ) matches
         order by updated_at desc, id
         limit $5`,
-		actor.organizationID, project.ID, input.targetLocale, input.nfcPattern, editorCatStringSearchLimit)
+		actor.OrganizationID, project.ID, input.targetLocale, input.nfcPattern, editorCatStringSearchLimit)
 	if err != nil {
 		return nil, err
 	}

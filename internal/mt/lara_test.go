@@ -31,6 +31,8 @@ type laraTranslateBody struct {
 	Target          string   `json:"target"`
 	StrictLanguages *bool    `json:"strict_languages"`
 	Timeout         int      `json:"timeout"`
+	Reasoning       *bool    `json:"reasoning"`
+	Effort          string   `json:"effort"`
 }
 
 // fakeLaraServer serves Lara's auth and streaming translate endpoints.
@@ -40,6 +42,8 @@ type fakeLaraServer struct {
 
 	mu     sync.Mutex
 	bodies []laraTranslateBody
+	// noTrace holds the X-No-Trace header of each translate request.
+	noTrace []string
 
 	authStatus int
 	translate  func(w http.ResponseWriter, body laraTranslateBody)
@@ -65,6 +69,7 @@ func (f *fakeLaraServer) handler(t *testing.T) http.HandlerFunc {
 			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
 			f.mu.Lock()
 			f.bodies = append(f.bodies, body)
+			f.noTrace = append(f.noTrace, r.Header.Get("X-No-Trace"))
 			f.mu.Unlock()
 			if f.translate != nil {
 				f.translate(w, body)
@@ -98,7 +103,12 @@ func writeLaraResult(t *testing.T, w http.ResponseWriter, translations []string)
 
 func newLaraTestClient(t *testing.T, server *fakeLaraServer) *LaraClient {
 	t.Helper()
-	cfg := newTestServer(t, server.handler(t))
+	return newLaraTestClientWithConfig(t, server, Config{})
+}
+
+func newLaraTestClientWithConfig(t *testing.T, server *fakeLaraServer, cfg Config) *LaraClient {
+	t.Helper()
+	cfg.BaseURL = newTestServer(t, server.handler(t)).BaseURL
 	cfg.AccessKeyID = "key-id"
 	cfg.AccessKeySecret = "key-secret"
 	client, err := NewLaraClient(cfg)
@@ -142,6 +152,107 @@ func TestLaraTranslateSendsLocalesAndReturnsTranslations(t *testing.T) {
 	require.NotNil(t, body.StrictLanguages)
 	require.False(t, *body.StrictLanguages)
 	require.Positive(t, body.Timeout)
+}
+
+func TestLaraTranslateSendsNoTraceOnEveryRequestWhenAsked(t *testing.T) {
+	sources := make([]string, laraMaxTextsPerRequest+1)
+	for i := range sources {
+		sources[i] = fmt.Sprintf("s%d", i)
+	}
+	for name, tt := range map[string]struct {
+		noTrace bool
+		want    []string
+	}{
+		"on":  {noTrace: true, want: []string{"true", "true"}},
+		"off": {noTrace: false, want: []string{"", ""}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := &fakeLaraServer{}
+			client := newLaraTestClientWithConfig(t, server, Config{NoTrace: tt.noTrace})
+
+			_, err := client.Translate(context.Background(), Request{SourceLocale: "en", TargetLocale: "de", Sources: sources})
+			require.NoError(t, err)
+			require.Equal(t, tt.want, server.noTrace)
+		})
+	}
+}
+
+func TestLaraTranslateSendsReasoningOnlyForThink(t *testing.T) {
+	server := &fakeLaraServer{}
+	request := Request{SourceLocale: "en", TargetLocale: "de", Sources: []string{"a"}}
+
+	_, err := newLaraTestClient(t, server).Translate(context.Background(), request)
+	require.NoError(t, err)
+	resp, err := newLaraTestClientWithConfig(t, server, Config{ReasoningEffort: "low"}).Translate(context.Background(), request)
+	require.NoError(t, err)
+	require.Equal(t, []string{"a [de]"}, resp.Translations)
+
+	standard, think := server.bodies[0], server.bodies[1]
+	require.Nil(t, standard.Reasoning)
+	require.Empty(t, standard.Effort)
+	require.LessOrEqual(t, standard.Timeout, int(defaultHTTPTimeout.Milliseconds()))
+	require.NotNil(t, think.Reasoning)
+	require.True(t, *think.Reasoning)
+	require.Equal(t, "low", think.Effort)
+	require.Greater(t, think.Timeout, int(defaultHTTPTimeout.Milliseconds()))
+}
+
+func TestLaraThinkRefusesAStandardTranslation(t *testing.T) {
+	for name, tt := range map[string]struct {
+		reasoning string
+		wantErr   bool
+	}{
+		"reasoning failed":  {reasoning: `{"applied":false,"error":{"status_code":503,"message":"busy"}}`, wantErr: true},
+		"reasoning applied": {reasoning: `{"applied":true}`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := &fakeLaraServer{translate: func(w http.ResponseWriter, _ laraTranslateBody) {
+				_, _ = fmt.Fprintf(w, `{"content_type":"text/plain","translation":["b"],"warnings":{"reasoning":%s}}`+"\n", tt.reasoning)
+			}}
+			client := newLaraTestClientWithConfig(t, server, Config{ReasoningEffort: "low"})
+
+			resp, err := client.Translate(context.Background(), Request{SourceLocale: "en", TargetLocale: "de", Sources: []string{"a"}})
+			if !tt.wantErr {
+				require.NoError(t, err)
+				require.Equal(t, []string{"b"}, resp.Translations)
+				return
+			}
+			typed, ok := AsError(err)
+			require.True(t, ok)
+			require.Equal(t, ErrorCodeUpstream, typed.Code)
+			require.Empty(t, resp.Translations)
+		})
+	}
+}
+
+func TestLaraTranslateSendsTheCodeLaraListsForAScript(t *testing.T) {
+	for locale, want := range map[string]string{
+		"zh-Hant":    "zh-TW",
+		"zh_Hant_HK": "zh-HK",
+		"zh-Hans":    "zh-CN",
+		"sr-Latn":    "sr-Latn-RS",
+		"zh-TW":      "zh-TW",
+		"fr":         "fr",
+	} {
+		t.Run(locale, func(t *testing.T) {
+			server := &fakeLaraServer{}
+			client := newLaraTestClient(t, server)
+
+			_, err := client.Translate(context.Background(), Request{SourceLocale: "en", TargetLocale: locale, Sources: []string{"a"}})
+			require.NoError(t, err)
+			require.Equal(t, want, server.bodies[0].Target)
+		})
+	}
+}
+
+func TestLaraTranslateLetsLaraDetectAnAutoSource(t *testing.T) {
+	server := &fakeLaraServer{}
+	client := newLaraTestClient(t, server)
+
+	resp, err := client.Translate(context.Background(), Request{SourceLocale: "auto", TargetLocale: "fr", Sources: []string{"a"}})
+	require.NoError(t, err)
+	require.Equal(t, []string{"a [fr]"}, resp.Translations)
+	require.Empty(t, server.bodies[0].Source)
 }
 
 func TestLaraTranslateChunksAt128AndReusesToken(t *testing.T) {

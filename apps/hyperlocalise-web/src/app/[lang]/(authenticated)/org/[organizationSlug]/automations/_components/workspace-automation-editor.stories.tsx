@@ -25,7 +25,7 @@ import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automa
 import { useUndoShortcuts } from "@/lib/undo-stack/use-undo-shortcuts";
 import { useUndoStack } from "@/lib/undo-stack/use-undo-stack";
 
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import {
   automationRunsFixture,
   createContentfulAutomationFormFixture,
@@ -42,7 +42,10 @@ import {
   automationEditorDisconnectedMswHandlers,
   automationEditorMswHandlers,
 } from "./automation-msw-handlers";
-import { AutomationUndoRedoButtons, useAutomationUndoNotice } from "./automation-undo-controls";
+import {
+  AutomationUndoRedoButtons,
+  useAutomationUndoNotice,
+} from "@/packages/automations/editing-automations/automation-undo-controls";
 import { WorkspaceAutomationEditor } from "./workspace-automation-form";
 
 function WorkspaceAutomationEditorStory({
@@ -72,7 +75,7 @@ function WorkspaceAutomationEditorStory({
   const [errors, setErrors] = useState(initialErrors);
 
   return (
-    <WorkspacePageShell className="max-w-5xl">
+    <PageShell layout="column">
       <WorkspaceAutomationEditor
         actions={actions}
         authorName={mode === "detail" ? "Ada Lovelace" : undefined}
@@ -92,7 +95,7 @@ function WorkspaceAutomationEditorStory({
         runHistory={runHistory}
         runHistoryRefreshing={runHistoryRefreshing}
       />
-    </WorkspacePageShell>
+    </PageShell>
   );
 }
 
@@ -129,7 +132,7 @@ function WorkspaceAutomationUndoStory({
   const { rootRef } = useUndoShortcuts({ onUndo: runUndo, onRedo: runRedo, onSeal: history.seal });
 
   return (
-    <WorkspacePageShell ref={rootRef} className="max-w-5xl">
+    <PageShell ref={rootRef} layout="column">
       <WorkspaceAutomationEditor
         actions={
           <AutomationUndoRedoButtons
@@ -151,7 +154,7 @@ function WorkspaceAutomationUndoStory({
         onChange={history.change}
         organizationSlug="acme"
       />
-    </WorkspacePageShell>
+    </PageShell>
   );
 }
 
@@ -161,22 +164,21 @@ async function openSkillCategory(
   body: ReturnType<typeof within>,
   userEvent: {
     click: (element: Element) => Promise<void>;
-    keyboard: (text: string) => Promise<void>;
-    hover: (element: Element) => Promise<void>;
   },
   category: string,
 ) {
   if (canvas.getByRole("button", { name: "Add Skill" }).getAttribute("aria-expanded") !== "true") {
     await userEvent.click(canvas.getByRole("button", { name: "Add Skill" }));
   }
-  await userEvent.hover(await body.findByRole("menuitem", { name: category }));
-  await userEvent.keyboard("{ArrowRight}");
+  await userEvent.click(await body.findByRole("menuitem", { name: category }));
 }
 
 const meta = {
   title: "App/Automations/Editor",
   component: WorkspaceAutomationEditorStory,
   parameters: {
+    // The automation editor without its page, which brings the title.
+    pageText: { disable: true },
     layout: "fullscreen",
     msw: {
       handlers: automationEditorMswHandlers,
@@ -213,8 +215,8 @@ export const CreateEmpty: Story = {
     await expect(
       canvas.getByText("Add at least one supported tool to activate this automation."),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Model" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Model" })).toHaveTextContent("GPT-6 Luna");
+    await expect(canvas.getByRole("button", { name: /^Model:/ })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Model:/ })).toHaveTextContent("GPT-6 Luna");
   },
 };
 
@@ -233,25 +235,43 @@ export const ProjectSelectorForScheduledTrigger: Story = {
 export const CreateModelOptions: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: "Model" }));
-    await expect(await body.findByRole("menuitem", { name: "GPT-6 Luna" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "GPT-6 Astra" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "GPT-6 Sol" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "GPT-5.6 Terra" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "GPT-5.6 Sol" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "Claude Sonnet 5" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "Claude Opus 5.5" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "Claude Opus 5" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "Gemini 4 Neon" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "Gemini 4 Carbon" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "Gemini 4 Argon" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "Gemini 4 Hydrogen" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "Gemini 3.8 Flash" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "Gemini 3.7 Flash" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "Gemini 3.6 Flash" })).toBeInTheDocument();
-    await expect(body.getByRole("menuitem", { name: "Gemini 3.5 Flash" })).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("button", { name: /^Model:/ }));
     await expect(
-      body.getByRole("menuitem", { name: "Gemini 3.1 Pro Preview" }),
+      await body.findByRole("menuitem", { name: "GPT-6 Luna Selected" }),
+    ).toBeInTheDocument();
+    await expect(await body.findByRole("menuitem", { name: "GPT-6 Astra" })).toBeInTheDocument();
+    await expect(await body.findByRole("menuitem", { name: "GPT-6 Sol" })).toBeInTheDocument();
+    await expect(await body.findByRole("menuitem", { name: "GPT-5.6 Terra" })).toBeInTheDocument();
+    await expect(await body.findByRole("menuitem", { name: "GPT-5.6 Sol" })).toBeInTheDocument();
+    await expect(
+      await body.findByRole("menuitem", { name: "Claude Sonnet 5" }),
+    ).toBeInTheDocument();
+    await expect(
+      await body.findByRole("menuitem", { name: "Claude Opus 5.5" }),
+    ).toBeInTheDocument();
+    await expect(await body.findByRole("menuitem", { name: "Claude Opus 5" })).toBeInTheDocument();
+    await expect(await body.findByRole("menuitem", { name: "Gemini 4 Neon" })).toBeInTheDocument();
+    await expect(
+      await body.findByRole("menuitem", { name: "Gemini 4 Carbon" }),
+    ).toBeInTheDocument();
+    await expect(await body.findByRole("menuitem", { name: "Gemini 4 Argon" })).toBeInTheDocument();
+    await expect(
+      await body.findByRole("menuitem", { name: "Gemini 4 Hydrogen" }),
+    ).toBeInTheDocument();
+    await expect(
+      await body.findByRole("menuitem", { name: "Gemini 3.8 Flash" }),
+    ).toBeInTheDocument();
+    await expect(
+      await body.findByRole("menuitem", { name: "Gemini 3.7 Flash" }),
+    ).toBeInTheDocument();
+    await expect(
+      await body.findByRole("menuitem", { name: "Gemini 3.6 Flash" }),
+    ).toBeInTheDocument();
+    await expect(
+      await body.findByRole("menuitem", { name: "Gemini 3.5 Flash" }),
+    ).toBeInTheDocument();
+    await expect(
+      await body.findByRole("menuitem", { name: "Gemini 3.1 Pro Preview" }),
     ).toBeInTheDocument();
   },
 };
@@ -259,16 +279,16 @@ export const CreateModelOptions: Story = {
 export const CreateCrowdinToolConnected: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: "Add tool" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Add Tool" }));
     const crowdinItem = await body.findByRole("menuitem", { name: /^Crowdin$/ });
     await expect(crowdinItem).toBeEnabled();
     await userEvent.click(crowdinItem);
     await expect(
-      canvas.getByText(
+      await canvas.findByText(
         "Search concordance, load style guidance, and recommend translations for strings under review.",
       ),
     ).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("combobox", { name: "Marketing Crowdin" }));
+    await userEvent.click(await canvas.findByRole("combobox", { name: "Select project" }));
     await expect(
       await body.findByRole("option", { name: "Marketing Crowdin" }),
     ).toBeInTheDocument();
@@ -283,7 +303,7 @@ export const CreateCrowdinToolDisconnected: Story = {
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: "Add tool" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Add Tool" }));
     const crowdinItem = await body.findByRole("menuitem", { name: /Crowdin Connect first/i });
     await expect(crowdinItem).toHaveAttribute("data-disabled");
     await expect(crowdinItem).toHaveTextContent("Connect first");
@@ -307,8 +327,10 @@ export const CreateFromContentfulTemplate: Story = {
     form: createContentfulAutomationFormFixture(),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByDisplayValue("Translate Contentful article")).toBeInTheDocument();
-    await expect(canvas.getByText("Contentful")).toBeInTheDocument();
+    await expect(
+      await canvas.findByDisplayValue("Translate Contentful article"),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByText("Contentful translate")).toBeInTheDocument();
   },
 };
 
@@ -321,7 +343,11 @@ export const CreateFromIntercomTemplate: Story = {
       canvas.getByDisplayValue("Translate Intercom Help Center articles"),
     ).toBeInTheDocument();
     await expect(canvas.getByText("Intercom Help Center")).toBeInTheDocument();
-    await expect(await canvas.findByText("Customer Support")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(canvas.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+        "Customer Support",
+      ),
+    );
     await expect(canvas.queryByText(/^Locales:/)).not.toBeInTheDocument();
     await expect(canvas.getByLabelText("Intercom source locale")).toHaveTextContent("English (en)");
     await expect(canvas.getByLabelText("Collections (optional)")).toHaveTextContent(
@@ -342,7 +368,11 @@ export const CreateIntercomAutopicksHelpCenter: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Customer Support")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(canvas.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+        "Customer Support",
+      ),
+    );
     await expect(canvas.queryByText(/^Locales:/)).not.toBeInTheDocument();
     await expect(canvas.getByLabelText("Intercom source locale")).toHaveTextContent("English (en)");
     await expect(
@@ -397,23 +427,24 @@ export const SuggestsFromInstructions: Story = {
     },
   },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText("Suggested")).toBeInTheDocument();
-    const ahrefsChip = canvas.getByRole("button", { name: "Add Ahrefs" });
+    await expect(await canvas.findByText("Suggested")).toBeInTheDocument();
+    const ahrefsChip = await canvas.findByRole("button", { name: "Add Ahrefs, Connect first" });
     // The chips sit beside the section title, above the instructions box, and a new one flashes.
-    const titleRow = canvas.getByRole("heading", { name: "Agent Instructions" }).parentElement;
+    const titleRow = (await canvas.findByRole("heading", { name: "Agent Instructions" }))
+      .parentElement;
     await expect(titleRow).toContainElement(ahrefsChip);
     await expect(
       ahrefsChip.compareDocumentPosition(canvas.getByDisplayValue(/^Research competitors/)) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     await expect(ahrefsChip.parentElement).toHaveClass("animate-suggestion-flash");
-    await userEvent.click(canvas.getByRole("button", { name: "Add Research the web" }));
-    await expect(canvas.getByText("Required for skill")).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("button", { name: "Add Research the web" }));
+    await expect(await canvas.findByText("Required for skill")).toBeInTheDocument();
     await expect(
       canvas.queryByRole("button", { name: "Add Research the web" }),
     ).not.toBeInTheDocument();
     await userEvent.click(
-      canvas.getByRole("button", { name: "Dismiss suggestion Post results to Slack" }),
+      await canvas.findByRole("button", { name: "Dismiss suggestion Post results to Slack" }),
     );
     await expect(
       canvas.queryByRole("button", { name: "Add Post results to Slack" }),
@@ -454,7 +485,8 @@ export const DisconnectedSkillIsGreyedOut: Story = {
     );
     const slack = body.getByRole("menuitem", { name: /^Post results to Slack/ });
     await expect(within(slack).getByText("Connect Slack first")).toBeInTheDocument();
-    await userEvent.keyboard("{ArrowLeft}");
+    await userEvent.keyboard("{Escape}{Escape}");
+    await waitFor(() => expect(body.queryByRole("menu")).not.toBeInTheDocument());
     await openSkillCategory(canvas, body, userEvent, "Research");
     await expect(
       await body.findByRole("menuitem", { name: /^Research the web/ }),
@@ -485,10 +517,9 @@ export const CreateWithMemories: Story = {
     form: createMemoriesAutomationFormFixture(),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Use workspace guideline")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Manage" })).toBeInTheDocument();
-    await expect(canvas.getByText("Allow memory updates")).toBeInTheDocument();
-    await expect(canvas.getByText("3 tools")).toBeInTheDocument();
+    await expect(await canvas.findByText("Use workspace guideline")).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Manage" })).toBeInTheDocument();
+    await expect(await canvas.findByText("3 tools")).toBeInTheDocument();
   },
 };
 
@@ -533,7 +564,7 @@ export const DetailDefault: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByDisplayValue("Validate localisation on push")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Owner" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Owner:/ })).toBeInTheDocument();
     await expect(canvas.getByRole("tab", { name: "Run History" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Run now" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -657,7 +688,11 @@ export const DetailIntercomRunHistory: Story = {
     ),
   },
   play: async ({ canvas, userEvent }) => {
-    await expect(await canvas.findByText("Customer Support")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(canvas.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+        "Customer Support",
+      ),
+    );
     await userEvent.click(canvas.getByRole("tab", { name: "Run History" }));
     await expect(
       canvas.getByText(/Imported 2 published articles from Customer Support/),
@@ -714,21 +749,28 @@ export const UndoTyping: Story = {
   },
   render: (args) => <WorkspaceAutomationUndoStory form={args.form} mode={args.mode} />,
   play: async ({ canvas, userEvent }) => {
-    const name = canvas.getByPlaceholderText("Untitled automation");
+    const name = await canvas.findByPlaceholderText("Untitled automation");
     const original = (name as HTMLInputElement).value;
-    await expect(canvas.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(await canvas.findByRole("button", { name: "Undo" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     await userEvent.type(name, " extra");
     await expect(name).toHaveValue(`${original} extra`);
-    await expect(canvas.getByRole("button", { name: "Undo" })).toBeEnabled();
+    await expect(await canvas.findByRole("button", { name: "Undo" })).toBeEnabled();
 
     // A burst of typing is one step.
-    await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Undo" }));
     await expect(name).toHaveValue(original);
-    await expect(canvas.getByRole("button", { name: "Undo" })).toBeDisabled();
-    await expect(canvas.getByRole("button", { name: "Redo" })).toBeEnabled();
+    await expect(await canvas.findByRole("button", { name: "Undo" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    // The toolbar has one Redo, and the message about the undo has another.
+    await expect((await canvas.findAllByRole("button", { name: "Redo" }))[0]).toBeEnabled();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Redo" }));
+    await userEvent.click((await canvas.findAllByRole("button", { name: "Redo" }))[0]!);
     await expect(name).toHaveValue(`${original} extra`);
   },
 };
@@ -740,14 +782,15 @@ export const UndoSwitch: Story = {
   },
   render: (args) => <WorkspaceAutomationUndoStory form={args.form} mode={args.mode} />,
   play: async ({ canvas, userEvent }) => {
-    const status = canvas.getByRole("switch");
+    const status = await canvas.findByRole("switch", { name: "Active" });
     const wasChecked = status.getAttribute("aria-checked");
 
     await userEvent.click(status);
     await waitFor(() => expect(status).not.toHaveAttribute("aria-checked", wasChecked));
 
-    await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Undo" }));
     await waitFor(() => expect(status).toHaveAttribute("aria-checked", wasChecked));
-    await expect(canvas.getByRole("button", { name: "Redo" })).toBeEnabled();
+    // The toolbar has one Redo, and the message about the undo has another.
+    await expect((await canvas.findAllByRole("button", { name: "Redo" }))[0]).toBeEnabled();
   },
 };

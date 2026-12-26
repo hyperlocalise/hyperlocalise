@@ -29,15 +29,25 @@ export const COMMON_LOCALES = [
   "it-IT",
   "pt-BR",
   "pt-PT",
+  "ca",
   "nl-NL",
   "sv-SE",
   "da-DK",
   "nb-NO",
   "fi-FI",
+  "et-EE",
+  "lv-LV",
+  "lt-LT",
   "pl-PL",
   "cs-CZ",
+  "sk-SK",
   "hu-HU",
   "ro-RO",
+  "bg-BG",
+  "hr-HR",
+  "sr-RS",
+  "sr-Latn-RS",
+  "sl-SI",
   "tr-TR",
   "az",
   "el-GR",
@@ -48,11 +58,14 @@ export const COMMON_LOCALES = [
   "fa-IR",
   "hi-IN",
   "bn-BD",
+  "ta-IN",
+  "te-IN",
   "id-ID",
   "ms-MY",
   "vi-VN",
   "th-TH",
   "fil-PH",
+  "sw-KE",
   "ja-JP",
   "ko-KR",
   "zh-CN",
@@ -66,15 +79,30 @@ export const maxProjectTargetLocales = 50;
 
 const RTL_LANGUAGE_PREFIXES = new Set(["ar", "fa", "he", "ur", "ps", "sd", "yi"]);
 
-const localeLabelFormatter =
-  typeof Intl !== "undefined" && "DisplayNames" in Intl
-    ? new Intl.DisplayNames(["en"], { type: "language" })
-    : null;
+type LabelFormatters = { language: Intl.DisplayNames; region: Intl.DisplayNames };
 
-const regionLabelFormatter =
-  typeof Intl !== "undefined" && "DisplayNames" in Intl
-    ? new Intl.DisplayNames(["en"], { type: "region" })
-    : null;
+const labelFormatters = new Map<string, LabelFormatters | null>();
+
+function labelFormattersFor(displayLocale: string): LabelFormatters | null {
+  const cached = labelFormatters.get(displayLocale);
+  if (cached !== undefined) {
+    return cached;
+  }
+  let formatters: LabelFormatters | null = null;
+  try {
+    formatters = {
+      language: new Intl.DisplayNames([displayLocale], {
+        type: "language",
+        languageDisplay: "standard",
+      }),
+      region: new Intl.DisplayNames([displayLocale], { type: "region" }),
+    };
+  } catch {
+    // Without names, a label falls back to the code.
+  }
+  labelFormatters.set(displayLocale, formatters);
+  return formatters;
+}
 
 /**
  * Canonicalizes a user or provider locale tag when the runtime accepts it.
@@ -104,9 +132,44 @@ export function isValidLocaleInput(input: string): boolean {
 
 const REGIONAL_INDICATOR_A = 0x1f1e6;
 
+/** Languages of one country, although most people there speak another one too. */
+const HOME_REGIONS: Record<string, string> = {
+  be: "BY",
+  ga: "IE",
+  kk: "KZ",
+  ky: "KG",
+  lb: "LU",
+  no: "NO",
+};
+
+/** Made-up regions for test languages, such as `en-XA`. They have no flag. */
+const REGIONS_WITHOUT_FLAG = new Set(["XA", "XB", "XC", "ZZ"]);
+
 /**
- * Returns a flag emoji for a BCP-47 locale. Uses an explicit region when
- * present, otherwise likely subtags (`en` → US, `vi` → VN).
+ * The country a language without a region belongs to, or null when no single country fits: Catalan
+ * is not Spain, and Arabic and Traditional Chinese are at home in several places.
+ */
+function homeRegion(language: string): string | null {
+  const parsed = new Intl.Locale(language);
+  if (parsed.language === "ar" || (parsed.language === "zh" && parsed.script === "Hant")) {
+    return null;
+  }
+  const home = HOME_REGIONS[parsed.language];
+  if (home) {
+    return home;
+  }
+  const region = parsed.maximize().region;
+  if (!region) {
+    return null;
+  }
+  const mainLanguage = new Intl.Locale(`und-${region}`).maximize().language;
+  return mainLanguage === parsed.language ? region : null;
+}
+
+/**
+ * Returns a flag emoji for a BCP-47 locale. Uses an explicit region when present, otherwise the
+ * country the language belongs to (`vi` → VN). Null when there is no such country, as for `ar`,
+ * `ca` and `es-419`. In the app, show it with `Language` from `components/ui/language`.
  */
 export function getLocaleFlagEmoji(locale: string): string | null {
   const canonical = canonicalizeLocale(locale);
@@ -115,35 +178,47 @@ export function getLocaleFlagEmoji(locale: string): string | null {
   }
 
   try {
-    const parsed = new Intl.Locale(canonical);
-    const region = parsed.region ?? parsed.maximize().region;
-    if (!region || region.length !== 2) {
+    const region = new Intl.Locale(canonical).region ?? homeRegion(canonical);
+    if (!region || !/^[A-Z]{2}$/.test(region) || REGIONS_WITHOUT_FLAG.has(region)) {
       return null;
     }
 
-    const code = region.toUpperCase();
-    const first = code.charCodeAt(0) - 65;
-    const second = code.charCodeAt(1) - 65;
-    if (first < 0 || first > 25 || second < 0 || second > 25) {
-      return null;
-    }
-
-    return String.fromCodePoint(REGIONAL_INDICATOR_A + first, REGIONAL_INDICATOR_A + second);
+    return String.fromCodePoint(
+      REGIONAL_INDICATOR_A + region.charCodeAt(0) - 65,
+      REGIONAL_INDICATOR_A + region.charCodeAt(1) - 65,
+    );
   } catch {
     return null;
   }
 }
 
-export function getLocaleLabel(locale: string): string {
+/** The language part of a locale in capitals, such as "AR", for a tile where a flag would be. */
+export function localeBadgeCode(locale: string) {
+  const canonical = canonicalizeLocale(locale) ?? locale.trim();
+  const language = canonical.split("-")[0] ?? canonical;
+  return language.slice(0, 3).toUpperCase();
+}
+
+/**
+ * A language's name, in English unless `displayLocale` says otherwise. In the app, use
+ * `formatLocaleDisplayName`, which follows the app's language.
+ */
+export function getLocaleLabel(locale: string, displayLocale = "en"): string {
   const canonical = canonicalizeLocale(locale) ?? locale;
+  const formatters = labelFormattersFor(displayLocale);
 
   try {
     const parsed = new Intl.Locale(canonical);
-    const languageLabel = localeLabelFormatter?.of(parsed.language) ?? parsed.language;
+    // Traditional and Simplified Chinese are both "Chinese" without their script.
+    if (parsed.script) {
+      return formatters?.language.of(canonical) ?? canonical;
+    }
+
+    const languageLabel = formatters?.language.of(parsed.language) ?? parsed.language;
     const region = parsed.region;
 
     if (region) {
-      const regionLabel = regionLabelFormatter?.of(region) ?? region;
+      const regionLabel = formatters?.region.of(region) ?? region;
       return `${languageLabel} (${regionLabel})`;
     }
 
@@ -170,6 +245,11 @@ export function isRtlLocale(locale: string): boolean {
 
   const language = canonical.split("-")[0]?.toLowerCase();
   return language ? RTL_LANGUAGE_PREFIXES.has(language) : false;
+}
+
+/** The `dir` for content written in a locale. */
+export function localeDirection(locale: string): "ltr" | "rtl" {
+  return isRtlLocale(locale) ? "rtl" : "ltr";
 }
 
 export function normalizeTargetLocales(

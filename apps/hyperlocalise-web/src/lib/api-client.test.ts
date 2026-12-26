@@ -26,8 +26,8 @@ describe("createApiClient", () => {
     expect("notification-preferences" in org).toBe(false);
     expect("mentions" in org).toBe(false);
     expect(typeof org.conversations.$post).toBe("function");
-    expect(typeof org.glossaries.$post).toBe("function");
-    expect(typeof org["translation-memories"][":memoryId"].$get).toBe("function");
+    expect("glossaries" in org).toBe(false);
+    expect("translation-memories" in org).toBe(false);
     expect(typeof org.projects.$get).toBe("function");
     expect("$get" in org.jobs).toBe(false);
     expect(typeof org.files.$post).toBe("function");
@@ -35,7 +35,7 @@ describe("createApiClient", () => {
     expect(typeof org.automations.$get).toBe("function");
     expect(typeof org["external-tms-provider-credential"].$get).toBe("function");
     expect(typeof org["tms-provider"].connection.$get).toBe("function");
-    expect(typeof org["tms-agent-automation"].organization.$get).toBe("function");
+    expect("tms-agent-automation" in org).toBe(false);
     expect(typeof org["tms-dashboard-summary"].$get).toBe("function");
     expect(typeof org["provider-credential"].$get).toBe("function");
     expect(typeof org["contentful-connections"].$get).toBe("function");

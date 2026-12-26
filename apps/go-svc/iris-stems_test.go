@@ -44,7 +44,7 @@ func TestGenerateElevenLabsStemSeparation(t *testing.T) {
 	require.True(t, ok)
 	media := []irisProviderInput{{Role: "media", Bytes: []byte("clip"), ContentType: "video/mp4"}}
 
-	outputs, err := generateElevenLabs(t.Context(), client, irisProviderRequest{Model: model, Inputs: media})
+	outputs, err := generateElevenLabs(t.Context(), client, nil, irisProviderRequest{Model: model, Inputs: media})
 	require.NoError(t, err)
 	require.Equal(t, elevenlabs.StemVariationTwo, variation)
 	require.Equal(t, []irisProviderOutput{
@@ -52,7 +52,7 @@ func TestGenerateElevenLabsStemSeparation(t *testing.T) {
 		{Bytes: []byte("voice"), Filename: "voice.mp3", ContentType: "audio/mpeg"},
 	}, outputs)
 
-	outputs, err = generateElevenLabs(t.Context(), client, irisProviderRequest{Model: model, Inputs: media, Fields: irisGenerateRequest{"stems": float64(6)}})
+	outputs, err = generateElevenLabs(t.Context(), client, nil, irisProviderRequest{Model: model, Inputs: media, Fields: irisGenerateRequest{"stems": float64(6)}})
 	require.NoError(t, err)
 	require.Equal(t, elevenlabs.StemVariationSix, variation)
 	names := make([]string, 0, len(outputs))
@@ -61,7 +61,7 @@ func TestGenerateElevenLabsStemSeparation(t *testing.T) {
 	}
 	require.Equal(t, []string{"other-instruments.mp3", "drums.mp3", "voice.mp3"}, names)
 
-	_, err = generateElevenLabs(t.Context(), client, irisProviderRequest{Model: model})
+	_, err = generateElevenLabs(t.Context(), client, nil, irisProviderRequest{Model: model})
 	require.ErrorContains(t, err, "media input is required")
 }
 

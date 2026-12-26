@@ -1,0 +1,8 @@
+{
+  "name": "hyperlocalise-resend-mock-e2e",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "emulate": "0.15.0"
+  }
+}

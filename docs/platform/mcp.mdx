@@ -3,26 +3,25 @@ title: "MCP server"
 description: "Connect coding agents to Hyperlocalise Platform over the Model Context Protocol."
 ---
 
-Hyperlocalise hosts an MCP (Model Context Protocol) server so agents such as Claude Code, Codex, and Cursor can read projects, source files, translation keys, glossaries, jobs, and Board items from your workspace.
+Hyperlocalise hosts an MCP (Model Context Protocol) server so agents such as Claude Code, Codex, and Cursor can work with projects, source files, translations, QA scans, branches, glossaries, jobs, and Board items in your workspace.
 
 The server uses OAuth with PKCE. After you approve access, the agent receives a bearer token scoped to one organization and your current membership role.
 
 ## Connect an agent
 
-Open your workspace **Overview**. The **Connect your agent** card shows setup snippets for Claude, Codex, and Cursor.
+Set up your client with the values below. While you are still setting up a new workspace, the **Connect your agent** card on **Overview** shows the same setup for Claude, Codex, and Cursor.
 
 | Client          | Typical setup                                                                            |
 | --------------- | ---------------------------------------------------------------------------------------- |
-| **Claude Code** | `claude mcp add -t http hyperlocalise https://hyperlocalise.com/mcp`                     |
-| **Codex**       | `codex mcp add hyperlocalise --url https://hyperlocalise.com/mcp`                        |
-| **Cursor**      | Add an HTTP MCP server named `hyperlocalise` pointing at `https://hyperlocalise.com/mcp` |
+| **Claude Code** | `claude mcp add -t http hyperlocalise https://www.hyperlocalise.com/mcp`                     |
+| **Codex**       | `codex mcp add hyperlocalise --url https://www.hyperlocalise.com/mcp`                        |
+| **Cursor**      | Add an HTTP MCP server named `hyperlocalise` pointing at `https://www.hyperlocalise.com/mcp` |
 
 The first connection opens a browser sign-in and consent flow. Pick the organization the agent should use. Codex may also require `codex mcp login hyperlocalise` after adding the server.
 
 <Note>
-  MCP auth is separate from organization [API keys](/platform/settings) and [personal access
-  tokens](/platform/settings#personal-access-tokens). Agents authenticate through OAuth, not
-  `x-api-key`.
+  MCP auth is separate from [API keys](/platform/settings#api-keys). Agents authenticate through
+  OAuth, not `x-api-key`.
 </Note>
 
 ## Verify the connection

@@ -40,4 +40,15 @@ describe("isMailchimpLocaleCopyName", () => {
     expect(isMailchimpLocaleCopyName("Welcome [fr-FR] extra")).toBe(false);
     expect(isMailchimpLocaleCopyName("[]")).toBe(false);
   });
+
+  it("keeps sources whose name ends in brackets", () => {
+    for (const name of [
+      "Newsletter [March]",
+      "Sale [VIP]",
+      "Welcome [v2 final]",
+      "Welcome [2027]",
+    ]) {
+      expect(isMailchimpLocaleCopyName(name), name).toBe(false);
+    }
+  });
 });

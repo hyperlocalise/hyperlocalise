@@ -74,16 +74,20 @@ type FailInput struct {
 	WorkflowRunID string
 	Code          string
 	Message       string
+	// Cause is why most strings failed, when known. Code stays the general code.
+	Cause         string
+	FailureCounts FailureCounts
 	FailedLocales []string
 	FollowUpJobID string
 }
 
-// Fail ports failTranslationJobStep: the job fails with {code, message, failedLocales?,
-// followUpJobId?}, owned by its run, then Reports hears of it and job_failed is recorded. It
+// Fail ports failTranslationJobStep: the job fails with {code, message, cause?, failureCounts?,
+// failedLocales?, followUpJobId?}, owned by its run, then Reports hears of it and job_failed is recorded. It
 // returns the failed job, or ErrNotOwned when the run no longer holds it.
 func (s *Store) Fail(ctx context.Context, input FailInput) (StoredJob, error) {
 	outcome := map[string]any{"code": input.Code, "message": input.Message}
 	addOutcomeDetails(outcome, input.FailedLocales, input.FollowUpJobID)
+	addCause(outcome, input.Cause, input.FailureCounts)
 	encoded, err := encodeJSON(outcome)
 	if err != nil {
 		return StoredJob{}, err
@@ -115,14 +119,16 @@ func (s *Store) Fail(ctx context.Context, input FailInput) (StoredJob, error) {
 	if err != nil {
 		return StoredJob{}, err
 	}
+	payload := map[string]any{
+		"code":          input.Code,
+		"failedLocales": nonNilStrings(input.FailedLocales),
+		"followUpJobId": nullableString(input.FollowUpJobID),
+	}
+	addCause(payload, input.Cause, input.FailureCounts)
 	_ = s.RecordEvents(ctx, RecordEventsInput{
 		JobID:         input.JobID,
 		WorkflowRunID: input.WorkflowRunID,
-		Events: []Event{{Type: EventJobFailed, Payload: map[string]any{
-			"code":          input.Code,
-			"failedLocales": nonNilStrings(input.FailedLocales),
-			"followUpJobId": nullableString(input.FollowUpJobID),
-		}}},
+		Events:        []Event{{Type: EventJobFailed, Payload: payload}},
 	})
 	return failed, nil
 }

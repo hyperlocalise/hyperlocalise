@@ -1,0 +1,29 @@
+---
+title: "v1.20.0"
+description: "Hyperlocalise CLI v1.20.0: hl check --ai defaults to Gemini Decision 2, hl validate warns on whitespace and ending punctuation by default, and placeholder checks catch ICU placeholders repeated or dropped once."
+---
+
+`hl check --ai` and `hl eval --eval-judge decision` now use Gemini Decision 2 by default. `hl validate` and `hl check --qa-policy` warn about leading, trailing and non-breaking space differences in a new `whitespace_mismatch` check, and warn about different ending punctuation by default. Placeholder checks now catch an ICU placeholder or tag that a translation repeats or drops once.
+
+[View the GitHub release](https://github.com/hyperlocalise/hyperlocalise/releases/tag/v1.20.0) · [Full changelog](https://github.com/hyperlocalise/hyperlocalise/compare/v1.19.1...v1.20.0)
+
+## Features
+
+- [`hl check --ai`](/cli/commands/check#ai-checks) uses `google/gemini-decision-2` by default ([#3914](https://github.com/hyperlocalise/hyperlocalise/pull/3914)):
+  - `--ai-model` and `qa.ai.model` accept `google/gemini-decision-2`, `google/gemini-decision-1` and `typesafe-ai/jev`. Bare `gemini-decision-2` and `gemini-decision-1` are expanded to their full IDs.
+  - `hl eval --eval-judge decision` also defaults to `google/gemini-decision-2`.
+  - To keep the previous model, set `--ai-model google/gemini-decision-1` or `qa.ai.model` in `i18n.yml`.
+- New [`whitespace_mismatch`](/cli/commands/validate) QA check, a warning by default ([#4028](https://github.com/hyperlocalise/hyperlocalise/pull/4028)). It flags leading or trailing whitespace that differs from the source, and a non-breaking space the source has that the target drops. These differences used to be `format` errors. A QA policy file without `whitespace_mismatch` turns it on or off as `format` is.
+
+## Changes
+
+- `punctuation_mismatch` (different ending punctuation) is on by default as a warning in `hl validate` and `hl check --qa-policy` ([#4028](https://github.com/hyperlocalise/hyperlocalise/pull/4028)). Turn it off in your QA policy file if you don't want it.
+
+## Fixes
+
+- [`hl check`](/cli/commands/check) and `hl validate` flag an ICU placeholder or tag that the translation repeats or drops, even when every placeholder name still appears, for example `{count}` written twice in one plural branch ([#4025](https://github.com/hyperlocalise/hyperlocalise/pull/4025)). The finding is reported as `placeholder_mismatch`.
+- A broken escape is reported as a `format` error even when the same target also has a whitespace difference ([#4028](https://github.com/hyperlocalise/hyperlocalise/pull/4028)).
+
+## Maintenance
+
+- Update Go dependencies ([#3886](https://github.com/hyperlocalise/hyperlocalise/pull/3886), [#4016](https://github.com/hyperlocalise/hyperlocalise/pull/4016), [#4039](https://github.com/hyperlocalise/hyperlocalise/pull/4039)).

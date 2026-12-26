@@ -15,11 +15,16 @@ const (
 	overviewRequestTimeout     = 30 * time.Second
 	overviewLookbackDays       = 7
 	overviewActivityLimit      = 4
-	overviewProjectLimit       = 2
+	overviewProjectLimit       = 3
 	overviewBoardLimit         = 3
 	overviewAutomationLimit    = 3
 	overviewRecentJobsLimit    = 8
 	overviewRecentRunsLimit    = 8
+	overviewRiskLimit          = 3
+	overviewDueSoonWindow      = 24 * time.Hour
+	overviewWaitingLimit       = 3
+	overviewWorkloadJobLimit   = 5
+	overviewProjectIDsLimit    = 13
 	overviewOpenJobStatusesSQL = `'queued', 'running', 'waiting_for_review'`
 )
 
@@ -27,6 +32,15 @@ type overviewAPI struct {
 	pool       dictionaryPool
 	membership organizationMembershipLookup
 	autumn     autumnChecker
+	// now is the clock for the daily metrics. Nil means time.Now.
+	now func() time.Time
+}
+
+func (api *overviewAPI) currentTime() time.Time {
+	if api.now != nil {
+		return api.now()
+	}
+	return time.Now()
 }
 
 type overviewActor struct {
@@ -84,6 +98,10 @@ func (api *overviewAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+base+"/projects", bindActor(api, (*overviewAPI).projectsHandler))
 	route("GET "+base+"/board", bindActor(api, (*overviewAPI).boardHandler))
 	route("GET "+base+"/automations", bindActor(api, (*overviewAPI).automationsHandler))
+	route("GET "+base+"/summary", bindActor(api, (*overviewAPI).summaryHandler))
+	route("GET "+base+"/risks", bindActor(api, (*overviewAPI).risksHandler))
+	route("GET "+base+"/personal", bindActor(api, (*overviewAPI).personalHandler))
+	route("GET "+base+"/workload", bindActor(api, (*overviewAPI).workloadHandler))
 }
 
 func (api *overviewAPI) actor(ctx context.Context, claims AuthClaims, slug string) (overviewActor, error) {
@@ -92,15 +110,15 @@ func (api *overviewAPI) actor(ctx context.Context, claims AuthClaims, slug strin
 		return overviewActor{}, mapOrganizationAccessError(err, overviewFailure)
 	}
 	var organizationSlug string
-	if err := api.pool.QueryRow(ctx, `select slug from organizations where id=$1`, resolved.organizationID).
+	if err := api.pool.QueryRow(ctx, `select slug from organizations where id=$1`, resolved.OrganizationID).
 		Scan(&organizationSlug); err != nil {
 		return overviewActor{}, err
 	}
 	return overviewActor{
-		userID:           resolved.userID,
-		organizationID:   resolved.organizationID,
+		userID:           resolved.UserID,
+		organizationID:   resolved.OrganizationID,
 		organizationSlug: organizationSlug,
-		role:             resolved.role,
+		role:             resolved.Role,
 	}, nil
 }
 

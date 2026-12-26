@@ -12,17 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowRightIcon, CaretUpIcon } from "@phosphor-icons/react";
+import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowUpRightIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { FooterLabel } from "@/components/app-shell/footer-label";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP, Title } from "@/components/ui/typography";
 import {
   buildAvailablePlansHref,
   buildPlanUsageHref,
@@ -33,6 +38,7 @@ import {
   type ResolvedPlanUsageSummary,
 } from "@/lib/billing/plan-usage";
 import { cn } from "@/lib/primitives/cn";
+import { Meter } from "@/components/ui/meter";
 
 import { planUsageSummaryMessages } from "./plan-usage-summary.messages";
 
@@ -40,15 +46,19 @@ function PlanUsageSummarySkeleton() {
   const intl = useIntl();
 
   return (
-    <div
-      className="flex flex-col gap-3 py-2"
+    <Box
+      role="status"
+      display="flex"
+      flexDirection="column"
+      spacing="1.5u"
+      paddingY="1u"
       aria-label={intl.formatMessage(planUsageSummaryMessages.loadingPlanUsageAriaLabel)}
     >
-      <Skeleton className="h-4 w-28" />
-      <Skeleton className="h-3 w-40" />
-      <Skeleton className="h-2 w-full" />
-      <Skeleton className="h-3 w-36" />
-    </div>
+      <Skeleton height={4} width={28} />
+      <Skeleton height={3} width={40} />
+      <Skeleton height={2} width="full" />
+      <Skeleton height={3} width={36} />
+    </Box>
   );
 }
 
@@ -72,8 +82,8 @@ export function PlanUsageSummaryContent({ summary }: { summary: ResolvedPlanUsag
   const renewalCopy = formatRenewalCopy(summary, intl);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
+    <Rows spacing="1.5u">
+      <Rows spacing="0.5u">
         <TypographyP size="small" weight="medium" tone="content">
           {planName}
         </TypographyP>
@@ -82,18 +92,18 @@ export function PlanUsageSummaryContent({ summary }: { summary: ResolvedPlanUsag
             {renewalCopy}
           </TypographyP>
         ) : null}
-      </div>
+      </Rows>
       {summary.usageProgressPercent !== null ? (
         <Progress
           value={summary.usageProgressPercent}
           aria-label={summary.usageSummary}
-          className="[&_[data-slot=progress-track]]:h-2"
+          size="large"
         />
       ) : null}
-      <TypographyP className="tabular-nums" size="small" tone="subtlest">
+      <TypographyP numeric="tabular" size="small" tone="subtlest">
         {summary.usageSummary}
       </TypographyP>
-    </div>
+    </Rows>
   );
 }
 
@@ -106,40 +116,21 @@ function formatCreditUsd(intl: IntlShape, value: number) {
   });
 }
 
-const meterToneClassName = {
-  default: "bg-primary",
-  warning: "bg-warning",
-  critical: "bg-destructive",
-} as const satisfies Record<AiCreditMeterTone, string>;
-
 const meterTextToneClassName = {
   default: "text-muted-foreground",
   warning: "text-warning",
   critical: "text-destructive",
 } as const satisfies Record<AiCreditMeterTone, string>;
 
-/** A thin bar for how much of the AI credit allowance is used. */
-export function AiCreditMeterBar({
-  meter,
-  className,
-}: {
-  meter: AiCreditMeter;
-  className?: string;
-}) {
-  if (meter.percent === null) {
-    return null;
-  }
-
+/** How much of the AI credit allowance is used. The numbers are beside it. */
+function AiCreditMeterBar({ meter, size }: { meter: AiCreditMeter; size: "small" | "medium" }) {
+  if (meter.percent === null) return null;
   return (
-    <span
-      aria-hidden
-      className={cn("flex h-1 shrink-0 overflow-hidden rounded-full bg-skeleton", className)}
-    >
-      <span
-        className={cn("h-full", meterToneClassName[meter.tone])}
-        style={{ width: `${meter.percent}%` }}
-      />
-    </span>
+    <Meter
+      size={size}
+      value={meter.percent}
+      tone={meter.tone === "default" ? "primary" : meter.tone}
+    />
   );
 }
 
@@ -147,7 +138,14 @@ export function AiCreditMeterBar({
  * The AI credit trigger in the app footer: a small meter with the credit used against the
  * allowance. It opens a quick view of this cycle's credit with a link to billing.
  */
-export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: string }) {
+export function AiCreditFooterControl({
+  organizationSlug,
+  showMeter = true,
+}: {
+  organizationSlug: string;
+  /** Off beside another progress bar, where two of them would be hard to tell apart. */
+  showMeter?: boolean;
+}) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
   const { data: customer, isLoading: customerLoading, error: customerError } = useCustomer();
@@ -159,8 +157,9 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
         subscriptions: customer?.subscriptions,
         balances: customer?.balances,
         plans,
+        locale: intl.locale,
       }),
-    [customer?.balances, customer?.subscriptions, plans],
+    [customer?.balances, customer?.subscriptions, intl.locale, plans],
   );
   const meter = useMemo(() => resolveAiCreditMeter(customer?.balances), [customer?.balances]);
 
@@ -185,26 +184,25 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button
-            variant="secondary"
-            size="compact"
-            className="gap-2.25 px-2"
-            aria-label={intl.formatMessage(planUsageSummaryMessages.openAiCreditAriaLabel, {
-              usage: triggerValue ?? intl.formatMessage(planUsageSummaryMessages.loadingPlan),
-            })}
-          >
-            <span className="font-semibold text-foreground">
-              <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
-            </span>
+          <Button variant={showMeter ? "secondary" : "ghost"} size="compact">
+            <Text tagName="span" weight="semibold" tone="content" size="inherit">
+              <FooterLabel hideBelow="small">
+                <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
+              </FooterLabel>
+            </Text>
             {isLoading ? (
-              <Skeleton className="h-1 w-14" />
-            ) : meter && !hasError ? (
-              <AiCreditMeterBar meter={meter} className="w-14" />
+              <Skeleton height={1} width={14} />
+            ) : showMeter && meter && !hasError ? (
+              <Box tagName="span" display="flex" hideBelow="small">
+                <Column tagName="span" width="3.5rem" alignY="center">
+                  <AiCreditMeterBar meter={meter} size="small" />
+                </Column>
+              </Box>
             ) : null}
             {triggerValue ? (
               <span
                 className={cn(
-                  "max-w-40 truncate font-medium tabular-nums",
+                  "max-w-28 truncate font-medium tabular-nums sm:max-w-40",
                   meterTextToneClassName[tone],
                 )}
               >
@@ -215,7 +213,13 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
           </Button>
         }
       />
-      <PopoverContent side="top" align="start" sideOffset={8} className="w-93 gap-3">
+      <PopoverContent
+        side="top"
+        align={showMeter ? "start" : "end"}
+        sideOffset={8}
+        spacing="1.5u"
+        width="xl"
+      >
         <AiCreditQuickView
           organizationSlug={organizationSlug}
           isLoading={isLoading}
@@ -248,14 +252,16 @@ function AiCreditQuickView({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <PopoverTitle className="text-[0.9375rem] leading-5 font-semibold">
+      <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
+        <PopoverTitle>
           <FormattedMessage {...planUsageSummaryMessages.creditThisCycle} />
         </PopoverTitle>
         {planName ? (
-          <span className="truncate text-xs font-medium text-muted-foreground">{planName}</span>
+          <Text tagName="span" lineClamp={1} size="xsmall" weight="medium" tone="subtle">
+            {planName}
+          </Text>
         ) : null}
-      </div>
+      </Row>
 
       {isLoading ? <PlanUsageSummarySkeleton /> : null}
       {!isLoading && hasError ? (
@@ -270,8 +276,8 @@ function AiCreditQuickView({
       ) : null}
       {!isLoading && !hasError && meter ? (
         <>
-          <div className="flex flex-col gap-1.5">
-            <p className="text-base leading-6 font-semibold text-foreground tabular-nums">
+          <Rows spacing="1u">
+            <Title tagName="p" typographyRole="card-title" tone="content" numeric="tabular">
               {meter.unlimited ? (
                 <FormattedMessage
                   {...planUsageSummaryMessages.creditUsedUnlimited}
@@ -286,12 +292,12 @@ function AiCreditQuickView({
                   }}
                 />
               )}
-            </p>
-            <AiCreditMeterBar meter={meter} className="h-1.5 w-full bg-secondary" />
-          </div>
+            </Title>
+            <AiCreditMeterBar meter={meter} size="medium" />
+          </Rows>
           <div className="flex justify-between gap-3 text-xs leading-none">
             {meter.unlimited ? (
-              <span />
+              <Text tagName="span" size="inherit" />
             ) : (
               <span
                 className={cn(
@@ -307,7 +313,7 @@ function AiCreditQuickView({
               </span>
             )}
             {meter.resetAt ? (
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage
                   {...planUsageSummaryMessages.creditResets}
                   values={{
@@ -317,7 +323,7 @@ function AiCreditQuickView({
                     }),
                   }}
                 />
-              </span>
+              </Text>
             ) : null}
           </div>
         </>
@@ -330,14 +336,14 @@ function AiCreditQuickView({
             : buildPlanUsageHref(organizationSlug)
         }
         onClick={onNavigate}
-        className="flex items-center justify-between gap-2 border-t border-border pt-2.5 text-[0.8125rem] leading-5 font-semibold text-primary outline-hidden hover:underline focus-visible:underline"
+        className="flex items-center justify-between gap-2 border-t border-border pt-2.5 text-sm font-semibold text-primary outline-hidden hover:underline focus-visible:underline"
       >
         {!isLoading && !hasError && !meter && !planName ? (
           <FormattedMessage {...planUsageSummaryMessages.seeAllPlans} />
         ) : (
           <FormattedMessage {...planUsageSummaryMessages.openBilling} />
         )}
-        <ArrowUpRightIcon aria-hidden className="size-3.5" />
+        <ArrowRightIcon aria-hidden className="size-3.5 rtl:-scale-x-100" />
       </Link>
     </>
   );

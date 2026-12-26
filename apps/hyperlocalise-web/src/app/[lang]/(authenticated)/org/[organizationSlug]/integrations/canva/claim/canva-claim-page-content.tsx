@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,12 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { FormattedMessage } from "react-intl";
 
-import { TypographyH1 } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
+import { canvaConnectionPanelMessages } from "@/packages/integrations/connecting-design-tools/canva-connection-panel.messages";
 
-import { CanvaConnectionPanel } from "../../_components/canva-connection-panel";
-import { canvaConnectionPanelMessages } from "../../_components/canva-connection-panel.messages";
+import { WorkspaceCanvaConnectionPanel } from "../../_components/workspace-canva-connection-panel";
 
 export function CanvaClaimPageContent({
   organizationSlug,
@@ -29,25 +31,34 @@ export function CanvaClaimPageContent({
   userIsAdmin: boolean;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
-      <div className="flex flex-col gap-2">
-        <TypographyH1>
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="article"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+      paddingX="2u"
+      paddingY="4u"
+    >
+      <Rows spacing="0.5u">
+        <Title tagName="h1" typographyRole="page-title">
           <FormattedMessage {...canvaConnectionPanelMessages.claimPageTitle} />
-        </TypographyH1>
-        <p className="text-sm text-muted-foreground">
+        </Title>
+        <Text size="small" tone="subtle">
           {claimId ? (
             <FormattedMessage {...canvaConnectionPanelMessages.claimPageDescription} />
           ) : (
             <FormattedMessage {...canvaConnectionPanelMessages.claimMissing} />
           )}
-        </p>
-      </div>
-      <CanvaConnectionPanel
+        </Text>
+      </Rows>
+      <WorkspaceCanvaConnectionPanel
         organizationSlug={organizationSlug}
         disabled={!userIsAdmin}
         claimId={claimId}
-        isLast
       />
-    </div>
+    </Box>
   );
 }

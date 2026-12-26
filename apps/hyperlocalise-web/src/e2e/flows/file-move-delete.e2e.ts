@@ -15,9 +15,9 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectFileDeleteDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-delete-dialog.messages";
-import { projectFileMoveDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-move-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { fileDeleteDialogMessages } from "@/packages/files/changing-files/file-delete-dialog.messages";
+import { fileMoveDialogMessages } from "@/packages/files/changing-files/file-move-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
@@ -77,6 +77,7 @@ async function readLockedKeyIds(projectId: string) {
 describe("moving and deleting project files", () => {
   useE2eBrowser();
 
+  // @journey files.move
   it(
     "moves a file with its translations, but not onto another file",
     async () => {
@@ -88,24 +89,22 @@ describe("moving and deleting project files", () => {
 
       await chooseFileAction(page, file.sourcePath, projectFileTreeContextMenuMessages.moveFile);
       const dialog = page.getByRole("dialog", {
-        name: uiPattern(projectFileMoveDialogMessages.title),
+        name: uiPattern(fileMoveDialogMessages.title),
       });
       await dialog
-        .getByLabel(uiText(projectFileMoveDialogMessages.pathLabel))
+        .getByRole("textbox", { name: uiText(fileMoveDialogMessages.pathLabel) })
         .fill(otherFile.sourcePath);
-      await dialog
-        .getByRole("button", { name: uiText(projectFileMoveDialogMessages.confirm) })
-        .click();
+      await dialog.getByRole("button", { name: uiText(fileMoveDialogMessages.confirm) }).click();
       // The server writes this text.
       await page
         .getByText("Another file is already at that path.")
         .waitFor({ state: "visible", timeout: 30_000 });
       expect(await readSourceFiles(project.projectId)).toEqual(filesBefore);
 
-      await dialog.getByLabel(uiText(projectFileMoveDialogMessages.pathLabel)).fill(movedPath);
       await dialog
-        .getByRole("button", { name: uiText(projectFileMoveDialogMessages.confirm) })
-        .click();
+        .getByRole("textbox", { name: uiText(fileMoveDialogMessages.pathLabel) })
+        .fill(movedPath);
+      await dialog.getByRole("button", { name: uiText(fileMoveDialogMessages.confirm) }).click();
       await dialog.waitFor({ state: "hidden", timeout: 30_000 });
       await fileRow(page, movedPath).waitFor({ state: "visible", timeout: 30_000 });
 
@@ -138,6 +137,7 @@ describe("moving and deleting project files", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.delete
   it(
     "deletes a file with its strings and translations, and leaves the other file alone",
     async () => {
@@ -145,9 +145,7 @@ describe("moving and deleting project files", () => {
 
       await chooseFileAction(page, file.sourcePath, projectFileTreeContextMenuMessages.deleteFile);
       const confirm = page.getByRole("alertdialog");
-      await confirm
-        .getByRole("button", { name: uiText(projectFileDeleteDialogMessages.confirm) })
-        .click();
+      await confirm.getByRole("button", { name: uiText(fileDeleteDialogMessages.confirm) }).click();
       await confirm.waitFor({ state: "hidden", timeout: 30_000 });
       await fileRow(page, file.sourcePath).waitFor({ state: "hidden", timeout: 30_000 });
 

@@ -24,15 +24,18 @@ import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-wi
 import { isErr } from "@/lib/primitives/result/results";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import { translationImportStatusSchema } from "@/lib/projects/files/translation-file-import-state-schema";
+import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
+import { applyJobTemplate } from "@/lib/projects/job-templates/apply-job-template";
+import {
+  jobTemplateApplyBodySchema,
+  jobTemplateErrorStatus,
+} from "@/lib/projects/job-templates/job-template-types";
 import { failTranslationQaRun } from "@/lib/qa/run-project-qa-scan";
 import { notifyQaScanFailed } from "@/lib/qa/qa-scan-notifications";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
 import type {
+  IssueAgentReplyQueue,
   JobQueue,
-  ProviderAgentCommentQueue,
-  ProviderAgentQaQueue,
-  ProviderAgentTranslationQueue,
-  ProviderAgentWritebackQueue,
   TranslationFileImportQueue,
   TranslationJobEventData,
   TranslationQaScanQueue,
@@ -43,8 +46,9 @@ import { cancelNativeJob } from "./cancel-native-job";
 
 /**
  * The parts of go-svc's job routes that need this app's workflow queues or workflow code
- * (apps/go-svc/project-org-job-*.go): giving an `auto` task out and cancelling jobs. For a new or
- * retried translation job, an agent run, a QA scan, a task's Reports analysis, a translation file
+ * (apps/go-svc/project-org-job-*.go): giving an `auto` task out, cancelling jobs and applying a job
+ * template (apps/go-svc/project-job-template-apply.go). For a new or
+ * retried translation job, a QA scan, a task's Reports analysis, a translation file
  * import and reading a source file, go-svc writes the rows and this app only starts the workflow.
  *
  * go-svc has already checked that the member may act on the job, so each action only keeps the
@@ -56,18 +60,20 @@ export type GoSvcJobActionDeps = {
   jobQueue: JobQueue<TranslationJobEventData>;
   qaQueue: TranslationQaScanQueue;
   importQueue: TranslationFileImportQueue;
-  providerAgentTranslationQueue: ProviderAgentTranslationQueue;
-  providerAgentQaQueue: ProviderAgentQaQueue;
-  providerAgentCommentQueue: ProviderAgentCommentQueue;
-  providerAgentWritebackQueue: ProviderAgentWritebackQueue;
+  issueAgentReplyQueue: IssueAgentReplyQueue;
 };
 
 const logger = createLogger("go-svc-job-actions");
 
 type ActionResult = { status: number; body: Record<string, unknown> };
 
-function fail(status: number, code: string, message: string): ActionResult {
-  return { status, body: { error: code, message } };
+function fail(
+  status: number,
+  code: string,
+  message: string,
+  details?: Record<string, unknown>,
+): ActionResult {
+  return { status, body: details ? { error: code, message, details } : { error: code, message } };
 }
 
 function ok(body: Record<string, unknown>, status = 200): ActionResult {
@@ -94,9 +100,14 @@ const translationJobStartSchema = z.object({
   jobId: z.string().min(1).max(128),
   projectId: z.string().min(1),
   created: z.boolean().optional(),
+  /** A retry of the languages left. Without it the job runs all of its languages. */
+  targetLocales: z.array(z.string().min(1)).min(1).optional(),
 });
 
-const agentRunStartSchema = z.object({ agentRunId: z.uuid() });
+const issueAgentReplyStartSchema = z.object({
+  replyId: z.uuid(),
+  attempt: z.number().int().positive(),
+});
 
 const qaScanStartSchema = z.object({
   projectId: z.string().min(1),
@@ -132,6 +143,20 @@ const translationImportMetadataSchema = z.object({
   translationImport: z.object({ status: z.string() }),
 });
 
+/** go-svc sends at most this many ids at a time (`notificationEmailBatch`). */
+const MAX_NOTIFICATION_EMAIL_IDS = 100;
+
+const notificationEmailsStartSchema = z.object({
+  notificationIds: z.array(z.uuid()).min(1).max(MAX_NOTIFICATION_EMAIL_IDS),
+});
+
+const jobTemplateApplySchema = z.object({
+  templateId: z.uuid(),
+  body: z.unknown(),
+  idempotencyKey: z.string().trim().min(1).max(255).optional(),
+  dryRun: z.boolean().optional(),
+});
+
 const sourceIngestStartSchema = z.object({
   projectId: z.string().min(1),
   sourceFileVersionId: z.uuid(),
@@ -152,8 +177,8 @@ export async function runGoSvcJobAction(
   switch (action) {
     case "task_auto_assign":
       return taskAutoAssign(organizationId, payload);
-    case "agent_run_start":
-      return agentRunStart(organizationId, payload, deps);
+    case "issue_agent_reply_start":
+      return issueAgentReplyStart(organizationId, payload, deps);
     case "jobs_bulk_cancel":
       return jobsBulkCancel(organizationId, userId, payload);
     case "translation_job_start":
@@ -166,6 +191,10 @@ export async function runGoSvcJobAction(
       return translationImportStart(organizationId, userId, payload, deps);
     case "source_ingest_start":
       return sourceIngestStart(organizationId, payload);
+    case "notification_emails_start":
+      return notificationEmailsStart(organizationId, payload);
+    case "job_template_apply":
+      return jobTemplateApply(organizationId, userId, payload, deps);
     default:
       return fail(400, "unknown_job_action", "Unknown job action");
   }
@@ -184,7 +213,7 @@ async function translationJobStart(
   if (!parsed.success) {
     return fail(400, "invalid_request_body", "job and project are required");
   }
-  const { jobId, projectId, created } = parsed.data;
+  const { jobId, projectId, created, targetLocales } = parsed.data;
   const [job] = await db
     .select({ status: schema.jobs.status, type: schema.translationJobDetails.type })
     .from(schema.jobs)
@@ -205,7 +234,13 @@ async function translationJobStart(
     return ok({ started: false });
   }
   try {
-    await deps.jobQueue.enqueue({ kind: "translation", jobId, projectId, type: job.type });
+    await deps.jobQueue.enqueue({
+      kind: "translation",
+      jobId,
+      projectId,
+      type: job.type,
+      ...(targetLocales ? { targetLocales } : {}),
+    });
   } catch (error) {
     logger.error(
       { jobId, err: serializeErrorForLog(error) },
@@ -227,69 +262,34 @@ async function translationJobStart(
   return ok({ started: true });
 }
 
-/** The queue that runs an agent run, from the action go-svc recorded on it. */
-function agentRunQueue(action: unknown, deps: GoSvcJobActionDeps) {
-  switch (action) {
-    case "translate_with_agent":
-      return deps.providerAgentTranslationQueue;
-    case "review_with_agent":
-      return deps.providerAgentQaQueue;
-    case "leave_provider_comment":
-      return deps.providerAgentCommentQueue;
-    case "push_approved_changes":
-      return deps.providerAgentWritebackQueue;
-    default:
-      return null;
-  }
-}
-
-/**
- * Starts the workflow of an agent run go-svc queued (`project-org-job-agent-run-start.go`). go-svc
- * asks once for each run: a second workflow would fail the run the first one took.
- */
-async function agentRunStart(
-  organizationId: string,
-  payload: Record<string, unknown>,
-  deps: GoSvcJobActionDeps,
-): Promise<ActionResult> {
-  const parsed = agentRunStartSchema.safeParse(payload);
-  if (!parsed.success) {
-    return fail(400, "invalid_request_body", "agent run is required");
-  }
-  const { agentRunId } = parsed.data;
-  const runs = schema.agentRuns;
-  const [run] = await db
-    .select({ status: runs.status, kind: runs.kind, inputSnapshot: runs.inputSnapshot })
-    .from(runs)
-    .where(and(eq(runs.id, agentRunId), eq(runs.organizationId, organizationId)))
-    .limit(1);
-  if (!run) {
-    return fail(404, "agent_run_not_found", "Agent run not found");
-  }
-  if (run.status !== "queued") {
-    return ok({ started: false });
-  }
-  const queue = agentRunQueue(run.inputSnapshot.action, deps);
-  if (!queue) {
-    return fail(400, "invalid_provider_action", "Unknown provider action");
-  }
-  try {
-    await queue.enqueue({ agentRunId, organizationId });
-  } catch (error) {
-    logger.error({ agentRunId, err: serializeErrorForLog(error) }, "agent run not started");
-    serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.agentRunFailed, {
-      status: "failed",
-      source: run.kind,
-    });
-    return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "Agent run queue is unavailable");
-  }
-  return ok({ started: true });
-}
-
 /**
  * Starts the workflow of a QA scan go-svc claimed (`qa-report-scan-start.go`), and tells people
  * about the dead scans it replaced.
  */
+/**
+ * Starts the Hyperlocalise agent's reply to a query comment, which go-svc recorded
+ * (apps/go-svc/issue-comment-agent-reply.go). The workflow claims the reply, so a second start
+ * does nothing.
+ */
+async function issueAgentReplyStart(
+  organizationId: string,
+  payload: Record<string, unknown>,
+  deps: GoSvcJobActionDeps,
+): Promise<ActionResult> {
+  const parsed = issueAgentReplyStartSchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "reply and attempt are required");
+  }
+  const { replyId, attempt } = parsed.data;
+  try {
+    await deps.issueAgentReplyQueue.enqueue({ replyId, attempt, organizationId });
+  } catch (error) {
+    logger.error({ replyId, err: serializeErrorForLog(error) }, "issue agent reply not started");
+    return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "Agent reply queue is unavailable");
+  }
+  return ok({ started: true });
+}
+
 async function qaScanStart(
   organizationId: string,
   payload: Record<string, unknown>,
@@ -333,6 +333,33 @@ async function qaScanStart(
     return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "The QA scan queue is unavailable");
   }
   return ok({ started: true });
+}
+
+/**
+ * Emails people who chose immediate email about notifications go-svc saved
+ * (`apps/go-svc/issue-org-notify.go`). The digest tick leaves those people out.
+ */
+async function notificationEmailsStart(
+  organizationId: string,
+  payload: Record<string, unknown>,
+): Promise<ActionResult> {
+  const parsed = notificationEmailsStartSchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "notifications are required");
+  }
+  const notifications = schema.issueNotifications;
+  const rows = await db
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(
+      and(
+        inArray(notifications.id, parsed.data.notificationIds),
+        eq(notifications.organizationId, organizationId),
+      ),
+    )
+    .limit(MAX_NOTIFICATION_EMAIL_IDS);
+  await issueNotificationEmailService.scheduleImmediateDelivery(rows.map((row) => row.id));
+  return ok({ started: rows.length > 0 });
 }
 
 /** Records the strings a new task for people was given, for Reports. Never fails the task. */
@@ -510,10 +537,15 @@ async function jobsBulkCancel(
   const accessWhere = eq(schema.jobs.organizationId, organizationId);
   const cascade = payload.cascade === true;
   // A cascade cancels whole chains: one at a time, so two selected jobs of one chain don't race.
+  // A selected job that an earlier one's cascade already cancelled counts as cancelled.
+  const cancelledByCascade = new Set<string>();
   const jobs = await mapWithConcurrency(
     parsed.data.jobIds,
     cascade ? 1 : BULK_CANCEL_CONCURRENCY,
     async (jobId) => {
+      if (cancelledByCascade.has(jobId)) {
+        return { id: jobId, outcome: "cancelled", cancelledLaterJobIds: [] };
+      }
       const cancelled = await cancelNativeJob({
         organizationId,
         jobId,
@@ -521,14 +553,61 @@ async function jobsBulkCancel(
         accessWhere,
         cascade,
       });
-      return isErr(cancelled)
-        ? { id: jobId, outcome: "failed", error: cancelled.error.code }
-        : {
-            id: jobId,
-            outcome: "cancelled",
-            ...(cascade ? { cancelledLaterJobIds: cancelled.value.laterJobIds } : {}),
-          };
+      if (isErr(cancelled)) {
+        return { id: jobId, outcome: "failed", error: cancelled.error.code };
+      }
+      for (const laterJobId of cancelled.value.laterJobIds) {
+        cancelledByCascade.add(laterJobId);
+      }
+      return {
+        id: jobId,
+        outcome: "cancelled",
+        ...(cascade ? { cancelledLaterJobIds: cancelled.value.laterJobIds } : {}),
+      };
     },
   );
   return ok({ jobs });
+}
+
+/**
+ * Applies a job template for go-svc's `POST /v1/orgs/{slug}/job-templates/{templateId}/apply`.
+ * go-svc has checked that the member may create jobs and open the body's project; this checks the
+ * rest of the body and makes the jobs, starting the AI ones on the job queue.
+ */
+async function jobTemplateApply(
+  organizationId: string,
+  userId: string,
+  payload: Record<string, unknown>,
+  deps: GoSvcJobActionDeps,
+): Promise<ActionResult> {
+  const parsed = jobTemplateApplySchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "template is required");
+  }
+  const body = jobTemplateApplyBodySchema.safeParse(parsed.data.body);
+  if (!body.success) {
+    return fail(
+      400,
+      "invalid_job_template_payload",
+      "Job template payload is invalid.",
+      body.error.flatten(),
+    );
+  }
+  const dryRun = parsed.data.dryRun === true;
+  const result = await applyJobTemplate({
+    organizationId,
+    templateId: parsed.data.templateId,
+    body: body.data,
+    userId,
+    idempotencyKey: parsed.data.idempotencyKey,
+    jobQueue: deps.jobQueue,
+    trigger: { kind: "user", userId },
+    dryRun,
+  });
+  if (isErr(result)) {
+    const { code, message, details } = result.error;
+    return fail(jobTemplateErrorStatus(code), code, message, details);
+  }
+  const { replayed, ...application } = result.value;
+  return ok({ application, replayed }, replayed || dryRun ? 200 : 201);
 }

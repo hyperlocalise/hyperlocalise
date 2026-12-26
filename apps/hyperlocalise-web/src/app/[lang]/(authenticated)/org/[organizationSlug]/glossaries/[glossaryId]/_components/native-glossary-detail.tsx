@@ -12,238 +12,64 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { LoadError } from "@/components/ui/load-error";
+import { useMemo } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
-import { useRouter } from "next/navigation";
-import {
-  ArrowLeftIcon,
-  CaretRightIcon,
-  CheckIcon,
-  ClockCounterClockwiseIcon,
-  DotsThreeIcon,
-  DownloadSimpleIcon,
-  FunnelSimpleIcon,
-  LockSimpleIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
-  TrashIcon,
-  UploadSimpleIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import type { GlossaryProjectRecord, GlossaryRecord } from "@/api/routes/glossary/glossary.schema";
-import {
-  glossaryGenderValues,
-  glossaryPartOfSpeechValues,
-  glossaryTermStatusValues,
-  glossaryTermFieldsForUsageStatus,
-  glossaryTermTypeValues,
-  type GlossaryTermUsageStatus,
-} from "@/lib/glossary/glossary";
-import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
+import type {
+  GlossaryConceptPageResponse,
+  GlossaryProjectRecord,
+} from "@/lib/glossary/glossary-api.schema";
+import { glossaryTermFieldsForUsageStatus } from "@/lib/glossary/glossary-term-properties";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  GenderDisplay,
-  PartOfSpeechDisplay,
-  StatusLabel,
-  TermTypeDisplay,
-  readableEnumLabel,
-} from "@/components/glossary/glossary-term-property-pickers";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { readApiError } from "@/lib/api-error";
-import { getLocaleLabel } from "@/lib/i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 
-import { ProjectChips } from "../../../_components/project-chips";
+import { GlossaryConceptList } from "@/packages/glossaries/browsing-concepts/glossary-concept-list";
+import { useConceptBulkActions } from "@/packages/glossaries/browsing-concepts/use-concept-bulk-actions";
+import { GlossaryHeader } from "@/packages/glossaries/editing-glossaries/glossary-header";
+import { GlossaryMenu } from "@/packages/glossaries/editing-glossaries/glossary-menu";
+import { GlossaryPageSkeleton } from "@/packages/glossaries/editing-glossaries/glossary-page-skeleton";
+import type { GlossaryProjectChanges } from "@/packages/glossaries/editing-glossaries/glossary-project";
+import { GlossaryTabs } from "@/packages/glossaries/editing-glossaries/glossary-tabs";
+import { ExportGlossaryDialog } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog";
+import { exportGlossaryDialogMessages as exportMessages } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog.messages";
+import { GlossaryConceptSavedViews } from "./glossary-concept-saved-views";
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
-import { glossaryConceptStatusTableMessages as tableMessages } from "./glossary-concept-status-table.messages";
+import { glossaryHeaderMessages as headerMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
+import { WorkspaceGlossaryActivityFeed } from "./workspace-glossary-activity-feed";
+import { WorkspaceGlossaryProposals } from "./workspace-glossary-proposals";
+import { WorkspaceGlossaryTermFinder } from "./workspace-glossary-term-finder";
+import { WorkspaceProposeTermPopover } from "./workspace-propose-term-popover";
+import { DeleteGlossaryDialog } from "@/packages/glossaries/editing-glossaries/delete-glossary-dialog";
+import { GlossaryProjectsDialog } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog";
+import { glossaryProjectsDialogMessages as projectsMessages } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog.messages";
 import {
-  DeleteConceptsDialog,
-  GlossaryConceptBulkBar,
-  GlossaryConceptStatusTable,
-  GlossaryConceptTableFooter,
-  GlossaryLanguagesMenu,
-  GlossaryTermStatusChips,
-  type GlossaryConceptSummary,
-} from "./glossary-concept-status-table";
-import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
-import { leadTermsForBulkStatus } from "./glossary-term-lead";
+  GlossarySettingsPanel,
+  type GlossarySettings,
+} from "@/packages/glossaries/editing-glossaries/glossary-settings-panel";
+import { glossarySettingsPanelMessages as settingsMessages } from "@/packages/glossaries/editing-glossaries/glossary-settings-panel.messages";
+import { invalidateGlossaryContents } from "./invalidate-glossary";
 import { useGlossary } from "./use-glossary";
 import {
   GlossaryDetailPageStoreProvider,
   useGlossaryDetailPageStore,
 } from "../store/glossary-detail-store-context";
-import { glossaryImportModes, type GlossaryImportMode } from "../store/glossary-detail-page-store";
+import { parseGlossaryDetailTab } from "../store/glossary-detail-page-store";
 
 const CONCEPT_PAGE_SIZE = 10;
-/** Requests a bulk action sends at once, so a large selection doesn't flood go-svc. */
-const BULK_ACTION_CONCURRENCY = 4;
-
-const importModeMessages = {
-  create: { label: messages.importModeCreate, description: messages.importModeCreateDescription },
-  update: { label: messages.importModeUpdate, description: messages.importModeUpdateDescription },
-  merge: { label: messages.importModeMerge, description: messages.importModeMergeDescription },
-  replace: {
-    label: messages.importModeReplace,
-    description: messages.importModeReplaceDescription,
-  },
-} satisfies Record<GlossaryImportMode, unknown>;
-
-function teamControlLevelDisplayLabel(
-  glossary: GlossaryRecord,
-  intl: ReturnType<typeof useIntl>,
-): string {
-  const teamName = glossary.teamName?.trim();
-  if (teamName) {
-    return teamName;
-  }
-
-  return intl.formatMessage(messages.controlLevelTeam);
-}
-
-function TermStatusSkeleton({ compact = false }: { compact?: boolean }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/40 px-2",
-        compact ? "h-5" : "h-7 w-full",
-      )}
-      aria-hidden="true"
-    >
-      <Skeleton className={cn("rounded-full", compact ? "size-2.5" : "size-3")} />
-      <Skeleton className={cn("h-2.5", compact ? "w-14" : "w-20")} />
-    </span>
-  );
-}
-
-function ConceptListSkeleton() {
-  return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy="true">
-      <section className="flex flex-col gap-3">
-        <Skeleton className="h-8 w-24" />
-        <div className="flex items-center gap-2">
-          <Skeleton className="size-5 rounded-md" />
-          <Skeleton className="h-5 w-20 rounded-full" />
-          <Skeleton className="h-5 w-24 rounded-full" />
-          <Skeleton className="h-5 w-24 rounded-full" />
-        </div>
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-4 w-full max-w-2xl" />
-        <Skeleton className="h-7 w-72" />
-      </section>
-      <section className="grid gap-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="grid gap-2">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-3 w-72 max-w-full" />
-          </div>
-          <Skeleton className="h-9 w-32" />
-        </div>
-        <div className="overflow-hidden rounded-lg border border-border">
-          <div className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border bg-muted/30 px-3 py-3">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <Skeleton key={index} className="h-3 w-20 max-w-full" />
-            ))}
-          </div>
-          {Array.from({ length: 10 }).map((_, index) => (
-            <div
-              key={index}
-              className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border px-3 py-4 last:border-b-0"
-            >
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-4 w-36 max-w-full" />
-                <TermStatusSkeleton compact />
-              </div>
-              <Skeleton className="h-4 w-full max-w-xs" />
-              <Skeleton className="h-4 w-24 max-w-full" />
-              <Skeleton className="h-4 w-28 max-w-full" />
-              <Skeleton className="h-4 w-28 max-w-full" />
-            </div>
-          ))}
-        </div>
-      </section>
-    </main>
-  );
-}
-
-function EnumFilterSelect({
-  id,
-  label,
-  value,
-  displayValue,
-  onValueChange,
-  children,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  displayValue: ReactNode;
-  onValueChange: (value: string) => void;
-  children: ReactNode;
-}) {
-  const active = value !== "all";
-  return (
-    <Select value={value} onValueChange={(next) => onValueChange(next ?? "all")}>
-      <SelectTrigger
-        id={id}
-        aria-label={label}
-        className={cn("w-full", active && "border-primary-border bg-primary-muted")}
-      >
-        <SelectValue>
-          <span className="truncate">
-            {label}: {displayValue}
-          </span>
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>{children}</SelectContent>
-    </Select>
-  );
-}
 
 export function NativeGlossaryDetail({
   organizationSlug,
@@ -280,68 +106,73 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const store = useGlossaryDetailPageStore();
   const { client: goSvcClient } = useGoSvcClient();
   const glossaryHref = store.glossaryHref;
-  const glossaryFileInputRef = useRef<HTMLInputElement>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
 
-  const { glossaryQuery, glossary, canManage, canContribute, sourceLanguage } = useGlossary({
+  const requestedTab = parseGlossaryDetailTab(useSearchParams().get("tab"));
+
+  const {
+    glossaryQuery,
+    glossary,
+    glossaryLoadFailed,
+    canManage,
+    canContribute,
+    canReview,
+    canPropose,
+    proposalCount,
+    missingRequiredLocaleCount,
+    sourceLanguage,
+  } = useGlossary({
     organizationSlug,
     glossaryId,
     canManageGlossaries,
   });
-
-  useEffect(() => {
-    if (glossary) store.syncNameDraft(glossary.name);
-  }, [glossary?.name, store]);
 
   const conceptsQuery = useQuery({
     queryKey: [
       "glossary-concepts-page",
       organizationSlug,
       glossaryId,
-      store.conceptSearch,
-      store.conceptLocale,
-      store.conceptModifiedFrom,
-      store.conceptLinguisticStatus,
-      store.conceptPartOfSpeech,
-      store.conceptTermType,
-      store.conceptGender,
-      store.conceptAuthor,
-      store.conceptCursor,
-      store.conceptSort,
-      store.conceptUsageStatus,
+      store.concepts.search,
+      store.concepts.filters.locale,
+      store.concepts.modifiedFrom,
+      store.concepts.filters.linguisticStatus,
+      store.concepts.filters.partOfSpeech,
+      store.concepts.filters.termType,
+      store.concepts.filters.gender,
+      store.concepts.filters.author,
+      store.concepts.cursor,
+      store.concepts.sort,
+      store.concepts.usageStatus,
     ],
     enabled: true,
     queryFn: async () => {
-      // Stays on Hono: go-svc's concepts/page only honours limit/cursor/search,
-      // so moving this over would silently drop every filter below.
-      const response = await apiClient.api.orgs[":organizationSlug"].glossaries[
-        ":glossaryId"
-      ].concepts.page.$get({
-        param: { organizationSlug, glossaryId },
-        query: {
-          limit: String(CONCEPT_PAGE_SIZE),
+      try {
+        return (await goSvcClient.glossary.concepts.page(organizationSlug, glossaryId, {
+          limit: CONCEPT_PAGE_SIZE,
           sort: "primary_term",
-          sortDir: store.conceptSort,
-          includeArchived: "false" as const,
-          ...(store.conceptSearch.trim() ? { search: store.conceptSearch.trim() } : {}),
-          ...(store.conceptLocale ? { locale: store.conceptLocale } : {}),
-          ...(store.conceptModifiedFrom ? { modifiedFrom: store.conceptModifiedFrom } : {}),
-          ...(store.conceptLinguisticStatus
-            ? { linguisticStatus: store.conceptLinguisticStatus }
+          sortDir: store.concepts.sort,
+          includeArchived: false,
+          ...(store.concepts.search.trim() ? { search: store.concepts.search.trim() } : {}),
+          ...(store.concepts.filters.locale ? { locale: store.concepts.filters.locale } : {}),
+          ...(store.concepts.modifiedFrom ? { modifiedFrom: store.concepts.modifiedFrom } : {}),
+          ...(store.concepts.filters.linguisticStatus
+            ? { linguisticStatus: store.concepts.filters.linguisticStatus }
             : {}),
-          ...(store.conceptUsageStatus ? { usageStatus: store.conceptUsageStatus } : {}),
-          ...(store.conceptPartOfSpeech ? { partOfSpeech: store.conceptPartOfSpeech } : {}),
-          ...(store.conceptTermType ? { termType: store.conceptTermType } : {}),
-          ...(store.conceptGender ? { gender: store.conceptGender } : {}),
-          ...(store.conceptAuthor ? { createdByUserId: store.conceptAuthor } : {}),
-          ...(store.conceptCursor ? { cursor: store.conceptCursor } : {}),
-        },
-      });
-      if (!response.ok)
-        throw new Error(
-          await readApiError(response, intl.formatMessage(messages.loadConceptsFailed)),
-        );
-      return await response.json();
+          ...(store.concepts.usageStatus ? { usageStatus: store.concepts.usageStatus } : {}),
+          ...(store.concepts.filters.partOfSpeech
+            ? { partOfSpeech: store.concepts.filters.partOfSpeech }
+            : {}),
+          ...(store.concepts.filters.termType ? { termType: store.concepts.filters.termType } : {}),
+          ...(store.concepts.filters.gender ? { gender: store.concepts.filters.gender } : {}),
+          ...(store.concepts.filters.author
+            ? { createdByUserId: store.concepts.filters.author }
+            : {}),
+          ...(store.concepts.cursor ? { cursor: store.concepts.cursor } : {}),
+        })) as GlossaryConceptPageResponse;
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.loadConceptsFailed)), {
+          cause: error,
+        });
+      }
     },
     placeholderData: (previous) => previous,
   });
@@ -417,80 +248,32 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   // after losing their membership; active members without recorded
   // concepts are appended so they can still be picked.
   const authorOptions = useMemo(() => {
-    const byId = new Map<string, string>();
-    for (const author of recordedAuthorsQuery.data?.authors ?? [])
-      byId.set(author.userId, author.displayName);
-    for (const member of membersQuery.data?.members ?? []) {
-      if (member.status === "active" && !byId.has(member.userId))
-        byId.set(member.userId, member.displayName);
+    const byId = new Map<
+      string,
+      { userId: string; displayName: string; avatarUrl?: string | null }
+    >();
+    for (const { userId, displayName } of recordedAuthorsQuery.data?.authors ?? [])
+      byId.set(userId, { userId, displayName });
+    for (const { userId, displayName, avatarUrl, status } of membersQuery.data?.members ?? []) {
+      const author = byId.get(userId);
+      if (author) author.avatarUrl = avatarUrl;
+      else if (status === "active") byId.set(userId, { userId, displayName, avatarUrl });
     }
-    return [...byId]
-      .map(([userId, displayName]) => ({ userId, displayName }))
-      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+    return [...byId.values()].sort((a, b) => a.displayName.localeCompare(b.displayName));
   }, [recordedAuthorsQuery.data, membersQuery.data]);
+  const attachedProjects = attachedProjectsQuery.data ?? [];
   const concepts = conceptsQuery.data?.concepts ?? [];
   // Initial load renders the full skeleton; subsequent filter/search/sort
   // fetches keep previous data, so surface an explicit refreshing signal.
   const conceptsRefreshing = conceptsQuery.isFetching && !conceptsQuery.isLoading;
-  const attachedProjectIds = useMemo(
-    () => new Set((attachedProjectsQuery.data ?? []).map((project) => project.projectId)),
-    [attachedProjectsQuery.data],
-  );
+  // Attached projects stay in the list: the dialog hides them until they are removed there.
   const availableProjects = (projectsQuery.data ?? []).filter(
-    (project) =>
-      !attachedProjectIds.has(project.id) &&
-      (!glossary?.sourceLocale || project.sourceLocale === glossary.sourceLocale),
+    (project) => !glossary?.sourceLocale || project.sourceLocale === glossary.sourceLocale,
   );
 
-  const invalidateProjects = () =>
-    queryClient.invalidateQueries({
-      queryKey: ["glossary-projects", organizationSlug, glossaryId],
-    });
-
-  const importConcepts = useMutation({
-    mutationFn: async (file: File) => {
-      const filename = file.name.toLowerCase();
-      const isXlsx = filename.endsWith(".xlsx");
-      const format = filename.endsWith(".tbx") ? "tbx" : isXlsx ? "xlsx" : "csv";
-      const upload = await goSvcClient.glossary.importUpload(organizationSlug, glossaryId, {
-        format,
-        sourceFilename: file.name,
-        contentType: file.type || "application/octet-stream",
-        byteSize: file.size,
-      });
-      const headers = new Headers();
-      for (const [name, values] of Object.entries(upload.upload.headers)) {
-        headers.set(name, values.join(","));
-      }
-      const uploadResponse = await fetch(upload.upload.url, {
-        method: upload.upload.method,
-        headers,
-        body: file,
-      });
-      if (!uploadResponse.ok) throw new Error(intl.formatMessage(messages.importTermsFailed));
-      await goSvcClient.glossary.importFinalize(organizationSlug, glossaryId, {
-        reportId: upload.reportId,
-        mode: store.importMode,
-        previewForMode: store.importMode,
-        strictLocale: true,
-        localeMapping: {},
-        deduplicate: store.importDeduplicate,
-      });
-      return { reportId: upload.reportId };
-    },
-    onSuccess: ({ reportId }) => {
-      store.closeImportDialog();
-      if (glossaryFileInputRef.current) glossaryFileInputRef.current.value = "";
-      router.push(`${glossaryHref}/imports/${encodeURIComponent(reportId)}`);
-    },
-    onError: (error) => toast.error(error.message),
-  });
-
-  const activeDropdownFilterCount = store.activeDropdownFilterCount;
-  const activeFilterCount = store.activeFilterCount;
-  const canExportFiltered = store.canExportFiltered;
-
+  const exportFailure = useFailureNotice();
   const exportGlossary = useMutation({
+    onMutate: exportFailure.clear,
     mutationFn: async (input: {
       format: "csv" | "tbx" | "xlsx";
       scope: "complete" | "filtered";
@@ -521,28 +304,21 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       store.setExportDialogOpen(false);
       router.push(`${glossaryHref}/imports/${encodeURIComponent(reportId)}`);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => exportFailure.show(intl.formatMessage(exportMessages.exportFailed), error),
   });
 
-  const updateGlossaryName = useMutation({
-    mutationFn: async (name: string) => {
-      try {
-        const body = await goSvcClient.glossary.update(organizationSlug, glossaryId, { name });
-        return body.glossary as GlossaryRecord;
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(messages.updateGlossaryNameFailed)),
-          { cause: error },
-        );
-      }
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["glossary", organizationSlug, glossaryId],
-      });
-      toast.success(intl.formatMessage(messages.glossaryNameUpdated));
-    },
-  });
+  const projectsMark = useDoneMark();
+  const saveGlossaryName = async (name: string) => {
+    try {
+      await goSvcClient.glossary.update(organizationSlug, glossaryId, { name });
+    } catch (error) {
+      throw new Error(
+        goSvcErrorMessage(error, intl.formatMessage(headerMessages.updateGlossaryNameFailed)),
+        { cause: error },
+      );
+    }
+    await queryClient.invalidateQueries({ queryKey: ["glossary", organizationSlug, glossaryId] });
+  };
 
   const deleteGlossary = useMutation({
     mutationFn: async () => {
@@ -560,1078 +336,290 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         queryClient.invalidateQueries({ queryKey: ["glossaries", organizationSlug] }),
         queryClient.invalidateQueries({ queryKey: ["native-glossaries", organizationSlug] }),
       ]);
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
       toast.success(intl.formatMessage(messages.glossaryDeleted));
       store.setDeleteGlossaryDialogOpen(false);
       router.push(`/org/${organizationSlug}/glossaries`);
     },
-    onError: (error) => toast.error(error.message),
   });
 
   const invalidateConcepts = () =>
-    Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: ["glossary-concepts-page", organizationSlug, glossaryId],
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ["glossary-concepts", organizationSlug, glossaryId],
-      }),
-    ]);
+    invalidateGlossaryContents(queryClient, organizationSlug, glossaryId);
 
-  const bulkDeleteConcepts = useMutation({
-    mutationFn: async (conceptIds: string[]) => {
-      const results = await mapWithConcurrency(conceptIds, BULK_ACTION_CONCURRENCY, (conceptId) =>
-        goSvcClient.glossary.concepts.delete(organizationSlug, glossaryId, conceptId).then(
-          () => true,
-          () => false,
-        ),
-      );
-      return {
-        deleted: results.filter(Boolean).length,
-        failed: results.filter((ok) => !ok).length,
-      };
-    },
-    onSuccess: async ({ deleted, failed }) => {
-      store.setBulkDeleteDialogOpen(false);
-      store.clearSelection();
-      await invalidateConcepts();
-      if (deleted > 0)
-        toast.success(intl.formatMessage(tableMessages.conceptsDeleted, { count: deleted }));
-      if (failed > 0) toast.error(intl.formatMessage(tableMessages.deleteFailed));
-    },
-    onError: () => toast.error(intl.formatMessage(tableMessages.deleteFailed)),
+  const bulk = useConceptBulkActions({
+    store: store.concepts,
+    onDeleteConcept: (conceptId) =>
+      goSvcClient.glossary.concepts.delete(organizationSlug, glossaryId, conceptId),
+    onChangeTermStatus: ({ conceptId, termId }, status) =>
+      goSvcClient.glossary.terms.update(
+        organizationSlug,
+        glossaryId,
+        conceptId,
+        termId,
+        glossaryTermFieldsForUsageStatus(status),
+      ),
+    onChanged: invalidateConcepts,
   });
 
-  const bulkChangeStatus = useMutation({
-    mutationFn: async (input: {
-      locale: string;
-      status: GlossaryTermUsageStatus;
-      concepts: GlossaryConceptSummary[];
-    }) => {
-      const fields = glossaryTermFieldsForUsageStatus(input.status);
-      // Only each concept's lead term: alternatives keep their own statuses.
-      const { terms, skipped } = leadTermsForBulkStatus(input.concepts, input.locale);
-      const results = await mapWithConcurrency(terms, BULK_ACTION_CONCURRENCY, (term) =>
-        goSvcClient.glossary.terms
-          .update(organizationSlug, glossaryId, term.conceptId, term.termId, fields)
-          .then(
-            () => true,
-            () => false,
-          ),
-      );
-      return {
-        locale: input.locale,
-        skipped,
-        updated: results.filter(Boolean).length,
-        failed: results.filter((ok) => !ok).length,
-      };
-    },
-    onSuccess: async ({ locale, skipped, updated, failed }) => {
-      await invalidateConcepts();
-      const language = getLocaleLabel(locale);
-      if (updated === 0 && failed === 0) {
-        toast.info(intl.formatMessage(tableMessages.noTermsToChange, { language }));
-        return;
-      }
-      if (updated > 0)
-        toast.success(
-          intl.formatMessage(tableMessages.statusChanged, { count: updated, language }),
-          skipped > 0
-            ? {
-                description: intl.formatMessage(tableMessages.alternativeTermsKept, {
-                  count: skipped,
-                }),
-              }
-            : undefined,
-        );
-      if (failed > 0) toast.error(intl.formatMessage(tableMessages.changeStatusFailed));
-    },
-    onError: () => toast.error(intl.formatMessage(tableMessages.changeStatusFailed)),
-  });
-
-  const saveGlossaryName = async () => {
-    const name = store.trimmedNameDraft();
-    if (!name || !glossary || !store.canSaveName(glossary.name)) {
-      store.syncNameDraft(glossary?.name ?? store.nameDraft);
-      return;
-    }
+  const saveSettings = async (changes: Partial<GlossarySettings>) => {
     try {
-      await updateGlossaryName.mutateAsync(name);
+      await goSvcClient.glossary.update(organizationSlug, glossaryId, changes);
     } catch (error) {
-      store.syncNameDraft(glossary.name);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(messages.updateGlossaryNameFailed),
-      );
+      throw new Error(goSvcErrorMessage(error, intl.formatMessage(settingsMessages.saveFailed)), {
+        cause: error,
+      });
+    } finally {
+      await invalidateConcepts();
     }
   };
 
-  const attachProject = useMutation({
-    mutationFn: async (projectId: string) => {
-      try {
-        await goSvcClient.glossary.projects.attach(organizationSlug, glossaryId, {
-          projectId,
-          priority: 0,
-        });
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(messages.assignProjectFailed)),
-          { cause: error },
-        );
-      }
-    },
-    onSuccess: async () => {
-      await invalidateProjects();
-      toast.success(intl.formatMessage(messages.projectAssigned));
-    },
-    onError: (error) => toast.error(error.message),
-  });
+  const saveProjects = async (changes: GlossaryProjectChanges) => {
+    try {
+      await goSvcClient.glossary.projects.save(organizationSlug, glossaryId, changes);
+      projectsMark.show(intl.formatMessage(doneMarkMessages.saved));
+    } catch (error) {
+      throw new Error(goSvcErrorMessage(error, intl.formatMessage(projectsMessages.saveFailed)), {
+        cause: error,
+      });
+    } finally {
+      // The dialog doesn't wait for this.
+      void invalidateConcepts();
+    }
+  };
 
-  const detachProject = useMutation({
-    mutationFn: async (projectId: string) => {
-      try {
-        await goSvcClient.glossary.projects.detach(organizationSlug, glossaryId, projectId);
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(messages.removeProjectFailed)),
-          { cause: error },
-        );
-      }
-    },
-    onSuccess: async () => {
-      await invalidateProjects();
-      toast.success(intl.formatMessage(messages.projectRemoved));
-    },
-    onError: (error) => toast.error(error.message),
-  });
-
-  if (glossaryQuery.isLoading) return <ConceptListSkeleton />;
-  if (!glossary) {
+  if (glossaryQuery.isLoading) return <GlossaryPageSkeleton />;
+  if (glossaryLoadFailed) {
     return (
-      <TypographyP className="py-8" size="small" tone="subtle">
-        <FormattedMessage {...messages.notFound} />
-      </TypographyP>
+      <LoadError
+        title={<FormattedMessage {...messages.loadGlossaryFailed} />}
+        description={glossaryQuery.error?.message}
+        // The concepts were read alongside the glossary and failed with it: read both again.
+        onRetry={() => void Promise.all([glossaryQuery.refetch(), conceptsQuery.refetch()])}
+        retrying={glossaryQuery.isFetching}
+      />
     );
   }
-  if (conceptsQuery.isLoading) return <ConceptListSkeleton />;
+  if (!glossary) {
+    return (
+      <Box paddingY="4u">
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.notFound} />
+        </Text>
+      </Box>
+    );
+  }
+  if (conceptsQuery.isLoading) return <GlossaryPageSkeleton />;
 
-  const targetLanguages = glossary.languages
+  /** Adding what the search finds needs both: a contributor's terms are proposals. */
+  const canFindTerms = canContribute && canPropose;
+  const activeTab = requestedTab === "find" && !canFindTerms ? "concepts" : requestedTab;
+
+  const locales = glossary.languages.map((language) => language.locale);
+  const targetLocales = glossary.languages
     .filter((language) => !language.isSource)
-    .map((language) => ({ locale: language.locale, name: language.name }));
-  const visibleTargetLocales = store.visibleTargetLocales(
-    targetLanguages.map((language) => language.locale),
-  );
-  const visibleTargetLanguages = targetLanguages.filter((language) =>
-    visibleTargetLocales.includes(language.locale),
-  );
-
-  const goToNextConceptPage = () => {
-    store.goToNextConceptPage(conceptsQuery.data?.nextCursor);
-  };
-
-  const goToPreviousConceptPage = () => {
-    store.goToPreviousConceptPage();
-  };
-
-  const sourceLanguageLabel = glossary.languages.find((language) => language.isSource)?.name;
-  const metaLine = [
-    sourceLanguageLabel
-      ? intl.formatMessage(tableMessages.subtitleSourceLocale, { language: sourceLanguageLabel })
-      : null,
-    intl.formatMessage(messages.targetLanguageCount, { count: targetLanguages.length }),
-    glossary.controlLevel === "team" ? teamControlLevelDisplayLabel(glossary, intl) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const searchLabel = intl.formatMessage(messages.searchConceptsLabel);
-  const filterLabel =
-    activeDropdownFilterCount > 0
-      ? `${intl.formatMessage(messages.filtersButton)} (${activeDropdownFilterCount})`
-      : intl.formatMessage(messages.filtersButton);
-  const searchVisible = searchOpen || store.conceptSearch !== "";
-  const conceptIdsOnPage = concepts.map((concept) => concept.id);
-  const selectedOnPage = conceptIdsOnPage.filter((id) => store.isConceptSelected(id));
-  const selectedConcepts = concepts.filter((concept) => store.isConceptSelected(concept.id));
-  const pageFrom = concepts.length > 0 ? store.conceptPageOffset * CONCEPT_PAGE_SIZE + 1 : 0;
-  const pageTo = store.conceptPageOffset * CONCEPT_PAGE_SIZE + concepts.length;
-  const bulkBusy = bulkDeleteConcepts.isPending || bulkChangeStatus.isPending;
+    .map((language) => language.locale);
+  const glossaryProjects = attachedProjects.map((project) => ({
+    ...project,
+    glossaries: project.glossaries ?? [],
+  }));
+  const addConcept = () => router.push(`${glossaryHref}/concepts/new`);
+  const importTerms = () => router.push(store.importHref);
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5" data-testid="page-glossary">
-      <section className="flex flex-col gap-3">
-        <OrgNavLink
-          href={`/org/${organizationSlug}/glossaries`}
-          className="inline-flex w-fit items-center gap-1.5 rounded text-[13px] font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <ArrowLeftIcon className="size-3.5" />
-          <FormattedMessage {...messages.backToList} />
-        </OrgNavLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            {canManage ? (
-              <>
-                <TypographyH1 className="sr-only">{glossary.name}</TypographyH1>
-                <Textarea
-                  value={store.nameDraft}
-                  onChange={(event) => store.setNameDraft(event.currentTarget.value)}
-                  onBlur={() => {
-                    if (store.consumeSkipNameBlurSave()) return;
-                    void saveGlossaryName();
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.shiftKey) {
-                      event.preventDefault();
-                      event.currentTarget.blur();
-                    }
-                    if (event.key === "Escape") {
-                      event.preventDefault();
-                      store.revertNameDraft(glossary.name);
-                      event.currentTarget.blur();
-                    }
-                  }}
-                  disabled={updateGlossaryName.isPending}
-                  aria-label={intl.formatMessage(messages.editName)}
-                  rows={1}
-                  className={cn(
-                    "font-heading min-h-0 shrink-0 resize-none overflow-hidden rounded-md border-transparent bg-transparent px-1 py-0 -ms-1 text-[28px] leading-9 font-bold tracking-tight text-balance text-foreground shadow-none md:text-[28px]",
-                    "hover:bg-muted/40 focus-visible:border-transparent focus-visible:bg-muted/40 focus-visible:ring-0",
-                  )}
-                />
-              </>
-            ) : (
-              <TypographyH1
-                className="text-[28px] leading-9 tracking-tight"
-                weight="bold"
-                wrapStyle="balance"
-              >
-                {glossary.name}
-              </TypographyH1>
-            )}
-            {glossary.description ? (
-              <TypographyP className="max-w-3xl" size="small" tone="subtle">
-                {glossary.description}
-              </TypographyP>
-            ) : null}
-            <TypographyP size="small" tone="subtle">
-              {metaLine}
-            </TypographyP>
-          </div>
-          <div className="flex items-center gap-1.5">
-            {canManage ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="pill"
-                      size="icon-sm"
-                      aria-label={intl.formatMessage(messages.moreActions)}
-                    />
-                  }
-                >
-                  <DotsThreeIcon className="size-4" weight="bold" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-52">
-                  {glossary.source === "native" ? (
-                    <DropdownMenuItem
-                      onClick={() => store.setImportDialogOpen(true)}
-                      disabled={importConcepts.isPending || exportGlossary.isPending}
-                    >
-                      <UploadSimpleIcon />
-                      <FormattedMessage {...messages.importGlossary} />
-                    </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuItem
-                    onClick={() => store.openExportDialog()}
-                    disabled={exportGlossary.isPending || importConcepts.isPending}
-                  >
-                    <DownloadSimpleIcon />
-                    <FormattedMessage {...messages.exportGlossary} />
-                  </DropdownMenuItem>
-                  <DropdownMenuItem render={<Link href={`${glossaryHref}/imports`} />}>
-                    <ClockCounterClockwiseIcon />
-                    <FormattedMessage {...messages.glossaryInterchangeHistory} />
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => store.setDeleteGlossaryDialogOpen(true)}
-                    disabled={deleteGlossary.isPending}
-                  >
-                    <TrashIcon />
-                    <FormattedMessage {...messages.deleteGlossary} />
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
-            {canContribute ? (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => router.push(`${glossaryHref}/concepts/new`)}
-              >
-                <PlusIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.addTermAction} />
-              </Button>
-            ) : null}
-          </div>
-        </div>
-        <ProjectChips
-          projects={(attachedProjectsQuery.data ?? []).map((project) => ({
-            id: project.projectId,
-            name: project.projectName,
-            href: project.externalUrl ?? `/org/${organizationSlug}/projects/${project.projectId}`,
-            external: Boolean(project.externalUrl),
-          }))}
-          assignable={availableProjects.map((project) => ({ id: project.id, name: project.name }))}
-          loaded={attachedProjectsQuery.isSuccess}
-          canManage={canManage}
-          assigning={attachProject.isPending}
-          removing={detachProject.isPending}
-          onAssign={(projectId) => attachProject.mutate(projectId)}
-          onRemove={(projectId) => detachProject.mutate(projectId)}
-          labels={{
-            usedIn: intl.formatMessage(messages.usedInLabel),
-            empty: intl.formatMessage(messages.noProjectsAssigned),
-            assign: intl.formatMessage(messages.assignToProject),
-            noAssignable: intl.formatMessage(messages.noAssignableProjects),
-            remove: (name) => intl.formatMessage(messages.removeProject, { name }),
-          }}
-        />
-        <nav
-          aria-label={intl.formatMessage(tableMessages.sectionNavLabel)}
-          className="flex items-center gap-5 border-b border-border text-sm"
-        >
-          <span
-            aria-current="page"
-            className="-mb-px inline-flex items-center gap-1.5 border-b-2 border-foreground pb-2 font-semibold text-foreground"
-          >
-            <FormattedMessage {...tableMessages.conceptsTab} />
-            <span className="text-xs font-medium text-muted-foreground tabular-nums">
-              {conceptsQuery.data?.total ?? 0}
-            </span>
-          </span>
-          <Link
-            href={`${glossaryHref}/history`}
-            className="-mb-px border-b-2 border-transparent pb-2 font-medium text-muted-foreground hover:text-foreground"
-          >
-            <FormattedMessage {...tableMessages.activityTab} />
-          </Link>
-        </nav>
-        {!canContribute ? (
-          <p className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2.5 text-[13px] text-muted-foreground">
-            <LockSimpleIcon className="size-4 shrink-0" />
-            <span>
-              <span className="font-semibold text-foreground">
-                <FormattedMessage {...tableMessages.viewOnlyTitle} />
-              </span>{" "}
-              <FormattedMessage {...tableMessages.viewOnlyDescription} />
-            </span>
-          </p>
-        ) : null}
-      </section>
-
-      <section className="grid gap-3" aria-labelledby="glossary-terms-heading">
-        <h2 id="glossary-terms-heading" className="sr-only">
-          <FormattedMessage {...tableMessages.termsTitle} />
-        </h2>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <GlossaryTermStatusChips
-            active={store.conceptUsageStatus}
-            total={conceptsQuery.data?.total ?? 0}
-            counts={conceptsQuery.data?.usageStatusCounts ?? {}}
-            showClear={activeFilterCount > 0}
-            onSelect={(status) => store.setConceptUsageStatus(status)}
-            onClear={() => store.clearAllConceptFilters()}
-          />
-          {conceptsRefreshing ? (
-            <span role="status" aria-label={intl.formatMessage(messages.refreshingConcepts)}>
-              <Spinner className="size-3.5 text-muted-foreground" />
-            </span>
-          ) : null}
-          <div className="ms-auto flex items-center gap-1.5">
-            {searchVisible ? (
-              <Input
-                type="search"
-                autoFocus={searchOpen && store.conceptSearch === ""}
-                value={store.conceptSearch}
-                onChange={(event) => store.setConceptSearch(event.currentTarget.value)}
-                onBlur={() => {
-                  if (store.conceptSearch === "") setSearchOpen(false);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") {
-                    store.setConceptSearch("");
-                    setSearchOpen(false);
-                  }
-                }}
-                placeholder={intl.formatMessage(messages.searchConceptsPlaceholder)}
-                aria-label={searchLabel}
-                className="h-7 w-56 rounded-full text-sm md:w-72"
-              />
-            ) : (
-              <ToolbarTool label={searchLabel}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className={TOOLBAR_TOOL_CLASS}
-                  aria-label={searchLabel}
-                  onClick={() => setSearchOpen(true)}
-                >
-                  <MagnifyingGlassIcon />
-                </Button>
-              </ToolbarTool>
-            )}
-            <GlossaryLanguagesMenu
-              languages={targetLanguages}
-              visibleLocales={visibleTargetLocales}
-              onToggle={(locale) =>
-                store.toggleTargetLocale(
-                  locale,
-                  targetLanguages.map((language) => language.locale),
-                )
-              }
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+      data-testid="page-glossary"
+    >
+      <GlossaryHeader
+        glossary={{
+          name: glossary.name,
+          description: glossary.description,
+          sourceLocale: glossary.languages.find((language) => language.isSource)?.locale,
+          targetLanguageCount: targetLocales.length,
+          team:
+            glossary.controlLevel === "team"
+              ? glossary.teamName?.trim() || intl.formatMessage(headerMessages.controlLevelTeam)
+              : null,
+        }}
+        canManage={canManage}
+        canContribute={canContribute}
+        backLink={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
+        menu={
+          canManage ? (
+            <GlossaryMenu
+              historyLink={<Link href={`${glossaryHref}/imports`} />}
+              exporting={exportGlossary.isPending}
+              deleting={deleteGlossary.isPending}
+              onImport={glossary.source === "native" ? importTerms : undefined}
+              onExport={() => store.openExportDialog()}
+              onDelete={() => store.setDeleteGlossaryDialogOpen(true)}
             />
-            <ToolbarTool label={filterLabel}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className={cn(
-                  TOOLBAR_TOOL_CLASS,
-                  "relative",
-                  activeDropdownFilterCount > 0 && "text-foreground",
-                )}
-                aria-label={filterLabel}
-                onClick={() => store.openFilterDialog()}
-              >
-                <FunnelSimpleIcon />
-                {activeDropdownFilterCount > 0 ? (
-                  <span
-                    aria-hidden
-                    className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
-                  />
-                ) : null}
-              </Button>
-            </ToolbarTool>
-          </div>
-        </div>
-        <Dialog
-          open={store.filterDialogOpen}
-          onOpenChange={(open) => store.setFilterDialogOpen(open)}
-        >
-          <DialogContent className="sm:max-w-lg">
-            <DialogHeader>
-              <DialogTitle>
-                <FormattedMessage {...messages.filtersTitle} />
-              </DialogTitle>
-              <DialogDescription>
-                <FormattedMessage {...messages.filtersDescription} />
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
-              <EnumFilterSelect
-                id="glossary-filter-locale"
-                label={intl.formatMessage(messages.filterLanguagesLabel)}
-                value={store.filterDraft.locale || "all"}
-                displayValue={
-                  store.filterDraft.locale || intl.formatMessage(messages.filterAllValue)
-                }
-                onValueChange={(value) => store.updateFilterDraft("locale", value ?? "all")}
-              >
-                <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                  {intl.formatMessage(messages.filterAllValue)}
-                </SelectItem>
-                {glossary.languages.map((language) => (
-                  <SelectItem key={language.locale} value={language.locale} label={language.name}>
-                    {language.name}
-                  </SelectItem>
-                ))}
-              </EnumFilterSelect>
-              <EnumFilterSelect
-                id="glossary-filter-modified"
-                label={intl.formatMessage(messages.filterLastModifiedLabel)}
-                value={store.filterDraft.modified || "all"}
-                displayValue={
-                  store.filterDraft.modified === "24h"
-                    ? intl.formatMessage(messages.lastModified24h)
-                    : store.filterDraft.modified === "7d"
-                      ? intl.formatMessage(messages.lastModified7d)
-                      : store.filterDraft.modified === "30d"
-                        ? intl.formatMessage(messages.lastModified30d)
-                        : intl.formatMessage(messages.filterAllValue)
-                }
-                onValueChange={(value) => store.updateFilterDraft("modified", value ?? "all")}
-              >
-                <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                  {intl.formatMessage(messages.filterAllValue)}
-                </SelectItem>
-                <SelectItem value="24h" label={intl.formatMessage(messages.lastModified24h)}>
-                  {intl.formatMessage(messages.lastModified24h)}
-                </SelectItem>
-                <SelectItem value="7d" label={intl.formatMessage(messages.lastModified7d)}>
-                  {intl.formatMessage(messages.lastModified7d)}
-                </SelectItem>
-                <SelectItem value="30d" label={intl.formatMessage(messages.lastModified30d)}>
-                  {intl.formatMessage(messages.lastModified30d)}
-                </SelectItem>
-              </EnumFilterSelect>
-              <EnumFilterSelect
-                id="glossary-filter-pos"
-                label={intl.formatMessage(messages.filterPartOfSpeechLabel)}
-                value={store.filterDraft.partOfSpeech || "all"}
-                displayValue={
-                  store.filterDraft.partOfSpeech
-                    ? readableEnumLabel(store.filterDraft.partOfSpeech)
-                    : intl.formatMessage(messages.filterAllValue)
-                }
-                onValueChange={(value) => store.updateFilterDraft("partOfSpeech", value ?? "all")}
-              >
-                <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                  {intl.formatMessage(messages.filterAllValue)}
-                </SelectItem>
-                {glossaryPartOfSpeechValues.map((value) => (
-                  <SelectItem key={value} value={value} label={readableEnumLabel(value)}>
-                    <PartOfSpeechDisplay value={value} />
-                  </SelectItem>
-                ))}
-              </EnumFilterSelect>
-              <EnumFilterSelect
-                id="glossary-filter-term-type"
-                label={intl.formatMessage(messages.filterTypeLabel)}
-                value={store.filterDraft.termType || "all"}
-                displayValue={
-                  store.filterDraft.termType
-                    ? readableEnumLabel(store.filterDraft.termType)
-                    : intl.formatMessage(messages.filterAllValue)
-                }
-                onValueChange={(value) => store.updateFilterDraft("termType", value ?? "all")}
-              >
-                <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                  {intl.formatMessage(messages.filterAllValue)}
-                </SelectItem>
-                {glossaryTermTypeValues.map((value) => (
-                  <SelectItem key={value} value={value} label={readableEnumLabel(value)}>
-                    <TermTypeDisplay value={value} />
-                  </SelectItem>
-                ))}
-              </EnumFilterSelect>
-              <EnumFilterSelect
-                id="glossary-filter-term-status"
-                label={intl.formatMessage(messages.filterStatusLabel)}
-                value={store.filterDraft.linguisticStatus || "all"}
-                displayValue={
-                  store.filterDraft.linguisticStatus
-                    ? readableEnumLabel(store.filterDraft.linguisticStatus)
-                    : intl.formatMessage(messages.filterAllValue)
-                }
-                onValueChange={(value) =>
-                  store.updateFilterDraft("linguisticStatus", value ?? "all")
-                }
-              >
-                <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                  {intl.formatMessage(messages.filterAllValue)}
-                </SelectItem>
-                {glossaryTermStatusValues.map((value) => (
-                  <SelectItem key={value} value={value} label={readableEnumLabel(value)}>
-                    <StatusLabel status={value} />
-                  </SelectItem>
-                ))}
-              </EnumFilterSelect>
-              <EnumFilterSelect
-                id="glossary-filter-gender"
-                label={intl.formatMessage(messages.filterGenderLabel)}
-                value={store.filterDraft.gender || "all"}
-                displayValue={
-                  store.filterDraft.gender
-                    ? readableEnumLabel(store.filterDraft.gender)
-                    : intl.formatMessage(messages.filterAllValue)
-                }
-                onValueChange={(value) => store.updateFilterDraft("gender", value ?? "all")}
-              >
-                <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                  {intl.formatMessage(messages.filterAllValue)}
-                </SelectItem>
-                {glossaryGenderValues.map((value) => (
-                  <SelectItem key={value} value={value} label={readableEnumLabel(value)}>
-                    <GenderDisplay value={value} />
-                  </SelectItem>
-                ))}
-              </EnumFilterSelect>
-              <EnumFilterSelect
-                id="glossary-filter-author"
-                label={intl.formatMessage(messages.filterAuthorLabel)}
-                value={store.filterDraft.author || "all"}
-                displayValue={
-                  authorOptions.find((member) => member.userId === store.filterDraft.author)
-                    ?.displayName ||
-                  store.filterDraft.author ||
-                  intl.formatMessage(messages.filterAllValue)
-                }
-                onValueChange={(value) => store.updateFilterDraft("author", value ?? "all")}
-              >
-                <SelectItem value="all" label={intl.formatMessage(messages.filterAllValue)}>
-                  {intl.formatMessage(messages.filterAllValue)}
-                </SelectItem>
-                {[
-                  ...authorOptions,
-                  ...(store.filterDraft.author &&
-                  !authorOptions.some((member) => member.userId === store.filterDraft.author)
-                    ? [
-                        {
-                          userId: store.filterDraft.author,
-                          displayName: store.filterDraft.author,
-                        },
-                      ]
-                    : []),
-                ].map((author) => (
-                  <SelectItem key={author.userId} value={author.userId} label={author.displayName}>
-                    {author.displayName}
-                  </SelectItem>
-                ))}
-              </EnumFilterSelect>
-            </div>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={store.filterDraftIsEmpty}
-                onClick={() => store.clearFilterDraft()}
-              >
-                <XIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.clearFilters} />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => store.setFilterDialogOpen(false)}
-              >
-                <FormattedMessage {...messages.filtersCancel} />
-              </Button>
-              <Button type="button" onClick={() => store.applyConceptFilters()}>
-                <CheckIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.filtersApply} />
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-        {conceptsQuery.isError ? (
-          <TypographyP size="small" tone="critical">
-            {conceptsQuery.error.message}
-          </TypographyP>
-        ) : null}
-        {store.selectedConceptCount > 0 ? (
-          <GlossaryConceptBulkBar
-            count={store.selectedConceptCount}
-            languages={targetLanguages}
-            busy={bulkBusy}
-            canDelete={canManage}
-            onClear={() => store.clearSelection()}
-            onChangeStatus={(locale, status) =>
-              bulkChangeStatus.mutate({ locale, status, concepts: selectedConcepts })
-            }
-            onDelete={() => store.setBulkDeleteDialogOpen(true)}
+          ) : null
+        }
+        onAddTerm={canReview ? addConcept : undefined}
+        action={
+          canPropose ? (
+            <WorkspaceProposeTermPopover
+              organizationSlug={organizationSlug}
+              glossaryId={glossaryId}
+              sourceLocale={glossary.sourceLocale}
+              targetLocales={[...targetLocales, ...(glossary.requiredLocales ?? [])]}
+            />
+          ) : null
+        }
+        projects={attachedProjectsQuery.data}
+        projectsMark={projectsMark.markAt()}
+        renderProjectLink={(project, content) =>
+          project.externalUrl ? (
+            <a href={project.externalUrl} target="_blank" rel="noreferrer" {...content} />
+          ) : (
+            <OrgNavLink
+              href={`/org/${organizationSlug}/projects/${project.projectId}`}
+              {...content}
+            />
+          )
+        }
+        onRename={saveGlossaryName}
+        onManageProjects={() => store.setProjectsDialogOpen(true)}
+        tabs={
+          <GlossaryTabs
+            active={activeTab}
+            conceptCount={conceptsQuery.data?.total ?? 0}
+            proposalCount={proposalCount}
+            canFindTerms={canFindTerms}
+            renderTabLink={(tab, props) => (
+              <Link href={store.tabHref(tab)} scroll={false} {...props} />
+            )}
           />
-        ) : null}
-        <div
-          className={cn(
-            "transition-opacity",
-            conceptsRefreshing && "pointer-events-none opacity-60",
-          )}
-          aria-busy={conceptsRefreshing || undefined}
-        >
-          <GlossaryConceptStatusTable
-            concepts={concepts}
-            sourceLanguage={sourceLanguage}
-            targetLanguages={visibleTargetLanguages}
-            selectable={canContribute}
-            canDelete={canManage}
-            isSelected={(conceptId) => store.isConceptSelected(conceptId)}
-            allSelected={concepts.length > 0 && selectedOnPage.length === concepts.length}
-            someSelected={selectedOnPage.length > 0}
-            onToggleSelected={(conceptId) => store.toggleConceptSelected(conceptId)}
-            onTogglePage={() => store.togglePageSelected(conceptIdsOnPage)}
-            onOpen={(conceptId) => router.push(store.conceptHref(conceptId))}
-            onDelete={(concept) => {
-              store.clearSelection();
-              store.toggleConceptSelected(concept.id);
-              store.setBulkDeleteDialogOpen(true);
-            }}
-            footer={
-              conceptsQuery.isSuccess && concepts.length === 0 ? (
-                <div className="flex flex-col items-center gap-4 border-t border-border px-4 py-10 text-center">
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.noConcepts} />
-                  </TypographyP>
-                  {canContribute || canManage ? (
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      {canContribute ? (
-                        <Button
-                          type="button"
-                          onClick={() => router.push(`${glossaryHref}/concepts/new`)}
-                        >
-                          <PlusIcon data-icon="inline-start" />
-                          <FormattedMessage {...messages.addConcept} />
-                        </Button>
-                      ) : null}
-                      {canManage ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => store.setImportDialogOpen(true)}
-                        >
-                          <UploadSimpleIcon data-icon="inline-start" />
-                          <FormattedMessage {...messages.importGlossary} />
-                        </Button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-              ) : (
-                <GlossaryConceptTableFooter
-                  from={pageFrom}
-                  to={pageTo}
-                  total={conceptsQuery.data?.total ?? 0}
-                >
-                  {conceptsQuery.data?.pagination.hasMore || store.conceptCursor ? (
-                    <span className="flex items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={!store.conceptCursor || conceptsQuery.isFetching}
-                        onClick={goToPreviousConceptPage}
-                      >
-                        <FormattedMessage {...messages.previousPage} />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={!conceptsQuery.data?.nextCursor || conceptsQuery.isFetching}
-                        onClick={goToNextConceptPage}
-                      >
-                        <CaretRightIcon data-icon="inline-start" />
-                        <FormattedMessage {...messages.nextPage} />
-                      </Button>
-                    </span>
-                  ) : null}
-                </GlossaryConceptTableFooter>
-              )
-            }
-          />
-        </div>
-      </section>
-
-      <DeleteConceptsDialog
-        open={store.bulkDeleteDialogOpen}
-        concepts={selectedConcepts}
-        glossaryName={glossary.name}
-        pending={bulkDeleteConcepts.isPending}
-        onOpenChange={(open) => store.setBulkDeleteDialogOpen(open)}
-        onConfirm={() => bulkDeleteConcepts.mutate(selectedConcepts.map((concept) => concept.id))}
+        }
       />
 
-      <Dialog
+      {activeTab === "find" ? (
+        <WorkspaceGlossaryTermFinder
+          organizationSlug={organizationSlug}
+          glossaryId={glossaryId}
+          projectsQuery={attachedProjectsQuery}
+          canReview={canReview}
+          onManageProjects={canManage ? () => store.setProjectsDialogOpen(true) : undefined}
+        />
+      ) : null}
+      {activeTab === "proposals" ? (
+        <WorkspaceGlossaryProposals
+          organizationSlug={organizationSlug}
+          glossaryId={glossaryId}
+          canReview={canReview}
+        />
+      ) : null}
+      {activeTab === "activity" ? (
+        <WorkspaceGlossaryActivityFeed
+          organizationSlug={organizationSlug}
+          glossaryId={glossaryId}
+        />
+      ) : null}
+      {activeTab === "settings" ? (
+        <GlossarySettingsPanel
+          glossaryId={glossary.id}
+          sourceLocale={glossary.sourceLocale}
+          locales={locales}
+          settings={{
+            defaultIncludeWordForms: glossary.defaultIncludeWordForms ?? true,
+            defaultCaseSensitive: glossary.defaultCaseSensitive ?? false,
+            requiredLocales: glossary.requiredLocales ?? [],
+            allowProposals: glossary.allowProposals ?? true,
+          }}
+          canManage={canManage}
+          missingRequiredLocaleCount={missingRequiredLocaleCount}
+          projects={glossaryProjects}
+          onSave={saveSettings}
+          onManageProjects={() => store.setProjectsDialogOpen(true)}
+        />
+      ) : null}
+      {canManage ? (
+        <GlossaryProjectsDialog
+          open={store.projectsDialogOpen}
+          onOpenChange={(open) => store.setProjectsDialogOpen(open)}
+          glossaryId={glossaryId}
+          glossaryLocales={locales}
+          projects={glossaryProjects}
+          assignable={availableProjects}
+          onSave={saveProjects}
+        />
+      ) : null}
+
+      {activeTab === "concepts" ? (
+        <GlossaryConceptList
+          store={store.concepts}
+          glossaryName={glossary.name}
+          sourceLanguage={sourceLanguage}
+          languages={glossary.languages}
+          authors={authorOptions}
+          concepts={concepts}
+          pageSize={CONCEPT_PAGE_SIZE}
+          total={conceptsQuery.data?.total ?? 0}
+          usageStatusCounts={conceptsQuery.data?.usageStatusCounts ?? {}}
+          nextCursor={conceptsQuery.data?.nextCursor}
+          loaded={conceptsQuery.isSuccess}
+          isFetching={conceptsQuery.isFetching}
+          refreshing={conceptsRefreshing}
+          loadError={conceptsQuery.error?.message}
+          onRetry={() => void conceptsQuery.refetch()}
+          canContribute={canContribute}
+          canManage={canManage}
+          bulk={bulk}
+          savedViews={
+            <GlossaryConceptSavedViews organizationSlug={organizationSlug} locales={locales} />
+          }
+          onOpen={(conceptId) => router.push(store.conceptHref(conceptId))}
+          onAdd={addConcept}
+          onImport={importTerms}
+        />
+      ) : null}
+
+      <ExportGlossaryDialog
         open={canManage && store.exportDialogOpen}
         onOpenChange={(open) => {
-          if (exportGlossary.isPending) return;
+          exportFailure.clear();
           store.setExportDialogOpen(open);
         }}
-      >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.exportGlossaryTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.exportGlossaryDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4">
-            <fieldset className="grid gap-2">
-              <legend className="text-sm font-medium text-foreground">
-                <FormattedMessage {...messages.exportFormatLabel} />
-              </legend>
-              <div className="flex flex-wrap gap-2">
-                {(["tbx", "csv", "xlsx"] as const).map((format) => (
-                  <Button
-                    key={format}
-                    type="button"
-                    variant={store.exportFormat === format ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => store.setExportFormat(format)}
-                  >
-                    {format.toUpperCase()}
-                  </Button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="grid gap-2">
-              <legend className="text-sm font-medium text-foreground">
-                <FormattedMessage {...messages.exportScopeLabel} />
-              </legend>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant={store.exportScope === "complete" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => store.setExportScope("complete")}
-                >
-                  <FormattedMessage {...messages.exportScopeComplete} />
-                </Button>
-                <Button
-                  type="button"
-                  variant={store.exportScope === "filtered" ? "default" : "outline"}
-                  size="sm"
-                  disabled={!canExportFiltered}
-                  onClick={() => store.setExportScope("filtered")}
-                >
-                  <FormattedMessage {...messages.exportScopeFiltered} />
-                  {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
-                </Button>
-              </div>
-              {canExportFiltered ? (
-                <p className="text-xs text-muted-foreground">
-                  <FormattedMessage {...messages.exportFilteredSummary} />
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  <FormattedMessage {...messages.exportFilteredHint} />
-                </p>
-              )}
-            </fieldset>
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={exportGlossary.isPending}
-              onClick={() => store.setExportDialogOpen(false)}
-            >
-              <FormattedMessage {...messages.cancelEdit} />
-            </Button>
-            <Button
-              type="button"
-              disabled={
-                exportGlossary.isPending || (store.exportScope === "filtered" && !canExportFiltered)
-              }
-              onClick={() => {
-                if (store.exportScope === "complete") {
-                  exportGlossary.mutate(store.buildCompleteExportInput());
-                } else {
-                  exportGlossary.mutate(store.buildFilteredExportInput());
-                }
-              }}
-            >
-              {exportGlossary.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <DownloadSimpleIcon data-icon="inline-start" />
-              )}
-              <FormattedMessage {...messages.exportStart} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        failure={exportFailure.notice}
+        format={store.exportFormat}
+        onFormatChange={(format) => store.setExportFormat(format)}
+        scope={store.exportScope}
+        onScopeChange={(scope) => store.setExportScope(scope)}
+        canExportFiltered={store.canExportFiltered}
+        filterCount={store.concepts.activeFilterCount}
+        pending={exportGlossary.isPending}
+        onExport={() =>
+          exportGlossary.mutate(
+            store.exportScope === "complete"
+              ? store.buildCompleteExportInput()
+              : store.buildFilteredExportInput(),
+          )
+        }
+      />
 
-      <Dialog
-        open={canManage && store.importDialogOpen}
-        onOpenChange={(open) => {
-          if (importConcepts.isPending) return;
-          store.setImportDialogOpen(open);
-          if (!open && glossaryFileInputRef.current) glossaryFileInputRef.current.value = "";
-        }}
-      >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.importGlossary} />
-            </DialogTitle>
-            <DialogDescription>
-              {intl.formatMessage(messages.importGlossaryDescription, {
-                glossaryName: glossary.name,
-              })}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3">
-            <fieldset className="grid gap-2" disabled={importConcepts.isPending}>
-              <legend className="mb-2 text-sm font-medium text-foreground">
-                <FormattedMessage {...messages.importModeLabel} />
-              </legend>
-              <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
-                {glossaryImportModes.map((mode) => {
-                  const selected = store.importMode === mode;
-                  return (
-                    <label
-                      key={mode}
-                      className={cn(
-                        "flex cursor-pointer items-start gap-2.5 px-3 py-2.5 text-sm transition-colors hover:bg-muted/50",
-                        selected && "bg-primary-muted hover:bg-primary-muted",
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="glossary-import-mode"
-                        value={mode}
-                        checked={selected}
-                        onChange={() => store.setImportMode(mode)}
-                        className="mt-0.5 size-4 accent-primary"
-                      />
-                      <span className="grid gap-0.5">
-                        <span
-                          className={cn(
-                            "font-medium text-foreground",
-                            mode === "replace" && "text-destructive",
-                          )}
-                        >
-                          <FormattedMessage {...importModeMessages[mode].label} />
-                          {mode === "merge" ? (
-                            <span className="font-normal text-muted-foreground">
-                              {" · "}
-                              <FormattedMessage {...messages.importModeRecommended} />
-                            </span>
-                          ) : null}
-                        </span>
-                        <span
-                          className={cn(
-                            "text-xs",
-                            mode === "replace" ? "text-destructive" : "text-muted-foreground",
-                          )}
-                        >
-                          {intl.formatMessage(importModeMessages[mode].description, {
-                            count: conceptsQuery.data?.total ?? 0,
-                          })}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-            <div className="flex items-start gap-2">
-              <Checkbox
-                id="glossary-import-deduplicate"
-                checked={store.importDeduplicate}
-                disabled={importConcepts.isPending}
-                onCheckedChange={(checked) => store.setImportDeduplicate(checked === true)}
-              />
-              <div className="grid gap-0.5">
-                <Label htmlFor="glossary-import-deduplicate" className="text-sm font-normal">
-                  <FormattedMessage {...messages.importDeduplicate} />
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  <FormattedMessage {...messages.importDeduplicateDescription} />
-                </p>
-              </div>
-            </div>
-            <input
-              ref={glossaryFileInputRef}
-              id="glossary-file-import"
-              type="file"
-              accept=".csv,.tbx,.xlsx,text/csv,application/xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              className="sr-only"
-              aria-label={intl.formatMessage(messages.selectGlossaryFile)}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                store.setImportFile(file);
-                importConcepts.mutate(file);
-              }}
-            />
-            <label
-              htmlFor="glossary-file-import"
-              className="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 px-6 py-8 text-center transition-colors hover:bg-muted/40 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
-              aria-busy={importConcepts.isPending}
-            >
-              {importConcepts.isPending ? (
-                <Spinner className="size-5" />
-              ) : (
-                <UploadSimpleIcon className="size-5" />
-              )}
-              <span className="text-sm font-medium text-foreground">
-                {store.importFile?.name ?? <FormattedMessage {...messages.selectGlossaryFile} />}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                <FormattedMessage {...messages.importFormats} />
-              </span>
-            </label>
-            {importConcepts.isPending ? (
-              <p className="text-sm text-muted-foreground" aria-live="polite">
-                <FormattedMessage {...messages.importingGlossary} />
-              </p>
-            ) : null}
-            {importConcepts.isError ? (
-              <p className="text-sm text-destructive" role="alert">
-                {importConcepts.error instanceof Error
-                  ? importConcepts.error.message
-                  : intl.formatMessage(messages.importTermsFailed)}
-              </p>
-            ) : null}
-            {store.importDiagnostics.length > 0 ? (
-              <div className="grid gap-1.5" role="alert" aria-live="polite">
-                <p className="text-sm font-medium text-destructive">
-                  <FormattedMessage {...messages.termsImportBlockedTitle} />
-                </p>
-                <ul className="grid list-disc gap-1 pl-5 text-xs text-muted-foreground">
-                  {store.importDiagnostics.map((entry, index) => (
-                    // eslint-disable-next-line react/no-array-index-key
-                    <li key={`${entry.code}-${index}`}>
-                      {entry.message} <span className="font-mono">({entry.code})</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={importConcepts.isPending}
-              onClick={() => store.setImportDialogOpen(false)}
-            >
-              <FormattedMessage {...messages.cancelEdit} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog
+      <DeleteGlossaryDialog
         open={store.deleteGlossaryDialogOpen}
         onOpenChange={(open) => {
-          if (!deleteGlossary.isPending) {
-            store.setDeleteGlossaryDialogOpen(open);
-          }
+          store.setDeleteGlossaryDialogOpen(open);
+          if (!open) deleteGlossary.reset();
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.confirmDeleteGlossaryTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage(messages.confirmDeleteGlossaryDescription, {
-                glossaryName: glossary.name,
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteGlossary.isPending}>
-              <FormattedMessage {...messages.cancelEdit} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={deleteGlossary.isPending}
-              onClick={() => deleteGlossary.mutate()}
-            >
-              {deleteGlossary.isPending ? <Spinner /> : <TrashIcon />}
-              <FormattedMessage {...messages.deleteGlossary} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </main>
+        glossary={glossary}
+        projects={attachedProjectsQuery}
+        pending={deleteGlossary.isPending}
+        error={deleteGlossary.error?.message}
+        onExport={() => {
+          store.setDeleteGlossaryDialogOpen(false);
+          store.openExportDialog();
+        }}
+        onDelete={() => deleteGlossary.mutate()}
+      />
+    </Box>
   );
 });

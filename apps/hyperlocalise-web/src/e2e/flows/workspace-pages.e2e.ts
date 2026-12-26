@@ -12,10 +12,10 @@
  */
 import { describe, it } from "vite-plus/test";
 
-import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
-import { workspaceSettingsFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/workspace-settings-form.messages";
-import { teamsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-page-view.messages";
+import { jobsSectionMessages } from "@/packages/jobs/tracking-jobs/jobs-section.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
+import { workspaceSettingsFormMessages } from "@/packages/workspace/editing-workspace/workspace-settings-form.messages";
+import { teamsPageViewMessages } from "@/packages/workspace/organizing-teams/teams-page-view.messages";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -24,6 +24,7 @@ import { uiText } from "../helpers/ui-text";
 describe("workspace pages", () => {
   useE2eBrowser();
 
+  // @journey people.pages
   it("opens members, jobs, settings, and teams without third-party APIs", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -41,7 +42,7 @@ describe("workspace pages", () => {
       .waitFor({ state: "visible" });
 
     await openPage(page, orgPath("/jobs"), "page-jobs");
-    await page.getByText(uiText(jobsPageViewMessages.emptyNativeWorkspace)).waitFor({
+    await page.getByText(uiText(jobsSectionMessages.emptyTitle)).waitFor({
       state: "visible",
     });
 

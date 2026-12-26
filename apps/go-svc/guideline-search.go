@@ -11,6 +11,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	guidelineindex "github.com/hyperlocalise/hyperlocalise/internal/guidelines/turbopuffer"
+	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/rerank"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -32,7 +33,7 @@ func (h *handler) syncGuidelines(w http.ResponseWriter, r *http.Request) {
 	if !decodeProviderRequest(w, r, &scope) {
 		return
 	}
-	if err := h.guidelines.Sync(r.Context(), scope); err != nil {
+	if err := h.guidelines.Sync(r.Context(), scope); err != nil && !errors.Is(err, guidelines.ErrAIDisabled) {
 		writeProviderError(w, r, err)
 		return
 	}
@@ -67,8 +68,8 @@ func configureGuidelineSearch(pool *pgxpool.Pool) (*guidelines.Service, func(), 
 	if indexKey == "" {
 		return nil, func() {}, nil
 	}
-	if os.Getenv("DATABASE_URL") == "" {
-		return nil, nil, errors.New("DATABASE_URL is required for guideline retrieval")
+	if databaseURL, err := postgres.RuntimeURLFromEnv(); err != nil || databaseURL == "" {
+		return nil, nil, errors.New("DATABASE_URL or DATABASE_POOLER_URL is required for guideline retrieval")
 	}
 	index, err := guidelineindex.New(indexKey, os.Getenv("TURBOPUFFER_REGION"), os.Getenv("TURBOPUFFER_GUIDELINES_PREFIX"))
 	if err != nil {
@@ -78,7 +79,7 @@ func configureGuidelineSearch(pool *pgxpool.Pool) (*guidelines.Service, func(), 
 		return nil, nil, errors.New("DATABASE_URL is required for guideline retrieval")
 	}
 	source := guidelinepg.NewWithPool(pool)
-	var opts []guidelines.Option
+	opts := []guidelines.Option{guidelines.WithAIPolicy(guidelinepg.AIPolicy(pool))}
 	if reranker := newGuidelineReranker(); reranker != nil {
 		opts = append(opts, guidelines.WithReranker(reranker))
 	}
@@ -108,10 +109,17 @@ type loggingReranker struct {
 	client *rerank.Client
 }
 
-func (r loggingReranker) Rerank(ctx context.Context, query string, passages []string, topN int) ([]int, error) {
-	order, err := r.client.Rerank(ctx, query, passages, topN)
-	if err != nil && ctx.Err() == nil {
-		slog.Warn("guideline_rerank_failed", "model", rerank.Model, "passages", len(passages), "error", err)
+func (r loggingReranker) Rerank(ctx context.Context, query string, passages []string, topN int) ([]guidelines.Ranked, error) {
+	results, err := r.client.Rerank(ctx, query, passages, topN)
+	if err != nil {
+		if ctx.Err() == nil {
+			slog.Warn("guideline_rerank_failed", "model", rerank.Model, "passages", len(passages), "error", err)
+		}
+		return nil, err
 	}
-	return order, err
+	ranked := make([]guidelines.Ranked, 0, len(results))
+	for _, result := range results {
+		ranked = append(ranked, guidelines.Ranked{Index: result.Index, Score: result.Score})
+	}
+	return ranked, nil
 }

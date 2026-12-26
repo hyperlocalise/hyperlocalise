@@ -24,7 +24,7 @@ import {
 
 import { useActiveTmsProvider } from "../../../../../_hooks/use-active-tms-provider";
 
-import { JobDetailSkeleton } from "./job-detail-skeleton";
+import { JobDetailSkeleton } from "@/packages/jobs/viewing-jobs/job-detail-skeleton";
 
 import type { JobDetailRecord } from "./job-detail-types";
 import { NativeJobDetailContent } from "./native-job-detail-content";
@@ -39,6 +39,7 @@ export function JobDetailPageContent({
   taskOwnerOnly = false,
   canHandOutTask = false,
   canMarkOwnTaskDone = false,
+  canManageAnyJobs = false,
   currentUserId,
   canEditSharedCredentialProviderJobFields = false,
 }: {
@@ -52,6 +53,8 @@ export function JobDetailPageContent({
   /** A manager of the vendor team the task was given to (`team-task.ts`). */
   canHandOutTask?: boolean;
   canMarkOwnTaskDone?: boolean;
+  /** Managers reopen, reassign or cancel any job; others only the jobs they created. */
+  canManageAnyJobs?: boolean;
   currentUserId?: string;
   canEditSharedCredentialProviderJobFields?: boolean;
 }) {
@@ -135,6 +138,7 @@ export function JobDetailPageContent({
       taskOwnerOnly={taskOwnerOnly}
       canHandOutTask={canHandOutTask}
       canMarkOwnTaskDone={canMarkOwnTaskDone}
+      canManageAnyJobs={canManageAnyJobs}
       currentUserId={currentUserId}
     />
   );

@@ -3,16 +3,24 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "memoryinterchange",
     srcs = [
+        "export.go",
         "import_plan.go",
+        "import_summary.go",
         "interchange.go",
+        "issues.go",
         "match_score.go",
         "options.go",
+        "table.go",
+        "xliff.go",
+        "xlsx.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/csvsafe",
-        "//internal/i18n/editor-export:editor-export",
+        "//internal/i18n/editor-export",
+        "//internal/memoryentries",
+        "@com_github_xuri_excelize_v2//:excelize",
         "@org_golang_x_text//language",
         "@org_golang_x_text//unicode/norm",
     ],
@@ -21,8 +29,10 @@ go_library(
 go_test(
     name = "memoryinterchange_test",
     srcs = [
+        "formats_test.go",
         "import_plan_equivalence_test.go",
         "import_plan_test.go",
+        "import_summary_test.go",
         "interchange_benchmark_test.go",
         "interchange_fuzz_test.go",
         "interchange_test.go",
@@ -30,5 +40,9 @@ go_test(
         "options_test.go",
     ],
     embed = [":memoryinterchange"],
-    deps = ["//internal/i18n/memoryinterchange/fixtures:fixtures"],
+    deps = [
+        "//internal/i18n/memoryinterchange/fixtures",
+        "@com_github_stretchr_testify//require",
+        "@com_github_xuri_excelize_v2//:excelize",
+    ],
 )

@@ -15,6 +15,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { err, ok } from "@/lib/primitives/result/results";
 
 const mocks = vi.hoisted(() => ({
+  loadProjectDeliveryRequirement: vi.fn(),
   getRepositorySourceFileByPath: vi.fn(),
   loadProjectFileVariant: vi.fn(),
   documentStringsChangedSince: vi.fn(),
@@ -22,6 +23,12 @@ const mocks = vi.hoisted(() => ({
   loadProjectHtmlTranslationDownload: vi.fn(),
   loadProjectMarkupTranslationDownload: vi.fn(),
   loadProjectTxtTranslationDownload: vi.fn(),
+}));
+
+vi.mock("@/lib/projects/delivery/delivery-requirement", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/delivery/delivery-requirement")>()),
+  loadProjectDeliveryRequirement: (...args: unknown[]) =>
+    mocks.loadProjectDeliveryRequirement(...args),
 }));
 
 vi.mock("@/lib/projects/translations/project-translation-service", () => ({
@@ -105,6 +112,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.getRepositorySourceFileByPath.mockResolvedValue({ id: "file_1" });
   mocks.documentStringsCoverDocument.mockResolvedValue(true);
+  mocks.loadProjectDeliveryRequirement.mockResolvedValue("any");
 });
 
 describe("loadProjectTranslationFileDownload for documents", () => {
@@ -144,6 +152,118 @@ describe("loadProjectTranslationFileDownload for documents", () => {
     if (!result.ok) return;
     expect(await text(result.value.content)).toBe("<p>Bonjour</p>");
     expect(result.value.sandbox).toBe(true);
+  });
+
+  it("writes HTML from strings after a correction even when not every key is translated", async () => {
+    const variant = savedVariant("<p>Bonjour</p><p>Unchanged</p>");
+    mocks.loadProjectFileVariant.mockResolvedValue(variant);
+    mocks.documentStringsChangedSince.mockResolvedValue(true);
+    mocks.documentStringsCoverDocument.mockResolvedValue(false);
+    mocks.getRepositorySourceFileByPath.mockResolvedValue({
+      id: "file_1",
+      importSettings: { html: { excludedElements: ["img"] } },
+    });
+    mocks.loadProjectHtmlTranslationDownload.mockResolvedValue(
+      ok({ content: Buffer.from("<p>Salut</p><p>Unchanged</p>"), contentType: "text/html" }),
+    );
+
+    const result = await loadProjectTranslationFileDownload(input("pages/welcome.html"));
+
+    expect(mocks.documentStringsCoverDocument).not.toHaveBeenCalled();
+    expect(mocks.loadProjectHtmlTranslationDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ excludedElements: ["img"] }),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(await text(result.value.content)).toBe("<p>Salut</p><p>Unchanged</p>");
+    expect(variant.cancel).toHaveBeenCalled();
+  });
+
+  it("writes HTML from approved strings when approvedOnly is set instead of returning a saved job file", async () => {
+    mocks.loadProjectHtmlTranslationDownload.mockResolvedValue(
+      ok({ content: Buffer.from("<p>Approuve</p>"), contentType: "text/html" }),
+    );
+
+    const result = await loadProjectTranslationFileDownload({
+      ...input("pages/welcome.html"),
+      approvedOnly: true,
+    });
+
+    expect(mocks.loadProjectFileVariant).not.toHaveBeenCalled();
+    expect(mocks.loadProjectHtmlTranslationDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ approvedTranslationsOnly: true }),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(await text(result.value.content)).toBe("<p>Approuve</p>");
+  });
+
+  it("writes only what the project delivers, whatever the request asks for", async () => {
+    mocks.loadProjectDeliveryRequirement.mockResolvedValue("two_reviews");
+    mocks.loadProjectFileVariant.mockResolvedValue(savedVariant("<p>Brouillon</p>"));
+    mocks.loadProjectHtmlTranslationDownload.mockResolvedValue(
+      ok({ content: Buffer.from("<p>Approuve</p>"), contentType: "text/html" }),
+    );
+
+    const result = await loadProjectTranslationFileDownload({
+      ...input("pages/welcome.html"),
+      approvedOnly: false,
+    });
+
+    expect(mocks.loadProjectFileVariant).not.toHaveBeenCalled();
+    expect(mocks.loadProjectHtmlTranslationDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ approvedTranslationsOnly: true }),
+    );
+    expect(result.ok && (await text(result.value.content))).toBe("<p>Approuve</p>");
+  });
+
+  it("writes a pseudo-translation from the strings, never the saved file or only approved text", async () => {
+    mocks.loadProjectDeliveryRequirement.mockResolvedValue("two_reviews");
+    mocks.loadProjectFileVariant.mockResolvedValue(savedVariant("<p>Bonjour</p>"));
+    mocks.loadProjectHtmlTranslationDownload.mockResolvedValue(
+      ok({ content: Buffer.from("<p>Ḣí</p>"), contentType: "text/html" }),
+    );
+
+    const result = await loadProjectTranslationFileDownload({
+      ...input("pages/welcome.html"),
+      locale: "en-XA",
+      approvedOnly: true,
+      skipUntranslatedFiles: true,
+      pseudo: true,
+    });
+
+    expect(mocks.loadProjectFileVariant).not.toHaveBeenCalled();
+    expect(mocks.loadProjectHtmlTranslationDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ approvedTranslationsOnly: false, pseudo: true }),
+    );
+    expect(result.ok && result.value.filename).toBe("welcome-en-XA.html");
+    expect(result.ok && (await text(result.value.content))).toBe("<p>Ḣí</p>");
+  });
+
+  it("asks for the project's reviews before it hands over a translated image", async () => {
+    mocks.loadProjectDeliveryRequirement.mockResolvedValue("one_review");
+    mocks.loadProjectFileVariant.mockResolvedValue(null);
+
+    const result = await loadProjectTranslationFileDownload(input("images/label.png"));
+
+    expect(mocks.loadProjectFileVariant).toHaveBeenCalledWith(
+      expect.objectContaining({ requirement: "one_review" }),
+    );
+    expect(result).toEqual(err({ code: "file_variant_not_found" }));
+  });
+
+  it("shows a reviewer the text that waits for them in the editor's preview", async () => {
+    mocks.loadProjectDeliveryRequirement.mockResolvedValue("two_reviews");
+    mocks.loadProjectFileVariant.mockResolvedValue(null);
+    mocks.loadProjectHtmlTranslationDownload.mockResolvedValue(
+      ok({ content: Buffer.from("<p>Brouillon</p>"), contentType: "text/html" }),
+    );
+
+    await loadProjectTranslationFileDownload({ ...input("pages/welcome.html"), preview: true });
+
+    expect(mocks.loadProjectHtmlTranslationDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ approvedTranslationsOnly: false }),
+    );
   });
 
   it("keeps a saved file its strings only partly translate, even after an edit", async () => {

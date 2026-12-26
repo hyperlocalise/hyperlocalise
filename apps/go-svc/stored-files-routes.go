@@ -478,7 +478,12 @@ func (api *projectAPI) storedFileDownloadURLHandler(r *http.Request, actor proje
 	if err := api.requireStoredFileAccess(r, actor, record); err != nil {
 		return nil, 0, err
 	}
-	link, err := api.storedFiles.DownloadURL(r.Context(), record, ttl)
+	return api.storedFileLink(r.Context(), record, ttl)
+}
+
+// storedFileLink answers with a short-lived link to a file the caller has checked.
+func (api *projectAPI) storedFileLink(ctx context.Context, record storedFileRecord, ttl time.Duration) (any, int, error) {
+	link, err := api.storedFiles.DownloadURL(ctx, record, ttl)
 	if errors.Is(err, errStoredFileStorageUnavailable) {
 		return nil, 0, projectFailure(http.StatusServiceUnavailable, "object_storage_unavailable", "Object storage is unavailable")
 	}
@@ -491,13 +496,25 @@ func (api *projectAPI) storedFileDownloadURLHandler(r *http.Request, actor proje
 	return link, http.StatusOK, nil
 }
 
-// requireStoredFileAccess matches the web app's canAccessStoredFile: a project file needs
+// requireStoredFileAccess matches the web app's canAccessStoredFile: a file that came from a
+// conversation follows that conversation (stored-files-conversation-access.go); a project file needs
 // access to its project, whatever the project's source (native or external TMS); a workspace
 // file is open to org-wide roles, to its uploader, and to everyone when it has no uploader.
 // A file the actor may not see reads as not found.
 func (api *projectAPI) requireStoredFileAccess(r *http.Request, actor projectActor, record storedFileRecord) error {
 	if actor.isVendor() {
 		return storedFileNotFound()
+	}
+	conversation, err := api.storedFileConversationAccess(r.Context(), actor, record)
+	if err != nil {
+		return err
+	}
+	switch conversation {
+	case storedFileConversationOpen:
+		return nil
+	case storedFileConversationHidden:
+		return storedFileNotFound()
+	case storedFileConversationNone:
 	}
 	if record.ProjectID != nil && strings.TrimSpace(*record.ProjectID) != "" {
 		reachable, err := api.canAccessStoredFileProject(r.Context(), actor, *record.ProjectID)

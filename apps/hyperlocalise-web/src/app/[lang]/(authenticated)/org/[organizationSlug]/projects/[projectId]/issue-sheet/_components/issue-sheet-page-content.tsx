@@ -11,61 +11,45 @@
  * Version 2.0 or later.
  */
 "use client";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormattedMessage, useIntl } from "react-intl";
 
-import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
+import { Rows } from "@/components/ui/layout/rows";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { PageActions } from "@/components/ui/page-actions";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
+import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
+import { useSyncedQueryList } from "@/lib/harmonia/use-synced-queries";
+import type { IssueSheetImportFormat } from "@/packages/queries/creating-queries/issue-sheet-import-format";
 
 import { buildIssueDetailHref } from "../../../../_components/issue-detail/issue-detail-utils";
-import { IssueBulkActionBar } from "../../../../_components/issue-bulk-action-bar";
-import { IssueGroupedList } from "../../../../_components/issue-grouped-list";
-import { IssueListToolbar } from "../../../../_components/issue-list-toolbar";
-import { issueListStateToApiQuery } from "../../../../_components/issue-list-url-state";
+import { WorkspaceIssueBulkActionBar } from "../../../../_components/workspace-issue-bulk-action-bar";
+import { IssueListEmpty } from "@/packages/queries/tracking-queries/issue-list-empty";
+import { WorkspaceIssueGroupedList } from "../../../../_components/workspace-issue-grouped-list";
+import { IssueListToolbar } from "@/packages/queries/tracking-queries/issue-list-toolbar";
+import {
+  isIssueListFiltered,
+  issueListViewFormat,
+  issueListStateToApiQuery,
+} from "../../../../_components/issue-list-url-state";
+import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
 import { useIssueBulkActions } from "../../../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../../../_components/use-issue-list-url-state";
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { issueSheetPageContentMessages as messages } from "./issue-sheet-page-content.messages";
-import { issueSheetSharedMessages as sharedMessages } from "./issue-sheet-shared.messages";
 
-import { ProjectPageShell, ProjectSectionHeader } from "../../_components/project-page-shell";
-import { useProjectPageQuery } from "../../_components/project-page-shell";
-import { IssueSheetCreateIssueDialog } from "./issue-sheet-create-issue-dialog";
-import { IssueSheetImportDialog } from "./issue-sheet-import-dialog";
-import { IssueSheetImportMenu } from "./issue-sheet-import-menu";
+import { ProjectPageShell, useProjectPageQuery } from "../../_components/project-page-shell";
+import { WorkspaceCreateIssueDialog } from "./workspace-create-issue-dialog";
+import { WorkspaceCreateColumnDialog } from "./workspace-create-column-dialog";
+import { WorkspaceImportIssuesDialog } from "./workspace-import-issues-dialog";
+import { ImportIssuesMenu } from "@/packages/queries/creating-queries/import-issues-menu";
 import { useRouter } from "next/navigation";
-
-const columnTypeValues = ["text", "long_text", "select", "user"] as const;
-type ColumnTypeValue = (typeof columnTypeValues)[number];
-
-function formString(formData: FormData, key: string, fallback = "") {
-  const value = formData.get(key);
-  return typeof value === "string" ? value : fallback;
-}
 
 function cellString(value: unknown) {
   if (value == null) {
@@ -80,40 +64,42 @@ function cellString(value: unknown) {
   return JSON.stringify(value) ?? "";
 }
 
-function columnTypeLabel(intl: IntlShape, value: ColumnTypeValue) {
-  switch (value) {
-    case "text":
-      return intl.formatMessage(sharedMessages.columnTypeText);
-    case "long_text":
-      return intl.formatMessage(sharedMessages.columnTypeLongText);
-    case "select":
-      return intl.formatMessage(sharedMessages.columnTypeSelect);
-    case "user":
-      return intl.formatMessage(sharedMessages.columnTypeUserId);
-  }
-}
+const viewFormat = issueListViewFormat();
 
 export function IssueSheetPageContent({
   organizationSlug,
   projectId,
   canEditIssues = false,
+  canManageColumns = false,
 }: {
   organizationSlug: string;
   projectId: string;
   canEditIssues?: boolean;
+  canManageColumns?: boolean;
 }) {
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const intl = useIntl();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const { state, searchDraft, setSearchDraft, updateState, clearFilters } = useIssueListUrlState();
+  const { state, searchDraft, setSearchDraft, updateState, replaceState, clearFilters } =
+    useIssueListUrlState();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importFormat, setImportFormat] = useState<IssueSheetImportFormat>("csv");
 
+  const created = useDoneMark();
+  const [createdIssueId, setCreatedIssueId] = useState<string | null>(null);
+
   const requestFailed = intl.formatMessage(messages.requestFailed);
+  const savedViews = useWorkspaceSavedViews({
+    organizationSlug,
+    list: "queries",
+    format: viewFormat,
+    state,
+    onOpen: replaceState,
+  });
   const apiQuery = issueListStateToApiQuery(state);
   const queryKey = ["issue-sheet", organizationSlug, projectId, apiQuery];
   const issueSheetQuery = useQuery({
@@ -133,10 +119,11 @@ export function IssueSheetPageContent({
     });
   };
 
-  const data = issueSheetQuery.data;
+  const newerQuery = useSyncedQueryList({ projectId, onChange: () => void refresh() });
+  const { data, dataUpdatedAt } = issueSheetQuery;
   const listIssues = useMemo(
     () =>
-      (data?.issues ?? []).map((issue) => ({
+      withSyncedFields(data?.issues ?? [], newerQuery, dataUpdatedAt).map((issue) => ({
         id: issue.id,
         identifier: issue.identifier,
         projectId,
@@ -148,20 +135,28 @@ export function IssueSheetPageContent({
         updatedAt: issue.updatedAt,
         priority: cellString(issue.values.priority) || null,
       })),
-    [data?.issues, projectId],
+    [data?.issues, dataUpdatedAt, newerQuery, projectId],
   );
 
   const selection = useIssueListSelection(listIssues);
+  const { resetSelectionForFilterChange } = selection;
   const filterKey = useMemo(() => JSON.stringify(apiQuery), [apiQuery]);
   const filterKeyRef = useRef(filterKey);
   useEffect(() => {
     if (filterKeyRef.current !== filterKey) {
       filterKeyRef.current = filterKey;
-      selection.resetSelectionForFilterChange();
+      resetSelectionForFilterChange();
     }
-  }, [filterKey, selection.resetSelectionForFilterChange]);
+  }, [filterKey, resetSelectionForFilterChange]);
 
-  const { runBulkAction, isPending: isBulkPending } = useIssueBulkActions({
+  const {
+    runBulkAction,
+    isPending: isBulkPending,
+    pendingCount,
+    countedProgress,
+    actionResult,
+    actionFailure,
+  } = useIssueBulkActions({
     organizationSlug,
     onSettled: selection.applyBulkResult,
   });
@@ -169,31 +164,11 @@ export function IssueSheetPageContent({
   const bulkIssues = selection.selectedTargets;
 
   return (
-    <ProjectPageShell>
-      <div className="space-y-6">
-        <ProjectSectionHeader
-          section={intl.formatMessage(messages.sectionTitle)}
-          actions={
-            <div className="flex flex-wrap gap-2">
-              <IssueSheetImportMenu
-                variant="ghost"
-                size="sm"
-                onSelectFormat={(nextFormat) => {
-                  setImportFormat(nextFormat);
-                  setImportDialogOpen(true);
-                }}
-              />
-              <Button variant="ghost" size="sm" onClick={() => setColumnDialogOpen(true)}>
-                <PlusIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.column} />
-              </Button>
-              <Button size="sm" onClick={() => setCreateDialogOpen(true)}>
-                <PlusIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.issue} />
-              </Button>
-            </div>
-          }
-        />
+    <ProjectPageShell data-testid={issueSheetQuery.isSuccess ? "page-project-queries" : undefined}>
+      <Rows spacing="2u">
+        <PageHeaderTitle visibility="shell">
+          {intl.formatMessage(messages.sectionTitle)}
+        </PageHeaderTitle>
 
         <IssueListToolbar
           state={state}
@@ -201,17 +176,86 @@ export function IssueSheetPageContent({
           onSearchDraftChange={setSearchDraft}
           onStateChange={updateState}
           onClearFilters={clearFilters}
+          savedViews={savedViews}
           locales={projectQuery.data?.targetLocales ?? []}
+          actions={
+            canEditIssues ? (
+              <PageActions>
+                <ImportIssuesMenu
+                  variant="quiet"
+                  size="compact"
+                  onSelectFormat={(nextFormat) => {
+                    setImportFormat(nextFormat);
+                    setImportDialogOpen(true);
+                  }}
+                />
+                {canManageColumns ? (
+                  <Button
+                    variant="quiet"
+                    size="compact"
+                    done={created.labelAt("column")}
+                    onClick={() => setColumnDialogOpen(true)}
+                  >
+                    <PlusIcon data-icon="inline-start" />
+                    <FormattedMessage {...messages.column} />
+                  </Button>
+                ) : null}
+                <Button
+                  size="compact"
+                  done={created.labelAt("query")}
+                  onClick={() => setCreateDialogOpen(true)}
+                >
+                  <PlusIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.issue} />
+                </Button>
+              </PageActions>
+            ) : null
+          }
+        />
+
+        <WorkspaceIssueGroupedList
+          organizationSlug={organizationSlug}
+          issues={listIssues}
+          summary={data?.summary}
+          activeStatus={state.status}
+          isLoading={issueSheetQuery.isLoading}
+          isError={issueSheetQuery.isError}
+          selectionEnabled={canEditIssues}
+          isIssueSelected={(issue) => selection.isIssueSelected(issue)}
+          selectionDisabled={isBulkPending}
+          disableInlineEdits={!canEditIssues || selection.someSelected || isBulkPending}
+          onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
+          newIssueId={created.labelAt("query") ? createdIssueId : null}
+          onIssueActivate={(issue) => {
+            router.push(
+              buildIssueDetailHref({
+                organizationSlug,
+                projectId,
+                issueId: issue.identifier,
+              }),
+            );
+          }}
+          empty={
+            <IssueListEmpty
+              isFiltered={isIssueListFiltered(state)}
+              locales={projectQuery.data?.targetLocales ?? []}
+            />
+          }
+          error={<FormattedMessage {...messages.loadIssuesError} />}
         />
 
         {canEditIssues ? (
-          <IssueBulkActionBar
+          <WorkspaceIssueBulkActionBar
             organizationSlug={organizationSlug}
             selectedCount={selection.selectedCount}
-            allLoadedSelected={selection.allLoadedSelected}
+            loadedCount={listIssues.length}
             selectedProjectIds={selection.selectedProjectIds}
             selectionLimitReached={selection.selectionLimitReached}
             isPending={isBulkPending}
+            pendingCount={pendingCount}
+            countedProgress={countedProgress}
+            actionResult={actionResult}
+            actionFailure={actionFailure}
             onSelectAllLoaded={selection.selectAllLoaded}
             onClearSelection={selection.clearSelection}
             onAssign={(assigneeUserId) =>
@@ -229,57 +273,31 @@ export function IssueSheetPageContent({
             }
           />
         ) : null}
+      </Rows>
 
-        <IssueGroupedList
-          organizationSlug={organizationSlug}
-          issues={listIssues}
-          summary={data?.summary}
-          activeStatus={state.status}
-          isLoading={issueSheetQuery.isLoading}
-          isError={issueSheetQuery.isError}
-          selectionEnabled={canEditIssues}
-          isIssueSelected={(issue) => selection.isIssueSelected(issue)}
-          selectionDisabled={isBulkPending}
-          disableInlineEdits={canEditIssues && (selection.someSelected || isBulkPending)}
-          onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
-          onIssueActivate={(issue) => {
-            router.push(
-              buildIssueDetailHref({
-                organizationSlug,
-                projectId,
-                issueId: issue.identifier,
-              }),
-            );
-          }}
-          empty={
-            <div>
-              <TypographyP size="small" weight="medium">
-                <FormattedMessage {...messages.emptyTitle} />
-              </TypographyP>
-              <TypographyP className="mt-1" size="small" tone="subtle">
-                <FormattedMessage {...messages.emptyDescription} />
-              </TypographyP>
-            </div>
-          }
-          error={<FormattedMessage {...messages.loadIssuesError} />}
-        />
-      </div>
-
-      <IssueSheetCreateIssueDialog
+      <WorkspaceCreateIssueDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
         organizationSlug={organizationSlug}
         projectId={projectId}
-        onCreated={refresh}
+        onCreated={async (issue) => {
+          await refresh();
+          setCreatedIssueId(issue.id);
+          created.show(intl.formatMessage(doneMarkMessages.created), "query");
+        }}
       />
-      <CreateColumnDialog
+      <WorkspaceCreateColumnDialog
         open={columnDialogOpen}
         onOpenChange={setColumnDialogOpen}
         organizationSlug={organizationSlug}
         projectId={projectId}
-        onCreated={refresh}
+        existingKeys={(data?.columns ?? []).map((column) => column.key)}
+        onCreated={async () => {
+          await refresh();
+          created.show(intl.formatMessage(doneMarkMessages.added), "column");
+        }}
       />
-      <IssueSheetImportDialog
+      <WorkspaceImportIssuesDialog
         open={importDialogOpen}
         onOpenChange={setImportDialogOpen}
         organizationSlug={organizationSlug}
@@ -289,138 +307,5 @@ export function IssueSheetPageContent({
         format={importFormat}
       />
     </ProjectPageShell>
-  );
-}
-
-function CreateColumnDialog({
-  open,
-  onOpenChange,
-  organizationSlug,
-  projectId,
-  onCreated,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  organizationSlug: string;
-  projectId: string;
-  onCreated: () => Promise<void>;
-}) {
-  const intl = useIntl();
-  const { client: goSvcClient } = useGoSvcClient();
-  const requestFailed = intl.formatMessage(messages.requestFailed);
-  const [icon, setIcon] = useState<string | null>(null);
-
-  const columnTypeItems = columnTypeValues.map((value) => ({
-    value,
-    label: columnTypeLabel(intl, value),
-  }));
-
-  const createColumn = useMutation({
-    mutationFn: async (formData: FormData) => {
-      const type = formString(formData, "type", "text");
-      const rawOptions = formString(formData, "options");
-      const options = rawOptions
-        .split(",")
-        .map((option) => option.trim())
-        .filter(Boolean)
-        .map((option) => ({ id: option, label: option }));
-      try {
-        return await goSvcClient.issueSheet.columns.create(organizationSlug, projectId, {
-          key: formString(formData, "key"),
-          label: formString(formData, "label"),
-          type,
-          icon,
-          config: type === "select" ? { options } : {},
-        });
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, requestFailed), { cause: error });
-      }
-    },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.columnAdded));
-      onOpenChange(false);
-      setIcon(null);
-      await onCreated();
-    },
-    onError: (error) =>
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.columnCreateFailed),
-      ),
-  });
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    createColumn.mutate(new FormData(event.currentTarget));
-  }
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        onOpenChange(nextOpen);
-        if (!nextOpen) {
-          setIcon(null);
-        }
-      }}
-    >
-      <DialogContent>
-        <form onSubmit={submit} className="space-y-4">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.addColumnTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.addColumnDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <FieldGroup className="flex-row items-start gap-3">
-            <div className="flex shrink-0 flex-col items-start gap-1.5">
-              <FieldLabel>
-                <FormattedMessage {...messages.columnIconLabel} />
-              </FieldLabel>
-              <IssueColumnIconPicker value={icon} onChange={setIcon} />
-            </div>
-            <Field className="min-w-0 flex-1 gap-1.5">
-              <FieldLabel htmlFor="issue-sheet-column-label">
-                <FormattedMessage {...messages.columnLabelField} />
-              </FieldLabel>
-              <Input
-                id="issue-sheet-column-label"
-                name="label"
-                placeholder={intl.formatMessage(messages.columnLabelPlaceholder)}
-                required
-              />
-            </Field>
-          </FieldGroup>
-          <Input
-            name="key"
-            placeholder={intl.formatMessage(messages.columnKeyPlaceholder)}
-            required
-          />
-          <Select name="type" defaultValue="text" items={columnTypeItems}>
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder={intl.formatMessage(messages.columnTypePlaceholder)} />
-            </SelectTrigger>
-            <SelectContent>
-              {columnTypeItems.map((type) => (
-                <SelectItem key={type.value} value={type.value} label={type.label}>
-                  {type.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Input
-            name="options"
-            placeholder={intl.formatMessage(messages.columnOptionsPlaceholder)}
-          />
-          <DialogFooter>
-            <Button type="submit" disabled={createColumn.isPending}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.addColumnSubmit} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }

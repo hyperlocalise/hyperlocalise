@@ -18,7 +18,7 @@ The CLI `hyperlocalise.api_base_url` default is `https://hyperlocalise.com/api`.
 
 Read jobs from `https://public-api.hyperlocalise.com/v1`. See [Read jobs](#read-jobs).
 
-The file routes (`POST /v1/files`, `GET /v1/files/{fileId}/download`, `GET /v1/projects/{projectId}/files/download`, `GET /v1/projects/{projectId}/images/download`, `POST /v1/projects/{projectId}/files/translation-source`) and the task routes (`POST /v1/jobs/{jobId}/claim`, `/complete`, `/release`, `/analysis`) are also served at `https://api.hyperlocalise.com/v1`, with the same paths, bodies and errors. That host also accepts an agent's bearer token. `https://hyperlocalise.com/api/v1` keeps working for these routes.
+The file routes (`POST /v1/files`, `GET /v1/files/{fileId}/download`, `GET /v1/projects/{projectId}/files/download`, `GET /v1/projects/{projectId}/images/download`, `POST /v1/projects/{projectId}/files/translation-source`) and the task routes (`POST /v1/jobs/{jobId}/claim`, `/complete`, `/release`, `/analysis`) are also served at `https://api.hyperlocalise.com/v1`, with the same paths, bodies and errors. That host also accepts an agent's bearer token. `https://hyperlocalise.com/api/v1` keeps working for these routes. For documents, `files/download` differs between the two hosts; see [Download a translated document or image](#download-a-translated-document-or-image).
 
 ## Authentication
 
@@ -41,8 +41,10 @@ Missing, invalid, or revoked keys return `401` with `error: "unauthorized"`. An 
 | `memories:read` | Export translation memory entries as TMX or CSV |
 | `memories:write` | Import translation memory entries from TMX or CSV |
 | `reports:read` | Read the Reports page's reports as JSON or CSV |
+| `evals:read` | Read evals and their results |
+| `evals:write` | Start and cancel evals |
 
-Omitting `permissions` grants every scope the key owner can hold. Admins and localization managers receive all seven. Job contributors receive every scope except `memories:write` and `reports:read`. Members receive `jobs:read`, `files:read`, and `memories:read`.
+Omitting `permissions` grants every scope the key owner can hold. Admins and localization managers receive all of them, except the `evals` permissions where evals are not on for the workspace. Job contributors receive every scope except `memories:write`, `reports:read` and the `evals` permissions. Members receive `jobs:read`, `files:read`, and `memories:read`.
 
 A key only sees projects the key's creator can access.
 
@@ -87,7 +89,7 @@ On `https://hyperlocalise.com/api/v1` endpoints, the error keeps the route's own
 
 `POST /v1/files`
 
-Permission: `files:write`
+Permission: `files:write`, and a role that can manage projects (admin, localization manager or developer). Other roles get `403 forbidden`, as on the Files page.
 
 `multipart/form-data`. Maximum body size is 25 MiB.
 
@@ -132,6 +134,8 @@ This is the same upload `hyperlocalise sync push` performs. It does not create a
 Permission: `files:read`
 
 Returns the file bytes with `Content-Type` and `Content-Disposition`.
+
+In a project that [delivers after approval or reviews](/platform/projects/settings#choose-when-translations-are-delivered), a file that a translation job made returns `409 translations_need_review`, because its text is as the job wrote it. Use [`translations/download`](#download-a-reconstructed-translation) instead.
 
 ### Use a translation as another project's source
 
@@ -256,7 +260,7 @@ JSON body. Discriminate on `type`.
 
 `sourceFileId` must already exist in the project (upload first). Locales must match the project.
 
-Add `pretranslation` to `fileInput` to change the project's [pre-translation settings](/platform/projects/settings#choose-how-jobs-pre-translate) for this job only. Each field is optional, and fields left out come from the project: `memoryThreshold` (50 to 100), `confirmExactMatches`, `lockExactMatches` (only with confirmed matches), `aiFill` and `strictTerminology`. For example, `"pretranslation": { "memoryThreshold": 85, "aiFill": false }`. Turning on `confirmExactMatches` or `lockExactMatches` skips review, so only admins and localization managers may do it: for anyone else the request returns `403` with `pretranslation_approval_forbidden`. Anyone may turn them off. Read and change a project's own settings with the `pretranslation` field of `GET` and `PATCH /v1/projects/{projectId}` and of project templates.
+Add `pretranslation` to `fileInput` to change the project's [pre-translation settings](/platform/projects/settings#choose-how-jobs-pre-translate) for this job only. Each field is optional, and fields left out come from the project: `memoryThreshold` (50 to 100), `confirmExactMatches`, `lockExactMatches` (only with confirmed matches), `aiFill`, `strictTerminology` and `memoryExamples`. For example, `"pretranslation": { "memoryThreshold": 85, "aiFill": false }`. Turning on `confirmExactMatches` or `lockExactMatches` skips review, so only admins and localization managers may do it: for anyone else the request returns `403` with `pretranslation_approval_forbidden`. Anyone may turn them off. Read and change a project's own settings with the `pretranslation` field of `GET` and `PATCH /v1/projects/{projectId}` and of project templates.
 
 `201` response:
 
@@ -347,7 +351,7 @@ Every job type takes these optional top-level fields:
 | Field | Type | Notes |
 |---|---|---|
 | `title` | string, 1–256 | Shown as the job name in the app |
-| `description` | string, up to 2,048 | Shown on the job |
+| `description` | string, up to 20,000 | Shown on the job, and given to the AI agent as context when it translates a file |
 | `dueAt` | ISO 8601 date-time with offset | For example `2026-11-15T17:00:00Z`. A date without a time zone is rejected |
 | `ownerEmail` | email | Must belong to a member of the workspace. Matched without regard to case. The member becomes the job's owner. A [vendor](/platform/workspace/roles#vendors) can own only a task made with `fileInput.step` |
 
@@ -370,7 +374,7 @@ Every job type takes these optional top-level fields:
 
 [Get a job](#get-a-job) and [latest job](#latest-job-for-a-source-path) return `title`, `description`, `dueAt` and `ownerEmail`, `null` when unset. They also return `assignees` (empty for a task for one person), `assignment` (`null` for a task for one person) and `claimed`, `true` once someone has the task.
 
-Changing a task's owner with `PATCH /v1/jobs/{jobId}` keeps to its assignees: naming anyone else returns `400 assignee_not_in_task_audience`. Setting `ownerEmail` to `null` leaves the task for its assignees to claim.
+Changing a task's owner with `PATCH /v1/jobs/{jobId}` keeps to its assignees: naming anyone else returns `400 assignee_not_in_task_audience`. A task that asks for a different reviewer can't go to whoever did an earlier step, and an earlier step can't go to whoever already has that task: `400 assignee_same_as_previous_review`. Setting `ownerEmail` to `null` leaves the task for its assignees to claim.
 
 #### Retries with `Idempotency-Key`
 
@@ -400,8 +404,11 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 | 400 | `invalid_idempotency_key` | Empty, too long, or not printable ASCII |
 | 422 | `idempotency_key_reused` | Key already used with a different body |
 | 400 | `no_strings_matched` | A key job's selection matches no visible string |
+| 400 | `unknown_keys` | A key job names `keys` that are not visible strings in the project's files on its branch. `details.keys` lists them, at most 50, and no job is created |
+| 400 | `mixed_branches` | A key job's `stringIds` are on more than one branch |
 | 400 | `too_many_strings` | A key job's selection matches more than 5,000 strings |
 | 409 | `project_not_native` | A key job names an external TMS project |
+| 409 | `project_archived` | The project is archived. Restore it first |
 | 409 | `strings_in_active_task` | A task for people would hold strings that another unfinished task of the same step and target language in the project holds. `details.jobIds` names those tasks. Finish or cancel them first |
 | 400 | `after_job_not_found` | `after` names no job in the same project |
 | 400 | `assignee_same_as_previous_review` | `ownerEmail` owns an earlier job that `differentReviewer` rules out |
@@ -424,6 +431,7 @@ Finishes an open task for people, such as a key job, a proofread task or a post-
 | 403 | `forbidden` | The task is assigned to someone else, or your role can't change jobs |
 | 404 | `job_not_found` | No such job in a project you can access |
 | 409 | `job_action_unavailable` | The job is not an open task for people, or it still waits for the task it comes after |
+| 409 | `untranslated_strings` | You are the task's owner and some of its strings have no translation in one of its languages. `details.count` says how many. Reviewers, localization managers, and admins complete it anyway |
 
 ### Claim or give back a task
 
@@ -513,6 +521,8 @@ Permission: `jobs:read`
     "outputFiles": [
       { "fileId": "file_...", "locale": "fr-FR", "filename": "fr.json" }
     ],
+    "failedLocales": [],
+    "followUpJobId": null,
     "sourceFile": { "fileId": "file_...", "path": "locales/en.json", "branch": "main" },
     "sourceLocale": "en",
     "targetLocales": ["fr-FR"],
@@ -522,6 +532,8 @@ Permission: `jobs:read`
   }
 }
 ```
+
+`failedLocales` lists the languages the job did not translate in full. A job can be `succeeded` and still list some: the other languages are ready, so check it before you use the result. `followUpJobId` is the job Hyperlocalise started to try those languages again, or `null` if there is none. Read that job for their outcome. `failedLocales` is empty while a job is unfinished. A `failed` job can also stop before any language, and then only `lastError` says why.
 
 `delivery` says how the job did against `dueAt`: `on_time` (finished by it), `late` (finished after it), `overdue` (still open past it) or `pending` (still open before it). It is `null` when the job has no due date, or failed or was cancelled. The [`delivery` report](#raw-data-for-your-own-calculations) counts it across tasks.
 
@@ -678,6 +690,7 @@ The call makes every job or none. Add `?dryRun=true` to check the request and se
 | 404 | `job_template_not_found`, `project_not_found`, `source_file_not_found`, `after_job_not_found` | |
 | 409 | `job_template_revision_conflict` | The template is not at `revision`; `details.revision` is the current one |
 | 409 | `job_template_archived` | The template is archived |
+| 409 | `project_archived` | The project is archived. Restore it first |
 | 409 | `idempotency_key_conflict` | The key was used for a different request |
 | 429 | `organization_job_budget_exceeded` | The apply needs more jobs than the workspace has left this hour. A dry run checks this too |
 
@@ -697,7 +710,7 @@ Send the same `x-api-key`. These routes wrap the native workspace memory the own
 
 Permission: `memories:read`
 
-Returns TMX 1.4 bytes (`application/x-tmx+xml`). Pass `format=csv` for the Hyperlocalise row layout. Optional `sourceLocale` and `targetLocale` filter to one language pair. Only approved entries are exported unless `reviewStatus` is `pending`, `rejected`, or `all`; TMX marks entries that are not approved with an `x-review-status` prop.
+Returns TMX 1.4 bytes (`application/x-tmx+xml`). Pass `format=csv` for the Hyperlocalise row layout. Optional `sourceLocale` and `targetLocale` filter to one language pair. Only approved entries are exported unless `reviewStatus` is `pending`, `rejected`, or `all`; TMX marks entries that are not approved with an `x-review-status` prop, and CSV has `review_status` and `context` columns.
 
 ```bash
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/translation-memories/$MEMORY_ID/entries/export?format=tmx" \
@@ -726,7 +739,7 @@ Large files can use `POST .../entries/import/uploads` to receive a signed upload
 
 ### Copy from a connected TMS
 
-Requires an active Crowdin, Phrase Strings, or Smartling connection (the credential updated most recently in the workspace).
+Requires an active Crowdin, Phrase, or Smartling connection (the credential updated most recently in the workspace).
 
 List provider translation memories:
 
@@ -760,7 +773,7 @@ Permission: `reports:read`. Only keys created by admins and localization manager
 | `words` | Word counts by match band, grouped by project, task, week, language or task step, with a series over time |
 | `word-series` | The word count series alone |
 | `time` | Time people logged and automated run time |
-| `ai-usage` | AI calls, tokens, images and videos, with billing's charge |
+| `ai-usage` | AI calls, tokens, source characters translated by Lara, images and videos, with billing's charge |
 | `costs` | What was spent, by project |
 | `budgets` | Each project's budget, spend, what is still to come and forecast |
 | `contributors` | Each person's finished work by match band and post-edit band, time logged and pay |
@@ -799,7 +812,7 @@ Reports that count by week (`activity`, `words`, `word-series`, `ai-usage` and t
 }
 ```
 
-- `stillUpdating: true` means recent work is still being counted. Figures can lag live work by one capture run (a few minutes); ask again for final numbers.
+- `stillUpdating: true` means recent work is still being counted. Figures can lag live work by one capture run (a few minutes), or up to about an hour while a large job is running in the project; ask again for final numbers.
 - Money is in USD, as decimal strings.
 - `429 rate_limited`: a workspace may ask for 30 reports a minute, in bursts of 10. Wait for `Retry-After` seconds.
 - `503 reports_busy` or `503 report_timed_out`: try again after `Retry-After`, or ask for fewer days.
@@ -837,7 +850,7 @@ Breakdowns:
 
 **`mt-usage`** measures `mtCharacters` and `mtCharactersWithSpaces` (finished text that came from AI), `translatedCharacters` and `translatedCharactersWithSpaces` (all finished text), `mtWords`, `machineWords` (finished with no person), `humanWords` and `finishedWords`. `engine` is the AI model a task used most and `profile` is whose key it ran on: `our_ai`, `own_key` or `not_recorded`. Work outside a task has no engine. `step` defaults to `translation`.
 
-**`delivery`** lists every task for people with a due date in the period under `jobs` (with `delivery`, `dueAt`, `completedAt` and `hoursLate`), and counts them under `groups`: `onTime`, `late`, `overdue`, `pending` and `onTimeRate` (on time ÷ (on time + late + overdue), `null` when none). Each task counts on its own, so a translate task and the proofread task after it are two deliveries; a task for several languages counts in each language. `dateBy=completed` counts tasks by when they finished instead of when they were due. The CSV is the task list; add `table=groups` for the counts.
+**`delivery`** lists every task for people with a due date in the period under `jobs` (with `delivery`, `dueAt`, `completedAt` and `hoursLate`), and counts them under `groups`: `onTime`, `late`, `overdue`, `pending` and `onTimeRate` (on time ÷ (on time + late + overdue), `null` when none). Each task counts on its own, so a translate task and the proofread task after it are two deliveries; a task for several languages counts in each language. The period ends today unless `to` names a later day, which adds tasks still to come as `pending`. `dateBy=completed` counts tasks by when they finished instead of when they were due. The CSV is the task list; add `table=groups` for the counts.
 
 Raw reports answer at most 50,000 rows. Past that you get `422 report_too_large`: choose fewer days, a longer `interval` or fewer breakdowns.
 
@@ -857,6 +870,59 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/reports/delivery?
 
 The task's words and match bands per language and step, its post-edit bands, cost estimate, time logged and pricing, as its **Report** tab shows them. Optional query: `step`, `unit`, `rateCard`, and `format=csv` for the step's words by language.
 
+## Evals
+
+An eval compares two AI models, or two prompts, on translations that people approved in your project. It translates a sample of them with both versions, checks the answers, and has a model from another provider pick the better one without knowing which version wrote it.
+
+Evals use the same host as reports, `https://public-api.hyperlocalise.com/v1`, and must be on for your workspace. Permissions: `evals:read` and `evals:write`. Only keys created by admins and localization managers hold them.
+
+### Start an eval
+
+`POST https://public-api.hyperlocalise.com/v1/evals`
+
+```bash
+curl --fail-with-body "https://public-api.hyperlocalise.com/v1/evals" \
+  -H "x-api-key: $HYPERLOCALISE_API_KEY" -H "Content-Type: application/json" \
+  -d '{
+    "projectId": "project_123",
+    "targetLocale": "de-DE",
+    "baseline": { "model": "openai/gpt-6-luna" },
+    "candidate": { "model": "google/gemini-3.8-flash" }
+  }'
+```
+
+| Field | Meaning |
+| --- | --- |
+| `projectId`, `targetLocale` | The project and language to take approved translations from. There must be at least 30 different strings |
+| `size` | At most how many strings to compare: 30 to 1,000, by default 300 |
+| `testSetId` | The strings of an earlier eval, instead of `projectId`, `targetLocale` and `size` |
+| `baseline`, `candidate` | The version you have and the version you try. Each has a `model`, and optionally a `prompt`, `instructions`, `exampleCount` (similar approved translations sent with a string, up to 10) and `name` |
+| `judgeModel` | The model that picks the better translation. It must come from another provider than both versions' models. Optional |
+
+Without `prompt`, a version uses the prompt of file translation jobs. Change one thing at a time, the model or the prompt, so that the result says what made the difference.
+
+The answer is `202` with the `eval`. A workspace may have 3 evals at work at once; one more returns `409 too_many_evals`. If a request gets no answer, list your evals before you send it again, because each request starts a new one.
+
+### Read the result
+
+`GET https://public-api.hyperlocalise.com/v1/evals/{evalId}`
+
+Ask again every minute or so until `status` is `done`, `failed` or `cancelled`. Then `result` says how the candidate did:
+
+- `outcome`: `better`, `worse`, `no_clear_difference`, or `too_few` when too few strings had a winner.
+- `winRate`: the candidate's share of the strings with a winner. It must reach `passMark`, so that chance is an unlikely reason.
+- `baseline` and `candidate`: each version's `wins`, `broken` answers (such as a missing placeholder), `similarity` to the approved translations, and `usage` (calls, tokens and time).
+
+`judgeCheck.status` is `not_trusted` when people who compared the same strings in the app often disagreed with the judge. Don't rely on such a result.
+
+### List the strings
+
+`GET https://public-api.hyperlocalise.com/v1/evals/{evalId}/results`
+
+Each string with both translations and its `winner`, those the candidate lost first. Filter with `winner` (`baseline`, `candidate`, `tie`, or `none` for strings that could not be compared), and page with `limit` (up to 100) and `offset`.
+
+`GET /v1/evals` lists your workspace's evals, and `POST /v1/evals/{evalId}/cancel` stops one.
+
 ## Translations and images
 
 These reconstruct current project state. They do not require a job id. That is what `sync pull` uses.
@@ -871,20 +937,20 @@ Returns the translated file bytes for that source path and target locale.
 
 `locale` must be one of the project's target locales. It is matched case-insensitively, so `pt-br` and `pt_BR` find `pt-BR`. Any other locale returns `400 locale_not_in_project` instead of a file with the source text.
 
-Every file comes back in its own format. JSON, ARB, YAML, PO, XLIFF and other string files are written into the source file, keeping its nesting and key order; strings without a translation keep their source text. A file that cannot be written that way (for example, its source file was never uploaded) returns `422 translation_file_unavailable`. Documents, images and videos return their saved translation, or `404 file_variant_not_found` when none is saved. `hl sync pull` writes the file as it comes; update the CLI, since older versions expect flat JSON for string files.
+Every file comes back in its own format. JSON, ARB, YAML, PO, XLIFF and other string files are written into the source file, keeping its nesting and key order; strings without a translation keep their source text. A file that cannot be written that way (for example, its source file was never uploaded) returns `422 translation_file_unavailable`. Documents are written from their current translations. Images and videos return their saved translation, or `404 file_variant_not_found` when none is saved. `hl sync pull` writes the file as it comes; update the CLI, since older versions expect flat JSON for string files.
 
 Optional query parameters change what goes into the file. Booleans are `true` or `false`; anything else returns `400 invalid_translation_payload`.
 
 | Parameter | Default | Effect |
 |---|---|---|
 | `branch` | `main` | Native version branch to export (128 characters at most). An unknown branch returns `404 branch_not_found`. |
-| `approvedOnly` | `false` | Only approved translations count. Others are treated as untranslated. |
+| `approvedOnly` | `false` | Only approved translations count. Others are treated as untranslated. A project that [delivers after approval or reviews](/platform/projects/settings#choose-when-translations-are-delivered) always works this way, and also leaves out strings whose reviews are not finished. |
 | `skipUntranslatedStrings` | `false` | Leave untranslated strings out of the file instead of writing their source text. JSON, JSONC, and YAML only; other formats return `422 skip_untranslated_strings_unsupported`. |
 | `skipUntranslatedFiles` | `false` | Return `404 file_untranslated` instead of a file when none of its strings has a translation. |
 
 The attachment's file name uses the project's [locale code mapping](#locale-code-mapping) for the locale.
 
-To export only the segments that match Content Editor filters (CSV, TMX, XLIFF, XLSX), use **Download** in the [Content Editor](/platform/cat) queue—not this endpoint.
+To export only the segments that match Content Editor filters (CSV, DOCX, TMX, XLIFF, XLSX), use **Download** in the [Content Editor](/platform/cat) queue—not this endpoint.
 
 ### Build a zip of many files and languages
 
@@ -906,7 +972,7 @@ Exports many source files in many languages into one zip, in the background. Eve
 }
 ```
 
-`locales` defaults to every target locale and `sourcePaths` to every source file on the branch. The response is `202` with a `build`. Poll `GET /v1/projects/{projectId}/translations/builds/{buildId}` until its `status` is `finished` or `failed`. The build lists its `progress`, the files it `skipped` (with a `reason`), and per-file `failures`. Then download the zip with `GET /v1/projects/{projectId}/translations/builds/{buildId}/download`. A build that is still running returns `409 build_not_finished`, and a failed one `409 build_failed`.
+`locales` defaults to every target locale and `sourcePaths` to every source file on the branch. The response is `202` with a `build`. Poll `GET /v1/projects/{projectId}/translations/builds/{buildId}` until its `status` is `finished` or `failed`. The build lists its `progress`, the files it `skipped` (with a `reason`), and per-file `failures`. Then download the zip with `GET /v1/projects/{projectId}/translations/builds/{buildId}/download`. A build that is still running returns `409 build_not_finished`, and a failed one `409 build_failed`. When the key's owner may read only some of the project's languages, name those in `locales`: a build that holds any other language returns `403 locale_forbidden`.
 
 `pathTemplate` sets each file's path in the zip. It accepts `{{sourcePath}}`, `{{sourceDir}}`, `{{sourceName}}` (the base name without its extension), `{{sourceExt}}` (the extension with its dot), and the locale tokens below. The default is `{{target}}/{{sourcePath}}`.
 
@@ -942,7 +1008,7 @@ Imports a translated file for one source file and one language, in the backgroun
 - `allowEqualToSource`: `true` imports translations identical to their source text, which are skipped by default.
 - `overwriteApproved`: `true` replaces translations that are already approved, which are kept by default. Only a key whose owner can approve translations in that language may send it (`403 overwrite_approved_forbidden` otherwise).
 
-The response is `202` with an `import`. Poll `GET /v1/projects/{projectId}/translations/imports/{importId}` for its state. Other errors are `403 overwrite_approved_forbidden`, `400 locale_not_in_project`, `404 source_file_not_found`, `404 branch_not_found`, `409 protected_branch`, and `409 project_not_native`.
+The response is `202` with an `import`. Poll `GET /v1/projects/{projectId}/translations/imports/{importId}` until its `status` is `imported` or `failed`. Before that it is `queued` or `running`. `state` has the number of strings imported and skipped, and `error` says why an import failed. Other errors are `403 forbidden` (the key's owner is a translator, who cannot import files), `403 overwrite_approved_forbidden`, `403 locale_forbidden` (the key's owner may not translate that language), `400 locale_not_in_project`, `404 source_file_not_found`, `404 branch_not_found`, `409 protected_branch`, and `409 project_not_native`.
 
 ```bash
 curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/translations/imports" \
@@ -950,6 +1016,20 @@ curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/projects/
   -F "sourcePath=locales/en.json" -F "locale=fr" -F "status=needs_review" \
   -F "file=@locales/fr.json"
 ```
+
+### Download a translated document or image
+
+`GET /v1/projects/{projectId}/files/download?sourcePath={sourcePath}&locale={locale}`
+
+Permission: `files:read`
+
+`hl sync pull` reads documents and images here. On `https://hyperlocalise.com/api/v1`:
+
+- HTML, Markdown, MDX, AsciiDoc, plain text, Word, Excel and PowerPoint files are the same file as [`translations/download`](#download-a-reconstructed-translation) returns, with the current translations. `branch`, `approvedOnly` and `skipUntranslatedFiles` work the same way.
+- A document with no translation in the language answers `404 file_variant_not_found`, unless you send `approvedOnly=true`. With `skipUntranslatedFiles=true` the code is `file_untranslated`.
+- Images and MP4 videos are the file saved for the language. The other parameters have no effect on them.
+
+`https://api.hyperlocalise.com/v1` returns only a file saved for the language, for documents too. Later corrections are not in it. Use the address above, or `translations/download`, for documents.
 
 ### Download an image variant
 

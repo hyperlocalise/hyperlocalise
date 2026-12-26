@@ -9,17 +9,19 @@ A project template is a saved starting point for new Hyperlocalise projects. Whe
 - Source and target languages
 - Project description and translation context
 - Team
-- Translation memories and glossaries, in priority order
-- Editor settings: source text editing, grouping of identical strings, and what happens to approved translations when the source changes
+- Translation memories and glossaries, in priority order, with each memory's [role](/platform/knowledge/translation-memory#working-master-and-reference-memories)
+- Editor settings: source text editing, [source text review](/platform/projects/settings#review-the-source-text-first), grouping of identical strings, what happens to approved translations when the source changes, and [when translations are delivered](/platform/projects/settings#choose-when-translations-are-delivered)
 - QA settings: which QA checks run and how severe they are, QA scoring, and custom placeholder patterns
 
 The project gets a copy of these values. Changing or deleting the template later doesn't change projects already created from it.
 
 A template with no translation memories gives each new project a translation memory of its own, as a blank project gets. A template with translation memories attaches those shared memories instead.
 
+A template keeps only what still exists. When a glossary or translation memory is deleted, it leaves every template that used it, and new projects start without it. If that was the template's last translation memory, each new project gets one of its own.
+
 ## Who can use templates
 
-Every workspace member can see templates and pick one when they create a project. Only admins and localization managers can create, edit and delete templates.
+Every workspace member can see templates, and everyone who can create a project can pick one. If you are not in the template's team, and are not an admin or localization manager, the project goes to your own team instead. Only admins and localization managers can create, edit and delete templates.
 
 ## Create a template
 
@@ -27,14 +29,14 @@ From scratch:
 
 1. Open **Settings** → **Project templates**.
 2. Select **New template**.
-3. Choose the languages, team, translation memories and glossaries, editor settings, [pre-translation](/platform/projects/settings#choose-how-jobs-pre-translate) and custom placeholder patterns (one regular expression per line). Memories and glossaries are attached in the order you tick them; the first has the highest priority. Only glossaries whose source language matches the template's are listed.
+3. Choose the languages, team, translation memories and glossaries, editor settings, [pre-translation](/platform/projects/settings#choose-how-jobs-pre-translate) and custom placeholder patterns (one regular expression per line). Memories and glossaries are attached in the order you tick them; the first has the highest priority. Choose each ticked memory's role: Working, Master or Reference. The first memory you tick is Working until you change it. A role that a memory can no longer take when a project is created, for example because it was archived, becomes Reference. Only glossaries whose source language matches the template's are listed.
 4. Select **Save template**.
 
 From an existing project:
 
 1. Open **Projects**.
 2. Open the project's **⋯** menu and select **Save as template**.
-3. Name the template and select **Save template**. It copies the project's languages, description, translation context, team, editor settings, pre-translation settings, QA checks, QA scoring, placeholder patterns, translation memories and glossaries.
+3. Name the template and select **Save template**. It copies the project's languages, description, translation context, team, editor settings, pre-translation settings, QA checks, QA scoring, placeholder patterns, translation memories with their roles, and glossaries.
 
 A template made from scratch keeps the default QA checks. To reuse a project's QA checks and scoring, save that project as a template. In the template editor, **Use default QA checks** drops a template's custom QA checks and scoring.
 
@@ -68,4 +70,4 @@ curl -X POST https://public-api.hyperlocalise.com/v1/projects \
   -d '{"name":"REQ-1042 Futures page","templateId":"'$TEMPLATE_ID'","targetLocales":["en-US","vi-VN"]}'
 ```
 
-Fields you send override the template's. `POST /v1/project-templates` accepts `fromProjectId` to copy an existing project. Templates also take `qaCheckPolicy`, `qaScoringPolicy` (each `null` for the project default) and `placeholderPatterns`. New projects count toward your plan's project limit.
+Fields you send override the template's. `POST /v1/project-templates` accepts `fromProjectId` to copy an existing project. Templates also take `deliveryRequirement` (`any`, `approved`, `one_review` or `two_reviews`), `qaCheckPolicy`, `qaScoringPolicy` (each `null` for the project default) and `placeholderPatterns`. New projects count toward your plan's project limit.

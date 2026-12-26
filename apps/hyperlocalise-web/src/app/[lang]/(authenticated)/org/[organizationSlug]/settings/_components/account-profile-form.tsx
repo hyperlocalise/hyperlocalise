@@ -12,179 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { PencilSimpleIcon } from "@phosphor-icons/react";
-import { useMutation } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
-import { toast } from "sonner";
-
-import { SettingsItem } from "@/components/settings/settings-item";
-import { SettingsSection } from "@/components/settings/settings-section";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { AccountDetails } from "@/packages/workspace/setting-preferences/account-details";
 
-import { accountProfileFormMessages as messages } from "./account-profile-form.messages";
-
-export function AccountProfileForm({
-  email,
-  firstName,
-  lastName,
-}: {
+/** Saves the name of the signed-in person. */
+export function AccountProfileForm(profile: {
   email: string;
   firstName: string;
   lastName: string;
 }) {
-  const intl = useIntl();
   const { client } = useGoSvcClient();
-  const [first, setFirst] = useState(firstName);
-  const [last, setLast] = useState(lastName);
-  const [savedFirst, setSavedFirst] = useState(firstName);
-  const [savedLast, setSavedLast] = useState(lastName);
-  const [editing, setEditing] = useState<"first" | "last" | null>(null);
-
-  const saveMutation = useMutation({
-    mutationFn: (next: { firstName: string; lastName: string }) =>
-      client.account.updateProfile(next),
-    onSuccess: (account) => {
-      setSavedFirst(account.firstName ?? "");
-      setSavedLast(account.lastName ?? "");
-      setFirst(account.firstName ?? "");
-      setLast(account.lastName ?? "");
-      setEditing(null);
-    },
-    onError: (error) => {
-      setFirst(savedFirst);
-      setLast(savedLast);
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveError)));
-    },
-  });
-
-  function persist() {
-    const trimmedFirst = first.trim();
-    const trimmedLast = last.trim();
-    if (trimmedFirst === "") {
-      setFirst(savedFirst);
-      toast.error(intl.formatMessage(messages.firstNameRequired));
-      return;
-    }
-    if (trimmedFirst === savedFirst && trimmedLast === savedLast) {
-      setFirst(trimmedFirst);
-      setLast(trimmedLast);
-      setEditing(null);
-      return;
-    }
-    saveMutation.mutate({ firstName: trimmedFirst, lastName: trimmedLast });
-  }
-
-  function cancelEdit() {
-    setFirst(savedFirst);
-    setLast(savedLast);
-    setEditing(null);
-  }
 
   return (
-    <SettingsSection title={intl.formatMessage(messages.sectionTitle)}>
-      <SettingsItem label={intl.formatMessage(messages.firstName)}>
-        {editing === "first" ? null : (
-          <>
-            <span className="text-sm text-muted-foreground">{first}</span>
-            <Button
-              type="button"
-              variant="quiet"
-              size="icon-sm"
-              aria-label={intl.formatMessage(messages.editField, {
-                label: intl.formatMessage(messages.firstName),
-              })}
-              disabled={editing !== null || saveMutation.isPending}
-              onClick={() => setEditing("first")}
-            >
-              <PencilSimpleIcon aria-hidden />
-            </Button>
-          </>
-        )}
-      </SettingsItem>
-      {editing === "first" ? (
-        <div className="flex flex-wrap items-center gap-2 pb-4">
-          <Input
-            aria-label={intl.formatMessage(messages.firstName)}
-            autoFocus
-            value={first}
-            disabled={saveMutation.isPending}
-            onChange={(event) => setFirst(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                persist();
-              }
-            }}
-            className="min-w-40 flex-1"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            onClick={cancelEdit}
-            disabled={saveMutation.isPending}
-          >
-            {intl.formatMessage(messages.cancel)}
-          </Button>
-          <Button type="button" onClick={persist} disabled={saveMutation.isPending}>
-            {intl.formatMessage(messages.save)}
-          </Button>
-        </div>
-      ) : null}
-      <SettingsItem label={intl.formatMessage(messages.lastName)}>
-        {editing === "last" ? null : (
-          <>
-            <span className="text-sm text-muted-foreground">{last}</span>
-            <Button
-              type="button"
-              variant="quiet"
-              size="icon-sm"
-              aria-label={intl.formatMessage(messages.editField, {
-                label: intl.formatMessage(messages.lastName),
-              })}
-              disabled={editing !== null || saveMutation.isPending}
-              onClick={() => setEditing("last")}
-            >
-              <PencilSimpleIcon aria-hidden />
-            </Button>
-          </>
-        )}
-      </SettingsItem>
-      {editing === "last" ? (
-        <div className="flex flex-wrap items-center gap-2 pb-4">
-          <Input
-            aria-label={intl.formatMessage(messages.lastName)}
-            autoFocus
-            value={last}
-            disabled={saveMutation.isPending}
-            onChange={(event) => setLast(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                persist();
-              }
-            }}
-            className="min-w-40 flex-1"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            onClick={cancelEdit}
-            disabled={saveMutation.isPending}
-          >
-            {intl.formatMessage(messages.cancel)}
-          </Button>
-          <Button type="button" onClick={persist} disabled={saveMutation.isPending}>
-            {intl.formatMessage(messages.save)}
-          </Button>
-        </div>
-      ) : null}
-      <SettingsItem label={intl.formatMessage(messages.email)}>
-        <span className="text-sm text-muted-foreground">{email}</span>
-      </SettingsItem>
-    </SettingsSection>
+    <AccountDetails
+      {...profile}
+      onSave={async (name) => {
+        const saved = await withGoSvcErrorReason(client.account.updateProfile(name));
+        return { firstName: saved.firstName ?? "", lastName: saved.lastName ?? "" };
+      }}
+    />
   );
 }

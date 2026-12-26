@@ -16,6 +16,7 @@ import {
   buildCrowdinGlossaryConcordanceUrl,
   buildGlossaryConceptDetailUrl,
   buildGlossaryDetailUrl,
+  decodeGlossaryRouteId,
   glossaryUsesNativeDetailPage,
   resolveGlossaryDetailId,
 } from "./glossary-detail-id";
@@ -168,5 +169,22 @@ describe("resolveGlossaryDetailId", () => {
         externalResourceId: null,
       }),
     ).toBe(nativeId);
+  });
+});
+
+describe("decodeGlossaryRouteId", () => {
+  it("decodes a live Crowdin id that is still percent-encoded in the route", () => {
+    expect(decodeGlossaryRouteId("crowdin%3Aglossary%3A42")).toBe("crowdin:glossary:42");
+  });
+
+  it("leaves decoded and native ids as they are", () => {
+    expect(decodeGlossaryRouteId("crowdin:glossary:42")).toBe("crowdin:glossary:42");
+    expect(decodeGlossaryRouteId("0b0d8f2e-5c1a-4f3e-9d5e-2a7c6b1d4e9f")).toBe(
+      "0b0d8f2e-5c1a-4f3e-9d5e-2a7c6b1d4e9f",
+    );
+  });
+
+  it("keeps a segment that is not valid percent-encoding", () => {
+    expect(decodeGlossaryRouteId("broken%E0%A4%A")).toBe("broken%E0%A4%A");
   });
 });

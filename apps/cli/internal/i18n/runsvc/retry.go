@@ -59,6 +59,9 @@ func (e *postTranslateValidationError) Error() string { return e.msg }
 type translateValidator func(source, translated string) error
 
 func (s *Service) translateWithRetry(ctx context.Context, task Task) (string, error) {
+	if s.pseudo != nil {
+		return s.pseudo.translate(task), nil
+	}
 	materializeTaskPrompts(&task)
 	runtimeContext := buildTranslationRuntimeContext(task.EntryKey, task.SourceContext, task.ContextMemory)
 	userPrompt := strings.TrimSpace(task.UserPrompt)
@@ -177,6 +180,11 @@ func isRetryableTranslateError(err error) bool {
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return true
+	}
+
+	// An answer from the provider carries its status. The text checks below are for other errors.
+	if failure := translator.ClassifyFailure(err); failure.HTTPStatus != 0 {
+		return failure.Transient()
 	}
 
 	var netErr net.Error

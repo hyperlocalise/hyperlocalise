@@ -17,10 +17,13 @@ import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text, TypographyP } from "@/components/ui/typography";
 import {
   WORKSPACE_SETUP_SCENES,
@@ -137,7 +140,7 @@ const WorkspaceForm = observer(function WorkspaceForm({ cancelHref }: { cancelHr
       ) : null}
 
       <Field>
-        <FieldContent className="gap-2">
+        <FieldContent>
           <FieldLabel htmlFor={organizationNameId}>
             <FormattedMessage {...onboardingWizardMessages.workspaceNameLabel} />
           </FieldLabel>
@@ -151,49 +154,47 @@ const WorkspaceForm = observer(function WorkspaceForm({ cancelHref }: { cancelHr
             disabled={store.isCreating}
             autoFocus
           />
-          <Text size="small" tone="subtle" className="pt-0.5">
-            <FormattedMessage
-              {...onboardingWizardMessages.workspaceUrlPreview}
-              values={{
-                slug: store.slugPreview,
-                label: (chunks) => (
-                  <Text tagName="span" size="small" tone="subtlest">
-                    {chunks}
-                  </Text>
-                ),
-                path: (chunks) => (
-                  <Text tagName="span" size="small" tone="content" className="font-mono">
-                    {chunks}
-                  </Text>
-                ),
-              }}
-            />
-          </Text>
+          <Box paddingTop="0.25u">
+            <Text size="small" tone="subtle">
+              <FormattedMessage
+                {...onboardingWizardMessages.workspaceUrlPreview}
+                values={{
+                  slug: store.slugPreview,
+                  label: (chunks) => (
+                    <Text tagName="span" size="small" tone="subtlest">
+                      {chunks}
+                    </Text>
+                  ),
+                  path: (chunks) => (
+                    <Text tagName="span" size="small" tone="content" font="mono">
+                      {chunks}
+                    </Text>
+                  ),
+                }}
+              />
+            </Text>
+          </Box>
           <FieldError>
             {store.nameError ? intl.formatMessage(nameErrorMessages[store.nameError]) : null}
           </FieldError>
         </FieldContent>
       </Field>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         {cancelHref ? (
-          <Button
-            size="lg"
-            variant="secondary"
-            nativeButton={false}
-            render={<Link href={cancelHref} />}
-          >
+          <Button size="lg" variant="secondary" render={<Link href={cancelHref} />}>
             <FormattedMessage {...onboardingWizardMessages.cancel} />
           </Button>
         ) : null}
-        <Button type="submit" size="lg" disabled={store.isCreating}>
-          <FormattedMessage
-            {...(store.isCreating
-              ? onboardingWizardMessages.creatingWorkspace
-              : onboardingWizardMessages.createWorkspace)}
-          />
+        <Button
+          type="submit"
+          size="lg"
+          pending={store.isCreating}
+          pendingLabel={<FormattedMessage {...onboardingWizardMessages.creatingWorkspace} />}
+        >
+          <FormattedMessage {...onboardingWizardMessages.createWorkspace} />
         </Button>
-      </div>
+      </Row>
     </form>
   );
 });
@@ -240,7 +241,7 @@ export function OnboardingWizard({
         scene={WORKSPACE_SETUP_SCENES.workspace}
         signedInAs={signedInAs}
       >
-        <div className="flex flex-col gap-4">
+        <Rows spacing="2u">
           <WorkspaceSetupHeadline
             title={
               <FormattedMessage
@@ -251,14 +252,14 @@ export function OnboardingWizard({
             }
             detail={null}
           />
-          <TypographyP className="max-w-[460px] leading-6" tone="subtle">
+          <TypographyP maxWidth="29rem" lineHeight="relaxed" tone="subtle">
             <FormattedMessage
               {...(createsAnotherWorkspace
                 ? onboardingWizardMessages.anotherWorkspaceDescription
                 : onboardingWizardMessages.description)}
             />
           </TypographyP>
-        </div>
+        </Rows>
 
         <WorkspaceForm cancelHref={cancelHref} />
       </WorkspaceSetupLayout>

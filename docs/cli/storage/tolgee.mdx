@@ -1,0 +1,63 @@
+---
+title: "Tolgee adapter"
+description: "Sync translations between flat JSON files and Tolgee, on Tolgee Cloud or on your own server, with the sync push and sync pull commands."
+---
+
+## Required config
+
+```jsonc
+{
+  "storage": {
+    "adapter": "tolgee",
+    "config": {
+      "serverURL": "https://tolgee.example.com"
+    }
+  }
+}
+```
+
+`serverURL` is the address of your server. Leave it out for Tolgee Cloud (`https://app.tolgee.io`).
+
+A project API key (`tgpak_…`) belongs to one project, so you don't have to name the project. With a personal access token (`tgpat_…`), also set `"projectID": "1234"`.
+
+## Token resolution
+
+1. env var named by `storage.config.apiTokenEnv`
+2. fallback: `TOLGEE_API_KEY`
+
+Give a project API key the scopes to view, create and edit keys and translations. `apiToken` inline in config is not supported.
+
+## Optional config fields
+
+- `projectID`
+- `namespace`: the namespace of the keys. Empty means keys without one
+- `branch`: a branch of the project. Empty means the default one
+- `targetLanguages`
+- `localeMapping`: Tolgee's tag for a locale, for example `{"zh-CN": "zh-Hans"}`
+- `timeoutSeconds` (defaults to `60`)
+
+You need no mapping for `pt_BR` and `pt-BR`, or for `fr` when the project has only `fr-FR`.
+
+## Push behavior
+
+- Sync adds the keys that Tolgee doesn't have, and saves translations 1,000 keys at a time.
+- A key without a text in the base language also gets your source text, so that translators see what they translate. Source texts come from the bucket's `files[].from` file, which must be flat JSON.
+- Sync doesn't change a source text that Tolgee has. It warns with `tolgee_source_differs`.
+- A translation that Tolgee protects stays as it is, and is reported as the conflict `tolgee_protected_translation`.
+
+## Pull behavior
+
+- brings each translation that is there, also those that nobody has reviewed yet
+- skips keys without a translation
+
+## ICU plurals
+
+Tolgee writes a plural in its own way. `You have {count, plural, one {# item} other {# items}}` becomes `{count, plural, one {You have # item} other {You have # items}}`, with a line for each form. Sync knows that both are the same, and your file keeps its text.
+
+Tolgee drops the `offset` of a plural. Sync doesn't send such a text, and warns with `tolgee_plural_offset`.
+
+## Common issues
+
+- `invalid_project_api_key` or `status 401`: the key is wrong or has expired
+- `status 403`: the key lacks a scope
+- `locale … is not in the project`: add the language in Tolgee, or set its tag in `localeMapping`

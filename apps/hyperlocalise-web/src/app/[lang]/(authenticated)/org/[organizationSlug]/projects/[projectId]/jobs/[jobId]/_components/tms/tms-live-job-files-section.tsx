@@ -15,12 +15,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
-import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { TmsProviderLiveFile } from "@/lib/providers/jobs/tms-provider-live";
 
 import { tmsLiveFileToProjectFileRecord } from "./job-source-file-mappers";
-import { JobSourceFilesPanel } from "./job-source-files-panel";
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { WorkspaceJobSourceFiles } from "./workspace-job-source-files";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { tmsLiveJobFilesSectionMessages as messages } from "./tms-live-job-files-section.messages";
 
 function tmsLiveJobFilesQueryKey(organizationSlug: string, encodedJobId: string) {
@@ -41,30 +42,29 @@ export function TmsLiveJobFilesSection({
   queueFilter?: ContentEditorQueueFilter;
 }) {
   const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
   const filesQuery = useQuery({
     queryKey: tmsLiveJobFilesQueryKey(organizationSlug, encodedJobId),
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-        ":encodedJobId"
-      ].files.$get({
-        param: { organizationSlug, encodedJobId },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          intl.formatMessage(messages.failedToLoadTaskFiles, { status: response.status }),
+      try {
+        const body = await goSvcClient.tms.listJobFiles<TmsProviderLiveFile>(
+          organizationSlug,
+          encodedJobId,
         );
+        return body.files;
+      } catch (error) {
+        const status = error instanceof GoSvcClientError ? (error.status ?? 0) : 0;
+        throw new Error(intl.formatMessage(messages.failedToLoadTaskFiles, { status }), {
+          cause: error,
+        });
       }
-
-      const body = (await response.json()) as { files: TmsProviderLiveFile[] };
-      return body.files;
     },
   });
 
   const files = (filesQuery.data ?? []).map(tmsLiveFileToProjectFileRecord);
 
   return (
-    <JobSourceFilesPanel
+    <WorkspaceJobSourceFiles
       organizationSlug={organizationSlug}
       projectId={projectId}
       encodedJobId={encodedJobId}

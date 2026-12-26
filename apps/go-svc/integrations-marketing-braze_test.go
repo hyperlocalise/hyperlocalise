@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
-	"github.com/workos/workos-go/v10"
+	"github.com/workos/workos-go/v11"
 )
 
 func TestPingBraze(t *testing.T) {
@@ -103,9 +103,9 @@ func TestGetBrazeLibrary(t *testing.T) {
 		full[i] = fmt.Sprintf(`{"email_template_id":"t%d","template_name":"Template %d"}`, i, i)
 	}
 	provider := marketingAnswers(map[string]string{
-		"rest.fra-01.braze.eu/templates/email/list?limit=100&offset=0":   `{"count":101,"templates":[` + strings.Join(full, ",") + `]}`,
+		"rest.fra-01.braze.eu/templates/email/list?limit=100":            `{"count":101,"templates":[` + strings.Join(full, ",") + `]}`,
 		"rest.fra-01.braze.eu/templates/email/list?limit=100&offset=100": `{"templates":[{"email_template_id":"last","template_name":"Last"},{"email_template_id":"copy-1","template_name":"Renamed copy"},{"email_template_id":"c","template_name":"Last_fr-FR"}]}`,
-		"rest.fra-01.braze.eu/content_blocks/list?limit=100&offset=0":    `{"content_blocks":[{"content_block_id":"b1","name":"Footer"},{"content_block_id":"b2","name":"Footer_ca-ES-valencia"}]}`,
+		"rest.fra-01.braze.eu/content_blocks/list?limit=100":             `{"content_blocks":[{"content_block_id":"b1","name":"Footer"},{"content_block_id":"b2","name":"Footer_ca-ES-valencia"}]}`,
 	})
 	api, accounts := marketingTestAPI(t, provider,
 		savedSetting("fra-01"),

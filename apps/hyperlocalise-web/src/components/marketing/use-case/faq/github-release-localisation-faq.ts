@@ -55,7 +55,7 @@ export const githubReleaseLocalisationFaqItems: UseCaseFaqDescriptor[] = [
     "How are release notes and changelog strings handled?",
     "gRfaqQ004",
     "GitHub release localisation FAQ about release notes",
-    "Release-facing copy can follow the same workflow as product strings—ingested from repos or linked content, reviewed per locale, and synced when the tag ships.",
+    "Release-facing copy can follow the same workflow as product strings: ingested from repos or linked content, reviewed per locale, and synced when the tag ships.",
     "gRfaqA004",
     "GitHub release localisation FAQ answer about release notes",
   ),

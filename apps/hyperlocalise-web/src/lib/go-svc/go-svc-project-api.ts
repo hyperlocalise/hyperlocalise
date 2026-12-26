@@ -11,10 +11,14 @@
  * Version 2.0 or later.
  */
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
+import type { QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 import type {
   CreateProjectBody,
+  GoSvcRecord,
   GoSvcRequestOptions,
   ApprovedTranslationsOnSourceChange,
+  ProjectDeliveryRequirement,
+  ProjectSourceReview,
   ProjectContentEditorBehavior,
   ProjectContentEditorBehaviorPreview,
   ProjectFileRecord,
@@ -32,6 +36,42 @@ import type {
   TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
+
+/** How a file's text is split, its placeholder syntax, or its import filters. */
+export type ProjectFileSettingsKind = "segmentation" | "placeholder" | "import";
+
+/** The strings the last content sync, or the last upload, added or changed on one branch. */
+export type ProjectSourceChanges = {
+  /** These are all the strings the branch has, so nothing was updated. */
+  firstImport: boolean;
+  strings: number;
+  newStrings: number;
+  changedStrings: number;
+  words: number;
+  files: ProjectSourceChangesFile[];
+  /** What is left to do on these strings, per target language. */
+  locales: ProjectSourceChangesLocale[];
+};
+
+export type ProjectSourceChangesFile = {
+  sourcePath: string;
+  newStrings: number;
+  changedStrings: number;
+  words: number;
+  /** The file versions that hold the changes; a key job takes them as `sourceVersionIds`. */
+  versionIds: string[];
+  /** The languages where an AI key job can draft some of these strings. */
+  untranslatedLocales: string[];
+};
+
+export type ProjectSourceChangesLocale = {
+  locale: string;
+  /** What an AI key job can draft: strings with no text yet that are not locked. */
+  untranslatedStrings: number;
+  untranslatedWords: number;
+  /** Strings whose translation was written for the text they had before. */
+  outdatedStrings: number;
+};
 
 export class GoSvcProjectApi {
   constructor(private readonly request: GoSvcRequest) {}
@@ -52,10 +92,12 @@ export class GoSvcProjectApi {
   }
 
   get(organizationSlug: string, projectId: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ project: ProjectRecord }>(
-      orgPath(organizationSlug, "projects", projectId),
-      options,
-    );
+    return this.request.json<{
+      project: ProjectRecord;
+      /** Only for native projects, and missing from a go-svc released before these fields. */
+      qaChecks?: Partial<QaCheckPolicy>;
+      placeholderPatterns?: string[];
+    }>(orgPath(organizationSlug, "projects", projectId), options);
   }
 
   update(
@@ -64,10 +106,11 @@ export class GoSvcProjectApi {
     body: UpdateProjectBody,
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ project: ProjectRecord }>(
-      orgPath(organizationSlug, "projects", projectId),
-      { method: "PATCH", body, ...options },
-    );
+    return this.request.json<{
+      project: ProjectRecord;
+      /** Open jobs that got the project's new due date. */
+      movedJobCount?: number;
+    }>(orgPath(organizationSlug, "projects", projectId), { method: "PATCH", body, ...options });
   }
 
   /** Hard-deletes a project. `confirmName` must match the project name (trimmed). */
@@ -131,15 +174,31 @@ export class GoSvcProjectApi {
     body: {
       automaticallyGroupIdenticalStrings?: boolean;
       approvedTranslationsOnSourceChange?: ApprovedTranslationsOnSourceChange;
+      deliveryRequirement?: ProjectDeliveryRequirement;
       sourceTextEditable?: boolean;
+      sourceReviewRequired?: boolean;
       /** Sets the fields given; turning confirmation off also turns locking off. */
       pretranslation?: Partial<PretranslationPolicy>;
+      aiDisabled?: boolean;
     },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ contentEditorBehavior: ProjectContentEditorBehavior }>(
       orgPath(organizationSlug, "projects", projectId, "content-editor-behavior"),
       { method: "PATCH", body, ...options },
+    );
+  }
+
+  /** How many strings of a branch wait for their source text to be approved. */
+  sourceReview(
+    organizationSlug: string,
+    projectId: string,
+    branch?: string | null,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ sourceReview: ProjectSourceReview }>(
+      orgPath(organizationSlug, "projects", projectId, "source-review"),
+      { ...options, query: { branch: branch || undefined } },
     );
   }
 
@@ -170,15 +229,17 @@ export class GoSvcProjectApi {
     });
   }
 
-  /** Queues the import of a translated file uploaded with `storedFile.startUpload`. */
+  /**
+   * Queues the import of a translated file, uploaded with `storedFile.startUpload` or, from
+   * server code, sent in the request.
+   */
   importTranslations(
     organizationSlug: string,
     projectId: string,
-    body: {
-      uploadId: string;
+    body: ({ uploadId: string } | { contentBase64: string; filename: string }) & {
       sourcePath: string;
       locale: string;
-      status: TranslationImportStatus;
+      status?: TranslationImportStatus;
       branch?: string | null;
       uploadSurface?: "files_page_translation_import";
     } & Partial<TranslationImportProtections>,
@@ -186,6 +247,61 @@ export class GoSvcProjectApi {
   ) {
     return this.request.json<{ import: { id: string } }>(
       orgPath(organizationSlug, "projects", projectId, "files", "translations", "import"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Queues AI translation of a file's newest version into the given languages. */
+  translateFile(
+    organizationSlug: string,
+    projectId: string,
+    body: { sourcePath: string; locales: string[]; branch?: string; forceEmpty?: boolean },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GoSvcRecord>(
+      orgPath(organizationSlug, "projects", projectId, "files", "translate"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  fileSettings(
+    organizationSlug: string,
+    projectId: string,
+    query: { sourcePath: string; kind: ProjectFileSettingsKind },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ settings: unknown }>(
+      orgPath(organizationSlug, "projects", projectId, "files", "settings"),
+      { query, ...options },
+    );
+  }
+
+  updateFileSettings(
+    organizationSlug: string,
+    projectId: string,
+    body: { sourcePath: string; kind: ProjectFileSettingsKind; settings: unknown },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GoSvcRecord>(
+      orgPath(organizationSlug, "projects", projectId, "files", "settings"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Sends one language of a file as the source of another project, on its default branch. */
+  useTranslationAsSource(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      locale: string;
+      destinationProjectId: string;
+      replaceVersionId?: string;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GoSvcRecord>(
+      orgPath(organizationSlug, "projects", projectId, "files", "use-translation-as-source"),
       { method: "POST", body, ...options },
     );
   }
@@ -234,16 +350,50 @@ export class GoSvcProjectApi {
     );
   }
 
-  /** Per-file progress for one locale on one branch; the default branch when `branch` is omitted. */
+  /**
+   * Hides a native file from the content editor's files panel for everyone on the project, or
+   * brings it back. Managers and above only.
+   */
+  setFileHidden(
+    organizationSlug: string,
+    projectId: string,
+    body: { sourcePath: string; isHidden: boolean; branch?: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      file: { sourcePath: string; branch: string; isFileHidden: boolean };
+    }>(orgPath(organizationSlug, "projects", projectId, "files", "hidden"), {
+      method: "PUT",
+      body: { ...body, branch: body.branch?.trim() || undefined },
+      ...options,
+    });
+  }
+
+  /**
+   * Per-file progress on one branch, the default branch when `branch` is omitted. It is for one
+   * locale, or for all target locales added up when `locale` is null.
+   */
   fileProgress(
     organizationSlug: string,
     projectId: string,
-    locale: string,
+    locale: string | null,
     { branch, ...options }: GoSvcRequestOptions & { branch?: string | null } = {},
   ) {
     return this.request.json<{ files: ProjectFileProgressRecord[] }>(
       orgPath(organizationSlug, "projects", projectId, "file-progress"),
-      { query: { locale, branch: branch?.trim() || undefined }, ...options },
+      { query: { locale: locale ?? undefined, branch: branch?.trim() || undefined }, ...options },
+    );
+  }
+
+  /** Strings the last content sync or upload added or changed on one branch. Native only. */
+  sourceChanges(
+    organizationSlug: string,
+    projectId: string,
+    { branch, ...options }: GoSvcRequestOptions & { branch?: string | null } = {},
+  ) {
+    return this.request.json<{ sourceChanges: ProjectSourceChanges }>(
+      orgPath(organizationSlug, "projects", projectId, "source-changes"),
+      { query: { branch: branch?.trim() || undefined }, ...options },
     );
   }
 

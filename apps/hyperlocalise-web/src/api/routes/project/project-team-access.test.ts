@@ -24,6 +24,8 @@ import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 
+import { resolveProjectAccessLevel } from "@/lib/projects/access/project-grant-scope";
+
 import { createProjectTestFixture } from "./project.fixture";
 import { createTeamTestFixture } from "@/lib/teams/team.fixture";
 import type { ProjectsResponse, ProjectResponse } from "./project.schema";
@@ -135,6 +137,44 @@ describe("team-scoped project access", () => {
     expect(deniedDetailResponse.status).toBe(404);
   });
 
+  it("does not search the code of a project the member cannot open", async () => {
+    const admin = createWorkosIdentityWithRole("admin");
+    const translator = createWorkosIdentityForOrganization(admin.organization, "translator");
+    await authHeadersFor(admin);
+    await authHeadersFor(translator);
+    const teamResponse = await teamFixture.createTeamViaApi(admin, { name: "Closed Team" });
+    const teamBody = (await teamResponse.json()) as TeamResponse;
+    const projectResponse = await projectFixture.createProjectViaApi(admin, {
+      name: "Closed Project",
+      teamId: teamBody.team.id,
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+    });
+    const projectBody = (await projectResponse.json()) as ProjectResponse;
+
+    const lookUp = async (cachedOnly: boolean, person: typeof admin) =>
+      client.api.orgs[":organizationSlug"].projects[":projectId"].files["string-context"].$post(
+        {
+          param: {
+            organizationSlug: admin.organization.slug ?? "missing-slug",
+            projectId: projectBody.project.id,
+          },
+          json: {
+            sourcePath: "en.json",
+            key: "greeting",
+            text: "Hello",
+            context: null,
+            cachedOnly,
+          },
+        },
+        { headers: await authHeadersFor(person) },
+      );
+
+    expect((await lookUp(true, translator)).status).toBe(404);
+    expect((await lookUp(false, translator)).status).toBe(404);
+    expect((await lookUp(true, admin)).status).toBe(200);
+  });
+
   it("allows organization admins to access all team projects", async () => {
     const admin = createWorkosIdentityWithRole("admin");
 
@@ -242,5 +282,70 @@ describe("team-scoped project access", () => {
       teamId: createBody.project.teamId,
       role: "member",
     });
+  });
+
+  it("counts only members of the owning team as such, not members of another team", async () => {
+    const admin = createWorkosIdentityWithRole("admin");
+    const owner = createWorkosIdentityForOrganization(admin.organization, "reviewer");
+    const other = createWorkosIdentityForOrganization(admin.organization, "reviewer");
+    await authHeadersFor(admin);
+    await authHeadersFor(owner);
+    await authHeadersFor(other);
+
+    const teams = await Promise.all(
+      ["Owning Team", "Other Team"].map(async (name) => {
+        const response = await teamFixture.createTeamViaApi(admin, { name });
+        expect(response.status).toBe(201);
+        return ((await response.json()) as TeamResponse).team;
+      }),
+    );
+    const ownerId = await projectFixture.getLocalUserId(owner.user.workosUserId);
+    const otherId = await projectFixture.getLocalUserId(other.user.workosUserId);
+    await db.insert(schema.teamMemberships).values([
+      { teamId: teams[0]!.id, userId: ownerId, role: "member" },
+      { teamId: teams[1]!.id, userId: otherId, role: "member" },
+    ]);
+    const response = await projectFixture.createProjectViaApi(admin, {
+      name: "Shared Project",
+      teamId: teams[0]!.id,
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+    });
+    expect(response.status).toBe(201);
+    const { project } = (await response.json()) as ProjectResponse;
+    const [{ organizationId }] = (await db
+      .select({ organizationId: schema.projects.organizationId })
+      .from(schema.projects)
+      .where(eq(schema.projects.id, project.id))) as [{ organizationId: string }];
+    await db.insert(schema.projectAccessGrants).values({
+      organizationId,
+      projectId: project.id,
+      userId: otherId,
+      role: "viewer",
+    });
+
+    const levelOf = (userId: string) =>
+      resolveProjectAccessLevel({
+        organizationId,
+        userId,
+        projectId: project.id,
+        workspaceRole: "reviewer",
+        organizationWide: false,
+      });
+    expect(await levelOf(ownerId)).toEqual({ kind: "full" });
+    expect((await levelOf(otherId)).kind).toBe("grant");
+
+    // A project with no team belongs to the default team.
+    const defaultTeam = await ensureDefaultWorkspaceTeam(organizationId);
+    await db
+      .update(schema.projects)
+      .set({ teamId: null })
+      .where(eq(schema.projects.id, project.id));
+    expect((await levelOf(ownerId)).kind).toBe("grant");
+    await db
+      .insert(schema.teamMemberships)
+      .values({ teamId: defaultTeam.id, userId: ownerId, role: "member" })
+      .onConflictDoNothing();
+    expect(await levelOf(ownerId)).toEqual({ kind: "full" });
   });
 });

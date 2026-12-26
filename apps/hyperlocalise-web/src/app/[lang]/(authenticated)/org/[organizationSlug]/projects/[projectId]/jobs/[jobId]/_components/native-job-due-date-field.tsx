@@ -12,50 +12,40 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { XIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { apiClient } from "@/lib/api-client-instance";
 
 import type { JobDetailRecord } from "./job-detail-types";
-import { nativeJobDueDateFieldMessages as messages } from "./native-job-due-date-field.messages";
-
-function toDateInputValue(dueAt: string | null | undefined) {
-  if (!dueAt) return "";
-  const date = new Date(dueAt);
-  if (Number.isNaN(date.getTime())) return "";
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-/** A picked day means "due by the end of that day" in the viewer's time zone. */
-function endOfDayIso(value: string) {
-  return new Date(`${value}T23:59:59`).toISOString();
-}
+import { JobDueDateInput } from "@/packages/jobs/editing-jobs/job-due-date-input";
+import { jobDueDateInputMessages as messages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 
 export function NativeJobDueDateField({
   organizationSlug,
   jobId,
   dueAt,
+  closed,
   queryKey,
   disabled,
 }: {
   organizationSlug: string;
   jobId: string;
   dueAt: string | null | undefined;
+  closed?: boolean;
   queryKey: readonly unknown[];
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
 
   const saveDueAt = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (nextDueAt: string | null) => {
       const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"].$patch({
         param: { organizationSlug, jobId },
@@ -71,76 +61,22 @@ export function NativeJobDueDateField({
       queryClient.setQueryData(queryKey, (current: unknown) =>
         current && typeof current === "object" ? { ...current, dueAt: job.dueAt ?? null } : job,
       );
-      toast.success(intl.formatMessage(messages.saveSuccess));
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
-    },
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
-  const value = toDateInputValue(dueAt);
-  const isDisabled = disabled || saveDueAt.isPending;
-  const [isEditing, setIsEditing] = useState(false);
-
-  // Text until clicked, so a job without a date reads "No due date" rather
-  // than showing an empty dd/mm/yyyy picker.
-  if (!isEditing) {
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="-ms-2 -my-1 h-auto px-2 py-1 font-normal"
-        disabled={isDisabled}
-        aria-label={intl.formatMessage(messages.dueDateAriaLabel)}
-        onClick={() => setIsEditing(true)}
-      >
-        {dueAt ? (
-          intl.formatDate(dueAt, { dateStyle: "medium" })
-        ) : (
-          <span className="text-muted-foreground">{intl.formatMessage(messages.noDueDate)}</span>
-        )}
-      </Button>
-    );
-  }
-
   return (
-    <div className="flex items-center gap-1">
-      <Input
-        type="date"
-        className="h-8 w-40"
-        aria-label={intl.formatMessage(messages.dueDateAriaLabel)}
-        value={value}
-        disabled={isDisabled}
-        autoFocus
-        onBlur={() => setIsEditing(false)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") setIsEditing(false);
-        }}
-        onChange={(event) => {
-          const next = event.target.value;
-          if (next === value) return;
-          saveDueAt.mutate(next ? endOfDayIso(next) : null);
-        }}
+    <WithFailureNotice notice={failure.notice} done={done.markAt()}>
+      <JobDueDateInput
+        appearance="pill"
+        dueAt={dueAt}
+        closed={closed}
+        disabled={disabled || saveDueAt.isPending}
+        onSave={(nextDueAt) => saveDueAt.mutate(nextDueAt)}
+        onClear={() => saveDueAt.mutate(null)}
       />
-      {value ? (
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          aria-label={intl.formatMessage(messages.clearDueDate)}
-          disabled={isDisabled}
-          // Keep the picker focused so the click lands before blur closes it.
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            saveDueAt.mutate(null);
-            setIsEditing(false);
-          }}
-        >
-          <XIcon />
-        </Button>
-      ) : null}
-    </div>
+    </WithFailureNotice>
   );
 }

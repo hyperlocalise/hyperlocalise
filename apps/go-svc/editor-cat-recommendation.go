@@ -1,21 +1,34 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/webworkflow"
 )
+
+// editorCatRecommendationTimeout leaves room for Lara Think, which the web app gives 80 seconds
+// (REASONING_TIMEOUT_MS in lara-client.ts).
+const editorCatRecommendationTimeout = 100 * time.Second
 
 // Native AI translation recommendation for one CAT string, the go-svc twin of
 // the web route POST .../files/detail/cat/recommendation. It grounds the same
 // cat-suggest prompt in the project's own concordance (glossary + memory) and
 // bills the call as content_editor_ai_suggestion, the source Reports already
 // attributes to translation.
+//
+// A workspace that translates with Lara gets Lara's suggestion from the web app instead, which
+// also checks its credit and bills it.
 //
 // v1 scope: workspace knowledge memory is not assembled here (the prompt
 // treats absent knowledge as "follow it when present"). Provider projects stay
@@ -52,7 +65,8 @@ type editorCatRecommendationBody struct {
 
 type editorCatRecommendationResult struct {
 	AISuggestion string `json:"aiSuggestion"`
-	AIReasoning  string `json:"aiReasoning"`
+	// Empty from Lara, which gives no reason. Installed Iris copies expect the field.
+	AIReasoning string `json:"aiReasoning"`
 }
 
 // editorCatRecommendationDisplayLocale falls back to English like the web
@@ -212,6 +226,70 @@ func editorCatRecommendationUser(body editorCatRecommendationBody, displayLocale
 	return strings.Join(parts, "\n\n")
 }
 
+// needsWebAppModel reports whether only the web app can ask the model of the target language: the
+// workspace translates with a machine translation engine (Lara on our account, or DeepL or Google
+// Translate on its own key), or it gave the language, or its base language, a model of its own.
+func (api *editorCatAPI) needsWebAppModel(ctx context.Context, organizationID, targetLocale string) (bool, error) {
+	var needsWebApp bool
+	err := api.Pool.QueryRow(ctx, `select exists (
+        select 1 from organization_model_preferences
+         where organization_id = $1
+           and ((preferences -> 'translation' ->> 'source', preferences -> 'translation' ->> 'provider')
+               in (('managed', 'lara'), ('byok', 'deepl'), ('byok', 'google_translate'))
+             or exists (
+               select 1 from jsonb_object_keys(coalesce(preferences -> 'translationByLocale', '{}'::jsonb)) as saved(locale)
+                where starts_with(lower(replace($2, '_', '-')) || '-', lower(replace(saved.locale, '_', '-')) || '-'))))`,
+		organizationID, targetLocale).Scan(&needsWebApp)
+	return needsWebApp, err
+}
+
+// recommendWithWebApp asks the web app for the suggestion its own editor would show. The caller
+// has checked that the actor may edit the project's translations.
+func recommendWithWebApp(ctx context.Context, actor editorCatActor, project editorCatProject, body editorCatRecommendationBody) (any, int, error) {
+	payload := map[string]any{
+		"organizationId": actor.OrganizationID,
+		"userId":         actor.UserID,
+		"projectId":      project.ID,
+		"sourcePath":     body.SourcePath,
+		"targetLocale":   body.TargetLocale,
+		"sourceLocale":   body.SourceLocale,
+		"displayLocale":  editorCatRecommendationDisplayLocale(body.DisplayLocale),
+		"key":            body.Key,
+		"sourceText":     body.SourceText,
+		"context":        body.Context,
+		"agentContext":   body.AgentContext,
+	}
+	if body.TargetText != nil {
+		payload["targetText"] = *body.TargetText
+	}
+	if body.MaxLength != nil {
+		payload["maxLength"] = *body.MaxLength
+	}
+	result, _, err := webworkflow.Call(ctx, projectWorkflowPath, "editor_suggestion", payload)
+	var failure *webworkflow.Error
+	if errors.As(err, &failure) {
+		if strings.HasPrefix(failure.Code, "ai_") {
+			return nil, 0, editorCatFailure(failure.Status, failure.Code, failure.Message)
+		}
+		slog.WarnContext(ctx, "editor_cat_web_recommendation_failed",
+			"organization_id", actor.OrganizationID, "project_id", project.ID,
+			"status", failure.Status, "code", failure.Code)
+	} else if err != nil {
+		return nil, 0, err
+	}
+	recommendation, _ := result.(map[string]any)
+	suggestion, _ := recommendation["aiSuggestion"].(string)
+	if suggestion == "" {
+		return nil, 0, editorCatFailure(http.StatusServiceUnavailable, "ai_recommendation_failed",
+			"Couldn't get a suggestion. Try again in a few minutes.")
+	}
+	reasoning, _ := recommendation["aiReasoning"].(string)
+	return map[string]any{"recommendation": editorCatRecommendationResult{
+		AISuggestion: suggestion,
+		AIReasoning:  reasoning,
+	}}, http.StatusOK, nil
+}
+
 func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -235,18 +313,39 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 		(body.MaxLength != nil && *body.MaxLength <= 0) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
+	if disabledBy, err := aipolicy.Read(r.Context(), api.Pool, actor.OrganizationID, project.ID); err != nil {
+		return nil, 0, err
+	} else if disabledBy != aipolicy.On {
+		return nil, 0, editorCatFailure(403, aipolicy.CodeDisabled, disabledBy.Message())
+	}
+	onWebApp, err := api.needsWebAppModel(r.Context(), actor.OrganizationID, targetLocale)
+	if err != nil {
+		return nil, 0, err
+	}
+	if onWebApp {
+		return recommendWithWebApp(r.Context(), actor, project, editorCatRecommendationBody{
+			SourcePath: sourcePath, TargetLocale: targetLocale, SourceLocale: sourceLocale, Key: key,
+			SourceText: body.SourceText, DisplayLocale: body.DisplayLocale, TargetText: body.TargetText,
+			Context: body.Context, AgentContext: body.AgentContext, MaxLength: body.MaxLength,
+		})
+	}
+	// Only Lara Think needs the route's longer limit.
+	ctx, cancel := context.WithTimeout(r.Context(), editorCatRequestTimeout)
+	defer cancel()
+	r = r.WithContext(ctx)
+
 	if api.ai == nil || api.ai.text == nil {
 		return nil, 0, editorCatFailure(503, "provider_unavailable", "Translation is not configured (set AI_GATEWAY_API_KEY or OPENAI_API_KEY)")
 	}
-	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.organizationID); !ok {
+	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.OrganizationID, project.ID); !ok {
 		return nil, 0, editorCatFailure(status, code, message)
 	}
 
 	var projectName, projectContext string
-	if err := api.pool.QueryRow(r.Context(), `select name, coalesce(translation_context, '') from projects where id = $1`, project.ID).Scan(&projectName, &projectContext); err != nil {
+	if err := api.Pool.QueryRow(r.Context(), `select name, coalesce(translation_context, '') from projects where id = $1`, project.ID).Scan(&projectName, &projectContext); err != nil {
 		return nil, 0, err
 	}
 
@@ -308,14 +407,14 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	if body.MaxLength != nil && utf8.RuneCountInString(suggestion) > *body.MaxLength {
 		return nil, 0, editorCatFailure(400, "ai_recommendation_failed", "Recommendation exceeds maxLength")
 	}
-	api.ai.charge(r.Context(), irisOrgScope{OrganizationID: actor.organizationID, UserID: actor.userID, Role: actor.role}, irisCharge{
+	api.ai.charge(r.Context(), irisOrgScope{OrganizationID: actor.OrganizationID, UserID: actor.UserID, Role: actor.Role}, irisCharge{
 		OperationKey: irisOperationKey("editor-cat-recommendation"),
 		Source:       "content_editor_ai_suggestion",
 		Track: autumn.TrackTokensRequest{
 			ModelID:      reply.Model,
 			InputTokens:  reply.InputTokens,
 			OutputTokens: reply.OutputTokens,
-			Properties:   map[string]any{"feature": "content_editor_ai_suggestion", "user_id": actor.userID, "project_id": project.ID},
+			Properties:   map[string]any{"feature": "content_editor_ai_suggestion", "user_id": actor.UserID, "project_id": project.ID},
 		},
 	})
 	return map[string]any{"recommendation": editorCatRecommendationResult{

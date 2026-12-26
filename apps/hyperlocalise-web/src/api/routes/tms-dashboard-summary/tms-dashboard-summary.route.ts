@@ -19,7 +19,11 @@ import {
 import { externalTmsMiddleware } from "@/api/auth/external-tms";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { forbiddenResponse, internalErrorResponse } from "@/api/response.schema";
+import { createLogger } from "@/lib/log";
 import { getOrganizationTmsDashboardSummary } from "@/lib/providers/jobs/organization-tms-dashboard-summary";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
+
+const logger = createLogger("tms-dashboard-summary");
 
 export function createTmsDashboardSummaryRoutes() {
   return new Hono<{ Variables: AuthVariables }>()
@@ -38,7 +42,8 @@ export function createTmsDashboardSummaryRoutes() {
         );
 
         return c.json({ tmsDashboardSummary }, 200);
-      } catch {
+      } catch (error) {
+        logger.error(safeErrorLogFields(error), "TMS dashboard summary failed");
         return internalErrorResponse(
           c,
           "tms_dashboard_summary_failed",

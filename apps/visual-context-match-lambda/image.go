@@ -37,7 +37,7 @@ func prepareTextractImage(data []byte, contentType string) ([]byte, error) {
 		}
 		decoded, err := webp.Decode(bytes.NewReader(data))
 		if err != nil {
-			return nil, fmt.Errorf("%w: %v", errUnsupportedImage, err)
+			return nil, fmt.Errorf("%w: %w", errUnsupportedImage, err)
 		}
 		return encodeForTextract(decoded)
 	default:
@@ -48,7 +48,7 @@ func prepareTextractImage(data []byte, contentType string) ([]byte, error) {
 func rejectOversizedWebP(data []byte) error {
 	cfg, err := webp.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
-		return fmt.Errorf("%w: %v", errUnsupportedImage, err)
+		return fmt.Errorf("%w: %w", errUnsupportedImage, err)
 	}
 	return rejectImageDimensions(cfg.Width, cfg.Height)
 }

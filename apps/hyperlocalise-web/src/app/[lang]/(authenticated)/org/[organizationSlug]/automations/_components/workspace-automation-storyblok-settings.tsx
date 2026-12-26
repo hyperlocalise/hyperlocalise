@@ -14,34 +14,28 @@
  */
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
+import { Language } from "@/components/ui/language";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { resolveStoryblokLanguage } from "@/lib/storyblok/storyblok-locale";
 import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
+import { ConnectionField } from "@/packages/automations/choosing-content/connection-field";
+import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
 
-const STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS = {
-  seed_empty: "Only empty locales",
-  refresh_imported: "Refresh imported locales",
-  overwrite_all: "Overwrite all locales",
-} as const;
-
-type StoryblokExistingTranslationPolicy = keyof typeof STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS;
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 export function WorkspaceAutomationStoryblokSettings({
   organizationSlug,
@@ -123,173 +117,124 @@ export function WorkspaceAutomationStoryblokSettings({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border p-4">
-      <div className="space-y-2">
-        <Label htmlFor="storyblok-connection">Connection</Label>
-        {connections.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Connect Storyblok in Integrations first, then pick the space to import from.
-          </p>
-        ) : (
-          <Select
-            value={form.storyblokConnectionId || undefined}
-            onValueChange={(connectionId) => {
-              if (!connectionId) {
-                return;
-              }
-              onChange({ ...form, storyblokConnectionId: connectionId, storyblokFolderSlugs: [] });
-            }}
-            disabled={!storyblokConnected}
-          >
-            <SelectTrigger
-              id="storyblok-connection"
-              className="w-full"
-              aria-invalid={Boolean(errors.storyblokConnectionId)}
-            >
-              <SelectValue placeholder="Select a Storyblok connection">
-                {selectedConnection?.displayName}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {connections.map((connection) => (
-                <SelectItem
-                  key={connection.id}
-                  value={connection.id}
-                  label={connection.displayName}
-                >
-                  {connection.displayName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        {errors.storyblokConnectionId ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
-            {errors.storyblokConnectionId}
-          </p>
-        ) : null}
-      </div>
+    <Box
+      borderRadius="medium"
+      border="standard"
+      padding="2u"
+      display="flex"
+      flexDirection="column"
+      spacing="2u"
+    >
+      <ConnectionField
+        id="storyblok-connection"
+        value={form.storyblokConnectionId}
+        connections={connections}
+        placeholder={intl.formatMessage(connectorSettingsMessages.selectStoryblokConnection)}
+        emptyHint={<FormattedMessage {...connectorSettingsMessages.connectStoryblokFirst} />}
+        error={errors.storyblokConnectionId}
+        disabled={!storyblokConnected}
+        onChange={(connectionId) =>
+          onChange({ ...form, storyblokConnectionId: connectionId, storyblokFolderSlugs: [] })
+        }
+      />
 
-      <div className="space-y-2">
-        <Label>Folders</Label>
+      <Rows spacing="1u">
+        <Label>
+          <FormattedMessage {...connectorSettingsMessages.folders} />
+        </Label>
         {!selectedConnection ? (
-          <p className="text-sm text-muted-foreground">Select a connection first.</p>
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
+          </Text>
         ) : isDiscovering ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
-            Loading folders…
-          </div>
+            <FormattedMessage {...connectorSettingsMessages.loadingFolders} />
+          </Row>
         ) : discoverQuery.isError ? (
-          <p className="text-sm text-destructive">Failed to load the Storyblok space.</p>
+          <Text size="small" tone="critical">
+            <FormattedMessage {...connectorSettingsMessages.storyblokSpaceLoadError} />
+          </Text>
         ) : folders.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            This space has no folders. Every story is imported.
-          </p>
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...connectorSettingsMessages.noFolders} />
+          </Text>
         ) : (
-          <ul className="space-y-1.5">
+          <List spacing="1u">
             {folders.map((folder) => (
-              <li key={folder.id}>
+              <ListItem key={folder.id}>
                 <label className="flex items-center gap-2 text-sm">
                   <Checkbox
                     checked={form.storyblokFolderSlugs.includes(folder.fullSlug)}
                     disabled={!storyblokConnected}
                     onCheckedChange={() => toggleFolder(folder.fullSlug)}
                   />
-                  <span className="truncate">
-                    {folder.name} <span className="text-muted-foreground">({folder.fullSlug})</span>
-                  </span>
+                  <Text tagName="span" lineClamp={1} size="inherit">
+                    {folder.name}{" "}
+                    <Text tagName="span" tone="subtle" size="inherit">
+                      ({folder.fullSlug})
+                    </Text>
+                  </Text>
                 </label>
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         )}
-        <p className="text-xs text-muted-foreground">
-          Leave all unticked to use the connection's folders, or every story when the connection has
-          none. Only fields marked Translatable in Storyblok are imported.
-        </p>
-      </div>
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.foldersHint} />
+        </Text>
+      </Rows>
 
-      <div className="space-y-2">
-        <Label>Languages</Label>
+      <Rows spacing="1u">
+        <Label>
+          <FormattedMessage {...connectorSettingsMessages.languages} />
+        </Label>
         {!selectedConnection ? (
-          <p className="text-sm text-muted-foreground">Select a connection first.</p>
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
+          </Text>
         ) : isDiscovering ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
-            Loading languages…
-          </div>
+            <FormattedMessage {...connectorSettingsMessages.loadingLanguages} />
+          </Row>
         ) : languages.length === 0 ? (
-          <p className="text-sm text-destructive">
-            This space has no translation languages. Add them in Storyblok under Settings →
-            Internationalization.
-          </p>
+          <Text size="small" tone="critical">
+            <FormattedMessage {...connectorSettingsMessages.noStoryblokLanguages} />
+          </Text>
         ) : localeMappingRows.length > 0 ? (
-          <ul className="space-y-1 text-xs text-muted-foreground">
+          <List size="small" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
-              <li key={row.projectLocale}>
-                {formatLocaleOptionLabel(intl, row.projectLocale)}
+              <ListItem key={row.projectLocale}>
+                <Language locale={row.projectLocale} />
                 {" → "}
                 {row.language
                   ? `${row.language.name || row.language.code} (${row.language.code})`
-                  : "No matching Storyblok language, skipped"}
-              </li>
+                  : intl.formatMessage(connectorSettingsMessages.noMatchingStoryblokLanguage)}
+              </ListItem>
             ))}
-          </ul>
+          </List>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            Pick a project with target languages to see how they map.
-          </p>
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...connectorSettingsMessages.pickProjectWithTargets} />
+          </Text>
         )}
-        <p className="text-xs text-muted-foreground">
-          The space's default language is the source. It should be the project's source language.
-        </p>
-      </div>
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.storyblokSourceHint} />
+        </Text>
+      </Rows>
 
-      <div className="space-y-2">
-        <Label htmlFor="storyblok-existing-translation-policy">
-          Existing Storyblok translations
-        </Label>
-        <Select
-          value={form.storyblokExistingTranslationPolicy}
-          onValueChange={(policy) => {
-            const next = policy as StoryblokExistingTranslationPolicy;
-            if (next !== "seed_empty" && next !== "refresh_imported" && next !== "overwrite_all") {
-              return;
-            }
-            onChange({ ...form, storyblokExistingTranslationPolicy: next });
-          }}
-        >
-          <SelectTrigger id="storyblok-existing-translation-policy" className="w-full">
-            <SelectValue>
-              {
-                STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS[
-                  form.storyblokExistingTranslationPolicy
-                ]
-              }
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(
-              Object.entries(STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [StoryblokExistingTranslationPolicy, string]
-              >
-            ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={label}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">
-          When a language already has translations in Storyblok, import them into the project. The
-          default never overwrites work already in Hyperlocalise.
-        </p>
-      </div>
+      <ExistingTranslationsField
+        id="storyblok-existing-translation-policy"
+        label={<FormattedMessage {...connectorSettingsMessages.existingStoryblokTranslations} />}
+        hint={<FormattedMessage {...connectorSettingsMessages.existingStoryblokTranslationsHint} />}
+        value={form.storyblokExistingTranslationPolicy}
+        onChange={(policy) => onChange({ ...form, storyblokExistingTranslationPolicy: policy })}
+      />
 
-      <p className="text-xs text-muted-foreground">
-        Push writes approved translations onto each story as field-level translations. It doesn't
-        publish the story.
-      </p>
-    </div>
+      <Text size="small" tone="subtle">
+        <FormattedMessage {...connectorSettingsMessages.storyblokPushHint} />
+      </Text>
+    </Box>
   );
 }

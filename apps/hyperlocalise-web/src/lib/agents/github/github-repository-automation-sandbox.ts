@@ -68,6 +68,38 @@ export async function runGitLogInSandbox(
   return runSandboxCommand(sandboxId, "git", args, { output: "stdout" });
 }
 
+/**
+ * Whether a commit that git lists without a parent is the repository's first one. In a shallow clone
+ * the oldest commit is listed that way too, but its own record still names its parent.
+ */
+export async function isFirstCommitInSandbox(
+  sandboxId: string,
+  commitSha: string,
+): Promise<boolean> {
+  const result = await runSandboxCommand(sandboxId, "git", ["cat-file", "commit", commitSha], {
+    output: "stdout",
+  });
+  if (result.exitCode !== 0) {
+    throw new Error(`failed to read commit ${commitSha}`);
+  }
+  const [header] = result.output.split("\n\n");
+  return !/^parent /m.test(header!);
+}
+
+/** The checked-out commit's files that match these git path patterns. */
+export async function listTrackedFilesInSandbox(
+  sandboxId: string,
+  patterns: string[],
+): Promise<Set<string>> {
+  const result = await runSandboxCommand(sandboxId, "git", ["ls-files", "--", ...patterns], {
+    output: "stdout",
+  });
+  if (result.exitCode !== 0) {
+    throw new Error("failed to list repository files");
+  }
+  return new Set(result.output.split("\n").filter(Boolean));
+}
+
 export async function runGitDiffInSandbox(
   sandboxId: string,
   args: string[],

@@ -13,8 +13,11 @@
 
 /** Strings fetched per queue page. */
 export const CONTENT_EDITOR_PAGE_LIMIT = 50;
-/** Strings fetched per page while the grid is on screen: every row hydrates its translation. */
-export const CONTENT_EDITOR_GRID_PAGE_LIMIT = 20;
+/**
+ * Strings fetched per page while the grid is on screen. A native page carries its rows'
+ * translations, so it can be as long as the batch read go-svc allows (50).
+ */
+export const CONTENT_EDITOR_GRID_PAGE_LIMIT = 50;
 
 export function contentEditorPageLimit({ gridVisible }: { gridVisible: boolean }) {
   return gridVisible ? CONTENT_EDITOR_GRID_PAGE_LIMIT : CONTENT_EDITOR_PAGE_LIMIT;

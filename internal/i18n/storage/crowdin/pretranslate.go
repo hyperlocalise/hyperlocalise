@@ -8,9 +8,11 @@ import (
 	"github.com/crowdin/crowdin-api-client-go/crowdin/model"
 )
 
-// PreTranslationInput starts a Crowdin TM pre-translation job.
+// PreTranslationInput starts a Crowdin pre-translation job. EngineID selects a machine
+// translation engine; without one, Crowdin uses translation memory.
 type PreTranslationInput struct {
 	ProjectID                     string
+	EngineID                      int
 	Languages                     []string
 	FilePath                      string
 	Branch                        string
@@ -29,7 +31,7 @@ type PreTranslationResult struct {
 	Progress   int    `json:"progress"`
 }
 
-// ApplyPreTranslationAndWait starts TM pre-translation and polls until it finishes.
+// ApplyPreTranslationAndWait starts pre-translation and polls until it finishes.
 func (c *HTTPClient) ApplyPreTranslationAndWait(ctx context.Context, in PreTranslationInput) (PreTranslationResult, error) {
 	if c == nil || c.client == nil {
 		return PreTranslationResult{}, fmt.Errorf("crowdin auto-translate: client is nil")
@@ -77,6 +79,11 @@ func (c *HTTPClient) ApplyPreTranslationAndWait(ctx context.Context, in PreTrans
 		SkipApprovedTranslations:      in.SkipApprovedTranslations,
 		TranslateUntranslatedOnly:     in.TranslateUntranslatedOnly,
 		TranslateWithPerfectMatchOnly: in.TranslateWithPerfectMatchOnly,
+	}
+
+	if in.EngineID > 0 {
+		req.Method = "mt"
+		req.EngineID = &in.EngineID
 	}
 
 	filePath := strings.TrimSpace(in.FilePath)

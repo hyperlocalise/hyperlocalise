@@ -15,6 +15,101 @@
 import { defineMessages } from "react-intl";
 
 export const projectFileCatWorkspaceMessages = defineMessages({
+  bulkApproveDone: {
+    defaultMessage: "Approved {approved, plural, one {# string} other {# strings}}.",
+    id: "NyO7hE7LKs",
+    description: "Confirmation after a bulk approve approved every ticked string",
+  },
+  bulkApprovePartial: {
+    defaultMessage:
+      "Approved {approved, plural, one {# string} other {# strings}}. Not approved: {untranslated} untranslated, {locked} locked, {failed} failed.",
+    id: "Lx6WImnty7",
+    description:
+      "Warning after a bulk approve that left some ticked strings unapproved: empty ones, locked ones, and ones whose save was refused, such as by a QA check that must be fixed",
+  },
+  bulkApproveStopped: {
+    defaultMessage:
+      "Stopped. Approved {approved, plural, one {# string} other {# strings}}. The rest are still selected.",
+    id: "/r5ccJQzUQ",
+    description: "Toast after the person stops a bulk approve part way",
+  },
+  bulkApproveIncomplete: {
+    defaultMessage: "Couldn't approve every string",
+    id: "3/s6jlfFsV",
+    description:
+      "Above the string list, after a bulk approve left some ticked strings unapproved. The counts follow",
+  },
+  refreshFailed: {
+    defaultMessage: "Couldn't refresh the strings",
+    id: "IN4Lm5tKM7",
+    description:
+      "Above the string list, when it still shows the last loaded strings because reading them again failed. The reason follows",
+  },
+  noTagStringsTitle: {
+    defaultMessage: "Couldn't edit tags",
+    id: "Aqf961dqs3",
+    description:
+      "Above the string list, when none of the ticked rows can have tags. The reason follows",
+  },
+  noTaskStringsTitle: {
+    defaultMessage: "Couldn't create the task",
+    id: "UQ45ZKC1gq",
+    description:
+      "Above the string list, when none of the ticked rows can be in a task. The reason follows",
+  },
+  linkedStringNotOpened: {
+    defaultMessage: "Couldn't open the linked string",
+    id: "lWPAx5YKVL",
+    description:
+      "Above the string list, after opening a link to a string that is not in the file. The reason follows",
+  },
+  documentSegmentsNotUpdated: {
+    defaultMessage: "Couldn't update the segments",
+    id: "/ZD/GNRvwG",
+    description:
+      "After an edited document was saved but its text could not be written to its segments. The reason follows",
+  },
+  bulkChangeFailed: {
+    defaultMessage: "Couldn't save that change. The strings are still selected.",
+    id: "2mhbUdUkX0",
+    description:
+      "Fallback error after hiding, unhiding, locking or unlocking the ticked strings fails",
+  },
+  bulkChangePartlySaved: {
+    defaultMessage:
+      "Stopped part way: {completed} of {total} strings were saved. They are all still selected.",
+    id: "t+JXf1Rlz8",
+    description:
+      "Error after hiding, unhiding, locking or unlocking many ticked strings failed after the first ones were saved. The reason is shown below it",
+  },
+  stringsHidden: {
+    defaultMessage:
+      "{count, plural, =0 {Nothing changed. The selected strings were already hidden.} one {# string hidden.} other {# strings hidden.}}",
+    id: "AO+I8RYlXP",
+    description:
+      "Confirmation after hiding the ticked strings. The count leaves out the ones that already were",
+  },
+  stringsUnhidden: {
+    defaultMessage:
+      "{count, plural, =0 {Nothing changed. The selected strings were not hidden.} one {# string shown again.} other {# strings shown again.}}",
+    id: "7cNawtygtI",
+    description:
+      "Confirmation after unhiding the ticked strings. The count leaves out the ones that already were",
+  },
+  stringsLocked: {
+    defaultMessage:
+      "{count, plural, =0 {Nothing changed. The selected strings were already locked.} one {# string locked.} other {# strings locked.}}",
+    id: "JM+4SjRytM",
+    description:
+      "Confirmation after locking the ticked strings. The count leaves out the ones that already were",
+  },
+  stringsUnlocked: {
+    defaultMessage:
+      "{count, plural, =0 {Nothing changed. The selected strings were not locked.} one {# string unlocked.} other {# strings unlocked.}}",
+    id: "NkrYA4goLh",
+    description:
+      "Confirmation after unlocking the ticked strings. The count leaves out the ones that already were",
+  },
   noTagStrings: {
     defaultMessage: "None of the selected rows is a string that can carry tags.",
     id: "vsvZiPc8Wx",
@@ -58,13 +153,13 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Error when the user tries to save or approve without write permission",
   },
   failedToApproveImage: {
-    defaultMessage: "Failed to approve image",
-    id: "nqfqbc0zeN",
+    defaultMessage: "Couldn't approve the image",
+    id: "2SS4EUi0Kr",
     description: "Fallback error when approving an image translation fails",
   },
   failedToApproveVideo: {
-    defaultMessage: "Failed to approve video",
-    id: "5LcEkHs40U",
+    defaultMessage: "Couldn't approve the video",
+    id: "f6utzs8v0J",
     description: "Fallback error when approving a video translation fails",
   },
   cannotPostComments: {
@@ -76,6 +171,25 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     defaultMessage: "Your role cannot resolve issues in the provider.",
     id: "FN9IFyAQ4Q",
     description: "Error when the user tries to resolve an issue without write permission",
+  },
+  linkedStringFilterCleared: {
+    defaultMessage:
+      "The linked string is not in the link's filtered list, so the filters were cleared.",
+    id: "sNXrISLCF6",
+    description:
+      "Notice after opening a link to a string that the link's filter or search no longer shows, so the editor cleared them to show it",
+  },
+  linkedStringHidden: {
+    defaultMessage:
+      "The linked string is no longer in the file's latest version, so the list now shows hidden strings.",
+    id: "lDHaAUOYIV",
+    description:
+      "Notice after opening a link to a string a newer version of the file left out: such strings are hidden, so the editor switched the list to hidden strings to show it",
+  },
+  linkedStringNotFound: {
+    defaultMessage: "The linked string is no longer in this file. It may have been deleted.",
+    id: "6Y08NDTjct",
+    description: "Error after opening a link to a string that is not in the file any more",
   },
   segmentNotFound: {
     defaultMessage: "Segment not found.",
@@ -93,8 +207,8 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Link label on an issue sheet row pointing back to the Content Editor",
   },
   failedToAddToIssueSheet: {
-    defaultMessage: "Failed to add to Queries",
-    id: "AJII/bEV+O",
+    defaultMessage: "Couldn't add this to Queries",
+    id: "vYloeyeK9y",
     description: "Fallback error when creating a Queries row from CAT fails",
   },
   addedToIssueSheet: {
@@ -108,23 +222,23 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Toast action to open the issue sheet row that was just created",
   },
   failedToLookUpContext: {
-    defaultMessage: "Failed to look up repository context",
-    id: "8gI8dqfg1a",
+    defaultMessage: "Couldn't look up the repository context",
+    id: "xGLs7dk7yW",
     description: "Fallback error when repository string context lookup fails",
   },
   failedToSearchConcordance: {
-    defaultMessage: "Failed to search glossary and TM",
-    id: "0T9ea5Y0Fl",
+    defaultMessage: "Couldn't search the glossary and TM",
+    id: "bDA0Cioixp",
     description: "Fallback error when glossary and translation memory search fails",
   },
   failedToLoadVisualContext: {
-    defaultMessage: "Failed to load in-context preview",
-    id: "6oNxokQZCy",
+    defaultMessage: "Couldn't load the in-context preview",
+    id: "r5Kv5R+TEM",
     description: "Fallback error when in-context visual preview fails to load",
   },
   failedToGenerateRecommendation: {
-    defaultMessage: "Failed to generate AI recommendation",
-    id: "I3W7KYKnta",
+    defaultMessage: "Couldn't generate the AI recommendation",
+    id: "2nvNH9nC/+",
     description: "Fallback error when AI translation recommendation generation fails",
   },
   noTargetLocales: {
@@ -133,8 +247,8 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Empty state when a project file has no target locales for CAT",
   },
   failedToLoadWorkspace: {
-    defaultMessage: "Failed to load the Content Editor.",
-    id: "DIFU6fRpPu",
+    defaultMessage: "Couldn't load the Content Editor.",
+    id: "OMBgNVeOyC",
     description: "Fallback error when the Content Editor query fails without an Error instance",
   },
   targetLocaleLabel: {
@@ -161,8 +275,8 @@ export const projectFileCatWorkspaceMessages = defineMessages({
   },
   documentDraftsNotSaved: {
     defaultMessage:
-      "{count, plural, one {# edit was not saved to a segment.} other {# edits were not saved to segments.}}",
-    id: "ENMJl6+UHz",
+      "Couldn't save {count, plural, one {# edit to its segment} other {# edits to their segments}}",
+    id: "eeQlT82ZJb",
     description: "Toast title when some File view edits could not be written back to segments",
   },
   documentDraftsNotSavedDetail: {
@@ -172,8 +286,8 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Toast detail listing the segment keys whose File view edits were not saved",
   },
   documentParseBackFailed: {
-    defaultMessage: "The file was saved, but its edits could not be written back to segments.",
-    id: "1lU83WzoEM",
+    defaultMessage: "The file was saved, but its edits couldn't be written back to segments.",
+    id: "naoNZtheoc",
     description: "Toast when the edited document could not be parsed back into segments",
   },
 });

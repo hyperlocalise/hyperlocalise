@@ -14,6 +14,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -43,16 +44,10 @@ type glossaryTermRow struct {
 	ID, ConceptID, Locale, Term, Description string
 }
 
-func newGlossaryFixture(t *testing.T) glossaryFixture {
+func newGlossaryFixture(t testing.TB) glossaryFixture {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run glossary interchange database tests")
-	}
 	ctx := t.Context()
-	pool, err := pgxpool.New(ctx, url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
+	pool := testenv.NewPool(t)
 	require.NoError(t, pool.Ping(ctx))
 
 	store := memory.New()
@@ -80,13 +75,13 @@ func newGlossaryFixture(t *testing.T) glossaryFixture {
 	return f
 }
 
-func (f glossaryFixture) exec(t *testing.T, sql string, args ...any) {
+func (f glossaryFixture) exec(t testing.TB, sql string, args ...any) {
 	t.Helper()
 	_, err := f.pool.Exec(t.Context(), sql, args...)
 	require.NoError(t, err)
 }
 
-func (f glossaryFixture) queueRun(t *testing.T, operation, format, mode, key, options string) string {
+func (f glossaryFixture) queueRun(t testing.TB, operation, format, mode, key, options string) string {
 	t.Helper()
 	id := uuid.NewString()
 	f.exec(t, `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, source_object_location, source_object_key, options)
@@ -95,7 +90,7 @@ func (f glossaryFixture) queueRun(t *testing.T, operation, format, mode, key, op
 	return id
 }
 
-func (f glossaryFixture) importRun(t *testing.T, format, mode string, body []byte, options string) string {
+func (f glossaryFixture) importRun(t testing.TB, format, mode string, body []byte, options string) string {
 	t.Helper()
 	key := "glossary-interchange/" + uuid.NewString() + "." + format
 	_, err := f.store.Put(t.Context(), objectstore.PutInput{Key: key, Body: bytes.NewReader(body), Size: int64(len(body)), ContentType: "text/plain"})
@@ -103,13 +98,13 @@ func (f glossaryFixture) importRun(t *testing.T, format, mode string, body []byt
 	return f.queueRun(t, "import", format, mode, key, options)
 }
 
-func (f glossaryFixture) process(t *testing.T, runID, operation string) error {
+func (f glossaryFixture) process(t testing.TB, runID, operation string) error {
 	t.Helper()
 	_, err := processRun(t.Context(), f.pool, f.objects, interchangeMessage{SchemaVersion: 1, RunID: runID, Operation: operation})
 	return err
 }
 
-func (f glossaryFixture) state(t *testing.T, runID string) runState {
+func (f glossaryFixture) state(t testing.TB, runID string) runState {
 	t.Helper()
 	var state runState
 	var counts []byte
@@ -134,7 +129,7 @@ func (f glossaryFixture) terms(t *testing.T) []glossaryTermRow {
 	return terms
 }
 
-func (f glossaryFixture) conceptCount(t *testing.T) int {
+func (f glossaryFixture) conceptCount(t testing.TB) int {
 	t.Helper()
 	var count int
 	require.NoError(t, f.pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1`, f.glossaryID).Scan(&count))
@@ -286,13 +281,13 @@ func TestImportPreviewReportsDiagnosticsWithoutWriting(t *testing.T) {
 	require.NoError(t, f.process(t, runID, "import"))
 	state := f.state(t, runID)
 	require.Equal(t, "completed", state.Status)
-	require.Equal(t, map[string]int{"concepts": 1, "terms": 2}, state.Counts)
+	require.Equal(t, map[string]int{"concepts": 1, "terms": 2, "new": 1, "updated": 0, "unchanged": 0, "skipped": 2}, state.Counts)
 	require.Equal(t, []string{"concept_has_no_valid_terms", "invalid_locale", "missing_source_locale"}, f.reportCodes(t, runID))
 	require.Zero(t, f.conceptCount(t))
 
 	relaxed := f.importRun(t, "csv", "preview", []byte(body), `{"strictLocale":false}`)
 	require.NoError(t, f.process(t, relaxed, "import"))
-	require.Equal(t, map[string]int{"concepts": 2, "terms": 3}, f.state(t, relaxed).Counts)
+	require.Equal(t, map[string]int{"concepts": 2, "terms": 3, "new": 2, "updated": 0, "unchanged": 0, "skipped": 1}, f.state(t, relaxed).Counts)
 	require.Equal(t, []string{"concept_has_no_valid_terms", "invalid_locale"}, f.reportCodes(t, relaxed))
 }
 

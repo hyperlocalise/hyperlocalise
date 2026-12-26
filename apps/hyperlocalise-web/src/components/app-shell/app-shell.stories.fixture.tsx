@@ -12,10 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type CSSProperties, type ReactNode } from "react";
+import { ORGANIZATION_CAPABILITIES } from "@/api/auth/policy";
+import { type ReactNode } from "react";
 import type { IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Sidebar,
   SidebarContent,
@@ -73,15 +77,16 @@ export const appShellStoryTmsConnectCta: TmsUserConnectCta = {
 };
 
 export const ALL_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
+  aiFeatures: true,
+  aiDisabled: false,
   automations: true,
   knowledge: true,
   visualMock: true,
   visualWorkflows: true,
   queriesBoard: true,
-  domains: true,
+  domainSearchData: true,
   glossarySearch: true,
   externalTms: true,
-  hyperlab: true,
 };
 
 export function buildAppShellStoryNavigationGroups(locale: string = "en") {
@@ -113,22 +118,21 @@ export function buildAppShellStoryDomainNavigationGroups(locale: string = "en") 
   ];
 }
 
-const appShellStoryLayoutStyle = {
+const appShellStoryMeasures = {
   "--app-shell-content-height":
     "calc(100svh - var(--app-shell-header-height) - var(--app-shell-footer-height))",
   "--app-shell-plan-footer-height": "calc(3rem + env(safe-area-inset-bottom))",
   "--app-shell-footer-height":
     "calc(var(--app-shell-plan-footer-height) + var(--app-shell-dock-height, 0px))",
-  "--sidebar-width": "15rem",
-} as CSSProperties;
+} as const;
 
 export function AppShellStoryPlaceholder() {
   return (
     <div className="rounded-2xl border border-dashed border-border bg-muted/20 p-8">
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         Page content renders in this area. Use the shell chrome around it to preview navigation,
         header actions, and footer states.
-      </p>
+      </Text>
     </div>
   );
 }
@@ -140,6 +144,8 @@ type AppShellStoryFrameProps = {
   showBillingLink?: boolean;
   showMembersLink?: boolean;
   autumnConfigured?: boolean;
+  canManageJobs?: boolean;
+  canWriteProjects?: boolean;
   tmsUserConnectCta?: TmsUserConnectCta;
 };
 
@@ -150,6 +156,8 @@ export function AppShellStoryFrame({
   showBillingLink = true,
   showMembersLink = true,
   autumnConfigured = true,
+  canManageJobs = false,
+  canWriteProjects = false,
   tmsUserConnectCta = { showConnectCta: false },
 }: AppShellStoryFrameProps) {
   const appShell = (
@@ -164,9 +172,12 @@ export function AppShellStoryFrame({
       showBillingLink={showBillingLink}
       showMembersLink={showMembersLink}
       autumnConfigured={autumnConfigured}
+      canManageJobs={canManageJobs}
+      canWriteProjects={canWriteProjects}
       tmsUserConnectCta={tmsUserConnectCta}
       user={appShellStoryUser}
       workspaceFeatureFlags={ALL_WORKSPACE_FEATURE_FLAGS}
+      capabilities={ORGANIZATION_CAPABILITIES}
     >
       {children ?? <AppShellStoryPlaceholder />}
     </AppShellClient>
@@ -193,23 +204,22 @@ function AppShellHeaderStoryBar({
   return (
     <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-background/96 backdrop-blur">
       <div className="flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-3">
-          <SidebarTrigger className="-ms-1" />
-          <Separator
-            orientation="vertical"
-            className="me-2 data-vertical:h-4 data-vertical:self-auto"
-          />
+        <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
+          <SidebarTrigger />
+          <Separator orientation="vertical" length="short" />
           <AppShellBreadcrumb organizationSlug={APP_SHELL_STORY_ORGANIZATION_SLUG} />
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
+        </Row>
+        <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
           <AppShellHeaderActions />
           {showTmsConnect ? (
-            <TmsUserConnectButton
-              organizationSlug={APP_SHELL_STORY_ORGANIZATION_SLUG}
-              providerKind="crowdin"
-              providerDisplayName="Crowdin"
-              connectMethod="oauth"
-            />
+            <Box hideBelow="small">
+              <TmsUserConnectButton
+                organizationSlug={APP_SHELL_STORY_ORGANIZATION_SLUG}
+                providerKind="crowdin"
+                providerDisplayName="Crowdin"
+                connectMethod="oauth"
+              />
+            </Box>
           ) : null}
           <NavUser
             organizationSlug={APP_SHELL_STORY_ORGANIZATION_SLUG}
@@ -222,7 +232,7 @@ function AppShellHeaderStoryBar({
               avatar: appShellStoryUser.avatarUrl ?? "",
             }}
           />
-        </div>
+        </Box>
       </div>
     </div>
   );
@@ -239,14 +249,9 @@ export function AppShellHeaderStoryFrame({
 }) {
   return (
     <AppShellStoreProvider defaultNavigationGroups={buildAppShellStoryNavigationGroups()}>
-      <SidebarProvider
-        defaultOpen
-        style={appShellStoryLayoutStyle}
-        className="min-h-[16rem] bg-background"
-      >
+      <SidebarProvider defaultOpen measures={appShellStoryMeasures}>
         <SidebarStoreBridge />
-        <Sidebar variant="sidebar" collapsible="icon" className="hidden" />
-        <SidebarInset className="min-h-[16rem] bg-background">
+        <SidebarInset>
           <AppShellHeaderStoryBar showTmsConnect={showTmsConnect} showAdminLinks={showAdminLinks} />
           <div className="px-4 py-5 sm:px-6 lg:px-8">
             {children ?? <AppShellStoryPlaceholder />}
@@ -305,18 +310,14 @@ export function AppShellSidebarStoryFrame({
       defaultNavigationGroups={buildAppShellStoryNavigationGroups()}
       workspaceFeatureFlags={ALL_WORKSPACE_FEATURE_FLAGS}
     >
-      <SidebarProvider
-        defaultOpen={!collapsed}
-        style={appShellStoryLayoutStyle}
-        className="min-h-[36rem] rounded-2xl border bg-background text-foreground"
-      >
+      <SidebarProvider defaultOpen={!collapsed} measures={appShellStoryMeasures}>
         <SidebarStoreBridge />
         {variant === "project" ? (
           <ProjectSidebarStorySetup projectId={projectId} projectName={projectName} />
         ) : null}
         {variant === "domain" ? <DomainSidebarStorySetup /> : null}
         <Sidebar variant="sidebar" collapsible="icon">
-          <SidebarHeader className="h-(--app-shell-header-height) shrink-0 justify-center border-b border-sidebar-border px-2 py-0 group-data-[collapsible=icon]:items-center">
+          <SidebarHeader>
             <OrganizationSwitcher
               activeOrganization={appShellStoryOrganizations[0]}
               organizations={[...appShellStoryOrganizations]}
@@ -324,16 +325,18 @@ export function AppShellSidebarStoryFrame({
               canInviteMembers
             />
           </SidebarHeader>
-          <SidebarContent className="gap-0 px-2 pt-2">
+          <SidebarContent>
             <AppShellNavigation organizationSlug={APP_SHELL_STORY_ORGANIZATION_SLUG} />
           </SidebarContent>
           <SidebarRail />
         </Sidebar>
-        <SidebarInset className="p-6">
-          <SidebarTrigger />
-          <p className="mt-4 text-sm text-muted-foreground">
-            Sidebar preview. Toggle collapse with the trigger above or the rail on the left.
-          </p>
+        <SidebarInset>
+          <Box padding="3u">
+            <SidebarTrigger />
+            <Text size="small" tone="subtle">
+              Sidebar preview. Toggle collapse with the trigger above or the rail on the left.
+            </Text>
+          </Box>
         </SidebarInset>
       </SidebarProvider>
     </AppShellStoreProvider>

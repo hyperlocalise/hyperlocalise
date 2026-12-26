@@ -10,9 +10,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/webhookendpoint"
 	"github.com/stretchr/testify/require"
 )
@@ -445,4 +446,135 @@ func TestSettingsCDNDestinationsNeedProjectAccess(t *testing.T) {
 	api, _ := newSettingsTestAPI(scope, "translator")
 	rec := settingsRequest(api, scope, http.MethodDelete, scope.OrgPath("/cdn-destinations/"+uuid.NewString()), nil)
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+}
+
+func TestSettingsCDNDestinationRemoval(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "developer", WithProject: true})
+	api, _ := newSettingsTestAPI(scope, "developer")
+	path := scope.OrgPath("/cdn-destinations")
+
+	insertDistribution := func(destinationID, name string, revoked, released bool) (id, hash string) {
+		t.Helper()
+		hash = strings.ReplaceAll(uuid.NewString(), "-", "")
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `insert into ota_distributions
+			(organization_id, project_id, destination_id, name, public_hash, format, revoked_at)
+			values ($1, $2, $3, $4, $5, 'json', case when $6 then now() end) returning id::text`,
+			scope.OrganizationID, scope.ProjectID, destinationID, name, hash, revoked).Scan(&id))
+		if released {
+			_, err := scope.Pool.Exec(t.Context(), `insert into ota_releases
+				(organization_id, distribution_id, sequence, manifest, contents)
+				values ($1, $2, 3, '{"languages":["fr-FR"]}', '{"fr-FR":{"messages.json":"{}"}}')`,
+				scope.OrganizationID, id)
+			require.NoError(t, err)
+		}
+		return id, hash
+	}
+	remove := func(id string) *httptest.ResponseRecorder {
+		t.Helper()
+		return settingsRequest(api, scope, http.MethodDelete, path+"/"+id, nil)
+	}
+
+	t.Run("active only", func(t *testing.T) {
+		id := insertCDNDestination(t, scope, "Active only")
+		insertDistribution(id, "Live", false, true)
+		rec := remove(id)
+		require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+		body := settingsBody(t, rec)
+		require.Equal(t, "destination_in_use", body["error"])
+		require.EqualValues(t, 1, body["details"].(map[string]any)["activeDistributionCount"])
+	})
+
+	t.Run("mixed reports both kinds and stays", func(t *testing.T) {
+		id := insertCDNDestination(t, scope, "Mixed")
+		liveID, liveHash := insertDistribution(id, "Mixed live", false, true)
+		// Two variants of one experiment count once; an archived experiment does not count.
+		for _, experiment := range []struct{ name, status, key string }{
+			{"Checkout copy", "active", "control"}, {"Old test", "archived", "control"},
+		} {
+			var experimentID string
+			require.NoError(t, scope.Pool.QueryRow(t.Context(), `insert into experiments
+				(organization_id, name, kind, status, seed, start_at, end_at)
+				values ($1, $2, 'ab', $3::experiment_status, 1, now(), now() + interval '1 day')
+				returning id::text`, scope.OrganizationID, experiment.name, experiment.status).Scan(&experimentID))
+			for _, key := range []string{experiment.key, "b"} {
+				_, err := scope.Pool.Exec(t.Context(), `with v as (insert into experiment_variants
+					(experiment_id, key) values ($2, $3) returning id)
+					insert into ota_experiment_bindings (organization_id, distribution_id, variant_id)
+					select $1, $4, id from v`, scope.OrganizationID, experimentID, key, liveID)
+				require.NoError(t, err)
+			}
+		}
+		revokedID, _ := insertDistribution(id, "Mixed revoked", true, true)
+
+		rec := settingsRequest(api, scope, http.MethodGet, path, nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		for _, raw := range settingsBody(t, rec)["destinations"].([]any) {
+			if item := raw.(map[string]any); item["id"] == id {
+				require.EqualValues(t, 1, item["activeDistributionCount"])
+				require.EqualValues(t, 1, item["revokedDistributionCount"])
+			}
+		}
+		rec = settingsRequest(api, scope, http.MethodGet, path+"/"+id+"/usage", nil)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		used := settingsBody(t, rec)["usage"].(map[string]any)["distributions"].([]any)
+		require.Len(t, used, 2)
+		require.Equal(t, "Mixed live", used[0].(map[string]any)["name"])
+		require.EqualValues(t, 3, used[0].(map[string]any)["lastReleaseSequence"])
+		require.Equal(t, liveHash, used[0].(map[string]any)["publicHash"])
+		require.Equal(t, []any{"Checkout copy"}, used[0].(map[string]any)["experimentNames"])
+		require.Equal(t, []any{}, used[1].(map[string]any)["experimentNames"])
+		require.NotNil(t, used[1].(map[string]any)["revokedAt"])
+
+		require.Equal(t, http.StatusConflict, remove(id).Code)
+		var destinationID *string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(),
+			`select destination_id::text from ota_distributions where id=$1`, revokedID).Scan(&destinationID))
+		require.Equal(t, id, *destinationID, "a refused removal detaches nothing")
+	})
+
+	t.Run("revoked only detaches and keeps history", func(t *testing.T) {
+		id := insertCDNDestination(t, scope, "Revoked only")
+		revokedID, hash := insertDistribution(id, "Gone", true, true)
+		rec := remove(id)
+		require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+
+		var destinationID *string
+		var releases int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select destination_id::text,
+			(select count(*) from ota_releases where distribution_id = d.id and contents <> '{}')
+			from ota_distributions d where id=$1`, revokedID).Scan(&destinationID, &releases))
+		require.Nil(t, destinationID)
+		require.Equal(t, 1, releases)
+		var name, bucket, keptHash string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select destination_name, bucket, public_hash
+			from ota_retired_locations where distribution_id=$1 and destination_id is null`, revokedID).
+			Scan(&name, &bucket, &keptHash))
+		require.Equal(t, []string{"Revoked only", "my-bucket", hash}, []string{name, bucket, keptHash})
+	})
+
+	t.Run("unreferenced", func(t *testing.T) {
+		require.Equal(t, http.StatusNoContent, remove(insertCDNDestination(t, scope, "Unused")).Code)
+	})
+
+	t.Run("a distribution saved at the same time blocks it", func(t *testing.T) {
+		id := insertCDNDestination(t, scope, "Raced")
+		tx, err := scope.Pool.Begin(t.Context())
+		require.NoError(t, err)
+		defer func() { _ = tx.Rollback(context.Background()) }()
+		_, err = tx.Exec(t.Context(), `insert into ota_distributions
+			(organization_id, project_id, destination_id, name, public_hash, format)
+			values ($1, $2, $3, 'Racing', $4, 'json')`,
+			scope.OrganizationID, scope.ProjectID, id, strings.ReplaceAll(uuid.NewString(), "-", ""))
+		require.NoError(t, err)
+		done := make(chan int, 1)
+		go func() { done <- remove(id).Code }()
+		select {
+		case code := <-done:
+			t.Fatalf("removal answered %d without waiting for the open insert", code)
+		case <-time.After(200 * time.Millisecond):
+		}
+		require.NoError(t, tx.Commit(t.Context()))
+		require.Equal(t, http.StatusConflict, <-done)
+	})
 }

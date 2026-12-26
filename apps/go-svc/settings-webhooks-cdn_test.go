@@ -30,10 +30,10 @@ func TestRequireSettingsCapability(t *testing.T) {
 		ran = true
 		return nil, http.StatusNoContent, nil
 	}
-	_, _, err := requireSettingsCapability(webhookWriteCapability, handler)(nil, organizationActor{role: "translator"})
+	_, _, err := requireSettingsCapability(webhookWriteCapability, handler)(nil, organizationActor{Role: "translator"})
 	_ = requireSettingsFailure(t, err, http.StatusForbidden, "forbidden")
 	require.False(t, ran)
-	_, _, err = requireSettingsCapability(webhookWriteCapability, handler)(nil, organizationActor{role: "admin"})
+	_, _, err = requireSettingsCapability(webhookWriteCapability, handler)(nil, organizationActor{Role: "admin"})
 	require.NoError(t, err)
 	require.True(t, ran)
 }
@@ -161,7 +161,7 @@ func TestWebhookHandlersRejectBadInputBeforeTheDatabase(t *testing.T) {
 }
 
 func TestCDNDestinationWorkflow(t *testing.T) {
-	actor := organizationActor{organizationID: "org", userID: "user"}
+	actor := organizationActor{OrganizationID: "org", UserID: "user"}
 	request := func(id, body string) *http.Request {
 		r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
 		r.SetPathValue("destinationId", id)
@@ -187,11 +187,16 @@ func TestCDNDestinationWorkflow(t *testing.T) {
 	require.Equal(t, "update_cdn_destination", action)
 	require.Equal(t, id, sent["destinationId"])
 
+	_, _, err = api.testCDNDestination(request(id, ""), actor)
+	require.NoError(t, err)
+	require.Equal(t, "test_cdn_destination", action)
+	require.Equal(t, id, sent["destinationId"])
+
 	_, _, err = api.createCDNDestination(request("", `{`), actor)
 	_ = requireSettingsFailure(t, err, http.StatusBadRequest, "invalid_cdn_destination_payload")
 	_, _, err = api.updateCDNDestination(request(id, `{} {}`), actor)
 	_ = requireSettingsFailure(t, err, http.StatusBadRequest, "invalid_cdn_destination_payload")
-	for _, fn := range []settingsHandler{api.updateCDNDestination, api.deleteCDNDestination} {
+	for _, fn := range []settingsHandler{api.updateCDNDestination, api.testCDNDestination, api.deleteCDNDestination} {
 		_, _, err = fn(request("nope", `{}`), actor)
 		_ = requireSettingsFailure(t, err, http.StatusNotFound, "destination_not_found")
 	}

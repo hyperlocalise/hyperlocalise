@@ -48,8 +48,8 @@ export const automationEditorMockMessages = defineMessages({
   },
   stepTriggerDescription: {
     defaultMessage:
-      "This automation runs every time code is pushed to main — no manual intervention needed.",
-    id: "8r7uZX8bHZ",
+      "This automation runs every time code is pushed to main, with no manual intervention needed.",
+    id: "d9zTZCPr3X",
     description: "Step 2 description",
   },
   stepInstructionsTitle: {

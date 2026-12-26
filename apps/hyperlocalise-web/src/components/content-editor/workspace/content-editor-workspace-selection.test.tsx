@@ -26,9 +26,13 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
-import type { ContentEditorLayoutPresetId } from "./views/content-editor-layout-presets";
 
 // The multilingual table loads each cell's translation through this hook.
+// The grid view builds a go-svc client for the Match % column; these tests render no AuthKit provider.
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: null, loading: false, accessToken: undefined }),
+}));
+
 vi.mock("@/components/content-editor/project-file/use-content-editor-segment-target", () => ({
   useContentEditorSegmentTarget: () => ({
     data: { text: "", isApproved: false },
@@ -60,18 +64,8 @@ const SEGMENT_KEYS = contentEditorSegmentsFixture
   .filter((segment) => ["seg-01", "seg-02", "seg-03"].includes(segment.id))
   .map((segment) => segment.key);
 
-/** Layouts that list strings: the strings list beside the editor, the grid, and every language. */
-const LIST_LAYOUTS = ["focus", "sidebars", "all-languages"] as const;
-
-/** Focus tucks the strings list into the left rail; open it so its rows render. */
-async function showStringsList(
-  user: ReturnType<typeof userEvent.setup>,
-  layoutPreset: ContentEditorLayoutPresetId,
-) {
-  if (layoutPreset === "focus") {
-    await user.click(await screen.findByRole("tab", { name: "Strings" }));
-  }
-}
+/** Layouts that list strings: the grid, and every language. */
+const LIST_LAYOUTS = ["sidebars", "all-languages"] as const;
 
 function renderWorkspace(
   props: Partial<Parameters<typeof ContentEditorWorkspaceContainer>[0]> = {},
@@ -114,7 +108,6 @@ describe("ContentEditorWorkspaceContainer selection", () => {
     async (layoutPreset) => {
       const user = userEvent.setup();
       renderWorkspace({ layoutPreset, review: { onBulkLock: vi.fn() } });
-      await showStringsList(user, layoutPreset);
 
       const firstBox = await screen.findByRole("checkbox", { name: `Select ${SEGMENT_KEYS[0]}` });
       await user.click(firstBox);
@@ -140,7 +133,6 @@ describe("ContentEditorWorkspaceContainer selection", () => {
         layoutPreset,
         initialState: createContentEditorWorkspaceState({ selectedSegmentId: "seg-01" }),
       });
-      await showStringsList(user, layoutPreset);
       const drawn = (await screen.findAllByRole("checkbox", { name: /^Select / })).length;
       const selectAll = screen.getByRole("button", { name: /^Select all loaded \(\d+\)$/ });
       const loaded = Number(/\((\d+)\)/.exec(selectAll.textContent ?? "")?.[1]);
@@ -158,7 +150,6 @@ describe("ContentEditorWorkspaceContainer selection", () => {
     async (layoutPreset) => {
       const user = userEvent.setup();
       renderWorkspace({ layoutPreset, review: { onBulkLock: vi.fn() } });
-      await showStringsList(user, layoutPreset);
       const box = (index: number) =>
         screen.getByRole("checkbox", { name: `Select ${SEGMENT_KEYS[index]}` });
       const shiftClick = async (element: HTMLElement) => {
@@ -210,11 +201,10 @@ describe("ContentEditorWorkspaceContainer selection", () => {
     expect(box(2)).toBeChecked();
   });
 
-  it("does not approve with Ctrl+Enter in Focus while a ticked string's box has focus", async () => {
+  it("does not approve with Ctrl+Enter while a ticked string's box has focus", async () => {
     const user = userEvent.setup();
     const onApprove = vi.fn().mockResolvedValue("reviewed");
-    renderWorkspace({ layoutPreset: "focus", review: { onApprove } });
-    await showStringsList(user, "focus");
+    renderWorkspace({ layoutPreset: "sidebars", review: { onApprove } });
 
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /Approve/i })).not.toBeDisabled(),

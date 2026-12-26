@@ -95,6 +95,7 @@ describe("importCatBilingualRows", () => {
       branchName: undefined,
       status: "needs_review",
       requireMatchingInlineTags: true,
+      ignoreLineBreakStyle: true,
     });
     expect(mocks.importApprovedProjectTranslationsFromEntries).toHaveBeenCalledWith({
       organizationId: "org-1",
@@ -106,6 +107,7 @@ describe("importCatBilingualRows", () => {
       branchName: undefined,
       status: "needs_review",
       requireMatchingInlineTags: true,
+      ignoreLineBreakStyle: true,
     });
     expect(mocks.enqueueFileTranslationsImportedActivity).toHaveBeenCalledTimes(2);
   });
@@ -141,6 +143,7 @@ describe("importCatBilingualRows", () => {
       branchName: "feature-checkout",
       status: "needs_review",
       requireMatchingInlineTags: true,
+      ignoreLineBreakStyle: true,
     });
   });
 
@@ -234,6 +237,37 @@ describe("importCatBilingualRows", () => {
     expect(mocks.importApprovedProjectTranslationsFromEntries).toHaveBeenCalledWith(
       expect.objectContaining({ requireMatchingInlineTags: true }),
     );
+  });
+
+  it("lists the first rows skipped for must-fix QA checks across files", async () => {
+    mocks.importApprovedProjectTranslationsFromEntries.mockImplementation(
+      async (input: { entries: Record<string, string> }) => {
+        const keys = Object.keys(input.entries);
+        return {
+          matched: keys.length,
+          imported: 0,
+          unchanged: 0,
+          skipped: keys.length,
+          qaMustFix: keys.length,
+          qaMustFixKeys: keys,
+        };
+      },
+    );
+    const keys = Array.from({ length: 15 }, (_, index) => `k${index}`);
+
+    const counts = await importCatBilingualRows({
+      organizationId: "org-1",
+      projectId: "project-1",
+      sourcePath: "*",
+      targetLocale: "fr",
+      rows: ["a.json", "b.json"].flatMap((sourcePath) =>
+        keys.map((key) => row({ key, sourcePath })),
+      ),
+      protections: {},
+    });
+
+    expect(counts.qaMustFix).toBe(30);
+    expect(counts.qaMustFixKeys).toEqual([...keys, ...keys.slice(0, 5)]);
   });
 
   it("rejects oversized bilingual imports before applying translations", async () => {

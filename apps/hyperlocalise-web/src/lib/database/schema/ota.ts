@@ -51,6 +51,20 @@ export type OtaManifestSnapshot = {
   content: Record<string, string[]>;
 };
 
+/**
+ * What a release changed for apps, counted when it was published, so a release list can show it
+ * without reading any file body. Counts cover every string, also past a comparison's row limit.
+ */
+export type OtaReleaseChangeSummary = {
+  added: number;
+  updated: number;
+  removed: number;
+  /** Locales with at least one changed string. */
+  localesChanged: number;
+  /** Locales compared: the release's own, and any it dropped. */
+  localesTotal: number;
+};
+
 /** Locale → export path (no leading slash) → serialized file body. */
 export type OtaReleaseContents = Record<string, Record<string, string>>;
 
@@ -137,6 +151,24 @@ export const otaDistributions = pgTable(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    /**
+     * Locales turned off for apps. Releases still carry them, but the manifest leaves them out of
+     * `languages`, so apps stop loading them after their next manifest refresh.
+     */
+    disabledLocales: jsonb("disabled_locales")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    /** Locale → the name an app's language picker shows. Not in the public manifest yet. */
+    localeDisplayNames: jsonb("locale_display_names")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    /** App locale → distribution locale. Takes priority over the project's export codes. */
+    languageMapping: jsonb("language_mapping")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     format: otaDistributionFormatEnum("format").notNull(),
     /** Native version branch whose files this distribution publishes. */
     branchName: text("branch_name").notNull().default("main"),
@@ -188,11 +220,18 @@ export const otaReleases = pgTable(
     // Storage key, stored-file id, or CDN object path. Null until upload lands.
     artifactPointer: text("artifact_pointer"),
     manifest: jsonb("manifest").$type<OtaManifestSnapshot>().notNull(),
+    /**
+     * Every locale the release carries, in fallback order. `manifest.languages` leaves out the ones
+     * turned off since. Null on older releases: their `languages` is complete until one is.
+     */
+    locales: jsonb("locales").$type<string[]>(),
     // Approved snapshot bodies keyed by locale then export path. Empty object until release.
     contents: jsonb("contents")
       .$type<OtaReleaseContents>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    /** Null for releases published before the counts were recorded. */
+    changeSummary: jsonb("change_summary").$type<OtaReleaseChangeSummary>(),
     releasedByUserId: uuid("released_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -236,5 +275,129 @@ export const otaExperimentBindings = pgTable(
     uniqueIndex("ota_experiment_bindings_variant_id_key").on(table.variantId),
     index("idx_ota_experiment_bindings_org").on(table.organizationId),
     index("idx_ota_experiment_bindings_distribution_id").on(table.distributionId),
+  ],
+);
+
+export const OTA_DISTRIBUTION_EVENT_KINDS = [
+  "created",
+  "updated",
+  "moved",
+  "rotated",
+  "revoked",
+] as const;
+export type OtaDistributionEventKind = (typeof OTA_DISTRIBUTION_EVENT_KINDS)[number];
+
+export type OtaDistributionField =
+  | "name"
+  | "format"
+  | "files"
+  | "locales"
+  | "destination"
+  | "availability"
+  | "displayNames"
+  | "languageMapping";
+
+export type OtaDistributionEventDetails = {
+  /** For `updated`: which settings changed. */
+  changedFields?: OtaDistributionField[];
+  /** For `moved`: destination names, null for the hosted CDN. */
+  fromDestination?: string | null;
+  toDestination?: string | null;
+};
+
+/**
+ * What happened to a distribution besides its releases, written in the transaction that made the
+ * change. The Releases activity feed reads these next to `ota_releases`, which already records who
+ * published what.
+ */
+export const otaDistributionEvents = pgTable(
+  "ota_distribution_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    distributionId: uuid("distribution_id")
+      .notNull()
+      .references(() => otaDistributions.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<OtaDistributionEventKind>().notNull(),
+    /** Null when the member's account was deleted, or for an event from before this was recorded. */
+    actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    details: jsonb("details")
+      .$type<OtaDistributionEventDetails>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    index("idx_ota_distribution_events_project").on(table.projectId, table.createdAt, table.id),
+    index("idx_ota_distribution_events_distribution").on(
+      table.distributionId,
+      table.createdAt,
+      table.id,
+    ),
+    index("idx_ota_distribution_events_org").on(table.organizationId),
+    check(
+      "ota_distribution_events_kind_check",
+      sql`${table.kind} in ('created', 'updated', 'moved', 'rotated', 'revoked')`,
+    ),
+  ],
+);
+
+export const OTA_RETIRED_LOCATION_REASONS = ["moved", "rotated", "revoked"] as const;
+export type OtaRetiredLocationReason = (typeof OTA_RETIRED_LOCATION_REASONS)[number];
+
+/**
+ * A place a distribution's files used to be served from: its old destination after a move, its old
+ * hash after a rotation, or its last address after a revoke. The destination's name, bucket and
+ * public URL are copied here, so the record stays readable after the saved connection is removed.
+ *
+ * `cleaned_at` is null while files may still be there: on purpose after a move (apps on the old URL
+ * keep the last release they had), or because deleting them failed.
+ */
+export const otaRetiredLocations = pgTable(
+  "ota_retired_locations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    distributionId: uuid("distribution_id")
+      .notNull()
+      .references(() => otaDistributions.id, { onDelete: "cascade" }),
+    /** Null for the hosted CDN, and for a custom destination whose connection was removed. */
+    destinationId: uuid("destination_id").references(() => organizationCdnDestinations.id, {
+      onDelete: "set null",
+    }),
+    hosted: boolean("hosted").notNull(),
+    destinationName: text("destination_name"),
+    bucket: text("bucket"),
+    publicBaseUrl: text("public_base_url").notNull(),
+    publicHash: text("public_hash").notNull(),
+    /**
+     * What the hosted CDN keeps serving at this address after a move away from it: the release that
+     * was live and its manifest then. Null for other locations, whose own files keep that.
+     */
+    servedReleaseId: uuid("served_release_id").references(() => otaReleases.id, {
+      onDelete: "set null",
+    }),
+    servedManifest: jsonb("served_manifest").$type<OtaManifestSnapshot>(),
+    reason: text("reason").$type<OtaRetiredLocationReason>().notNull(),
+    retiredAt: timestamp("retired_at", { withTimezone: true }).notNull().defaultNow(),
+    cleanedAt: timestamp("cleaned_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("idx_ota_retired_locations_distribution").on(table.distributionId, table.retiredAt),
+    index("idx_ota_retired_locations_org").on(table.organizationId),
+    index("idx_ota_retired_locations_destination").on(table.destinationId),
+    check(
+      "ota_retired_locations_reason_check",
+      sql`${table.reason} in ('moved', 'rotated', 'revoked')`,
+    ),
   ],
 );

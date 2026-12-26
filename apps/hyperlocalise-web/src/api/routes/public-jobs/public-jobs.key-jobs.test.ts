@@ -184,6 +184,23 @@ describe("public key jobs", () => {
     });
   });
 
+  it("refuses an archived project", async () => {
+    const { apiKey, project } = await createPublicApiFixture();
+    await insertKey(project, "a");
+    await db
+      .update(schema.projects)
+      .set({ isActive: false })
+      .where(eq(schema.projects.id, project.id));
+
+    const response = await client.api.v1.jobs.$post(
+      { json: keyJob(project.id, { keys: ["a"] }) },
+      { headers: { "x-api-key": apiKey } },
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "project_archived" });
+  });
+
   it("refuses an external TMS project and the AI-only overwrite flag", async () => {
     const { apiKey, project } = await createPublicApiFixture();
     await insertKey(project, "a");
@@ -216,17 +233,34 @@ describe("public key jobs", () => {
     expect(await external.json()).toMatchObject({ error: "project_not_native" });
   });
 
-  it("refuses a selection that matches no visible string, and two ways of picking", async () => {
+  it("refuses a selection that matches no visible string, unknown keys, and two ways of picking", async () => {
     const { apiKey, project } = await createPublicApiFixture();
-    await insertKey(project, "hidden", { isHidden: true });
+    await insertKey(project, "hidden", { isHidden: true, tags: ["gone"] });
     await insertKey(project, "no-file", { inFile: false });
+    await insertKey(project, "home.title");
 
     const none = await client.api.v1.jobs.$post(
-      { json: keyJob(project.id, { keys: ["hidden", "no-file", "missing"] }) },
+      { json: keyJob(project.id, { tags: ["gone"] }) },
       { headers: { "x-api-key": apiKey } },
     );
     expect(none.status).toBe(400);
     expect(await none.json()).toMatchObject({ error: "no_strings_matched" });
+
+    // One known key does not make the others go through: a typo is refused, not dropped.
+    const unknown = await client.api.v1.jobs.$post(
+      {
+        json: keyJob(project.id, {
+          keys: ["home.title", "hidden", "no-file", "missing", "hidden"],
+        }),
+      },
+      { headers: { "x-api-key": apiKey } },
+    );
+    expect(unknown.status).toBe(400);
+    expect(await unknown.json()).toEqual({
+      error: "unknown_keys",
+      message: "Some keys are not visible strings in the project's files on this branch",
+      details: { keys: ["hidden", "no-file", "missing"] },
+    });
 
     const both = await client.api.v1.jobs.$post(
       { json: keyJob(project.id, { keys: ["a"], tags: ["b"] }) },

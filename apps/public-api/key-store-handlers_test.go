@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/stretchr/testify/require"
 )
 
@@ -198,6 +199,20 @@ func TestKeyJobRoutes(t *testing.T) {
 		w = sendResource(t, resourcePrincipal(keyJobScopes...), store, http.MethodDelete, "/v1/jobs/job-1/locales/fr", "")
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 		require.Equal(t, "fr", store.jobLocale)
+	})
+
+	t.Run("names the tasks that hold the strings", func(t *testing.T) {
+		for target, body := range map[string]string{
+			"/v1/jobs/job-1/strings": `{"keys":["a"]}`,
+			"/v1/jobs/job-1/locales": `{"locale":"de"}`,
+		} {
+			store := &fakeResourceStore{}
+			store.keyErr = nativejob.StringsInActiveTaskError{JobIDs: []string{"job-2"}}
+			w := sendResource(t, resourcePrincipal(keyJobScopes...), store, http.MethodPost, target, body)
+			require.Equal(t, http.StatusConflict, w.Code, target)
+			require.Contains(t, w.Body.String(), `"error":"strings_in_active_task"`, target)
+			require.Contains(t, w.Body.String(), `"details":{"jobIds":["job-2"]}`, target)
+		}
 	})
 
 	t.Run("maps key job errors", func(t *testing.T) {

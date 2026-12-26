@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
@@ -22,7 +23,6 @@ import {
   hasSaveFailureCheck,
   mergeSegmentIntelligenceOnHydrate,
   resolveSegmentIntelligenceForDisplay,
-  withoutSaveFailureChecks,
 } from "./content-editor-workspace-store-utils";
 
 describe("withoutSaveFailureChecks", () => {
@@ -122,6 +122,36 @@ describe("mergeSegmentIntelligenceOnHydrate", () => {
     expect(merged?.translationMemoryMatches).toHaveLength(1);
     expect(merged?.keyTags).toEqual(["release-7"]);
     expect(merged?.designUrl).toBeUndefined();
+  });
+
+  it("takes the context note from the next snapshot, cleared or not", () => {
+    const currentState = {
+      intelligence: baseIntelligence,
+      segmentIntelligence: {
+        "seg-02": {
+          glossaryTerms: [],
+          productMeaning: "Old note",
+          translationMemoryMatches: [
+            { id: "tm-1", sourceText: "Hi", targetText: "Salut", matchPercent: 100 },
+          ],
+        },
+      },
+    };
+    const mergeWith = (next: { productMeaning?: string }) =>
+      mergeSegmentIntelligenceOnHydrate({
+        nextInitialState: createContentEditorWorkspaceState({
+          segmentIntelligence: { "seg-02": { glossaryTerms: [], ...next } },
+        }),
+        currentState,
+        segmentId: "seg-02",
+        existing: undefined,
+      });
+
+    expect(mergeWith({ productMeaning: "Checkout button" })?.productMeaning).toBe(
+      "Checkout button",
+    );
+    expect(mergeWith({ productMeaning: undefined })?.productMeaning).toBeUndefined();
+    expect(mergeWith({})?.productMeaning).toBe("Old note");
   });
 
   it("preserves current agent context when the next snapshot omits it", () => {

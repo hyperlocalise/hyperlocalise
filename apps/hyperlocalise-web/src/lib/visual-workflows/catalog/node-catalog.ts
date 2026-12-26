@@ -10,36 +10,48 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+// The API reads this catalog too. The main entry creates a React context, which fails there.
 import type { Icon } from "@phosphor-icons/react";
 import {
-  BrainIcon,
-  ScalesIcon,
-  ClockIcon,
-  LightningIcon,
-  GitBranchIcon,
-  FolderIcon,
-  GlobeIcon,
-  EnvelopeIcon,
   ArrowClockwiseIcon,
-  PathIcon,
-  CheckSquareIcon,
-  UploadSimpleIcon,
   BracketsCurlyIcon,
-  GitMergeIcon,
-  TranslateIcon,
-  UserCheckIcon,
   ChartBarIcon,
-  SealCheckIcon,
-  WebhooksLogoIcon,
-  ListChecksIcon,
-  FilesIcon,
+  CheckSquareIcon,
+  ClockIcon,
+  DownloadSimpleIcon,
+  EnvelopeIcon,
   FileMagnifyingGlassIcon,
+  FilesIcon,
+  FolderIcon,
+  GitBranchIcon,
+  GitMergeIcon,
+  GitPullRequestIcon,
+  GlobeIcon,
+  HandTapIcon,
   ListMagnifyingGlassIcon,
+  PaperPlaneRightIcon,
+  PathIcon,
+  ScalesIcon,
+  SealCheckIcon,
+  SlackLogoIcon,
+  StackIcon,
+  TextTIcon,
+  KanbanIcon,
+  TranslateIcon,
+  UploadSimpleIcon,
+  UserCheckIcon,
   UserSwitchIcon,
   UsersThreeIcon,
-  TextTIcon,
-  StackIcon,
+  WebhooksLogoIcon,
 } from "@phosphor-icons/react/ssr";
+import {
+  AutomationsIcon,
+  FailedIcon,
+  JobsIcon,
+  QaIcon,
+  TranslationMemoriesIcon,
+} from "@/components/ui/app-icons";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
@@ -69,7 +81,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "trigger.manual",
     category: "trigger",
     enabled: true,
-    icon: ClockIcon,
+    icon: HandTapIcon,
   },
   {
     type: "trigger.scheduled",
@@ -99,7 +111,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "trigger.job_changed",
     category: "trigger",
     enabled: true,
-    icon: ListChecksIcon,
+    icon: JobsIcon,
   },
   {
     type: "action.http",
@@ -114,16 +126,28 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     icon: FolderIcon,
   },
   {
+    type: "action.create_pull_request",
+    category: "action",
+    enabled: true,
+    icon: GitPullRequestIcon,
+  },
+  {
     type: "action.notify_slack",
     category: "action",
     enabled: true,
-    icon: EnvelopeIcon,
+    icon: SlackLogoIcon,
   },
   {
     type: "action.notify_email",
     category: "action",
     enabled: true,
     icon: EnvelopeIcon,
+  },
+  {
+    type: "action.create_issue",
+    category: "action",
+    enabled: true,
+    icon: KanbanIcon,
   },
   {
     type: "action.machine_translate",
@@ -159,13 +183,19 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "action.run_qa",
     category: "localization",
     enabled: true,
-    icon: SealCheckIcon,
+    icon: QaIcon,
   },
   {
     type: "action.list_source_files",
     category: "localization",
     enabled: true,
     icon: FilesIcon,
+  },
+  {
+    type: "action.promote_to_master_tm",
+    category: "localization",
+    enabled: true,
+    icon: TranslationMemoriesIcon,
   },
   {
     type: "action.list_review_work",
@@ -232,6 +262,24 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     category: "localization",
     enabled: true,
     icon: ChartBarIcon,
+  },
+  {
+    type: "action.tms_create_job",
+    category: "localization",
+    enabled: true,
+    icon: PaperPlaneRightIcon,
+  },
+  {
+    type: "action.tms_check_progress",
+    category: "localization",
+    enabled: true,
+    icon: ChartBarIcon,
+  },
+  {
+    type: "action.tms_get_translations",
+    category: "localization",
+    enabled: true,
+    icon: DownloadSimpleIcon,
   },
   {
     type: "logic.if",
@@ -315,7 +363,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "ai.agent",
     category: "ai",
     enabled: true,
-    icon: BrainIcon,
+    icon: UnicornIcon,
   },
   {
     type: "ai.decide",
@@ -369,7 +417,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "flow.fail",
     category: "flow",
     enabled: true,
-    icon: LightningIcon,
+    icon: FailedIcon,
   },
   {
     type: "logic.merge",
@@ -406,7 +454,7 @@ export const VISUAL_CATALOG_CATEGORY_ORDER: readonly VisualCatalogCategory[] = [
   "flow",
 ];
 
-export const TRIGGER_BADGE_ICON = LightningIcon;
+export const TRIGGER_BADGE_ICON = AutomationsIcon;
 
 export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
   switch (type) {
@@ -454,6 +502,23 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
         projectFolder: "",
         onError: "stop",
       };
+    case "action.create_pull_request":
+      return {
+        kind: "action.create_pull_request",
+        provider: "github",
+        connectionId: "",
+        repositoryId: "",
+        repositoryFullName: "",
+        headRef: "",
+        baseRef: "main",
+        changeReference: "",
+        title: "",
+        description: "",
+        draft: false,
+        reviewers: "",
+        labels: "",
+        onError: "stop",
+      };
     case "action.notify_slack":
       return { kind: "action.notify_slack", channelId: "", message: "", onError: "stop" };
     case "action.notify_email":
@@ -464,6 +529,16 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
         recipients: "",
         subject: "",
         message: "",
+        onError: "stop",
+      };
+    case "action.create_issue":
+      return {
+        kind: "action.create_issue",
+        tracker: "",
+        destination: "",
+        title: "",
+        description: "",
+        priority: "",
         onError: "stop",
       };
     case "action.machine_translate":
@@ -539,6 +614,13 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
       return { kind: "action.list_source_files", projectId: "", pathPrefix: "", onError: "stop" };
     case "action.list_review_work":
       return { kind: "action.list_review_work", projectId: "", pathPrefix: "", onError: "stop" };
+    case "action.promote_to_master_tm":
+      return {
+        kind: "action.promote_to_master_tm",
+        projectId: "",
+        targetLocale: "",
+        onError: "stop",
+      };
     case "action.translation_as_source":
       return {
         kind: "action.translation_as_source",
@@ -632,6 +714,38 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
         languageIds: "",
         taskIds: "",
         preTranslationId: "",
+        onError: "stop",
+      };
+    case "action.tms_create_job":
+      return {
+        kind: "action.tms_create_job",
+        provider: "",
+        tmsProjectId: "",
+        sourceFileId: "{{ trigger.sourceFileId }}",
+        languageIds: "",
+        title: "{{ trigger.fileName }}",
+        description: "",
+        dueAt: "",
+        assigneeIds: "",
+        onError: "stop",
+      };
+    case "action.tms_check_progress":
+      return {
+        kind: "action.tms_check_progress",
+        provider: "",
+        tmsProjectId: "",
+        jobIds: "",
+        onError: "stop",
+      };
+    case "action.tms_get_translations":
+      return {
+        kind: "action.tms_get_translations",
+        provider: "",
+        tmsProjectId: "",
+        jobIds: "",
+        sourceFileId: "{{ trigger.sourceFileId }}",
+        languageIds: "",
+        importMode: "needs_review",
         onError: "stop",
       };
     case "logic.if":
@@ -749,7 +863,8 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
         reviewerType: "user",
         reviewerId: "",
         prompt: "",
-        deadline: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        // A period, not a date: a workflow that runs again needs a new deadline each time.
+        dueInHours: 24,
       };
     case "flow.wait":
       return {
@@ -868,6 +983,7 @@ const JOB_CHANGED_EVENT_LABELS: Record<string, string> = {
   "job.status_changed": "Status changed",
   "job.assignee_changed": "Assignee changed",
   "job.due_date_changed": "Due date changed",
+  "job.urgency_changed": "Marked as urgent or not",
   "job.details_changed": "Title or description changed",
 };
 
@@ -905,10 +1021,18 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
       return config.method;
     case "action.content_sync":
       return config.resourceKey.trim() || config.provider;
+    case "action.create_pull_request":
+      return config.repositoryFullName.trim() || config.provider;
     case "action.notify_slack":
       return config.channelId ? "Slack" : "Slack channel";
     case "action.notify_email":
       return config.from ? config.provider : "Email";
+    case "action.create_issue":
+      return config.tracker === "linear"
+        ? "Linear"
+        : config.tracker === "jira"
+          ? "Jira"
+          : "No tracker";
     case "action.machine_translate":
       return config.targetLocales.trim() || "All target locales";
     case "action.create_translation_job":
@@ -933,6 +1057,8 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
       return config.pathPrefix.trim() || "All source files";
     case "action.list_review_work":
       return config.pathPrefix.trim() || "All files";
+    case "action.promote_to_master_tm":
+      return config.targetLocale.trim() || "All languages";
     case "action.translation_as_source":
       return config.destinationProjectId ? "Send to project" : "Select project";
     case "action.find_string_context":
@@ -959,6 +1085,12 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
       return config.taskType === "translate" ? "Translate" : "Proofread";
     case "action.crowdin_check_progress":
       return config.taskIds.trim() ? "Tasks and strings" : "Strings";
+    case "action.tms_create_job":
+      return config.provider || "No TMS";
+    case "action.tms_check_progress":
+      return config.jobIds.trim() ? "Jobs" : "All open jobs";
+    case "action.tms_get_translations":
+      return config.importMode === "approve_changed" ? "Approve" : "To review";
     case "logic.if":
       return config.condition.trim() ? "1 condition" : "No condition";
     case "logic.switch":

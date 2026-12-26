@@ -21,6 +21,7 @@ import { uiPattern, uiText } from "../helpers/ui-text";
 describe("sign out", () => {
   useE2eBrowser();
 
+  // @journey people.signin.out
   it("clears the session from the account menu and returns to sign-in", async () => {
     const page = getE2ePage();
     await loginAsAdmin(page);

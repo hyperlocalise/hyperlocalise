@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -36,7 +37,7 @@ func (api *issueSheetAPI) listRelationships(ctx context.Context, actor issueShee
 }
 
 func (api *issueSheetAPI) queryRelationships(ctx context.Context, actor issueSheetActor, issueID string, outgoing bool) ([]map[string]any, error) {
-	accessSQL := formatQaProjectTeamAccessSQL(3, 4, 1)
+	accessSQL := formatProjectReadAccessSQL(3, 4, 1)
 	var sql string
 	if outgoing {
 		sql = `
@@ -159,6 +160,9 @@ func (api *issueSheetAPI) createRelationship(ctx context.Context, actor issueShe
 		"issue_sheet_relationships:"+actor.organizationID); err != nil {
 		return nil, 0, err
 	}
+	if err := queries.LockEditable(ctx, tx, project.shared(), issueID); err != nil {
+		return nil, 0, err
+	}
 
 	if storedKind == "duplicate_of" {
 		var existing string
@@ -215,7 +219,7 @@ func (api *issueSheetAPI) createRelationship(ctx context.Context, actor issueShe
 		actor.organizationID, relationshipProjectID, storedIssueID, storedRelatedID, storedKind, actor.userID,
 	).Scan(&relationshipID, &createdAt)
 	if err != nil {
-		if strings.Contains(err.Error(), "duplicate") || strings.Contains(err.Error(), "unique") {
+		if isUniqueViolation(err) {
 			return nil, 0, issueSheetFailure(409, "relationship_already_exists", "This relationship already exists")
 		}
 		return nil, 0, err
@@ -258,19 +262,27 @@ func (api *issueSheetAPI) deleteRelationship(ctx context.Context, actor issueShe
 	if err != nil {
 		return nil, 0, err
 	}
-	var relatedIssueID, kind string
-	err = api.pool.QueryRow(ctx, `
-        select related_issue_id, kind from issue_sheet_relationships
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := queries.LockEditable(ctx, tx, project.shared(), issueID); err != nil {
+		return nil, 0, err
+	}
+	var storedIssueID, storedRelatedID, storedKind string
+	err = tx.QueryRow(ctx, `
+        select issue_id, related_issue_id, kind from issue_sheet_relationships
         where organization_id = $1 and id = $2
           and (issue_id = $3 or related_issue_id = $3)
-        limit 1`, actor.organizationID, relationshipID, issueID).Scan(&relatedIssueID, &kind)
+        limit 1`, actor.organizationID, relationshipID, issueID).Scan(&storedIssueID, &storedRelatedID, &storedKind)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, issueSheetFailure(404, "relationship_not_found", "Relationship not found")
 	}
 	if err != nil {
 		return nil, 0, err
 	}
-	tag, err := api.pool.Exec(ctx, `
+	tag, err := tx.Exec(ctx, `
         delete from issue_sheet_relationships
         where organization_id = $1 and id = $2`, actor.organizationID, relationshipID)
 	if err != nil {
@@ -279,11 +291,21 @@ func (api *issueSheetAPI) deleteRelationship(ctx context.Context, actor issueShe
 	if tag.RowsAffected() == 0 {
 		return nil, 0, issueSheetFailure(404, "relationship_not_found", "Relationship not found")
 	}
-	_, _ = api.pool.Exec(ctx, `
+	// The history is this query's, so it names the other one, from this side of the link.
+	relatedIssueID, kind := storedRelatedID, presentRelationshipKind(storedKind, "outgoing")
+	if storedRelatedID == issueID {
+		relatedIssueID, kind = storedIssueID, presentRelationshipKind(storedKind, "incoming")
+	}
+	if _, err := tx.Exec(ctx, `
         insert into issue_sheet_activities (
             organization_id, project_id, issue_id, actor_user_id, type, payload, created_at
         ) values ($1, $2, $3, $4, 'relationship_removed', jsonb_build_object('relatedIssueId', $5::text, 'kind', $6::text), clock_timestamp())`,
-		actor.organizationID, project.ID, issueID, actor.userID, relatedIssueID, kind)
+		actor.organizationID, project.ID, issueID, actor.userID, relatedIssueID, kind); err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
+	}
 	return nil, 204, nil
 }
 

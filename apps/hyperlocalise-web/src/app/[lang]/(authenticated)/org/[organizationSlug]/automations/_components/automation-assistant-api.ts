@@ -37,7 +37,7 @@ export async function createAssistantSession(
     json: key ?? { automationId: null },
   });
   if (response.status !== 201) {
-    throw await readApiResponseError(response, "Could not start the assistant.");
+    throw await readApiResponseError(response, "Couldn't start the assistant.");
   }
   return ((await response.json()) as { session: AssistantSession }).session;
 }
@@ -51,7 +51,7 @@ export async function findAssistantSession(
     query: key,
   });
   if (response.status !== 200) {
-    throw await readApiResponseError(response, "Could not load the assistant.");
+    throw await readApiResponseError(response, "Couldn't load the assistant.");
   }
   return (await response.json()) as {
     session: AssistantSession | null;
@@ -70,7 +70,7 @@ export async function loadAssistantSession(
     return null;
   }
   if (response.status !== 200) {
-    throw await readApiResponseError(response, "Could not load the assistant.");
+    throw await readApiResponseError(response, "Couldn't load the assistant.");
   }
   return (await response.json()) as { session: AssistantSession; messages: AssistantMessage[] };
 }
@@ -85,7 +85,7 @@ export async function bindAssistantSession(
     json: { automationId },
   });
   if (response.status !== 200) {
-    throw await readApiResponseError(response, "Could not keep the assistant's conversation.");
+    throw await readApiResponseError(response, "Couldn't keep the assistant's conversation.");
   }
 }
 
@@ -97,7 +97,7 @@ export async function deleteAssistantSession(
     param: { organizationSlug, sessionId },
   });
   if (response.status !== 204 && response.status !== 404) {
-    throw await readApiResponseError(response, "Could not start over.");
+    throw await readApiResponseError(response, "Couldn't start over.");
   }
 }
 
@@ -134,7 +134,7 @@ async function fetchAssistantTurn(input: RequestInfo | URL, init?: RequestInit):
   if (response.ok) {
     return response;
   }
-  const error = await readApiResponseError(response, "Could not send the message.");
+  const error = await readApiResponseError(response, "Couldn't send the message.");
   if (isApiResponseErrorCode(error, "turn_in_progress")) {
     throw new AssistantTurnInProgressError();
   }

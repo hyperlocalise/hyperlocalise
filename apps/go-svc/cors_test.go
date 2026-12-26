@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/browserorigin"
 	"github.com/stretchr/testify/require"
 )
 
@@ -30,7 +31,7 @@ func TestAllowedBrowserOrigin(t *testing.T) {
 		{name: "empty", origin: "", host: "api.hyperlocalise.com", allowed: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.allowed, allowedBrowserOrigin(tc.origin, tc.host))
+			require.Equal(t, tc.allowed, browserorigin.Allowed(tc.origin, tc.host))
 		})
 	}
 }
@@ -105,6 +106,7 @@ func TestCORSMiddleware(t *testing.T) {
 	require.Equal(t, http.StatusOK, getRec.Code)
 	require.Equal(t, "https://hyperlocalize.com", getRec.Header().Get("Access-Control-Allow-Origin"))
 	require.Contains(t, getRec.Header().Get("Access-Control-Expose-Headers"), "X-Export-Extension")
+	require.Contains(t, getRec.Header().Get("Access-Control-Expose-Headers"), "Idempotent-Replayed")
 
 	t.Setenv("GO_SVC_CORS_ORIGINS", "https://preview.example:443")
 	preview := httptest.NewRequest(http.MethodOptions, "http://api.hyperlocalise.com/v1/orgs/acme/teams", nil)

@@ -13,6 +13,7 @@ import (
 
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	awssecretsmanager "github.com/aws/aws-sdk-go-v2/service/secretsmanager"
+	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 )
 
 const (
@@ -20,6 +21,10 @@ const (
 	SecretKeyEnv     = "DATABASE_SECRET_KEY"
 	SecretTTLSeconds = "DATABASE_URL_SECRET_CACHE_TTL_SECONDS"
 	DefaultCacheTTL  = 5 * time.Minute
+
+	// PoolerSecretKeyEnv names the secret field holding the PgBouncer URL. When it is set,
+	// ConfigFromEnv loads that field instead of SecretKeyEnv.
+	PoolerSecretKeyEnv = "DATABASE_POOLER_SECRET_KEY"
 )
 
 type API interface {
@@ -30,6 +35,9 @@ type Config struct {
 	ARN      string
 	Key      string
 	CacheTTL time.Duration
+	// Pooled marks Key as a PgBouncer connection string. Load then returns it with pgx's
+	// query exec mode set for transaction pooling (see postgres.PoolerURL).
+	Pooled bool
 }
 
 // ConfigsFromEnv reads non-sensitive secret references from environment
@@ -76,7 +84,23 @@ func ConfigsFromEnv(names ...string) (map[string]Config, error) {
 	return configs, nil
 }
 
+// ConfigFromEnv returns the database secret reference for runtime queries: the PgBouncer field
+// named by DATABASE_POOLER_SECRET_KEY when set, otherwise the direct DATABASE_SECRET_KEY field.
 func ConfigFromEnv() (Config, error) {
+	config, err := DirectConfigFromEnv()
+	if err != nil {
+		return Config{}, err
+	}
+	if poolerKey := strings.TrimSpace(os.Getenv(PoolerSecretKeyEnv)); poolerKey != "" {
+		config.Key = poolerKey
+		config.Pooled = true
+	}
+	return config, nil
+}
+
+// DirectConfigFromEnv returns the direct database secret reference (DATABASE_SECRET_KEY), for
+// work PgBouncer's transaction pooling cannot carry, such as session advisory locks.
+func DirectConfigFromEnv() (Config, error) {
 	config := Config{
 		ARN:      strings.TrimSpace(os.Getenv(SecretARNEnv)),
 		Key:      strings.TrimSpace(os.Getenv(SecretKeyEnv)),
@@ -203,6 +227,13 @@ func (l *Loader) Load(ctx context.Context) (string, error) {
 	}
 	if strings.TrimSpace(secretValue) == "" {
 		return l.cachedValueOrError(now, fmt.Errorf("secret field %q is empty", l.config.Key))
+	}
+	if l.config.Pooled {
+		pooled, err := postgres.PoolerURL(secretValue)
+		if err != nil {
+			return l.cachedValueOrError(now, fmt.Errorf("secret field %q: %w", l.config.Key, err))
+		}
+		secretValue = pooled
 	}
 
 	l.cachedURL = secretValue

@@ -32,7 +32,6 @@ const mocks = vi.hoisted(() => ({
   deleteDocument: vi.fn(),
   attachDocumentProject: vi.fn(),
   detachDocumentProject: vi.fn(),
-  toastError: vi.fn(),
   toastSuccess: vi.fn(),
 }));
 
@@ -59,10 +58,10 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: { error: mocks.toastError, success: mocks.toastSuccess },
+  toast: { success: mocks.toastSuccess },
 }));
 
-vi.mock("@/components/markdown-editor/markdown-editor", () => ({
+vi.mock("@/packages/documents/editing-markdown/markdown-editor", () => ({
   MarkdownEditor: ({
     value,
     onChange,
@@ -80,8 +79,9 @@ vi.mock("@/components/markdown-editor/markdown-editor", () => ({
   ),
 }));
 
-const { GuidelineDocumentsSection, guidelineDocumentsRefetchInterval, useGuidelineDocumentUpload } =
-  await import("./guideline-documents-section");
+const { GuidelineDocumentsSection } = await import("./guideline-documents-section");
+const { guidelineDocumentsRefetchInterval, rememberAddedGuidelines, useUploadGuideline } =
+  await import("./guideline-documents");
 
 function guidelineDocument(overrides: Partial<GuidelineDocument> = {}): GuidelineDocument {
   const base = {
@@ -162,6 +162,18 @@ describe("guidelineDocumentsRefetchInterval", () => {
 });
 
 describe("GuidelineDocumentsSection", () => {
+  it("says that a scan waits until AI is switched on", async () => {
+    mocks.listDocuments.mockResolvedValue([
+      guidelineDocument({ title: "Brand poster", status: "failed", errorCode: "ai_disabled" }),
+    ]);
+
+    render(<GuidelineDocumentsSection organizationSlug="acme" projectId="project_1" canUpdate />, {
+      wrapper,
+    });
+
+    expect(await screen.findByText(/AI is switched off/)).toBeTruthy();
+  });
+
   it("lists documents with status, locale and failure reasons", async () => {
     const user = userEvent.setup();
     mocks.listDocuments.mockResolvedValue([
@@ -218,6 +230,25 @@ describe("GuidelineDocumentsSection", () => {
     expect(within(table).getByText("No guidelines match your search")).toBeInTheDocument();
   });
 
+  it.each(["file_missing", "processing_stalled"])(
+    "asks for the file again when processing failed with %s",
+    async (errorCode) => {
+      mocks.listDocuments.mockResolvedValue([guidelineDocument({ status: "failed", errorCode })]);
+      mocks.listAllDocumentAssignments.mockResolvedValue({ assignments: [] });
+
+      render(
+        <GuidelineDocumentsSection organizationSlug="acme" projectId="project_1" canUpdate />,
+        {
+          wrapper,
+        },
+      );
+
+      expect(
+        await screen.findByText("Couldn't process this file. Upload it again to try again."),
+      ).toBeTruthy();
+    },
+  );
+
   it("unassigns a guideline from the project page", async () => {
     const user = userEvent.setup();
     mocks.listDocuments.mockResolvedValue([
@@ -245,6 +276,92 @@ describe("GuidelineDocumentsSection", () => {
     await waitFor(() =>
       expect(mocks.detachDocumentProject).toHaveBeenCalledWith("acme", "doc-brand", "project_1"),
     );
+
+    expect(await screen.findByText("Removed")).toBeInTheDocument();
+    mocks.attachDocumentProject.mockResolvedValue(undefined);
+    await user.click(screen.getByRole("button", { name: "Undo unassigning Brand voice" }));
+    expect(await screen.findByText("Restored")).toBeInTheDocument();
+    expect(mocks.attachDocumentProject).toHaveBeenCalledWith("acme", "doc-brand", "project_1");
+    expect(screen.getByRole("button", { name: "Unassign" })).toBeInTheDocument();
+  });
+
+  it("marks the guidelines that were just added, once", async () => {
+    mocks.listDocuments.mockResolvedValue([
+      guidelineDocument({ id: "doc-new", title: "New voice", status: "processing" }),
+      guidelineDocument(),
+    ]);
+    const queryClient = new QueryClient();
+    rememberAddedGuidelines(queryClient, "acme", ["doc-new"]);
+    const list = (
+      <IntlProvider locale="en">
+        <QueryClientProvider client={queryClient}>
+          <GuidelineDocumentsSection organizationSlug="acme" canUpdate />
+        </QueryClientProvider>
+      </IntlProvider>
+    );
+    const { unmount } = render(list);
+
+    expect((await screen.findByText("Added")).closest("tr")).toHaveTextContent("New voice");
+    unmount();
+    render(list);
+    await screen.findByText("New voice");
+    expect(screen.queryByText("Added")).toBeNull();
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("says so when a project's list doesn't have the guideline that was just added", async () => {
+    mocks.listDocuments.mockResolvedValue([guidelineDocument()]);
+    const queryClient = new QueryClient();
+    rememberAddedGuidelines(queryClient, "acme", ["doc-elsewhere"]);
+    render(
+      <IntlProvider locale="en">
+        <QueryClientProvider client={queryClient}>
+          <GuidelineDocumentsSection organizationSlug="acme" projectId="project_1" canUpdate />
+        </QueryClientProvider>
+      </IntlProvider>,
+    );
+
+    await waitFor(() =>
+      expect(mocks.toastSuccess).toHaveBeenCalledWith("Added to the workspace's guidelines"),
+    );
+  });
+
+  it("says Saved in place of the label of the switch, which keeps its name", async () => {
+    const user = userEvent.setup();
+    mocks.listDocuments.mockResolvedValue([guidelineDocument()]);
+    mocks.updateDocument.mockResolvedValue(guidelineDocument({ mandatory: true }));
+    render(<GuidelineDocumentsSection organizationSlug="acme" canUpdate />, { wrapper });
+
+    await user.click(await screen.findByRole("switch", { name: "Always apply" }));
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Always apply" })).toBeInTheDocument();
+  });
+
+  it("says under the row that a guideline could not be unassigned", async () => {
+    const user = userEvent.setup();
+    mocks.listDocuments.mockResolvedValue([
+      guidelineDocument({ id: "doc-brand", title: "Brand voice", isGlobal: false }),
+    ]);
+    mocks.listAllDocumentAssignments.mockResolvedValue({
+      assignments: [{ documentId: "doc-brand", projectIds: ["project_1"] }],
+    });
+    mocks.detachDocumentProject.mockRejectedValue(new Error("The project is archived."));
+
+    render(
+      <GuidelineDocumentsSection
+        organizationSlug="acme"
+        projectId="project_1"
+        canUpdate={false}
+        canAssignGuideline
+      />,
+      { wrapper },
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Unassign" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.closest("tr")!.previousElementSibling).toHaveTextContent("Brand voice");
+    expect(alert).toHaveTextContent("Couldn't unassign this guideline");
+    expect(alert).toHaveTextContent("The project is archived.");
   });
 
   it("shows an assign CTA when the project list is empty but org guidelines exist", async () => {
@@ -269,7 +386,7 @@ describe("GuidelineDocumentsSection", () => {
 
     expect(await screen.findByText("No guidelines assigned to this project")).toBeTruthy();
     expect(screen.getByRole("combobox")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Create Guideline" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Create Guideline" })).toBeNull();
   });
 
   it("assigns an org guideline from the project page", async () => {
@@ -319,7 +436,7 @@ describe("GuidelineDocumentsSection", () => {
     expect(
       await screen.findByRole("heading", { name: "Check copy against your brand guidelines" }),
     ).toBeTruthy();
-    const upload = screen.getByRole("button", { name: "Upload guideline" });
+    const upload = screen.getByRole("link", { name: "Upload guideline" });
     expect(upload).toHaveAttribute("href", "/org/acme/knowledge/upload");
   });
 
@@ -366,7 +483,7 @@ describe("GuidelineDocumentsSection", () => {
     const dialog = await screen.findByRole("alertdialog");
     await user.click(
       Array.from(dialog.querySelectorAll("button")).find(
-        (button) => button.textContent === "Delete",
+        (button) => button.textContent === "Delete guideline",
       )!,
     );
     await waitFor(() =>
@@ -439,7 +556,7 @@ describe("GuidelineDocumentsSection", () => {
       expect(mocks.updateDocument).toHaveBeenCalledWith(
         "acme",
         "doc-1",
-        { title: "Voice", locales: ["fr-FR"], isGlobal: true },
+        { title: "Voice" },
         undefined,
       ),
     );
@@ -448,10 +565,17 @@ describe("GuidelineDocumentsSection", () => {
 });
 
 describe("useGuidelineDocumentUpload", () => {
+  const onUploadError = vi.fn();
+
   function UploadButton({ file }: { file: File }) {
-    const upload = useGuidelineDocumentUpload("acme", "project_1");
+    const upload = useUploadGuideline("acme", "project_1");
     return (
-      <button type="button" onClick={() => upload.mutate(file)}>
+      <button
+        type="button"
+        onClick={() =>
+          void upload({ file, title: "Style", locales: [], isGlobal: false }).catch(onUploadError)
+        }
+      >
         upload
       </button>
     );
@@ -465,20 +589,18 @@ describe("useGuidelineDocumentUpload", () => {
 
     render(<UploadButton file={file} />, { wrapper });
     await user.click(screen.getByRole("button", { name: "upload" }));
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.uploadDocument).toHaveBeenCalled());
     // projectId is deprecated; uploads always target the org route and use
     // assignments for project scoping.
     expect(mocks.uploadDocument).toHaveBeenCalledWith(
       "acme",
-      { file, filename: "style.md" },
+      { file, filename: "style.md", title: "Style", locales: [], isGlobal: false },
       undefined,
     );
 
     await user.click(screen.getByRole("button", { name: "upload" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Unable to upload style.md.", {
-        description: "Unsupported guideline format",
-      }),
+      expect(onUploadError).toHaveBeenCalledWith(new Error("Unsupported guideline format")),
     );
   });
 });

@@ -9,108 +9,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
 )
-
-const editorCatMaxOperationIDLength = 200
-
-// editorCatTranslationSnapshot is a project_translations row as it was before a write.
-type editorCatTranslationSnapshot struct {
-	id, text, status, provenance, origin string
-	sourceJobID                          *string
-	updatedAt                            time.Time
-	// version is the row's sync version (bumped by the database on every update).
-	version int64
-}
-
-// lockEditorCatTranslation locks and reads the translation a write is about to change. It
-// returns nil when the string has no translation in the locale yet.
-//
-// The key row is locked first, because a translation that does not exist yet has no row to
-// lock. The web app's writers (lockProjectTranslationKeys) take the same lock, so every write
-// to a key, its snapshot and its revision run one at a time.
-func lockEditorCatTranslation(ctx context.Context, db dictionaryDB, organizationID, keyID, targetLocale string) (*editorCatTranslationSnapshot, error) {
-	if _, err := db.Exec(ctx, `
-        select 1 from project_translation_keys
-        where organization_id=$1 and id=$2
-        for no key update`,
-		organizationID, keyID,
-	); err != nil {
-		return nil, err
-	}
-	var snapshot editorCatTranslationSnapshot
-	err := db.QueryRow(ctx, `
-        select id, text, status::text, provenance::text, origin::text, source_job_id, updated_at, version
-        from project_translations
-        where organization_id=$1 and translation_key_id=$2 and target_locale=$3
-        for update`,
-		organizationID, keyID, targetLocale,
-	).Scan(&snapshot.id, &snapshot.text, &snapshot.status, &snapshot.provenance, &snapshot.origin, &snapshot.sourceJobID, &snapshot.updatedAt, &snapshot.version)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &snapshot, nil
-}
-
-type editorCatRevisionWrite struct {
-	translationID          string
-	before                 *editorCatTranslationSnapshot
-	afterText, afterStatus string
-	actorUserID            string
-	operationID            string
-	restoredFromRevisionID string
-	// qaCheck is the encoded revisionQaCheck for the written text, or nil when it was not checked.
-	qaCheck []byte
-}
-
-// recordEditorCatRevision appends the translation's current state to its history. The first
-// change to a translation with no history also keeps its earlier state as a baseline, so the
-// change can be undone. It returns "" when the write left text and status unchanged.
-func recordEditorCatRevision(ctx context.Context, db dictionaryDB, organizationID string, write editorCatRevisionWrite) (string, error) {
-	if before := write.before; before != nil {
-		if before.text == write.afterText && before.status == write.afterStatus {
-			return "", nil
-		}
-		if _, err := db.Exec(ctx, `
-            insert into project_translation_revisions (
-                organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
-                provenance, origin, source_job_id, actor_kind, created_at
-            )
-            select t.organization_id, t.project_id, t.id, t.translation_key_id, t.target_locale, $3::text,
-                $4::text::project_translation_status, $5::text::project_translation_provenance,
-                $8::text::project_translation_origin, $6::text,
-                case $5::text when 'agent' then 'agent' when 'manual' then 'user' else 'system' end,
-                $7::timestamptz
-            from project_translations t
-            where t.id=$1 and t.organization_id=$2
-                and not exists (select 1 from project_translation_revisions r where r.translation_id=$1)`,
-			write.translationID, organizationID, before.text, before.status, before.provenance, before.sourceJobID, before.updatedAt, before.origin,
-		); err != nil {
-			return "", err
-		}
-	}
-	var revisionID string
-	err := db.QueryRow(ctx, `
-        insert into project_translation_revisions (
-            organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
-            provenance, origin, source_job_id, actor_kind, actor_user_id, operation_id, restored_from_revision_id, created_at,
-            qa_check
-        )
-        select t.organization_id, t.project_id, t.id, t.translation_key_id, t.target_locale, t.text, t.status,
-            t.provenance, t.origin, t.source_job_id, 'user', $3::uuid, nullif($4::text, ''), nullif($5::text, '')::uuid,
-            clock_timestamp(), $6::jsonb
-        from project_translations t
-        where t.id=$1 and t.organization_id=$2
-        returning id`,
-		write.translationID, organizationID, write.actorUserID, write.operationID, write.restoredFromRevisionID, write.qaCheck,
-	).Scan(&revisionID)
-	return revisionID, err
-}
 
 type editorCatRevisionView struct {
 	Actor                  activityLogActorView `json:"actor"`
@@ -143,12 +46,12 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 	if err != nil {
 		return nil, 0, err
 	}
-	keyID, err := api.requireTranslationKey(r, actor, project, sourcePath, r.PathValue("externalStringId"))
+	keyID, err := api.RequireTranslationKey(r, actor, project, sourcePath, r.PathValue("externalStringId"))
 	if err != nil {
 		return nil, 0, err
 	}
 	fingerprint := "cat-revisions:" + project.ID + ":" + keyID + ":" + targetLocale
-	args := []any{actor.organizationID, project.ID, keyID, targetLocale}
+	args := []any{actor.OrganizationID, project.ID, keyID, targetLocale}
 	cursorSQL := ""
 	if raw := trimEditorCat(query.Get("cursor")); raw != "" {
 		decoded, err := decodeActivityLogCursor(raw, fingerprint)
@@ -159,9 +62,9 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 		args = append(args, decoded.createdAt, decoded.id)
 	}
 	args = append(args, limit+1)
-	rows, err := api.pool.Query(r.Context(), `
+	rows, err := api.Pool.Query(r.Context(), `
         select r.id, r.text, r.status::text, r.provenance::text, r.origin::text, r.source_job_id, r.actor_kind, r.actor_user_id,
-            u.first_name, u.last_name, r.operation_id, r.restored_from_revision_id, r.created_at,
+            u.first_name, u.last_name, u.email, r.operation_id, r.restored_from_revision_id, r.created_at,
             r.id = (
                 select latest.id from project_translation_revisions latest
                 where latest.translation_id = r.translation_id
@@ -182,13 +85,13 @@ func (api *editorCatAPI) listSegmentRevisions(r *http.Request, actor editorCatAc
 	for rows.Next() {
 		var view editorCatRevisionView
 		var actorKind string
-		var actorUserID, firstName, lastName *string
+		var actorUserID, firstName, lastName, email *string
 		var createdAt time.Time
 		if err := rows.Scan(&view.ID, &view.Text, &view.Status, &view.Provenance, &view.Origin, &view.SourceJobID, &actorKind, &actorUserID,
-			&firstName, &lastName, &view.OperationID, &view.RestoredFromRevisionID, &createdAt, &view.IsCurrent); err != nil {
+			&firstName, &lastName, &email, &view.OperationID, &view.RestoredFromRevisionID, &createdAt, &view.IsCurrent); err != nil {
 			return nil, 0, err
 		}
-		view.Actor = activityLogActorViewFromRow(actorKind, actorUserID, nil, firstName, lastName, nil)
+		view.Actor = activityLogActorViewFromRow(actorKind, actorUserID, nil, firstName, lastName, email, nil)
 		view.CreatedAt = formatActivityLogTime(createdAt)
 		revisions = append(revisions, view)
 		createdAts = append(createdAts, createdAt)
@@ -222,7 +125,7 @@ func applyEditorCatRestore(ctx context.Context, tx pgx.Tx, actor editorCatActor,
 	if target.status == "approved" || target.status == "rejected" {
 		now := time.Now().UTC()
 		reviewedAt = &now
-		reviewedBy = &actor.userID
+		reviewedBy = &actor.UserID
 	}
 	var id, text, status, occurrencePath string
 	var afterVersion int64
@@ -238,14 +141,14 @@ func applyEditorCatRestore(ctx context.Context, tx pgx.Tx, actor editorCatActor,
         from saved
         join project_translation_keys k on k.id = saved.translation_key_id
         left join repository_source_files f on f.id = k.repository_source_file_id`,
-		before.id, actor.organizationID, target.text, target.status, target.provenance, target.sourceJobID, reviewedAt, reviewedBy, restoreOrigin(target),
+		before.ID, actor.OrganizationID, target.text, target.status, target.provenance, target.sourceJobID, reviewedAt, reviewedBy, restoreOrigin(target),
 	).Scan(&id, &text, &status, &afterVersion, &occurrencePath)
 	if err != nil {
 		return editorCatTranslation{}, "", err
 	}
 	if status == "approved" {
 		// A restored approval puts its text back in the project's writable memories.
-		projectmemory.WriteApprovedTranslationsBestEffort(ctx, tx, actor.organizationID, project.ID, []string{id})
+		projectmemory.WriteApprovedTranslationsBestEffort(ctx, tx, actor.OrganizationID, project.ID, []string{id})
 	}
 	saved := editorCatTranslation{
 		Text:                  text,
@@ -253,20 +156,20 @@ func applyEditorCatRestore(ctx context.Context, tx pgx.Tx, actor editorCatActor,
 		IsApproved:            status == "approved",
 		Status:                status,
 	}
-	saved.setVersion(afterVersion)
-	revisionID, err := recordEditorCatRevision(ctx, tx, actor.organizationID, editorCatRevisionWrite{
-		translationID:          before.id,
-		before:                 &before,
-		afterText:              text,
-		afterStatus:            status,
-		actorUserID:            actor.userID,
-		operationID:            operationID,
-		restoredFromRevisionID: target.restoredFromRevisionID,
+	saved.SetVersion(afterVersion)
+	revisionID, err := recordEditorCatRevision(ctx, tx, actor.OrganizationID, editorCatRevisionWrite{
+		TranslationID:          before.ID,
+		Before:                 &before,
+		AfterText:              text,
+		AfterStatus:            status,
+		ActorUserID:            actor.UserID,
+		OperationID:            operationID,
+		RestoredFromRevisionID: target.restoredFromRevisionID,
 	})
 	if err != nil || revisionID == "" {
 		return saved, "", err
 	}
-	groupID, err := queryEditorCatGroupID(ctx, tx, actor.organizationID, project.ID, keyID)
+	groupID, err := queryEditorCatGroupID(ctx, tx, actor.OrganizationID, project.ID, keyID)
 	if err != nil {
 		return editorCatTranslation{}, "", err
 	}
@@ -286,7 +189,7 @@ func applyEditorCatRestore(ctx context.Context, tx pgx.Tx, actor editorCatActor,
 }
 
 func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEditAnyLocale() {
+	if !actor.CanEditAnyLocale() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -306,26 +209,29 @@ func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCat
 	if sourcePath == "" || targetLocale == "" {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	if !actor.canEditLocale(targetLocale) {
+	if !actor.CanEditLocale(targetLocale) {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	revisionID, err := parseEditorCatUUID(r.PathValue("revisionId"))
 	if err != nil {
 		return nil, 0, editorCatFailure(404, "cat_revision_not_found", "Revision not found")
 	}
-	keyID, err := api.requireTranslationKey(r, actor, project, sourcePath, trimEditorCat(r.PathValue("externalStringId")))
+	keyID, err := api.RequireTranslationKey(r, actor, project, sourcePath, trimEditorCat(r.PathValue("externalStringId")))
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.rejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
+	if err := api.RejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return nil, 0, err
 	}
-	tx, err := api.pool.Begin(r.Context())
+	if err := requireTranslatorTaskKeys(r.Context(), api.Pool, actor, project.ID, targetLocale, []string{keyID}); err != nil {
+		return nil, 0, err
+	}
+	tx, err := api.Pool.Begin(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
-	if err := synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.userID)); err != nil {
+	if err := synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.UserID)); err != nil {
 		return nil, 0, err
 	}
 	// Locking a segment takes this key lock too, so the lock check below holds until commit.
@@ -339,7 +245,14 @@ func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCat
 	if locked[canonicalEditorCatID(keyID)] {
 		return nil, 0, editorCatFailure(409, "cat_segment_locked", "This string is locked")
 	}
-	before, err := lockEditorCatTranslation(r.Context(), tx, actor.organizationID, keyID, targetLocale)
+	waiting, err := sourcereview.Awaiting(r.Context(), tx, project.ID, []string{keyID})
+	if err != nil {
+		return nil, 0, err
+	}
+	if waiting[canonicalEditorCatID(keyID)] {
+		return nil, 0, editorCatFailure(409, sourcereview.PendingCode, sourcereview.PendingMessage)
+	}
+	before, err := lockEditorCatTranslation(r.Context(), tx, actor.OrganizationID, keyID, targetLocale)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -351,7 +264,7 @@ func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCat
         select text, status::text, provenance::text, origin::text, source_job_id
         from project_translation_revisions
         where id=$1 and organization_id=$2 and project_id=$3 and translation_id=$4`,
-		revisionID, actor.organizationID, project.ID, before.id,
+		revisionID, actor.OrganizationID, project.ID, before.ID,
 	).Scan(&target.text, &target.status, &target.provenance, &target.origin, &target.sourceJobID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, editorCatFailure(404, "cat_revision_not_found", "Revision not found")
@@ -362,7 +275,7 @@ func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCat
 	// A restore makes the old text the current translation; it never revives a review decision.
 	target.status = unreviewedEditorCatRestoreStatus(target.status)
 	if body.ExpectedCurrentRevisionID != nil {
-		latest, err := latestEditorCatRevision(r.Context(), tx, before.id)
+		latest, err := latestEditorCatRevision(r.Context(), tx, before.ID)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -405,9 +318,9 @@ func latestEditorCatRevision(ctx context.Context, db dictionaryDB, translationID
 
 // undoOperation puts every translation an operation (a group save, translation job, import or
 // earlier undo) wrote back to its version from before the operation. Translations changed since,
-// or locked, are left alone and counted; ones the operation created become untranslated again.
+// locked, or whose source text waits for review, are left alone and counted; ones the operation created become untranslated again.
 func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
-	if !actor.canEdit() {
+	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeEditorCat(project); err != nil {
@@ -417,7 +330,7 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 	if operationID == "" || len(operationID) > editorCatMaxOperationIDLength {
 		return nil, 0, editorCatFailure(404, "cat_operation_not_found", "Operation not found")
 	}
-	tx, err := api.pool.Begin(r.Context())
+	tx, err := api.Pool.Begin(r.Context())
 	if err != nil {
 		return nil, 0, err
 	}
@@ -434,7 +347,7 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
         where organization_id=$1 and project_id=$2 and operation_id=$3
         order by translation_id, created_at, id
         limit $4`,
-		actor.organizationID, project.ID, operationID, editorCatMaxGroupSaveOccurrences+1)
+		actor.OrganizationID, project.ID, operationID, editorCatMaxGroupSaveOccurrences+1)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -457,20 +370,32 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 	if len(members) > editorCatMaxGroupSaveOccurrences {
 		return nil, 0, editorCatFailure(400, "cat_operation_too_large", "This operation changed too many strings to undo at once")
 	}
-	if actor.taskScope != nil {
+	if actor.TaskScope != nil {
 		// Here through a task: every string the operation wrote must be in the task's files
 		// and languages, or it is not theirs to undo.
 		if err := requireEditorCatOperationInTaskScope(r.Context(), tx, actor, project, operationID); err != nil {
 			return nil, 0, err
 		}
 	}
-	if !actor.canManageSegments() || actor.taskScope != nil {
+	if actor.WritesOnlyThroughTasks() {
+		// A translator undoes only writes to strings their open tasks give them.
+		byLocale := map[string][]string{}
+		for _, member := range members {
+			byLocale[member.targetLocale] = append(byLocale[member.targetLocale], member.keyID)
+		}
+		for locale, keyIDs := range byLocale {
+			if err := requireTranslatorTaskKeys(r.Context(), tx, actor, project.ID, locale, keyIDs); err != nil {
+				return nil, 0, err
+			}
+		}
+	}
+	if !actor.CanManageSegments() || actor.TaskScope != nil {
 		var othersCount int
 		if err := tx.QueryRow(r.Context(), `
             select count(*) from project_translation_revisions
             where organization_id=$1 and project_id=$2 and operation_id=$3
               and actor_user_id is distinct from $4`,
-			actor.organizationID, project.ID, operationID, actor.userID,
+			actor.OrganizationID, project.ID, operationID, actor.UserID,
 		).Scan(&othersCount); err != nil {
 			return nil, 0, err
 		}
@@ -486,7 +411,7 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		keyIDs = append(keyIDs, member.keyID)
 		keysByLocale[member.targetLocale] = append(keysByLocale[member.targetLocale], member.keyID)
 	}
-	if err := api.rejectProtectedKeys(r.Context(), project.ID, uniqueEditorCatIDs(keyIDs, editorCatMaxGroupSaveOccurrences)); err != nil {
+	if err := rejectProtectedEditorCatKeys(r.Context(), tx, project.ID, uniqueEditorCatIDs(keyIDs, editorCatMaxGroupSaveOccurrences)); err != nil {
 		return nil, 0, err
 	}
 	if err := lockEditorCatKeys(r.Context(), tx, actor, project, uniqueEditorCatIDs(keyIDs, editorCatMaxGroupSaveOccurrences)); err != nil {
@@ -500,18 +425,26 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		}
 		lockedByLocale[locale] = locked
 	}
-
-	undoID := "undo:" + uuid.NewString()
-	if err := synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.userID).WithOperation(undoID)); err != nil {
+	waiting, err := sourcereview.Awaiting(r.Context(), tx, project.ID, keyIDs)
+	if err != nil {
 		return nil, 0, err
 	}
-	restored, skippedChanged, skippedLocked := 0, 0, 0
+
+	undoID := "undo:" + uuid.NewString()
+	if err := synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.UserID).WithOperation(undoID)); err != nil {
+		return nil, 0, err
+	}
+	restored, skippedChanged, skippedLocked, skippedSourceReview := 0, 0, 0, 0
 	for _, member := range members {
 		if lockedByLocale[member.targetLocale][canonicalEditorCatID(member.keyID)] {
 			skippedLocked++
 			continue
 		}
-		before, err := lockEditorCatTranslation(r.Context(), tx, actor.organizationID, member.keyID, member.targetLocale)
+		if waiting[canonicalEditorCatID(member.keyID)] {
+			skippedSourceReview++
+			continue
+		}
+		before, err := lockEditorCatTranslation(r.Context(), tx, actor.OrganizationID, member.keyID, member.targetLocale)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -526,7 +459,7 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 			skippedChanged++
 			continue
 		}
-		target := editorCatRestoreTarget{status: "draft", provenance: before.provenance}
+		target := editorCatRestoreTarget{status: "draft", provenance: before.Provenance}
 		var previousID string
 		err = tx.QueryRow(r.Context(), `
             select id, text, status::text, provenance::text, origin::text, source_job_id
@@ -541,7 +474,7 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		}
 		target.restoredFromRevisionID = previousID
 		// Undo puts back an approval only for someone who could approve it now.
-		if !actor.canApproveLocale(member.targetLocale) {
+		if !actor.CanApproveLocale(member.targetLocale) {
 			target.status = unreviewedEditorCatRestoreStatus(target.status)
 		}
 		_, revisionID, err := applyEditorCatRestore(r.Context(), tx, actor, project, member.keyID, member.targetLocale, *before, target, undoID)
@@ -555,12 +488,14 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 	if err := tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
-	noteRequest(r, "restored", restored, "skipped_changed", skippedChanged, "skipped_locked", skippedLocked)
+	noteRequest(r, "restored", restored, "skipped_changed", skippedChanged, "skipped_locked", skippedLocked,
+		"skipped_source_review", skippedSourceReview)
 	return map[string]any{
-		"operationId":         undoID,
-		"restoredCount":       restored,
-		"skippedChangedCount": skippedChanged,
-		"skippedLockedCount":  skippedLocked,
+		"operationId":              undoID,
+		"restoredCount":            restored,
+		"skippedChangedCount":      skippedChanged,
+		"skippedLockedCount":       skippedLocked,
+		"skippedSourceReviewCount": skippedSourceReview,
 	}, 200, nil
 }
 
@@ -573,7 +508,7 @@ func requireEditorCatOperationInTaskScope(ctx context.Context, db dictionaryDB, 
         left join project_translation_keys k on k.id = r.translation_key_id
         left join repository_source_files f on f.id = k.repository_source_file_id
         where r.organization_id=$1 and r.project_id=$2 and r.operation_id=$3`,
-		actor.organizationID, project.ID, operationID)
+		actor.OrganizationID, project.ID, operationID)
 	if err != nil {
 		return err
 	}
@@ -583,7 +518,7 @@ func requireEditorCatOperationInTaskScope(ctx context.Context, db dictionaryDB, 
 		if err := rows.Scan(&sourcePath, &branch, &locale); err != nil {
 			return err
 		}
-		if !actor.taskScope.allows(sourcePath, branch, locale) {
+		if !actor.TaskScope.Allows(sourcePath, branch, locale) {
 			return editorScopeDenied()
 		}
 	}
@@ -606,12 +541,4 @@ func restoreOrigin(target editorCatRestoreTarget) string {
 		return target.origin
 	}
 	return translationorigin.Unknown
-}
-
-// originPrevious is the snapshot as the origin rule reads it, nil when there is no translation.
-func (snapshot *editorCatTranslationSnapshot) originPrevious() *translationorigin.Previous {
-	if snapshot == nil {
-		return nil
-	}
-	return &translationorigin.Previous{Origin: snapshot.origin, Text: snapshot.text}
 }

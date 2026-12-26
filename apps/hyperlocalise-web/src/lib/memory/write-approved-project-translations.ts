@@ -28,6 +28,11 @@ type WriteApprovedTranslationsInput = {
   projectId: string;
   /** `project_translations` ids; only approved, non-empty ones are written. */
   translationIds: readonly string[];
+  /**
+   * Memories to write instead of the project's writable ones, such as its Master TMs on
+   * promotion. The caller checks they are active native memories attached to the project.
+   */
+  memoryIds?: readonly string[];
 };
 
 function chunk<T>(items: readonly T[], size: number): T[][] {
@@ -38,7 +43,10 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
   return chunks;
 }
 
-/** The project's writable attachments to active native memories of its workspace. */
+/**
+ * The project's writable attachments to active native memories of its workspace that take
+ * translations from projects by themselves.
+ */
 async function writableMemoryIds(
   database: DatabaseClient,
   input: { organizationId: string; projectId: string },
@@ -60,6 +68,7 @@ async function writableMemoryIds(
         eq(schema.projectMemories.writable, true),
         eq(schema.memories.source, "native"),
         eq(schema.memories.status, "active"),
+        eq(schema.memories.autoAddFromProjects, true),
       ),
     )
     .orderBy(asc(schema.projectMemories.priority), asc(schema.projectMemories.createdAt));
@@ -79,7 +88,9 @@ export async function writeApprovedTranslationsToProjectMemories(
   const translationIds = [...new Set(input.translationIds)];
   if (translationIds.length === 0) return 0;
 
-  const memoryIds = await writableMemoryIds(database, input);
+  const memoryIds = input.memoryIds
+    ? [...input.memoryIds]
+    : await writableMemoryIds(database, input);
   if (memoryIds.length === 0) return 0;
 
   const [project] = await database

@@ -1,10 +1,21 @@
-load("@rules_go//go:def.bzl", "go_library", "go_test")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_library")
 
 go_library(
     name = "pipeline",
-    srcs = glob(["*.go"], exclude = ["*_test.go"]),
+    srcs = [
+        "lease.go",
+        "messages.go",
+        "plan.go",
+        "sqs.go",
+        "sweep.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline",
-    visibility = ["//visibility:public"],
+    visibility = ["//:__subpackages__"],
     deps = [
         "//internal/nativeproject",
         "@com_github_aws_aws_sdk_go_v2//aws",
@@ -15,9 +26,15 @@ go_library(
     ],
 )
 
-go_test(
+go_integration_test(
     name = "pipeline_test",
-    srcs = glob(["*_test.go"]),
+    srcs = [
+        "messages_test.go",
+        "sweep_integration_test.go",
+    ],
     embed = [":pipeline"],
-    deps = ["@com_github_jackc_pgx_v5//pgxpool"],
+    deps = [
+        "//internal/testenv",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
 )

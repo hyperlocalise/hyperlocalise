@@ -58,7 +58,7 @@ func PersistMemoryEntries(ctx context.Context, db TxDB, in MemoryPersistInput) (
 	for i, unit := range units {
 		keys[i] = unit.Key
 	}
-	hidden, err := hiddenKeys(ctx, db, in.ProjectID, in.SourcePath, keys)
+	hidden, err := hiddenKeys(ctx, db, in.ProjectID, in.JobID, in.SourcePath, keys)
 	if err != nil {
 		return 0, err
 	}
@@ -103,14 +103,22 @@ func PersistMemoryEntries(ctx context.Context, db TxDB, in MemoryPersistInput) (
 	return written, nil
 }
 
-// hiddenKeys are the keys among keys hidden in the file at sourcePath on the default branch
+// hiddenKeys are the keys among keys hidden in the file bound on the job (the version branch it
+// translates), or, without one in this project, in the file at sourcePath on the default branch
 // (listHiddenKeysForSourcePath).
-func hiddenKeys(ctx context.Context, db DB, projectID, sourcePath string, keys []string) (map[string]struct{}, error) {
+func hiddenKeys(ctx context.Context, db DB, projectID, jobID, sourcePath string, keys []string) (map[string]struct{}, error) {
 	var fileID string
 	err := db.QueryRow(ctx, `
-		select id::text from repository_source_files
-		where project_id = $1 and source_path = $2 and branch_name = $3 limit 1`,
-		projectID, sourcePath, defaultBranch).Scan(&fileID)
+		select v.repository_source_file_id::text
+		from translation_job_details d
+		join repository_source_file_versions v on v.id = d.source_file_version_id
+		where d.job_id = $1 and v.project_id = $2 limit 1`, jobID, projectID).Scan(&fileID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = db.QueryRow(ctx, `
+			select id::text from repository_source_files
+			where project_id = $1 and source_path = $2 and branch_name = $3 limit 1`,
+			projectID, sourcePath, defaultBranch).Scan(&fileID)
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return map[string]struct{}{}, nil
 	}
@@ -176,14 +184,15 @@ func draftMemoryIDs(ctx context.Context, db TxDB, projectID string) ([]string, e
 	return out, nil
 }
 
-// writableMemoryIDs lists the project's writable attachments in search order
+// writableMemoryIDs lists the project's writable attachments in search order, without the memories
+// that take nothing from projects by themselves
 // (listWritableProjectMemoryIds).
 func writableMemoryIDs(ctx context.Context, db DB, projectID string) ([]string, error) {
 	rows, err := db.Query(ctx, `
 		select pm.memory_id::text
 		from project_memories pm
 		join memories m on m.id = pm.memory_id
-		where pm.project_id = $1 and pm.writable
+		where pm.project_id = $1 and pm.writable and m.auto_add_from_projects
 		order by pm.priority, pm.created_at`, projectID)
 	if err != nil {
 		return nil, err

@@ -3,109 +3,65 @@ package smartling
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 )
 
-func TestHTTPClientWriteGlossaryCSV(t *testing.T) {
-	entries := []smartlingGlossaryEntry{
-		{
-			EntryUID:     "entry-1",
-			Term:         "Term 1",
-			Definition:   "Def 1",
-			PartOfSpeech: "noun",
-			LabelUIDs:    []string{"label-1", "label-2"},
-			Translations: []smartlingGlossaryTranslation{
-				{LocaleID: "fr-FR", Term: "Terme 1", Notes: "Note 1", Definition: "Def Fr 1"},
-				{LocaleID: "de-DE", Term: "Begriff 1", Notes: "Note De 1", Definition: "Def De 1"},
-			},
+// writeGlossaryCSV downloads a glossary that has these entries.
+func writeGlossaryCSV(t *testing.T, entries string, languages ...string) string {
+	t.Helper()
+	client := newSmartlingTestServer(t, map[string]http.HandlerFunc{
+		"/accounts/acc/glossaries/gloss": func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"glossaryUid":"gloss","localeIds":["en-US","de-DE","fr-FR"]}}}`)
 		},
-	}
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		var resp any
-		if strings.Contains(r.URL.Path, "/authenticate") {
-			resp = map[string]any{
-				"response": map[string]any{"code": "success"},
-				"data":     map[string]any{"accessToken": "test-token", "expiresIn": 3600},
+		"/accounts/acc/glossaries/gloss/entries/search": func(w http.ResponseWriter, r *http.Request) {
+			body, err := io.ReadAll(r.Body)
+			if want := `{"localeIds":["en-US","de-DE","fr-FR"],"paging":{"limit":500,"offset":0}}`; err != nil || r.Method != http.MethodPost || string(body) != want {
+				t.Errorf("search = %s %s, %v; want POST %s", r.Method, body, err, want)
 			}
-		} else if strings.Contains(r.URL.Path, "/entries") {
-			resp = map[string]any{
-				"response": map[string]any{"code": "success"},
-				"data":     map[string]any{"items": entries},
-			}
-		}
-		_ = json.NewEncoder(w).Encode(resp)
-	}))
-	defer server.Close()
-
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.glossaryBaseURL = server.URL
+			_, _ = fmt.Fprintf(w, `{"response":{"code":"SUCCESS","data":{"items":%s}}}`, entries)
+		},
+	})
 
 	var buf bytes.Buffer
-	_, err := client.WriteGlossaryCSV(context.Background(), GlossaryDownloadRequest{
-		AccountUID:  "acc",
-		GlossaryUID: "gloss",
-	}, &buf)
-	if err != nil {
+	if _, err := client.WriteGlossaryCSV(context.Background(), GlossaryDownloadRequest{
+		AccountUID: "acc", GlossaryUID: "gloss", Languages: languages,
+	}, &buf); err != nil {
 		t.Fatalf("WriteGlossaryCSV failed: %v", err)
 	}
+	return buf.String()
+}
 
-	output := buf.String()
-	if !strings.Contains(output, "acc,gloss,entry-1,Term 1,Def 1,noun,\"label-1,label-2\",de-DE,Begriff 1,Note De 1,Def De 1") {
-		t.Errorf("Unexpected CSV output: %s", output)
+func TestHTTPClientWriteGlossaryCSV(t *testing.T) {
+	const entries = `[
+		{"entryUid":"entry-1","definition":"Def 1","partOfSpeech":"NOUN","labelUids":["label-1","label-2"],"translations":[
+			{"localeId":"fr-FR","term":"Terme 1","notes":"Note 1"},
+			{"localeId":"en-US","term":"Term 1"},
+			{"localeId":"de-DE","term":"Begriff 1"}]},
+		{"entryUid":"entry-2","archived":true,"translations":[{"localeId":"en-US","term":"Old"}]}
+	]`
+	header := strings.Join(smartlingGlossaryCSVHeader, ",") + "\n"
+	german := `acc,gloss,entry-1,Term 1,Def 1,NOUN,"label-1,label-2",de-DE,Begriff 1,,` + "\n"
+	french := `acc,gloss,entry-1,Term 1,Def 1,NOUN,"label-1,label-2",fr-FR,Terme 1,Note 1,` + "\n"
+
+	if got, want := writeGlossaryCSV(t, entries), header+german+french; got != want {
+		t.Errorf("all languages = %s, want %s", got, want)
 	}
-	if !strings.Contains(output, "acc,gloss,entry-1,Term 1,Def 1,noun,\"label-1,label-2\",fr-FR,Terme 1,Note 1,Def Fr 1") {
-		t.Errorf("Unexpected CSV output: %s", output)
+	if got, want := writeGlossaryCSV(t, entries, "fr-FR"), header+french; got != want {
+		t.Errorf("French = %s, want %s", got, want)
+	}
+	// The glossary's first language can be asked for as well.
+	english := `acc,gloss,entry-1,Begriff 1,Def 1,NOUN,"label-1,label-2",en-US,Term 1,,` + "\n"
+	if got, want := writeGlossaryCSV(t, entries, "en-US"), header+english; got != want {
+		t.Errorf("English = %s, want %s", got, want)
 	}
 }
 
 func TestHTTPClientWriteGlossaryCSVEscapesFormulaPrefixes(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		var resp any
-		if strings.Contains(r.URL.Path, "/authenticate") {
-			resp = map[string]any{
-				"response": map[string]any{"code": "success"},
-				"data":     map[string]any{"accessToken": "test-token", "expiresIn": 3600},
-			}
-		} else if strings.Contains(r.URL.Path, "/entries") {
-			resp = map[string]any{
-				"response": map[string]any{"code": "success"},
-				"data": map[string]any{
-					"items": []smartlingGlossaryEntry{{
-						EntryUID:     "entry-1",
-						Term:         "=evil",
-						Definition:   "+bad",
-						PartOfSpeech: "noun",
-						LabelUIDs:    []string{"@x"},
-					}},
-				},
-			}
-		} else {
-			http.NotFound(w, r)
-			return
-		}
-		_ = json.NewEncoder(w).Encode(resp)
-	}))
-	defer server.Close()
-
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.glossaryBaseURL = server.URL
-
-	var buf bytes.Buffer
-	if _, err := client.WriteGlossaryCSV(context.Background(), GlossaryDownloadRequest{
-		AccountUID: "acc", GlossaryUID: "gloss",
-	}, &buf); err != nil {
-		t.Fatalf("WriteGlossaryCSV failed: %v", err)
-	}
-	output := buf.String()
+	output := writeGlossaryCSV(t, `[{"entryUid":"entry-1","definition":"+bad","labelUids":["@x"],"translations":[{"localeId":"en-US","term":"=evil"}]}]`)
 	if !strings.Contains(output, "'=evil") || !strings.Contains(output, "'+bad") || !strings.Contains(output, "'@x") {
 		t.Fatalf("expected formula-prefixed cells to be escaped, got: %s", output)
 	}

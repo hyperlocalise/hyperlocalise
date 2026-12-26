@@ -50,15 +50,25 @@ export const contentEditorActivityLogMessages = defineMessages({
     id: "kKTupKEcTR",
     description: "Empty state description for the file editor activity dialog",
   },
-  loadError: {
-    defaultMessage: "Activity could not be loaded.",
-    id: "m3RSvNywAR",
-    description: "Error title when file editor activity fails to load",
+  emptyFiltered: {
+    defaultMessage: "No activity matches these filters.",
+    id: "am2yZTWydS",
+    description: "In the file editor activity dialog when filters are set and nothing matches them",
   },
-  retry: {
-    defaultMessage: "Retry",
-    id: "rttw694uiK",
-    description: "Retry button for the file editor activity dialog",
+  clearFilters: {
+    defaultMessage: "Clear filters",
+    id: "DS4spFMElU",
+    description: "Button that removes all filters of the file editor activity dialog",
+  },
+  close: {
+    defaultMessage: "Close",
+    id: "K9YxbCh8vP",
+    description: "Closes the file editor activity dialog",
+  },
+  loadError: {
+    defaultMessage: "Couldn't load activity.",
+    id: "bAmA5HukAY",
+    description: "Error title when file editor activity fails to load",
   },
   segmentEmptyDescription: {
     defaultMessage: "Edits, approvals, and comments on this string will appear here.",

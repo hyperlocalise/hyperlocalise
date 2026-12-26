@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
@@ -25,7 +26,13 @@ import (
 // then go-svc exports from the TMS in the background, stores the file where an
 // upload would land, and queues the usual interchange run.
 
-const tmsImportTimeout = 10 * time.Minute
+const (
+	tmsImportTimeout = 10 * time.Minute
+	// tmsImportCleanupTimeout fits in backgroundInterruptReserve, so an interrupted import can
+	// still be marked as failed.
+	tmsImportCleanupTimeout = time.Second
+	tmsImportPanicMessage   = "Something went wrong while importing. Try again."
+)
 
 type tmsTokenMinter interface {
 	Mint(ctx context.Context, request tmsauth.MintRequest) (*tmsauth.AccessToken, error)
@@ -47,7 +54,23 @@ func newTMSImportsFromEnv() *tmsImports {
 		slog.Warn("tms_imports_disabled", "reason", err.Error())
 		return nil
 	}
-	return &tmsImports{tokens: client, http: &http.Client{Timeout: tmsImportTimeout}}
+	return &tmsImports{tokens: client, http: newTMSHTTPClient()}
+}
+
+// newTMSHTTPClient calls the TMS. A workspace chooses its TMS's address, and the
+// TMS answers with links to download from, so only public addresses are dialled
+// and a redirect is returned as the response instead of followed.
+func newTMSHTTPClient() *http.Client {
+	return &http.Client{
+		Timeout:       tmsImportTimeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		Transport: &http.Transport{
+			DialContext:         dialPublicAddress,
+			ForceAttemptHTTP2:   true,
+			IdleConnTimeout:     90 * time.Second,
+			TLSHandshakeTimeout: 10 * time.Second,
+		},
+	}
 }
 
 type tmsConnection struct {
@@ -156,6 +179,11 @@ func tmsTokenFailure(conn tmsConnection, err error) error {
 		if message == "" {
 			message = fmt.Sprintf("Reconnect %s in Integrations, then try again", conn.DisplayName)
 		}
+		// Kept apart from "no TMS": the lists of a workspace with no TMS are simply empty, but
+		// one whose saved credentials stopped working has to be told.
+		if strings.HasSuffix(mintErr.Code, "_auth_invalid") {
+			return &tmsFailure{http.StatusConflict, mintErr.Code, message}
+		}
 		return &tmsFailure{http.StatusConflict, "tms_not_connected", message}
 	}
 	slog.Error("tms_token_mint_failed", "provider", conn.ProviderKind, "error", err)
@@ -246,9 +274,18 @@ func tmsResources(resources []tmscatalog.Resource, countAsTerms bool) []tmsResou
 	return out
 }
 
-func tmsImportContext(r *http.Request) (context.Context, context.CancelFunc) {
-	// The export outlives the request that started it.
-	return context.WithTimeout(context.WithoutCancel(r.Context()), tmsImportTimeout)
+// tmsImportFailure is the code and message a run fails with: the given ones, unless the import
+// was cut off by a shutdown, which says nothing about the TMS.
+func tmsImportFailure(ctx context.Context, code, message string) (string, string) {
+	if errors.Is(context.Cause(ctx), background.ErrInterrupted) {
+		return "tms_import_interrupted", "The import was interrupted. Start it again."
+	}
+	return code, message
+}
+
+// tmsImportCleanupContext lets a run be marked as failed after its own context ended.
+func tmsImportCleanupContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), tmsImportCleanupTimeout)
 }
 
 // listTMSGlossariesHandler serves GET /v1/orgs/{slug}/tms/glossaries.
@@ -282,11 +319,32 @@ func (api *glossaryAPI) importGlossaryFromTMSHandler(r *http.Request, actor glos
 	if api.interchange == nil {
 		return nil, 0, glossaryFailure(503, "glossary_interchange_unavailable", "Glossary interchange processing is unavailable")
 	}
-	var payload tmsImportRequest
-	if err := readGlossaryBody(r, []string{"credentialId", "externalId"}, &payload); err != nil {
+	var payload struct {
+		tmsImportRequest
+		// Mode is merge unless given. A preview is committed like the preview of a file.
+		Mode           *string `json:"mode"`
+		PreviewForMode *string `json:"previewForMode"`
+		Deduplicate    *bool   `json:"deduplicate"`
+	}
+	if err := readGlossaryBody(r, []string{"credentialId", "externalId", "mode", "previewForMode", "deduplicate"}, &payload); err != nil {
 		return nil, 0, err
 	}
-	conn, err := requireTMSConnection(r.Context(), api.pool, actor.organizationID, payload)
+	mode, err := glossaryImportMode(payload.Mode)
+	if err != nil {
+		return nil, 0, err
+	}
+	proposal, err := contributorProposal(actor, g)
+	if err != nil {
+		return nil, 0, err
+	}
+	options, err := json.Marshal(map[string]any{
+		"mode": mode, "previewForMode": payload.PreviewForMode, "strictLocale": nil, "localeMapping": nil,
+		"deduplicate": glossaryImportDeduplicateEnabled(payload.Deduplicate), "contributor": proposal != nil,
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	conn, err := requireTMSConnection(r.Context(), api.pool, actor.organizationID, payload.tmsImportRequest)
 	if err != nil {
 		return nil, 0, asGlossaryFailure(err)
 	}
@@ -299,22 +357,38 @@ func (api *glossaryAPI) importGlossaryFromTMSHandler(r *http.Request, actor glos
 	location := api.objects.DefaultLocationID()
 	key := fmt.Sprintf("glossary-interchange/%s/%s/import/%s.tbx", actor.organizationID, g.ID, runID)
 	filename := fmt.Sprintf("%s-glossary-%s.tbx", conn.ProviderKind, payload.ExternalID)
-	_, err = api.pool.Exec(r.Context(), `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, source_filename, source_object_location, source_object_key) values ($1,$2,$3,$4,'import','tbx','merge','upload_pending',$5,$6,$7)`, runID, actor.organizationID, g.ID, actor.userID, filename, location, key)
+	_, err = api.pool.Exec(r.Context(), `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, source_filename, source_object_location, source_object_key, options) values ($1,$2,$3,$4,'import','tbx',$8,'upload_pending',$5,$6,$7,$9::jsonb)`, runID, actor.organizationID, g.ID, actor.userID, filename, location, key, mode, options)
 	if err != nil {
 		return nil, 0, err
 	}
-	ctx, cancel := tmsImportContext(r)
-	go func() {
-		defer cancel()
-		api.runGlossaryTMSImport(ctx, conn, provider, payload.ExternalID, runID, key)
-	}()
+	api.startGlossaryTMSImport(r.Context(), conn, provider, payload.ExternalID, runID, key)
 	return map[string]any{"reportId": runID, "operation": "import", "status": "upload_pending"}, http.StatusAccepted, nil
 }
 
-func (api *glossaryAPI) runGlossaryTMSImport(ctx context.Context, conn tmsConnection, provider tmscatalog.Provider, externalID, runID, key string) {
-	fail := func(code, message string) {
-		_, _ = api.pool.Exec(context.WithoutCancel(ctx), `update glossary_import_runs set status='failed', error_code=$2, error_message=$3, completed_at=now() where id=$1 and status='upload_pending'`, runID, code, message)
+// startGlossaryTMSImport runs the import after its request answered.
+func (api *glossaryAPI) startGlossaryTMSImport(ctx context.Context, conn tmsConnection, provider tmscatalog.Provider, externalID, runID, key string) {
+	backgroundWork.Go(ctx, background.Task{
+		Name: "tms_glossary_import", Timeout: tmsImportTimeout, LogAttrs: []any{"run_id", runID},
+		OnPanic: func(ctx context.Context) {
+			api.failGlossaryTMSImport(ctx, runID, "tms_import_failed", tmsImportPanicMessage)
+		},
+	}, func(ctx context.Context) {
+		api.runGlossaryTMSImport(ctx, conn, provider, externalID, runID, key)
+	})
+}
+
+// failGlossaryTMSImport marks a run that was not queued yet as failed.
+func (api *glossaryAPI) failGlossaryTMSImport(ctx context.Context, runID, code, message string) {
+	code, message = tmsImportFailure(ctx, code, message)
+	cleanupCtx, cancel := tmsImportCleanupContext(ctx)
+	defer cancel()
+	if _, err := api.pool.Exec(cleanupCtx, `update glossary_import_runs set status='failed', error_code=$2, error_message=$3, completed_at=now() where id=$1 and status='upload_pending'`, runID, code, message); err != nil {
+		slog.ErrorContext(ctx, "tms_glossary_import_fail_failed", "run_id", runID, "error", err)
 	}
+}
+
+func (api *glossaryAPI) runGlossaryTMSImport(ctx context.Context, conn tmsConnection, provider tmscatalog.Provider, externalID, runID, key string) {
+	fail := func(code, message string) { api.failGlossaryTMSImport(ctx, runID, code, message) }
 	export, err := provider.ExportGlossary(ctx, externalID, glossaryInterchangeMaxBytes)
 	if err != nil {
 		fail("tms_export_failed", tmsExportMessage(conn, err))
@@ -335,8 +409,7 @@ func (api *glossaryAPI) runGlossaryTMSImport(ctx context.Context, conn tmsConnec
 		fail("tms_export_store_failed", "Could not store the exported glossary")
 		return
 	}
-	options, _ := json.Marshal(map[string]any{"mode": "merge", "previewForMode": nil, "strictLocale": nil, "localeMapping": nil, "deduplicate": true})
-	updated, err := api.pool.Exec(ctx, `update glossary_import_runs set options=$2::jsonb, status='queued' where id=$1 and status='upload_pending'`, runID, options)
+	updated, err := api.pool.Exec(ctx, `update glossary_import_runs set status='queued' where id=$1 and status='upload_pending'`, runID)
 	if err != nil || updated.RowsAffected() == 0 {
 		slog.Error("tms_glossary_import_queue_failed", "run_id", runID, "error", err)
 		fail("tms_import_queue_failed", "Could not queue the glossary import")
@@ -398,18 +471,34 @@ func (api *memoryAPI) importMemoryFromTMSHandler(r *http.Request, actor memoryAc
 	if err != nil {
 		return nil, 0, err
 	}
-	ctx, cancel := tmsImportContext(r)
-	go func() {
-		defer cancel()
-		api.runMemoryTMSImport(ctx, conn, provider, payload.ExternalID, attemptID, key)
-	}()
+	api.startMemoryTMSImport(r.Context(), conn, provider, payload.ExternalID, attemptID, key)
 	return map[string]any{"attemptId": attemptID, "operation": "import", "status": "upload_pending"}, http.StatusAccepted, nil
 }
 
-func (api *memoryAPI) runMemoryTMSImport(ctx context.Context, conn tmsConnection, provider tmscatalog.Provider, externalID, attemptID, key string) {
-	fail := func(code, message string) {
-		_, _ = api.pool.Exec(context.WithoutCancel(ctx), `update memory_import_attempts set status='failed', failure_code=$2, failure_message=$3, completed_at=now() where id=$1 and status='upload_pending'`, attemptID, code, message)
+// startMemoryTMSImport runs the import after its request answered.
+func (api *memoryAPI) startMemoryTMSImport(ctx context.Context, conn tmsConnection, provider tmscatalog.Provider, externalID, attemptID, key string) {
+	backgroundWork.Go(ctx, background.Task{
+		Name: "tms_memory_import", Timeout: tmsImportTimeout, LogAttrs: []any{"attempt_id", attemptID},
+		OnPanic: func(ctx context.Context) {
+			api.failMemoryTMSImport(ctx, attemptID, "tms_import_failed", tmsImportPanicMessage)
+		},
+	}, func(ctx context.Context) {
+		api.runMemoryTMSImport(ctx, conn, provider, externalID, attemptID, key)
+	})
+}
+
+// failMemoryTMSImport marks a run that was not queued yet as failed.
+func (api *memoryAPI) failMemoryTMSImport(ctx context.Context, attemptID, code, message string) {
+	code, message = tmsImportFailure(ctx, code, message)
+	cleanupCtx, cancel := tmsImportCleanupContext(ctx)
+	defer cancel()
+	if _, err := api.pool.Exec(cleanupCtx, `update memory_import_attempts set status='failed', failure_code=$2, failure_message=$3, completed_at=now() where id=$1 and status='upload_pending'`, attemptID, code, message); err != nil {
+		slog.ErrorContext(ctx, "tms_memory_import_fail_failed", "attempt_id", attemptID, "error", err)
 	}
+}
+
+func (api *memoryAPI) runMemoryTMSImport(ctx context.Context, conn tmsConnection, provider tmscatalog.Provider, externalID, attemptID, key string) {
+	fail := func(code, message string) { api.failMemoryTMSImport(ctx, attemptID, code, message) }
 	export, err := provider.ExportMemory(ctx, externalID, MEMORY_INTERCHANGE_MAX_BYTES)
 	if err != nil {
 		fail("tms_export_failed", tmsExportMessage(conn, err))
@@ -431,10 +520,12 @@ func (api *memoryAPI) runMemoryTMSImport(ctx context.Context, conn tmsConnection
 		return
 	}
 	// A TMS memory is a known origin: its entries are the provider's stored translations, so
-	// the copy keeps them approved. Existing entries are kept (add mode).
+	// the copy keeps them approved. Existing entries are kept (add mode). Crowdin names its main
+	// languages without a region, which no string of a fr-FR project would match.
 	options, _ := json.Marshal(map[string]any{
 		"maxUnits": nil, "mode": "apply",
 		"reviewStatus": memoryinterchange.REVIEW_STATUS_APPROVED, "conflictMode": memoryinterchange.IMPORT_CONFLICT_MODE_ADD,
+		"regionalLocales": true,
 	})
 	updated, err := api.pool.Exec(ctx, `update memory_import_attempts set options=$2::jsonb, status='queued', source_byte_size=$3 where id=$1 and status='upload_pending'`, attemptID, options, int32(len(export.Content)))
 	if err != nil || updated.RowsAffected() == 0 {

@@ -27,8 +27,8 @@ import { normalizeTranslationMemorySourceText } from "@/lib/translation/normaliz
 import {
   toolCanAccessGlossary,
   toolCanAccessProject,
-  toolProjectLinkedGlossaryWhere,
-  toolProjectLinkedMemoryWhere,
+  toolReadableGlossaryWhere,
+  toolReadableMemoryWhere,
 } from "@/lib/tools/tool-access";
 import type { ToolContext } from "@/lib/tools/types";
 
@@ -151,7 +151,7 @@ export async function queryGlossaryTerms(
 
   const sharedConditions = [
     sql`${glossarySourceTerms.searchVector} @@ to_tsquery('simple', ${tsQuery})`,
-    await toolProjectLinkedGlossaryWhere(ctx),
+    await toolReadableGlossaryWhere(ctx, targetLocale),
     eq(schema.glossaries.sourceLocale, sourceLocale),
     eq(schema.glossaries.status, "active"),
     eq(schema.glossaries.source, "native"),
@@ -175,6 +175,7 @@ export async function queryGlossaryTerms(
     glossaryId: string;
     sourceTerm: string | null;
     caseSensitive: boolean;
+    includeWordForms: boolean;
     rank: number;
   }> = [];
   let candidateOffset = 0;
@@ -187,6 +188,7 @@ export async function queryGlossaryTerms(
         glossaryId: glossarySourceTerms.glossaryId,
         sourceTerm: glossarySourceTerms.term,
         caseSensitive: glossarySourceTerms.caseSensitive,
+        includeWordForms: glossarySourceTerms.includeWordForms,
         rank,
       })
       .from(glossarySourceTerms)
@@ -207,6 +209,7 @@ export async function queryGlossaryTerms(
         !concordanceSourceContainsTerm(sourceText, {
           sourceTerm: row.sourceTerm,
           caseSensitive: row.caseSensitive,
+          exactFormOnly: !row.includeWordForms,
         })
       ) {
         continue;
@@ -395,7 +398,7 @@ export async function queryTranslationMemoryMatches(
     memoryIds = [memoryId];
   }
 
-  const searchableMemoryConditions = [await toolProjectLinkedMemoryWhere(ctx)];
+  const searchableMemoryConditions = [await toolReadableMemoryWhere(ctx, targetLocale)];
 
   if (memoryIds) {
     searchableMemoryConditions.push(inArray(schema.memories.id, memoryIds));

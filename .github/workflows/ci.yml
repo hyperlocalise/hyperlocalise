@@ -20,6 +20,17 @@ on:
       - apps/hyperlocalise-wp/**
       - .github/workflows/wordpress-plugin.yml
       - .github/workflows/wordpress-plugin-release.yml
+      # No job here reads the docs.
+      - docs/**
+      # The local e2e stack. These jobs build and test the Go code from its sources, not from
+      # these files.
+      - scripts/e2e.sh
+      - scripts/e2e-base-images.sh
+      - docker-compose.e2e.yml
+      - docker-compose.e2e-base.yml
+      - docker/*-e2e/**
+      - docker/e2e-base/**
+      - .github/workflows/e2e-base-images.yml
 
 permissions:
   contents: read
@@ -31,7 +42,11 @@ concurrency:
 jobs:
   go-lint:
     name: Go Lint
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    # Under a minute with a warm cache, so the smaller runner costs half and
+    # finishes in the same billed minute.
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # Without a limit, a hung lint ran for about an hour.
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -54,16 +69,30 @@ jobs:
           version: v2.16.0
           args: ./...
 
-  action-self-test:
-    name: Action Self Test
+  # One job for the short checks. Each check took well under a minute on its
+  # own, and a job is billed in whole minutes, so separate jobs cost about three
+  # times what they ran. Steps keep running after an unrelated check fails, so
+  # every check still reports.
+  smoke-tests:
+    name: Smoke Tests
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
+        id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # Web CI runs this too, for the pull requests this workflow skips.
+      - name: Check billing line items
+        run: |
+          node --test scripts/check-line-items.test.mjs
+          node scripts/check-line-items.mjs
+
+      # Action self test
       - name: Run Hyperlocalise action
+        if: "!cancelled() && steps.checkout.outcome == 'success'"
         id: hyperlocalise
         uses: ./
         with:
@@ -73,6 +102,7 @@ jobs:
           upload-artifact: false
 
       - name: Verify action outputs
+        if: "!cancelled() && steps.hyperlocalise.outcome == 'success'"
         shell: bash
         env:
           CLI_EXIT_CODE: ${{ steps.hyperlocalise.outputs.cli-exit-code }}
@@ -94,39 +124,47 @@ jobs:
           [[ "${ERROR_COUNT}" =~ ^[0-9]+$ ]]
           [[ "${WARNING_COUNT}" =~ ^[0-9]+$ ]]
 
-  web-sync-cli-smoke-test:
-    name: Web Sync CLI Smoke Test
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    defaults:
-      run:
-        working-directory: apps/hyperlocalise-web
-    env:
-      HYPERLOCALISE_API_KEY: hl_sync_self_test
-      HYPERLOCALISE_PROJECT_ID: project_sync_self_test
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Install Hyperlocalise
+      # Web sync CLI smoke test. Its own install-dir: the action above installs
+      # latest into the default directory, and this test needs the config version.
+      - name: Install Hyperlocalise for sync smoke test
+        id: install-hl
+        if: "!cancelled() && steps.checkout.outcome == 'success'"
         uses: ./install
         with:
-          version: 1.19.1
+          version: config
+          working-directory: apps/hyperlocalise-web
+          install-dir: ${{ runner.temp }}/hyperlocalise-sync-smoke-bin
 
       - name: Dry-run sync push
+        if: "!cancelled() && steps.install-hl.outcome == 'success'"
+        working-directory: apps/hyperlocalise-web
+        env:
+          HYPERLOCALISE_API_KEY: hl_sync_self_test
+          HYPERLOCALISE_PROJECT_ID: project_sync_self_test
         run: hl sync push --dry-run
 
       - name: Dry-run sync pull
+        if: "!cancelled() && steps.install-hl.outcome == 'success'"
+        working-directory: apps/hyperlocalise-web
+        env:
+          HYPERLOCALISE_API_KEY: hl_sync_self_test
+          HYPERLOCALISE_PROJECT_ID: project_sync_self_test
         run: hl sync pull --dry-run
 
       - name: Pack locale catalogs
+        if: "!cancelled() && steps.install-hl.outcome == 'success'"
+        working-directory: apps/hyperlocalise-web
+        env:
+          HYPERLOCALISE_API_KEY: hl_sync_self_test
+          HYPERLOCALISE_PROJECT_ID: project_sync_self_test
         run: hl pack
 
   bazel-build-test:
-    name: Bazel Build/Test
+    name: Go Build/Test (Bazel)
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: blacksmith-4vcpu-ubuntu-2404
+    # A cold cache builds and tests everything; a warm one reruns only what changed.
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
@@ -135,91 +173,28 @@ jobs:
       - name: Setup Bazelisk
         uses: bazelbuild/setup-bazelisk@b39c379c82683a5f25d34f0d062761f62693e0b2 # v3
 
+      # Gazelle generates every BUILD.bazel from the Go sources. A diff means a
+      # change added a package or import without running `make gazelle`.
+      - name: Check BUILD files are up to date
+        run: |
+          set -euo pipefail
+          bazel run --config=ci //:gazelle
+          bazel mod tidy
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::BUILD files or MODULE.bazel are out of date. Run 'make gazelle' and commit the result."
+            git status --porcelain
+            git --no-pager diff
+            exit 1
+          fi
+
       # Blacksmith injects --remote_cache when Bazel Build Caching is enabled.
       # Do not set an explicit --remote_cache here; it would take precedence.
-      - name: Bazel build
-        run: bazel build --config=ci //:cli
-
-      # Build only: go-test runs the cmd tests (under -race). This job checks
-      # that the BUILD files still compile the test target.
-      - name: Bazel build test target
-        run: bazel build --config=ci //apps/cli/cmd:cmd_test
-
-      # Generates Go from proto/ with Bazel's own protoc, independent of the committed .pb.go files.
-      - name: Bazel Harmonia protocol
-        run: bazel test --config=ci //proto/... //internal/harmonia/...
-
-  go-test:
-    name: Go Test/Build
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_DB: hyperlocalise
-          POSTGRES_USER: hyperlocalise
-          POSTGRES_PASSWORD: hyperlocalise
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U hyperlocalise -d hyperlocalise"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 12
-      valkey:
-        image: valkey/valkey:9
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "valkey-cli ping"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 12
-    env:
-      DATABASE_URL: postgres://hyperlocalise:hyperlocalise@127.0.0.1:5432/hyperlocalise?sslmode=disable
-      VALKEY_URL: redis://127.0.0.1:6379
-      GO_SVC_INTEGRATION: "1"
-      # Compiled PDFium WebAssembly, shared by every test process that opens a PDF.
-      HYPERLOCALISE_WAZERO_CACHE_DIR: ${{ github.workspace }}/.cache/wazero
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
-        with:
-          node-version: "24.24.0"
-          working-directory: apps/hyperlocalise-web
-          cache: true
-          run-install: false
-
-      - name: Install hyperlocalise-web dependencies
-        working-directory: apps/hyperlocalise-web
-        run: vp install --frozen-lockfile
-
-      - name: Migrate hyperlocalise-web database
-        working-directory: apps/hyperlocalise-web
-        run: vp run db:migrate
-
-      - name: Bootstrap Go toolchain
-        uses: ./.github/actions/go-bootstrap
-        with:
-          go-version-file: go.mod
-
-      # wazero versions its cache entries, so a stale cache is ignored, not misused.
-      - name: Cache compiled WebAssembly
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .cache/wazero
-          key: ${{ runner.os }}-wazero-${{ hashFiles('go.sum') }}
-
-      # test-workspace skips apps/cli; test-cli-race runs it once, under -race.
-      - name: Workspace tests
-        run: make test-workspace
-
-      - name: CLI race tests
-        run: make test-cli-race
-
-      - name: Check builds
-        run: make check-build
+      # Builds every Go target and runs every Go test, once:
+      # - integration tests (go_integration_test) each get their own PostgreSQL
+      #   with the Drizzle migrations applied and their own Valkey (tools/itest);
+      # - CLI tests run with the race detector (go_race_test);
+      # - Go generated from proto/ with Bazel's own protoc, independent of the
+      #   committed .pb.go files.
+      # Cached results are reused, so a change reruns only the tests it affects.
+      - name: Bazel build and test
+        run: bazel test --config=ci //...

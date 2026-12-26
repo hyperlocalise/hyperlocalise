@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
@@ -35,6 +36,7 @@ var (
 	errJobSourceFileUnsupported = errors.New("job source file format is not supported")
 	errIdempotencyKeyReused     = errors.New("idempotency key reused with a different request")
 	errKeyJobNoStrings          = errors.New("no strings match the key job selection")
+	errKeyJobMixedBranches      = errors.New("key job strings are on more than one branch")
 	errAfterJobNotFound         = errors.New("the job to come after is not in the project")
 	errOwnerDidEarlierStep      = errors.New("the owner owns an earlier task this one comes after")
 )
@@ -42,6 +44,7 @@ var (
 // taskStepStored is how a file task's step is saved and titled, as the web app's
 // TASK_STEP_STORED: the visual workflow Assign task step saves post-edit as edit.
 var taskStepStored = map[string]struct{ Step, TitlePrefix string }{
+	"translate": {"translate", "Translate"},
 	"post_edit": {"edit", "Post-edit"},
 	"proofread": {"proofread", "Proofread"},
 }
@@ -55,6 +58,15 @@ var (
 	projectBranchPattern = regexp.MustCompile(`^[A-Za-z0-9._](?:[A-Za-z0-9._/-]{0,126}[A-Za-z0-9._])?$`)
 	keyTagPattern        = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 )
+
+// checkedBranch trims and normalizes a job's branch, as the web app's fileJobBranchSchema does.
+func checkedBranch(value string) (string, bool) {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" || len(trimmed) > 128 || !validBranchName(trimmed) {
+		return "", false
+	}
+	return nativejob.NormalizeBranchName(trimmed), true
+}
 
 func validBranchName(value string) bool {
 	name := nativejob.NormalizeBranchName(value)
@@ -105,7 +117,9 @@ type fileJobInput struct {
 	TargetLocales []string          `json:"targetLocales"`
 	Metadata      map[string]string `json:"metadata,omitempty"`
 	Branch        *string           `json:"branch,omitempty"`
-	// Step makes the job a task for a person (post_edit or proofread) instead of AI work.
+	// Pretranslation overrides the project's pre-translation settings for this AI file job only.
+	Pretranslation *nativeproject.PretranslationPatch `json:"pretranslation,omitempty"`
+	// Step makes the job a task for a person (translate, post_edit, or proofread) instead of AI work.
 	Step *string `json:"step,omitempty"`
 	// After is the job a task comes after: it waits until that job is marked done or cancelled.
 	After *string `json:"after,omitempty"`
@@ -126,6 +140,9 @@ type keysJobInput struct {
 	Keys                []string          `json:"keys,omitempty"`
 	Tags                []string          `json:"tags,omitempty"`
 	OverwriteUnapproved *bool             `json:"overwriteUnapproved,omitempty"`
+	// Branch is the branch whose strings keys and tags match; the default branch when omitted.
+	// Picked stringIds are on their own branch, which must then be this one when it is given.
+	Branch *string `json:"branch,omitempty"`
 }
 
 // jobCreate is a checked create request.
@@ -308,12 +325,22 @@ func (b jobCreateBody) check() (jobCreate, bool) {
 			return jobCreate{}, false
 		}
 		if input.Branch != nil {
-			trimmed := strings.TrimSpace(*input.Branch)
-			if trimmed == "" || len(trimmed) > 128 || !validBranchName(trimmed) {
+			normalized, ok := checkedBranch(*input.Branch)
+			if !ok {
 				return jobCreate{}, false
 			}
-			normalized := nativejob.NormalizeBranchName(trimmed)
 			input.Branch = &normalized
+		}
+		if input.Pretranslation != nil {
+			if input.Pretranslation.MemoryThreshold != nil &&
+				(*input.Pretranslation.MemoryThreshold < nativeproject.MinPretranslationMemoryThreshold ||
+					*input.Pretranslation.MemoryThreshold > nativeproject.MaxPretranslationMemoryThreshold) {
+				return jobCreate{}, false
+			}
+			if input.Pretranslation.LockExactMatches != nil && *input.Pretranslation.LockExactMatches &&
+				input.Pretranslation.ConfirmExactMatches != nil && !*input.Pretranslation.ConfirmExactMatches {
+				return jobCreate{}, false
+			}
 		}
 		if input.Step != nil {
 			if _, known := taskStepStored[*input.Step]; !known {
@@ -384,6 +411,13 @@ func (b jobCreateBody) check() (jobCreate, bool) {
 		}
 		if selections != 1 {
 			return jobCreate{}, false
+		}
+		if input.Branch != nil {
+			normalized, ok := checkedBranch(*input.Branch)
+			if !ok {
+				return jobCreate{}, false
+			}
+			input.Branch = &normalized
 		}
 		out.Keys = &input
 	default:
@@ -468,6 +502,7 @@ func (j jobCreate) requestHash() (string, error) {
 			StringIDs:     sortedUnique(j.Keys.StringIDs),
 			Keys:          sortedUnique(j.Keys.Keys),
 			Tags:          sortedUnique(j.Keys.Tags),
+			Branch:        j.Keys.Branch,
 		}}
 	case "string":
 		input := *j.String
@@ -503,6 +538,7 @@ type keysJobHashInput struct {
 	StringIDs     []string          `json:"stringIds,omitempty"`
 	Keys          []string          `json:"keys,omitempty"`
 	Tags          []string          `json:"tags,omitempty"`
+	Branch        *string           `json:"branch,omitempty"`
 }
 
 func validIdempotencyKey(key string) bool {
@@ -652,17 +688,20 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	var assignees jobAssigneesError
 	var audience taskAudienceError
 	var clash nativejob.StringsInActiveTaskError
+	var unknown keyJobUnknownKeysError
 	switch {
-	case errors.As(err, &clash):
-		servicelog.NoteCode(w, nativejob.StringsInActiveTaskCode)
-		writeJSON(w, http.StatusConflict, struct {
+	case errors.As(err, &unknown):
+		servicelog.NoteCode(w, "unknown_keys")
+		writeJSON(w, http.StatusBadRequest, struct {
 			Error   string              `json:"error"`
 			Message string              `json:"message"`
 			Details map[string][]string `json:"details"`
 		}{
-			nativejob.StringsInActiveTaskCode, nativejob.StringsInActiveTaskMessage,
-			map[string][]string{"jobIds": clash.JobIDs},
+			"unknown_keys", "Some keys are not visible strings in the project's files on this branch",
+			map[string][]string{"keys": unknown.Keys},
 		})
+	case errors.As(err, &clash):
+		writeStringsInActiveTask(w, clash)
 	case errors.As(err, &assignees):
 		writeError(w, http.StatusBadRequest, "invalid_job_assignees", assignees.Message)
 	case errors.As(err, &audience):
@@ -697,13 +736,28 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusBadRequest, "after_job_not_found", "after must be a job in the same project")
 	case errors.Is(err, errKeyJobNoStrings):
 		writeError(w, http.StatusBadRequest, "no_strings_matched", "No visible strings in the project's files match the selection")
+	case errors.Is(err, errKeyJobMixedBranches):
+		writeError(w, http.StatusBadRequest, "mixed_branches", "A key job holds strings from one branch only")
 	case errors.Is(err, errKeyJobTooManyStrings):
 		writeError(w, http.StatusBadRequest, "too_many_strings", "A key job holds at most 5,000 strings")
 	case errors.Is(err, errProjectNotNative):
 		writeError(w, http.StatusConflict, "project_not_native", "Tasks made of strings are for native projects")
 	default:
-		writeStoreError(w, err, "create job")
+		writeBranchStoreError(w, err, "create job")
 	}
+}
+
+// writeStringsInActiveTask names the unfinished tasks that already hold the strings.
+func writeStringsInActiveTask(w http.ResponseWriter, clash nativejob.StringsInActiveTaskError) {
+	servicelog.NoteCode(w, nativejob.StringsInActiveTaskCode)
+	writeJSON(w, http.StatusConflict, struct {
+		Error   string              `json:"error"`
+		Message string              `json:"message"`
+		Details map[string][]string `json:"details"`
+	}{
+		nativejob.StringsInActiveTaskCode, nativejob.StringsInActiveTaskMessage,
+		map[string][]string{"jobIds": clash.JobIDs},
+	})
 }
 
 // maxTaskAssignees is the web app's MAX_TASK_AUDIENCE_ENTRIES.

@@ -16,7 +16,8 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import { tourfinderTestimonialSectionMessages } from "./tourfinder-testimonial-section.messages";
 
@@ -31,7 +32,7 @@ export function TourfinderTestimonialSection() {
     <section id="customers" aria-labelledby="tourfinder-testimonial-heading">
       <div className="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden bg-background text-foreground">
         <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10 lg:py-32">
-          <div className="max-w-3xl">
+          <Box maxWidth="article">
             <p className="text-[0.72rem] font-medium tracking-[0.16em] text-muted-foreground uppercase">
               <FormattedMessage {...tourfinderTestimonialSectionMessages.eyebrow} />
             </p>
@@ -55,21 +56,20 @@ export function TourfinderTestimonialSection() {
               </div>
             </dl>
 
-            <TypographyH2
-              id="tourfinder-testimonial-heading"
-              className="mt-8 pb-0 text-left text-[2.25rem] leading-[1.04] tracking-[-0.045em] normal-case sm:mt-10 sm:text-5xl md:text-[3.5rem] md:leading-[1.02]"
-              weight="bold"
-              tone="content"
-            >
-              <FormattedMessage {...tourfinderTestimonialSectionMessages.headline} />
-            </TypographyH2>
-
-            <blockquote className="mt-6 max-w-2xl border-l-2 border-border pl-6 sm:mt-8">
-              <TypographyP
-                className="pb-0 text-[1.15rem] leading-relaxed sm:text-[1.35rem] sm:leading-[1.4]"
-                wrapStyle="pretty"
-                tone="subtle"
+            <div className="mt-8 sm:mt-10">
+              <Title
+                id="tourfinder-testimonial-heading"
+                weight="bold"
+                tone="content"
+                tagName="h2"
+                typographyRole="marketing-section"
               >
+                <FormattedMessage {...tourfinderTestimonialSectionMessages.headline} />
+              </Title>
+            </div>
+
+            <blockquote className="mt-6 max-w-2xl border-s-2 border-border ps-6 sm:mt-8">
+              <TypographyP size="xlarge" lineHeight="relaxed" wrapStyle="pretty" tone="subtle">
                 <FormattedMessage
                   {...tourfinderTestimonialSectionMessages.quote}
                   values={quoteRichTextValues}
@@ -99,7 +99,7 @@ export function TourfinderTestimonialSection() {
                 <FormattedMessage {...tourfinderTestimonialSectionMessages.visitSite} />
               </span>
             </a>
-          </div>
+          </Box>
 
           <a
             href="https://tourfinder.vn"
@@ -107,17 +107,24 @@ export function TourfinderTestimonialSection() {
             rel="noopener noreferrer"
             className="group relative mt-12 block overflow-hidden rounded-2xl border border-border bg-muted shadow-[0_36px_110px_color-mix(in_srgb,var(--foreground)_16%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:mt-16 lg:mt-20"
           >
-            <div
-              className="flex items-center gap-2 border-b border-border/80 bg-muted/80 px-4 py-3"
+            <Box
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              border="bottom"
+              borderTone="faint"
+              background="faint"
+              paddingX="2u"
+              paddingY="1.5u"
               aria-hidden
             >
               <span className="size-2.5 rounded-full bg-foreground/15" />
               <span className="size-2.5 rounded-full bg-foreground/15" />
               <span className="size-2.5 rounded-full bg-foreground/15" />
-              <span className="ml-3 truncate text-[0.7rem] tracking-wide text-muted-foreground">
+              <span className="ms-3 truncate text-[0.7rem] tracking-wide text-muted-foreground">
                 tourfinder.vn
               </span>
-            </div>
+            </Box>
             <Image
               src="/images/customers/tourfinder-vn.png"
               alt={intl.formatMessage(tourfinderTestimonialSectionMessages.imageAlt)}

@@ -12,7 +12,7 @@ default: help
 
 .PHONY: help
 help: ## list makefile targets
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
 
 .PHONY: bump
 bump: ## update go dependencies
@@ -67,6 +67,15 @@ build-memory-match-lambda: ## build the memory-match Lambda bootstrap binary
 	@mkdir -p dist/memory-match-lambda
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/memory-match-lambda/bootstrap ./apps/memory-match-lambda
 
+.PHONY: build-qa-validate-lambda
+build-qa-validate-lambda: ## build the qa-validate Lambda and stage its dictionaries (requires libhunspell-dev + pkg-config)
+	bash apps/qa-validate-lambda/build/package.sh
+
+.PHONY: check-qa-validate-lambda
+check-qa-validate-lambda: ## test the qa-validate Lambda with real Hunspell (requires hunspell, libhunspell-dev + pkg-config)
+	CGO_ENABLED=1 go vet -tags cgo_hunspell ./apps/qa-validate-lambda ./internal/hunspell
+	CGO_ENABLED=1 go test -tags cgo_hunspell -race ./apps/qa-validate-lambda ./internal/hunspell ./internal/i18n/qavalidate
+
 .PHONY: build-visual-context-match-lambda
 build-visual-context-match-lambda: ## build the visual-context-match Lambda bootstrap binary
 	@mkdir -p dist/visual-context-match-lambda
@@ -77,15 +86,36 @@ build-guideline-ingest-lambda: ## build the guideline-ingest Lambda bootstrap bi
 	@mkdir -p dist/guideline-ingest-lambda
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/guideline-ingest-lambda/bootstrap ./apps/guideline-ingest-lambda
 
+.PHONY: build-eval-lambda
+build-eval-lambda: ## build the eval Lambda bootstrap binary
+	@mkdir -p dist/eval-lambda
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/eval-lambda/bootstrap ./apps/eval-lambda
+
 .PHONY: check-build-public-api
 check-build-public-api: ## check standalone public API service build
 	@go build -o /dev/null ./apps/public-api
+
+.PHONY: check-build-harmonia
+check-build-harmonia: ## check Harmonia sync service build
+	@go build -o /dev/null ./apps/harmonia
 
 .PHONY: check-build-go-svc-cgo
 check-build-go-svc-cgo: ## check go-svc build+tests with the real cgo_hunspell provider (requires libhunspell-dev + pkg-config locally; matches apps/go-svc/Dockerfile.ecs)
 	CGO_ENABLED=1 go build -tags cgo_hunspell -o /dev/null ./apps/go-svc
 	CGO_ENABLED=1 go vet -tags cgo_hunspell ./apps/go-svc/...
 	CGO_ENABLED=1 go test -tags cgo_hunspell -race ./apps/go-svc/...
+
+.PHONY: spellcheck-quality
+spellcheck-quality: ## measure spell check on published translations, by hand (requires libhunspell-dev + pkg-config; UPDATE=1 saves the results)
+	@UPDATE=$(UPDATE) bash apps/go-svc/build/spellcheck-quality.sh
+
+.PHONY: bench-spellcheck
+bench-spellcheck: ## time spell check in a page of a QA scan, for every language (requires hunspell, libhunspell-dev + pkg-config)
+	@BENCH=1 bash apps/go-svc/build/spellcheck-quality.sh
+
+.PHONY: check-qa-validate-findings
+check-qa-validate-findings: ## compare the qa-validate Lambda's findings with hl validate, for every language (requires hunspell, libhunspell-dev + pkg-config)
+	@COMPARE=1 bash apps/go-svc/build/spellcheck-quality.sh
 
 .PHONY: docker-build-go-svc
 docker-build-go-svc: ## build go-svc container image locally
@@ -100,13 +130,13 @@ run: ## run the app
 	@go run -ldflags "-X main.version=$(version)" ./apps/cli
 
 .PHONY: proto
-proto: ## format, lint and regenerate the Harmonia protocol code (Go and TypeScript) from proto/
+proto: ## format, lint and regenerate the protocol code (Go and TypeScript) from proto/
 	$(buf) format -w
 	$(buf) lint
 	$(buf) generate
 
 .PHONY: proto-check
-proto-check: ## check the Harmonia schema: format, lint and breaking changes against proto_base (main)
+proto-check: ## check the protobuf schemas: format, lint and breaking changes against proto_base (main)
 	$(buf) format -d --exit-code
 	$(buf) lint
 	@if git cat-file -e '$(proto_base):buf.yaml' 2>/dev/null; then \
@@ -147,8 +177,12 @@ test-go-svc: ## run go-svc tests against live Postgres and Valkey (DATABASE_URL 
 	GO_SVC_INTEGRATION=1 go test -race ./apps/go-svc/...
 
 .PHONY: e2e
-e2e: ## build and start the e2e stack, run the browser e2e tests, then remove the stack (E2E_ARGS="--no-build src/e2e/...")
+e2e: ## build what changed, start the e2e stack and run the browser e2e tests (E2E_ARGS="src/e2e/flows/..." runs only those files)
 	./scripts/e2e.sh $(E2E_ARGS)
+
+.PHONY: e2e-down
+e2e-down: ## remove the e2e stack and its data
+	./scripts/e2e.sh down
 
 .PHONY: test-cli-race
 test-cli-race: ## run CLI tests with the race detector (the run executor is heavily concurrent)
@@ -185,8 +219,25 @@ bench-public-api: ## run focused public-api request-path benchmarks
 
 
 .PHONY: bench-go-svc
-bench-go-svc: ## run go-svc benchmarks (none need Postgres or Valkey)
-	go test -run '^$$' -bench . -benchmem -benchtime=20x ./apps/go-svc/...
+bench-go-svc: ## run the go-svc benchmarks that need no Postgres or Valkey
+	go test -run '^$$' -bench . -skip '^BenchmarkDatabase' -benchmem -benchtime=20x ./apps/go-svc/...
+
+
+# Merges, imports and first loads take seconds and prepare new data for each run, so they run fewer times.
+.PHONY: bench-database
+bench-database: ## run the editor, file list, QA, memory match, branch, import, progress and memory list benchmarks against Postgres and Valkey (DATABASE_URL + VALKEY_URL)
+	@test -n "$(DATABASE_URL)" || (echo "DATABASE_URL is required for database benchmarks" >&2 && exit 1)
+	@test -n "$(VALKEY_URL)" || (echo "VALKEY_URL is required for database benchmarks" >&2 && exit 1)
+	go test -run '^$$' -bench '^BenchmarkDatabase(Editor|FileLists|Progress|Qa)' -benchtime=3x -count=5 -timeout=30m ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabase(BranchCreate|BranchMerge|FirstProgress)' -benchtime=1x -count=3 -timeout=30m ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabaseMemory(EntryStats|Library)' -benchtime=20x -timeout=30m ./apps/go-svc
+	go test -p 1 -run '^$$' -bench '^BenchmarkDatabase' -benchtime=1x -count=3 -timeout=30m ./apps/memory-interchange-lambda ./apps/glossary-interchange-lambda
+
+
+.PHONY: bench-large
+bench-large: bench-database ## run bench-database and the benchmarks of large files and glossaries
+	go test -run '^$$' -bench '^BenchmarkFormats' -benchtime=5x -count=5 ./internal/i18n/translationfileparser
+	go test -run '^$$' -bench '^BenchmarkGlossaryFindingsByGlossarySize' -count=5 -benchtime=50ms ./internal/i18n/qavalidate
 
 
 .PHONY: clean
@@ -225,9 +276,14 @@ staticcheck: ## run staticcheck directly
 	go tool staticcheck ./...
 
 .PHONY: bazel-build
-bazel-build: ## build Bazel-scaffolded targets
-	bazel build //:cli
+bazel-build: ## build every Go target with Bazel
+	bazel build //...
 
 .PHONY: bazel-test
-bazel-test: ## run Bazel-scaffolded tests
-	bazel test //apps/cli/cmd:cmd_test
+bazel-test: ## run Go unit tests with Bazel (integration tests skip without DATABASE_URL)
+	bazel test //...
+
+.PHONY: gazelle
+gazelle: ## regenerate BUILD.bazel files and MODULE.bazel repos after Go package or import changes
+	bazel run //:gazelle
+	bazel mod tidy

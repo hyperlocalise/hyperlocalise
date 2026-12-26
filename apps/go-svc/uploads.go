@@ -48,6 +48,7 @@ const (
 	uploadPurposeConversation      = "conversation_attachment"
 	uploadPurposeEditorImage       = "editor_image"
 	uploadPurposeAutomationFile    = "automation_file"
+	uploadPurposeJobReference      = "job_reference"
 	// uploadPurposeWebChatImage is an image from a public web chat visitor, who is not signed
 	// in. The web app checks the visitor and starts the upload for them.
 	uploadPurposeWebChatImage = "web_chat_image"
@@ -75,9 +76,13 @@ var uploadPurposeRules = map[string]uploadPurposeRule{
 		maxBytes: projectFileUploadMaxBytes, requiresProject: true,
 		allow: func(a projectActor) bool { return a.canMutateProjects() || canWriteBackTranslation(a) },
 	},
-	uploadPurposeTranslationImport: {maxBytes: projectFileUploadMaxBytes, requiresProject: true, allow: canWriteBackTranslation},
-	uploadPurposeBilingualImport:   {maxBytes: projectFileUploadMaxBytes, requiresProject: true, allow: canWriteBackTranslation},
-	uploadPurposeConversation:      {maxBytes: 25 << 20, allow: func(a projectActor) bool { return !a.isVendor() }},
+	uploadPurposeTranslationImport: {maxBytes: projectFileUploadMaxBytes, requiresProject: true, allow: canImportTranslations},
+	uploadPurposeBilingualImport:   {maxBytes: projectFileUploadMaxBytes, requiresProject: true, allow: canImportTranslations},
+	uploadPurposeJobReference: {
+		maxBytes: projectFileUploadMaxBytes, requiresProject: true,
+		allow: func(a projectActor) bool { return !a.isVendor() && a.canWriteJobs() },
+	},
+	uploadPurposeConversation: {maxBytes: 25 << 20, allow: func(a projectActor) bool { return !a.isVendor() }},
 	uploadPurposeEditorImage: {
 		maxBytes: 10 << 20, contentTypes: []string{"image/png", "image/jpeg", "image/webp"},
 		allow: func(a projectActor) bool { return !a.isVendor() },
@@ -88,6 +93,12 @@ var uploadPurposeRules = map[string]uploadPurposeRule{
 		// Only POST /internal/uploads starts these.
 		allow: func(projectActor) bool { return false },
 	},
+}
+
+// canImportTranslations reports whether the actor may import a translated or bilingual file into a
+// project. Translators may not: they change only the strings of their tasks, in the editor.
+func canImportTranslations(a projectActor) bool {
+	return !a.isVendor() && authz.HasCapability(a.role, "translations:import")
 }
 
 func canWriteBackTranslation(a projectActor) bool {

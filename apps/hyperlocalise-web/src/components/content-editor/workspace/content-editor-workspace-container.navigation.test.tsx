@@ -27,6 +27,7 @@ import {
   typeIntoActiveContentEditorTarget,
 } from "@/components/content-editor/shared/content-editor-test-utils";
 
+import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue/content-editor-queue-toolbar-host";
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 
@@ -54,6 +55,11 @@ beforeEach(() => {
   // The first-run card is a modal; these tests are about the workspace behind it.
   markContentEditorFirstRunSeen();
 });
+
+// The grid view builds a go-svc client for the Match % column; these tests render no AuthKit provider.
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: null, loading: false, accessToken: undefined }),
+}));
 
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: (options: { count: number; estimateSize?: () => number }) => {
@@ -104,23 +110,23 @@ function createUiCatWorkspaceState() {
 function renderCatWorkspace(ui: ReactElement) {
   return renderWithContentEditorProviders(
     <div style={{ height: "900px", width: "1280px" }} className="bg-background text-foreground">
+      <ContentEditorQueueToolbarHost />
       {ui}
     </div>,
   );
 }
 
-/** Focus tucks the strings list into the left rail; open it to pick strings. */
+/** The Visual layout keeps the grid in a tab beside the file preview; open it to pick strings. */
 async function openStringsList(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("tab", { name: "Strings" }));
+  await user.click(await screen.findByRole("tab", { name: "Grid" }));
 }
 
+/** A string's translation cell in the grid, which selects the string; found by its source text. */
 function getQueueSegmentButton(sourceText: string) {
-  const queueButton = screen
-    .getAllByText(sourceText)
-    .map((element) => element.closest("button"))
-    .find((button) => button !== null);
-  expect(queueButton).toBeTruthy();
-  return queueButton as HTMLButtonElement;
+  const segment = contentEditorSegmentsFixture.find((item) => item.sourceText === sourceText);
+  expect(segment?.targetText).toBeTruthy();
+  const [cell] = screen.getAllByRole("button", { name: segment!.targetText });
+  return cell as HTMLElement;
 }
 
 describe("ContentEditorWorkspaceContainer queue navigation", () => {
@@ -131,7 +137,7 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         navigation={{ onSelectSegment }}
         services={{ validateFormat: mockValidateFormat }}
       />,
@@ -158,19 +164,19 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
       ],
     });
     const view = renderCatWorkspace(
-      <ContentEditorWorkspaceContainer initialState={initialState} layoutPreset="focus" />,
+      <ContentEditorWorkspaceContainer initialState={initialState} layoutPreset="visual" />,
     );
     await openStringsList(user);
 
     expect(
-      getQueueSegmentButton("Dashboard card showing how many reviews still need approval."),
-    ).toBeInTheDocument();
+      screen.getAllByText("Dashboard card showing how many reviews still need approval.").length,
+    ).toBeGreaterThan(0);
 
     view.rerender(
       <div style={{ height: "900px", width: "1280px" }} className="bg-background text-foreground">
         <ContentEditorWorkspaceContainer
           initialState={initialState}
-          layoutPreset="focus"
+          layoutPreset="visual"
           queueSnapshot={filteredState}
         />
       </div>,
@@ -181,7 +187,7 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
         screen.queryAllByText("Dashboard card showing how many reviews still need approval."),
       ).toHaveLength(0);
     });
-    expect(getQueueSegmentButton("Reviews awaiting approval")).toBeInTheDocument();
+    expect(screen.getAllByText("Reviews awaiting approval").length).toBeGreaterThan(0);
   });
 
   it("switches queue segments without prompting when the current segment is dirty", async () => {
@@ -191,7 +197,7 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="visual"
         navigation={{ onSelectSegment }}
         services={{ validateFormat: mockValidateFormat }}
       />,
@@ -213,18 +219,19 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
     renderCatWorkspace(
       <ContentEditorWorkspaceContainer
         initialState={createUiCatWorkspaceState()}
-        layoutPreset="focus"
+        layoutPreset="sidebars"
         services={{ validateFormat: mockValidateFormat }}
       />,
     );
 
     await waitForTargetEditor();
     typeIntoActiveContentEditorTarget(" unsaved");
-    await user.click(await screen.findByRole("button", { name: "Filter queue" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Approved" }));
+    await user.click(await screen.findByRole("button", { name: /^Filter queue/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Status" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Approved" }));
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Filter queue" })).toHaveTextContent("Approved");
+    expect(screen.getByRole("button", { name: "Status: Approved. Change" })).toBeInTheDocument();
   });
 });
 

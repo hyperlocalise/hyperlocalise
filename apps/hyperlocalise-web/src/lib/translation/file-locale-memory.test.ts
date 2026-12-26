@@ -14,12 +14,13 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { RetryableError } from "workflow";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
+import { captureCompletions } from "@/lib/reporting/capture";
 import * as memoryMatches from "@/lib/reporting/memory-matches";
 import * as fileMemory from "@/lib/translation/file-memory";
 import {
@@ -128,6 +129,81 @@ describe("prepareFileLocaleMemory", () => {
     expect(scores.exact).toBe(100);
     expect(scores.close).toBe(result.scoresByKey.close);
     expect(scores.far).toBeLessThan(50);
+  });
+
+  it("records only the strings the job has to translate", async () => {
+    const { organization, project, job } = await setUp();
+    const prepare = (savedKeys: string[]) =>
+      prepareFileLocaleMemory({
+        organizationId: organization.id,
+        projectId: project.id,
+        jobId: job.id,
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        sourceEntries: {
+          exact: "Save your changes",
+          far: "Something completely different here",
+          done: "Something the job already did",
+          blank: "  ",
+        },
+        reuseMemory: true,
+        memoryThreshold: 90,
+        savedKeys,
+      });
+    const current = async () => {
+      const rows = await db
+        .select({ segmentId: schema.reportingAnalyses.segmentId })
+        .from(schema.reportingAnalyses)
+        .where(
+          and(
+            eq(schema.reportingAnalyses.jobId, job.id),
+            eq(schema.reportingAnalyses.isCurrent, true),
+          ),
+        );
+      return rows.map((row) => row.segmentId).sort();
+    };
+
+    const first = await prepare([]);
+    expect(first.prefilled).toHaveProperty("exact");
+    expect(await current()).toEqual(["done", "exact", "far"]);
+    await captureCompletions({
+      organizationId: organization.id,
+      jobId: job.id,
+      targetLocale: "fr-FR",
+      sourceEntries: { done: "Something the job already did" },
+      provenance: "automated",
+    });
+
+    // On a retry, someone has saved `far`: it is no longer the job's. `done` stays the job's.
+    const second = await prepare(["far", "done"]);
+    // The memory's text for a string the project has is still returned.
+    expect(second.prefilled).toEqual(first.prefilled);
+    expect(await current()).toEqual(["done", "exact"]);
+    const marked = await db
+      .select({ segmentId: schema.reportingSummaryStrings.segmentId })
+      .from(schema.reportingSummaryStrings)
+      .where(eq(schema.reportingSummaryStrings.projectId, project.id));
+    expect(marked.map((row) => row.segmentId)).toContain("far");
+  });
+
+  it("records nothing when the project has every string", async () => {
+    const { organization, project, job } = await setUp();
+    await prepareFileLocaleMemory({
+      organizationId: organization.id,
+      projectId: project.id,
+      jobId: job.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceEntries: { exact: "Save your changes" },
+      reuseMemory: true,
+      savedKeys: ["exact"],
+    });
+    expect(
+      await db
+        .select()
+        .from(schema.reportingAnalyses)
+        .where(eq(schema.reportingAnalyses.jobId, job.id)),
+    ).toEqual([]);
   });
 
   it("records the analysis without reusing when memory reuse is off", async () => {

@@ -1,9 +1,12 @@
 package aisdk
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -14,6 +17,8 @@ const (
 	defaultEvaluateBaseEnv = "AI_GATEWAY_EVALUATE_BASE_URL"
 	defaultRequestTimeout  = 30 * time.Second
 	defaultMaxRetries      = 2
+	retryBaseDelay         = 250 * time.Millisecond
+	maxRetryAfter          = 5 * time.Second
 	decidePath             = "/decision-model"
 	gatewayProtocolVersion = "0.0.1"
 	decisionSpecVersion    = "4"
@@ -132,6 +137,36 @@ func retryAttempts(maxRetries int) int {
 		return 1
 	}
 	return maxRetries + 1
+}
+
+// retryDelay is how long to wait after a failed attempt, counted from 1: what the gateway asked
+// for, or else twice as long each time.
+func retryDelay(attempt int, err error) time.Duration {
+	var typed *Error
+	if errors.As(err, &typed) && typed.retryAfter > 0 {
+		return typed.retryAfter
+	}
+	return retryBaseDelay << (attempt - 1)
+}
+
+func parseRetryAfter(header http.Header) time.Duration {
+	seconds, err := strconv.Atoi(strings.TrimSpace(header.Get("Retry-After")))
+	if err != nil || seconds <= 0 {
+		return 0
+	}
+	return min(time.Duration(seconds)*time.Second, maxRetryAfter)
+}
+
+// wait reports whether the whole delay passed before ctx ended.
+func wait(ctx context.Context, delay time.Duration) bool {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
+	}
 }
 
 func formatRetryError(err error, attempts int) error {

@@ -3,9 +3,11 @@ package translationfileparser
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/klippa-app/go-pdfium"
@@ -56,6 +58,16 @@ func (PDFParser) ParseWithContext(content []byte) (map[string]string, map[string
 
 func pdfEntryKey(pageOneBased int, blockOneBased int) string {
 	return fmt.Sprintf("page-%d#%d", pageOneBased, blockOneBased)
+}
+
+func parsePDFEntryKey(key string) (pageOneBased, blockOneBased int, ok bool) {
+	page, block, found := strings.Cut(strings.TrimPrefix(key, "page-"), "#")
+	if !found || !strings.HasPrefix(key, "page-") {
+		return 0, 0, false
+	}
+	pageOneBased, pageErr := strconv.Atoi(page)
+	blockOneBased, blockErr := strconv.Atoi(block)
+	return pageOneBased, blockOneBased, pageErr == nil && blockErr == nil
 }
 
 func pdfEntryContext(pageOneBased int, blockOneBased int) string {
@@ -329,6 +341,12 @@ func pdfIngestEntries(entries []PDFEntry) map[string]IngestEntry {
 // whose translated text could not fit the original block bounds. Fonts are
 // chosen per block from the text itself (see pdf_font.go), so no locale is needed.
 func MarshalPDF(template []byte, values map[string]string) ([]byte, []string, error) {
+	return MarshalPDFWithScanText(template, values, nil)
+}
+
+// MarshalPDFWithScanText is MarshalPDF for a template that can be a scan. scanText has the text
+// that was read from the scan, by key; blocks without a translation keep it. See marshalPDFScan.
+func MarshalPDFWithScanText(template []byte, values, scanText map[string]string) ([]byte, []string, error) {
 	var out []byte
 	var overflow []string
 	err := withPDFiumInstance(context.Background(), func(instance pdfium.Pdfium) error {
@@ -338,59 +356,27 @@ func MarshalPDF(template []byte, values map[string]string) ([]byte, []string, er
 		}
 		defer closePDFDocument(instance, doc)
 
-		// Translation fonts load on demand: Latin-only exports never pay for
-		// the bundled CJK/Thai/Lao data.
-		fonts := newPdfDocFonts(instance)
-		defer fonts.close()
-
 		pageCount, err := instance.FPDF_GetPageCount(&requests.FPDF_GetPageCount{Document: doc})
 		if err != nil {
 			return ErrPDFMalformed
 		}
 
-		for page := 0; page < pageCount.PageCount; page++ {
-			blocks, err := readPDFPageBlocks(instance, doc, page)
-			if err != nil {
+		hasText, err := pdfHasText(instance, doc, pageCount.PageCount)
+		if err != nil {
+			return err
+		}
+		if !hasText {
+			out, err = marshalPDFScan(instance, doc, pageCount.PageCount, values, scanText)
+			return err
+		}
+		if pageCount.PageCount > pdfPagesPerGroup {
+			out, overflow, err = marshalPDFInGroups(instance, doc, pageCount.PageCount, values)
+			if !errors.Is(err, errPDFStructure) {
 				return err
 			}
-			pageOne := page + 1
-			pageReq := requests.Page{ByIndex: &requests.PageByIndex{Document: doc, Index: page}}
-			for i, block := range blocks {
-				key := pdfEntryKey(pageOne, i+1)
-				sourceText := strings.TrimSpace(block.text)
-				targetText, ok := values[key]
-				if !ok || strings.TrimSpace(targetText) == sourceText {
-					continue
-				}
-				targetText = strings.TrimSpace(targetText)
-				if err := validatePDFTargetScript(targetText); err != nil {
-					return err
-				}
-				if err := applyPDFBlockTranslation(instance, doc, pageReq, block, targetText, fonts); err != nil {
-					if errorsIsOverflow(err) {
-						overflow = append(overflow, key)
-						continue
-					}
-					return err
-				}
-			}
-			if _, err := instance.FPDFPage_GenerateContent(&requests.FPDFPage_GenerateContent{Page: pageReq}); err != nil {
-				return ErrPDFMalformed
-			}
 		}
-
-		saved, err := instance.FPDF_SaveAsCopy(&requests.FPDF_SaveAsCopy{
-			Document:   doc,
-			Flags:      requests.SaveFlagNoIncremental,
-			FileWriter: nil,
-		})
-		if err != nil {
-			return ErrPDFMalformed
-		}
-		if saved.FileBytes != nil {
-			out = bytes.Clone(*saved.FileBytes)
-		}
-		return nil
+		out, overflow, err = marshalPDFAtOnce(instance, doc, pageCount.PageCount, values)
+		return err
 	})
 	if err != nil {
 		return nil, overflow, err
@@ -398,12 +384,87 @@ func MarshalPDF(template []byte, values map[string]string) ([]byte, []string, er
 	return out, overflow, nil
 }
 
+func marshalPDFAtOnce(instance pdfium.Pdfium, doc references.FPDF_DOCUMENT, pageCount int, values map[string]string) ([]byte, []string, error) {
+	_, overflow, err := translatePDFPages(instance, doc, pageCount, 0, values)
+	if err != nil {
+		return nil, overflow, err
+	}
+	out, err := savePDF(instance, doc)
+	return out, overflow, err
+}
+
+func savePDF(instance pdfium.Pdfium, doc references.FPDF_DOCUMENT) ([]byte, error) {
+	saved, err := instance.FPDF_SaveAsCopy(&requests.FPDF_SaveAsCopy{
+		Document:   doc,
+		Flags:      requests.SaveFlagNoIncremental,
+		FileWriter: nil,
+	})
+	if err != nil {
+		return nil, ErrPDFMalformed
+	}
+	if saved.FileBytes == nil {
+		return nil, nil
+	}
+	return bytes.Clone(*saved.FileBytes), nil
+}
+
+// translatePDFPages writes translations into the pages of doc, whose first page is page
+// firstPage (from zero) of the template. It returns the indexes in doc of the pages it changed
+// and the overflow keys.
+func translatePDFPages(instance pdfium.Pdfium, doc references.FPDF_DOCUMENT, pageCount, firstPage int, values map[string]string) ([]int, []string, error) {
+	// Translation fonts load on demand: Latin-only exports never pay for
+	// the bundled CJK/Thai/Lao data.
+	fonts := newPdfDocFonts(instance, values)
+	defer fonts.close()
+
+	var changedPages []int
+	var overflow []string
+	for page := range pageCount {
+		blocks, err := readPDFPageBlocks(instance, doc, page)
+		if err != nil {
+			return nil, overflow, err
+		}
+		pageOne := firstPage + page + 1
+		pageReq := requests.Page{ByIndex: &requests.PageByIndex{Document: doc, Index: page}}
+		changed := false
+		for i, block := range blocks {
+			key := pdfEntryKey(pageOne, i+1)
+			sourceText := strings.TrimSpace(block.text)
+			targetText, ok := values[key]
+			if !ok || strings.TrimSpace(targetText) == sourceText {
+				continue
+			}
+			targetText = strings.TrimSpace(targetText)
+			if err := validatePDFTargetScript(targetText); err != nil {
+				return nil, overflow, err
+			}
+			changed = true
+			if err := applyPDFBlockTranslation(instance, doc, pageReq, block, targetText, fonts); err != nil {
+				if errorsIsOverflow(err) {
+					overflow = append(overflow, key)
+					continue
+				}
+				return nil, overflow, err
+			}
+		}
+		// Writing a page is slow, so only changed ones are.
+		if !changed {
+			continue
+		}
+		if _, err := instance.FPDFPage_GenerateContent(&requests.FPDFPage_GenerateContent{Page: pageReq}); err != nil {
+			return nil, overflow, ErrPDFMalformed
+		}
+		changedPages = append(changedPages, page)
+	}
+	return changedPages, overflow, nil
+}
+
 type pdfOverflowError struct{}
 
 func (pdfOverflowError) Error() string { return "pdf text overflow" }
 
 func errorsIsOverflow(err error) bool {
-	_, ok := err.(pdfOverflowError)
+	_, ok := errors.AsType[pdfOverflowError](err)
 	return ok
 }
 

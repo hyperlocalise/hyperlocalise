@@ -18,9 +18,12 @@ import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-edi
 
 import {
   createSegmentTargetQuerySource,
+  loadedSegmentTargetVersion,
+} from "./use-content-editor-segment-target";
+import {
   projectFileCatSegmentTargetQueryKey,
   segmentTargetQueryIdentity,
-} from "./use-content-editor-segment-target";
+} from "./content-editor-segment-target-key";
 
 const scope = {
   organizationSlug: "acme",
@@ -103,5 +106,31 @@ describe("createSegmentTargetQuerySource", () => {
     expect(source.get("seg-1")).toEqual(translation);
     expect(fileLevelSource.get("seg-1")).toBeUndefined();
     queryClient.clear();
+  });
+});
+
+describe("loadedSegmentTargetVersion", () => {
+  const input = { ...scope, sourcePath: "locales/en.json", externalStringId: "seg-1" };
+
+  it("is the version of the translation the editor loaded", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      projectFileCatSegmentTargetQueryKey(input),
+      createCatTranslation({ version: 4 }),
+    );
+    expect(loadedSegmentTargetVersion(queryClient, input)).toBe(4);
+  });
+
+  it("is 0 when the editor loaded no translation", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(projectFileCatSegmentTargetQueryKey(input), null);
+    expect(loadedSegmentTargetVersion(queryClient, input)).toBe(0);
+  });
+
+  it("is unknown before the target loads, or when the server gives no version", () => {
+    const queryClient = new QueryClient();
+    expect(loadedSegmentTargetVersion(queryClient, input)).toBeUndefined();
+    queryClient.setQueryData(projectFileCatSegmentTargetQueryKey(input), createCatTranslation());
+    expect(loadedSegmentTargetVersion(queryClient, input)).toBeUndefined();
   });
 });

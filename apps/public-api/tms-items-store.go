@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -52,8 +53,13 @@ type memoryEntryCreate struct {
 	ReviewStatus string
 }
 
+// languageLog logs what the token's owner changes for open editors.
+func (p principal) languageLog() languagelog.Log {
+	return languagelog.Log{OrganizationID: p.OrganizationID, UserID: p.UserID}
+}
+
 // createGlossaryTerm adds a term the way go-svc's concept editor does: native glossaries only,
-// with its edit rights, and provenance manual. Like the glossary import lambda, it does not
+// with its edit rights, and provenance manual. A translator's term is a proposal. Like the glossary import lambda, it does not
 // refresh go-svc's glossary read cache, which expires within minutes.
 func (s *postgresStore) createGlossaryTerm(ctx context.Context, actor principal, glossaryID string, input glossaryTermCreate) (glossaryTerm, error) {
 	item, err := s.getGlossary(ctx, actor, glossaryID)
@@ -62,6 +68,16 @@ func (s *postgresStore) createGlossaryTerm(ctx context.Context, actor principal,
 	}
 	if err := requireGlossaryWrite(ctx, s.pool, actor, item); err != nil {
 		return glossaryTerm{}, err
+	}
+	contributor, err := glossaryContributor(ctx, s.pool, actor, item.ID)
+	if err != nil {
+		return glossaryTerm{}, err
+	}
+	reviewStatus := "approved"
+	var proposalSource *string
+	if contributor {
+		source := "contributor"
+		reviewStatus, proposalSource = "proposed", &source
 	}
 	locale := strings.ReplaceAll(input.Locale, "_", "-")
 	tx, err := s.pool.Begin(ctx)
@@ -87,19 +103,26 @@ func (s *postgresStore) createGlossaryTerm(ctx context.Context, actor principal,
 			return glossaryTerm{}, errGlossaryConceptNeedsTerm
 		}
 		if err := tx.QueryRow(ctx, `INSERT INTO glossary_concepts (
-				glossary_id, primary_term, subject, definition, translatable, note, created_by_user_id, modified_by_user_id
-			) VALUES ($1, $2, $3, $4, true, '', $5, $5) RETURNING id`,
-			item.ID, input.Term, input.Subject, input.Definition, actor.UserID).Scan(&conceptID); err != nil {
+				glossary_id, primary_term, subject, definition, translatable, note, created_by_user_id, modified_by_user_id, review_status
+			) VALUES ($1, $2, $3, $4, true, '', $5, $5, $6) RETURNING id`,
+			item.ID, input.Term, input.Subject, input.Definition, actor.UserID, reviewStatus).Scan(&conceptID); err != nil {
 			return glossaryTerm{}, fmt.Errorf("create glossary concept: %w", err)
 		}
+	}
+	// A rejected proposal stays as an archived row that still holds the unique key on concept,
+	// locale and term. Adding the same term again replaces it.
+	if _, err := tx.Exec(ctx, `DELETE FROM glossary_terms WHERE concept_id = $1 AND locale = $2 AND term = $3
+		AND archived_at IS NOT NULL AND review_status = 'rejected'`, conceptID, locale, input.Term); err != nil {
+		return glossaryTerm{}, fmt.Errorf("replace rejected glossary term: %w", err)
 	}
 	var termID string
 	err = tx.QueryRow(ctx, `INSERT INTO glossary_terms (
 			glossary_id, concept_id, locale, term, source_term, target_term, description, note, part_of_speech,
-			status, case_sensitive, forbidden, provenance, created_by_user_id, modified_by_user_id
-		) VALUES ($1, $2, $3, $4, $4, $4, $5, $6, $7, $8, $9, $10, 'manual', $11, $11) RETURNING id`,
+			status, case_sensitive, forbidden, provenance, created_by_user_id, modified_by_user_id,
+			review_status, proposal_source
+		) VALUES ($1, $2, $3, $4, $4, $4, $5, $6, $7, $8, $9, $10, 'manual', $11, $11, $12, $13) RETURNING id`,
 		item.ID, conceptID, locale, input.Term, input.Description, input.Note, input.PartOfSpeech,
-		input.Status, input.CaseSensitive, input.Forbidden, actor.UserID).Scan(&termID)
+		input.Status, input.CaseSensitive, input.Forbidden, actor.UserID, reviewStatus, proposalSource).Scan(&termID)
 	if isUniqueViolation(err) {
 		return glossaryTerm{}, errGlossaryTermExists
 	}
@@ -108,6 +131,9 @@ func (s *postgresStore) createGlossaryTerm(ctx context.Context, actor principal,
 	}
 	if _, err := tx.Exec(ctx, `UPDATE glossaries SET updated_at = now() WHERE id = $1`, item.ID); err != nil {
 		return glossaryTerm{}, fmt.Errorf("touch glossary: %w", err)
+	}
+	if err := actor.languageLog().Concepts(ctx, tx, item.ID, conceptID); err != nil {
+		return glossaryTerm{}, err
 	}
 	created, err := scanGlossaryTerm(tx.QueryRow(ctx, `SELECT `+glossaryTermColumns+glossaryTermFrom+` WHERE gt.id = $1`, termID))
 	if err != nil {
@@ -154,6 +180,11 @@ func (s *postgresStore) deleteGlossaryTerm(ctx context.Context, actor principal,
 	}
 	if _, err := tx.Exec(ctx, `UPDATE glossaries SET updated_at = now() WHERE id = $1`, item.ID); err != nil {
 		return fmt.Errorf("touch glossary: %w", err)
+	}
+	if conceptID != nil {
+		if err := actor.languageLog().Concepts(ctx, tx, item.ID, *conceptID); err != nil {
+			return err
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit glossary term delete: %w", err)

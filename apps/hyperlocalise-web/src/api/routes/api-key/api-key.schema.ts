@@ -20,6 +20,8 @@ export const defaultApiKeyPermissions = [
   "memories:read",
   "memories:write",
   "reports:read",
+  "evals:read",
+  "evals:write",
 ] as const;
 
 export const apiKeyPermissionSchema = z.enum(defaultApiKeyPermissions);

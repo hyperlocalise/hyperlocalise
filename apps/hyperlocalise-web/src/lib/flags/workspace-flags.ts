@@ -14,6 +14,7 @@ import { redirect } from "next/navigation";
 import { flag, type Flag } from "flags/next";
 import { and, eq } from "drizzle-orm";
 
+import { readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import {
   isAutumnBooleanFeatureEnabled,
@@ -27,12 +28,17 @@ import { workosAdapter } from "./workos-adapter";
 import {
   WORKSPACE_DECIDE_MEDIA_FLAG,
   WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG,
-  WORKSPACE_DOMAINS_FLAG,
+  WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
   WORKSPACE_EXTERNAL_TMS_FLAG,
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
-  WORKSPACE_HYPERLAB_FLAG,
+  WORKSPACE_HARMONIA_READS_FLAG,
+  WORKSPACE_EVALS_FLAG,
+  WORKSPACE_LARA_THINK_FLAG,
+  WORKSPACE_LARA_TRANSLATION_FLAG,
+  WORKSPACE_QA_VALIDATE_LAMBDA_FLAG,
   WORKSPACE_QE_VISUAL_CONTEXT_FLAG,
+  WORKSPACE_QUERY_AGENT_REPLIES_FLAG,
   WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG,
   WORKSPACE_VISUAL_MOCK_FLAG,
   type WorkosFlagEntities,
@@ -77,13 +83,6 @@ export async function externalTmsEnabled(workosOrganizationId: string) {
   }
 }
 
-export const workspaceDomainsFlag = flag<boolean, WorkosFlagEntities>({
-  key: WORKSPACE_DOMAINS_FLAG,
-  defaultValue: false,
-  description: "Workspace domains for claimed sites and localisation audit reports.",
-  adapter: workosAdapter(),
-});
-
 export const workspaceGlossarySearchFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_GLOSSARY_SEARCH_FLAG,
   defaultValue: false,
@@ -92,10 +91,24 @@ export const workspaceGlossarySearchFlag = flag<boolean, WorkosFlagEntities>({
   adapter: workosAdapter(),
 });
 
-export const workspaceHyperlabFlag = flag<boolean, WorkosFlagEntities>({
-  key: WORKSPACE_HYPERLAB_FLAG,
+export const workspaceEvalsFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_EVALS_FLAG,
   defaultValue: false,
-  description: "Hyperlab experiments and feature flags for customer applications.",
+  description: "Evals that compare two models or prompts on approved strings.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceHarmoniaReadsFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_HARMONIA_READS_FLAG,
+  defaultValue: false,
+  description: "The content editor follows changes live through Harmonia instead of re-reading.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceQueryAgentRepliesFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_QUERY_AGENT_REPLIES_FLAG,
+  defaultValue: false,
+  description: "People can mention the agent in a query to get the string's context as a reply.",
   adapter: workosAdapter(),
 });
 
@@ -113,6 +126,13 @@ export const workspaceFileTranslationPipelineFlag = flag<boolean, WorkosFlagEnti
   adapter: workosAdapter(),
 });
 
+export const workspaceQaValidateLambdaFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_QA_VALIDATE_LAMBDA_FLAG,
+  defaultValue: false,
+  description: "QA scans run their rule checks in the qa-validate Lambda instead of the sandbox.",
+  adapter: workosAdapter(),
+});
+
 export const workspaceQeVisualContextFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_QE_VISUAL_CONTEXT_FLAG,
   defaultValue: false,
@@ -127,6 +147,28 @@ export const workspaceTranslateVisualContextFlag = flag<boolean, WorkosFlagEntit
   adapter: workosAdapter(),
 });
 
+export const workspaceDomainSearchDataFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
+  defaultValue: false,
+  description:
+    "Everything in Domains that comes from DataForSEO: overview, market suggestions, keywords and ranks.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceLaraTranslationFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_LARA_TRANSLATION_FLAG,
+  defaultValue: false,
+  description: "Lara machine translation can be chosen for translations.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceLaraThinkFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_LARA_THINK_FLAG,
+  defaultValue: false,
+  description: "Lara Think can be chosen for translations, where Lara can.",
+  adapter: workosAdapter(),
+});
+
 export async function evaluateWorkspaceFeatureFlags(
   auth: Pick<AppAuthContext, "activeOrganization" | "user">,
 ): Promise<WorkspaceFeatureFlagState> {
@@ -134,16 +176,21 @@ export async function evaluateWorkspaceFeatureFlags(
   const organizationId = auth.activeOrganization.localOrganizationId;
 
   const [
+    aiFeatures,
     automations,
     knowledge,
     visualMock,
-    domains,
     glossarySearch,
     externalTms,
-    hyperlab,
     visualWorkflows,
     queriesBoard,
+    domainSearchData,
+    aiDisabledBy,
   ] = await Promise.all([
+    isAutumnBooleanFeatureEnabled({
+      organizationId,
+      featureId: autumnFeatureIds.aiFeatures,
+    }),
     isAutumnBooleanFeatureEnabled({
       organizationId,
       featureId: autumnFeatureIds.automations,
@@ -153,10 +200,8 @@ export async function evaluateWorkspaceFeatureFlags(
       featureId: autumnFeatureIds.guidelines,
     }),
     workspaceVisualMockFlag.run({ identify }),
-    workspaceDomainsFlag.run({ identify }),
     workspaceGlossarySearchFlag.run({ identify }),
     externalTmsEnabled(auth.activeOrganization.workosOrganizationId),
-    workspaceHyperlabFlag.run({ identify }),
     isAutumnBooleanFeatureEnabled({
       organizationId,
       featureId: autumnFeatureIds.automationWorkflow,
@@ -165,18 +210,21 @@ export async function evaluateWorkspaceFeatureFlags(
       organizationId,
       featureId: autumnFeatureIds.queriesBoard,
     }),
+    workspaceDomainSearchDataFlag.run({ identify }),
+    readAiDisabledBy({ organizationId, projectId: null }),
   ]);
 
   return {
+    aiFeatures,
+    domainSearchData,
+    aiDisabled: aiDisabledBy !== null,
     automations,
     knowledge,
     visualMock,
     visualWorkflows,
     queriesBoard,
-    domains,
     glossarySearch,
     externalTms,
-    hyperlab,
   };
 }
 
@@ -317,6 +365,13 @@ export async function resolveWorkspaceDecideMediaFlag(input: {
   organizationId: string;
 }): Promise<boolean> {
   return resolveOrganizationWorkspaceFlag(workspaceDecideMediaFlag, input);
+}
+
+/** Whether a QA scan runs its rule checks in the qa-validate Lambda. */
+export async function resolveWorkspaceQaValidateLambdaFlag(input: {
+  organizationId: string;
+}): Promise<boolean> {
+  return resolveOrganizationWorkspaceFlag(workspaceQaValidateLambdaFlag, input);
 }
 
 /** Whether a QA scan may send bound screenshots with its quality estimate. */

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import { InfiniteQueryObserver, QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { mergeContentEditorQueuePages } from "@/components/content-editor/queue/merge-content-editor-queue-pages";
@@ -114,7 +114,7 @@ describe("ContentEditorQueueSync row mutations", () => {
     expect(sync.pending.applyTo(data.pages[0]!.segments)[1]!.isHidden).toBe(true);
   });
 
-  it("writes a confirmed mutation to every cached list of the project and stops showing it as pending", () => {
+  it("writes a confirmed mutation to every list of the project on screen, drops the others, and stops showing it as pending", () => {
     const { queryClient, sync, row, fetchPage } = setup();
     queryClient.setQueryData(otherListKey, queueTestData([queueTestPage(queueTestRows(1, 2), 0)]));
     queryClient.setQueryData(
@@ -124,6 +124,11 @@ describe("ContentEditorQueueSync row mutations", () => {
     // A single page cached by the old, non-infinite queue key.
     const singlePageKey = ["project-file-content-editor-queue", "acme", "proj_1", "single"];
     queryClient.setQueryData(singlePageKey, queueTestPage(queueTestRows(0, 2), 0));
+    // Lists on screen elsewhere, such as another view of the same strings.
+    const stopObserving = [observe(queryClient, otherListKey), observe(queryClient, singlePageKey)];
+    // A filtered list nothing shows: a filter the row now matches would miss it, so it goes.
+    const closedListKey = ["project-file-content-editor-queue", "acme", "proj_1", "closed"];
+    queryClient.setQueryData(closedListKey, queueTestData([queueTestPage(queueTestRows(1, 2), 0)]));
 
     const handle = sync.beginRowMutation({
       kind: "set_hidden",
@@ -131,6 +136,8 @@ describe("ContentEditorQueueSync row mutations", () => {
       isHidden: true,
     });
     handle.confirm();
+    expect(queryClient.getQueryData(closedListKey)).toBeUndefined();
+    for (const stop of stopObserving) stop();
 
     expect(row("s-1")!.isHidden).toBe(true);
     expect(
@@ -255,6 +262,101 @@ describe("ContentEditorQueueSync row mutations", () => {
   });
 });
 
+describe("ContentEditorQueueSync writes made while a page of the list is read", () => {
+  /** Opens the list with an observer whose next page waits for `nextPage`. */
+  function openListReadingNextPage(options?: Parameters<typeof setup>[0]) {
+    const nextPage = deferred<ProjectFileContentEditorQueuePage>();
+    const context = setup(options);
+    const observer = new InfiniteQueryObserver(context.queryClient, {
+      queryKey: openKey,
+      queryFn: ({ pageParam }: { pageParam: ProjectFileContentEditorQueuePageParam }) =>
+        pageParam.offset === 6 ? nextPage.promise : Promise.resolve(context.data.pages[0]!),
+      initialPageParam: { offset: 0 } as ProjectFileContentEditorQueuePageParam,
+      getNextPageParam: (last: ProjectFileContentEditorQueuePage) => ({
+        offset: (last.pagination?.offset ?? 0) + QUEUE_TEST_PAGE_SIZE,
+      }),
+      staleTime: Number.POSITIVE_INFINITY,
+    });
+    const unsubscribe = observer.subscribe(() => undefined);
+    return { ...context, observer, nextPage, unsubscribe };
+  }
+
+  it("keeps a confirmed mutation when a page read that started before it lands after it", async () => {
+    const { sync, observer, nextPage, row, read, unsubscribe } = openListReadingNextPage();
+    const reading = observer.fetchNextPage();
+
+    sync.beginRowMutation({ kind: "set_locked", segmentIds: ["s-0"], isLocked: true }).confirm();
+    expect(row("s-0")!.isLocked).toBe(true);
+    // Still shown as pending while the read that would undo it is in flight.
+    expect(sync.pending.isPending("s-0")).toBe(true);
+
+    nextPage.resolve(queueTestPage(queueTestRows(6, 9), 6));
+    await reading;
+    await vi.waitFor(() => expect(sync.pending.size).toBe(0));
+
+    expect(read().pages).toHaveLength(3);
+    expect(row("s-0")!.isLocked).toBe(true);
+    unsubscribe();
+  });
+
+  it("applies mutations confirmed during the read again in the order they were confirmed", async () => {
+    const { sync, observer, nextPage, row, unsubscribe } = openListReadingNextPage();
+    const reading = observer.fetchNextPage();
+
+    sync.beginRowMutation({ kind: "set_hidden", segmentIds: ["s-1"], isHidden: true }).confirm();
+    sync.beginRowMutation({ kind: "set_hidden", segmentIds: ["s-1"], isHidden: false }).confirm();
+    sync
+      .beginRowMutation({ kind: "set_tags", segmentIds: ["s-2"], addTags: ["ui"], removeTags: [] })
+      .confirm();
+
+    nextPage.resolve(queueTestPage(queueTestRows(6, 9), 6));
+    await reading;
+    await vi.waitFor(() => expect(sync.pending.size).toBe(0));
+
+    expect(row("s-1")!.isHidden).toBeFalsy();
+    expect(row("s-2")!.tags).toEqual(["ui"]);
+    unsubscribe();
+  });
+
+  it("shows the mutation the server confirmed while the read is in flight", () => {
+    const { sync, observer, data, unsubscribe } = openListReadingNextPage();
+    void observer.fetchNextPage();
+    sync
+      .beginRowMutation({ kind: "set_max_length", segmentIds: ["s-0"], maxLength: 10 })
+      .confirm({ kind: "set_max_length", segmentIds: ["s-0"], maxLength: 12 });
+    expect(sync.pending.applyTo(data.pages[0]!.segments)[0]!.maxLength).toBe(12);
+    unsubscribe();
+  });
+
+  it("keeps rows read again by refreshRows when a page read lands after them", async () => {
+    const { sync, observer, nextPage, row, unsubscribe } = openListReadingNextPage({
+      fetchPage: async (param) =>
+        queueTestServer(() => queueTestRows(0, 30, { "s-4": { isLocked: true } }))(param),
+    });
+    const reading = observer.fetchNextPage();
+
+    await sync.refreshRows(["s-4"]);
+    expect(row("s-4")!.isLocked).toBe(true);
+    nextPage.resolve(queueTestPage(queueTestRows(6, 9), 6));
+    await reading;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(row("s-4")!.isLocked).toBe(true);
+    unsubscribe();
+  });
+
+  it("stops listening once the list is closed", async () => {
+    const { sync, observer, nextPage, unsubscribe } = openListReadingNextPage();
+    const reading = observer.fetchNextPage();
+    sync.beginRowMutation({ kind: "set_locked", segmentIds: ["s-0"], isLocked: true }).confirm();
+    sync.dispose();
+    expect(sync.pending.size).toBe(0);
+    nextPage.resolve(queueTestPage(queueTestRows(6, 9), 6));
+    await reading;
+    unsubscribe();
+  });
+});
+
 describe("writeRowMutationToCachedQueues and dropInactiveContentEditorQueues", () => {
   it("leaves cached values that are not queues alone", () => {
     const queryClient = new QueryClient();
@@ -296,6 +398,19 @@ describe("ContentEditorQueueSync paging after rows leave the list", () => {
     const filtered = setup({ rowsCanMove: true });
     filtered.sync.noteRowsChanged(["s-1", "s-1", "s-4"]);
     expect([...filtered.sync.movedRowIds]).toEqual(["s-1", "s-4"]);
+  });
+
+  it("marks a filtered list stale once a row changes, without reading it again", () => {
+    const fixed = setup({ rowsCanMove: false });
+    fixed.sync.noteRowsChanged(["s-1"]);
+    expect(fixed.queryClient.getQueryState(openKey)?.isInvalidated).toBe(false);
+
+    const filtered = setup({ rowsCanMove: true });
+    filtered.sync.noteRowsChanged(["s-1"]);
+    // Shown as it is, but read again when the list is opened later.
+    expect(filtered.queryClient.getQueryState(openKey)?.isInvalidated).toBe(true);
+    expect(filtered.fetchPage).not.toHaveBeenCalled();
+    expect(filtered.read()).toBe(filtered.data);
   });
 
   it("starts the next page earlier by the loaded rows that may have left", () => {
@@ -561,23 +676,34 @@ describe("ContentEditorQueueSync.refreshAfterUnknownChanges", () => {
     expect(maxInFlight).toBe(QUEUE_REFRESH_CONCURRENCY);
   });
 
-  it("shares a read already running and skips one within the throttle", async () => {
+  it("reads once more after a read already running, and skips one within the throttle", async () => {
     let now = 1_000;
     const { sync, fetchPage } = setup({ grouped: true, now: () => now });
-    await Promise.all([sync.refreshAfterUnknownChanges(), sync.refreshAfterUnknownChanges()]);
-    expect(fetchPage).toHaveBeenCalledTimes(2);
+    // The running read may predate the change the later calls are for; those share one read.
+    await Promise.all([
+      sync.refreshAfterUnknownChanges(),
+      sync.refreshAfterUnknownChanges(),
+      sync.refreshAfterUnknownChanges(),
+    ]);
+    expect(fetchPage).toHaveBeenCalledTimes(4);
+
+    // A throttled call shares the running read.
+    now += 15_000;
+    const running = sync.refreshAfterUnknownChanges();
+    await Promise.all([running, sync.refreshAfterUnknownChanges({ throttleMs: 15_000 })]);
+    expect(fetchPage).toHaveBeenCalledTimes(6);
 
     now += 5_000;
     await sync.refreshAfterUnknownChanges({ throttleMs: 15_000 });
-    expect(fetchPage).toHaveBeenCalledTimes(2);
+    expect(fetchPage).toHaveBeenCalledTimes(6);
 
     now += 15_000;
     await sync.refreshAfterUnknownChanges({ throttleMs: 15_000 });
-    expect(fetchPage).toHaveBeenCalledTimes(4);
+    expect(fetchPage).toHaveBeenCalledTimes(8);
 
     // Without a throttle, it always reads.
     await sync.refreshAfterUnknownChanges();
-    expect(fetchPage).toHaveBeenCalledTimes(6);
+    expect(fetchPage).toHaveBeenCalledTimes(10);
   });
 
   it("works out exactly which rows left a filtered list", async () => {

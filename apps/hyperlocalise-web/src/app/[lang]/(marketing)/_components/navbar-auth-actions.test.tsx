@@ -41,7 +41,7 @@ describe("NavbarDesktopAuthActions", () => {
   it("links authenticated visitors directly to the localized dashboard", () => {
     renderActions(true);
 
-    expect(screen.getByRole("button", { name: "Dashboard" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Dashboard" }).getAttribute("href")).toBe(
       "/de-DE/dashboard",
     );
   });
@@ -49,7 +49,7 @@ describe("NavbarDesktopAuthActions", () => {
   it("keeps the sign-in route outside the locale prefix", () => {
     renderActions(false);
 
-    expect(screen.getByRole("button", { name: "Sign in" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe(
       "/auth/sign-in",
     );
   });
@@ -58,8 +58,8 @@ describe("NavbarDesktopAuthActions", () => {
     const user = userEvent.setup();
     renderActions(false);
 
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
-    await user.click(screen.getByRole("button", { name: /Download for Mac/ }));
+    await user.click(screen.getByRole("link", { name: "Sign in" }));
+    await user.click(screen.getByRole("link", { name: /Download for Mac/ }));
 
     expect(trackMarketingCtaClickMock).toHaveBeenCalledWith("sign_in", "navbar");
     expect(trackMarketingCtaClickMock).toHaveBeenCalledWith("download_iris", "navbar");

@@ -13,7 +13,7 @@
 
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { createStoryblokMswHandlers } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/cms-msw-handlers";
 import { storyblokConnectionFixture } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/cms.fixture";
@@ -63,30 +63,36 @@ type Story = StoryObj<typeof meta>;
 
 export const Loaded: Story = {
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("checkbox", { name: /News/ })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("checkbox", { name: /News/ })).toBeVisible(),
+    );
   },
 };
 
 export const Empty: Story = {
   parameters: { msw: { handlers: createStoryblokMswHandlers({ discoveryState: "empty" }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(/This space has no folders/)).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText(/This space has no folders/)).toBeVisible(),
+    );
   },
 };
 
 export const Loading: Story = {
   parameters: { msw: { handlers: createStoryblokMswHandlers({ discoveryState: "loading" }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Loading folders…")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("Loading folders…")).toBeVisible());
   },
 };
 
 export const LoadFailed: Story = {
   parameters: { msw: { handlers: createStoryblokMswHandlers({ discoveryState: "error" }) } },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("Failed to load the Storyblok space.", {}, { timeout: 15_000 }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByText("Couldn't load the Storyblok space.", {}, { timeout: 15_000 }),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -94,6 +100,8 @@ export const NotConnected: Story = {
   args: { connected: false, errors: { storyblokConnectionId: "Choose a connection." } },
   parameters: { msw: { handlers: [] } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(/Connect Storyblok in Integrations first/)).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText(/Connect Storyblok in Integrations first/)).toBeVisible(),
+    );
   },
 };

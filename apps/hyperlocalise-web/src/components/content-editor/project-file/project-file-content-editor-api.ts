@@ -10,13 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectFileContentEditorQueueResponse } from "@/api/routes/project/project.schema";
 import type {
   ProjectFileContentEditorQueueFilter,
-  ProjectFileContentEditorQueueResponse,
   ProjectFileContentEditorQueueSort,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import { defaultProjectFileContentEditorPageLimit } from "@/api/routes/project/project.schema";
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import { readApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import {
@@ -25,6 +25,8 @@ import {
 } from "@/components/content-editor/shared/content-editor-native-project";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
+import { advancedQueueTimeZoneParam } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { clampContentEditorSearch } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
 
 import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
 
@@ -182,6 +184,8 @@ export async function fetchProjectFileContentEditorQueuePage(input: {
   goSvcClient?: GoSvcClient;
   projectSource?: ContentEditorProjectSource | null;
 }) {
+  // A search longer than the server accepts would fail the read; send the part it takes.
+  const search = clampContentEditorSearch(input.search);
   if (
     input.goSvcClient &&
     canUseGoSvcCat({
@@ -198,13 +202,14 @@ export async function fetchProjectFileContentEditorQueuePage(input: {
           sourcePath: input.sourcePath,
           targetLocale: input.targetLocale,
           ...(input.sourcePaths ? { sourcePaths: input.sourcePaths } : {}),
-          ...(input.search ? { search: input.search } : {}),
+          ...(search ? { search } : {}),
           ...(input.queueFilter !== "all" ? { queueFilter: input.queueFilter } : {}),
           ...(input.queueSort !== "file_order" ? { queueSort: input.queueSort } : {}),
           ...(input.queueFilterQualifier
             ? { queueFilterQualifier: input.queueFilterQualifier }
             : {}),
           ...(input.queueAdvanced ? { queueAdvanced: input.queueAdvanced } : {}),
+          ...advancedQueueTimeZoneParam(input.queueAdvanced),
           ...(input.branch ? { branch: input.branch } : {}),
           offset: input.offset,
           limit: input.limit,
@@ -237,7 +242,7 @@ export async function fetchProjectFileContentEditorQueuePage(input: {
         targetLocale: input.targetLocale,
         offset: input.offset,
         limit: input.limit,
-        ...(input.search ? { search: input.search } : {}),
+        ...(search ? { search } : {}),
         ...(input.queueFilter !== "all" ? { queueFilter: input.queueFilter } : {}),
         ...(input.queueSort !== "file_order" ? { queueSort: input.queueSort } : {}),
         ...(input.queueFilterQualifier ? { queueFilterQualifier: input.queueFilterQualifier } : {}),

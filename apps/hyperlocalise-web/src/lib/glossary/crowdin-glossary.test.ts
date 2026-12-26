@@ -51,7 +51,7 @@ vi.mock("@/lib/database/client", () => ({
   },
 }));
 
-vi.mock("./glossary-provider", () => ({
+vi.mock("./glossary-provider-context", () => ({
   parseId: (value: string, label: string) => {
     const id = Number(value);
     if (!Number.isSafeInteger(id) || id < 1) {
@@ -116,6 +116,11 @@ function liveGlossary(overrides: Partial<GlossaryRecord> = {}): GlossaryRecord {
     providerMetadata: {},
     controlLevel: "org",
     teamId: null,
+    defaultIncludeWordForms: true,
+    defaultCaseSensitive: false,
+    requiredLocales: [],
+    allowProposals: true,
+    updatedByUserId: null,
     createdAt: new Date("2026-08-20T00:00:00Z"),
     updatedAt: new Date("2026-08-20T00:00:00Z"),
     ...overrides,

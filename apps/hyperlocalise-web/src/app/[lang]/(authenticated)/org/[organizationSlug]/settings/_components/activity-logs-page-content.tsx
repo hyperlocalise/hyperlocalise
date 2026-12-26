@@ -12,66 +12,46 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { type ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
+import { workspaceActivityLogLinks } from "@/components/activity-log/workspace-activity-log-list";
+import { Rows } from "@/components/ui/layout/rows";
+import { PageHeader } from "@/components/ui/page-header";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { Button } from "@/components/ui/button";
-import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
-
-import { ActivityLogEventTypeFilter } from "./activity-log-event-type-filter";
-import { ActivityLogList, type ActivityLogItem } from "./activity-log-list";
-import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
-import { SettingsPageBody } from "./settings-page-chrome";
-
-type ActivityLogActorOption = {
-  credentialId?: string | null;
-  displayName: string;
-  keyPrefix?: string | null;
-  kind?: string;
-  userId: string | null;
-};
-
-type ActivityLogResponse = {
-  activityLogs: ActivityLogItem[];
-  actors: ActivityLogActorOption[];
-  nextCursor: string | null;
-};
+import { SettingsPageBody } from "@/packages/workspace/browsing-settings/settings-layout";
+import {
+  ActivityLog,
+  ALL_ACTIVITY,
+  type ActivityLogFilters,
+  type ActivityLogPage,
+} from "@/packages/workspace/following-activity/activity-log";
+import { activityLogsPageContentMessages as messages } from "@/packages/workspace/following-activity/activity-logs.messages";
 
 const activityLogsQueryKey = (
   organizationSlug: string,
-  eventTypes: ImplementedActivityEventType[],
-  actor: string,
-  range: string,
+  { eventTypes, actor, range }: ActivityLogFilters,
 ) => ["activity-logs", organizationSlug, eventTypes, actor, range] as const;
 
 export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
-  const [eventTypes, setEventTypes] = useState<ImplementedActivityEventType[]>([]);
-  const [actor, setActor] = useState("");
-  const [actorLabels, setActorLabels] = useState<Record<string, string>>({});
-  const [range, setRange] = useState<"24h" | "7d" | "30d" | "all">("all");
-  const [view, setView] = useState<"list" | "compact">("list");
-  const [now] = useState(() => Date.now());
+  const [filters, setFilters] = useState(ALL_ACTIVITY);
 
   const activityQuery = useInfiniteQuery({
-    queryKey: activityLogsQueryKey(organizationSlug, eventTypes, actor, range),
+    queryKey: activityLogsQueryKey(organizationSlug, filters),
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => {
       try {
         return (await goSvcClient.activityLog.list(organizationSlug, {
-          actor: actor || undefined,
+          actor: filters.actor || undefined,
           cursor: pageParam,
-          eventTypes: eventTypes.length ? eventTypes : undefined,
+          eventTypes: filters.eventTypes.length ? filters.eventTypes : undefined,
           limit: 50,
-          range,
-        })) as ActivityLogResponse;
+          range: filters.range,
+        })) as ActivityLogPage & { nextCursor: string | null };
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.loadErrorFallback)));
       }
@@ -79,229 +59,27 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 
-  const activityLogs = useMemo(
-    () => activityQuery.data?.pages.flatMap((page) => page.activityLogs) ?? [],
-    [activityQuery.data?.pages],
-  );
-
-  useEffect(() => {
-    if (!activityLogs.length) return;
-
-    setActorLabels((current) => {
-      let changed = false;
-      const next = { ...current };
-      for (const item of activityLogs) {
-        if (item.actor.userId && item.actor.displayName) {
-          const value = `user:${item.actor.userId}`;
-          if (next[value] !== item.actor.displayName) {
-            next[value] = item.actor.displayName;
-            changed = true;
-          }
-        }
-        if (item.actor.credentialId) {
-          const value = `api_key:${item.actor.credentialId}`;
-          const label = item.actor.credentialName
-            ? item.actor.keyPrefix
-              ? `${item.actor.credentialName} (${item.actor.keyPrefix})`
-              : item.actor.credentialName
-            : item.actor.keyPrefix || item.actor.displayName;
-          if (next[value] !== label) {
-            next[value] = label;
-            changed = true;
-          }
-        }
-      }
-      return changed ? next : current;
-    });
-  }, [activityLogs]);
-
-  const actorOptions = useMemo(() => {
-    const options = new Map(Object.entries(actorLabels));
-    for (const page of activityQuery.data?.pages ?? []) {
-      for (const item of page.actors) {
-        if (item.userId) {
-          options.set(`user:${item.userId}`, item.displayName);
-        }
-        if (item.credentialId) {
-          const label = item.keyPrefix
-            ? `${item.displayName} (${item.keyPrefix})`
-            : item.displayName;
-          options.set(`api_key:${item.credentialId}`, label);
-        }
-      }
-    }
-    if (actor.startsWith("user:") && !options.has(actor)) {
-      options.set(actor, intl.formatMessage(messages.selectedActor));
-    }
-    if (actor.startsWith("api_key:") && !options.has(actor)) {
-      options.set(actor, intl.formatMessage(messages.selectedApiKey));
-    }
-    return [...options.entries()].sort((a, b) => a[1].localeCompare(b[1]));
-  }, [activityQuery.data?.pages, actor, actorLabels, intl]);
-
-  const clearFilters = () => {
-    setEventTypes([]);
-    setActor("");
-    setRange("all");
-  };
-
   return (
     <SettingsPageBody width="wide" data-testid="page-activity-logs">
       <Rows spacing="4u">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            <FormattedMessage {...messages.pageTitle} />
-          </h1>
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.pageDescription} />
-          </TypographyP>
-        </div>
-
-        <section className="space-y-4" aria-label={intl.formatMessage(messages.activityListLabel)}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-foreground">
-                <FormattedMessage {...messages.activityHeading} />
-              </h2>
-              {activityLogs.length > 0 ? (
-                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                  {intl.formatMessage(messages.loadedEvents, { count: activityLogs.length })}
-                </span>
-              ) : null}
-            </div>
-            <div
-              role="group"
-              aria-label={intl.formatMessage(messages.viewSettings)}
-              className="flex items-center gap-1 rounded-full bg-muted p-1"
-            >
-              <Button
-                type="button"
-                variant="pill"
-                size="xs"
-                aria-pressed={view === "list"}
-                onClick={() => setView("list")}
-              >
-                <FormattedMessage {...messages.listView} />
-              </Button>
-              <Button
-                type="button"
-                variant="pill"
-                size="xs"
-                aria-pressed={view === "compact"}
-                onClick={() => setView("compact")}
-              >
-                <FormattedMessage {...messages.compactView} />
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
-            <ActivityLogEventTypeFilter value={eventTypes} onChange={setEventTypes} />
-            <label className="inline-flex h-9 items-center gap-2 rounded-full border border-input bg-background px-3 text-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
-              <span className="text-muted-foreground">
-                <FormattedMessage {...messages.actorLabel} />
-              </span>
-              <select
-                id="activity-actor"
-                aria-label={intl.formatMessage(messages.actorLabel)}
-                value={actor}
-                onChange={(event) => setActor(event.target.value)}
-                className="max-w-44 appearance-none bg-transparent pr-1 font-medium text-foreground outline-none"
-              >
-                <option value="">{intl.formatMessage(messages.allActors)}</option>
-                <option value="system">{intl.formatMessage(messages.systemActor)}</option>
-                <option value="agent">{intl.formatMessage(messages.agentActor)}</option>
-                <option value="api_key">{intl.formatMessage(messages.apiKeyActor)}</option>
-                {actorOptions.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <CaretDownIcon
-                size={12}
-                className="shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </label>
-            <label className="inline-flex h-9 items-center gap-2 rounded-full border border-input bg-background px-3 text-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
-              <span className="text-muted-foreground">
-                <FormattedMessage {...messages.rangeLabel} />
-              </span>
-              <select
-                id="activity-range"
-                aria-label={intl.formatMessage(messages.rangeLabel)}
-                value={range}
-                onChange={(event) => setRange(event.target.value as typeof range)}
-                className="appearance-none bg-transparent pr-1 font-medium text-foreground outline-none"
-              >
-                <option value="24h">{intl.formatMessage(messages.range24h)}</option>
-                <option value="7d">{intl.formatMessage(messages.range7d)}</option>
-                <option value="30d">{intl.formatMessage(messages.range30d)}</option>
-                <option value="all">{intl.formatMessage(messages.rangeAll)}</option>
-              </select>
-              <CaretDownIcon
-                size={12}
-                className="shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </label>
-            {eventTypes.length || actor || range !== "all" ? (
-              <Button type="button" variant="link" size="sm" onClick={clearFilters}>
-                <FormattedMessage {...messages.clearFilters} />
-              </Button>
-            ) : null}
-          </div>
-          {activityQuery.isLoading ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...messages.loading} />
-            </TypographyP>
-          ) : activityQuery.isError ? (
-            <Rows spacing="1u">
-              <TypographyP size="small" weight="medium" tone="critical">
-                <FormattedMessage {...messages.loadErrorTitle} />
-              </TypographyP>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => activityQuery.refetch()}
-              >
-                <FormattedMessage {...messages.retry} />
-              </Button>
-            </Rows>
-          ) : activityLogs.length === 0 ? (
-            <Rows spacing="1u">
-              <TypographyP size="small" weight="medium" tone="content">
-                <FormattedMessage {...messages.emptyTitle} />
-              </TypographyP>
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.emptyDescription} />
-              </TypographyP>
-            </Rows>
-          ) : (
-            <ActivityLogList
-              activityLogs={activityLogs}
-              now={now}
-              onActorFilter={setActor}
-              organizationSlug={organizationSlug}
-              density={view}
-            />
-          )}
-        </section>
-
-        {activityQuery.hasNextPage ? (
-          <div className="flex justify-center">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => activityQuery.fetchNextPage()}
-              disabled={activityQuery.isFetchingNextPage}
-            >
-              <FormattedMessage {...messages.loadMore} />
-            </Button>
-          </div>
-        ) : null}
+        <PageHeader
+          titleVisibility="visible"
+          title={<FormattedMessage {...messages.pageTitle} />}
+          description={<FormattedMessage {...messages.pageDescription} />}
+        />
+        <ActivityLog
+          pages={activityQuery.data?.pages ?? []}
+          filters={filters}
+          links={workspaceActivityLogLinks(organizationSlug)}
+          isLoading={activityQuery.isLoading}
+          loadFailed={activityQuery.isError && !activityQuery.data}
+          hasMore={activityQuery.hasNextPage}
+          isLoadingMore={activityQuery.isFetchingNextPage}
+          loadMoreFailed={activityQuery.isFetchNextPageError}
+          onFiltersChange={setFilters}
+          onRetry={() => void activityQuery.refetch()}
+          onLoadMore={() => void activityQuery.fetchNextPage()}
+        />
       </Rows>
     </SettingsPageBody>
   );

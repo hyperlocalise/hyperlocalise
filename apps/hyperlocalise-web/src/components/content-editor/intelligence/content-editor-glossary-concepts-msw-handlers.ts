@@ -12,7 +12,7 @@
  */
 import { http, HttpResponse } from "msw";
 
-import type { ContentEditorGlossaryConcept } from "@/components/content-editor/shared/types";
+import type { ContentEditorGlossaryConcept } from "@/packages/strings/describing-strings/string-types";
 
 export const STORY_TEAM_ID = "team-product";
 export const STORY_TEAM_GLOSSARY = {
@@ -39,7 +39,7 @@ export function readStoryAddedGlossaryConcepts(sourceText: string) {
 
 /** Saves a concept to the story's team glossary, as the glossary API does. */
 export const contentEditorGlossaryConceptsMswHandlers = [
-  http.post("*/api/orgs/:organizationSlug/glossaries/:glossaryId/concepts", async ({ request }) => {
+  http.post("*/v1/orgs/:organizationSlug/glossaries/:glossaryId/concepts", async ({ request }) => {
     const body = (await request.json()) as StoryConceptBody;
     const [source, ...targets] = body.terms;
     const id = `story-concept-${addedConcepts.length + 1}`;

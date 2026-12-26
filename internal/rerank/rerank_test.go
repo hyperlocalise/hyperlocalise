@@ -28,7 +28,7 @@ func TestRerankSendsRequestAndOrdersByScore(t *testing.T) {
 	})
 	order, err := client.Rerank(t.Context(), " placeholders ", []string{"a", "b", "c"}, 5)
 	require.NoError(t, err)
-	require.Equal(t, []int{2, 0}, order)
+	require.Equal(t, []Result{{Index: 2, Score: 0.9}, {Index: 0, Score: 0.2}}, order)
 	require.Equal(t, requestBody{Model: Model, Query: "placeholders", Documents: []string{"a", "b", "c"}, TopN: 3}, captured)
 }
 

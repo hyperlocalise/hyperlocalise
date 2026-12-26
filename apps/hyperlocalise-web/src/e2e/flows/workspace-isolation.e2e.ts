@@ -27,6 +27,7 @@ import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 describe("workspace isolation", () => {
   useE2eBrowser();
 
+  // @journey people.workspaces.apart
   it("does not show another workspace's data to a non-member", async () => {
     const page = getE2ePage();
     const other = await provisionWorkspaceIdentity();
@@ -46,10 +47,9 @@ describe("workspace isolation", () => {
     for (const path of otherPaths) {
       await page.goto(e2eUrl(path), { waitUntil: "domcontentloaded", timeout: 60_000 });
       if (path.includes(`/org/${other.organizationSlug}`)) {
-        await page.waitForURL(
-          (url) => url.pathname.endsWith(`/org/${identity.organizationSlug}/dashboard`),
-          { timeout: 30_000 },
-        );
+        await page.waitForURL((url) => url.pathname === "/auth/select-organization", {
+          timeout: 30_000,
+        });
       }
       await waitForSettledPage(page);
       const body = await page.locator("body").innerText();
@@ -58,6 +58,7 @@ describe("workspace isolation", () => {
     }
   }, 240_000);
 
+  // @journey people.workspaces
   it("switches to a second workspace with that workspace's role", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -81,7 +82,7 @@ describe("workspace isolation", () => {
     );
     await page.getByTestId("page-dashboard").waitFor({ state: "visible" });
 
-    await page.goto(e2eUrl(organizationPath(second.organizationSlug, "/settings/api-keys")), {
+    await page.goto(e2eUrl(organizationPath(second.organizationSlug, "/settings/webhooks")), {
       waitUntil: "domcontentloaded",
       timeout: 60_000,
     });
@@ -89,8 +90,8 @@ describe("workspace isolation", () => {
 
     await openPage(
       page,
-      organizationPath(identity.organizationSlug, "/settings/api-keys"),
-      "page-api-keys",
+      organizationPath(identity.organizationSlug, "/settings/webhooks"),
+      "page-webhooks",
     );
   }, 240_000);
 });

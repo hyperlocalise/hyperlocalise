@@ -13,167 +13,152 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
+import * as SDK from "@ui-sdk/react/alert-dialog";
 
+import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
-import { ModalPortalContext, usePopoutPortalContainer } from "@/components/ui/popout-document";
+import { MODAL_BACKDROP_CLASS_NAME, MODAL_PANEL_CLASS_NAME } from "@/components/ui/modal-surface";
+import {
+  ModalPanelContext,
+  ModalPortalContext,
+  useHydrated,
+  useModalPanel,
+  useTopLayerContainer,
+} from "@/components/ui/popout-document";
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+/**
+ * A question that must be answered before going on: a press outside doesn't close it. For a plain
+ * "are you sure", use `ConfirmDialog`, which also shows progress and errors. Renders like `Dialog`,
+ * and takes the same `container`.
+ */
+function AlertDialog({ container, ...props }: SDK.AlertDialogProps) {
+  const defaultContainer = useTopLayerContainer();
+  return <SDK.AlertDialog container={container ?? defaultContainer} {...props} />;
 }
 
-function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
-  return <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />;
+/** Unstyled. Pass a `Button` or another control as `render`. */
+function AlertDialogTrigger(
+  props: WithoutStyling<React.ComponentProps<typeof SDK.AlertDialogTrigger>>,
+) {
+  return <SDK.AlertDialogTrigger {...withoutLayoutOverrides(props)} />;
 }
 
-function AlertDialogPortal({
-  container,
-  children,
-  className,
-  ...props
-}: AlertDialogPrimitive.Portal.Props) {
-  const popoutContainer = usePopoutPortalContainer();
-  return (
-    <AlertDialogPrimitive.Portal
-      data-slot="alert-dialog-portal"
-      container={container === undefined ? popoutContainer : container}
-      className={(state) =>
-        cn("relative z-modal", typeof className === "function" ? className(state) : className)
-      }
-      {...props}
-    >
-      <ModalPortalContext value>{children}</ModalPortalContext>
-    </AlertDialogPrimitive.Portal>
-  );
-}
+const alertDialogSizeClassNames = {
+  sm: "max-w-xs",
+  default: "max-w-xs sm:max-w-md",
+  xl: "max-w-xs sm:max-w-xl",
+} as const;
 
-function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdrop.Props) {
-  return (
-    <AlertDialogPrimitive.Backdrop
-      data-slot="alert-dialog-overlay"
-      className={cn(
-        "fixed inset-0 isolate z-overlay bg-overlay transition-opacity duration-enter ease-out data-ending-style:opacity-0 data-ending-style:duration-exit data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
+/**
+ * The panel of a confirmation. Like every part in this file it takes no `className` or `style`;
+ * use the props, or change the layout of the children.
+ */
 function AlertDialogContent({
-  className,
-  portalContainer,
   size = "default",
+  children,
+  ref,
   ...props
-}: AlertDialogPrimitive.Popup.Props & {
-  portalContainer?: AlertDialogPrimitive.Portal.Props["container"];
-  size?: "default" | "sm";
+}: WithoutStyling<
+  Omit<React.ComponentProps<typeof SDK.AlertDialogContent>, "children" | "container">
+> & {
+  children?: React.ReactNode;
+  /** `xl` is for a confirmation that lists or compares what will change. */
+  size?: "default" | "sm" | "xl";
 }) {
+  const [panel, panelRef] = useModalPanel(ref);
+  // The server has no page to render it into.
+  if (!useHydrated()) return null;
   return (
-    <AlertDialogPortal container={portalContainer}>
-      <AlertDialogOverlay />
-      <AlertDialogPrimitive.Popup
-        data-slot="alert-dialog-content"
-        data-size={size}
+    <>
+      <SDK.AlertDialogBackdrop className={cn(MODAL_BACKDROP_CLASS_NAME, "bg-overlay")} />
+      <SDK.AlertDialogContent
+        {...withoutLayoutOverrides(props)}
+        ref={panelRef}
+        // The parts lay out for a wide or a narrow panel, and `xl` is only a wider one.
+        data-size={size === "sm" ? "sm" : "default"}
         className={cn(
-          "group/alert-dialog-content fixed top-1/2 start-1/2 z-dialog grid w-full -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 gap-6 rounded-lg bg-surface-raised p-6 text-popover-foreground shadow-raised ring-1 ring-border transition-[opacity,scale] duration-enter ease-out data-ending-style:duration-exit motion-reduce:transition-opacity outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95",
-          className,
+          MODAL_PANEL_CLASS_NAME,
+          "group/alert-dialog-content gap-6 p-6",
+          // On a low window or a phone the whole question scrolls, so its buttons can be reached.
+          "max-h-[calc(100dvh-1rem)] overflow-auto overscroll-contain",
+          alertDialogSizeClassNames[size],
         )}
-        {...props}
-      />
-    </AlertDialogPortal>
+      >
+        <ModalPortalContext value>
+          <ModalPanelContext value={panel}>{children}</ModalPanelContext>
+        </ModalPortalContext>
+      </SDK.AlertDialogContent>
+    </>
   );
 }
 
-function AlertDialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+function AlertDialogHeader(props: WithoutStyling<React.ComponentProps<"div">>) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="alert-dialog-header"
-      className={cn(
-        "grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-6 sm:group-data-[size=default]/alert-dialog-content:place-items-start sm:group-data-[size=default]/alert-dialog-content:text-start sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]",
-        className,
-      )}
-      {...props}
+      className="grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-6 sm:group-data-[size=default]/alert-dialog-content:place-items-start sm:group-data-[size=default]/alert-dialog-content:text-start sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]"
     />
   );
 }
 
-function AlertDialogFooter({ className, ...props }: React.ComponentProps<"div">) {
+function AlertDialogFooter(props: WithoutStyling<React.ComponentProps<"div">>) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="alert-dialog-footer"
-      className={cn(
-        "flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
-        className,
-      )}
-      {...props}
+      className="flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end"
     />
   );
 }
 
-function AlertDialogMedia({ className, ...props }: React.ComponentProps<"div">) {
+function AlertDialogMedia(props: WithoutStyling<React.ComponentProps<"div">>) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="alert-dialog-media"
-      className={cn(
-        "mb-2 inline-flex size-16 items-center justify-center rounded-full bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-8",
-        className,
-      )}
-      {...props}
+      className="mb-2 inline-flex size-16 items-center justify-center rounded-full bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-8"
     />
   );
 }
 
-function AlertDialogTitle({
-  className,
-  ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
+function AlertDialogTitle(
+  props: WithoutStyling<React.ComponentProps<typeof SDK.AlertDialogTitle>>,
+) {
   return (
-    <AlertDialogPrimitive.Title
-      data-slot="alert-dialog-title"
-      className={cn(
-        "text-lg font-semibold text-balance sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
-        className,
-      )}
-      {...props}
+    <SDK.AlertDialogTitle
+      {...withoutLayoutOverrides(props)}
+      className="text-lg font-semibold text-balance wrap-anywhere sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2"
     />
   );
 }
 
-function AlertDialogDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
+function AlertDialogDescription(
+  props: WithoutStyling<React.ComponentProps<typeof SDK.AlertDialogDescription>>,
+) {
   return (
-    <AlertDialogPrimitive.Description
-      data-slot="alert-dialog-description"
-      className={cn(
-        "text-sm leading-6 text-pretty text-muted-foreground antialiased *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
-        className,
-      )}
-      {...props}
+    <SDK.AlertDialogDescription
+      {...withoutLayoutOverrides(props)}
+      className="text-sm leading-6 text-pretty wrap-anywhere text-muted-foreground antialiased *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground"
     />
   );
 }
 
-function AlertDialogAction({ className, ...props }: React.ComponentProps<typeof Button>) {
-  return <Button data-slot="alert-dialog-action" className={cn(className)} {...props} />;
+function AlertDialogAction(props: WithoutStyling<React.ComponentProps<typeof Button>>) {
+  return <Button data-slot="alert-dialog-action" {...withoutLayoutOverrides(props)} />;
 }
 
 function AlertDialogCancel({
-  className,
   variant = "outline",
   size = "default",
   ...props
-}: AlertDialogPrimitive.Close.Props &
+}: WithoutStyling<React.ComponentProps<typeof SDK.AlertDialogClose>> &
   Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
   return (
-    <AlertDialogPrimitive.Close
-      data-slot="alert-dialog-cancel"
-      className={cn(className)}
+    <SDK.AlertDialogClose
       render={<Button variant={variant} size={size} />}
-      {...props}
+      {...withoutLayoutOverrides(props)}
     />
   );
 }
@@ -187,8 +172,6 @@ export {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogMedia,
-  AlertDialogOverlay,
-  AlertDialogPortal,
   AlertDialogTitle,
   AlertDialogTrigger,
 };

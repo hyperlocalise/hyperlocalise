@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/testenv"
 	"github.com/hyperlocalise/hyperlocalise/internal/gsc"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -83,18 +83,6 @@ func TestSearchConsolePipesErrorsBecomeSnapshots(t *testing.T) {
 
 	_, ok = gscSnapshotForPipesError("last_28_days", workspaceFailure(500, "internal_error", "nope"))
 	require.False(t, ok)
-}
-
-func TestWorkspaceFeatureFlagFailsClosed(t *testing.T) {
-	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
-	h := newHandler()
-	h.workspace = &workspaceAPI{
-		pool:       scope.Pool,
-		membership: scope.Membership("admin"),
-	}
-	rec := workspaceRequest(t, h, scope, http.MethodGet, scope.OrgPath("/hyperlab/flags"), "")
-	require.Equal(t, http.StatusForbidden, rec.Code)
-	require.Contains(t, rec.Body.String(), "feature_unavailable")
 }
 
 func TestHyperlabWriteRequiresExperimentsCapability(t *testing.T) {

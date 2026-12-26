@@ -104,12 +104,35 @@ func TestPlanImportActionsAttachesExternalKeyToSourceMatch(t *testing.T) {
 	})
 	sourceKey := SourceLookupKey("en-US", "fr-FR", "Hello")
 	existingBySourceKey := map[string]ExistingEntry{
-		sourceKey: {ID: "entry-2", ExternalKey: nil},
+		sourceKey: {ID: "entry-2", ExternalKey: nil, TargetText: "Bonjour"},
 	}
 
 	planned := PlanImportActions([]Candidate{next}, map[string]ExistingEntry{}, existingBySourceKey)
 	if len(planned) != 1 || planned[0].Action != ImportActionUpdate || planned[0].ExistingID != "entry-2" {
 		t.Fatalf("PlanImportActions() = %+v, want update entry-2", planned)
+	}
+}
+
+// HL-2117: a unit's key must not replace a translation someone wrote in the memory.
+func TestPlanImportActionsKeepsDifferentTranslationWithoutExternalKey(t *testing.T) {
+	next := candidateImportPlan(Candidate{
+		SourceText:  "Hello",
+		TargetText:  "Salut",
+		ExternalKey: strPtr("tmx:attach-1:fr-FR"),
+		Tuid:        strPtr("attach-1"),
+	})
+	existingBySourceKey := map[string]ExistingEntry{
+		SourceLookupKey("en-US", "fr-FR", "Hello"): {ID: "entry-2", TargetText: "Bonjour"},
+	}
+
+	planned := PlanImportActions([]Candidate{next}, map[string]ExistingEntry{}, existingBySourceKey)
+	if len(planned) != 1 || planned[0].Action != ImportActionSkip || planned[0].SkipReason != IMPORT_SKIP_REASON_SOURCE_EXISTS {
+		t.Fatalf("PlanImportActions() = %+v, want a reported skip", planned)
+	}
+
+	planned = PlanImportActionsWithMode([]Candidate{next}, map[string]ExistingEntry{}, existingBySourceKey, IMPORT_CONFLICT_MODE_OVERWRITE)
+	if len(planned) != 1 || planned[0].Action != ImportActionUpdate || planned[0].ExistingID != "entry-2" {
+		t.Fatalf("PlanImportActionsWithMode(overwrite) = %+v, want update entry-2", planned)
 	}
 }
 
@@ -156,7 +179,7 @@ func TestPlanImportActionsReportsSkippedDifferentTranslation(t *testing.T) {
 
 	planned := PlanImportActions([]Candidate{changed, same, repeated, repeatedAgain}, map[string]ExistingEntry{}, existingBySource)
 
-	wantReasons := []ImportSkipReason{IMPORT_SKIP_REASON_SOURCE_EXISTS, "", "", ""}
+	wantReasons := []ImportSkipReason{IMPORT_SKIP_REASON_SOURCE_EXISTS, SkipReasonUnchanged, "", SkipReasonRepeated}
 	for index, item := range planned {
 		if item.SkipReason != wantReasons[index] {
 			t.Fatalf("unit %d: skip reason %q, want %q", index, item.SkipReason, wantReasons[index])

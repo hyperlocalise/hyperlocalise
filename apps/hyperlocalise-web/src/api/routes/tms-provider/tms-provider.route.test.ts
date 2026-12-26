@@ -14,29 +14,16 @@ vi.mock("@/lib/flags/external-tms-access", () => import("@/lib/flags/external-tm
 
 import "dotenv/config";
 
-import { eq } from "drizzle-orm";
 import { testClient } from "hono/testing";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import * as policy from "@/api/auth/policy";
 import { app } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
-import { db, schema } from "@/lib/database/client";
-import {
-  getActiveOrganizationExternalTmsProviderCredential,
-  upsertCrowdinOAuthProviderCredential,
-  upsertOrganizationExternalTmsProviderCredential,
-} from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
-import * as tmsProviderLive from "@/lib/providers/jobs/tms-provider-live";
-import type {
-  TmsProviderLiveFileDetail,
-  TmsProviderLiveJob,
-} from "@/lib/providers/jobs/tms-provider-live";
-import {
-  encryptProviderCredential,
-  unwrapProviderCredentialCrypto,
-} from "@/lib/security/provider-credential-crypto";
-import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
+import { err, ok } from "@/lib/primitives/result/results";
+import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
+import * as tmsProviderLive from "@/lib/providers/jobs/tms-provider-live-job-files";
+import type { TmsProviderLiveFileDetail } from "@/lib/providers/jobs/tms-provider-live-job-files";
 import { createProviderCredentialTestFixture } from "../provider-credential/provider-credential.fixture";
 
 const {
@@ -66,8 +53,9 @@ vi.mock("workflow/api", () => ({
   start: vi.fn(async () => ({ runId: "wrun_provider_sync_test" })),
 }));
 
-vi.mock("@/lib/providers/jobs/tms-provider-live", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/providers/jobs/tms-provider-live")>();
+vi.mock("@/lib/providers/jobs/tms-provider-live-job-files", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/providers/jobs/tms-provider-live-job-files")>();
   return {
     ...actual,
     getTmsProviderLiveJobDetail: (...args: unknown[]) => getTmsProviderLiveJobDetailMock(...args),
@@ -77,41 +65,6 @@ vi.mock("@/lib/providers/jobs/tms-provider-live", async (importOriginal) => {
 
 const client = testClient<AppType>(app);
 const fixture = createProviderCredentialTestFixture(client);
-
-function createLiveProviderJob(overrides: Partial<TmsProviderLiveJob> = {}): TmsProviderLiveJob {
-  return {
-    id: "ext:crowdin:902807:5001",
-    projectId: "ext:crowdin:902807",
-    projectName: "Marketing",
-    createdByUserId: null,
-    kind: "translation",
-    type: null,
-    status: "queued",
-    createdAt: "2026-07-15T10:00:00.000Z",
-    updatedAt: "2026-07-15T10:00:00.000Z",
-    completedAt: null,
-    workflowRunId: null,
-    lastError: null,
-    inputPayload: null,
-    outcomeKind: null,
-    outcomePayload: null,
-    reviewCriteria: null,
-    reviewTargetLocale: null,
-    syncConnectorKind: null,
-    syncDirection: null,
-    assetType: null,
-    assetOperation: null,
-    externalProviderKind: "crowdin",
-    externalTaskId: "5001",
-    externalStatus: "todo",
-    externalTitle: "Translate homepage",
-    externalDueDate: null,
-    externalTargetLocales: ["fr"],
-    externalAssignedUsers: ["translator1"],
-    externalSyncState: null,
-    ...overrides,
-  };
-}
 
 describe("tmsProviderRoutes", () => {
   beforeAll(async () => {
@@ -139,453 +92,19 @@ describe("tmsProviderRoutes", () => {
     expect(response.status).toBe(404);
   });
 
-  it("returns live projects for the active provider", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("admin");
-    const headers = await fixture.authHeadersFor(identity);
-    const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
-
-    await upsertOrganizationExternalTmsProviderCredential({
-      organizationId,
-      userId: globalThis.__testApiAuthContext!.user.localUserId,
-      role: "admin",
-      providerKind: "phrase",
-      displayName: "Phrase",
-      secretMaterial: "phrase-secret",
-      region: "us",
-    });
-
-    await upsertOrganizationExternalTmsProviderCredential({
-      organizationId,
-      userId: globalThis.__testApiAuthContext!.user.localUserId,
-      role: "admin",
-      providerKind: "crowdin",
-      displayName: "Crowdin",
-      secretMaterial: "crowdin-secret",
-    });
-
-    const active = await getActiveOrganizationExternalTmsProviderCredential(organizationId);
-    expect(active?.providerKind).toBe("crowdin");
-
-    const listProjects = vi
-      .spyOn(tmsProviderLive, "listTmsProviderLiveProjects")
-      .mockResolvedValue([
-        {
-          id: "ext:crowdin:42",
-          name: "Marketing",
-          description: null,
-          translationContext: null,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          source: "external_tms",
-          externalProviderKind: "crowdin",
-          externalProjectId: "42",
-          sourceLocale: "en",
-          targetLocales: ["fr"],
-          externalProjectUrl: "https://crowdin.com/project/42",
-          isActive: true,
-        },
-      ]);
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].projects.$get(
-      {
-        param: { organizationSlug: identity.organization.slug ?? "missing" },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as { projects: unknown[] };
-    expect(body.projects).toHaveLength(1);
-    expect(listProjects).toHaveBeenCalledWith(organizationId, {
-      actorUserId: expect.any(String),
-    });
-  });
-
-  it("returns 401 when Crowdin OAuth refresh fails while loading live projects", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("admin");
-    const headers = await fixture.authHeadersFor(identity);
-    const authContext = globalThis.__testApiAuthContext!;
-
-    await upsertCrowdinOAuthProviderCredential({
-      organizationId: authContext.organization.localOrganizationId,
-      userId: authContext.user.localUserId,
-      role: "admin",
-      displayName: "Crowdin",
-      tokenBundle: {
-        clientId: "client-id",
-        clientSecret: "client-secret",
-        accessToken: "expired-token",
-        refreshToken: "refresh-token",
-        tokenType: "bearer",
-        expiresAt: new Date(Date.now() - 60_000).toISOString(),
-      },
-    });
-
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ error: "invalid_grant" }), { status: 401 })),
-    );
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].projects.$get(
-      {
-        param: { organizationSlug: identity.organization.slug ?? "missing" },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toMatchObject({
-      error: "crowdin_user_connection_required",
-      message: "Connect your Crowdin account before using Crowdin.",
-    });
-  });
-
-  it("returns live files for a provider project", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("admin");
-    const headers = await fixture.authHeadersFor(identity);
-    const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
-
-    const listFiles = vi
-      .spyOn(tmsProviderLive, "listTmsProviderLiveFilesForProject")
-      .mockResolvedValue([
-        {
-          origin: "provider",
-          sourcePath: "keys/home.title",
-          sourceHash: null,
-          commitSha: null,
-          workflowRunId: null,
-          uploadedAt: new Date().toISOString(),
-          storedFileId: null,
-          metadata: {},
-          filename: "home.title",
-          byteSize: null,
-          provider: {
-            kind: "crowdin",
-            resourceType: "key",
-            externalProjectId: "902807",
-            externalResourceId: "key-1",
-            externalUrl: null,
-            syncState: "synced",
-            sourceLocale: "en",
-            targetLocales: ["fr"],
-            localeReadiness: {},
-            revision: null,
-            format: "icu",
-            lastSyncedAt: new Date().toISOString(),
-          },
-          latestJob: null,
-        },
-      ]);
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].projects[
-      ":externalProjectId"
-    ].files.$get(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          externalProjectId: "902807",
-        },
-        query: { limit: "500" },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as { files: unknown[] };
-    expect(body.files).toHaveLength(1);
-    expect(listFiles).toHaveBeenCalledWith(organizationId, "902807", {
-      limit: 500,
-      actorUserId: expect.any(String),
-    });
-  });
-
-  it("creates live provider jobs for a provider project", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("translator");
-    const headers = await fixture.authHeadersFor(identity);
-    const authContext = globalThis.__testApiAuthContext!;
-    const job = createLiveProviderJob({
-      kind: "proofread",
-      externalTitle: "Review homepage",
-      externalTargetLocales: ["fr", "de"],
-      externalAssignedUsers: ["55"],
-    });
-    const createJobs = vi
-      .spyOn(tmsProviderLive, "createTmsProviderLiveJobs")
-      .mockResolvedValue([job]);
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].projects[
-      ":externalProjectId"
-    ].jobs.$post(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          externalProjectId: "902807",
-        },
-        json: {
-          title: "Review homepage",
-          targetLocales: ["fr", "de"],
-          fileIds: ["101"],
-          assigneeExternalUserIds: ["55"],
-          kind: "proofread",
-          description: "Proofread launch strings",
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(201);
-    await expect(response.json()).resolves.toEqual({ jobs: [job] });
-    expect(createJobs).toHaveBeenCalledWith(
-      authContext.organization.localOrganizationId,
-      "902807",
-      {
-        title: "Review homepage",
-        targetLocales: ["fr", "de"],
-        fileIds: ["101"],
-        assigneeExternalUserIds: ["55"],
-        kind: "proofread",
-        description: "Proofread launch strings",
-        actorUserId: authContext.user.localUserId,
-      },
-    );
-  });
-
-  it("returns partial create details when some provider jobs were created before failure", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("translator");
-    const headers = await fixture.authHeadersFor(identity);
-    const createdJob = createLiveProviderJob();
-    vi.spyOn(tmsProviderLive, "createTmsProviderLiveJobs").mockRejectedValue(
-      new tmsProviderLive.TmsProviderLivePartialCreateError(
-        "Created 1 of 2 jobs, then failed: provider unavailable",
-        1,
-        [createdJob],
-      ),
-    );
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].projects[
-      ":externalProjectId"
-    ].jobs.$post(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          externalProjectId: "902807",
-        },
-        json: {
-          title: "Translate homepage",
-          targetLocales: ["fr", "de"],
-          fileIds: ["101"],
-          kind: "translation",
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(207);
-    await expect(response.json()).resolves.toEqual({
-      error: "provider_task_create_partial",
-      message: "Created 1 of 2 jobs, then failed: provider unavailable",
-      createdCount: 1,
-      jobs: [createdJob],
-    });
-  });
-
-  it("forbids live provider job creation without jobs:create", async () => {
+  it("lets a view-only member see which TMS is connected", async () => {
     const identity = fixture.createWorkosIdentityWithRole("member");
     const headers = await fixture.authHeadersFor(identity);
-    const createJobs = vi.spyOn(tmsProviderLive, "createTmsProviderLiveJobs");
 
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].projects[
-      ":externalProjectId"
-    ].jobs.$post(
+    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].connection.$get(
       {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          externalProjectId: "902807",
-        },
-        json: {
-          title: "Translate homepage",
-          targetLocales: ["fr"],
-          fileIds: ["101"],
-          kind: "translation",
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({ error: "forbidden" });
-    expect(createJobs).not.toHaveBeenCalled();
-  });
-
-  it("returns live provider project members", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("translator");
-    const headers = await fixture.authHeadersFor(identity);
-    const authContext = globalThis.__testApiAuthContext!;
-    const listMembers = vi
-      .spyOn(tmsProviderLive, "listTmsProviderLiveProjectMembers")
-      .mockResolvedValue([
-        {
-          externalUserId: "55",
-          username: "translator1",
-          displayName: "Ada Translator",
-          avatarUrl: "https://example.com/avatar.png",
-          role: "translator",
-        },
-      ]);
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].projects[
-      ":externalProjectId"
-    ].members.$get(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          externalProjectId: "902807",
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
-      members: [
-        {
-          externalUserId: "55",
-          username: "translator1",
-          displayName: "Ada Translator",
-          avatarUrl: "https://example.com/avatar.png",
-          role: "translator",
-        },
-      ],
-    });
-    expect(listMembers).toHaveBeenCalledWith(
-      authContext.organization.localOrganizationId,
-      "902807",
-      {
-        actorUserId: authContext.user.localUserId,
-      },
-    );
-  });
-
-  it("returns live job comments for a provider task", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("admin");
-    const headers = await fixture.authHeadersFor(identity);
-    const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
-
-    const listComments = vi
-      .spyOn(tmsProviderLive, "listTmsProviderLiveJobComments")
-      .mockResolvedValue([
-        {
-          id: "crowdin:task-comment:17",
-          externalCommentId: "17",
-          userId: "42",
-          taskId: "99",
-          text: "Please prioritize this task.",
-          timeSpentSeconds: null,
-          createdAt: "2026-06-01T10:00:00.000Z",
-          updatedAt: "2026-06-01T10:00:00.000Z",
-        },
-      ]);
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-      ":encodedJobId"
-    ].comments.$get(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          encodedJobId: "ext:crowdin:902807:99",
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
-      comments: [
-        {
-          id: "crowdin:task-comment:17",
-          externalCommentId: "17",
-          userId: "42",
-          taskId: "99",
-          text: "Please prioritize this task.",
-          timeSpentSeconds: null,
-          createdAt: "2026-06-01T10:00:00.000Z",
-          updatedAt: "2026-06-01T10:00:00.000Z",
-        },
-      ],
-    });
-    expect(listComments).toHaveBeenCalledWith(organizationId, "ext:crowdin:902807:99", {
-      actorUserId: expect.any(String),
-    });
-  });
-
-  it("deletes live provider jobs", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("translator");
-    const headers = await fixture.authHeadersFor(identity);
-    const authContext = globalThis.__testApiAuthContext!;
-    const deleteJob = vi.spyOn(tmsProviderLive, "deleteTmsProviderLiveJob").mockResolvedValue(true);
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-      ":encodedJobId"
-    ].$delete(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          encodedJobId: "ext:crowdin:902807:99",
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(204);
-    await expect(response.text()).resolves.toBe("");
-    expect(deleteJob).toHaveBeenCalledWith(
-      authContext.organization.localOrganizationId,
-      "ext:crowdin:902807:99",
-      authContext.user.localUserId,
-    );
-  });
-
-  it("returns 404 when deleting a live provider job that no longer exists", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("translator");
-    const headers = await fixture.authHeadersFor(identity);
-    vi.spyOn(tmsProviderLive, "deleteTmsProviderLiveJob").mockResolvedValue(false);
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-      ":encodedJobId"
-    ].$delete(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          encodedJobId: "ext:crowdin:902807:missing",
-        },
+        param: { organizationSlug: identity.organization.slug ?? "missing" },
       },
       { headers },
     );
 
     expect(response.status).toBe(404);
-    await expect(response.json()).resolves.toEqual({ error: "job_not_found" });
-  });
-
-  it("forbids live provider job deletion without jobs:write", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("member");
-    const headers = await fixture.authHeadersFor(identity);
-    const deleteJob = vi.spyOn(tmsProviderLive, "deleteTmsProviderLiveJob");
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-      ":encodedJobId"
-    ].$delete(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          encodedJobId: "ext:crowdin:902807:99",
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({ error: "forbidden" });
-    expect(deleteJob).not.toHaveBeenCalled();
+    expect(await response.json()).toEqual({ error: "no_active_tms_provider" });
   });
 
   it("returns live job file detail for a provider task", async () => {
@@ -635,7 +154,7 @@ describe("tmsProviderRoutes", () => {
 
     const getJobFileDetail = vi
       .spyOn(tmsProviderLive, "getTmsProviderLiveJobFileDetail")
-      .mockResolvedValue(fileDetail);
+      .mockResolvedValue(ok(fileDetail));
 
     const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
       ":encodedJobId"
@@ -664,7 +183,7 @@ describe("tmsProviderRoutes", () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     const headers = await fixture.authHeadersFor(identity);
 
-    vi.spyOn(tmsProviderLive, "getTmsProviderLiveJobFileDetail").mockResolvedValue(null);
+    vi.spyOn(tmsProviderLive, "getTmsProviderLiveJobFileDetail").mockResolvedValue(ok(null));
 
     const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
       ":encodedJobId"
@@ -681,6 +200,31 @@ describe("tmsProviderRoutes", () => {
 
     expect(response.status).toBe(404);
     await expect(response.json()).resolves.toEqual({ error: "file_not_found" });
+  });
+
+  it("answers with the TMS's error when the job's files can't be read", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+
+    vi.spyOn(tmsProviderLive, "getTmsProviderLiveJobFileDetail").mockResolvedValue(
+      err(new TmsProviderLiveError("crowdin_auth_invalid", "Crowdin credentials are invalid.")),
+    );
+
+    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
+      ":encodedJobId"
+    ].files.detail.$get(
+      {
+        param: {
+          organizationSlug: identity.organization.slug ?? "missing",
+          encodedJobId: "ext:crowdin:902807:99",
+        },
+        query: { sourcePath: "locales/en.json" },
+      },
+      { headers },
+    );
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({ error: "crowdin_auth_invalid" });
   });
 
   it("returns 403 when reading live job file detail without jobs:read", async () => {
@@ -734,372 +278,5 @@ describe("tmsProviderRoutes", () => {
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({ error: "invalid_query" });
-  });
-
-  it("returns live job files for a provider task", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("admin");
-    const headers = await fixture.authHeadersFor(identity);
-    const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
-
-    const listJobFiles = vi
-      .spyOn(tmsProviderLive, "listTmsProviderLiveJobFiles")
-      .mockResolvedValue([
-        {
-          origin: "provider",
-          sourcePath: "locales/en.json",
-          sourceHash: null,
-          commitSha: null,
-          workflowRunId: null,
-          uploadedAt: "2026-06-01T10:00:00.000Z",
-          storedFileId: null,
-          metadata: {},
-          filename: "en.json",
-          byteSize: null,
-          provider: {
-            kind: "crowdin",
-            resourceType: "file",
-            externalProjectId: "902807",
-            externalResourceId: "12",
-            externalUrl: "https://crowdin.com/file/12",
-            syncState: "synced",
-            sourceLocale: "en",
-            targetLocales: ["fr"],
-            localeReadiness: {},
-            revision: "1",
-            format: "json",
-            lastSyncedAt: "2026-06-01T10:00:00.000Z",
-          },
-          latestJob: null,
-        },
-      ]);
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-      ":encodedJobId"
-    ].files.$get(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          encodedJobId: "ext:crowdin:902807:99",
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as { files: unknown[] };
-    expect(body.files).toHaveLength(1);
-    expect(listJobFiles).toHaveBeenCalledWith(organizationId, "ext:crowdin:902807:99", {
-      actorUserId: expect.any(String),
-    });
-  });
-
-  it("accepts URL-encoded project ids when starting translate_with_agent", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("admin");
-    const headers = await fixture.authHeadersFor(identity);
-    const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
-    const userId = globalThis.__testApiAuthContext!.user.localUserId;
-
-    const credential = await upsertOrganizationExternalTmsProviderCredential({
-      organizationId,
-      userId,
-      role: "admin",
-      providerKind: "crowdin",
-      displayName: "Crowdin",
-      secretMaterial: "crowdin-secret",
-    });
-
-    const projectId = "ext:crowdin:902807";
-    await db.insert(schema.projects).values({
-      id: projectId,
-      identifier: uniqueTestProjectIdentifier(),
-      organizationId,
-      teamId: null,
-      createdByUserId: userId,
-      updatedByUserId: userId,
-      name: "Crowdin project",
-      description: "",
-      translationContext: "",
-      source: "external_tms",
-      externalProviderKind: "crowdin",
-      externalProviderCredentialId: credential.id,
-      externalProjectId: "902807",
-      sourceLocale: "en",
-      targetLocales: ["fr"],
-      isActive: true,
-    });
-
-    getTmsProviderLiveJobDetailMock.mockResolvedValue({
-      id: "ext:crowdin:902807:99",
-      projectId,
-      projectName: "Crowdin project",
-      createdByUserId: null,
-      kind: "translation",
-      type: null,
-      status: "running",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      completedAt: null,
-      workflowRunId: null,
-      lastError: null,
-      inputPayload: null,
-      outcomeKind: null,
-      outcomePayload: null,
-      reviewCriteria: null,
-      reviewTargetLocale: null,
-      syncConnectorKind: null,
-      syncDirection: null,
-      assetType: null,
-      assetOperation: null,
-      externalProviderKind: "crowdin",
-      externalTaskId: "99",
-      externalStatus: "in_progress",
-      externalTitle: "Translate homepage",
-      externalDueDate: null,
-      externalTargetLocales: ["fr"],
-      externalAssignedUsers: [],
-      externalSyncState: null,
-      externalJobId: "99",
-      externalUrl: "https://crowdin.com/task/99",
-      externalProviderPayload: { type: 0 },
-    });
-
-    listTmsProviderLiveJobFilesMock.mockResolvedValue([
-      {
-        origin: "provider",
-        sourcePath: "locales/en.json",
-        sourceHash: null,
-        commitSha: null,
-        workflowRunId: null,
-        uploadedAt: new Date().toISOString(),
-        storedFileId: null,
-        metadata: {},
-        filename: "en.json",
-        byteSize: null,
-        provider: {
-          kind: "crowdin",
-          resourceType: "file",
-          externalProjectId: "902807",
-          externalResourceId: "12",
-          externalUrl: "https://crowdin.com/file/12",
-          syncState: "synced",
-          sourceLocale: "en",
-          targetLocales: ["fr"],
-          localeReadiness: {},
-          revision: "1",
-          format: "json",
-          lastSyncedAt: new Date().toISOString(),
-        },
-        latestJob: null,
-      },
-    ]);
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-      ":encodedJobId"
-    ]["agent-runs"].$post(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          encodedJobId: "ext:crowdin:902807:99",
-        },
-        json: {
-          projectId: "ext%3Acrowdin%3A902807",
-          action: "translate_with_agent",
-        },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(201);
-    await expect(response.json()).resolves.toMatchObject({
-      agentRun: {
-        kind: "translate",
-        status: "queued",
-      },
-    });
-  });
-
-  it("returns 401 when the stored Crowdin OAuth token bundle is invalid", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("admin");
-    const headers = await fixture.authHeadersFor(identity);
-    const authContext = globalThis.__testApiAuthContext!;
-
-    const credential = await upsertCrowdinOAuthProviderCredential({
-      organizationId: authContext.organization.localOrganizationId,
-      userId: authContext.user.localUserId,
-      role: "admin",
-      displayName: "Crowdin",
-      tokenBundle: {
-        clientId: "client-id",
-        clientSecret: "client-secret",
-        accessToken: "access-token",
-        refreshToken: "refresh-token",
-        tokenType: "bearer",
-        expiresAt: new Date(Date.now() + 60_000).toISOString(),
-      },
-    });
-    const encrypted = unwrapProviderCredentialCrypto(encryptProviderCredential("not-json"));
-    await db
-      .update(schema.organizationExternalTmsProviderCredentials)
-      .set({
-        ciphertext: encrypted.ciphertext,
-        iv: encrypted.iv,
-        authTag: encrypted.authTag,
-        encryptionAlgorithm: encrypted.algorithm,
-        keyVersion: encrypted.keyVersion,
-      })
-      .where(eq(schema.organizationExternalTmsProviderCredentials.id, credential.id));
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].projects.$get(
-      {
-        param: { organizationSlug: identity.organization.slug ?? "missing" },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toMatchObject({
-      error: "crowdin_user_connection_required",
-      message: "Connect your Crowdin account before using Crowdin.",
-    });
-  });
-
-  it("returns locale readiness for a Crowdin project language", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("admin");
-    const headers = await fixture.authHeadersFor(identity);
-    const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
-
-    await upsertOrganizationExternalTmsProviderCredential({
-      organizationId,
-      userId: globalThis.__testApiAuthContext!.user.localUserId,
-      role: "admin",
-      providerKind: "crowdin",
-      displayName: "Crowdin",
-      secretMaterial: "crowdin-secret",
-    });
-
-    vi.spyOn(tmsProviderLive, "getTmsProviderLiveProjectLocaleReadiness").mockResolvedValue({
-      fr: {
-        translationProgress: 42,
-        approvalProgress: 10,
-        words: { total: 100, translated: 42, approved: 10 },
-      },
-    });
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].projects[
-      ":externalProjectId"
-    ]["locale-readiness"].$get(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          externalProjectId: "9",
-        },
-        query: { languageId: "fr" },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
-      localeReadiness: {
-        fr: {
-          translationProgress: 42,
-          approvalProgress: 10,
-          words: { total: 100, translated: 42, approved: 10 },
-        },
-      },
-    });
-    expect(tmsProviderLive.getTmsProviderLiveProjectLocaleReadiness).toHaveBeenCalledWith(
-      organizationId,
-      "9",
-      expect.objectContaining({ languageId: "fr" }),
-    );
-  });
-
-  it("allows Crowdin job field updates for jobs:write roles", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("translator");
-    const headers = await fixture.authHeadersFor(identity);
-    const updateFields = vi
-      .spyOn(tmsProviderLive, "updateTmsProviderLiveJobFields")
-      .mockResolvedValue({
-        ...createLiveProviderJob({
-          id: "ext:crowdin:902807:5001",
-          externalTitle: "Updated Crowdin task",
-        }),
-        externalJobId: "5001",
-        externalUrl: null,
-        externalProviderPayload: {},
-      });
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-      ":encodedJobId"
-    ].$patch(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          encodedJobId: "ext:crowdin:902807:5001",
-        },
-        json: { title: "Updated Crowdin task" },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(200);
-    expect(updateFields).toHaveBeenCalledTimes(1);
-  });
-
-  it("forbids Smartling job field updates for non-operator roles", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("translator");
-    const headers = await fixture.authHeadersFor(identity);
-    const updateFields = vi.spyOn(tmsProviderLive, "updateTmsProviderLiveJobFields");
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-      ":encodedJobId"
-    ].$patch(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          encodedJobId: "ext:smartling:project-a:job-1",
-        },
-        json: { title: "Updated Smartling job" },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({ error: "forbidden" });
-    expect(updateFields).not.toHaveBeenCalled();
-  });
-
-  it("allows Smartling job field updates for workspace operators", async () => {
-    const identity = fixture.createWorkosIdentityWithRole("localization_manager");
-    const headers = await fixture.authHeadersFor(identity);
-    const updateFields = vi
-      .spyOn(tmsProviderLive, "updateTmsProviderLiveJobFields")
-      .mockResolvedValue({
-        ...createLiveProviderJob({
-          id: "ext:smartling:project-a:job-1",
-          externalProviderKind: "smartling",
-          externalTitle: "Updated Smartling job",
-        }),
-        externalJobId: "job-1",
-        externalUrl: null,
-        externalProviderPayload: {},
-      });
-
-    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-      ":encodedJobId"
-    ].$patch(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing",
-          encodedJobId: "ext:smartling:project-a:job-1",
-        },
-        json: { title: "Updated Smartling job" },
-      },
-      { headers },
-    );
-
-    expect(response.status).toBe(200);
-    expect(updateFields).toHaveBeenCalledTimes(1);
   });
 });

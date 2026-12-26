@@ -14,21 +14,33 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// $1: organization ID, $2: org-wide access, $3: user ID.
-var conversationAccessSQL = `i.organization_id = $1 and (
-            ($2 and i.source <> 'workflow_approval')
-            or exists (
+// conversationProjectReadSQL is true when the actor can read the conversation's local project.
+var conversationProjectReadSQL = `exists (
                 select 1 from projects p
                 where p.id = i.project_id and p.organization_id = $1
                     and ` + formatProjectReadAccessSQL(2, 3, 1) + `
-            )
+            )`
+
+// $1: organization ID, $2: org-wide access, $3: user ID.
+//
+// A chat_ui conversation is private to the person who started it (the sender of its
+// first user message) and to members with org-wide access. Project access alone does
+// not open someone else's chat. The web app applies the same rule in
+// `buildAccessibleInteractionsWhere` (`src/api/auth/team-access.ts`).
+var conversationAccessSQL = `i.organization_id = $1 and (
+            ($2 and i.source <> 'workflow_approval')
+            or (i.source <> 'chat_ui' and ` + conversationProjectReadSQL + `)
             or (
                 i.source = 'chat_ui'
-                and (i.project_id is null or i.project_id like 'ext:%')
-                and exists (
-                    select 1 from interaction_messages m
+                and (
+                    select m.sender_email from interaction_messages m
                     where m.interaction_id = i.id and m.sender_type = 'user'
-                        and m.sender_email = (select u.email from users u where u.id = $3)
+                    order by m.created_at, m.id
+                    limit 1
+                ) = (select u.email from users u where u.id = $3)
+                and (
+                    i.project_id is null or i.project_id like 'ext:%'
+                    or ` + conversationProjectReadSQL + `
                 )
             )
             or (
@@ -36,26 +48,7 @@ var conversationAccessSQL = `i.organization_id = $1 and (
                 and exists (
                     select 1 from visual_workflow_approval_requests a
                     where a.interaction_id = i.id and a.organization_id = $1
-                        and (
-                            (
-                                a.reviewer_type = 'user'
-                                and (
-                                    a.reviewer_id = $3::text
-                                    or a.reviewer_id = (
-                                        select u.workos_user_id from users u where u.id = $3
-                                    )
-                                )
-                            )
-                            or (
-                                a.reviewer_type = 'team'
-                                and exists (
-                                    select 1 from team_memberships tm
-                                    join teams t on t.id = tm.team_id
-                                    where tm.team_id::text = a.reviewer_id
-                                        and tm.user_id = $3 and t.organization_id = $1
-                                )
-                            )
-                        )
+                        and ` + approvalReviewerSQL("a", 3, 1) + `
                 )
             )
         )`

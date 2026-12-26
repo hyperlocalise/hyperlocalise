@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -22,6 +22,7 @@ import { GlossaryConceptDetail } from "./glossary-concept-detail";
 
 const mocks = vi.hoisted(() => ({
   createConcept: vi.fn(),
+  deleteConcept: vi.fn(),
   getConcept: vi.fn(),
   getTermsPage: vi.fn(),
   routerPush: vi.fn(),
@@ -55,26 +56,21 @@ vi.mock("./use-glossary", () => ({
   }),
 }));
 
-vi.mock("@/lib/api-client-instance", () => ({
-  apiClient: {
-    api: {
-      orgs: {
-        ":organizationSlug": {
-          glossaries: {
-            ":glossaryId": {
-              concepts: {
-                $post: mocks.createConcept,
-                ":conceptId": {
-                  $get: mocks.getConcept,
-                  terms: { page: { $get: mocks.getTermsPage } },
-                },
-              },
-            },
-          },
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: {
+      glossary: {
+        concepts: {
+          create: mocks.createConcept,
+          delete: mocks.deleteConcept,
+          get: mocks.getConcept,
+        },
+        terms: {
+          page: mocks.getTermsPage,
         },
       },
     },
-  },
+  }),
 }));
 
 const GLOSSARY_HREF = "/org/acme/glossaries/glo_1";
@@ -101,13 +97,6 @@ function renderConcept(conceptId: string) {
 
 function renderNewConcept() {
   return renderConcept("new");
-}
-
-function jsonResponse(body: unknown) {
-  return new Response(JSON.stringify(body), {
-    status: 200,
-    headers: { "Content-Type": "application/json" },
-  });
 }
 
 const savedTerm = {
@@ -199,14 +188,9 @@ describe("GlossaryConceptDetail leave guard", () => {
   });
 
   it("moves to the new concept after saving without asking", async () => {
-    mocks.createConcept.mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          concept: { id: "con_1", primaryTerm: "checkout", terms: [] },
-        }),
-        { status: 201, headers: { "Content-Type": "application/json" } },
-      ),
-    );
+    mocks.createConcept.mockResolvedValue({
+      concept: { id: "con_1", primaryTerm: "checkout", terms: [] },
+    });
     renderNewConcept();
     await typeSourceTerm("checkout");
 
@@ -221,15 +205,13 @@ describe("GlossaryConceptDetail leave guard", () => {
   });
 
   it("asks about a term being added to a saved concept once any of its fields is filled", async () => {
-    mocks.getConcept.mockImplementation(async () => jsonResponse({ concept: savedConcept }));
-    mocks.getTermsPage.mockImplementation(async () =>
-      jsonResponse({
-        terms: [savedTerm],
-        nextCursor: null,
-        total: 1,
-        pagination: { limit: 50, returned: 1, hasMore: false },
-      }),
-    );
+    mocks.getConcept.mockResolvedValue({ concept: savedConcept });
+    mocks.getTermsPage.mockResolvedValue({
+      terms: [savedTerm],
+      nextCursor: null,
+      total: 1,
+      pagination: { limit: 50, returned: 1, hasMore: false },
+    });
     window.history.replaceState(null, "", "/org/acme/glossaries/glo_1/concepts/con_1");
     renderConcept("con_1");
 
@@ -248,5 +230,30 @@ describe("GlossaryConceptDetail leave guard", () => {
     // The term itself is still empty.
     expect(fireEvent.click(screen.getByRole("link", { name: "Inbox" }))).toBe(false);
     expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();
+  });
+
+  it("asks before it deletes a concept, and deletes it only when told to", async () => {
+    mocks.getConcept.mockResolvedValue({ concept: savedConcept });
+    mocks.getTermsPage.mockResolvedValue({
+      terms: [savedTerm],
+      nextCursor: null,
+      total: 1,
+      pagination: { limit: 50, returned: 1, hasMore: false },
+    });
+    mocks.deleteConcept.mockResolvedValue({});
+    renderConcept("con_1");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Delete concept" }));
+    let dialog = await screen.findByRole("alertdialog", { name: "Delete checkout?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(mocks.deleteConcept).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete concept" }));
+    dialog = await screen.findByRole("alertdialog", { name: "Delete checkout?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete concept" }));
+    await waitFor(() => {
+      expect(mocks.deleteConcept).toHaveBeenCalledWith("acme", "glo_1", "con_1");
+    });
   });
 });

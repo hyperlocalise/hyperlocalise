@@ -44,11 +44,17 @@ type guidelineDocumentAPI struct {
 	objects      *objectstore.Registry
 	publisher    guidelineIngestPublisher
 	acceptImages bool
+	// pipes reads the documents that guidelines are linked to; nil switches linking off.
+	pipes     *pipesAPI
+	extractor *textextract.Extractor
 }
 
 func newGuidelineDocumentAPI(knowledge *knowledgeMemoryAPI, objects *objectstore.Registry, publisher guidelineIngestPublisher) *guidelineDocumentAPI {
 	accept, _ := strconv.ParseBool(strings.TrimSpace(os.Getenv(GUIDELINE_IMAGE_UPLOADS_ENV)))
-	return &guidelineDocumentAPI{knowledge: knowledge, objects: objects, publisher: publisher, acceptImages: accept}
+	return &guidelineDocumentAPI{
+		knowledge: knowledge, objects: objects, publisher: publisher, acceptImages: accept,
+		extractor: textextract.New(textextract.Options{MaxBytes: guidelineDocumentMaxBytes}),
+	}
 }
 
 func (api *guidelineDocumentAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
@@ -74,6 +80,7 @@ func (api *guidelineDocumentAPI) register(mux *http.ServeMux, verifier SessionVe
 	registerAuthenticated(mux, verifier, "DELETE "+workspaceDocs+"/{projectId}", api.knowledge.handle(true, api.detachDocumentProject))
 	workspaceAssignments := orgRoutePrefix + "/guidelines/documents/assignments"
 	registerAuthenticated(mux, verifier, "GET "+workspaceAssignments, api.knowledge.handle(false, api.listAllDocumentAssignments))
+	api.registerSources(mux, verifier)
 }
 
 func (api *guidelineDocumentAPI) scope(ctx context.Context, r *http.Request, actor workspaceActor) (guidelineDocumentScope, error) {
@@ -112,6 +119,16 @@ func parseGuidelineDocumentID(raw string) (string, error) {
 func (api *guidelineDocumentAPI) requireKnowledgeMemoryAdmin(actor workspaceActor) error {
 	if !canUpdateKnowledgeMemory(actor.role) {
 		return knowledgeMemoryFailure(403, "forbidden", "Only workspace admins can manage guideline documents")
+	}
+	return nil
+}
+
+// requireReader holds the guideline library to the people who manage it. Everyone else meets
+// guidelines through checks, and through the editor's guidance for the project they work in
+// (editor-cat-guidance.go), never by opening documents here.
+func (api *guidelineDocumentAPI) requireReader(actor workspaceActor) error {
+	if !canUpdateKnowledgeMemory(actor.role) {
+		return knowledgeMemoryFailure(403, "forbidden", "Only workspace admins and localization managers can open guideline documents")
 	}
 	return nil
 }
@@ -161,6 +178,9 @@ func guidelineDocumentListFilterFromQuery(r *http.Request, api *guidelineDocumen
 }
 
 func (api *guidelineDocumentAPI) list(_ http.ResponseWriter, r *http.Request, actor workspaceActor) (int, any, error) {
+	if err := api.requireReader(actor); err != nil {
+		return 0, nil, err
+	}
 	scope, err := api.scope(r.Context(), r, actor)
 	if err != nil {
 		return 0, nil, err
@@ -201,6 +221,9 @@ func (api *guidelineDocumentAPI) list(_ http.ResponseWriter, r *http.Request, ac
 }
 
 func (api *guidelineDocumentAPI) get(_ http.ResponseWriter, r *http.Request, actor workspaceActor) (int, any, error) {
+	if err := api.requireReader(actor); err != nil {
+		return 0, nil, err
+	}
 	id, err := parseGuidelineDocumentID(r.PathValue("documentId"))
 	if err != nil {
 		return 0, nil, err
@@ -220,6 +243,9 @@ func (api *guidelineDocumentAPI) get(_ http.ResponseWriter, r *http.Request, act
 }
 
 func (api *guidelineDocumentAPI) download(_ http.ResponseWriter, r *http.Request, actor workspaceActor) (int, any, error) {
+	if err := api.requireReader(actor); err != nil {
+		return 0, nil, err
+	}
 	id, err := parseGuidelineDocumentID(r.PathValue("documentId"))
 	if err != nil {
 		return 0, nil, err
@@ -339,11 +365,15 @@ func (api *guidelineDocumentAPI) update(_ http.ResponseWriter, r *http.Request, 
 		if err != nil {
 			return 0, nil, err
 		}
-		if _, found, err := loadGuidelineDocument(r.Context(), pool, scope, id, false); err != nil || !found {
-			if err == nil {
-				err = guidelineDocumentNotFound()
-			}
+		current, found, err := loadGuidelineDocument(r.Context(), pool, scope, id, false)
+		if err != nil {
 			return 0, nil, err
+		}
+		if !found {
+			return 0, nil, guidelineDocumentNotFound()
+		}
+		if current.Source != nil {
+			return 0, nil, knowledgeMemoryFailure(409, "guideline_document_linked", "This guideline follows a linked document. Edit it there, or unlink it first")
 		}
 		ref, err := api.storeFile(r.Context(), scope, id, revisionID, upload)
 		if err != nil {
@@ -429,10 +459,14 @@ func (api *guidelineDocumentAPI) remove(_ http.ResponseWriter, r *http.Request, 
 const (
 	guidelineSweepGracePeriod = 15 * time.Minute
 	guidelineSweepLimit       = 100
+	// guidelineSweepMaxAttempts is about six hours of sweeps, so that an outage
+	// does not fail documents that would finish once it ends.
+	guidelineSweepMaxAttempts = 24
 )
 
 // sweep republishes documents whose ingest message was lost between the row
-// write and the queue publish, or whose index lags the current revision.
+// write and the queue publish, or whose index lags the current revision. It
+// fails documents that stay in processing after guidelineSweepMaxAttempts.
 func (api *guidelineDocumentAPI) sweep(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if api.publisher == nil || api.knowledge == nil || api.knowledge.workspace == nil || api.knowledge.workspace.pool == nil {
@@ -442,6 +476,14 @@ func (api *guidelineDocumentAPI) sweep(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 	pool := api.knowledge.workspace.pool
+	gaveUp, err := failExhaustedGuidelineDocuments(ctx, pool, guidelineSweepGracePeriod, guidelineSweepMaxAttempts)
+	if err != nil {
+		writeKnowledgeMemoryError(w, r, err)
+		return
+	}
+	if gaveUp > 0 {
+		slog.WarnContext(ctx, "guideline_ingest_sweep_gave_up", "count", gaveUp)
+	}
 	records, err := listGuidelineDocumentsToSweep(ctx, pool, guidelineSweepGracePeriod, guidelineSweepLimit)
 	if err != nil {
 		writeKnowledgeMemoryError(w, r, err)
@@ -470,6 +512,9 @@ func (api *guidelineDocumentAPI) sweep(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		republished++
+		if err := countGuidelineDocumentSweep(ctx, pool, record.ID, record.RevisionID); err != nil {
+			slog.WarnContext(ctx, "guideline_ingest_sweep_count_failed", "organization_id", record.organizationID, "document_id", record.ID, "error", err)
+		}
 	}
 	writeKnowledgeMemoryJSON(w, http.StatusOK, map[string]int{"scanned": len(records), "republished": republished, "failed": failed})
 }
