@@ -234,6 +234,7 @@ describe("ContentEditorLiveSync", () => {
         subscribeToQueries: () => () => {},
         subscribeToLanguage: () => () => {},
         subscribeToList: () => () => {},
+        wake: () => {},
         canEditQueries: () => false,
         editQueries: async () => "",
         edit,

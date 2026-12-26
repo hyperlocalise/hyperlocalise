@@ -14,6 +14,7 @@
  */
 import { useParams } from "next/navigation";
 
+import { ConnectionLostPage } from "@/components/app-shell/connection/connection-provider";
 import { LocalizedErrorRecovery } from "@/components/error-recovery/localized-error-recovery";
 import { routeRetry } from "@/components/error-recovery/route-retry";
 import { useCaptureRouteError } from "@/lib/analytics/use-capture-route-error";
@@ -30,10 +31,17 @@ export default function OrganizationError({ error, unstable_retry }: Organizatio
   }>();
   useCaptureRouteError(error, "organization");
 
+  const retry = routeRetry(error, unstable_retry);
+
   return (
-    <LocalizedErrorRecovery
-      dashboardHref={`/${lang}/org/${organizationSlug}/dashboard`}
-      retry={routeRetry(error, unstable_retry)}
+    <ConnectionLostPage
+      onBack={retry}
+      otherwise={
+        <LocalizedErrorRecovery
+          dashboardHref={`/${lang}/org/${organizationSlug}/dashboard`}
+          retry={retry}
+        />
+      }
     />
   );
 }

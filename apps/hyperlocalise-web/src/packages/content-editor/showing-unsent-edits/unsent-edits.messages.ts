@@ -20,38 +20,10 @@ export const contentEditorSyncStatusMessages = defineMessages({
     id: "ESjROYqrke",
     description: "Read out by a screen reader when a save in the editor has reached the server",
   },
-  unsynced: {
-    defaultMessage: "{count, plural, one {# unsynced change} other {# unsynced changes}}",
-    id: "F7KMXUWl3s",
-    description:
-      "Button in the editor header while saves and comments wait for the server's confirmation",
-  },
-  offline: {
-    defaultMessage: "Offline",
-    id: "PYWV6rktu4",
-    description: "Button in the editor header while the server cannot be reached",
-  },
-  offlineUnsynced: {
-    defaultMessage: "Offline, {count, plural, one {# unsynced change} other {# unsynced changes}}",
-    id: "hJdTUpEZaE",
-    description:
-      "Button in the editor header while the server cannot be reached and saves or comments wait for it",
-  },
   notSaved: {
     defaultMessage: "{count, plural, one {# change not saved} other {# changes not saved}}",
     id: "R6pbkD1x6C",
     description: "Button in the editor header when the server refused saves or comments",
-  },
-  unsyncedDetail: {
-    defaultMessage: "Your changes are kept in this browser while they are sent.",
-    id: "7uNVjIg1EN",
-    description: "Explains the unsynced changes button in the editor header",
-  },
-  offlineDetail: {
-    defaultMessage:
-      "You can keep working. Your changes are kept in this browser and sent when the connection is back.",
-    id: "+XbMdBTHSL",
-    description: "Explains what happens to edits while the server cannot be reached",
   },
   notSavedTitle: {
     defaultMessage: "Not saved",

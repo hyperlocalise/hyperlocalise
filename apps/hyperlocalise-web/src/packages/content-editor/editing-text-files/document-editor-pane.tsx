@@ -646,7 +646,7 @@ export function ContentEditorDocumentEditorPane({
                     />
                   }
                 >
-                  <UnicornIcon data-icon="inline-start" className="text-category-2" />
+                  <UnicornIcon data-icon="inline-start" />
                   {intl.formatMessage(messages.assistant)}
                 </TooltipTrigger>
                 <TooltipContent>

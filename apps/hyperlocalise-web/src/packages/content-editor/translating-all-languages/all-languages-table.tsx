@@ -501,7 +501,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                       "pointer-events-none absolute inset-0 -z-10 transition-opacity",
                       isSelected
                         ? "bg-accent"
-                        : "bg-accent-muted opacity-0 group-hover/row:opacity-100",
+                        : // oxlint-disable-next-line hyperlocalise/no-hover-only -- a tint under the pointer
+                          "bg-accent-muted opacity-0 group-hover/row:opacity-100",
                     )}
                   />
                   {showSelection && onToggleSegmentChecked ? (

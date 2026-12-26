@@ -342,7 +342,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         icon={QaIcon}
         title={intl.formatMessage(messages.title)}
         description={intl.formatMessage(messages.pageDescription)}
-        actions={
+        controls={
           list.isSuccess ? (
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <QaScanPicker
@@ -371,17 +371,19 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                 {intl.formatMessage(messages.openSettings)}
               </Button>
               {settingsMark.markAt()}
-              {settings?.canRun ? (
-                <Button
-                  size="sm"
-                  pending={running || start.isPending}
-                  pendingLabel={intl.formatMessage(messages.running)}
-                  onClick={() => start.mutate()}
-                >
-                  {intl.formatMessage(messages.run)}
-                </Button>
-              ) : null}
             </Row>
+          ) : null
+        }
+        actions={
+          list.isSuccess && settings?.canRun ? (
+            <Button
+              size="sm"
+              pending={running || start.isPending}
+              pendingLabel={intl.formatMessage(messages.running)}
+              onClick={() => start.mutate()}
+            >
+              {intl.formatMessage(messages.run)}
+            </Button>
           ) : null
         }
       />

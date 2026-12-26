@@ -205,7 +205,7 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
             : (audience?.name ?? intl.formatMessage(messages.audiencesTitle))
         }
         backLink={listLink}
-        actions={
+        controls={
           <>
             <Badge variant="outline">
               <FormattedMessage {...flagPageMessages.workspaceBadge} />
@@ -219,31 +219,33 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
                 <FormattedMessage {...messages.viewDependencies} />
               </Button>
             ) : null}
-            {canWrite && isReady ? (
-              <>
-                <Button variant="outline" render={listLink}>
-                  <FormattedMessage {...flagPageMessages.cancel} />
-                </Button>
-                <Button
-                  type="button"
-                  pending={isBusy}
-                  done={done.labelAt()}
-                  disabled={!isNew && (!store.isDirty || store.hasNewer)}
-                  onClick={() => void submit()}
-                >
-                  <FormattedMessage
-                    {...(saving.isPending
-                      ? flagPageMessages.saving
-                      : isNew
-                        ? messages.createAudience
-                        : inUse
-                          ? messages.reviewChanges
-                          : flagPageMessages.saveChanges)}
-                  />
-                </Button>
-              </>
-            ) : null}
           </>
+        }
+        actions={
+          canWrite && isReady ? (
+            <>
+              <Button variant="outline" render={listLink}>
+                <FormattedMessage {...flagPageMessages.cancel} />
+              </Button>
+              <Button
+                type="button"
+                pending={isBusy}
+                done={done.labelAt()}
+                disabled={!isNew && (!store.isDirty || store.hasNewer)}
+                onClick={() => void submit()}
+              >
+                <FormattedMessage
+                  {...(saving.isPending
+                    ? flagPageMessages.saving
+                    : isNew
+                      ? messages.createAudience
+                      : inUse
+                        ? messages.reviewChanges
+                        : flagPageMessages.saveChanges)}
+                />
+              </Button>
+            </>
+          ) : null
         }
       >
         {detail.error ? <HyperlabLoadError error={detail.error} onRetry={detail.onRetry} /> : null}

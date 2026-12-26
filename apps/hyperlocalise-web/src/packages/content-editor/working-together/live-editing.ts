@@ -62,7 +62,11 @@ export type ContentEditorStringFocus = {
 export interface ContentEditorLiveEditing {
   /** Who else is in the open files. */
   readonly presence: ContentEditorPresenceStore;
-  readonly edits: { readonly conflicts: ContentEditorConflictsStore };
+  readonly edits: {
+    readonly conflicts: ContentEditorConflictsStore;
+    /** Whether an edit to one of the strings waits in this browser, because nothing gets through. */
+    isKeptHere(segmentIds: readonly string[], targetLocale: string): boolean;
+  };
   /** Tells the others which string this person is on. `field` stands for the input. */
   focusString(field: object, focus: ContentEditorStringFocus): void;
   leaveString(field: object): void;

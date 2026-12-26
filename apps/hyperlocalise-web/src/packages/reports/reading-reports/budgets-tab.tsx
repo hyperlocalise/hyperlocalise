@@ -113,6 +113,7 @@ export function BudgetsTab({
           return (
             <>
               <Table
+                stickyFirstColumn
                 density="compact"
                 rowHover
                 aria-label={intl.formatMessage(messages.tableLabel)}

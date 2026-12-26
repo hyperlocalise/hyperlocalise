@@ -13,12 +13,12 @@
  * Version 2.0 or later.
  */
 import { contentLang } from "@/lib/i18n/content-language";
-import { useEffect, useId, useMemo, useRef } from "react";
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, type RefObject } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Extension, type Extensions, type JSONContent } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, Selection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -73,6 +73,8 @@ import {
   markContentEditorTargetInsertFocused,
   registerContentEditorTargetInsert,
 } from "@/packages/content-editor/inserting-characters/target-insert";
+import type { InsertSpokenText } from "@/packages/content-editor/dictating-translations/dictation";
+import { fitSpokenText } from "@/packages/content-editor/dictating-translations/spoken-text";
 import { contentEditorTargetEditorMessages } from "./translation-field.messages";
 import { createWordCompletionExtension } from "@/packages/content-editor/writing-translations/completing-words/word-completion-extension";
 import { WordCompletionList } from "@/packages/content-editor/writing-translations/completing-words/word-completion-list";
@@ -403,6 +405,7 @@ export function ContentEditorTargetEditor({
   messageFormat,
   placeholderPatterns,
   completion,
+  spokenTextRef,
   locale,
   onChange,
 }: {
@@ -430,6 +433,8 @@ export function ContentEditorTargetEditor({
   highlightWholeTerm?: boolean;
   /** Offers words that finish the one being typed. */
   completion?: WordCompletionSource;
+  /** Gets what puts dictated text into the field, for a `DictateButton`. */
+  spokenTextRef?: RefObject<InsertSpokenText | null>;
   onChange: (value: string) => void;
 }) {
   const intl = useIntl();
@@ -650,6 +655,45 @@ export function ContentEditorTargetEditor({
       unregister();
     };
   }, [disabled, editor]);
+
+  /** Until somebody puts the cursor in the field, dictated text goes to the end of it. */
+  const wasFocusedRef = useRef(false);
+  useEffect(() => {
+    if (!editor) return;
+    wasFocusedRef.current = editor.isFocused;
+    const onFocus = () => {
+      wasFocusedRef.current = true;
+    };
+    editor.on("focus", onFocus);
+    return () => {
+      editor.off("focus", onFocus);
+    };
+  }, [editor]);
+
+  useImperativeHandle<InsertSpokenText | null, InsertSpokenText | null>(
+    spokenTextRef,
+    () =>
+      editor && !disabled
+        ? (spoken, { focus }) => {
+            const { doc, selection, tr } = editor.state;
+            const { $from, $to } = wasFocusedRef.current ? selection : Selection.atEnd(doc);
+            const text = fitSpokenText({
+              spoken,
+              before: $from.parent.textBetween(0, $from.parentOffset),
+              after: $to.parent.textBetween($to.parentOffset, $to.parent.content.size),
+              sourceText: sourceTextRef.current,
+              locale,
+            });
+            if (!text) return;
+            tr.insertText(text, $from.pos, $to.pos);
+            editor.view.dispatch(
+              tr.setSelection(Selection.near(tr.doc.resolve($from.pos + text.length), -1)),
+            );
+            if (focus) editor.view.focus();
+          }
+        : null,
+    [disabled, editor, locale],
+  );
 
   const highlightTokenKey = (highlightTokens ?? []).join("\0");
 

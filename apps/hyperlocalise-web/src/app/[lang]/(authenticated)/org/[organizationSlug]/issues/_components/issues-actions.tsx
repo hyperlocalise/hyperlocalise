@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { IssueSheetImportFormat } from "@/packages/queries/creating-queries/issue-sheet-import-format";
-import { Row } from "@/components/ui/layout/row";
+import { PageActions } from "@/components/ui/page-actions";
 
 import { WorkspaceCreateIssueDialog } from "../../projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog";
 import { ImportIssuesMenu } from "@/packages/queries/creating-queries/import-issues-menu";
@@ -68,7 +68,7 @@ export function IssuesActions({
 
   return (
     <>
-      <Row spacing="1u" alignY="center" width="auto">
+      <PageActions>
         <ImportIssuesMenu
           variant="quiet"
           size="compact"
@@ -88,7 +88,7 @@ export function IssuesActions({
           <PlusIcon data-icon="inline-start" />
           <FormattedMessage {...issuesActionsMessages.issue} />
         </Button>
-      </Row>
+      </PageActions>
 
       <WorkspaceCreateIssueDialog
         open={createOpen}

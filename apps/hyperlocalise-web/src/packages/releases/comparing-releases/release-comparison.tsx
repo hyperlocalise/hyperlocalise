@@ -385,7 +385,13 @@ function ComparisonChanges({
       {matches.length === 0 ? (
         <ReleasesNoMatches onClear={() => updateFilters(EMPTY_FILTERS)} />
       ) : (
-        <Table density="comfortable" layout="fixed" minWidth="large" frame="outline">
+        <Table
+          stickyFirstColumn
+          density="comfortable"
+          layout="fixed"
+          minWidth="large"
+          frame="outline"
+        >
           <TableHeader background="muted">
             <TableRow>
               <TableHead width="third">

@@ -27,22 +27,10 @@ const meta = {
       </div>
     ),
   ],
-  args: { isOffline: false, unsynced: 0, kept: [] },
+  args: { isSaving: false, kept: [] },
 } satisfies Meta<typeof UnsentEdits>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/** Nothing shows until an edit has waited for a second. */
-export const Waiting: Story = {
-  args: { unsynced: 2 },
-  play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("button", { name: "2 unsynced changes" }, { timeout: 3_000 }),
-    ).toBeVisible();
-  },
-};
-
-export const Offline: Story = { args: { isOffline: true, unsynced: 1 } };
 
 /** Text the server refused stays here, so that nobody loses it. */
 export const NotSaved: Story = {
@@ -64,8 +52,8 @@ export const NotSaved: Story = {
 
 /** Where the editor waits for each save, only screen readers hear that it is done. */
 export const ForScreenReaders: Story = {
-  render: () => <SaveStatusForScreenReaders label="Offline" isSaving={false} />,
+  render: () => <SaveStatusForScreenReaders label="1 change not saved" isSaving={false} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("status")).toHaveTextContent("Offline");
+    await expect(canvas.getByRole("status")).toHaveTextContent("1 change not saved");
   },
 };

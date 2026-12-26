@@ -387,6 +387,7 @@ func TestReportingAiUsagePlacesEachSourceInItsAreaAndChannel(t *testing.T) {
 		{"github_pull_request_review", "", "review_and_qa"},
 		{"github_repository_commit_review", "", "review_and_qa"},
 		{"content_editor_ai_suggestion", "", "translation"},
+		{"content_editor_dictation", "", "translation"},
 		{"content_editor_document_regenerate", "", "translation"},
 		{"contentful_field_translation", "", "translation"},
 		{"contentful_agent", "", "translation"},

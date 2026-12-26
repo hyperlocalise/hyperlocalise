@@ -142,28 +142,30 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
       testId="page-hyperlab-experiment-detail"
       title={experiment?.name ?? intl.formatMessage(messages.experimentsTitle)}
       backLink={listLink}
-      actions={
+      controls={
         experiment ? (
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <>
             <HyperlabStatusBadge experiment={experiment} />
             {visitorTest}
-            {canWrite ? (
-              <HyperlabLifecycleActions
-                changes={changes}
-                experiment={experiment}
-                readiness={readiness.data}
-                versionCount={variants.length}
-                hasUnsavedChanges={store.isDirty}
-                onChanged={async () => {
-                  store.discardChanges();
-                  await onReload();
-                }}
-                onDeleted={onDeleted}
-                onCheckReadiness={onCheckReadiness}
-                renderIssueLink={renderIssueLink}
-              />
-            ) : null}
-          </Row>
+          </>
+        ) : null
+      }
+      actions={
+        experiment && canWrite ? (
+          <HyperlabLifecycleActions
+            changes={changes}
+            experiment={experiment}
+            readiness={readiness.data}
+            versionCount={variants.length}
+            hasUnsavedChanges={store.isDirty}
+            onChanged={async () => {
+              store.discardChanges();
+              await onReload();
+            }}
+            onDeleted={onDeleted}
+            onCheckReadiness={onCheckReadiness}
+            renderIssueLink={renderIssueLink}
+          />
         ) : null
       }
     >

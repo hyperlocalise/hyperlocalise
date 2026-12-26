@@ -15,16 +15,13 @@ import { validator } from "hono/validator";
 
 import { isJobCreateAllowed } from "@/api/auth/capability-guards";
 import type { AuthVariables } from "@/api/auth/workos";
-import { aiCostForRole } from "@/api/billing/ai-cost-for-role";
 import { validationErrorResponse } from "@/api/errors";
 import { badRequestResponse } from "@/api/response.schema";
-import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
-import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { isErr } from "@/lib/primitives/result/results";
-import { estimateJobCost, type JobCostEstimate } from "@/lib/translation/job-cost-estimate";
 
 import { jobProjectParamsSchema } from "./job.schema";
 import { jobCostEstimateBodySchema } from "./job-cost-estimate.schema";
+import { projectJobCostEstimate } from "./job-cost-estimate.shared";
 import {
   getOwnedProjectRecord,
   projectForbiddenResponse,
@@ -63,38 +60,15 @@ export function createJobCostEstimateRoutes() {
       const project = await getOwnedProjectRecord(c.var.auth, c.req.valid("param").projectId);
       if (!project) return projectNotFoundResponse(c);
 
-      const { parts } = c.req.valid("json");
-      for (const job of parts.flatMap(({ jobs }) => jobs)) {
-        const locales = validateJobLocalesAgainstProject(
-          project,
-          job.type === "file" ? job.fileInput : job.keysInput,
-        );
-        if (isErr(locales)) {
-          return badRequestResponse(c, locales.error.code, locales.error.message);
-        }
-      }
-
-      const estimate = await estimateJobCost({
-        organizationId: c.var.auth.organization.localOrganizationId,
-        projectId: project.id,
-        parts,
+      const estimate = await projectJobCostEstimate({
+        project,
+        role: c.var.auth.membership.role,
+        parts: c.req.valid("json").parts,
       });
-      return c.json({ estimate: estimateFor(estimate, c.var.auth.membership.role) }, 200);
+      if (isErr(estimate)) {
+        return badRequestResponse(c, estimate.error.code, estimate.error.message);
+      }
+      return c.json({ estimate: estimate.value }, 200);
     },
   );
-}
-
-/** The estimate as a role may see it. */
-function estimateFor(
-  { credit, costUsd, ...estimate }: JobCostEstimate,
-  role: OrganizationMembershipRole,
-) {
-  const cost = aiCostForRole({ costUsd, credit }, role);
-  return {
-    ...estimate,
-    languages: estimate.languages.map((language) =>
-      cost.amounts ? language : { ...language, costUsd: null },
-    ),
-    ...cost,
-  };
 }

@@ -84,6 +84,7 @@ export function BandBreakdown({ analysis }: { analysis: FileMatchAnalysis }) {
         ])}
       </Text>
       <Table
+        stickyFirstColumn
         frame="outline"
         minWidth="large"
         aria-label={intl.formatMessage(messages.breakdownTitle, { language })}

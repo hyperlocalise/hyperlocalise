@@ -93,6 +93,7 @@ export function DomainBrand({
 
       {competitors.length > 0 ? (
         <Table
+          stickyFirstColumn
           frame="outline"
           layout="fixed"
           minWidth="small"

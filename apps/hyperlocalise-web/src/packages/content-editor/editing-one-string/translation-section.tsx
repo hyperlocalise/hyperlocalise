@@ -14,7 +14,7 @@
  */
 import { LockedIcon } from "@/components/ui/locked";
 import { CopyIcon, EraserIcon } from "@phosphor-icons/react";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
@@ -34,6 +34,9 @@ import { ContentEditorPresenceField } from "@/packages/content-editor/working-to
 import { ContentEditorSourceReviewNotice } from "@/packages/strings/describing-strings/source-review";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
+import { DictateButton } from "@/packages/content-editor/dictating-translations/dictate-button";
+import type { InsertSpokenText } from "@/packages/content-editor/dictating-translations/dictation";
+import { dictationPhrases } from "@/packages/content-editor/dictating-translations/spoken-text";
 import { ContentEditorIcuStructureSummary } from "@/packages/content-editor/writing-translations/icu-structure";
 import type { WordCompletionSource } from "@/packages/content-editor/writing-translations/word-completion-source";
 import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
@@ -87,6 +90,8 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
     [segment.messageFormat, segment.sourceText],
   );
 
+  const spokenTextRef = useRef<InsertSpokenText | null>(null);
+
   return (
     <Rows tagName="section" spacing="1.5u">
       <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
@@ -108,6 +113,17 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
           {changesButton}
           {canEditTarget ? (
             <>
+              {isPluralSource || pluralForms ? null : (
+                <DictateButton
+                  look="labelled"
+                  segment={segment}
+                  insertRef={spokenTextRef}
+                  getPhrases={() =>
+                    dictationPhrases(completion?.getIntelligence()?.glossaryTerms ?? [])
+                  }
+                  disabled={isLoading}
+                />
+              )}
               <Button
                 variant="ghost"
                 size="xs"
@@ -168,6 +184,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
                 messageFormat={segment.messageFormat}
                 placeholderPatterns={segment.placeholderPatterns}
                 completion={completion}
+                spokenTextRef={spokenTextRef}
                 onChange={onTargetChange}
                 disabled={!canEditTarget}
               />

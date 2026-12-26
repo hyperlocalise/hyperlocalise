@@ -4,6 +4,7 @@ import { Google_Sans, Google_Sans_Code, Google_Sans_Flex } from "next/font/googl
 import { setupWorker } from "msw/browser";
 import { mswLoader } from "msw-storybook-addon/csf3";
 import { configure } from "storybook/test";
+import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import { toast } from "sonner";
 import "@pierre/trees/web-components";
 
@@ -18,6 +19,7 @@ import { SUPPORTED_APP_LOCALES } from "../src/lib/app-i18n/locales";
 import { cn } from "../src/lib/primitives/cn";
 import { mswHandlers } from "./msw-handlers";
 import { checkPageText } from "./page-text";
+import { checkPhonePage, countRequests, PHONE_VIEWPORT } from "./phone-page";
 import {
   StorybookDecorator,
   type StorybookDirection,
@@ -53,6 +55,8 @@ const HIDDEN_PROPS = ["className", "style", "data-slot", "debug", "controller"];
 
 // Styles that closed components dropped while the current story was shown.
 let droppedStyles: string[] = [];
+
+if (import.meta.env.VITE_STORYBOOK_PHONE_TEST) countRequests();
 
 const preview: Preview = {
   globalTypes: {
@@ -141,6 +145,7 @@ const preview: Preview = {
     }),
   ],
   parameters: {
+    viewport: { options: { ...MINIMAL_VIEWPORTS, phone: PHONE_VIEWPORT } },
     a11y: {
       // "todo" shows violations in Storybook without failing a test run.
       test: import.meta.env.VITE_STORYBOOK_A11Y_TEST ?? "todo",
@@ -191,6 +196,7 @@ const preview: Preview = {
     if (droppedStyles.length > 0) throw new Error(droppedStyles.join("\n\n"));
     // Only in test runs, so that a known problem doesn't show as an error in Storybook.
     if (import.meta.env.VITE_STORYBOOK_A11Y_TEST === "error") await checkPageText(context);
+    if (import.meta.env.VITE_STORYBOOK_PHONE_TEST) await checkPhonePage(context);
   },
   async beforeEach() {
     // Every story of a test run shares one browser page. Without this, a panel that one story

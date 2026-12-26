@@ -71,7 +71,7 @@ export function AssistantSidePanel({
     <>
       <span ref={markerRef} hidden />
       {panel && open && !inSheet ? (
-        <aside className="w-[380px] shrink-0 border-s border-border">{panel}</aside>
+        <aside className="w-[380px] max-w-full shrink-0 border-s border-border">{panel}</aside>
       ) : null}
       {panel && inSheet ? (
         <Sheet open={open} onOpenChange={onOpenChange}>
