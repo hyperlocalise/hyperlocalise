@@ -13,7 +13,10 @@
 import { is, SQL, StringChunk } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { translationKeysQueueOrderBy } from "./project-translation-queue-order";
+import {
+  queueCollationNames,
+  translationKeysQueueOrderBy,
+} from "./project-translation-queue-order";
 
 function renderSql(fragment: SQL): string {
   return fragment.queryChunks
@@ -32,6 +35,19 @@ function renderSql(fragment: SQL): string {
     })
     .join("");
 }
+
+describe("queueCollationNames", () => {
+  // The same list as go-svc's TestEditorCatCollationNames.
+  it.each([
+    ["sv", ["sv-SE", "sv-Latn-SE", "sv-Latn", "sv", "und"]],
+    ["pt_BR", ["pt-BR", "pt-Latn-BR", "pt-Latn", "pt", "und"]],
+    ["zh-TW", ["zh-TW", "zh-Hant-TW", "zh-Hant", "zh", "und"]],
+    ["sr-Latn-RS", ["sr-Latn-RS", "sr-Latn", "sr", "und"]],
+    ["not a tag", ["und"]],
+  ])("lists the collations of %s, best first", (locale, names) => {
+    expect(queueCollationNames(locale)).toEqual(names.map((name) => `${name}-x-icu`));
+  });
+});
 
 describe("translationKeysQueueOrderBy", () => {
   it("uses file position, then key, then id for file order", () => {
@@ -112,6 +128,12 @@ describe("translationKeysQueueOrderBy", () => {
     for (const sort of [
       "source_length_asc",
       "source_length_desc",
+      "source_text_asc",
+      "source_text_desc",
+      "target_text_asc",
+      "target_text_desc",
+      "target_length_asc",
+      "target_length_desc",
       "updated_desc",
       "updated_asc",
       "created_desc",
