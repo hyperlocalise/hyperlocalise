@@ -1,4 +1,8 @@
-load("@rules_go//go:def.bzl", "go_library", "go_test")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_library")
 
 go_library(
     name = "nativeproject",
@@ -6,6 +10,7 @@ go_library(
         "archived.go",
         "branch.go",
         "branch-apply.go",
+        "branch-compare.go",
         "branch-messages.go",
         "branch-queries.go",
         "branch-settings.go",
@@ -32,9 +37,10 @@ go_library(
     ],
 )
 
-go_test(
+go_integration_test(
     name = "nativeproject_test",
     srcs = [
+        "branch-compare_test.go",
         "branch-settings_test.go",
         "branch_diff_test.go",
         "branch_test.go",
@@ -43,5 +49,8 @@ go_test(
     ],
     data = glob(["testdata/**"]),
     embed = [":nativeproject"],
-    deps = ["@com_github_stretchr_testify//require"],
+    deps = [
+        "//internal/testenv",
+        "@com_github_stretchr_testify//require",
+    ],
 )
