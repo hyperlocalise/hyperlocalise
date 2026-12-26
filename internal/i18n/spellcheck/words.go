@@ -154,10 +154,7 @@ const (
 )
 
 func scanWindow(fragment string, start, size int) string {
-	end := start + size
-	if end > len(fragment) {
-		end = len(fragment)
-	}
+	end := min(start+size, len(fragment))
 	return fragment[start:end]
 }
 

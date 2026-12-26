@@ -192,10 +192,7 @@ func parseAndroidResourceDocument(content []byte) (androidResourceDocument, erro
 	text := string(content)
 	// BOLT OPTIMIZATION: Hint capacity for entries based on content size.
 	// Typically an Android resource entry is at least 60-80 bytes.
-	capacity := len(content) / 80
-	if capacity < 4 {
-		capacity = 4
-	}
+	capacity := max(len(content)/80, 4)
 	doc := androidResourceDocument{template: text, entries: make([]androidResourceEntry, 0, capacity)}
 
 	decoder := xml.NewDecoder(bytes.NewReader(content))
@@ -631,9 +628,9 @@ func fastIsXMLFragmentWellFormed(value, namespaceAttrs string) bool {
 			if !isXMLNameFast(tagName) {
 				return false
 			}
-			colonIdx := strings.IndexByte(tagName, ':')
-			if colonIdx >= 0 {
-				prefix := tagName[:colonIdx]
+			before, _, ok := strings.Cut(tagName, ":")
+			if ok {
+				prefix := before
 				if !isNamespaceDeclared(prefix, namespaceAttrs) {
 					return false
 				}
@@ -678,9 +675,9 @@ func fastIsXMLFragmentWellFormed(value, namespaceAttrs string) bool {
 				if !isXMLNameFast(attrName) {
 					return false
 				}
-				attrColon := strings.IndexByte(attrName, ':')
-				if attrColon >= 0 {
-					prefix := attrName[:attrColon]
+				before, _, ok := strings.Cut(attrName, ":")
+				if ok {
+					prefix := before
 					if !isNamespaceDeclared(prefix, namespaceAttrs) {
 						return false
 					}

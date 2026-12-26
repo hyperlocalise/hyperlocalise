@@ -20,7 +20,7 @@ func BenchmarkPHPArrayParser(b *testing.B) {
 func BenchmarkPHPArrayMarshal(b *testing.B) {
 	content := generateLargePHPArray(1000)
 	values := map[string]string{}
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		values[fmt.Sprintf("key%d", i)] = fmt.Sprintf("value%d-translated", i)
 	}
 
@@ -34,7 +34,7 @@ func BenchmarkPHPArrayMarshal(b *testing.B) {
 func generateLargePHPArray(n int) []byte {
 	var sb strings.Builder
 	sb.WriteString("<?php\nreturn [\n")
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&sb, "  'key%d' => 'value %d',\n", i, i)
 	}
 	sb.WriteString("];\n")

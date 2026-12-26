@@ -14,6 +14,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/syncwake"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -72,6 +73,7 @@ func (p Project) log(ctx context.Context, tx Execer, kind string, deleted bool, 
 		p.OrganizationID, p.ID, kind, deleted, p.UserID, ids); err != nil {
 		return fmt.Errorf("log query changes: %w", err)
 	}
+	syncwake.Note(ctx, p.ID)
 	return nil
 }
 
@@ -86,6 +88,7 @@ func (p Project) Reset(ctx context.Context, tx Execer) error {
 		p.OrganizationID, p.ID, p.UserID); err != nil {
 		return fmt.Errorf("log query reset: %w", err)
 	}
+	syncwake.Note(ctx, p.ID)
 	return nil
 }
 

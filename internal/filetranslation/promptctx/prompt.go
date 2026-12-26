@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"strings"
 	"sync"
 
@@ -129,11 +130,8 @@ func ChunkContext(context SandboxContext, locale string, sourceTexts []string) S
 	}
 	terms := []GlossaryTerm{}
 	for _, term := range TermsForTargetLocale(context.GlossaryTerms, locale) {
-		for _, text := range sourceTexts {
-			if term.AppliesTo(text) {
-				terms = append(terms, term)
-				break
-			}
+		if slices.ContainsFunc(sourceTexts, term.AppliesTo) {
+			terms = append(terms, term)
 		}
 	}
 	context.GlossaryTerms = terms

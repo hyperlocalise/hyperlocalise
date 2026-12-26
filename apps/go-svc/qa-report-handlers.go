@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 func decodeQueryValue(v string) (string, bool) {
@@ -407,7 +408,7 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
 		actor.userID,
 	}
 
-	latestRunSQL := `
+	scansSQL := `
         latest_succeeded_qa_run as (
             select distinct on (project_id) id, project_id
             from translation_qa_runs
@@ -423,117 +424,100 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
             and ` + formatQaProjectTeamAccessSQL(6, 7, 1) + `
         )`
 
-	filterSQL := `
-        f.organization_id = $1
-        and ($2::text is null or f.project_id = $2::text)
-        and ($3::text is null or f.target_locale = $3::text)
-        and ($4::text is null or f.check_type = $4::text)
-        and ($5::text is null or f.severity = $5::text)
-        and f.run_id = lr.id
-        and (p.read_locales is null or f.target_locale = any(p.read_locales))`
-
+	statusN, searchN := 0, 0
 	if status != "" && status != "all" {
 		queryArgs = append(queryArgs, status)
-		filterSQL += " and f.status = $8"
+		statusN = len(queryArgs)
 	}
 	if search != "" {
 		queryArgs = append(queryArgs, search)
-		filterSQL += " and " + qaFindingSearchSQL("f.", len(queryArgs))
+		searchN = len(queryArgs)
 	}
-	countSQL := `with ` + latestRunSQL + `
-        select count(*)::int
-        from translation_qa_findings f
-        inner join latest_succeeded_qa_run lr on lr.id = f.run_id
-        inner join readable_project p on p.id = f.project_id
-        where ` + filterSQL
-
-	listSQL := `with ` + latestRunSQL + `,
-        -- Sorts ids only, and reads the texts of this page's findings after it.
-        page as materialized (
-            select f.id, p.name as project_name,
-                -- Rank each key's group by its worst finding so errors come first and a
-                -- group's findings stay together across pages.
-                min(f.severity) over (partition by f.project_id, f.source_path, f.key, f.target_locale) as worst
-            from translation_qa_findings f
-            inner join latest_succeeded_qa_run lr on lr.id = f.run_id
-            inner join readable_project p on p.id = f.project_id
-            where ` + filterSQL + `
-            order by worst, p.name, f.target_locale, f.key, f.source_path, f.severity, f.id
-            limit $` + strconv.Itoa(len(queryArgs)+1) + ` offset $` + strconv.Itoa(len(queryArgs)+2) + `
-        )
-        select
-            f.id, f.run_id, f.project_id, page.project_name, f.translation_key_id, f.key, f.source_path,
-            f.target_locale, f.check_type, f.severity, f.category, f.message, f.related_tokens,
-            f.source_text, f.target_text, f.passage_id, f.passage_text, f.reasoning_available
-        from page
-        inner join translation_qa_findings f on f.id = page.id
-        order by page.worst, page.project_name, f.target_locale, f.key, f.source_path, f.severity, f.id`
-
-	var total int
-	if err := api.pool.QueryRow(ctx, countSQL, queryArgs...).Scan(&total); err != nil {
-		return nil, 0, err
+	page := qaFindingPage{
+		scans:     scansSQL,
+		from:      `latest_succeeded_qa_run lr inner join readable_project p on p.id = lr.project_id`,
+		scanOrder: `p.name`,
+		matches: func(alias string) string {
+			f := alias + "."
+			filterSQL := f + `organization_id = $1 and ` + f + `project_id = p.id
+        and ($3::text is null or ` + f + `target_locale = $3::text)
+        and ($4::text is null or ` + f + `check_type = $4::text)
+        and ($5::text is null or ` + f + `severity = $5::text)
+        and (p.read_locales is null or ` + f + `target_locale = any(p.read_locales))`
+			if statusN > 0 {
+				filterSQL += " and " + f + "status = $" + strconv.Itoa(statusN)
+			}
+			if searchN > 0 {
+				filterSQL += " and " + qaFindingSearchSQL(f, searchN)
+			}
+			return filterSQL
+		},
+		args: queryArgs,
 	}
-
-	listArgs := append(queryArgs, limit, offset)
-	rows, err := api.pool.Query(ctx, listSQL, listArgs...)
+	counts, err := page.count(ctx, api.pool)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
+	const columns = `
+            f.id, f.run_id, f.project_id, p.name, f.translation_key_id, f.key, f.source_path,
+            f.target_locale, f.check_type, f.severity, f.category, f.message, f.related_tokens,
+            f.source_text, f.target_text, f.passage_id, f.passage_text, f.reasoning_available`
 
 	findings := []map[string]any{}
-	for rows.Next() {
-		var (
-			id, runID, projectID, projectName, key, targetLocale, checkType, severity, category, message string
-			sourceText, targetText                                                                       string
-			translationKeyID, sourcePath, passageID, passageText                                         *string
-			relatedTokensRaw                                                                             []byte
-			reasoningAvailable                                                                           bool
-		)
-		if err := rows.Scan(
-			&id, &runID, &projectID, &projectName, &translationKeyID, &key, &sourcePath,
-			&targetLocale, &checkType, &severity, &category, &message, &relatedTokensRaw,
-			&sourceText, &targetText, &passageID, &passageText, &reasoningAvailable,
-		); err != nil {
-			return nil, 0, err
+	err = page.read(ctx, api.pool, columns, counts, limit, offset, func(rows pgx.Rows) error {
+		for rows.Next() {
+			var (
+				id, runID, projectID, projectName, key, targetLocale, checkType, severity, category, message string
+				sourceText, targetText                                                                       string
+				translationKeyID, sourcePath, passageID, passageText                                         *string
+				relatedTokensRaw                                                                             []byte
+				reasoningAvailable                                                                           bool
+			)
+			if err := rows.Scan(
+				&id, &runID, &projectID, &projectName, &translationKeyID, &key, &sourcePath,
+				&targetLocale, &checkType, &severity, &category, &message, &relatedTokensRaw,
+				&sourceText, &targetText, &passageID, &passageText, &reasoningAvailable,
+			); err != nil {
+				return err
+			}
+			relatedTokens := []string{}
+			if len(relatedTokensRaw) > 0 {
+				_ = json.Unmarshal(relatedTokensRaw, &relatedTokens)
+			}
+			editorHref := buildTranslationQaFindingHref(actor.organizationSlug, projectID, sourcePath, targetLocale, key)
+			findings = append(findings, map[string]any{
+				"id":                 id,
+				"runId":              runID,
+				"projectId":          projectID,
+				"projectName":        projectName,
+				"translationKeyId":   translationKeyID,
+				"key":                key,
+				"sourcePath":         sourcePath,
+				"targetLocale":       targetLocale,
+				"checkType":          checkType,
+				"severity":           severity,
+				"category":           category,
+				"message":            message,
+				"relatedTokens":      relatedTokens,
+				"sourceText":         sourceText,
+				"targetText":         targetText,
+				"passageId":          passageID,
+				"passageText":        passageText,
+				"reasoningAvailable": reasoningAvailable,
+				"editorHref":         editorHref,
+			})
 		}
-		relatedTokens := []string{}
-		if len(relatedTokensRaw) > 0 {
-			_ = json.Unmarshal(relatedTokensRaw, &relatedTokens)
-		}
-		editorHref := buildTranslationQaFindingHref(actor.organizationSlug, projectID, sourcePath, targetLocale, key)
-		findings = append(findings, map[string]any{
-			"id":                 id,
-			"runId":              runID,
-			"projectId":          projectID,
-			"projectName":        projectName,
-			"translationKeyId":   translationKeyID,
-			"key":                key,
-			"sourcePath":         sourcePath,
-			"targetLocale":       targetLocale,
-			"checkType":          checkType,
-			"severity":           severity,
-			"category":           category,
-			"message":            message,
-			"relatedTokens":      relatedTokens,
-			"sourceText":         sourceText,
-			"targetText":         targetText,
-			"passageId":          passageID,
-			"passageText":        passageText,
-			"reasoningAvailable": reasoningAvailable,
-			"editorHref":         editorHref,
-		})
-	}
-	if err := rows.Err(); err != nil {
+		return rows.Err()
+	})
+	if err != nil {
 		return nil, 0, err
 	}
-	rows.Close()
 	if err := api.enrichQaFindings(ctx, actor.organizationID, findings); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{
 		"findings": findings,
-		"total":    total,
+		"total":    counts.total,
 		"limit":    limit,
 		"offset":   offset,
 	}, 200, nil

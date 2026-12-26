@@ -131,9 +131,41 @@ describe("WorkspaceSetupController", () => {
       kind: "glossary",
       file: glossary,
       project: PROJECT,
+      onSent: expect.any(Function),
     });
     expect(store.glossary.status).toBe("imported");
     expect(store.step).toBe("team");
+  });
+
+  it("shows how far each file is while it goes up", async () => {
+    const seen: unknown[] = [];
+    const { store, controller } = setup({
+      uploadSourceFile: vi.fn(async ({ onSent }) => {
+        seen.push(store.sourceFiles[0]?.progress);
+        onSent(1, 4);
+        seen.push(store.sourceFiles[0]?.progress);
+        onSent(4, 4);
+        seen.push(store.sourceFiles[0]?.progress);
+      }),
+      importKnowledge: vi.fn(async ({ onSent }) => {
+        onSent(1, 2);
+        seen.push(store.glossary.progress);
+        throw new Error("Bad file");
+      }),
+    });
+    await controller.createProject();
+    await controller.addSourceFiles([new File(["{}"], "a.json")]);
+    await controller.uploadSourceFiles();
+    expect(store.sourceFiles[0]?.progress).toEqual({ state: "done" });
+    store.setKnowledgeFile("glossary", new File(["a"], "terms.csv"));
+    await controller.importKnowledge();
+    expect(store.glossary.progress).toEqual({ state: "failed" });
+    expect(seen).toEqual([
+      { state: "sending", sent: 0 },
+      { state: "sending", sent: 0.25 },
+      { state: "finishing" },
+      { state: "sending", sent: 0.5 },
+    ]);
   });
 
   it("stays on the step when an import fails", async () => {

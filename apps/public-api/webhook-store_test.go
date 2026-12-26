@@ -16,7 +16,7 @@ func TestWebhookStoreDatabase(t *testing.T) {
 	created, err := f.store.createWebhookEndpoint(ctx, f.actor, webhookCreate{
 		URL:         "https://hooks.example.com/in",
 		EventTypes:  []string{"job.status_changed"},
-		Description: ptr("CI"),
+		Description: new("CI"),
 		ProjectID:   &f.project,
 	})
 	require.NoError(t, err)
@@ -123,7 +123,7 @@ func TestWebhookStoreCreateWithoutMinter(t *testing.T) {
 func TestWebhookStoreLimit(t *testing.T) {
 	f := newDBFixture(t)
 	ctx := t.Context()
-	for i := 0; i < maxWebhookEndpointsPerOrganization; i++ {
+	for range maxWebhookEndpointsPerOrganization {
 		_, err := f.store.createWebhookEndpoint(ctx, f.actor, webhookCreate{URL: "https://hooks.example.com/in"})
 		require.NoError(t, err)
 	}

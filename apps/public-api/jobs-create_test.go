@@ -66,42 +66,42 @@ func TestJobCreateRequestHashMatchesPlatform(t *testing.T) {
 			Type: "string", ProjectID: "proj_1",
 			String: &stringJobInput{
 				SourceText: "Hello", SourceLocale: "en", TargetLocales: []string{"fr"},
-				Metadata: map[string]string{}, Context: strPtr(""), MaxLength: intPtr(40),
+				Metadata: map[string]string{}, Context: new(""), MaxLength: new(40),
 			},
 		}, "48c0d0f4b9d457a0599ccf1292389d06034a76cbf2c45144dd65824bd16bf8cb"},
 		{"file", jobCreate{
 			Type: "file", ProjectID: "proj_1",
 			File: &fileJobInput{
 				SourceFileID: "file_1", FileFormat: "json", SourceLocale: "en",
-				TargetLocales: []string{"fr", "de"}, Branch: strPtr("release/1"),
+				TargetLocales: []string{"fr", "de"}, Branch: new("release/1"),
 			},
 		}, "da19f3eb5bbbcc61d67a05867d2cdb154c4f2dfd2013b6ccb4b84c718423c0c1"},
 		{"file task", jobCreate{
 			Type: "file", ProjectID: "proj_1",
 			File: &fileJobInput{
 				SourceFileID: "file_1", FileFormat: "json", SourceLocale: "en",
-				TargetLocales: []string{"fr", "de"}, Branch: strPtr("release/1"),
-				Step: strPtr("proofread"), After: strPtr("job_1"),
+				TargetLocales: []string{"fr", "de"}, Branch: new("release/1"),
+				Step: new("proofread"), After: new("job_1"),
 			},
 		}, "c2c25d6925d2bc09e1ff2251ed107374f5b08a1fed874499c787a4753de662c6"},
 		{"file task with a different reviewer", jobCreate{
 			Type: "file", ProjectID: "proj_1",
 			File: &fileJobInput{
 				SourceFileID: "file_1", FileFormat: "json", SourceLocale: "en",
-				TargetLocales: []string{"fr", "de"}, Branch: strPtr("release/1"),
-				Step: strPtr("proofread"), After: strPtr("job_1"), DifferentReviewer: strPtr("all_earlier"),
+				TargetLocales: []string{"fr", "de"}, Branch: new("release/1"),
+				Step: new("proofread"), After: new("job_1"), DifferentReviewer: new("all_earlier"),
 			},
 		}, "09c5bfce742a9c0c2fcb4ec39dbc175c6f45a288cbf9c00499309a6cf408c3c3"},
 		{"file task with assignees", jobCreate{
 			Type: "file", ProjectID: "proj_1",
 			Assignees: []jobAssignee{
-				{Email: strPtr("Ana@Example.com"), Roles: []string{"translator", "reviewer"}},
-				{TeamID: strPtr("8f14e45f-ceea-467a-9a36-dedd4bea2543")},
+				{Email: new("Ana@Example.com"), Roles: []string{"translator", "reviewer"}},
+				{TeamID: new("8f14e45f-ceea-467a-9a36-dedd4bea2543")},
 			},
-			Assignment: &jobAssignmentRule{Mode: "auto", Strategy: strPtr("first"), ClaimWithinHours: intPtr(24)},
+			Assignment: &jobAssignmentRule{Mode: "auto", Strategy: new("first"), ClaimWithinHours: new(24)},
 			File: &fileJobInput{
 				SourceFileID: "file_1", FileFormat: "json", SourceLocale: "en",
-				TargetLocales: []string{"fr", "de"}, Branch: strPtr("release/1"), Step: strPtr("proofread"),
+				TargetLocales: []string{"fr", "de"}, Branch: new("release/1"), Step: new("proofread"),
 			},
 		}, "c70d373f476dafb5002ed9edf09b49fc9b69cf8a6d13a1caf2588fa812059da2"},
 	}
@@ -464,7 +464,7 @@ func TestJobCreateDatabase(t *testing.T) {
 	t.Run("string job is recorded as queued", func(t *testing.T) {
 		created, _, err := f.store.createJob(ctx, f.actor, jobCreate{
 			Type: "string", ProjectID: f.project,
-			String: &stringJobInput{SourceText: "Hello", SourceLocale: "en", TargetLocales: []string{"de"}, MaxLength: intPtr(20)},
+			String: &stringJobInput{SourceText: "Hello", SourceLocale: "en", TargetLocales: []string{"de"}, MaxLength: new(20)},
 		}, nil)
 		require.NoError(t, err)
 		kind, status, payload, _ := jobRow(t, created.ID)
@@ -533,7 +533,7 @@ func TestJobCreateDatabase(t *testing.T) {
 			Type: "file", ProjectID: f.project,
 			File: &fileJobInput{
 				SourceFileID: fileID, FileFormat: "json", SourceLocale: "en",
-				TargetLocales: []string{"fr"}, Branch: strPtr("feature-checkout"),
+				TargetLocales: []string{"fr"}, Branch: new("feature-checkout"),
 			},
 		}, nil)
 		require.NoError(t, err)
@@ -553,7 +553,7 @@ func TestJobCreateDatabase(t *testing.T) {
 			Type: "file", ProjectID: f.project,
 			File: &fileJobInput{
 				SourceFileID: fileID, FileFormat: "json", SourceLocale: "en",
-				TargetLocales: []string{"de"}, Branch: strPtr("feature-checkout"),
+				TargetLocales: []string{"de"}, Branch: new("feature-checkout"),
 			},
 		}, nil)
 		require.NoError(t, err)
@@ -566,7 +566,7 @@ func TestJobCreateDatabase(t *testing.T) {
 			Type: "file", ProjectID: f.project,
 			File: &fileJobInput{
 				SourceFileID: fileID, FileFormat: "json", SourceLocale: "en",
-				TargetLocales: []string{"fr"}, Branch: strPtr("main"),
+				TargetLocales: []string{"fr"}, Branch: new("main"),
 			},
 		}, nil)
 		require.NoError(t, err)
@@ -732,9 +732,9 @@ func TestJobCreateDatabase(t *testing.T) {
 			Type: "file", ProjectID: f.project,
 			Assignees: []jobAssignee{
 				{TeamID: &teamID, Roles: []string{"reviewer"}},
-				{Email: strPtr(strings.ToUpper(email))},
+				{Email: new(strings.ToUpper(email))},
 			},
-			Assignment: &jobAssignmentRule{Mode: "claim", ClaimWithinHours: intPtr(12)},
+			Assignment: &jobAssignmentRule{Mode: "claim", ClaimWithinHours: new(12)},
 			File:       &fileJobInput{SourceFileID: fileID, FileFormat: "json", SourceLocale: "en", TargetLocales: []string{"fr"}, Step: &step},
 		}
 		created, _, err := f.store.createJob(ctx, f.actor, task, nil)
@@ -742,7 +742,7 @@ func TestJobCreateDatabase(t *testing.T) {
 		read, err := f.store.getJob(ctx, f.actor, created.ID)
 		require.NoError(t, err)
 		require.False(t, read.Claimed)
-		require.Equal(t, &jobAssignmentRule{Mode: "claim", ClaimWithinHours: intPtr(12)}, read.Assignment)
+		require.Equal(t, &jobAssignmentRule{Mode: "claim", ClaimWithinHours: new(12)}, read.Assignment)
 		require.Equal(t, []jobAssignee{{TeamID: &teamID, Roles: []string{"reviewer"}}, {Email: &email}}, read.Assignees)
 		var activity map[string]any
 		for _, event := range f.activities(t, "job_created") {
@@ -761,7 +761,7 @@ func TestJobCreateDatabase(t *testing.T) {
 		_, _, err = f.store.createJob(ctx, f.actor, aiJob, nil)
 		require.ErrorAs(t, err, &jobAssigneesError{})
 		otherTeam := task
-		otherTeam.Assignees = []jobAssignee{{TeamID: strPtr(uuid.NewString())}}
+		otherTeam.Assignees = []jobAssignee{{TeamID: new(uuid.NewString())}}
 		_, _, err = f.store.createJob(ctx, f.actor, otherTeam, nil)
 		require.ErrorAs(t, err, &taskAudienceError{})
 	})

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { formatFileSize } from "@/components/ui/format-file-size";
 import { Box } from "@/components/ui/layout/box";
@@ -29,6 +30,8 @@ import { Rows } from "@/components/ui/layout/rows";
 import { List } from "@/components/ui/list";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
+import type { SentBytes } from "@/components/ui/upload-dropzone";
+import { useFileProgress } from "@/hooks/use-file-progress";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { knowledgeFilesMessages as messages } from "./knowledge-files.messages";
@@ -82,27 +85,30 @@ export function KnowledgeFiles({
   /** What was wrong with the file, from the error `onUpload` failed with. */
   problemOf: (error: unknown) => KnowledgeFileProblem | null;
   /** Resolves with the file once `files` has it. */
-  onUpload: (file: File) => Promise<{ id: string }>;
+  onUpload: (file: File, onSent: SentBytes) => Promise<{ id: string }>;
   onRemove: (file: KnowledgeFile) => Promise<unknown>;
 }) {
   const intl = useIntl();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const sending = useFileProgress<File>();
+  const [newFile, setNewFile] = useState<{ file: File; problem?: string } | null>(null);
   const added = useDoneMark();
   const removedFile = useRemovedRow(files, fileKey);
-  const uploadFailure = useFailureNotice();
   const deleteFailure = useFailureNotice();
   const [failedFileId, setFailedFileId] = useState<string | null>(null);
 
   const upload = useAction<File, { id: string }>({
-    onStart: uploadFailure.clear,
-    run: onUpload,
-    onDone: ({ id }) => added.show(intl.formatMessage(doneMarkMessages.added), id),
-    onFail: (_, error) => {
+    run: (file) => {
+      setNewFile({ file });
+      return sending.track(file, (onSent) => onUpload(file, onSent));
+    },
+    onDone: ({ id }) => {
+      setNewFile(null);
+      added.show(intl.formatMessage(doneMarkMessages.added), id);
+    },
+    onFail: (file, error) => {
       const problem = problemOf(error);
-      uploadFailure.show(
-        intl.formatMessage(messages.knowledgeFileUploadError),
-        problem ? intl.formatMessage(PROBLEM_MESSAGES[problem]) : undefined,
-      );
+      const message = problem ? PROBLEM_MESSAGES[problem] : messages.knowledgeFileUploadError;
+      setNewFile({ file, problem: intl.formatMessage(message) });
     },
   });
   const removal = useAction<KnowledgeFile>({
@@ -119,22 +125,6 @@ export function KnowledgeFiles({
 
   return (
     <Rows spacing="1.5u">
-      <input
-        ref={inputRef}
-        type="file"
-        accept={accept}
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden
-        disabled={disabled || upload.isPending || atLimit}
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) {
-            upload.start(file);
-          }
-        }}
-      />
       <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
         <Text size="xsmall" tone="subtle">
           <FormattedMessage
@@ -142,25 +132,24 @@ export function KnowledgeFiles({
             values={{ count: files.length, max: maxFiles }}
           />
         </Text>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          shape="pill"
+        <FilePickerButton
+          accept={accept}
+          includeRefused
           disabled={disabled || upload.isPending || atLimit}
-          onClick={() => inputRef.current?.click()}
+          onFiles={([file]) => {
+            if (file) upload.start(file);
+          }}
         >
-          <UploadSimpleIcon className="size-3.5" />
+          <UploadSimpleIcon data-icon="inline-start" />
           <FormattedMessage {...messages.uploadKnowledgeFile} />
-        </Button>
+        </FilePickerButton>
       </Row>
-      {uploadFailure.notice}
       {status === "failed" ? (
         <Text size="xsmall" tone="critical">
           <FormattedMessage {...messages.knowledgeFilesLoadError} />
         </Text>
       ) : null}
-      {removedFile.rows.length === 0 && status !== "loading" ? (
+      {removedFile.rows.length === 0 && status !== "loading" && !newFile ? (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.knowledgeFilesEmpty} />
         </Text>
@@ -212,6 +201,20 @@ export function KnowledgeFiles({
           ))}
         </List>
       )}
+      {newFile ? (
+        <FileRow
+          file={newFile.file}
+          progress={sending.progress.get(newFile.file)}
+          problem={
+            newFile.problem ? (
+              <Text tagName="span" size="inherit" tone="critical" role="alert">
+                {newFile.problem}
+              </Text>
+            ) : undefined
+          }
+          onRemove={newFile.problem ? () => setNewFile(null) : undefined}
+        />
+      ) : null}
     </Rows>
   );
 }

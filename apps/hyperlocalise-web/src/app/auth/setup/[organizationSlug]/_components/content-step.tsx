@@ -15,7 +15,7 @@
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import { ArrowSquareOutIcon, CheckCircleIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useSyncConnections } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/sync/_components/content-sync-requests";
@@ -27,6 +27,7 @@ import { NO_CONTENT } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/
 import { IntegrationsIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
+import { isOnItsWay } from "@/components/ui/file-progress-text";
 import { IconTile } from "@/components/ui/icon-tile";
 import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
@@ -79,29 +80,6 @@ const REPOSITORY_HINTS = {
   bitbucket: messages.bitbucketHint,
 };
 
-function FileState({ entry }: { entry: SourceFileUpload }) {
-  if (entry.status === "uploading" || entry.status === "checking") {
-    return (
-      <Text tagName="span" size="small" tone="subtle">
-        <Row tagName="span" spacing="1u" alignY="center" width="auto">
-          <Spinner size="sm" />
-          <FormattedMessage
-            {...(entry.status === "uploading" ? messages.uploading : messages.checkingFile)}
-          />
-        </Row>
-      </Text>
-    );
-  }
-  return entry.status === "uploaded" ? (
-    <Text tagName="span" size="small" tone="positive">
-      <Row tagName="span" spacing="1u" alignY="center" width="auto">
-        <CheckCircleIcon aria-hidden weight="fill" />
-        <FormattedMessage {...messages.uploaded} />
-      </Row>
-    </Text>
-  ) : null;
-}
-
 function SourceFileRow({
   entry,
   projectLocale,
@@ -115,8 +93,10 @@ function SourceFileRow({
   return (
     <FileRow
       file={entry.file}
+      progress={entry.progress}
       detail={
-        entry.hasTranslations && !entry.wrongLocale ? (
+        // While it uploads, the words say how far it is.
+        entry.hasTranslations && !entry.wrongLocale && !isOnItsWay(entry.progress) ? (
           <FormattedMessage {...messages.fileHasTranslations} />
         ) : undefined
       }
@@ -135,7 +115,14 @@ function SourceFileRow({
       }
       onRemove={isFixed ? undefined : onRemove}
     >
-      <FileState entry={entry} />
+      {entry.status === "checking" ? (
+        <Text tagName="span" size="small" tone="subtle">
+          <Row tagName="span" spacing="1u" alignY="center" width="auto">
+            <Spinner size="sm" />
+            <FormattedMessage {...messages.checkingFile} />
+          </Row>
+        </Text>
+      ) : null}
     </FileRow>
   );
 }

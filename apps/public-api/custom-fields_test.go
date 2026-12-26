@@ -11,7 +11,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
-	"github.com/hyperlocalise/hyperlocalise/internal/projecttemplate"
 	"github.com/stretchr/testify/require"
 )
 
@@ -265,16 +264,16 @@ func TestCustomFieldStore(t *testing.T) {
 	f.store.autumn = allowingAutumn(t)
 	en := "en"
 	created, err := f.store.createProject(ctx, f.actor, projectCreate{
-		ProjectRequest: projecttemplate.ProjectRequest{Name: "REQ-8", SourceLocale: &en, TargetLocales: &[]string{"vi"}},
-		CustomFields:   map[string]json.RawMessage{"request_ref": json.RawMessage(`"REQ-8"`)},
+		Name: "REQ-8", SourceLocale: &en, TargetLocales: &[]string{"vi"},
+		CustomFields: map[string]json.RawMessage{"request_ref": json.RawMessage(`"REQ-8"`)},
 	})
 	require.NoError(t, err)
 	values, err = f.store.getProjectCustomFields(ctx, f.actor, created.ID)
 	require.NoError(t, err)
 	require.Equal(t, "REQ-8", values[0].Value)
 	_, err = f.store.createProject(ctx, f.actor, projectCreate{
-		ProjectRequest: projecttemplate.ProjectRequest{Name: "REQ-9", SourceLocale: &en, TargetLocales: &[]string{"vi"}},
-		CustomFields:   map[string]json.RawMessage{"request_ref": json.RawMessage(`42`)},
+		Name: "REQ-9", SourceLocale: &en, TargetLocales: &[]string{"vi"},
+		CustomFields: map[string]json.RawMessage{"request_ref": json.RawMessage(`42`)},
 	})
 	require.ErrorAs(t, err, &customfield.ValidationError{})
 

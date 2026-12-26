@@ -40,7 +40,7 @@ func BenchmarkAsciiDocDocumentIR(b *testing.B) {
 func generateLargeAsciiDoc(n int) []byte {
 	var sb strings.Builder
 	sb.WriteString("= Benchmark Guide\n:toc:\n:icons: font\n\n")
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&sb, "== Section %d\n\n", i)
 		fmt.Fprintf(&sb, "This is paragraph %d with *bold*, _italic_, `+code+` and a link:https://example.com/%d[docs link].\n\n", i, i)
 		fmt.Fprintf(&sb, "* First item %d\n* Second item with image:icon-%d.png[Icon %d]\n\n", i, i, i)

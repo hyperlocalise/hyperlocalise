@@ -89,7 +89,7 @@ func referencePlanImportActions(
 // entry, and entries owning several source keys all happen often.
 func TestPlanImportActionsMatchesReference(t *testing.T) {
 	t.Parallel()
-	for seed := uint64(0); seed < 2000; seed++ {
+	for seed := range uint64(2000) {
 		rng := rand.New(rand.NewPCG(seed, seed*7919+1))
 		candidates, byExternal, bySource := randomImportScenario(rng)
 		want := referencePlanImportActions(candidates, byExternal, bySource)

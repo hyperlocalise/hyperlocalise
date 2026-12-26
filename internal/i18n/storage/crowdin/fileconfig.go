@@ -327,10 +327,8 @@ func validateTranslationPlaceholders(pattern string, languageMappings map[string
 
 func validateCrowdinLocalPattern(pattern string) error {
 	normalized := filepath.ToSlash(strings.TrimSpace(pattern))
-	for _, segment := range strings.Split(normalized, "/") {
-		if segment == ".." {
-			return fmt.Errorf("path must not contain parent directory traversal")
-		}
+	if slices.Contains(strings.Split(normalized, "/"), "..") {
+		return fmt.Errorf("path must not contain parent directory traversal")
 	}
 	return nil
 }

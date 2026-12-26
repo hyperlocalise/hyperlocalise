@@ -23,8 +23,8 @@ type Entry struct {
 	Locale     string            `json:"locale"`
 	Value      string            `json:"value"`
 	Namespace  string            `json:"namespace,omitempty"`
-	Provenance EntryProvenance   `json:"provenance,omitempty"`
-	Remote     RemoteMeta        `json:"remote,omitempty"`
+	Provenance EntryProvenance   `json:"provenance"`
+	Remote     RemoteMeta        `json:"remote"`
 	Metadata   map[string]string `json:"metadata,omitempty"`
 	// Source is set by a local store: the source text, where the source locale file has the key.
 	Source string `json:"-"`
@@ -36,7 +36,7 @@ type Entry struct {
 type EntryProvenance struct {
 	Origin    string    `json:"origin,omitempty"`
 	State     string    `json:"state,omitempty"`
-	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	UpdatedAt time.Time `json:"updated_at"`
 	UpdatedBy string    `json:"updated_by,omitempty"`
 }
 
@@ -44,7 +44,7 @@ type EntryProvenance struct {
 type RemoteMeta struct {
 	Adapter   string    `json:"adapter,omitempty"`
 	Revision  string    `json:"revision,omitempty"`
-	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // EntryID is the stable identity for a translation entry.
@@ -146,7 +146,7 @@ type FileGroupSpec struct {
 	Translation             string                       `json:"translation"`
 	LanguagesMapping        map[string]map[string]string `json:"languages_mapping,omitempty"`
 	ExcludedTargetLanguages []string                     `json:"excluded_target_languages,omitempty"`
-	Export                  FileExportOptions            `json:"export,omitempty"`
+	Export                  FileExportOptions            `json:"export"`
 }
 
 // FileWorkflowConfig is the normalized config consumed by file-mode adapters.

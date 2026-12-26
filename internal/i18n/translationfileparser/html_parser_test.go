@@ -2,6 +2,7 @@ package translationfileparser
 
 import (
 	"encoding/json"
+	"maps"
 	"reflect"
 	"strings"
 	"testing"
@@ -1367,9 +1368,7 @@ func TestHTMLParserTranslatesAttributesAndOutlookBlocks(t *testing.T) {
 	}
 
 	values := map[string]string{}
-	for key, value := range got {
-		values[key] = value
-	}
+	maps.Copy(values, got)
 	values["html.p.img.alt"] = `cloche "rouge"`
 	values["html.p.a.title"] = "Ouvrir les alertes"
 	values["html.form.input.value"] = "Envoyer"

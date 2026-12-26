@@ -361,7 +361,7 @@ func protectMarkdownInlineSyntax(segment string) (string, map[string]string, str
 		var sb strings.Builder
 		sb.Grow(32)
 		sb.WriteString("\x1eHLMDPH_")
-		for i := 0; i < 6; i++ {
+		for i := range 6 {
 			b := sum[i]
 			sb.WriteByte(hexDigits[b>>4])
 			sb.WriteByte(hexDigits[b&0x0f])
@@ -1392,7 +1392,7 @@ func renderMarkdownWithTargetFallback(sourceTemplate, targetTemplate []byte, val
 			}
 			return targetContexts[i].text, true
 		}
-		for i := 0; i < len(targetContexts); i++ {
+		for i := range targetContexts {
 			if targetPartUsed[targetContexts[i].partIndex] {
 				continue
 			}
@@ -1664,9 +1664,6 @@ func takeMarkdownFallbackSpan(targetDoc markdownDocument, targetPartUsed []bool,
 		b.WriteString(renderMarkdownPart(targetDoc.parts[i], targetDoc.parts[i].source))
 	}
 
-	nextCursor := startAt
-	if spanEnd > nextCursor {
-		nextCursor = spanEnd
-	}
+	nextCursor := max(spanEnd, startAt)
 	return b.String(), nextCursor, true
 }

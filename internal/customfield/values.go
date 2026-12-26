@@ -241,8 +241,7 @@ func checkValues(ctx context.Context, tx DB, target Target, organizationID strin
 		}
 		value, err := Normalize(field, raw)
 		if err != nil {
-			var validation ValidationError
-			if errors.As(err, &validation) {
+			if validation, ok := errors.AsType[ValidationError](err); ok {
 				return out, invalid(label, validation.Message)
 			}
 			return out, err

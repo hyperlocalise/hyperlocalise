@@ -727,8 +727,7 @@ func (s apiServer) createTranslationJob(w http.ResponseWriter, r *http.Request, 
 func readBodyLimit(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, bool) {
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writeError(w, http.StatusRequestEntityTooLarge, "body_too_large", "Request body is too large")
 			return nil, false
 		}

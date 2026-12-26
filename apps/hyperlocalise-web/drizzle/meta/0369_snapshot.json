@@ -1,5 +1,5 @@
 {
-  "id": "694fa3f8-15e8-409a-b087-a64d082b6677",
+  "id": "7d868469-05a1-46f7-9c83-bf30f306495e",
   "prevId": "eda24506-95bb-4303-9ac8-17b4c14d26bc",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -30119,6 +30112,27 @@
           "isUnique": false,
           "concurrently": false,
           "method": "gin",
+          "with": {}
+        },
+        "idx_project_translation_keys_identity": {
+          "name": "idx_project_translation_keys_identity",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "md5(case when (coalesce(\"metadata\"->>'contentKind', '') in ('image_url','video_url')\n        or ((trim(\"source_text\") like 'http://%' or trim(\"source_text\") like 'https://%')\n          and split_part(split_part(lower(regexp_replace(trim(\"source_text\"), '^https?://[^/?#]+', '', 'i')), '?', 1), '#', 1) ~ '\\.(png|jpe?g|webp|mp4)$'))\n        then 'media:' || \"id\"::text\n        else 'text:' || \"source_text\" || case when strpos(\"source_text\", chr(30) || 'HLOXPH_') > 0 and \"inline_tags\" is not null\n          then chr(31) || \"inline_tags\"::text else '' end end)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
           "with": {}
         },
         "idx_project_translation_keys_source_file_version": {

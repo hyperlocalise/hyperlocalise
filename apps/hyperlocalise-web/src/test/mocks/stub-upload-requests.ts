@@ -12,13 +12,17 @@
  */
 import { vi } from "vite-plus/test";
 
-/** Stands in for `XMLHttpRequest`. It reports half of the bytes and then all of them, and answers. */
-export function stubUploadRequests(answer: { status: number } | "offline" = { status: 200 }) {
+/** Stands in for `XMLHttpRequest`. It reports half of the bytes and then all of them, and answers. `body` is JSON. */
+export function stubUploadRequests(
+  answer: { status: number; body?: unknown } | "offline" = { status: 200 },
+) {
   const sent: { method: string; url: string; headers: Record<string, string>; body: unknown }[] =
     [];
   class FakeRequest extends EventTarget {
     upload = new EventTarget();
     status = 0;
+    responseType = "";
+    response: ArrayBuffer | null = null;
     #request = {
       method: "",
       url: "",
@@ -30,14 +34,17 @@ export function stubUploadRequests(answer: { status: number } | "offline" = { st
       Object.assign(this.#request, { method, url });
     }
     setRequestHeader(name: string, value: string) {
-      this.#request.headers[name] = value;
+      this.#request.headers[name.toLowerCase()] = value;
+    }
+    getResponseHeader() {
+      return answer !== "offline" && answer.body !== undefined ? "application/json" : null;
     }
     abort() {
       this.#aborted = true;
       this.dispatchEvent(new Event("abort"));
     }
-    send(body: Blob | ArrayBuffer) {
-      const size = body instanceof Blob ? body.size : body.byteLength;
+    send(body: Blob | ArrayBuffer | string) {
+      const size = body instanceof ArrayBuffer ? body.byteLength : new Blob([body]).size;
       this.#request.body = body;
       sent.push(this.#request);
       const report = (loaded: number) =>
@@ -57,6 +64,9 @@ export function stubUploadRequests(answer: { status: number } | "offline" = { st
         }
         report(size);
         this.status = answer.status;
+        if (answer.body !== undefined) {
+          this.response = new TextEncoder().encode(JSON.stringify(answer.body)).buffer;
+        }
         this.dispatchEvent(new Event("load"));
       });
     }

@@ -83,7 +83,7 @@ func BenchmarkRunExtract(b *testing.B) {
 		b.Fatalf("create corpus dir: %v", err)
 	}
 
-	for i := 0; i < 40; i++ {
+	for i := range 40 {
 		path := filepath.Join(corpusDir, fmt.Sprintf("Component%03d.tsx", i))
 		if err := os.WriteFile(path, []byte(makeExtractComponentSource(i)), 0o644); err != nil {
 			b.Fatalf("write corpus file %q: %v", path, err)
@@ -109,7 +109,7 @@ func BenchmarkResolveExtractFiles(b *testing.B) {
 		b.Fatalf("create corpus dir: %v", err)
 	}
 
-	for i := 0; i < 200; i++ {
+	for i := range 200 {
 		path := filepath.Join(corpusDir, fmt.Sprintf("feature-%03d.tsx", i))
 		if err := os.WriteFile(path, []byte("export const noop = true;\n"), 0o644); err != nil {
 			b.Fatalf("write corpus file %q: %v", path, err)
@@ -138,7 +138,7 @@ func makeExtractBenchmarkSource(messageCount int) (string, string) {
 
 const messages = defineMessages({
 `)
-	for i := 0; i < messageCount; i++ {
+	for i := range messageCount {
 		fmt.Fprintf(&builder, `  key%d: {
     id: "bench.key.%d",
     defaultMessage: "Benchmark message %d",

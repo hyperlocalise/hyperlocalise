@@ -303,7 +303,7 @@ func (c *HTTPClient) ImportGlossary(ctx context.Context, in GlossaryImportInput)
 		return GlossaryImportResult{}, err
 	}
 
-	for attempt := 0; attempt < glossaryImportMaxPolls; attempt++ {
+	for range glossaryImportMaxPolls {
 		var statusPayload glossaryImportStatusPayload
 		if err := c.call(ctx, "smartling glossary import status", http.MethodGet, importPath, nil, &statusPayload); err != nil {
 			return GlossaryImportResult{}, err

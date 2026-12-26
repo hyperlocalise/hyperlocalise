@@ -118,8 +118,7 @@ func readGlossaryImport(w http.ResponseWriter, r *http.Request) (glossaryImportI
 			break
 		}
 		if err != nil {
-			var tooLarge *http.MaxBytesError
-			if errors.As(err, &tooLarge) {
+			if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 				writeError(w, http.StatusRequestEntityTooLarge, "body_too_large", "Glossary imports are limited to 25 MB")
 				return glossaryImportInput{}, false
 			}

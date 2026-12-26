@@ -105,12 +105,25 @@ export const projectCapturesFixture: ProjectCapture[] = [
 ];
 
 export const projectCaptureUploadsFixture: ProjectCaptureUploadRow[] = [
-  { id: "u1", name: "button--primary.375x812.hlpreview.zip", status: "done", unresolvedCount: 1 },
-  { id: "u2", name: "pricing.hlpreview.zip", status: "uploading" },
+  {
+    id: "u1",
+    name: "button--primary.375x812.hlpreview.zip",
+    size: 482_000,
+    progress: { state: "done" },
+    unresolvedCount: 1,
+  },
+  {
+    id: "u2",
+    name: "sign-up-tour.mp4",
+    size: 84_000_000,
+    progress: { state: "sending", sent: 0.42 },
+  },
+  { id: "u4", name: "pricing.hlpreview.zip", size: 1_240_000, progress: { state: "waiting" } },
   {
     id: "u3",
     name: "broken.hlpreview.zip",
-    status: "failed",
+    size: 96_000,
+    progress: { state: "failed" },
     error: "errorInvalid",
     problems: [
       { code: "resource_missing", path: "index.html", message: '"a.png" is not in the bundle' },

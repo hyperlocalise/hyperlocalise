@@ -133,8 +133,7 @@ func firstNonEmpty(values ...string) string {
 
 // AsError unwraps a *Error from err.
 func AsError(err error) (*Error, bool) {
-	var typed *Error
-	if errors.As(err, &typed) {
+	if typed, ok := errors.AsType[*Error](err); ok {
 		return typed, true
 	}
 	return nil, false

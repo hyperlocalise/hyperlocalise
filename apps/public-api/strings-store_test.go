@@ -116,7 +116,7 @@ func TestStringsStoreDatabase(t *testing.T) {
 	f := newDBFixture(t)
 	ctx := t.Context()
 	f.sourceFile(t, "en.json")
-	home := f.createString(t, "en.json", "home.title", "Home", ptr(40))
+	home := f.createString(t, "en.json", "home.title", "Home", new(40))
 	loose := f.createString(t, "", "loose.cta", "Start", nil)
 	hidden, err := f.store.createString(ctx, f.actor, f.project, stringCreate{Key: "hidden.banner", SourceText: "Sale", Hidden: true})
 	require.NoError(t, err)
@@ -184,7 +184,7 @@ func TestStringsStoreDatabase(t *testing.T) {
 	require.ErrorIs(t, err, errSegmentLocked)
 	require.ErrorIs(t, f.store.deleteString(ctx, f.actor, f.project, home.ID), errSegmentLocked)
 
-	_, err = f.store.createString(ctx, f.actor, f.project, stringCreate{Key: "home.title", SourceText: "Home", FilePath: ptr("en.json")})
+	_, err = f.store.createString(ctx, f.actor, f.project, stringCreate{Key: "home.title", SourceText: "Home", FilePath: new("en.json")})
 	require.ErrorIs(t, err, errStringKeyConflict)
 
 	// A project that reviews source text first takes a translation once it is approved.

@@ -18,7 +18,7 @@ func BenchmarkJSONCParser(b *testing.B) {
   },
   "footer": "Copyright 2024"`)
 
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		entry := fmt.Sprintf(`,
   // Section %d
   "section_%d": {

@@ -79,8 +79,7 @@ func responseErrorf(code FailureCode, format string, args ...any) *ResponseError
 
 // ClassifyFailure names why a Translate call failed.
 func ClassifyFailure(err error) Failure {
-	var apiErr *openai.Error
-	if errors.As(err, &apiErr) {
+	if apiErr, ok := errors.AsType[*openai.Error](err); ok {
 		code := apiFailureCode(apiErr.StatusCode, apiErr.Code)
 		// Gemini answers an invalid key with a 400 that only its message tells apart.
 		if code == FailureRequestRejected && strings.Contains(err.Error(), "API key not valid") {
@@ -92,15 +91,13 @@ func ClassifyFailure(err error) Failure {
 			RequestID:  providerRequestID(apiErr.Response),
 		}
 	}
-	var responseErr *ResponseError
-	if errors.As(err, &responseErr) {
+	if responseErr, ok := errors.AsType[*ResponseError](err); ok {
 		return Failure{Code: responseErr.Code, HTTPStatus: responseErr.StatusCode}
 	}
 	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 		return Failure{Code: FailureTimeout}
 	}
-	var netErr net.Error
-	if errors.As(err, &netErr) {
+	if netErr, ok := errors.AsType[net.Error](err); ok {
 		if netErr.Timeout() {
 			return Failure{Code: FailureTimeout}
 		}
@@ -110,8 +107,7 @@ func ClassifyFailure(err error) Failure {
 		return Failure{Code: FailureUnavailable}
 	}
 	// A 200 whose body is not whole JSON: the gateway or a proxy cut the answer off.
-	var syntaxErr *json.SyntaxError
-	if errors.As(err, &syntaxErr) {
+	if _, ok := errors.AsType[*json.SyntaxError](err); ok {
 		return Failure{Code: FailureUnavailable}
 	}
 	return Failure{Code: FailureUnknown}

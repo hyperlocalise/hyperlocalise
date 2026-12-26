@@ -15,6 +15,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/syncwake"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -88,6 +89,9 @@ func Tag(ctx context.Context, tx Execer, tags Tags) error {
             set_config('sync.bulk', $4, true)`,
 		tags.ActorKind, tags.ActorUserID, tags.OperationID, bulk,
 	)
+	if err == nil {
+		syncwake.NoteTagged(ctx)
+	}
 	return err
 }
 

@@ -1,6 +1,7 @@
 package runsvc
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -342,10 +343,8 @@ func TestLockTaskHashCandidatesOmitsMarkdownLegacyDefaultLockTaskHash(t *testing
 	}
 
 	contextSensitiveLegacyDefault := legacyDefaultContextSensitiveLockTaskHash(task)
-	for _, candidate := range candidates {
-		if candidate == contextSensitiveLegacyDefault {
-			return
-		}
+	if slices.Contains(candidates, contextSensitiveLegacyDefault) {
+		return
 	}
 	t.Fatalf("expected markdown candidates to include context-sensitive legacy default task hash")
 }
@@ -552,13 +551,7 @@ func TestLockTaskHashCandidatesIncludesLegacyPreTranslationTypeHashForLLM(t *tes
 	task.TranslationType = config.TranslationTypeLLM
 
 	legacy := legacyPreTranslationTypeLockTaskHash(task)
-	found := false
-	for _, candidate := range lockTaskHashCandidates(task) {
-		if candidate == legacy {
-			found = true
-			break
-		}
-	}
+	found := slices.Contains(lockTaskHashCandidates(task), legacy)
 	if !found {
 		t.Fatal("expected legacy pre-translation-type hash to be a candidate for an LLM task")
 	}

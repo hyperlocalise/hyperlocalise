@@ -153,7 +153,7 @@ func (d *countingDecider) ExperimentalDecide(_ context.Context, req aisdk.Decide
 
 func TestRunBatchesWithinQuestionLimitAndPerLocale(t *testing.T) {
 	var segments []Segment
-	for i := 0; i < 400; i++ {
+	for i := range 400 {
 		segments = append(segments, Segment{ID: fmt.Sprint(i), TargetLocale: "de-DE", Source: "Save", Target: "Speichern"})
 	}
 	segments = append(segments, Segment{ID: "ja", TargetLocale: "ja-JP", Source: "Save", Target: "保存"})

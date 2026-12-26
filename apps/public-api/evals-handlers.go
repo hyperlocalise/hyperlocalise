@@ -216,8 +216,7 @@ var evalErrorCodes = map[string]string{
 }
 
 func writeEvalError(w http.ResponseWriter, err error, operation string) {
-	var refusal *evals.Refusal
-	if errors.As(err, &refusal) {
+	if refusal, ok := errors.AsType[*evals.Refusal](err); ok {
 		code := refusal.Code
 		if name, ok := evalErrorCodes[code]; ok {
 			code = name

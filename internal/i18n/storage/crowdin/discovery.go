@@ -3,6 +3,7 @@ package crowdin
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/crowdin/crowdin-api-client-go/crowdin/model"
@@ -288,7 +289,7 @@ func (c *HTTPClient) ListProjects(ctx context.Context) ([]ProjectSummary, error)
 	out := make([]ProjectSummary, 0)
 	for offset := 0; ; offset += pageLimit {
 		projects, _, err := c.client.Projects.List(ctx, &model.ProjectsListOptions{
-			ListOptions: model.ListOptions{Limit: pageLimit, Offset: offset},
+			Limit: pageLimit, Offset: offset,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("list crowdin projects: %w", err)
@@ -321,10 +322,8 @@ func (c *HTTPClient) ListGlossaries(ctx context.Context, projectID string) ([]Gl
 	offset := 0
 	for {
 		glossaries, _, err := c.client.Glossaries.ListGlossaries(ctx, &model.GlossariesListOptions{
-			ListOptions: model.ListOptions{
-				Limit:  pageLimit,
-				Offset: offset,
-			},
+			Limit:  pageLimit,
+			Offset: offset,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("list crowdin glossaries: %w", err)
@@ -356,10 +355,8 @@ func (c *HTTPClient) ListTranslationMemories(ctx context.Context, projectID stri
 	offset := 0
 	for {
 		memories, _, err := c.client.TranslationMemory.ListTMs(ctx, &model.TranslationMemoriesListOptions{
-			ListOptions: model.ListOptions{
-				Limit:  pageLimit,
-				Offset: offset,
-			},
+			Limit:  pageLimit,
+			Offset: offset,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("list crowdin translation memories: %w", err)
@@ -382,17 +379,10 @@ func assignedToCrowdinProject(projectID int, defaultProjectIDs, projectIDs []int
 	if len(defaultProjectIDs) == 0 && len(projectIDs) == 0 {
 		return true
 	}
-	for _, id := range defaultProjectIDs {
-		if id == projectID {
-			return true
-		}
+	if slices.Contains(defaultProjectIDs, projectID) {
+		return true
 	}
-	for _, id := range projectIDs {
-		if id == projectID {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(projectIDs, projectID)
 }
 
 // CreateGlossary creates an empty glossary. Crowdin does not assign it to a project.

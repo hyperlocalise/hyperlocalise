@@ -125,3 +125,5 @@ A cursor is an opaque string to clients. The server encodes the Postgres snapsho
 ## JSON debug mode
 
 Frames are binary protobuf on WebSocket binary frames. For development, a connection can use the protobuf JSON mapping on text frames instead, so frames are readable in browser dev tools. Both codecs decode either kind of frame and ignore unknown fields, the same as binary decoding. Do not use JSON in production: frames are larger and slower to parse.
+
+The WebSocket compresses frames of 512 bytes or more (`permessage-deflate`) for clients that offer it, as browsers do. The HTTP fallback does not compress.

@@ -82,8 +82,7 @@ func isTransient(err error) bool {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return false
 	}
-	var typed *Error
-	if errors.As(err, &typed) {
+	if typed, ok := errors.AsType[*Error](err); ok {
 		return typed.Code == ErrorCodeRateLimited || (typed.Code == ErrorCodeUpstream && typed.StatusCode >= 500)
 	}
 	return true

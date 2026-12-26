@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"regexp"
 	"strconv"
 	"strings"
@@ -997,9 +998,7 @@ func (p htmlPart) translatedPlaceholders(values map[string]string, diags *HTMLRe
 		return p.placeholders
 	}
 	out := make(map[string]string, len(p.placeholders))
-	for token, literal := range p.placeholders {
-		out[token] = literal
-	}
+	maps.Copy(out, p.placeholders)
 	for i := 0; i < len(p.attrs); {
 		j := i
 		for j < len(p.attrs) && p.attrs[j].token == p.attrs[i].token {
@@ -1033,7 +1032,7 @@ func protectHTMLInlineSyntax(segment string) (string, map[string]string, string,
 		var sb strings.Builder
 		sb.Grow(32)
 		sb.WriteString("\x1eHLHTPH_")
-		for i := 0; i < 6; i++ {
+		for i := range 6 {
 			b := sum[i]
 			sb.WriteByte(hexDigits[b>>4])
 			sb.WriteByte(hexDigits[b&0x0f])
@@ -1377,9 +1376,7 @@ func MarshalHTMLWithTargetFallback(sourceTemplate, targetTemplate []byte, values
 
 	// Build merged values: staged entries take priority; fill the rest by position.
 	merged := make(map[string]string, len(values)+len(targetParts))
-	for k, v := range values {
-		merged[k] = v
-	}
+	maps.Copy(merged, values)
 	si := 0
 	for _, p := range sourceDoc.parts {
 		if p.key == "" {
@@ -1404,9 +1401,7 @@ func expandLegacyHTMLValues(doc htmlDocument, values map[string]string) map[stri
 		return values
 	}
 	merged := make(map[string]string, len(values))
-	for key, value := range values {
-		merged[key] = value
-	}
+	maps.Copy(merged, values)
 	occurrences := make(map[string]int)
 	for _, part := range doc.parts {
 		// CLI 1.13.3 never hashed head segments, so they must not shift the count.

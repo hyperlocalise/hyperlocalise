@@ -101,8 +101,7 @@ func (e *apiError) Error() string {
 }
 
 func HTTPStatus(err error) (int, bool) {
-	var ae *apiError
-	if errors.As(err, &ae) {
+	if ae, ok := errors.AsType[*apiError](err); ok {
 		return ae.StatusCode, true
 	}
 	return 0, false

@@ -63,10 +63,27 @@ func ForProject(ctx context.Context, db DB, organizationID, projectID, locale st
 // Load reads the words of the project's active
 // dictionaries that apply to locale, including those shared by its base locale.
 func Load(ctx context.Context, db DB, organizationID, projectID, locale string) ([]Word, error) {
-	rows, err := db.Query(ctx, `select w.locale,w.word,w.word_normalized,w.match_case,a.priority,a.created_at,a.library_id from project_spellcheck_word_libraries a join spellcheck_word_libraries d on d.id=a.library_id join spellcheck_word_library_words w on w.library_id=d.id and w.locale=any(array_append(d.shared_locales,$3::text)) where a.project_id=$1 and a.organization_id=$2 and d.organization_id=$2 and d.status='active' and split_part(w.locale,'-',1)=split_part($3,'-',1) order by a.priority,a.created_at,a.library_id`, projectID, organizationID, locale)
+	rows, err := db.Query(ctx, loadSQL, projectID, organizationID, locale)
 	if err != nil {
 		return nil, err
 	}
+	return collect(rows, locale)
+}
+
+// Queue adds Load's read to a batch. read gets the words when the batch's results are read.
+func Queue(batch *pgx.Batch, organizationID, projectID, locale string, read func([]Word)) {
+	batch.Queue(loadSQL, projectID, organizationID, locale).Query(func(rows pgx.Rows) error {
+		words, err := collect(rows, locale)
+		if err == nil {
+			read(words)
+		}
+		return err
+	})
+}
+
+const loadSQL = `select w.locale,w.word,w.word_normalized,w.match_case,a.priority,a.created_at,a.library_id from project_spellcheck_word_libraries a join spellcheck_word_libraries d on d.id=a.library_id join spellcheck_word_library_words w on w.library_id=d.id and w.locale=any(array_append(d.shared_locales,$3::text)) where a.project_id=$1 and a.organization_id=$2 and d.organization_id=$2 and d.status='active' and split_part(w.locale,'-',1)=split_part($3,'-',1) order by a.priority,a.created_at,a.library_id`
+
+func collect(rows pgx.Rows, locale string) ([]Word, error) {
 	defer rows.Close()
 	wordRows := []Word{}
 	for rows.Next() {

@@ -84,8 +84,7 @@ func (h *datadogLogHandler) Handle(ctx context.Context, record slog.Record) erro
 		attrs = append(attrs, a)
 		return true
 	})
-	for i := len(h.goas) - 1; i >= 0; i-- {
-		goa := h.goas[i]
+	for _, goa := range slices.Backward(h.goas) {
 		if goa.group != "" {
 			attrs = []slog.Attr{{Key: goa.group, Value: slog.GroupValue(attrs...)}}
 			continue

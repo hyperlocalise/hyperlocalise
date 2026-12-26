@@ -232,20 +232,16 @@ export const capturesSectionMessages = defineMessages({
     id: "6zbB25ciMF",
     description: "Button that clears finished preview uploads",
   },
-  uploadQueued: {
-    defaultMessage: "Waiting",
-    id: "vHs9L7mYpl",
-    description: "Status of a preview upload that has not started",
-  },
-  uploadUploading: {
-    defaultMessage: "Uploading",
-    id: "pmdhwjmEf5",
-    description: "Status of a preview upload in progress",
-  },
   uploadDone: {
     defaultMessage: "Uploaded",
     id: "rvTGGfXhXq",
     description: "Status of a finished preview upload",
+  },
+  uploadsAnnounced: {
+    defaultMessage: "{name}: {outcome}",
+    id: "hV+xRvQql7",
+    description:
+      "Read out by a screen reader when a preview upload ends, such as Cart.zip: Uploaded",
   },
   uploadDoneUnresolved: {
     defaultMessage:
