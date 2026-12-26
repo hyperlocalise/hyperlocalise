@@ -33,6 +33,10 @@ import {
   concordanceFailedCheckId,
   contextLookupFailedCheckId,
 } from "../controllers/content-editor-lookup-failure-checks";
+import {
+  hasNotRecommendedGlossaryTerm,
+  isCatGlossaryConceptVisibleForTargetLocale,
+} from "@/packages/content-editor/using-glossaries/glossary-concepts";
 import type { ContentEditorPanelCount } from "@/packages/content-editor/arranging-panels/panel-badge";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
@@ -307,7 +311,6 @@ export function selectCanEditSourceText(store: Workspace, canEdit: boolean): boo
   return canEdit && Boolean(segment.sourceTextEditable);
 }
 
-/** A count on a panel's tab or rail icon, and how loud it is. */
 /**
  * What a panel holds for the string the Details tools follow, shown on its tab or rail
  * icon so people see it without opening the panel. Null for panels with nothing to count.
@@ -350,12 +353,18 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
       const hasFullMatch = matches.some((match) => match.matchPercent >= 100);
       return badge(matches.length + fragments.length, hasFullMatch ? "success" : "count");
     }
-    case "glossary":
-      // The Glossary panel lists concepts only, so the count does too.
-      return badge(
-        selectSegmentIntelligence(store, segment.id).glossaryConcepts?.length ?? 0,
-        "count",
+    case "queries":
+      return badge(store.segments.openIssueCounts.get(segment.id) ?? 0, "count");
+    case "glossary": {
+      // The Glossary panel lists only the concepts with a term in this language, so the count does too.
+      const concepts = (selectSegmentIntelligence(store, segment.id).glossaryConcepts ?? []).filter(
+        (concept) => isCatGlossaryConceptVisibleForTargetLocale(concept, segment.targetLocale),
       );
+      return badge(
+        concepts.length,
+        concepts.some(hasNotRecommendedGlossaryTerm) ? "alert" : "count",
+      );
+    }
     case "visual":
       return badge(
         selectSegmentIntelligence(store, segment.id).visualContext?.screenshots?.length ?? 0,
@@ -477,7 +486,7 @@ function selectStringQueries(
   }
   return {
     openCount: store.segments.openIssueCounts.get(segment.id) ?? 0,
-    onOpen: () => store.viewInputs.setIssuePanelOpen(true),
+    onOpen: () => store.showTool("queries"),
     onAsk: selectWorkspacePermissions(store).canAddComment
       ? () => store.viewInputs.setNewIssueOpen(true)
       : undefined,
@@ -530,6 +539,16 @@ export function selectPreviewStringLookup(
   };
   byLocale.set(targetLocale, lookup);
   return lookup;
+}
+
+/** Whether queries are kept about the project's strings here. Undefined before the inputs sync. */
+export function selectHasQueries(store: Workspace): boolean | undefined {
+  const { inputs } = store.viewInputs;
+  return inputs
+    ? Boolean(inputs.nativeIssuesEnabled) &&
+        Boolean(inputs.organizationSlug && inputs.projectId) &&
+        selectWorkspacePermissions(store).isNativeProject
+    : undefined;
 }
 
 /** The native issue link for a string, when the project tracks issues per key. */

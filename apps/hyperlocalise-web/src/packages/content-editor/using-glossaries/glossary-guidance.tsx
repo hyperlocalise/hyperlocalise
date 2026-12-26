@@ -12,9 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowLeftIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react";
 import { GlossariesIcon } from "@/components/ui/app-icons";
-import { Badge } from "@/components/ui/badge";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -28,7 +27,6 @@ import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { addToGlossaryMessages } from "./add-to-glossary.messages";
 import { glossaryGuidanceMessages } from "./glossary-guidance.messages";
 import { emptyStateSourceLabel } from "@/packages/strings/describing-strings/empty-state-source-label";
@@ -40,12 +38,6 @@ import {
   ContentEditorGlossaryConceptCard,
   type GlossaryLinkRenderer,
 } from "./glossary-concept-card";
-import {
-  CAT_GLOSSARY_GUIDANCE_OPEN_EVENT,
-  EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS,
-  setCatGlossaryGuidanceStatus,
-} from "./glossary-guidance-event";
-import { normalizedCatGlossaryTermStatus } from "./glossary-term-status";
 import { isCatGlossaryConceptVisibleForTargetLocale } from "./glossary-concepts";
 import {
   collectVisibleCatGlossaryConcepts,
@@ -121,10 +113,7 @@ function GlossaryGuidanceSkeleton() {
 }
 
 /**
- * Glossary guidance for the current segment. The floating variant owns the panel the app shell
- * footer opens and publishes the match status shown there, independent of which details tab is
- * visible. The docked variant fills a workspace panel, is always open, and leaves the footer to
- * the floating one.
+ * The glossary concepts found in the current string, filling the Glossary panel.
  */
 export function ContentEditorGlossaryGuidance({
   intelligence,
@@ -143,7 +132,6 @@ export function ContentEditorGlossaryGuidance({
   canEditTranslations = true,
   isTranslationLocked = false,
   onGlossaryTermAdded,
-  variant = "floating",
   renderAddToGlossary,
   renderGlossaryLink,
 }: {
@@ -163,14 +151,11 @@ export function ContentEditorGlossaryGuidance({
   canEditTranslations?: boolean;
   isTranslationLocked?: boolean;
   onGlossaryTermAdded?: () => void;
-  variant?: "floating" | "docked";
   /** Renders `ContentEditorAddToGlossary` with the app's requests. Left out where nobody adds. */
   renderAddToGlossary?: (props: ContentEditorAddToGlossaryProps) => ReactNode;
   renderGlossaryLink: GlossaryLinkRenderer;
 }) {
   const intl = useIntl();
-  const isDocked = variant === "docked";
-  const [isOpen, setIsOpen] = useState(false);
   const segmentScopeKey =
     segmentId ?? `${sourceText}\0${targetText}\0${sourceLocale}\0${targetLocale}`;
   const [addingConcept, setAddingConcept] = useState<{
@@ -278,16 +263,6 @@ export function ContentEditorGlossaryGuidance({
   });
   const glossaryConceptKey = visibleGlossaryConcepts.map((concept) => concept.id).join("\u0000");
   const matchCount = visibleGlossaryConcepts.length;
-  const notRecommendedCount = useMemo(
-    () =>
-      visibleGlossaryConcepts
-        .flatMap((concept) => [
-          ...concept.sourceTerms,
-          ...(concept.translatable === false ? [] : concept.targetTerms),
-        ])
-        .filter((term) => normalizedCatGlossaryTermStatus(term) === "not_recommended").length,
-    [visibleGlossaryConcepts],
-  );
   // Every concept starts open: translators need its terms and definition without a click.
   const [expandedGlossaryConceptIds, setExpandedGlossaryConceptIds] = useState<Set<string>>(
     () => new Set(glossaryConceptKey.split("\u0000")),
@@ -296,41 +271,6 @@ export function ContentEditorGlossaryGuidance({
   useEffect(() => {
     setExpandedGlossaryConceptIds(new Set(glossaryConceptKey.split("\u0000")));
   }, [glossaryConceptKey]);
-
-  // The footer's match status and its open event belong to the floating panel alone.
-  useEffect(() => {
-    if (isDocked) {
-      return;
-    }
-    setCatGlossaryGuidanceStatus(
-      isLoading
-        ? { ...EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS, isLoading: true }
-        : { isLoading: false, matchCount, notRecommendedCount },
-    );
-  }, [isDocked, isLoading, matchCount, notRecommendedCount]);
-
-  useEffect(() => {
-    if (isDocked) {
-      return;
-    }
-    return () => {
-      setCatGlossaryGuidanceStatus(EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS);
-    };
-  }, [isDocked]);
-
-  useEffect(() => {
-    if (isDocked) {
-      return;
-    }
-    function handleOpenGlossaryGuidance() {
-      setIsOpen(true);
-    }
-
-    window.addEventListener(CAT_GLOSSARY_GUIDANCE_OPEN_EVENT, handleOpenGlossaryGuidance);
-    return () => {
-      window.removeEventListener(CAT_GLOSSARY_GUIDANCE_OPEN_EVENT, handleOpenGlossaryGuidance);
-    };
-  }, [isDocked]);
 
   function toggleGlossaryConcept(conceptId: string) {
     setExpandedGlossaryConceptIds((current) => {
@@ -345,15 +285,6 @@ export function ContentEditorGlossaryGuidance({
     setAddingConcept({ teamId, segmentScopeKey });
   }
 
-  function closePanel() {
-    setAddingConcept(null);
-    setIsOpen(false);
-  }
-
-  if (!isOpen && !isDocked) {
-    return null;
-  }
-
   const canContributeConcept =
     canEditTranslations &&
     Boolean(sourceLocale && targetLocale && renderAddToGlossary) &&
@@ -363,18 +294,18 @@ export function ContentEditorGlossaryGuidance({
   const showGlobalEmpty = !isLoading && matchCount === 0 && !hasTeamSections;
 
   return (
-    <section
-      className={
-        isDocked
-          ? "flex h-full min-h-0 flex-col overflow-hidden bg-background"
-          : "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-panel flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-3 sm:w-[38rem]"
-      }
-      data-glossary-guidance={variant}
+    <Box
+      tagName="section"
+      display="flex"
+      flexDirection="column"
+      height="full"
+      minHeight="0"
+      overflow="hidden"
       aria-label={intl.formatMessage(glossaryGuidanceMessages.glossaryGuidance)}
       aria-busy={isLoading}
     >
-      {/* Docked, the tab names the panel, so the header is only there for the way back. */}
-      {isDocked && !addingConceptTeamId ? null : (
+      {/* The panel's tab names it, so the header is only there for the way back. */}
+      {addingConceptTeamId ? (
         <Box
           tagName="header"
           display="flex"
@@ -385,46 +316,20 @@ export function ContentEditorGlossaryGuidance({
           border="bottom"
           paddingX="1.5u"
         >
-          {addingConceptTeamId ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={intl.formatMessage(glossaryGuidanceMessages.addToGlossaryBack)}
-              onClick={() => setAddingConcept(null)}
-            >
-              <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
-            </Button>
-          ) : null}
-          <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
-            <Title tagName="h2" lineClamp={1} typographyRole="card-title" tone="content">
-              {addingConceptTeamId ? (
-                <FormattedMessage {...addToGlossaryMessages.addToGlossaryTitle} />
-              ) : (
-                <FormattedMessage {...glossaryGuidanceMessages.glossaryGuidance} />
-              )}
-            </Title>
-            {addingConceptTeamId ? null : isLoading ? (
-              <Spinner size="sm" tone="subtle" aria-hidden="true" role="presentation" />
-            ) : matchCount > 0 ? (
-              <Badge intent="warning" appearance="muted" numeric="tabular">
-                {matchCount}
-              </Badge>
-            ) : null}
-          </Box>
-          {isDocked ? null : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={intl.formatMessage(glossaryGuidanceMessages.glossaryGuidanceClose)}
-              onClick={closePanel}
-            >
-              <XIcon className="size-3.5" />
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={intl.formatMessage(glossaryGuidanceMessages.addToGlossaryBack)}
+            onClick={() => setAddingConcept(null)}
+          >
+            <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
+          </Button>
+          <Title tagName="h2" lineClamp={1} typographyRole="card-title" tone="content">
+            <FormattedMessage {...addToGlossaryMessages.addToGlossaryTitle} />
+          </Title>
         </Box>
-      )}
+      ) : null}
 
       <ScrollArea height="fill">
         <Box padding="2u" display="flex" flexDirection="column" spacing="1.5u">
@@ -464,11 +369,6 @@ export function ContentEditorGlossaryGuidance({
             </Fragment>
           ) : (
             <>
-              {isDocked ? null : (
-                <Text size="small" tone="subtle">
-                  <FormattedMessage {...glossaryGuidanceMessages.glossaryGuidanceDescription} />
-                </Text>
-              )}
               {isLoading ? (
                 <GlossaryGuidanceSkeleton />
               ) : showGlobalEmpty ? (
@@ -588,6 +488,6 @@ export function ContentEditorGlossaryGuidance({
           )}
         </Box>
       </ScrollArea>
-    </section>
+    </Box>
   );
 }

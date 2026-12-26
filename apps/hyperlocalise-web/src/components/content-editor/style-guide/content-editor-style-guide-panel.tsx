@@ -16,34 +16,27 @@ import Link from "next/link";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { useContentEditorGuidance } from "@/components/content-editor/guideline/use-content-editor-guidance";
-import { StyleGuideSheet } from "@/packages/content-editor/reading-guidelines/style-guide-sheet";
+import { StyleGuidePanel } from "@/packages/content-editor/reading-guidelines/style-guide-panel";
 
 /** The style guide of the project that is open in the editor. */
-export function ContentEditorStyleGuideSheet({
+export function ContentEditorStyleGuidePanel({
   organizationSlug,
   projectId,
-  open,
-  onOpenChange,
   canWriteProjects = false,
 }: {
   organizationSlug: string;
   projectId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   canWriteProjects?: boolean;
 }) {
   const guidance = useContentEditorGuidance({
     organizationSlug,
     projectId,
-    open,
     withDocuments: false,
   });
   const canEdit = canWriteProjects && !guidance.taskScoped && guidance.styleGuide.isNative;
 
   return (
-    <StyleGuideSheet
-      open={open}
-      onOpenChange={onOpenChange}
+    <StyleGuidePanel
       isRefreshing={guidance.isFetching}
       styleGuide={guidance.styleGuide}
       settingsLink={

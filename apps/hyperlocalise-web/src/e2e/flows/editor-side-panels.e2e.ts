@@ -24,11 +24,9 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { replyComposerMessages } from "@/packages/inbox/following-conversations/reply-composer.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
-import { appShellFooterMessages } from "@/components/app-shell/app-shell-footer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
-import { contentEditorGuidelineSheetMessages } from "@/packages/content-editor/reading-guidelines/guideline-sheet.messages";
+import { contentEditorGuidelinePanelMessages } from "@/packages/content-editor/reading-guidelines/guideline-panel.messages";
 import { contentEditorQaHistoryMessages } from "@/packages/content-editor/viewing-check-history/check-history.messages";
-import { contentEditorStyleGuideSheetMessages } from "@/packages/content-editor/reading-guidelines/style-guide-sheet.messages";
 import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { db, schema } from "@/lib/database/client";
 import { translationQaCheckLabel } from "@/lib/qa/map-finding-to-format-check";
@@ -42,6 +40,7 @@ import {
   useE2eBrowser,
 } from "../fixtures/browser";
 import { countTeamMemberships } from "../helpers/access-fixture";
+import { openPanel } from "../helpers/editor-actions";
 import { setWorkspacePlan } from "../helpers/billing";
 import {
   editorRow,
@@ -66,7 +65,7 @@ import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const VISIBLE = { state: "visible", timeout: 30_000 } as const;
-const sheetMessages = contentEditorGuidelineSheetMessages;
+const guidelineMessages = contentEditorGuidelinePanelMessages;
 
 type ProjectRef = { organizationId: string; projectId: string };
 
@@ -115,14 +114,14 @@ async function provisionTwoProjects() {
   return { page, owner, projectA, projectB, file };
 }
 
-/** Opens the guideline sheet from the editor's footer. */
-async function openGuidelineSheet(page: Page) {
-  await page
-    .getByRole("button", { name: uiText(appShellFooterMessages.guidelineAriaLabel), exact: true })
-    .click({ timeout: 30_000 });
-  const sheet = page.getByRole("dialog", { name: uiText(sheetMessages.title), exact: true });
-  await sheet.waitFor(VISIBLE);
-  return sheet;
+/** Opens the Guideline or Style guide panel at the side of the editor. */
+async function openGuidancePanel(page: Page, id: "guideline" | "style-guide" = "guideline") {
+  await openPanel(page, id);
+  const panel = page.locator(`[data-tabset-id]`).filter({
+    has: page.locator(`[data-tab-id="${id}"][data-tab-selected]`),
+  });
+  await panel.waitFor(VISIBLE);
+  return panel;
 }
 
 /** The messages of the workspace's chats from one side, oldest first. */
@@ -159,15 +158,15 @@ describe("Editor side panels", () => {
       await openContentEditor(page, projectA, file.sourcePath);
       const editorUrl = page.url();
 
-      const sheet = await openGuidelineSheet(page);
+      const panel = await openGuidancePanel(page);
       // The only guideline opens by itself.
-      await sheet.getByText(guidelineA.content).waitFor(VISIBLE);
-      expect(await sheet.getByText(guidelineA.title, { exact: true }).count()).toBe(1);
-      expect(await sheet.getByText(guidelineB.title).count()).toBe(0);
+      await panel.getByText(guidelineA.content).waitFor(VISIBLE);
+      expect(await panel.getByText(guidelineA.title, { exact: true }).count()).toBe(1);
+      expect(await panel.getByText(guidelineB.title).count()).toBe(0);
 
-      await sheet.getByRole("tab", { name: uiText(sheetMessages.tabStyleGuide) }).click();
-      await sheet.getByText(styleA).waitFor(VISIBLE);
-      expect(await sheet.getByText(styleB).count()).toBe(0);
+      await panel.getByRole("tab", { name: uiText(guidelineMessages.tabStyleGuide) }).click();
+      await panel.getByText(styleA).waitFor(VISIBLE);
+      expect(await panel.getByText(styleB).count()).toBe(0);
       expect(page.url()).toBe(editorUrl);
     },
     TEST_TIMEOUT_MS,
@@ -182,17 +181,8 @@ describe("Editor side panels", () => {
       await setWorkspacePlan(projectA.organizationId, "free");
 
       await openContentEditor(page, projectA, file.sourcePath);
-      await page
-        .getByRole("button", {
-          name: uiText(appShellFooterMessages.styleGuideAriaLabel),
-          exact: true,
-        })
-        .click({ timeout: 30_000 });
-      const sheet = page.getByRole("dialog", {
-        name: uiText(contentEditorStyleGuideSheetMessages.title),
-        exact: true,
-      });
-      await sheet.getByText(style).waitFor(VISIBLE);
+      const panel = await openGuidancePanel(page, "style-guide");
+      await panel.getByText(style).waitFor(VISIBLE);
     },
     TEST_TIMEOUT_MS,
   );
@@ -207,11 +197,11 @@ describe("Editor side panels", () => {
       await seedStyleGuide(projectB, "B");
 
       await openContentEditor(page, projectA, file.sourcePath);
-      const sheet = await openGuidelineSheet(page);
-      await sheet.getByText(uiText(sheetMessages.emptyGuideline)).waitFor(VISIBLE);
-      expect(await sheet.getByText(elsewhere.title).count()).toBe(0);
-      await sheet.getByRole("tab", { name: uiText(sheetMessages.tabStyleGuide) }).click();
-      await sheet.getByText(uiText(sheetMessages.emptyStyleGuide)).waitFor(VISIBLE);
+      const panel = await openGuidancePanel(page);
+      await panel.getByText(uiText(guidelineMessages.emptyGuideline)).waitFor(VISIBLE);
+      expect(await panel.getByText(elsewhere.title).count()).toBe(0);
+      await panel.getByRole("tab", { name: uiText(guidelineMessages.tabStyleGuide) }).click();
+      await panel.getByText(uiText(guidelineMessages.emptyStyleGuide)).waitFor(VISIBLE);
     },
     TEST_TIMEOUT_MS,
   );
@@ -239,14 +229,14 @@ describe("Editor side panels", () => {
       });
 
       await openTaskContentEditor(page, projectA, taskId);
-      const auth = await captureGoSvcAuth(page, /\/cat\/guidance$/, () => openGuidelineSheet(page));
-      const sheet = page.getByRole("dialog", { name: uiText(sheetMessages.title), exact: true });
-      await sheet.getByText(guidelineA.content).waitFor(VISIBLE);
-      expect(await sheet.getByText(guidelineB.title).count()).toBe(0);
-      await sheet.getByRole("tab", { name: uiText(sheetMessages.tabStyleGuide) }).click();
-      await sheet.getByText(styleA).waitFor(VISIBLE);
+      const auth = await captureGoSvcAuth(page, /\/cat\/guidance$/, () => openGuidancePanel(page));
+      const panel = await openGuidancePanel(page);
+      await panel.getByText(guidelineA.content).waitFor(VISIBLE);
+      expect(await panel.getByText(guidelineB.title).count()).toBe(0);
+      await panel.getByRole("tab", { name: uiText(guidelineMessages.tabStyleGuide) }).click();
+      await panel.getByText(styleA).waitFor(VISIBLE);
       // The project's own pages are closed to them.
-      expect(await sheet.getByRole("link").count()).toBe(0);
+      expect(await panel.getByRole("link").count()).toBe(0);
 
       const guidance = (projectId: string, ...segments: string[]) =>
         goSvcOrgUrl(

@@ -16,6 +16,7 @@ import type { ContentEditorGlossaryConcept } from "@/packages/strings/describing
 
 import {
   contentEditorGlossaryConceptHasTargetLocaleTerm,
+  hasNotRecommendedGlossaryTerm,
   isCatGlossaryConceptVisibleForTargetLocale,
 } from "./glossary-concepts";
 
@@ -57,5 +58,30 @@ describe("isCatGlossaryConceptVisibleForTargetLocale", () => {
     expect(isCatGlossaryConceptVisibleForTargetLocale(translatableSourceOnly, undefined)).toBe(
       true,
     );
+  });
+});
+
+describe("hasNotRecommendedGlossaryTerm", () => {
+  const preferred = { id: "a", locale: "vi-VN", text: "Số tiền", status: "preferred" };
+  const banned = { id: "b", locale: "vi-VN", text: "Tổng", status: "not_recommended" };
+
+  it("looks at the terms of both languages", () => {
+    expect(
+      hasNotRecommendedGlossaryTerm({ sourceTerms: [preferred], targetTerms: [preferred] }),
+    ).toBe(false);
+    expect(
+      hasNotRecommendedGlossaryTerm({ sourceTerms: [preferred], targetTerms: [preferred, banned] }),
+    ).toBe(true);
+    expect(hasNotRecommendedGlossaryTerm({ sourceTerms: [banned], targetTerms: [] })).toBe(true);
+  });
+
+  it("leaves out the translations of a term that stays in the source language", () => {
+    expect(
+      hasNotRecommendedGlossaryTerm({
+        translatable: false,
+        sourceTerms: [preferred],
+        targetTerms: [banned],
+      }),
+    ).toBe(false);
   });
 });

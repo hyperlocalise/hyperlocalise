@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useRecountContentEditorFile } from "@/components/content-editor/file-progress/content-editor-file-counts";
+import { ContentEditorFileProgressBar } from "@/components/content-editor/file-progress/content-editor-file-progress-bar";
 import { ContentEditorCommentThreadsProvider } from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
 import { useStringCommentMentions } from "./use-string-comment-mentions";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
@@ -875,6 +877,7 @@ export function ProjectFileContentEditorWorkspace({
     setQueueSort("file_order");
   }, [availableQueueSorts, contentEditorFile, queueSort, setQueueSort]);
 
+  const recountFile = useRecountContentEditorFile(organizationSlug, projectId);
   const {
     saveTranslation,
     postComment,
@@ -924,6 +927,7 @@ export function ProjectFileContentEditorWorkspace({
     liveSync,
     refusedSaves,
     failures,
+    onTranslationSaved: recountFile,
     onApprovalSynced: () => {
       invalidateContentEditorIntercomPushQueries(queryClient, organizationSlug, projectId);
       invalidateContentEditorSanityPushQueries(queryClient, organizationSlug, projectId);
@@ -3226,6 +3230,29 @@ export function ProjectFileContentEditorWorkspace({
                       </ContentEditorTmSearchContext.Provider>
                     </ContentEditorSavedVersionsContext.Provider>
                   </ContentEditorGroupingView>
+                  <ContentEditorFileProgressBar
+                    scope={{
+                      organizationSlug,
+                      projectId,
+                      sourcePath,
+                      externalResourceId,
+                      resourceType,
+                      targetLocale,
+                      sourcePaths: sourcePathsFilter,
+                      branch,
+                      jobId: queueAdvanced?.jobId,
+                      taskScoped,
+                      isNativeProject,
+                      catGoSvcClient,
+                    }}
+                    queueFilter={queueFilter}
+                    hasQualifier={queueFilterQualifier !== undefined}
+                    availableQueueFilters={availableQueueFilters}
+                    onQueueFilterChange={(filter) => {
+                      setQueueFilter(filter);
+                      setQueueFilterQualifier(undefined);
+                    }}
+                  />
                   <ContentEditorLinkedIssuesDialog
                     open={linkedIssuesOpen}
                     onOpenChange={setLinkedIssuesOpen}

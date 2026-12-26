@@ -46,7 +46,7 @@ const ContentEditorGlossaryView = observer(function ContentEditorGlossaryView() 
           <ContentEditorWorkspaceTmSearch panel="glossary" onInsert={onInsert} />
         </Box>
         <Box minHeight="0" flexSize="grow">
-          <ContentEditorWorkspaceGlossaryGuidance segment={segment} variant="docked" />
+          <ContentEditorWorkspaceGlossaryGuidance segment={segment} />
         </Box>
       </Box>
     </ContentEditorPanelErrorBoundary>

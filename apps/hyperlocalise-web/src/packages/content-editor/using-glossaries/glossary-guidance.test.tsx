@@ -12,19 +12,13 @@
  */
 // @vitest-environment happy-dom
 
-import { act, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vite-plus/test";
 
 import { renderWithIntl } from "@/packages/render-with-intl";
 
 import { matchedGlossaryConceptFixture } from "./glossary-concept-card.fixture";
 import { ContentEditorGlossaryGuidance } from "./glossary-guidance";
-import {
-  EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS,
-  getCatGlossaryGuidanceStatus,
-  requestCatGlossaryGuidance,
-  setCatGlossaryGuidanceStatus,
-} from "./glossary-guidance-event";
 
 const intelligenceWithConcept = {
   glossaryTerms: [],
@@ -32,30 +26,7 @@ const intelligenceWithConcept = {
 };
 
 describe("ContentEditorGlossaryGuidance", () => {
-  afterEach(() => {
-    setCatGlossaryGuidanceStatus(EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS);
-  });
-
-  it("publishes the match count for the current segment without opening the panel", () => {
-    renderWithIntl(
-      <ContentEditorGlossaryGuidance
-        renderGlossaryLink={({ children, ...link }) => <a {...link}>{children}</a>}
-        intelligence={intelligenceWithConcept}
-        segmentId="segment-1"
-        sourceText="Reseller"
-        targetText="Đại lý"
-      />,
-    );
-
-    expect(getCatGlossaryGuidanceStatus()).toEqual({
-      isLoading: false,
-      matchCount: 1,
-      notRecommendedCount: 1,
-    });
-    expect(screen.queryByRole("region", { name: "Glossary guidance" })).not.toBeInTheDocument();
-  });
-
-  it("publishes a loading status and shows a skeleton while concordance loads", () => {
+  it("shows a skeleton while concordance loads", () => {
     renderWithIntl(
       <ContentEditorGlossaryGuidance
         renderGlossaryLink={({ children, ...link }) => <a {...link}>{children}</a>}
@@ -66,14 +37,6 @@ describe("ContentEditorGlossaryGuidance", () => {
       />,
     );
 
-    expect(getCatGlossaryGuidanceStatus()).toEqual({
-      isLoading: true,
-      matchCount: 0,
-      notRecommendedCount: 0,
-    });
-
-    act(() => requestCatGlossaryGuidance());
-
     expect(screen.getByRole("region", { name: "Glossary guidance" })).toHaveAttribute(
       "aria-busy",
       "true",
@@ -83,7 +46,7 @@ describe("ContentEditorGlossaryGuidance", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps the panel open and follows the segment when the selection changes", () => {
+  it("follows the segment when the selection changes", () => {
     const { rerender } = renderWithIntl(
       <ContentEditorGlossaryGuidance
         renderGlossaryLink={({ children, ...link }) => <a {...link}>{children}</a>}
@@ -92,8 +55,6 @@ describe("ContentEditorGlossaryGuidance", () => {
         sourceText="Reseller"
       />,
     );
-
-    act(() => requestCatGlossaryGuidance());
     expect(screen.getAllByText("Reseller").length).toBeGreaterThan(0);
 
     rerender(
@@ -105,43 +66,6 @@ describe("ContentEditorGlossaryGuidance", () => {
       />,
     );
 
-    expect(screen.getByRole("region", { name: "Glossary guidance" })).toBeInTheDocument();
     expect(screen.getByText('No glossary matches for "Checkout"')).toBeInTheDocument();
-    expect(getCatGlossaryGuidanceStatus().matchCount).toBe(0);
-  });
-
-  it("shows the docked panel at once, without a close button or a footer status", () => {
-    renderWithIntl(
-      <ContentEditorGlossaryGuidance
-        renderGlossaryLink={({ children, ...link }) => <a {...link}>{children}</a>}
-        intelligence={intelligenceWithConcept}
-        segmentId="segment-1"
-        sourceText="Reseller"
-        variant="docked"
-      />,
-    );
-
-    const panel = screen.getByRole("region", { name: "Glossary guidance" });
-    expect(panel).toHaveAttribute("data-glossary-guidance", "docked");
-    expect(screen.getAllByText("Reseller").length).toBeGreaterThan(0);
-    expect(
-      screen.queryByRole("button", { name: "Close glossary guidance" }),
-    ).not.toBeInTheDocument();
-    expect(getCatGlossaryGuidanceStatus()).toEqual(EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS);
-  });
-
-  it("clears the footer status when unmounted", () => {
-    const { unmount } = renderWithIntl(
-      <ContentEditorGlossaryGuidance
-        renderGlossaryLink={({ children, ...link }) => <a {...link}>{children}</a>}
-        intelligence={intelligenceWithConcept}
-        segmentId="segment-1"
-        sourceText="Reseller"
-      />,
-    );
-
-    unmount();
-
-    expect(getCatGlossaryGuidanceStatus()).toEqual(EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS);
   });
 });
