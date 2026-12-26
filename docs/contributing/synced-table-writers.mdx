@@ -141,6 +141,10 @@ Every code path that writes a synced table today, and how it meets the rules. **
 | Project delete (`project-mutations.go`) | all, by cascade | user | n/a | n/a |
 | `bulkDeleteJobs` (`project-org-job-bulk.go`) | translations (`source_job_id` set to null) | user | n/a | n/a |
 
+## Progress counts
+
+The same tables also mark which files and languages must be counted again for project and file progress (migration `0372`, `translation_progress_marks`). Writers do nothing for it. When you add a column that progress depends on, add it to `mark_translation_progress`. When you change which strings or translations count, raise `progressRulesVersion` in `apps/go-svc/translation-progress-counts.go`, so that every project is counted again.
+
 ### Branches (`internal/nativeproject/branches.go`)
 
 go-svc and the public API both call these.

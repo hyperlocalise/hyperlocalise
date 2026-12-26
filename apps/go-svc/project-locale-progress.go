@@ -4,14 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"math"
 	"net/http"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -102,20 +100,7 @@ func (api *projectAPI) localeProgress(ctx context.Context, actor projectActor, p
 		return nil, fmt.Errorf("decode native project target locales: %w", err)
 	}
 
-	pending, err := api.fillNativeSourceWordCounts(ctx, actor.organizationID, projectID)
-	if err != nil {
-		return nil, err
-	}
-	defer api.startNativeWordCountSave(ctx, projectID, pending)
-	phraseTotal, wordTotal, err := api.nativeProjectSourceTotals(ctx, actor.organizationID, projectID, branch, pending)
-	if err != nil {
-		return nil, err
-	}
-	pluralTotals, err := api.nativeProjectTargetPluralTotals(ctx, actor.organizationID, projectID, branch, targetLocales, pending)
-	if err != nil {
-		return nil, err
-	}
-	statsByLocale, err := api.nativeProjectLocaleStats(ctx, actor.organizationID, projectID, branch, targetLocales, pending)
+	source, pluralTotals, statsByLocale, err := api.nativeProjectProgress(ctx, actor.organizationID, projectID, branch, targetLocales)
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +113,7 @@ func (api *projectAPI) localeProgress(ctx context.Context, actor projectActor, p
 		}
 		seen[locale] = true
 		extra := pluralTotals[locale]
-		rows = append(rows, buildLocaleProgressRow(locale, statsByLocale[locale], wordTotal+extra.words, phraseTotal+extra.phrases))
+		rows = append(rows, buildLocaleProgressRow(locale, statsByLocale[locale], source.words+extra.words, source.phrases+extra.phrases))
 	}
 	return rows, nil
 }
@@ -153,17 +138,16 @@ const nativeApprovedSQL = `(t.status = 'approved')`
 // nativeWordCountFillBatchSize bounds each word count write.
 const nativeWordCountFillBatchSize = 1000
 
-// nativeWordCountSaveTimeout bounds saving one project's word counts after its request answered.
-const nativeWordCountSaveTimeout = 5 * time.Minute
+// nativeProgressSaveTimeout bounds saving one project's word counts and progress after its request answered.
+const nativeProgressSaveTimeout = 5 * time.Minute
 
 // nativeWordCount is a key's word count that is not stored yet.
 type nativeWordCount struct {
 	keyID pgtype.UUID
 	// text is what was counted.
-	text             string
-	words            int
-	branch           string
-	pluralTargetOnly bool
+	text   string
+	words  int
+	branch string
 }
 
 // nativeWordCountSQL is key k's word count: the stored one, or the one counted for this request.
@@ -171,12 +155,12 @@ type nativeWordCount struct {
 const nativeWordCountSQL = `coalesce(k.source_word_count, counted.words, 0)`
 
 // nativeWordCountJoinSQL joins the counts of a branch's keys that are not stored yet to keys k,
-// and appends them to args. pluralTargetOnly leaves out every key but the plural forms ingest added.
-func nativeWordCountJoinSQL(pending []nativeWordCount, branch string, pluralTargetOnly bool, args []any) (string, []any) {
+// and appends them to args.
+func nativeWordCountJoinSQL(pending []nativeWordCount, branch string, args []any) (string, []any) {
 	ids := make([]pgtype.UUID, 0, len(pending))
 	words := make([]int, 0, len(pending))
 	for _, count := range pending {
-		if count.branch == branch && (count.pluralTargetOnly || !pluralTargetOnly) {
+		if count.branch == branch {
 			ids = append(ids, count.keyID)
 			words = append(words, count.words)
 		}
@@ -186,28 +170,28 @@ func nativeWordCountJoinSQL(pending []nativeWordCount, branch string, pluralTarg
 		len(args)-1, len(args)), args
 }
 
-// fillNativeSourceWordCounts counts the words of keys that have no stored count: new keys, and
+// fillNativeSourceWordCounts counts the words of a scope's keys that have no stored count: new keys, and
 // keys whose source text changed (a database trigger clears the count on that update). Only those
 // keys' text is read, so progress does not load every key's source text on each request.
 //
 // Up to one batch is stored here. Storing more takes far longer than counting, about 20 seconds
 // for 100,000 keys because each write updates the key's search index too, so those counts are
 // returned, and so are the counts of keys that an import is changing now. The caller answers from
-// them and then calls startNativeWordCountSave.
-func (api *projectAPI) fillNativeSourceWordCounts(ctx context.Context, organizationID, projectID string) ([]nativeWordCount, error) {
-	pending, err := api.countMissingNativeSourceWords(ctx, organizationID, projectID)
+// them and then calls startProgressSave.
+func (api *projectAPI) fillNativeSourceWordCounts(ctx context.Context, organizationID, projectID string, scope progressScope) ([]nativeWordCount, error) {
+	pending, err := api.countMissingNativeSourceWords(ctx, organizationID, projectID, scope)
 	if err != nil || len(pending) > nativeWordCountFillBatchSize {
 		return pending, err
 	}
 	return api.saveNativeWordCounts(ctx, pending)
 }
 
-func (api *projectAPI) countMissingNativeSourceWords(ctx context.Context, organizationID, projectID string) ([]nativeWordCount, error) {
+func (api *projectAPI) countMissingNativeSourceWords(ctx context.Context, organizationID, projectID string, scope progressScope) ([]nativeWordCount, error) {
+	args := &progressArgs{values: []any{organizationID, projectID}}
 	rows, err := api.pool.Query(ctx, `
-		select k.id, k.source_text, k.branch_name, k.plural_target_only
+		select k.id, k.source_text, k.branch_name
 		from project_translation_keys k
-		where `+nativeProgressKeysSQL+` and k.source_word_count is null
-		`, organizationID, projectID)
+		where `+nativeProgressKeysSQL+` and k.source_word_count is null`+scope.sourceSQL(args), args.values...)
 	if err != nil {
 		return nil, fmt.Errorf("list native keys without word counts: %w", err)
 	}
@@ -215,7 +199,7 @@ func (api *projectAPI) countMissingNativeSourceWords(ctx context.Context, organi
 	var counted []nativeWordCount
 	for rows.Next() {
 		var count nativeWordCount
-		if err := rows.Scan(&count.keyID, &count.text, &count.branch, &count.pluralTargetOnly); err != nil {
+		if err := rows.Scan(&count.keyID, &count.text, &count.branch); err != nil {
 			return nil, fmt.Errorf("scan native key without word count: %w", err)
 		}
 		count.words = countNativeSourceWords(count.text)
@@ -225,23 +209,6 @@ func (api *projectAPI) countMissingNativeSourceWords(ctx context.Context, organi
 		return nil, fmt.Errorf("list native keys without word counts: %w", err)
 	}
 	return counted, nil
-}
-
-// startNativeWordCountSave stores counts in the background, so the request does not wait. One save
-// runs at a time, so saves never hold more than one of the pool's few connections. A save that is
-// skipped or cut short loses nothing: the next progress read counts whatever is still missing.
-func (api *projectAPI) startNativeWordCountSave(ctx context.Context, projectID string, pending []nativeWordCount) {
-	if len(pending) == 0 || !api.savingWordCounts.CompareAndSwap(false, true) {
-		return
-	}
-	backgroundWork.Go(ctx, background.Task{
-		Name: "native_word_count_save", Timeout: nativeWordCountSaveTimeout, LogAttrs: []any{"project_id", projectID},
-	}, func(ctx context.Context) {
-		defer api.savingWordCounts.Store(false)
-		if _, err := api.saveNativeWordCounts(ctx, pending); err != nil {
-			slog.WarnContext(ctx, "native_word_count_save_failed", "project_id", projectID, "keys", len(pending), "error", err)
-		}
-	})
 }
 
 // saveNativeWordCounts stores counts and returns those it did not store. It never waits for a key
@@ -295,56 +262,9 @@ func (api *projectAPI) saveNativeWordCounts(ctx context.Context, counted []nativ
 	return unsaved, nil
 }
 
-// nativeProjectSourceTotals counts the keys every target locale has. Plural forms only some
-// locales use are counted per locale by nativeProjectTargetPluralTotals.
-func (api *projectAPI) nativeProjectSourceTotals(ctx context.Context, organizationID, projectID, branch string, pending []nativeWordCount) (int, int, error) {
-	countJoin, args := nativeWordCountJoinSQL(pending, branch, false, []any{organizationID, projectID, branch})
-	var phraseTotal, wordTotal int
-	if err := api.pool.QueryRow(ctx, `
-		select count(*)::int, coalesce(sum(`+nativeWordCountSQL+`), 0)::int
-		from project_translation_keys k`+countJoin+`
-		where `+nativeBranchProgressKeysSQL+` and not k.plural_target_only`, args...).Scan(&phraseTotal, &wordTotal); err != nil {
-		return 0, 0, fmt.Errorf("total native project source words: %w", err)
-	}
-	return phraseTotal, wordTotal, nil
-}
-
 type progressTotals struct {
 	phrases int
 	words   int
-}
-
-// nativeProjectTargetPluralTotals counts, per target locale, the plural forms ingest added for
-// the locales that use them, such as few and many for Polish.
-func (api *projectAPI) nativeProjectTargetPluralTotals(ctx context.Context, organizationID, projectID, branch string, targetLocales []string, pending []nativeWordCount) (map[string]progressTotals, error) {
-	if len(targetLocales) == 0 {
-		return nil, nil
-	}
-	countJoin, args := nativeWordCountJoinSQL(pending, branch, true, []any{organizationID, projectID, branch, targetLocales})
-	rows, err := api.pool.Query(ctx, `
-		select locale, count(*)::int, coalesce(sum(`+nativeWordCountSQL+`), 0)::int
-		from unnest($4::text[]) as locale
-		join project_translation_keys k on k.plural_target_only
-			and plural_category_used(k.plural_category, locale)`+countJoin+`
-		where `+nativeBranchProgressKeysSQL+`
-		group by locale`, args...)
-	if err != nil {
-		return nil, fmt.Errorf("total native project plural forms: %w", err)
-	}
-	defer rows.Close()
-	out := map[string]progressTotals{}
-	for rows.Next() {
-		var locale string
-		var totals progressTotals
-		if err := rows.Scan(&locale, &totals.phrases, &totals.words); err != nil {
-			return nil, fmt.Errorf("scan native project plural forms: %w", err)
-		}
-		out[locale] = totals
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("total native project plural forms: %w", err)
-	}
-	return out, nil
 }
 
 // pluralFormAppliesSQL is true when key alias applies to the locale localeExpr: every key
@@ -358,64 +278,51 @@ func pluralFormAppliesSQL(alias, localeExpr string) string {
 // ASCII whitespace and the Unicode spaces unicode.IsSpace also counts.
 const nonSpaceCharPattern = `[^\s\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]`
 
-func (api *projectAPI) nativeProjectLocaleStats(
-	ctx context.Context,
-	organizationID, projectID, branch string,
-	targetLocales []string,
-	pending []nativeWordCount,
-) (map[string]*localeProgressStats, error) {
-	if targetLocales == nil {
-		targetLocales = []string{}
-	}
-	countJoin, args := nativeWordCountJoinSQL(pending, branch, false, []any{organizationID, projectID, branch, targetLocales})
-	// The counted keys and their word counts are joined in Postgres, and the totals are
-	// summed there: one row comes back per locale, not one per translation.
-	rows, err := api.pool.Query(ctx, `
-		with marked as (
-			select t.target_locale, `+nativeWordCountSQL+` as words, t.updated_at,
-				`+nativeTranslatedSQL+` as translated,
-				`+nativeApprovedSQL+` as approved
-			from project_translation_keys k
-			join project_translations t on t.translation_key_id = k.id`+countJoin+`
-			where `+nativeBranchProgressKeysSQL+`
-			  and t.organization_id = $1 and t.project_id = $2
-			  and t.target_locale = any($4::text[])
-			  and `+pluralFormAppliesSQL("k", "t.target_locale")+`
-		)
-		select target_locale,
-			count(*) filter (where translated)::int,
-			coalesce(sum(words) filter (where translated), 0)::int,
-			count(*) filter (where approved)::int,
-			coalesce(sum(words) filter (where approved), 0)::int,
-			max(updated_at)
-		from marked
-		group by target_locale
-		`, args...)
-	if err != nil {
-		return nil, fmt.Errorf("list native project translations: %w", err)
-	}
-	defer rows.Close()
-
-	statsByLocale := make(map[string]*localeProgressStats)
-	for rows.Next() {
-		var locale string
-		var lastActivityAt time.Time
-		stats := &localeProgressStats{}
-		if err := rows.Scan(
-			&locale,
-			&stats.translatedPhrases, &stats.translatedWords,
-			&stats.approvedPhrases, &stats.approvedWords,
-			&lastActivityAt,
-		); err != nil {
-			return nil, fmt.Errorf("scan native project locale stats: %w", err)
-		}
-		stats.lastActivityAt = &lastActivityAt
-		statsByLocale[locale] = stats
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("list native project translations: %w", err)
-	}
-	return statsByLocale, nil
+// nativeProjectProgress adds up a branch: the source strings every locale has, the plural forms only
+// some of the locales use, such as few and many for Polish, and what each locale has finished.
+func (api *projectAPI) nativeProjectProgress(ctx context.Context, organizationID, projectID, branch string, targetLocales []string) (
+	source progressTotals, pluralTotals map[string]progressTotals, statsByLocale map[string]*localeProgressStats, err error,
+) {
+	pluralTotals = map[string]progressTotals{}
+	statsByLocale = map[string]*localeProgressStats{}
+	err = api.readProgress(ctx, organizationID, projectID, branch, targetLocales,
+		func(counts string, args *progressArgs) string {
+			return `
+		select target_locale, plural_category,
+			case when plural_category <> '' then array(
+				select distinct locale from unnest(` + args.add(targetLocales) + `::text[]) as locale
+				where plural_category_used(plural_category, locale)) end,
+			sum(phrases)::int, sum(words)::int,
+			sum(translated_phrases)::int, sum(translated_words)::int,
+			sum(approved_phrases)::int, sum(approved_words)::int, max(last_activity_at)
+		from (` + counts + `
+		) counts
+		group by target_locale, plural_category`
+		},
+		func(rows pgx.Rows) error {
+			var locale, category string
+			var pluralLocales []string
+			var totals progressTotals
+			stats := &localeProgressStats{}
+			if err := rows.Scan(&locale, &category, &pluralLocales, &totals.phrases, &totals.words,
+				&stats.translatedPhrases, &stats.translatedWords,
+				&stats.approvedPhrases, &stats.approvedWords, &stats.lastActivityAt); err != nil {
+				return err
+			}
+			switch {
+			case locale != "":
+				statsByLocale[locale] = stats
+			case category == "":
+				source = totals
+			default:
+				for _, locale := range pluralLocales {
+					extra := pluralTotals[locale]
+					pluralTotals[locale] = progressTotals{phrases: extra.phrases + totals.phrases, words: extra.words + totals.words}
+				}
+			}
+			return nil
+		})
+	return source, pluralTotals, statsByLocale, err
 }
 
 func buildLocaleProgressRow(locale string, stats *localeProgressStats, wordTotal, phraseTotal int) localeProgressRow {

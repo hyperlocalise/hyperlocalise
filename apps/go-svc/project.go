@@ -44,8 +44,8 @@ type projectAPI struct {
 	// objects deletes the screenshot images a branch merge or delete leaves behind.
 	objects *objectstore.Registry
 
-	// savingWordCounts is true while word counts are saved after a progress request answered.
-	savingWordCounts atomic.Bool
+	// savingProgress is true while word counts and progress are saved after a progress request answered.
+	savingProgress atomic.Bool
 
 	testBeforeUpdateWrite func()
 	testBeforeLocaleLock  func()

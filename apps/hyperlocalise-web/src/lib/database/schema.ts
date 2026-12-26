@@ -98,3 +98,4 @@ export * from "./schema/user-editor-layouts";
 export * from "./schema/saved-views";
 export * from "./schema/project-pins";
 export * from "./schema/sync-changes";
+export * from "./schema/translation-progress";
