@@ -59,7 +59,9 @@ import {
 } from "../helpers/content-editor-fixture";
 import { activeFilters, clearFilters } from "../helpers/editor-filters";
 import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
+import { addTeamMembers } from "../helpers/editor-glossary-tm-fixture";
 import { resolveIdentityOrganizationAndUser } from "../helpers/issue-sheet-fixture";
+import { createTeam } from "../helpers/library-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const TIMEOUT = 240_000;
@@ -67,6 +69,7 @@ const UI_TIMEOUT = 30_000;
 const FRENCH = "fr-FR";
 const MANAGER: PersonName = { firstName: "Mana", lastName: "Manager" };
 const TRANSLATOR: PersonName = { firstName: "Tess", lastName: "Translator" };
+const REVIEWER: PersonName = { firstName: "Rita", lastName: "Reviewer" };
 const OUTSIDER: PersonName = { firstName: "Otto", lastName: "Outsider" };
 const fullName = (name: PersonName) => `${name.firstName} ${name.lastName}`;
 
@@ -601,6 +604,142 @@ describe("comments, mentions and linked issues on a string", () => {
       // The choice stays after a reload.
       await page.reload();
       await thumbnail.waitFor({ timeout: UI_TIMEOUT });
+    },
+    TIMEOUT,
+  );
+
+  // @journey query.comment.group
+  it(
+    "tells the people of a mentioned team, and everyone on the project",
+    async () => {
+      const { page, owner, project, file, manager, translator, switchTo } = await provision();
+      const keyId = file.keyIds.cart!;
+      const reviewer = await signInMember(page, owner, "reviewer", REVIEWER);
+      const outsider = await provisionWorkspaceMember(owner, "member", OUTSIDER);
+      await switchTo({ identity: outsider });
+      const { user: outsideUser } = await resolveIdentityOrganizationAndUser(outsider);
+      const teamName = "French reviewers";
+      const teamId = await createTeam(project.organizationId, teamName);
+      // The outsider is in the team and still cannot open the project.
+      await addTeamMembers(teamId, [reviewer.userId, outsideUser.id]);
+
+      await switchTo(manager);
+      await openContentEditor(page, project, file.sourcePath);
+      await openComments(page, CART);
+      const mentionGroup = async (typed: string, name: string, count: number) => {
+        await composer(page).click();
+        await page.keyboard.type(`@${typed}`);
+        // It says how many people hear about it: not the writer, nor anyone outside the project.
+        await page
+          .getByRole("listbox")
+          .getByRole("option")
+          .filter({ has: page.getByText(name, { exact: true }) })
+          .filter({ hasText: uiText(mentioningMessages.mentionGroupPeople, { count }) })
+          .click({ timeout: UI_TIMEOUT });
+      };
+      const toldAbout = async (commentId: string) =>
+        (await readNotifications(project.projectId))
+          .filter(({ translationCommentId }) => translationCommentId === commentId)
+          .map(({ type, recipientUserId }) => `${type} ${recipientUserId}`)
+          .sort();
+
+      await mentionGroup("French", teamName, 1);
+      await page.keyboard.type("is this the formal form?");
+      await button(page, commentsMessages.addComment).click();
+      const [toTeam] = await waitForComments(keyId, 1);
+      expect(toTeam!.text).toContain(`(mention:team:${teamId})`);
+      await vi.waitFor(
+        async () => expect(await toldAbout(toTeam!.id)).toEqual([`mentioned ${reviewer.userId}`]),
+        SAVED,
+      );
+      await thread(page, "is this the formal form?").waitFor({ timeout: UI_TIMEOUT });
+
+      const everyone = uiText(mentioningMessages.mentionEveryone);
+      await mentionGroup(everyone, everyone, 3);
+      await page.keyboard.type("the deadline moved to Friday.");
+      await button(page, commentsMessages.addComment).click();
+      const [, toEveryone] = await waitForComments(keyId, 2);
+      expect(toEveryone).toMatchObject({ parentId: null, authorUserId: manager.userId });
+      expect(toEveryone!.text).toContain("(mention:everyone)");
+      await vi.waitFor(
+        async () =>
+          expect(await toldAbout(toEveryone!.id)).toEqual(
+            [project.userId, reviewer.userId, translator.userId]
+              .map((userId) => `mentioned ${userId}`)
+              .sort(),
+          ),
+        SAVED,
+      );
+    },
+    TIMEOUT,
+  );
+
+  // @journey query.comment.thread > query.comment.thread.told
+  it(
+    "tells everyone who wrote in a thread about a reply that mentions nobody",
+    async () => {
+      const fixture = await provision();
+      const { page, owner, project, file, manager, translator, switchTo } = fixture;
+      const reviewer = await signInMember(page, owner, "reviewer", REVIEWER);
+      const question = "Is this formal?";
+      const questionId = await seedComment(fixture, "cart", {
+        authorUserId: translator.userId,
+        text: question,
+      });
+      await seedComment(fixture, "cart", {
+        authorUserId: manager.userId,
+        text: "I will ask the client.",
+        parentId: questionId,
+      });
+      // Someone in another thread of the string does not hear about this one.
+      await seedComment(fixture, "cart", {
+        authorUserId: project.userId,
+        text: "Keep it short.",
+      });
+
+      // The reviewer is signed in, and is new to the thread.
+      await openContentEditor(page, project, file.sourcePath);
+      await openComments(page, CART);
+      const asking = thread(page, question);
+      await button(asking, threadMessages.reply).click({ timeout: UI_TIMEOUT });
+      await asking.getByLabel(uiText(threadMessages.replyPlaceholder), { exact: true }).click();
+      const answer = "The style guide says informal.";
+      await page.keyboard.type(answer);
+      await button(asking, threadMessages.sendReply).click();
+      const reply = await vi.waitFor(async () => {
+        const saved = (await readComments(file.keyIds.cart!)).find(({ text }) => text === answer);
+        expect(saved).toMatchObject({
+          parentId: questionId,
+          authorUserId: reviewer.userId,
+          mentionedUserIds: [],
+        });
+        return saved!;
+      }, SAVED);
+      await vi.waitFor(async () => {
+        const notices = await readNotifications(project.projectId);
+        expect(
+          notices
+            .map(({ type, recipientUserId, translationCommentId }) =>
+              [type, recipientUserId, translationCommentId].join(" "),
+            )
+            .sort(),
+        ).toEqual(
+          [manager.userId, translator.userId]
+            .map((userId) => `comment ${userId} ${reply.id}`)
+            .sort(),
+        );
+      }, SAVED);
+
+      await switchTo(manager);
+      await page.goto(e2eUrl(organizationPath(project.organizationSlug, "/inbox")), {
+        waitUntil: "domcontentloaded",
+        timeout: 60_000,
+      });
+      await page
+        .getByRole("link")
+        .filter({ hasText: answer })
+        .first()
+        .waitFor({ timeout: UI_TIMEOUT });
     },
     TIMEOUT,
   );

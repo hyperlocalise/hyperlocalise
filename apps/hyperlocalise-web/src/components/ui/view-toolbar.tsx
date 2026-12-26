@@ -873,7 +873,7 @@ export function ViewToolbarDisplayMenu<
                       aria-label={intl.formatMessage(viewToolbarMessages.groupingLabel)}
                       value={groupBy}
                       onChange={(event) => onGroupByChange(event.target.value as TGroup)}
-                      className="h-7 w-34 max-w-[55%] rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                      className="h-7 w-42 max-w-[65%] rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
                     >
                       {groupOptions.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -906,7 +906,7 @@ export function ViewToolbarDisplayMenu<
                         aria-label={intl.formatMessage(viewToolbarMessages.orderingLabel)}
                         value={orderBy}
                         onChange={(event) => onOrderByChange(event.target.value as TOrder)}
-                        className="h-7 w-34 min-w-0 rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                        className="h-7 w-42 min-w-0 rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
                       >
                         {orderOptions.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -929,7 +929,7 @@ export function ViewToolbarDisplayMenu<
                       aria-label={select.label}
                       value={select.value}
                       onChange={(event) => select.onChange(event.target.value)}
-                      className="h-7 w-34 max-w-[55%] rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                      className="h-7 w-42 max-w-[65%] rounded-lg border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
                     >
                       {select.options.map((opt) => (
                         <option key={opt.value} value={opt.value}>

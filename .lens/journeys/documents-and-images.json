@@ -185,6 +185,22 @@
               "id": "document.image.source",
               "title": "A new source image comes in",
               "who": "Manager"
+            },
+            {
+              "id": "document.image.notes",
+              "title": "Pin notes or draw on a picture, and AI makes all the changes at once",
+              "who": "Reviewer"
+            },
+            {
+              "id": "document.image.list",
+              "title": "Edit every text of a picture in a list beside it",
+              "who": "Translator"
+            },
+            {
+              "id": "document.image.original",
+              "title": "Hold a key to see the original under the translated picture or video",
+              "who": "Reviewer",
+              "missing": "No test yet."
             }
           ]
         },

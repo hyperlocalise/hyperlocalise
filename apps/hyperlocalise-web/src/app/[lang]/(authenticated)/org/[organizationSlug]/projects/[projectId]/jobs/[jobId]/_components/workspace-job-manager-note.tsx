@@ -12,11 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
+import { Skeleton } from "@/components/ui/skeleton";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -40,6 +42,9 @@ export function WorkspaceJobManagerNote({
     queryFn: async () => (await goSvcClient.job.managerNote(organizationSlug, jobId)).note,
   });
 
+  // A note that was already loaded shows with the page. Only one that comes later fades in.
+  const [comesLater] = useState(noteQuery.isPending);
+
   const save = async (text: string, baseVersion: number) => {
     try {
       const { note } = await goSvcClient.job.saveManagerNote(organizationSlug, jobId, {
@@ -59,7 +64,8 @@ export function WorkspaceJobManagerNote({
     }
   };
 
-  if (noteQuery.isPending) return null;
+  // Keeps the place of the button of a job without a note, so what is below doesn't move.
+  if (noteQuery.isPending) return <Skeleton shape="control" height={8} width={48} />;
   if (!noteQuery.data) {
     return (
       <LoadError
@@ -72,8 +78,7 @@ export function WorkspaceJobManagerNote({
   }
 
   return (
-    // It comes a moment after the rest of the page.
-    <Box entrance="fade">
+    <Box entrance={comesLater ? "fade" : undefined}>
       <JobManagerNote
         note={noteQuery.data}
         maxLength={JOB_DESCRIPTION_MAX_LENGTH}
