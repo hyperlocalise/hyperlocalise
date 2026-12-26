@@ -602,6 +602,7 @@ describe("quick filters, search, sort and links in the editor", () => {
 
   // @journey editor.find.combine
   // @journey editor.find.exclude
+  // @journey editor.undo.origin
   it(
     "combines a status with queries and origin, leaves out a label, and a link carries them all",
     async () => {

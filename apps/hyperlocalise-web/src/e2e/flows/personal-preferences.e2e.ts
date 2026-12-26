@@ -193,6 +193,7 @@ describe("personal preferences", () => {
   );
 
   // @journey home.time
+  // @journey home.overview.done
   it(
     "shows a job's times and days in the chosen time zone and format, and Reports in UTC days",
     async () => {

@@ -502,6 +502,7 @@ describe("a translator's everyday loop in the content editor", () => {
     );
 
     // @journey editor.type.keyboard
+    // @journey editor.type.shortcuts.hold
     it(
       "reveals shortcut hints while the hint key is held, and lists the shortcuts the editor defines",
       async () => {

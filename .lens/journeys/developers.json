@@ -308,7 +308,13 @@
               "who": "Developer"
             },
             { "id": "dev.hook.secret", "title": "Change the secret", "who": "Developer" },
-            { "id": "dev.hook.refused", "title": "A private address", "who": "Developer" }
+            { "id": "dev.hook.refused", "title": "A private address", "who": "Developer" },
+            {
+              "id": "dev.hook.comments",
+              "title": "Hear about new comments and queries through a webhook",
+              "who": "Developer",
+              "missing": "No test yet."
+            }
           ]
         }
       ]
@@ -363,6 +369,12 @@
           "id": "dev.assistant-access",
           "title": "An assistant can do only what its person can",
           "who": "Developer"
+        },
+        {
+          "id": "dev.assistant.skills",
+          "title": "Give a coding agent ready-made localisation skills",
+          "who": "Developer",
+          "missing": "No test yet."
         }
       ]
     }

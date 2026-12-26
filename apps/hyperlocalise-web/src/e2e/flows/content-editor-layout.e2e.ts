@@ -619,6 +619,7 @@ describe("content editor layout", () => {
 
   describe("starting layout", () => {
     // @journey editor.layout
+    // @journey editor.layout.familiar
     it.each(STARTING_LAYOUTS)(
       "opens the $preset starting layout with its panels in place",
       async ({ preset, places }) => {
@@ -1376,6 +1377,7 @@ describe("content editor layout", () => {
     );
 
     // @journey editor.layout.panels
+    // @journey editor.layout.keyboard
     it(
       "moves a panel with the keyboard, and Esc leaves it where it was",
       async () => {

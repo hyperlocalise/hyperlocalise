@@ -29,7 +29,14 @@
             {
               "id": "flow.build.undo",
               "title": "Undo, and leave without saving",
-              "who": "Manager"
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "flow.build.undo.assistant",
+                  "title": "Undo everything the assistant did for one request in one step",
+                  "who": "Manager"
+                }
+              ]
             },
             {
               "id": "flow.build.manage",
