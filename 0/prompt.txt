@@ -1,0 +1,16 @@
+i want o brainstorm, the marketing page using static or ssr is great, but the application authenticated isn't - we check workos everytime -> slow to transition. Any recommendation? Nextjs Transition API? 
+
+Clicking Dashboard takes 1s to transition -> terrible UX
+
+---
+
+that's just an example
+
+---
+
+Skeletons and server fixes
+Add loading skeletons, dedupe auth, cache plan checks. Leave page structure alone
+
+---
+
+open pr
