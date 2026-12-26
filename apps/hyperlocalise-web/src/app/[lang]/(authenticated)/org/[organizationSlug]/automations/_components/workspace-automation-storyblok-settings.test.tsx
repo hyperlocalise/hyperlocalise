@@ -125,7 +125,7 @@ describe("WorkspaceAutomationStoryblokSettings", () => {
     await user.click(screen.getByRole("checkbox", { name: /News/ }));
     expectForm({ storyblokFolderSlugs: [] });
     await user.click(screen.getByLabelText("Existing Storyblok translations"));
-    await user.click(await screen.findByRole("option", { name: "Refresh imported locales" }));
+    await user.click(await screen.findByRole("option", { name: "Refresh imported languages" }));
     expectForm({ storyblokExistingTranslationPolicy: "refresh_imported" });
   });
 

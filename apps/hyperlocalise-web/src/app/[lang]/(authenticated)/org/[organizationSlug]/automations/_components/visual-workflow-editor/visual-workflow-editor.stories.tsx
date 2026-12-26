@@ -2595,7 +2595,9 @@ export const FileOperationsConfigured: Story = {
     await expect(await canvas.findByRole("textbox", { name: "Filename" })).toHaveTextContent(
       "messages.yaml",
     );
-    await expect(await canvas.findByRole("textbox", { name: "Locale" })).toHaveTextContent("en-AU");
+    await expect(await canvas.findByRole("textbox", { name: "Language" })).toHaveTextContent(
+      "en-AU",
+    );
   },
 };
 
@@ -2969,7 +2971,7 @@ export const CreateTranslationJobConfigured: Story = {
     await expect(await canvas.findByRole("combobox", { name: "Source type" })).toHaveTextContent(
       "Text",
     );
-    await expect(await canvas.findByRole("textbox", { name: "Source locale" })).toHaveTextContent(
+    await expect(await canvas.findByRole("textbox", { name: "Source language" })).toHaveTextContent(
       "en-AU",
     );
     await expect(await canvas.findByRole("textbox", { name: "Instructions" })).toHaveTextContent(
@@ -3197,7 +3199,9 @@ export const TranslationQaConfigured: Story = {
       "Source and translation",
     );
     // The locale comes from the trigger, so the setting names its source and has no box.
-    await expect(canvas.queryByRole("textbox", { name: "Source locale" })).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("textbox", { name: "Source language" }),
+    ).not.toBeInTheDocument();
     await expect(
       await canvas.findByRole("checkbox", { name: "placeholder mismatch" }),
     ).toBeChecked();

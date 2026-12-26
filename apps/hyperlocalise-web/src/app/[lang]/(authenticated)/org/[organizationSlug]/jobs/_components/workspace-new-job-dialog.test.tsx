@@ -337,9 +337,9 @@ describe("WorkspaceNewJobDialog", () => {
 
     expect(screen.getByRole("dialog", { name: "New job" })).toBeInTheDocument();
     expect(screen.getByLabelText("Title")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Target locales:/ })).toHaveTextContent(
-      "All 2 locales",
+    expect(screen.queryByLabelText("Source language")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Target languages:/ })).toHaveTextContent(
+      "All 2 languages",
     );
     // A translation goes to the agent unless people are picked.
     expect(screen.getByRole("button", { name: /^Assignees:/ })).toHaveTextContent(
@@ -415,8 +415,8 @@ describe("WorkspaceNewJobDialog", () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByRole("button", { name: /^Target locales:/ }));
-    const localeList = await screen.findByRole("listbox", { name: "Target locales" });
+    await user.click(screen.getByRole("button", { name: /^Target languages:/ }));
+    const localeList = await screen.findByRole("listbox", { name: "Target languages" });
     expect(localeList).toHaveAttribute("aria-multiselectable", "true");
     expect(screen.getByRole("option", { name: /French \(France\)/ })).toHaveAttribute(
       "aria-checked",
@@ -438,7 +438,7 @@ describe("WorkspaceNewJobDialog", () => {
     );
     await user.keyboard("{Escape}");
 
-    await user.click(screen.getByRole("button", { name: /^Target locales:/ }));
+    await user.click(screen.getByRole("button", { name: /^Target languages:/ }));
     expect(screen.getByRole("option", { name: /French \(France\)/ })).toHaveAttribute(
       "aria-checked",
       "false",
@@ -697,7 +697,7 @@ describe("WorkspaceNewJobDialog", () => {
     expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Assignees:/ })).toHaveTextContent("Assign people");
-    expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Source language")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^Task type:/ }));
     const listbox = await screen.findByRole("listbox");

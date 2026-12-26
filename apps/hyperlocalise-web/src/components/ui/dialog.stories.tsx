@@ -112,7 +112,7 @@ export const NestedOverlays: Story = {
               <DialogDescription>Choose a locale before publishing.</DialogDescription>
             </DialogHeader>
             <Select defaultValue="de">
-              <SelectTrigger aria-label="Locale">
+              <SelectTrigger aria-label="Language">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

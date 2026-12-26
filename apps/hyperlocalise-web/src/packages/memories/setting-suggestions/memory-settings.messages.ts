@@ -47,19 +47,20 @@ export const memorySettingsMessages = defineMessages({
     description: "Explains who can change the settings of a translation memory",
   },
   fallbackTitle: {
-    defaultMessage: "Locale fallback",
-    id: "r9bX0gLxAh",
+    defaultMessage: "Language fallback",
+    id: "7wzOS1sK87",
     description: "Heading of the rules that borrow matches from a related language",
   },
   fallbackDescription: {
     defaultMessage:
-      "In the editor, borrow matches from a closely related locale when the string's own locale has none.",
-    id: "RtWkjC9Cpw",
+      "In the editor, borrow matches from a closely related language when the string's own language has none.",
+    id: "mBO9AAtAXn",
     description: "Explains the rules that borrow matches from a related language",
   },
   fallbackEmpty: {
-    defaultMessage: "No rules yet. A string without a match in its own locale gets no suggestion.",
-    id: "/4/LG19YCO",
+    defaultMessage:
+      "No rules yet. A string without a match in its own language gets no suggestion.",
+    id: "d8OA2KQN0L",
     description: "Shown when a translation memory has no fallback rules",
   },
   fallbackLocales: {
@@ -69,13 +70,13 @@ export const memorySettingsMessages = defineMessages({
       "Label of the picker for the languages a fallback rule helps, followed by the field labelled Use matches from",
   },
   fallbackSearch: {
-    defaultMessage: "Add a locale",
-    id: "clp2ZHVxQ/",
+    defaultMessage: "Add a language",
+    id: "ISW6VXMEo6",
     description: "Placeholder of the search for the languages a fallback rule helps",
   },
   fallbackNoLocale: {
-    defaultMessage: "No locale found",
-    id: "YjkBkBHb9U",
+    defaultMessage: "No language found",
+    id: "SBvKYpvbNc",
     description: "Shown when no language fits the search in a fallback rule",
   },
   fallbackRemoveLocale: {
@@ -104,18 +105,18 @@ export const memorySettingsMessages = defineMessages({
     description: "Button that adds a rule to borrow matches from a related language",
   },
   fallbackIncomplete: {
-    defaultMessage: "Choose at least one locale, and one to use matches from.",
-    id: "PtsUE5ee4m",
+    defaultMessage: "Choose at least one language, and one to use matches from.",
+    id: "jRKSTG5BoK",
     description: "Error on a fallback rule with a language missing",
   },
   fallbackSame: {
-    defaultMessage: "A locale can't borrow from itself.",
-    id: "MoyifY6tDb",
+    defaultMessage: "A language can't borrow from itself.",
+    id: "6o0r+ly4V4",
     description: "Error on a fallback rule that uses the same language on both sides",
   },
   fallbackDuplicate: {
-    defaultMessage: "Another rule already covers one of these locales.",
-    id: "ryc5KrXMCg",
+    defaultMessage: "Another rule already covers one of these languages.",
+    id: "yCcLUTc/8n",
     description: "Error on a fallback rule whose language is in another rule too",
   },
   suggestionsTitle: {

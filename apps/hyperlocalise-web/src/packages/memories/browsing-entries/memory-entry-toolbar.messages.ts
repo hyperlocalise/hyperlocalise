@@ -26,13 +26,13 @@ export const memoryEntryToolbarMessages = defineMessages({
     description: "Placeholder for the translation memory entry search field",
   },
   sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "aa15mSwX4W",
+    defaultMessage: "Source language",
+    id: "8CVDiBpzvZ",
     description: "Label for the source locale filter",
   },
   targetLocaleLabel: {
-    defaultMessage: "Target locale",
-    id: "C4Rv6cR7my",
+    defaultMessage: "Target language",
+    id: "nLdBzEtIjT",
     description: "Label for the target locale filter",
   },
   originLabel: {

@@ -70,7 +70,7 @@ describe("the notice on a failed job", () => {
 
   it("doesn't ask for a reason on a partly finished job", () => {
     renderWithIntl(<JobFailureNotice details={{ ...details, code: null }} variant="partial" />);
-    expect(screen.getByText("Some locales still need translation")).toBeTruthy();
+    expect(screen.getByText("Some languages still need translation")).toBeTruthy();
     expect(screen.queryByText(/No reason was recorded/)).toBeNull();
   });
 

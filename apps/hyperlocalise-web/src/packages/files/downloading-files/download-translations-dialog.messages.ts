@@ -21,8 +21,8 @@ export const downloadTranslationsDialogMessages = defineMessages({
     description: "Title of the download translations dialog",
   },
   description: {
-    defaultMessage: "Choose source files and a target locale to export translated content.",
-    id: "GomMnQmb4q",
+    defaultMessage: "Choose source files and a target language to export translated content.",
+    id: "qRm47eTuZ+",
     description: "Description of the download translations dialog",
   },
   noSourceFiles: {
@@ -31,8 +31,8 @@ export const downloadTranslationsDialogMessages = defineMessages({
     description: "Empty state when there are no source files to download",
   },
   noTargetLocales: {
-    defaultMessage: "Add target locales in project settings to download translations.",
-    id: "pnn0+z//wD",
+    defaultMessage: "Add target languages in project settings to download translations.",
+    id: "dN/TeF0nJP",
     description: "Hint when the project has no target locales for download",
   },
   sourceFilesLabel: {
@@ -41,8 +41,8 @@ export const downloadTranslationsDialogMessages = defineMessages({
     description: "Label for the source files field in the download dialog",
   },
   targetLocaleLabel: {
-    defaultMessage: "Target locale",
-    id: "3kgP9fl+6K",
+    defaultMessage: "Target language",
+    id: "Uc/jy+p1sj",
     description: "Label for the target locale field in the download dialog",
   },
   cancel: {
@@ -71,8 +71,8 @@ export const downloadTranslationsDialogMessages = defineMessages({
     description: "Fallback API error when a specific translation file fails to download",
   },
   allLocales: {
-    defaultMessage: "All {count, plural, one {# target locale} other {# target locales}}",
-    id: "KqEB4JD3dr",
+    defaultMessage: "All {count, plural, one {# target language} other {# target languages}}",
+    id: "1BVAWqbC9L",
     description: "Option in the download dialog that downloads every target locale as one zip",
   },
   approvedOnly: {
@@ -184,8 +184,8 @@ export const downloadTranslationsDialogMessages = defineMessages({
     description: "Search field above the list of source files to download",
   },
   searchLocales: {
-    defaultMessage: "Search locales…",
-    id: "qLL6JcxGz7",
+    defaultMessage: "Search languages…",
+    id: "qqnAEKcqxb",
     description: "Search field above the list of target locales to download",
   },
   pseudoValue: {

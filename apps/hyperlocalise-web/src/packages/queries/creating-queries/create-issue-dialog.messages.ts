@@ -108,8 +108,8 @@ export const issueSheetCreateIssueDialogMessages = defineMessages({
       "Heading above the quoted CAT segment source text appended below a template's description skeleton",
   },
   setLocale: {
-    defaultMessage: "Set locale",
-    id: "MlaMWBdPiE",
+    defaultMessage: "Set language",
+    id: "KAnJF7plKG",
     description: "More menu action to set target locale",
   },
   setSourcePath: {
@@ -133,8 +133,8 @@ export const issueSheetCreateIssueDialogMessages = defineMessages({
     description: "Clear the current value in a more-menu submenu",
   },
   localeLabel: {
-    defaultMessage: "Locale",
-    id: "Ack+p0VluH",
+    defaultMessage: "Language",
+    id: "0NOwqQEMur",
     description: "Label for the target locale input",
   },
   localePlaceholder: {

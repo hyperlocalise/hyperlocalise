@@ -257,8 +257,8 @@ export const addingStepsMessages = defineMessages({
     description: "Catalog title for the step that chooses who does a piece of work",
   },
   nodePickAssigneeHint: {
-    defaultMessage: "Choose who does the work by locale, job type, size or due date.",
-    id: "XcM+L9PS+A",
+    defaultMessage: "Choose who does the work by language, job type, size or due date.",
+    id: "PSjX9kAzAr",
     description: "Catalog description for the pick assignee step",
   },
   nodeCrowdinPreTranslate: {

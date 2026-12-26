@@ -21,7 +21,7 @@ const meta = {
   component: LocaleMenu,
   tags: ["autodocs"],
   args: {
-    name: "Source locale",
+    name: "Source language",
     value: "en-US",
     locales: ["en-US", "fr-FR", "de-DE", "ja-JP", "zh-Hant-HK"],
     allowOther: true,
@@ -48,19 +48,19 @@ type Story = StoryObj<typeof meta>;
 /** A locale is found by its name or code, and one that is missing can be typed. */
 export const Default: Story = {
   play: async ({ canvas }) => {
-    const field = canvas.getByRole("button", { name: /^Source locale:/ });
+    const field = canvas.getByRole("button", { name: /^Source language:/ });
     await userEvent.click(field);
     // The start of a name is not a code to add.
     await userEvent.type(await screen.findByRole("combobox"), "french{Enter}");
-    await expect(field).toHaveAccessibleName("Source locale: French (France)");
+    await expect(field).toHaveAccessibleName("Source language: French (France)");
 
     await userEvent.click(field);
     await userEvent.type(await screen.findByRole("combobox"), "sw-ke");
     await userEvent.click(await screen.findByRole("option", { name: "Use sw-KE" }));
-    await expect(field).toHaveAccessibleName("Source locale: Swahili (Kenya)");
+    await expect(field).toHaveAccessibleName("Source language: Swahili (Kenya)");
   },
 };
 
 export const AllLocales: Story = {
-  args: { value: null, all: { label: "All locales", onSelect: fn() } },
+  args: { value: null, all: { label: "All languages", onSelect: fn() } },
 };

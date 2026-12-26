@@ -216,7 +216,7 @@ async function expectFileShown(sourcePath: string) {
     expect(store.queuePanelSegments.map((segment) => segment.id)).toEqual(SEGMENT_IDS[sourcePath]);
     expect(commentRequests).toContain(`${sourcePath}/${firstSegmentId}`);
   });
-  expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
+  expect(screen.queryByText("No strings in queue.")).not.toBeInTheDocument();
 }
 
 /** The notice with this title. A panel whose request fails here has an alert of its own. */
@@ -361,11 +361,11 @@ describe("ProjectFileContentEditorWorkspace filtered download", () => {
 
   it("says why no file came", async () => {
     vi.spyOn(contentEditorExport, "downloadProjectFileContentEditorExport").mockRejectedValue(
-      new Error("No segments match the current filters."),
+      new Error("No strings match the current filters."),
     );
     await download();
     const failure = await failureCalled("Couldn't download the filtered view");
-    expect(failure).toHaveTextContent("No segments match the current filters.");
+    expect(failure).toHaveTextContent("No strings match the current filters.");
   });
 });
 

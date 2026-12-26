@@ -132,7 +132,7 @@ describe("ContentEditorQueuePanel empty filtered list", () => {
       />,
     );
 
-    expect(screen.getByText("No segments match this filter.")).toBeInTheDocument();
+    expect(screen.getByText("No strings match this filter.")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Filters on" })).toHaveTextContent("1 more filter");
     expect(screen.getByRole("button", { name: "Reset filters" })).toBeInTheDocument();
   });

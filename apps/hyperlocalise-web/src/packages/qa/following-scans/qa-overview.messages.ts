@@ -81,8 +81,8 @@ export const qaOverviewMessages = defineMessages({
   },
   estimateDetail: {
     defaultMessage:
-      "{count, plural, =0 {No segments below {threshold}} one {# segment below {threshold}} other {# segments below {threshold}}}",
-    id: "TAFjOxPMm4",
+      "{count, plural, =0 {No strings below {threshold}} one {# string below {threshold}} other {# strings below {threshold}}}",
+    id: "12zQBI4GZx",
     description:
       "QA overview: detail under the estimated quality metric; count is segments scored below the threshold",
   },
