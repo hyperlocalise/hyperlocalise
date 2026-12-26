@@ -65,7 +65,7 @@ Optional filters match the Content Editor queue:
 - `targetLocale` — one locale. When omitted, the tool returns one row per project target locale.
 - `search` — case-insensitive match on key, source text, context, or target text.
 - `queueFilter` — `all`, `untranslated`, `needs_review`, `approved` (same as CAT `reviewed`), `has_issues`, `hidden`, `not_hidden`, plus the other Content Editor filters.
-- `queueSort` — `file_order` (default) or `untranslated_first`.
+- `queueSort` — `file_order` (default), `untranslated_first`, or another order of the Content Editor, such as `source_text_asc`, `target_text_asc` or `target_length_desc`.
 
 `update_translation` uses the same text constraints, segment locks, permissions, and native save/approve path as the Content Editor. It saves drafts by default; pass `approve: true` to save and approve as the authenticated MCP user. Placeholder or ICU failures return `invalid_translation` with structured `issues` and do not save. Text that fails a QA check the project marks as must fix returns `qa_must_fix_failed` and does not save. A translator can save, or send back to `needs_review`, only the strings and languages of [an open task assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team); other strings return `outside_assigned_task`, and in `update_translations` only those rows fail. Provider-only live CAT writes return `provider_cat_unsupported` unless a native overlay is available.
 
