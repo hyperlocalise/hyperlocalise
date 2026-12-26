@@ -423,7 +423,9 @@ function activityActionMessage({ eventType, payload }: ActivityLogItem): Message
   ) {
     return AI_SWITCH_ACTIONS[eventType][payload.aiDisabled ? "off" : "on"];
   }
-  return eventActions[eventType];
+  // A newer go-svc can send an event type that this web app doesn't know yet.
+  const known: Partial<Record<string, MessageDescriptor>> = eventActions;
+  return known[eventType] ?? messages.unknownEventAction;
 }
 
 function DetailRow({

@@ -1115,6 +1115,12 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "BM3igUikE2",
     description: "Action for a person saying no to a job given or offered to them",
   },
+  unknownEventAction: {
+    defaultMessage: "made a change",
+    id: "Kp5HzxxQPz",
+    description:
+      "Action phrase for an activity log event this version of the app does not know yet",
+  },
   jobReferenceFileOpenedAction: {
     defaultMessage: "opened a reference file",
     id: "9W5jDBwzBw",
