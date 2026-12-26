@@ -100,6 +100,12 @@ export class MultilingualDraft {
 export const multilingualCellId = (segmentId: string, locale: string) =>
   JSON.stringify([segmentId, locale]);
 
+/** The string and language that a {@link multilingualCellId} stands for. */
+export function parseMultilingualCellId(cellId: string) {
+  const [segmentId, locale] = JSON.parse(cellId) as [string, string];
+  return { segmentId, locale };
+}
+
 export class MultilingualDrafts {
   readonly cells = observable.map<string, MultilingualDraft>();
   constructor() {

@@ -55,8 +55,8 @@ var JobEventTypes = []string{
 	"job.details_changed",
 }
 
-// ContentEventTypes are the source file, string, translation and progress events. An endpoint
-// gets them only when it lists them. Keep them in step with CONTENT_CHANGE_EVENT_TYPES in the web
+// ContentEventTypes are the source file, string, translation, comment, query and progress events. An
+// endpoint gets them only when it lists them. Keep them in step with CONTENT_CHANGE_EVENT_TYPES in the web
 // app's content-change-events-contract.ts.
 var ContentEventTypes = []string{
 	"source_file.uploaded",
@@ -66,6 +66,8 @@ var ContentEventTypes = []string{
 	"translation.updated",
 	"translation.approved",
 	"translation.deleted",
+	"comment.added",
+	"query.added",
 	"file.translated",
 	"file.approved",
 	"project.translated",

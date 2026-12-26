@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import {
   CaretDownIcon,
   CodeIcon,
@@ -729,32 +730,33 @@ export function ContentEditorDocumentEditorPane({
                       {intl.formatMessage(paneMessages.documentDetails)}
                     </CollapsibleTrigger>
                     <CollapsibleContent paddingTop="1u">
-                      <dl className="grid grid-cols-[minmax(6rem,10rem)_1fr] gap-x-4 gap-y-1 text-sm">
-                        {fields.map((field, index) => (
-                          <Fragment key={`${field.key}-${index}`}>
-                            <dt className="truncate py-1.5 font-mono text-xs text-muted-foreground">
-                              <label htmlFor={`document-property-${index}`}>{field.key}</label>
-                            </dt>
-                            <dd>
-                              <Input
-                                id={`document-property-${index}`}
-                                value={field.value}
-                                disabled={!editable}
-                                size="sm"
-                                variant="inline"
-                                onChange={(event) => {
-                                  const value = event.currentTarget.value;
-                                  setFields((current) =>
-                                    current.map((entry, entryIndex) =>
-                                      entryIndex === index ? { ...entry, value } : entry,
-                                    ),
-                                  );
-                                }}
-                              />
-                            </dd>
-                          </Fragment>
-                        ))}
-                      </dl>
+                      <ViewOnlyFields when={!editable}>
+                        <dl className="grid grid-cols-[minmax(6rem,10rem)_1fr] gap-x-4 gap-y-1 text-sm">
+                          {fields.map((field, index) => (
+                            <Fragment key={`${field.key}-${index}`}>
+                              <dt className="truncate py-1.5 font-mono text-xs text-muted-foreground">
+                                <label htmlFor={`document-property-${index}`}>{field.key}</label>
+                              </dt>
+                              <dd>
+                                <Input
+                                  id={`document-property-${index}`}
+                                  value={field.value}
+                                  size="sm"
+                                  variant="inline"
+                                  onChange={(event) => {
+                                    const value = event.currentTarget.value;
+                                    setFields((current) =>
+                                      current.map((entry, entryIndex) =>
+                                        entryIndex === index ? { ...entry, value } : entry,
+                                      ),
+                                    );
+                                  }}
+                                />
+                              </dd>
+                            </Fragment>
+                          ))}
+                        </dl>
+                      </ViewOnlyFields>
                     </CollapsibleContent>
                   </Collapsible>
                 </div>

@@ -99,7 +99,7 @@ vi.mock("@/packages/documents/editing-markdown/markdown-content", () => ({
   MarkdownPreview: ({ value }: { value: string }) => <div>{value}</div>,
 }));
 
-import { ContentEditorGuidelineSheet } from "./content-editor-guideline-sheet";
+import { ContentEditorGuidelinePanel } from "./content-editor-guideline-panel";
 
 function guidelineDocument(overrides: Partial<GuidelineDocument> = {}): GuidelineDocument {
   const base = {
@@ -127,7 +127,7 @@ function guidelineDocument(overrides: Partial<GuidelineDocument> = {}): Guidelin
   return base as GuidelineDocument;
 }
 
-function renderSheet(
+function renderPanel(
   project: { translationContextValue: string; source: "native" | "external_tms" } | undefined,
   options?: {
     isError?: boolean;
@@ -193,11 +193,9 @@ function renderSheet(
   }
 
   return render(
-    <ContentEditorGuidelineSheet
+    <ContentEditorGuidelinePanel
       organizationSlug="acme"
       projectId={projectId}
-      open
-      onOpenChange={vi.fn()}
       canWriteProjects={options?.canWriteProjects ?? true}
       canManageGuidelines={options?.canManageGuidelines ?? true}
     />,
@@ -209,12 +207,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ContentEditorGuidelineSheet", () => {
+describe("ContentEditorGuidelinePanel", () => {
   it("shows the style guide empty state and only that tab's action", async () => {
     const user = userEvent.setup();
-    renderSheet({ translationContextValue: "", source: "native" });
+    renderPanel({ translationContextValue: "", source: "native" });
 
-    expect(screen.getByRole("dialog", { name: "Guideline" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Guideline" })).toBeTruthy();
     expect(screen.queryByRole("tab", { name: "Project guideline" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Workspace guideline" })).toBeNull();
@@ -233,7 +230,7 @@ describe("ContentEditorGuidelineSheet", () => {
 
   it("lists linked guidelines and previews one when expanded", async () => {
     const user = userEvent.setup();
-    renderSheet(
+    renderPanel(
       { translationContextValue: "Keep names in English.", source: "native" },
       {
         workspaceDocuments: [
@@ -277,7 +274,7 @@ describe("ContentEditorGuidelineSheet", () => {
   });
 
   it("opens the only guideline without an extra click", async () => {
-    renderSheet(
+    renderPanel(
       { translationContextValue: "", source: "native" },
       {
         workspaceDocuments: [guidelineDocument({ id: "doc-1", title: "Voice", isGlobal: true })],
@@ -289,7 +286,7 @@ describe("ContentEditorGuidelineSheet", () => {
   });
 
   it("shows global and assigned guidelines for the project", async () => {
-    renderSheet(
+    renderPanel(
       { translationContextValue: "", source: "native" },
       {
         workspaceDocuments: [
@@ -313,7 +310,7 @@ describe("ContentEditorGuidelineSheet", () => {
   });
 
   it("shows an empty state when there are no guidelines", async () => {
-    renderSheet({ translationContextValue: "", source: "native" });
+    renderPanel({ translationContextValue: "", source: "native" });
 
     expect(await screen.findByText("No guideline for this project yet.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open workspace guideline" })).toHaveAttribute(
@@ -324,7 +321,7 @@ describe("ContentEditorGuidelineSheet", () => {
 
   it("hides the style guide action when the viewer cannot edit it", async () => {
     const user = userEvent.setup();
-    renderSheet({ translationContextValue: "", source: "external_tms" });
+    renderPanel({ translationContextValue: "", source: "external_tms" });
 
     await user.click(screen.getByRole("tab", { name: "Style guide" }));
 
@@ -336,7 +333,7 @@ describe("ContentEditorGuidelineSheet", () => {
 
   it("shows someone here through a task the text without links to closed pages", async () => {
     const user = userEvent.setup();
-    renderSheet(
+    renderPanel(
       { translationContextValue: "Keep names in English.", source: "native" },
       {
         taskScoped: true,
@@ -358,7 +355,7 @@ describe("ContentEditorGuidelineSheet", () => {
   });
 
   it("shows an error without links to pages that may be closed when the guidance fails", async () => {
-    renderSheet(undefined, { isError: true });
+    renderPanel(undefined, { isError: true });
 
     expect(await screen.findByText("Couldn't load this guideline.")).toBeTruthy();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
@@ -366,7 +363,7 @@ describe("ContentEditorGuidelineSheet", () => {
 
   it("shows someone who does not manage guidelines the text without links to the Guideline pages", async () => {
     const user = userEvent.setup();
-    renderSheet(
+    renderPanel(
       { translationContextValue: "Keep names in English.", source: "native" },
       {
         canManageGuidelines: false,
@@ -384,7 +381,7 @@ describe("ContentEditorGuidelineSheet", () => {
   });
 
   it("reads the guidelines of a project in another TMS through that project", async () => {
-    renderSheet(
+    renderPanel(
       { translationContextValue: "", source: "external_tms" },
       {
         projectId: "ext:crowdin:42",

@@ -272,6 +272,27 @@ func TestStringCommentTellsThePersonWhoWorksOnTheString(t *testing.T) {
 		require.Empty(t, f.notices(t, f.comment(t, reply)))
 	})
 
+	t.Run("everyone on the project, with the freelancer who has the string", func(t *testing.T) {
+		f := newStringCommentFixture(t)
+		member, freelancer, idle := f.member(t), f.freelancer(t), f.freelancer(t)
+		task := f.mustTask(t, taskSeed{owner: &freelancer})
+		root := f.comment(t, `,"text":"[@Everyone](mention:everyone) formal?"`)
+		require.ElementsMatch(t, []stringCommentNotice{{member, "mentioned", "", true}, {freelancer, "mentioned", task, false}}, f.notices(t, root))
+		require.NotContains(t, f.notices(t, root), idle)
+		require.Empty(t, f.notices(t, f.comment(t, `,"parentCommentId":"`+root+`"`)), "they don't follow the thread")
+	})
+
+	t.Run("a team it mentions, and not the whole project", func(t *testing.T) {
+		f := newStringCommentFixture(t)
+		reviewer, other := f.member(t), f.member(t)
+		f.mustTask(t, taskSeed{owner: &other})
+		team := f.scope.MustTeam(t, "reviewers", "Reviewers", "")
+		_, err := f.scope.Pool.Exec(t.Context(), `insert into team_memberships (team_id, user_id, role) values ($1, $2, 'member')`, team, reviewer)
+		require.NoError(t, err)
+		require.Equal(t, []stringCommentNotice{{reviewer, "mentioned", "", true}},
+			f.notices(t, f.comment(t, `,"text":"[@Reviewers](mention:team:`+team+`)"`)))
+	})
+
 	t.Run("nobody who has left the workspace", func(t *testing.T) {
 		f := newStringCommentFixture(t)
 		freelancer := f.freelancer(t)

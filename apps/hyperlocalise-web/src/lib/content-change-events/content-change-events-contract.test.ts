@@ -33,6 +33,7 @@ const base: ContentChangeEventRecord = {
   fileId: "file-1",
   fileVersionId: null,
   locale: "fr",
+  queryId: null,
   entityIds: ["tr-1", "tr-2"],
   stringIds: ["key-1", "key-2"],
   occurredAt: new Date("2026-12-13T00:00:00.000Z"),
@@ -69,6 +70,35 @@ describe("toContentChangeEventPayload", () => {
     ).toEqual({ project: { id: "proj-1", branch: "main" }, strings: [{ id: "key-1" }] });
   });
 
+  it("names comments and queries with their string, or the query the comments are on", () => {
+    const comment = { ...base, type: "comment.added" as const, entityIds: ["comment-1"] };
+    expect(toContentChangeEventPayload({ ...comment, stringIds: ["key-1"] }).data).toEqual({
+      project: { id: "proj-1", branch: "main" },
+      file: { id: "file-1" },
+      locale: "fr",
+      comments: [{ id: "comment-1", stringId: "key-1" }],
+    });
+    const general = { branchName: null, fileId: null, locale: null, stringIds: [] };
+    expect(
+      toContentChangeEventPayload({ ...comment, ...general, queryId: "query-1" }).data,
+    ).toEqual({
+      project: { id: "proj-1", branch: null },
+      query: { id: "query-1" },
+      comments: [{ id: "comment-1" }],
+    });
+    expect(
+      toContentChangeEventPayload({
+        ...base,
+        ...general,
+        type: "query.added",
+        entityIds: ["query-1", "query-2"],
+      }).data,
+    ).toEqual({
+      project: { id: "proj-1", branch: null },
+      queries: [{ id: "query-1" }, { id: "query-2" }],
+    });
+  });
+
   it("names the file version of an upload and nothing else on progress events", () => {
     expect(
       toContentChangeEventPayload({
@@ -96,7 +126,7 @@ describe("toContentChangeEventPayload", () => {
     for (const type of WEBHOOK_EVENT_TYPES) {
       expect(go).toContain(`"${type}"`);
     }
-    expect(CONTENT_CHANGE_EVENT_TYPES).toHaveLength(11);
+    expect(CONTENT_CHANGE_EVENT_TYPES).toHaveLength(13);
   });
 });
 

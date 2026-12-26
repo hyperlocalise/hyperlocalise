@@ -202,7 +202,10 @@ export default defineConfig({
       "hyperlocalise/no-outset-state-indicators": "error",
       "hyperlocalise/no-sparkles-icon": "error",
       "hyperlocalise/no-success-toast": "error",
+      "hyperlocalise/dialog-shape": "error",
       "hyperlocalise/file-kind-icon": "error",
+      "hyperlocalise/person-avatar": "error",
+      "hyperlocalise/view-only-fields": "error",
       "hyperlocalise/one-icon-per-meaning": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-field-name": "error",
@@ -229,6 +232,9 @@ export default defineConfig({
       "hyperlocalise/no-faded-content": "error",
       "hyperlocalise/semantic-colors": "error",
       "hyperlocalise/small-text": "error",
+      // Two people on one string: nobody's work is replaced without them knowing.
+      "hyperlocalise/save-states-its-base": "error",
+      "hyperlocalise/translation-field-presence": "error",
     },
     overrides: [
       {
@@ -253,7 +259,11 @@ export default defineConfig({
       },
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],
-        rules: formatjsRulesOff,
+        rules: {
+          ...formatjsRulesOff,
+          "hyperlocalise/save-states-its-base": "off",
+          "hyperlocalise/translation-field-presence": "off",
+        },
       },
       {
         files: [
@@ -314,6 +324,17 @@ export default defineConfig({
           "src/components/marketing/**",
         ],
         rules: { "hyperlocalise/no-outset-state-indicators": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,fixture}.{ts,tsx}",
+          // The shared parts themselves.
+          "src/components/ui/**",
+          // Pages with their own look.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+        ],
+        rules: { "hyperlocalise/dialog-shape": "off", "hyperlocalise/person-avatar": "off" },
       },
       {
         files: [

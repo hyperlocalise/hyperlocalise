@@ -144,8 +144,7 @@ export function SlackIntegrationRow({
                     viewModel.toggleDisabled ||
                     isError ||
                     changeEnabled.isPending ||
-                    connect.isPending ||
-                    !canManage
+                    connect.isPending
                   }
                 />
               </Row>

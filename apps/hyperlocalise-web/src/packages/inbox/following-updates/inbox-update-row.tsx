@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import {
   ArrowUUpLeftIcon,
   BriefcaseIcon,
@@ -53,7 +54,6 @@ import { Text } from "@/components/ui/typography";
 import { LanguageList } from "@/components/ui/language";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
-import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { isService, serviceName } from "@/packages/projects/tracking-syncs/content-source";
 
 import {
@@ -267,17 +267,30 @@ function UpdateMedia({ update, audience }: { update: InboxUpdate; audience: Inbo
       </IconTile>
     );
   }
-  const isAgent = actor.kind === "agent";
+  const badge = (
+    <AvatarBadge intent={bySomeone.intent}>
+      <KindIcon weight="bold" />
+    </AvatarBadge>
+  );
+  if (actor.kind === "agent") {
+    return (
+      <Avatar aria-hidden>
+        {actor.avatarUrl ? <AvatarImage src={actor.avatarUrl} alt="" /> : null}
+        <AvatarFallback>
+          <UnicornIcon className="size-4" />
+        </AvatarFallback>
+        {badge}
+      </Avatar>
+    );
+  }
   return (
-    <Avatar aria-hidden>
-      {actor.avatarUrl ? <AvatarImage src={actor.avatarUrl} alt="" /> : null}
-      <AvatarFallback identity={isAgent ? undefined : actor.userId}>
-        {isAgent ? <UnicornIcon className="size-4" /> : identityInitials(actor.displayName)}
-      </AvatarFallback>
-      <AvatarBadge intent={bySomeone.intent}>
-        <KindIcon weight="bold" />
-      </AvatarBadge>
-    </Avatar>
+    <PersonAvatar
+      userId={actor.userId}
+      name={actor.displayName}
+      avatarUrl={actor.avatarUrl}
+      size="default"
+      badge={badge}
+    />
   );
 }
 

@@ -26,7 +26,7 @@ import { ContentEditorWorkspaceContainer } from "@/components/content-editor/wor
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
 
-import { ContentEditorGuidelineSheet } from "./content-editor-guideline-sheet";
+import { ContentEditorGuidelinePanel } from "./content-editor-guideline-panel";
 
 const organizationSlug = "acme";
 const projectId = "project_1";
@@ -85,7 +85,7 @@ function storyClient(input: {
   } as unknown as GoSvcClient;
 }
 
-function GuidelineSheetStory({
+function GuidelinePanelStory({
   styleGuide,
   workspaceDocuments = [],
   assignments = [],
@@ -105,17 +105,19 @@ function GuidelineSheetStory({
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="h-dvh min-w-[1440px] bg-background text-foreground">
-        <ContentEditorWorkspaceContainer {...vietnameseEditor()} />
-        <ContentEditorGuidelineSheet
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          open
-          canWriteProjects
-          canManageGuidelines
-          onOpenChange={() => {}}
-          client={storyClient({ styleGuide, documents: workspaceDocuments, assignments })}
-        />
+      <div className="flex h-dvh min-w-[1440px] bg-background text-foreground">
+        <div className="min-w-0 flex-1">
+          <ContentEditorWorkspaceContainer {...vietnameseEditor()} />
+        </div>
+        <aside aria-label="Guideline" className="w-[22rem] border-s border-border">
+          <ContentEditorGuidelinePanel
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            canWriteProjects
+            canManageGuidelines
+            client={storyClient({ styleGuide, documents: workspaceDocuments, assignments })}
+          />
+        </aside>
       </div>
     </QueryClientProvider>
   );
@@ -204,10 +206,8 @@ function vietnameseEditor() {
   };
 }
 
-function guidelineDialog(canvasElement: HTMLElement) {
-  return within(
-    within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Guideline" }),
-  );
+function guidelinePanel(canvasElement: HTMLElement) {
+  return within(within(canvasElement).getByRole("complementary", { name: "Guideline" }));
 }
 
 const STYLE_GUIDE = `Audience: people using the product in Vietnamese.
@@ -236,8 +236,8 @@ Use: Chào mừng bạn đến với Hyperlocalise.
 Avoid: Chào mừng.`;
 
 const meta = {
-  title: "CAT/Guideline sheet",
-  component: GuidelineSheetStory,
+  title: "CAT/Guideline panel",
+  component: GuidelinePanelStory,
   // The first-run card is a modal; these stories are about the editor behind it.
   beforeEach: () => markContentEditorFirstRunSeen(),
   parameters: {
@@ -245,14 +245,14 @@ const meta = {
     docs: {
       description: {
         component:
-          "The guideline sheet open over an English → Vietnamese editor. Address the reader as bạn, and keep the product name Hyperlocalise.",
+          "The Guideline panel beside an English → Vietnamese editor. Address the reader as bạn, and keep the product name Hyperlocalise.",
       },
     },
   },
   args: {
     styleGuide: "",
   },
-} satisfies Meta<typeof GuidelineSheetStory>;
+} satisfies Meta<typeof GuidelinePanelStory>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -282,10 +282,10 @@ export const WithStyleGuide: Story = {
     },
   },
   play: async ({ canvasElement }) => {
-    const dialog = await waitFor(() => guidelineDialog(canvasElement));
-    await userEvent.click(dialog.getByRole("tab", { name: "Style guide" }));
-    await expect(await dialog.findByText(/Address the reader as bạn/)).toBeInTheDocument();
-    await expect(dialog.getByText(/Keep the product name Hyperlocalise/)).toBeInTheDocument();
+    const panel = await waitFor(() => guidelinePanel(canvasElement));
+    await userEvent.click(panel.getByRole("tab", { name: "Style guide" }));
+    await expect(await panel.findByText(/Address the reader as bạn/)).toBeInTheDocument();
+    await expect(panel.getByText(/Keep the product name Hyperlocalise/)).toBeInTheDocument();
     await expect(within(canvasElement).getByText(READER_SOURCE)).toBeInTheDocument();
   },
 };
@@ -331,15 +331,15 @@ export const WithDocuments: Story = {
     },
   },
   play: async ({ canvasElement }) => {
-    const dialog = await waitFor(() => guidelineDialog(canvasElement));
-    await expect(await dialog.findByText("Always apply")).toBeInTheDocument();
-    await userEvent.click(dialog.getByRole("button", { name: "Show Vietnamese voice" }));
-    await expect(dialog.getByText(/Do not use/)).toBeInTheDocument();
-    await expect(dialog.getByText("khách hàng", { exact: true })).toBeInTheDocument();
+    const panel = await waitFor(() => guidelinePanel(canvasElement));
+    await expect(await panel.findByText("Always apply")).toBeInTheDocument();
+    await userEvent.click(panel.getByRole("button", { name: "Show Vietnamese voice" }));
+    await expect(panel.getByText(/Do not use/)).toBeInTheDocument();
+    await expect(panel.getByText("khách hàng", { exact: true })).toBeInTheDocument();
     await expect(
-      dialog.getByRole("button", { name: "Show Vietnamese examples" }),
+      panel.getByRole("button", { name: "Show Vietnamese examples" }),
     ).toBeInTheDocument();
-    await expect(dialog.getByText("Vietnam market notes")).toBeInTheDocument();
+    await expect(panel.getByText("Vietnam market notes")).toBeInTheDocument();
     await expect(within(canvasElement).getByText(READER_SOURCE)).toBeInTheDocument();
   },
 };

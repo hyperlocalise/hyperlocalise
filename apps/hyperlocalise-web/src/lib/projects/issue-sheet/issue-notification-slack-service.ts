@@ -169,7 +169,11 @@ export class IssueNotificationSlackService {
       slackUserId,
       updates: own.map((row) => {
         const item = toEmailItem(row, organizationSlug, intl);
-        return { text: copy.subject([item]), url: item.actionHref, quote: item.excerpt };
+        return {
+          text: copy.subject([item]),
+          url: item.actionHref,
+          quote: item.excerpt ?? copy.detail(item),
+        };
       }),
     });
     if (!isErr(result)) return true;

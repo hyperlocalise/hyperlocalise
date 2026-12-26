@@ -101,7 +101,7 @@ export const ContentEditorStringFailure = observer(function ContentEditorStringF
 
   // Someone else's newer text is already next to the person's own, with what to do about it.
   const conflicts = liveSync ? liveSync.edits.conflicts : refusedSaves?.conflicts;
-  if (!failure && conflicts?.noticeOn([segmentId], targetLocale)) return null;
+  if (!failure && conflicts?.needsChoice([segmentId], targetLocale)) return null;
 
   const notice = failure ? (
     <Notice failure={failure} onDismiss={() => failures?.clearString(segmentId)} />

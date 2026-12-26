@@ -15,14 +15,10 @@
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Rows } from "@/components/ui/layout/rows";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-  AvatarImage,
-} from "@/components/ui/avatar";
+import { AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -37,27 +33,25 @@ export type IssueSubscriber = {
 
 const MAX_VISIBLE_SUBSCRIBERS = 3;
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
 function SubscriberAvatar({ subscriber }: { subscriber: IssueSubscriber }) {
   return (
     <Tooltip>
       <TooltipTrigger
         render={
-          <Avatar data-slot="avatar" size="sm" role="img" aria-label={subscriber.displayName} />
+          <Box
+            tagName="span"
+            role="img"
+            aria-label={subscriber.displayName}
+            display="inline-flex"
+            borderRadius="full"
+          />
         }
       >
-        {subscriber.avatarUrl ? <AvatarImage src={subscriber.avatarUrl} alt="" /> : null}
-        <AvatarFallback identity={subscriber.userId}>
-          {initials(subscriber.displayName)}
-        </AvatarFallback>
+        <PersonAvatar
+          userId={subscriber.userId}
+          name={subscriber.displayName}
+          avatarUrl={subscriber.avatarUrl}
+        />
       </TooltipTrigger>
       <TooltipContent>{subscriber.displayName}</TooltipContent>
     </Tooltip>

@@ -19,7 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { AiSwitch } from "@/packages/ai/switching-ai/ai-switch";
 import { aiSwitchMessages } from "@/packages/ai/switching-ai/ai-switch.messages";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import {
@@ -46,7 +46,6 @@ import {
 } from "@/components/ui/table";
 import { Section } from "@/components/ui/section";
 import { Text, Title } from "@/components/ui/typography";
-import { identityInitials } from "@/lib/primitives/identity-visuals";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
@@ -393,11 +392,11 @@ export function TeamDetailPageView({
                   >
                     <TableRowHeader>
                       <Row spacing="1.5u" alignY="center">
-                        <Avatar aria-hidden>
-                          <AvatarFallback identity={member.workosUserId}>
-                            {identityInitials(member.email)}
-                          </AvatarFallback>
-                        </Avatar>
+                        <PersonAvatar
+                          userId={member.workosUserId}
+                          name={member.email}
+                          size="default"
+                        />
                         <Row
                           spacing="1u"
                           spacingY="0.5u"

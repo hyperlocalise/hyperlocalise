@@ -244,6 +244,22 @@ describe("issue inbox notifications email subject and reader", () => {
     );
   });
 
+  it("says how many words a new task is and when it is due, as far as is known", async () => {
+    const dueAt = "2026-12-28T17:00:00Z";
+    const sized = { ...task, wordCount: 1240, dueAt };
+    expect(issueInboxNotificationsPlainText(props([sized]))).toContain(
+      "- You have a new task.\n  1,240 words, due Dec 28, 5:00 PM UTC\n",
+    );
+    expect(await render(IssueInboxNotificationsEmail(props([sized])))).toContain(
+      "1,240 words, due Dec 28, 5:00 PM UTC",
+    );
+    const { detail } = createEmailCopy();
+    expect(detail({ ...task, wordCount: 1 })).toBe("1 word");
+    expect(detail({ ...task, dueAt })).toBe("Due Dec 28, 5:00 PM UTC");
+    expect(detail(task)).toBeNull();
+    expect(detail({ ...sized, type: "job_completed" })).toBeNull();
+  });
+
   it("writes dates in the reader's language, time zone and clock", async () => {
     const item = qaItem({ type: "job_due_changed", dueAt: "2026-12-28T17:00:00Z" });
     const email = {

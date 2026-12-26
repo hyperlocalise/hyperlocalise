@@ -91,6 +91,8 @@ export function ContentEditorCommentAvatar({
   const identity = authorUserId || name;
   return (
     <Avatar size="sm" aria-hidden>
+      {/* The five colors of the people in the editor, the same as their cursors. */}
+      {/* oxlint-disable-next-line hyperlocalise/person-avatar */}
       <AvatarFallback tone={identity ? contentEditorCommentAuthorTint(identity) : "muted"}>
         {name ? contentEditorCommentAuthorInitials(name) : "?"}
       </AvatarFallback>

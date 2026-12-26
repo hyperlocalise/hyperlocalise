@@ -51,7 +51,7 @@ vi.mock("@/packages/documents/editing-markdown/markdown-content", () => ({
   ),
 }));
 
-import { ContentEditorStyleGuideSheet } from "./content-editor-style-guide-sheet";
+import { ContentEditorStyleGuidePanel } from "./content-editor-style-guide-panel";
 
 function createGuidance(overrides: Partial<EditorGuidance> = {}): EditorGuidance {
   return {
@@ -63,7 +63,7 @@ function createGuidance(overrides: Partial<EditorGuidance> = {}): EditorGuidance
   };
 }
 
-function renderSheet(
+function renderPanel(
   load: () => Promise<EditorGuidance>,
   options?: { canWriteProjects?: boolean },
 ) {
@@ -81,11 +81,9 @@ function renderSheet(
   }
 
   return render(
-    <ContentEditorStyleGuideSheet
+    <ContentEditorStyleGuidePanel
       organizationSlug="acme"
       projectId="project_1"
-      open
-      onOpenChange={vi.fn()}
       canWriteProjects={options?.canWriteProjects ?? true}
     />,
     { wrapper: Wrapper },
@@ -96,12 +94,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ContentEditorStyleGuideSheet", () => {
+describe("ContentEditorStyleGuidePanel", () => {
   it("renders markdown style guide content and a settings link for native projects", async () => {
-    renderSheet(async () => createGuidance());
+    renderPanel(async () => createGuidance());
 
     expect(await screen.findByText("Keep product names in English.")).toBeTruthy();
-    expect(screen.getByRole("dialog", { name: "Style guide" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Edit in settings" })).toHaveAttribute(
       "href",
       "/org/acme/projects/project_1/settings",
@@ -109,7 +106,7 @@ describe("ContentEditorStyleGuideSheet", () => {
   });
 
   it("shows an empty state when the project has no style guide", async () => {
-    renderSheet(async () => createGuidance({ styleGuide: "" }));
+    renderPanel(async () => createGuidance({ styleGuide: "" }));
 
     expect(
       await screen.findByText("No style guide yet. Add one in project settings."),
@@ -122,20 +119,20 @@ describe("ContentEditorStyleGuideSheet", () => {
     ["the viewer cannot write projects", {}, false],
     ["the viewer is here only through a task", { taskScoped: true }, true],
   ])("hides the settings link when %s", async (_case, overrides, canWriteProjects) => {
-    renderSheet(async () => createGuidance(overrides), { canWriteProjects });
+    renderPanel(async () => createGuidance(overrides), { canWriteProjects });
 
     expect(await screen.findByText("Keep product names in English.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Edit in settings" })).toBeNull();
   });
 
   it("shows a loading state while the style guide is fetching", () => {
-    renderSheet(() => new Promise(() => {}));
+    renderPanel(() => new Promise(() => {}));
 
     expect(screen.getByText("Loading style guide...")).toBeTruthy();
   });
 
   it("shows an error when the style guide fails to load", async () => {
-    renderSheet(async () => {
+    renderPanel(async () => {
       throw new Error("failed");
     });
 

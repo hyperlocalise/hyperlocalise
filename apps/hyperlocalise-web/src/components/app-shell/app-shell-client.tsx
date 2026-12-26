@@ -128,7 +128,6 @@ export function AppShellClient({
   const isContentEditorWorkspaceRoute = Boolean(parseContentEditorRoute(pathname));
   // The editor uses the same keys to find context, so there the menu opens from its button.
   const commandMenuShortcut = isContentEditorWorkspaceRoute ? null : COMMAND_MENU_SHORTCUT;
-  const knowledgeEnabled = workspaceFeatureFlags.knowledge;
   // Settings pages bring their own menu, padding and scrolling.
   const isSettingsRoute =
     isOrganizationSettingsPath(pathname) || projectRoute?.section === "settings";
@@ -139,11 +138,12 @@ export function AppShellClient({
   const resolvedTmsUserConnectCta = tmsUserConnectQuery.data ?? tmsUserConnectCta;
   const currentUser = useMemo(
     () => ({
+      id: user.id,
       avatarUrl: user.avatarUrl ?? null,
       email: user.email,
       name: user.name,
     }),
-    [user.avatarUrl, user.email, user.name],
+    [user.avatarUrl, user.email, user.id, user.name],
   );
 
   return (
@@ -220,6 +220,7 @@ export function AppShellClient({
                   showBillingLink={showBillingLink}
                   showMembersLink={showMembersLink}
                   user={{
+                    id: user.id,
                     name: user.name,
                     email: user.email,
                     avatar: user.avatarUrl ?? "",
@@ -255,14 +256,8 @@ export function AppShellClient({
 
             <AppShellFooter
               organizationSlug={organizationSlug}
-              projectId={projectRoute?.projectId ?? null}
               showPlan={showBillingLink && autumnConfigured}
-              showGlossaryGuidance={isContentEditorWorkspaceRoute}
-              showIssueGuidance={isContentEditorWorkspaceRoute}
-              showGuideline={knowledgeEnabled && isContentEditorWorkspaceRoute}
-              showStyleGuide={!knowledgeEnabled && isContentEditorWorkspaceRoute}
-              canWriteProjects={canWriteProjects}
-              canManageGuidelines={canManageGuidelines}
+              isContentEditor={isContentEditorWorkspaceRoute}
               currentUser={organizationSlug ? currentUser : undefined}
             />
             <AppShellShortcuts

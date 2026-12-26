@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useRecountContentEditorFile } from "@/components/content-editor/file-progress/content-editor-file-counts";
+import { ContentEditorFileProgressBar } from "@/components/content-editor/file-progress/content-editor-file-progress-bar";
 import { ContentEditorCommentThreadsProvider } from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
 import { useStringCommentMentions } from "./use-string-comment-mentions";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
@@ -28,6 +30,7 @@ import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import { useSyncedLanguage } from "@/lib/harmonia/use-synced-language";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { parseProjectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
+import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { ContentEditorKeyTaskDialog } from "./content-editor-key-task-dialog";
 import {
@@ -876,6 +879,7 @@ export function ProjectFileContentEditorWorkspace({
     setQueueSort("file_order");
   }, [availableQueueSorts, contentEditorFile, queueSort, setQueueSort]);
 
+  const recountFile = useRecountContentEditorFile(organizationSlug, projectId);
   const {
     saveTranslation,
     postComment,
@@ -925,6 +929,7 @@ export function ProjectFileContentEditorWorkspace({
     liveSync,
     refusedSaves,
     failures,
+    onTranslationSaved: recountFile,
     onApprovalSynced: () => {
       invalidateContentEditorIntercomPushQueries(queryClient, organizationSlug, projectId);
       invalidateContentEditorSanityPushQueries(queryClient, organizationSlug, projectId);
@@ -1279,6 +1284,55 @@ export function ProjectFileContentEditorWorkspace({
         ),
       ),
     [assertQaSaveAllowed, contentEditorFile, liveSync],
+  );
+  // A row whose strings came to differ can still be saved as one here: the person has been shown
+  // the other text, and the server refuses to replace any that they have not.
+  useLayoutEffect(
+    () =>
+      refusedSaves.attachSave(
+        async (
+          { sourcePath: cellSourcePath, targetLocale: locale, segmentId },
+          { text, approve, reportedChecks },
+        ) => {
+          const segment = contentEditorFile?.segments.find(
+            (entry) => entry.externalStringId === segmentId,
+          );
+          const qa = segment
+            ? await assertQaSaveAllowed(segment, locale, text, reportedChecks)
+            : undefined;
+          try {
+            await saveTranslation({
+              externalStringId: segmentId,
+              targetLocale: locale,
+              text,
+              approve: isNativeProject ? approve : undefined,
+              qa,
+              ...(segment
+                ? {}
+                : {
+                    fileIdentity: {
+                      sourcePath: cellSourcePath,
+                      externalResourceId: undefined,
+                      resourceType: undefined,
+                    },
+                  }),
+            });
+            return true;
+          } catch (error) {
+            if (error instanceof ContentEditorStaleTranslationError) return false;
+            throw error;
+          }
+        },
+        (segmentId) => void queueSync.refreshRows([segmentId]).catch(() => undefined),
+      ),
+    [
+      assertQaSaveAllowed,
+      contentEditorFile,
+      isNativeProject,
+      queueSync,
+      refusedSaves,
+      saveTranslation,
+    ],
   );
   const assertSingleTargetSaveAllowed = useCallback(
     (segment: { occurrenceCount?: number; divergentLocales?: string[] }, locale: string) => {
@@ -2544,6 +2598,7 @@ export function ProjectFileContentEditorWorkspace({
       occurrences,
       text,
       approve,
+      seenTexts,
       formatChecks,
     }: ContentEditorGroupVariantSaveInput) => {
       if (!contentEditorFile?.canEditTranslations) {
@@ -2580,6 +2635,8 @@ export function ProjectFileContentEditorWorkspace({
         variant: {
           sourcePath: representative.sourcePath,
           occurrenceIds: occurrences.map((occurrence) => occurrence.id),
+          seenTexts,
+          rowId: segment.id,
         },
       });
     },
@@ -3235,6 +3292,29 @@ export function ProjectFileContentEditorWorkspace({
                       </ContentEditorTmSearchContext.Provider>
                     </ContentEditorSavedVersionsContext.Provider>
                   </ContentEditorGroupingView>
+                  <ContentEditorFileProgressBar
+                    scope={{
+                      organizationSlug,
+                      projectId,
+                      sourcePath,
+                      externalResourceId,
+                      resourceType,
+                      targetLocale,
+                      sourcePaths: sourcePathsFilter,
+                      branch,
+                      jobId: queueAdvanced?.jobId,
+                      taskScoped,
+                      isNativeProject,
+                      catGoSvcClient,
+                    }}
+                    queueFilter={queueFilter}
+                    hasQualifier={queueFilterQualifier !== undefined}
+                    availableQueueFilters={availableQueueFilters}
+                    onQueueFilterChange={(filter) => {
+                      setQueueFilter(filter);
+                      setQueueFilterQualifier(undefined);
+                    }}
+                  />
                   <ContentEditorLinkedIssuesDialog
                     open={linkedIssuesOpen}
                     onOpenChange={setLinkedIssuesOpen}

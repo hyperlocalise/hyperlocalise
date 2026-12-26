@@ -23,6 +23,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
+import { contentEditorPresenceMessages as presenceMessages } from "@/packages/content-editor/working-together/presence.messages";
 import { contentEditorRejectionMessages } from "@/components/content-editor/project-file/live-sync/content-editor-rejection.messages";
 import { contentEditorSyncStatusMessages as syncMessages } from "@/packages/content-editor/showing-unsent-edits/unsent-edits.messages";
 import { db, schema } from "@/lib/database/client";
@@ -128,6 +129,10 @@ async function openForTwo(page: Page) {
         ?.screenshot({ path: "test-results/e2e/content-editor-offline/failed-tess.png" })
         .catch(() => undefined),
   };
+  // Seeing her means that the file has arrived in this browser, so that it can go offline.
+  await visible(
+    page.getByRole("button", { name: uiText(presenceMessages.inFile, { names: TESS }) }),
+  );
   const stored = (key: string, text: string, status = "draft") =>
     vi.waitFor(async () => {
       expect((await readTranslations(project.projectId))[key]).toEqual({ text, status });

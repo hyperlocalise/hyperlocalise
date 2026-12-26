@@ -30,7 +30,7 @@ import { LeaveWorkspaceDialog } from "@/app/[lang]/(authenticated)/org/[organiza
 import { LocaleDialog } from "@/components/locale-toggle/locale-dialog";
 import { localeDialogMessages } from "@/components/locale-toggle/locale-dialog.messages";
 import ThemeToggle from "@/components/theme-toggle/theme-toggle";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -69,7 +69,7 @@ import { AppShellStoreProvider } from "./store/app-shell-store-context";
 import { SidebarStoreBridge } from "./store/sidebar-store-bridge";
 import { vendorShellMessages } from "./vendor-shell.messages";
 import { InboxBell } from "./inbox-bell/inbox-bell";
-import { VendorWhatsNewDialog, VendorWhatsNewItem } from "./whats-new/workspace-whats-new";
+import { WorkspaceWhatsNewDialog, WhatsNewItem } from "./whats-new/workspace-whats-new";
 
 type VendorShellClientProps = {
   children: ReactNode;
@@ -127,17 +127,14 @@ export function VendorShellClient({
     [homePath, intl, isVendorManager, teamPath],
   );
   const currentUser = useMemo(
-    () => ({ avatarUrl: user.avatarUrl ?? null, email: user.email, name: user.name }),
-    [user.avatarUrl, user.email, user.name],
+    () => ({
+      id: user.id,
+      avatarUrl: user.avatarUrl ?? null,
+      email: user.email,
+      name: user.name,
+    }),
+    [user.avatarUrl, user.email, user.id, user.name],
   );
-  const initials =
-    user.name
-      .split(" ")
-      .slice(0, 2)
-      .map((namePart) => namePart[0])
-      .join("")
-      .toUpperCase() || "HL";
-
   // Pages refuse a vendor on the server when they load their data. This sends a vendor back
   // from the few pages that load nothing on the server; their requests are refused anyway.
   const isAllowedPage = isVendorPagePath(pathname);
@@ -224,10 +221,12 @@ export function VendorShellClient({
                     <DropdownMenuTrigger
                       render={
                         <Button variant="outline" size="icon-sm" shape="pill">
-                          <Avatar size="md">
-                            <AvatarImage src={user.avatarUrl ?? ""} alt={user.name} />
-                            <AvatarFallback>{initials}</AvatarFallback>
-                          </Avatar>
+                          <PersonAvatar
+                            userId={user.id}
+                            name={user.name}
+                            avatarUrl={user.avatarUrl}
+                            size="md"
+                          />
                           <VisuallyHidden>
                             <FormattedMessage
                               {...navUserMessages.openAccountMenu}
@@ -256,7 +255,7 @@ export function VendorShellClient({
                         <GlobeIcon className="size-4" />
                         <FormattedMessage {...localeDialogMessages.menuItem} />
                       </DropdownMenuItem>
-                      <VendorWhatsNewItem
+                      <WhatsNewItem
                         organizationSlug={activeOrganization.slug}
                         onOpen={() => setWhatsNewOpen(true)}
                       />
@@ -294,7 +293,7 @@ export function VendorShellClient({
           </SidebarInset>
         </SidebarProvider>
         <LocaleDialog open={languageDialogOpen} onOpenChange={setLanguageDialogOpen} />
-        <VendorWhatsNewDialog
+        <WorkspaceWhatsNewDialog
           organizationSlug={activeOrganization.slug}
           open={whatsNewOpen}
           onOpenChange={setWhatsNewOpen}

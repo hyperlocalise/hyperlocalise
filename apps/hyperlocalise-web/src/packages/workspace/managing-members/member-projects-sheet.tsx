@@ -15,8 +15,8 @@
 import type { ComponentProps, ReactElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -29,7 +29,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
-import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { List, ListItem } from "@/components/ui/list";
 
 import {
@@ -77,14 +76,12 @@ export function MemberProjectsSheet({
           <>
             <SheetHeader divider>
               <Row spacing="1.5u" alignY="start">
-                <Avatar size="lg">
-                  {member.avatarUrl ? (
-                    <AvatarImage src={member.avatarUrl} alt={member.displayName} />
-                  ) : null}
-                  <AvatarFallback identity={member.workosUserId}>
-                    {identityInitials(member.displayName)}
-                  </AvatarFallback>
-                </Avatar>
+                <PersonAvatar
+                  userId={member.userId ?? member.workosUserId}
+                  name={member.displayName}
+                  avatarUrl={member.avatarUrl}
+                  size="lg"
+                />
                 <Rows spacing="0.5u" minWidth="0">
                   <SheetTitle>{member.displayName}</SheetTitle>
                   <SheetDescription>

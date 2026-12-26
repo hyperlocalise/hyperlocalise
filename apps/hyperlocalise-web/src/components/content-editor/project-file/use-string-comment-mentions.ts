@@ -13,15 +13,18 @@
  * Version 2.0 or later.
  */
 import { useMemo } from "react";
+import { useIntl } from "react-intl";
 
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { MarkdownMentions } from "@/packages/documents/editing-markdown/mention-links";
+import { mentionGroups } from "@/packages/documents/editing-markdown/mention-groups";
 
-/** Finds people in the project to mention in the comments of a string. */
+/** Finds people and teams in the project to mention in the comments of a string. */
 export function useStringCommentMentions(
   organizationSlug: string,
   projectId: string,
 ): MarkdownMentions {
+  const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
 
   return useMemo<MarkdownMentions>(
@@ -43,11 +46,12 @@ export function useStringCommentMentions(
             avatarUrl: entry.avatarUrl,
             isAgent: false,
           })),
-          // String comments mention people only.
+          groups: mentionGroups(intl, query, body.mentionSuggestions),
+          // String comments mention people and groups only.
           issues: [],
         };
       },
     }),
-    [goSvcClient, organizationSlug, projectId],
+    [goSvcClient, intl, organizationSlug, projectId],
   );
 }

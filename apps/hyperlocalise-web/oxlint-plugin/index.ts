@@ -12,6 +12,9 @@
  */
 import { definePlugin } from "@oxlint/plugins";
 
+import dialogShape from "./rules/dialog-shape.ts";
+import personAvatar from "./rules/person-avatar.ts";
+import viewOnlyFields from "./rules/view-only-fields.ts";
 import failureMessageOpening from "./rules/failure-message-opening.ts";
 import fileKindIcon from "./rules/file-kind-icon.ts";
 import groupSpacing from "./rules/group-spacing.ts";
@@ -47,14 +50,19 @@ import requireLanguageCue from "./rules/require-language-cue.ts";
 import requirePlural from "./rules/require-plural.ts";
 import requireTextLanguage from "./rules/require-text-language.ts";
 import requireTitleRole from "./rules/require-title-role.ts";
+import saveStatesItsBase from "./rules/save-states-its-base.ts";
 import spacingSteps from "./rules/spacing-steps.ts";
 import statusBadge from "./rules/status-badge.ts";
 import titlePairs from "./rules/title-pairs.ts";
+import translationFieldPresence from "./rules/translation-field-presence.ts";
 
 // Our own UI rules, shared in spirit with Iris's tools/oxlint-plugin-iris.
 export default definePlugin({
   meta: { name: "hyperlocalise" },
   rules: {
+    "view-only-fields": viewOnlyFields,
+    "person-avatar": personAvatar,
+    "dialog-shape": dialogShape,
     "failure-message-opening": failureMessageOpening,
     "file-kind-icon": fileKindIcon,
     "group-spacing": groupSpacing,
@@ -85,6 +93,7 @@ export default definePlugin({
     "require-plural": requirePlural,
     "require-text-language": requireTextLanguage,
     "require-title-role": requireTitleRole,
+    "save-states-its-base": saveStatesItsBase,
     "spacing-steps": spacingSteps,
     "status-badge": statusBadge,
     "motion-tokens": motionTokens,
@@ -93,5 +102,6 @@ export default definePlugin({
     "semantic-colors": semanticColors,
     "small-text": smallText,
     "title-pairs": titlePairs,
+    "translation-field-presence": translationFieldPresence,
   },
 });

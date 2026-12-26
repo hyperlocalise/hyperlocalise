@@ -649,6 +649,15 @@ export class ContentEditorWorkspaceOrchestrator {
     );
   }
 
+  /** Opens a tool where it is docked, or over the narrow workspace, which has no rail. */
+  showTool(view: ContentEditorViewId) {
+    if (this.viewInputs.isCompact) {
+      this.viewInputs.setCompactTool(view);
+    } else {
+      this.layout.openView(view);
+    }
+  }
+
   /** The grid of strings is on screen; it only docks, so narrow workspaces never show it. */
   get showsGrid() {
     return this.isDockedViewVisible("grid");

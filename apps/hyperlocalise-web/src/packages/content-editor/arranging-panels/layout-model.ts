@@ -103,9 +103,12 @@ export const CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS = [
   "key",
   "qa",
   "comments",
+  "queries",
   "visual",
   "source",
   "glossary",
+  "guideline",
+  "style-guide",
   "unicode",
   "activity",
 ] as const satisfies readonly ContentEditorViewId[];

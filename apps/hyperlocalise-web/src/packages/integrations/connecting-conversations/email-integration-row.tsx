@@ -114,7 +114,7 @@ export function EmailIntegrationRow({
                 aria-label={intl.formatMessage(
                   emailIntegrationRowMessages.enableEmailAgentAriaLabel,
                 )}
-                disabled={isLoading || isError || changeEnabled.isPending || !canManage}
+                disabled={isLoading || isError || changeEnabled.isPending}
               />
             </Row>
           </Column>

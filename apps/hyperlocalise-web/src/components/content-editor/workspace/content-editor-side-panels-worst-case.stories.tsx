@@ -213,7 +213,6 @@ function SidePanels() {
       <Panel name="Glossary" padded={false}>
         <ContentEditorGlossaryGuidance
           renderGlossaryLink={renderGlossaryLink}
-          variant="docked"
           intelligence={{ ...contentEditorIntelligenceFixture, glossaryConcepts: concepts }}
           sourceText="Resell"
           sourceLocale="en-US"
