@@ -2,8 +2,12 @@ package contenteditor
 
 import (
 	"context"
+	"errors"
+	"slices"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -92,9 +96,53 @@ type copySave struct {
 	revisionID string // empty when the write changed neither the text nor the status
 }
 
-// writeCopies writes the same text to every copy that is not unchanged, and records its revision.
-func writeCopies(ctx context.Context, tx pgx.Tx, write ManualTranslationWrite, actorUserID, operationID string, saves []*copySave) error {
+// saveGuards is what decides whether strings may be saved.
+type saveGuards struct {
+	isProtected bool // one of them is on a protected branch
+	// locked and waiting are string IDs in lower case. Waiting ones need their source text approved.
+	locked, waiting map[string]bool
+	// sourceText and groupID are those of the string the save was made from. The group is empty when
+	// the string has no source file.
+	sourceText, groupID string
+	qaPolicy            []byte
+}
+
+func readSaveGuards(ctx context.Context, tx pgx.Tx, organizationID, projectID, targetLocale, keyID string, keyIDs []string) (saveGuards, error) {
+	guards := saveGuards{locked: map[string]bool{}, waiting: map[string]bool{}}
+	idsInto := func(set map[string]bool) func(pgx.Rows) error {
+		return func(rows pgx.Rows) error {
+			ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+			for _, id := range ids {
+				set[CanonicalID(id)] = true
+			}
+			return err
+		}
+	}
+	batch := &pgx.Batch{}
+	batch.Queue(protectedKeysSQL, projectID, keyIDs).QueryRow(func(row pgx.Row) error { return row.Scan(&guards.isProtected) })
+	batch.Queue(lockedKeysSQL, organizationID, projectID, targetLocale, UniqueIDs(keyIDs, len(keyIDs))).Query(idsInto(guards.locked))
+	batch.Queue(sourcereview.AwaitingSQL, projectID, keyIDs).Query(idsInto(guards.waiting))
+	batch.Queue(sourceTextSQL, keyID).QueryRow(func(row pgx.Row) error { return row.Scan(&guards.sourceText) })
+	batch.Queue(groupIDSQL, organizationID, projectID, keyID).QueryRow(func(row pgx.Row) error {
+		if err := row.Scan(&guards.groupID); !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		return nil
+	})
+	batch.Queue(QaPolicySQL, projectID, organizationID).QueryRow(func(row pgx.Row) error { return row.Scan(&guards.qaPolicy) })
+	err := tx.SendBatch(ctx, batch).Close()
+	return guards, err
+}
+
+// writeCopies tags the transaction and writes the same text to every copy that is not unchanged, and records its revision.
+func writeCopies(ctx context.Context, tx pgx.Tx, tags synctag.Tags, write ManualTranslationWrite, actorUserID, operationID string, saves []*copySave) error {
+	if !slices.ContainsFunc(saves, func(save *copySave) bool { return !save.unchanged }) {
+		return nil
+	}
 	translations := &pgx.Batch{}
+	if err := synctag.Queue(ctx, translations, tags); err != nil {
+		return err
+	}
 	for _, save := range saves {
 		if save.unchanged {
 			continue
@@ -103,9 +151,6 @@ func writeCopies(ctx context.Context, tx pgx.Tx, write ManualTranslationWrite, a
 		translations.Queue(manualTranslationSQL, write.args()...).QueryRow(func(row pgx.Row) error {
 			return row.Scan(save.written.fields()...)
 		})
-	}
-	if translations.Len() == 0 {
-		return nil
 	}
 	if err := tx.SendBatch(ctx, translations).Close(); err != nil {
 		return err

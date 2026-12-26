@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"maps"
 	"net/http"
@@ -263,19 +264,11 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 	if body.Group != nil && (Trim(body.Group.SourcePath) == "" || len(body.Group.SourcePaths) > MaxGroupSaveOccurrences || len(body.Group.OccurrenceIDs) > MaxGroupSaveOccurrences) {
 		return nil, 0, Failure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	if body.Group == nil {
-		if err := api.RejectIfLocked(r, actor, project, targetLocale, []string{Trim(body.ExternalStringID)}); err != nil {
-			return nil, 0, err
-		}
-	}
 	keyID, err := api.RequireTranslationKey(r, actor, project, sourcePath, body.ExternalStringID)
 	if err != nil {
 		if catErr, ok := errors.AsType[*Error](err); ok && catErr.Code == "cat_segment_not_found" {
 			return nil, 0, Failure(400, "translation_key_not_found", "Translation key not found")
 		}
-		return nil, 0, err
-	}
-	if err := api.RejectProtectedKey(r.Context(), project.ID, keyID); err != nil {
 		return nil, 0, err
 	}
 	tx, err := api.Pool.Begin(r.Context())
@@ -304,36 +297,37 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 			keyIDs = []string{keyID}
 		}
 	}
-	if err := RejectProtectedKeys(r.Context(), tx, project.ID, keyIDs); err != nil {
+	guards, err := readSaveGuards(r.Context(), tx, actor.OrganizationID, project.ID, targetLocale, keyID, keyIDs)
+	if err != nil {
 		return nil, 0, err
+	}
+	lockedIDs := guards.locked
+	if body.Group == nil && lockedIDs[CanonicalID(keyID)] {
+		return nil, 0, Failure(409, "cat_segment_locked", "This string is locked")
+	}
+	if guards.isProtected {
+		return nil, 0, protectedBranchFailure()
 	}
 	// A translator changes only the strings their open tasks give them, in those languages.
 	keyIDs, err = HoldTranslatorSaveToTasks(r.Context(), tx, actor, project.ID, targetLocale, keyID, keyIDs)
 	if err != nil {
 		return nil, 0, err
 	}
-	lockedIDs, err := LockedKeyIDs(r, tx, actor, project, targetLocale, keyIDs)
-	if err != nil {
-		return nil, 0, err
-	}
-	if body.Group == nil && lockedIDs[CanonicalID(keyID)] {
-		return nil, 0, Failure(409, "cat_segment_locked", "Segment is locked")
-	}
 	// A string is translated once its source text is approved. Copies that wait are left alone.
-	waiting, err := sourcereview.Awaiting(r.Context(), tx, project.ID, keyIDs)
-	if err != nil {
-		return nil, 0, err
-	}
-	if waiting[CanonicalID(keyID)] {
+	if guards.waiting[CanonicalID(keyID)] {
 		return nil, 0, Failure(409, sourcereview.PendingCode, sourcereview.PendingMessage)
 	}
-	for id := range waiting {
+	for id := range guards.waiting {
 		lockedIDs[id] = true
 	}
 	// Before the translation's version: a source change also bumps that, by marking it outdated.
-	if err = rejectChangedSource(r.Context(), tx, keyID, body.BaseSourceText); err != nil {
+	if err = sourceChange(guards.sourceText, body.BaseSourceText); err != nil {
 		return nil, 0, err
 	}
+	if guards.groupID == "" {
+		return nil, 0, fmt.Errorf("find the group of string %s: %w", keyID, pgx.ErrNoRows)
+	}
+	groupID, qaPolicy := guards.groupID, guards.qaPolicy
 	var stale staleCopies
 	status := "draft"
 	var reviewedAt *time.Time
@@ -344,10 +338,6 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 		reviewedAt = &now
 		reviewedBy = &actor.UserID
 	}
-	groupID, err := QueryGroupID(r.Context(), tx, actor.OrganizationID, project.ID, keyID)
-	if err != nil {
-		return nil, 0, err
-	}
 	operationID := ""
 	if len(keyIDs) > 1 {
 		operationID = uuid.NewString()
@@ -355,13 +345,6 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 	tags := actor.syncTags()
 	if operationID != "" {
 		tags = tags.WithOperation(operationID)
-	}
-	if err = synctag.Tag(r.Context(), tx, tags); err != nil {
-		return nil, 0, err
-	}
-	qaPolicy, err := LoadQaPolicy(r.Context(), tx, actor.OrganizationID, project.ID)
-	if err != nil {
-		return nil, 0, err
 	}
 	qaTrigger := "editor_save"
 	if body.Approve != nil && *body.Approve {
@@ -438,7 +421,7 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 		}
 		return nil, 0, Failure(409, "cat_segment_locked", "Segment is locked")
 	}
-	if err = writeCopies(r.Context(), tx, ManualTranslationWrite{
+	if err = writeCopies(r.Context(), tx, tags, ManualTranslationWrite{
 		OrganizationID: actor.OrganizationID,
 		ProjectID:      project.ID,
 		TargetLocale:   targetLocale,
@@ -910,7 +893,14 @@ func RejectProtectedKeys(ctx context.Context, db DB, projectID string, keyIDs []
 		return nil
 	}
 	var protected bool
-	err := db.QueryRow(ctx, `
+	err := db.QueryRow(ctx, protectedKeysSQL, projectID, keyIDs).Scan(&protected)
+	if err != nil || !protected {
+		return err
+	}
+	return protectedBranchFailure()
+}
+
+const protectedKeysSQL = `
 		select exists (
 			select 1
 			from project_translation_keys k
@@ -918,10 +908,9 @@ func RejectProtectedKeys(ctx context.Context, db DB, projectID string, keyIDs []
 				on b.project_id = k.project_id and b.name = k.branch_name
 				and b.status = 'active' and b.is_protected
 			where k.project_id = $1 and k.id = any($2::uuid[])
-		)`, projectID, keyIDs).Scan(&protected)
-	if err != nil || !protected {
-		return err
-	}
+		)`
+
+func protectedBranchFailure() error {
 	return Failure(http.StatusConflict, "protected_branch", "This branch is protected.")
 }
 
