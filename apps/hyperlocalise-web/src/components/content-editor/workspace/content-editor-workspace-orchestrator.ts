@@ -229,7 +229,10 @@ export class ContentEditorWorkspaceOrchestrator {
     this.layout = new ContentEditorLayoutStore(
       options?.layoutPreset ? fixedContentEditorLayoutDeps(options.layoutPreset) : undefined,
     );
-    this.ui = new ContentEditorWorkspaceUiStore({ layout: this.layout });
+    this.ui = new ContentEditorWorkspaceUiStore({
+      layout: this.layout,
+      showCompactSearch: () => this.showCompactSearch(),
+    });
     this.segmentQueries = new ContentEditorSegmentQueryController(this);
     this.queue.filter = options?.initialQueueFilter ?? "all";
     this.queue.sort = options?.initialQueueSort ?? "file_order";
@@ -660,6 +663,22 @@ export class ContentEditorWorkspaceOrchestrator {
     } else {
       this.layout.openView(view);
     }
+  }
+
+  /**
+   * Shows the search box in the narrow workspace: in its AI tab, or in a sheet over a file
+   * preview, which has no tabs. A wide workspace docks the box, so nothing happens there.
+   */
+  private showCompactSearch() {
+    if (!this.viewInputs.isCompact) {
+      return;
+    }
+    if (this.compactShowsFilePane) {
+      this.viewInputs.setCompactTool("tm");
+      return;
+    }
+    this.viewInputs.setCompactTool(null);
+    this.viewInputs.showCompactPanel("ai");
   }
 
   /** The grid of strings is on screen; it only docks, so narrow workspaces never show it. */
