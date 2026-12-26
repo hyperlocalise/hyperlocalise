@@ -3,6 +3,7 @@ package tmscatalog
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -217,9 +218,7 @@ func TestPhraseListsJobsFromPhraseStrings(t *testing.T) {
 				"branch":        map[string]any{"name": "feature"},
 				"keys":          []any{map[string]any{"id": "k1", "name": "home.index.headline"}},
 			}
-			for field, value := range job {
-				detail[field] = value
-			}
+			maps.Copy(detail, job)
 			jobTestJSON(t, w, detail)
 		},
 		"GET /projects/p1/jobs/gone": func(w http.ResponseWriter, _ *http.Request) {

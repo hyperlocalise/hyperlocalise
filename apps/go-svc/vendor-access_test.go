@@ -124,7 +124,7 @@ func newTaskFixture(t *testing.T, role string) taskFixture {
 	}
 	f := taskFixture{
 		scope:     scope,
-		editor:    &editorCatAPI{editorCatCore: editorCatCore{Pool: scope.Pool}, membership: scope.Membership(seeded)},
+		editor:    &editorCatAPI{Pool: scope.Pool, membership: scope.Membership(seeded)},
 		jobs:      &projectAPI{pool: scope.Pool, membership: scope.Membership(seeded)},
 		path:      "locales/app.json",
 		otherPath: "locales/other.json",
@@ -1118,7 +1118,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		}
 		raw, err := os.ReadFile(file)
 		require.NoError(t, err)
-		for _, line := range strings.Split(string(raw), "\n") {
+		for line := range strings.SplitSeq(string(raw), "\n") {
 			code := line
 			if i := strings.Index(code, "//"); i >= 0 {
 				code = code[:i]
@@ -1182,7 +1182,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		}
 		raw, err := os.ReadFile(file)
 		require.NoError(t, err)
-		for _, line := range strings.Split(string(raw), "\n") {
+		for line := range strings.SplitSeq(string(raw), "\n") {
 			if strings.HasPrefix(strings.TrimSpace(line), "func ") || strings.HasPrefix(strings.TrimSpace(line), "//") {
 				continue
 			}
@@ -1448,7 +1448,7 @@ func TestTaskScopedQueueCarriesNoTeamsButTheQaRules(t *testing.T) {
 	// The same project for an admin still carries its team and glossaries, and no QA rules here.
 	leaveVendorTeams(t, f.scope)
 	f.scope.SetRole(t, "admin")
-	admin := &editorCatAPI{editorCatCore: editorCatCore{Pool: f.scope.Pool}, membership: f.scope.Membership("admin")}
+	admin := &editorCatAPI{Pool: f.scope.Pool, membership: f.scope.Membership("admin")}
 	adminBody := editorCatRequestScope(admin, f.scope, http.MethodGet, editorCatPathFor(f.scope, "/files/detail/cat/queue?sourcePath="+url.QueryEscape(f.path)+"&targetLocale=fr"), "").Body.String()
 	for _, teamField := range []string{"Default team name", "projectTeamId", "projectTeamSlug", "canContributeTeamGlossary"} {
 		require.Contains(t, adminBody, teamField)
@@ -1474,7 +1474,7 @@ func TestTaskScopedCommentsNameAuthorsWithoutEmail(t *testing.T) {
 	f.scope.MustTeam(t, "default", "Default", "")
 	leaveVendorTeams(t, f.scope)
 	f.scope.SetRole(t, "admin")
-	admin := &editorCatAPI{editorCatCore: editorCatCore{Pool: f.scope.Pool}, membership: f.scope.Membership("admin")}
+	admin := &editorCatAPI{Pool: f.scope.Pool, membership: f.scope.Membership("admin")}
 	adminBody := editorCatRequestScope(admin, f.scope, http.MethodGet, editorCatPathFor(f.scope, "/files/detail/cat"+path), "").Body.String()
 	require.Contains(t, adminBody, other+"@example.test")
 }
@@ -1685,10 +1685,10 @@ func TestVendorRefusedByEveryActorCheck(t *testing.T) {
 }
 
 func TestRedactJobForVendorHidesWhatGeneratedTheJob(t *testing.T) {
-	job := jobWithProjectRecord{jobRecord: jobRecord{
+	job := jobWithProjectRecord{
 		InputPayload:    json.RawMessage(`{"metadata": {"modelProvider": "lara", "title": "Release"}}`),
 		GenerationModel: json.RawMessage(`{"provider": "lara", "model": "lara", "credentialSource": "gateway"}`),
-	}}
+	}
 	redactJobForVendor(&job)
 	require.Nil(t, job.GenerationModel)
 	require.JSONEq(t, `{"metadata": {"title": "Release"}}`, string(job.InputPayload))

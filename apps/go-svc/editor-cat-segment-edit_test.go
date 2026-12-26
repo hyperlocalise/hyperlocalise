@@ -81,13 +81,11 @@ func segmentEditKeyID(t *testing.T, scope *testenv.Scope, fileID, key string) st
 	return id
 }
 
-func intPtr(value int) *int { return &value }
-
 func TestEditorCatSplitSegmentThenJoinItBack(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "Title", "First sentence. Second sentence.", "Last")
 
-	status, body := postSegmentEdit(api, scope, "split", ids[1], intPtr(len("First sentence. ")), false)
+	status, body := postSegmentEdit(api, scope, "split", ids[1], new(len("First sentence. ")), false)
 	require.Equal(t, http.StatusOK, status, body)
 	require.Len(t, body["segments"], 2)
 	require.Equal(t, []segmentEditTestKey{
@@ -101,7 +99,7 @@ func TestEditorCatSplitSegmentThenJoinItBack(t *testing.T) {
 
 	// Splitting a sentence again moves the sentences after it up one.
 	first := segmentEditKeyID(t, scope, fileID, "word/document.xml#2#srx.0")
-	status, body = postSegmentEdit(api, scope, "split", first, intPtr(len("First ")), false)
+	status, body = postSegmentEdit(api, scope, "split", first, new(len("First ")), false)
 	require.Equal(t, http.StatusOK, status, body)
 	require.Equal(t, []string{"First ", "sentence. ", "Second sentence."}, segmentEditSaved(t, scope, fileID)[0].Parts)
 	require.Equal(t, "word/document.xml#2#srx.2", segmentEditKeys(t, scope, fileID)[3].Key)
@@ -128,7 +126,7 @@ func TestEditorCatSplitThenJoinAnImportedSegment(t *testing.T) {
 	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set imported_source_text=source_text where repository_source_file_id=$1`, fileID)
 	require.NoError(t, err)
 
-	status, body := postSegmentEdit(api, scope, "split", ids[0], intPtr(len("First sentence. ")), false)
+	status, body := postSegmentEdit(api, scope, "split", ids[0], new(len("First sentence. ")), false)
 	require.Equal(t, http.StatusOK, status, body)
 	status, body = postSegmentEdit(api, scope, "join-next", segmentEditKeyID(t, scope, fileID, "word/document.xml#1#srx.0"), nil, false)
 	require.Equal(t, http.StatusOK, status, body)
@@ -138,7 +136,7 @@ func TestEditorCatSplitThenJoinAnImportedSegment(t *testing.T) {
 	}, segmentEditKeys(t, scope, fileID))
 
 	// The joined paragraph splits again.
-	status, body = postSegmentEdit(api, scope, "split", segmentEditKeyID(t, scope, fileID, "word/document.xml#1"), intPtr(len("First sentence. ")), false)
+	status, body = postSegmentEdit(api, scope, "split", segmentEditKeyID(t, scope, fileID, "word/document.xml#1"), new(len("First sentence. ")), false)
 	require.Equal(t, http.StatusOK, status, body)
 }
 
@@ -160,14 +158,14 @@ func TestEditorCatJoinParagraphsThenSplitAtTheJoinPoint(t *testing.T) {
 	require.JSONEq(t, `{"HLJNPH_0_1":"¶","HLJNPH_0_2":"¶"}`, string(tags))
 
 	// A joined segment splits only at a join point.
-	status, body := postSegmentEdit(api, scope, "split", joinedID, intPtr(4), false)
+	status, body := postSegmentEdit(api, scope, "split", joinedID, new(4), false)
 	require.Equal(t, http.StatusConflict, status, body)
 	require.Equal(t, "split_inside_joined_segment", body["error"])
 
 	// Right after the second marker: the last paragraph comes apart, the first two stay joined.
 	joined := segmentedit.JoinText(texts)
 	afterSecond := segmentedit.JoinMarkerSpans(joined)[1][1]
-	status, body = postSegmentEdit(api, scope, "split", joinedID, intPtr(afterSecond), false)
+	status, body = postSegmentEdit(api, scope, "split", joinedID, new(afterSecond), false)
 	require.Equal(t, http.StatusOK, status, body)
 	require.Equal(t, []segmentEditTestKey{
 		{segmentedit.JoinKey(keys[:2]), segmentedit.JoinText(texts[:2]), 1},
@@ -264,7 +262,7 @@ func TestEditorCatSplitPreservesIDsTranslationsCommentsAndHistory(t *testing.T) 
 	mustEditorCatTranslation(t, scope, ids[0], "de", "Erster Satz. Zweiter Satz.", "draft")
 	mustEditorCatComment(t, scope, ids[0], "fr", "comment", "open", "Keep this comment")
 
-	status, body := postSegmentEdit(api, scope, "split", ids[0], intPtr(len("First sentence. ")), false)
+	status, body := postSegmentEdit(api, scope, "split", ids[0], new(len("First sentence. ")), false)
 	require.Equal(t, http.StatusOK, status, body)
 	require.Empty(t, body["removedExternalStringIds"])
 	segments := body["segments"].([]any)
@@ -340,7 +338,7 @@ func TestEditorCatUnjoinSplitsTranslationsAtJoinMarkerAndShiftsMarkers(t *testin
 	// Split right after the first marker: "One" on left, "Two¶Three" on right (with marker re-indexed to 1).
 	joinedSource := segmentedit.JoinText([]string{"One", "Two", "Three"})
 	afterFirst := segmentedit.JoinMarkerSpans(joinedSource)[0][1]
-	status, body = postSegmentEdit(api, scope, "split", ids[0], intPtr(afterFirst), false)
+	status, body = postSegmentEdit(api, scope, "split", ids[0], new(afterFirst), false)
 	require.Equal(t, http.StatusOK, status, body)
 	segments := body["segments"].([]any)
 	require.Len(t, segments, 2)
@@ -383,7 +381,7 @@ func TestEditorCatSegmentEditRefusals(t *testing.T) {
 		"at the start":         0,
 		"past the end":         100,
 	} {
-		status, body := postSegmentEdit(api, scope, "split", ids[0], intPtr(offset), false)
+		status, body := postSegmentEdit(api, scope, "split", ids[0], new(offset), false)
 		require.Equal(t, http.StatusBadRequest, status, name)
 		require.Equal(t, "invalid_split_offset", body["error"], name)
 	}
@@ -461,7 +459,7 @@ func TestEditorCatSplitParagraphAnUploadHadSplit(t *testing.T) {
 	mustHiddenBySync(t, scope, fileID, "word/document.xml#1#srx.0", "First sentence. ")
 	mustHiddenBySync(t, scope, fileID, "word/document.xml#1#srx.1", "Second sentence.")
 
-	status, body := postSegmentEdit(api, scope, "split", ids[0], intPtr(len("First sentence. ")), false)
+	status, body := postSegmentEdit(api, scope, "split", ids[0], new(len("First sentence. ")), false)
 	require.Equal(t, http.StatusOK, status, body)
 	require.Equal(t, []segmentEditTestKey{
 		{"word/document.xml#1#srx.0", "First sentence. ", 1},
@@ -486,7 +484,7 @@ func TestEditorCatSegmentEditIgnoresSentencesAnUploadDropped(t *testing.T) {
 	mustHiddenBySync(t, scope, fileID, "word/document.xml#1#srx.2", "Four.")
 
 	second := segmentEditKeyID(t, scope, fileID, "word/document.xml#1#srx.1")
-	status, body := postSegmentEdit(api, scope, "split", second, intPtr(len("Two ")), false)
+	status, body := postSegmentEdit(api, scope, "split", second, new(len("Two ")), false)
 	require.Equal(t, http.StatusOK, status, body)
 	require.Equal(t, []segmentEditTestKey{
 		{"word/document.xml#1#srx.0", "One. ", 1},
@@ -525,7 +523,7 @@ func TestEditorCatJoinSentencesKeepsTheSpaceBetweenTranslations(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "admin")
 	fileID, ids := mustSegmentEditParagraphs(t, scope, segmentEditTestPath, "Hello. World.")
 
-	status, body := postSegmentEdit(api, scope, "split", ids[0], intPtr(len("Hello.")), false)
+	status, body := postSegmentEdit(api, scope, "split", ids[0], new(len("Hello.")), false)
 	require.Equal(t, http.StatusOK, status, body)
 	rightID := segmentEditKeyID(t, scope, fileID, "word/document.xml#1#srx.1")
 	require.Equal(t, " World.", segmentEditKeys(t, scope, fileID)[1].SourceText)

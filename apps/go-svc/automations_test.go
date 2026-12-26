@@ -459,7 +459,7 @@ func TestWorkspaceAutomationRejectsOversizedAndInvalidFields(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, tooLongInstructions.Code, tooLongInstructions.Body.String())
 
 	tooManySkills := `{"name":"Skills","skillIds":[`
-	for i := 0; i < automationSkillMaxCount+1; i++ {
+	for i := range automationSkillMaxCount + 1 {
 		if i > 0 {
 			tooManySkills += ","
 		}

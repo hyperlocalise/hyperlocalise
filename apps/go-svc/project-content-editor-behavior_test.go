@@ -225,12 +225,10 @@ func TestConcurrentContentEditorBehaviorToggle(t *testing.T) {
 	const concurrency = 12
 	var wg sync.WaitGroup
 	results := make(chan *contentEditorBehaviorResponseBody, concurrency)
-	for i := 0; i < concurrency; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range concurrency {
+		wg.Go(func() {
 			results <- patchContentEditorBehavior(api, scope, true)
-		}()
+		})
 	}
 	wg.Wait()
 	close(results)

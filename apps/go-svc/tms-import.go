@@ -196,8 +196,7 @@ func tmsProviderFailure(conn tmsConnection, err error) error {
 	if errors.Is(err, tmscatalog.ErrAccountRequired) {
 		return &tmsFailure{http.StatusConflict, "tms_account_required", fmt.Sprintf("Add your account UID to the %s connection in Integrations, then try again", conn.DisplayName)}
 	}
-	var providerErr *tmscatalog.ProviderError
-	if errors.As(err, &providerErr) {
+	if providerErr, ok := errors.AsType[*tmscatalog.ProviderError](err); ok {
 		status := http.StatusBadGateway
 		if providerErr.Status == http.StatusUnauthorized || providerErr.Status == http.StatusForbidden {
 			status = http.StatusConflict
@@ -210,8 +209,7 @@ func tmsProviderFailure(conn tmsConnection, err error) error {
 
 // tmsExportMessage is what an import run records when the export fails.
 func tmsExportMessage(conn tmsConnection, err error) string {
-	var failure *tmsFailure
-	if errors.As(tmsProviderFailure(conn, err), &failure) {
+	if failure, ok := errors.AsType[*tmsFailure](tmsProviderFailure(conn, err)); ok {
 		return failure.message
 	}
 	return fmt.Sprintf("Could not export from %s", conn.DisplayName)
@@ -233,16 +231,14 @@ func requireTMSConnection(ctx context.Context, db dictionaryDB, organizationID s
 }
 
 func asGlossaryFailure(err error) error {
-	var failure *tmsFailure
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*tmsFailure](err); ok {
 		return glossaryFailure(failure.status, failure.code, failure.message)
 	}
 	return err
 }
 
 func asMemoryFailure(err error) error {
-	var failure *tmsFailure
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*tmsFailure](err); ok {
 		return memoryFailure(failure.status, failure.code, failure.message)
 	}
 	return err

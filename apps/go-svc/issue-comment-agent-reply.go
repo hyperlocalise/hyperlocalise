@@ -81,8 +81,7 @@ func (api *issueSheetAPI) agentReplyRefusal(ctx context.Context, actor issueShee
 	if err == nil {
 		return ""
 	}
-	var failure *projectError
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*projectError](err); ok {
 		return failure.code
 	}
 	slog.WarnContext(ctx, "agent_reply_ai_check_failed", "organization_id", actor.organizationID, "error", err)
@@ -195,8 +194,7 @@ func (api *issueSheetAPI) retryAgentReplyHandler(r *http.Request, actor issueShe
 	}
 	if api.checkAIAllowed != nil {
 		if err := api.checkAIAllowed(ctx, actor.organizationID, project.ID); err != nil {
-			var failure *projectError
-			if errors.As(err, &failure) {
+			if failure, ok := errors.AsType[*projectError](err); ok {
 				return nil, 0, issueSheetFailure(failure.status, failure.code, failure.message)
 			}
 			return nil, 0, err

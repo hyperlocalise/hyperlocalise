@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -253,10 +254,8 @@ func rejectLiteralHTTPCredentials(nodes []map[string]any) error {
 func containsVisualSecret(value any) bool {
 	switch typed := value.(type) {
 	case []any:
-		for _, item := range typed {
-			if containsVisualSecret(item) {
-				return true
-			}
+		if slices.ContainsFunc(typed, containsVisualSecret) {
+			return true
 		}
 	case map[string]any:
 		for key, item := range typed {

@@ -170,7 +170,7 @@ func TestGlossaryCacheBumpFailureBypassesReads(t *testing.T) {
 
 	scope.MustProject(t, scope.ProjectID, "Project")
 	mustAttachGlossary(t, scope, scope.ProjectID, id)
-	for i := 0; i < 9; i++ {
+	for i := range 9 {
 		c := mustGlossaryConcept(t, scope, id, "Term"+strings.Repeat("x", i+1), "", "")
 		mustGlossaryTerm(t, scope, id, c, "en-US", "Word"+strings.Repeat("x", i+1))
 	}
@@ -248,7 +248,7 @@ func TestGlossaryCacheMalformedFallsBack(t *testing.T) {
 	require.NoError(t, err)
 	mustAttachGlossary(t, scope, scope.ProjectID, id)
 	mustAttachGlossary(t, scope, other, id)
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		c := mustGlossaryConcept(t, scope, id, "Term"+strings.Repeat("y", i+1), "", "")
 		mustGlossaryTerm(t, scope, id, c, "en-US", "Word"+strings.Repeat("y", i+1))
 	}

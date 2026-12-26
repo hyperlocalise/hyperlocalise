@@ -1,6 +1,9 @@
 package main
 
-import "unicode/utf16"
+import (
+	"slices"
+	"unicode/utf16"
+)
 
 // The MQM 2.0 core error typology. go-svc owns scoring; the web app mirrors this catalogue in
 // apps/hyperlocalise-web/src/packages/qa/setting-checks/mqm.ts to validate AI output and label findings.
@@ -91,12 +94,7 @@ func validQaMqmSeverity(severity string) bool {
 }
 
 func validQaMqmSubcategory(dimension, subcategory string) bool {
-	for _, candidate := range qaMqmSubcategoriesByDimension[dimension] {
-		if candidate == subcategory {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(qaMqmSubcategoriesByDimension[dimension], subcategory)
 }
 
 // qaLegacySeverity is the error or warning a finding shows for an MQM severity.

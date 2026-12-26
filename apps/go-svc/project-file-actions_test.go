@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"testing"
 	"time"
@@ -26,9 +27,7 @@ func fileTestBody(t *testing.T, fields map[string]any) string {
 		"contentBase64": base64.StdEncoding.EncodeToString([]byte("data")),
 		"sourcePath":    "locales/en.json", "filename": "fr.json", "locale": "fr",
 	}
-	for key, value := range fields {
-		body[key] = value
-	}
+	maps.Copy(body, fields)
 	encoded, err := json.Marshal(body)
 	require.NoError(t, err)
 	return string(encoded)

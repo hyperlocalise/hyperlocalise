@@ -135,7 +135,7 @@ func TestServerConcurrentValidationRequests(t *testing.T) {
 	errCh := make(chan error, len(cases)*requestsPerCase)
 
 	for _, tc := range cases {
-		for i := 0; i < requestsPerCase; i++ {
+		for range requestsPerCase {
 			wg.Add(1)
 			go func(tc concurrentValidationCase) {
 				defer wg.Done()
@@ -189,11 +189,9 @@ func TestServerGracefulShutdownCompletesInFlightRequests(t *testing.T) {
 	var wg sync.WaitGroup
 	var resp *http.Response
 	var reqErr error
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		resp, reqErr = postSegment(client, baseURL, payload)
-	}()
+	})
 
 	time.Sleep(50 * time.Millisecond)
 

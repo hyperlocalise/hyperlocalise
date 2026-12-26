@@ -326,7 +326,7 @@ func (api *guidelineDocumentAPI) upload(_ http.ResponseWriter, r *http.Request, 
 	}
 	title := upload.metadata.title
 	if title == nil {
-		title = stringPointer(defaultGuidelineTitle(upload.filename))
+		title = new(defaultGuidelineTitle(upload.filename))
 	}
 	record, err := insertGuidelineDocument(r.Context(), api.knowledge.workspace.pool, scope, guidelineDocumentInsert{
 		id: id, revisionID: revisionID, title: *title, filename: upload.filename, contentType: upload.contentType,
@@ -539,7 +539,7 @@ func (api *guidelineDocumentAPI) publishExtract(ctx context.Context, record guid
 		return record
 	}
 	record.Status = "failed"
-	record.ErrorCode = stringPointer("guideline_ingest_enqueue_failed")
+	record.ErrorCode = new("guideline_ingest_enqueue_failed")
 	return record
 }
 

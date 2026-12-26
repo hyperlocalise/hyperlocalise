@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"testing"
 
@@ -59,9 +60,7 @@ func TestWorkflowEditorRoutesAskTheWebApp(t *testing.T) {
 				"organizationId": f.scope.OrganizationID, "userId": f.scope.UserID,
 				"workosUserId": web.calls[0]["payload"].(map[string]any)["workosUserId"],
 			}
-			for key, value := range tc.payload {
-				want[key] = value
-			}
+			maps.Copy(want, tc.payload)
 			require.Equal(t, want, web.calls[0]["payload"])
 		})
 	}

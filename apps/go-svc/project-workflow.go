@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"strings"
 
@@ -26,9 +27,7 @@ func callProjectWorkflow(ctx context.Context, action string, payload map[string]
 // job; the web app keeps the job to the organization.
 func callJobWorkflow(ctx context.Context, actor projectActor, action string, extra map[string]any) (any, int, error) {
 	payload := map[string]any{}
-	for key, value := range extra {
-		payload[key] = value
-	}
+	maps.Copy(payload, extra)
 	payload["organizationId"] = actor.organizationID
 	payload["userId"] = actor.userID
 	return callWebWorkflow(ctx, jobWorkflowPath, action, payload)
@@ -36,8 +35,7 @@ func callJobWorkflow(ctx context.Context, actor projectActor, action string, ext
 
 func callWebWorkflow(ctx context.Context, path, action string, payload map[string]any) (any, int, error) {
 	result, status, err := webworkflow.Call(ctx, path, action, payload)
-	var failure *webworkflow.Error
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*webworkflow.Error](err); ok {
 		return nil, 0, &projectError{
 			status: failure.Status, code: failure.Code, message: failure.Message, details: failure.Details,
 			workflowRejected: failure.Rejected,
@@ -56,9 +54,7 @@ func workflowRejected(err error) bool {
 
 func workflowPayload(actor projectActor, projectID string, extra map[string]any) map[string]any {
 	payload := map[string]any{}
-	for key, value := range extra {
-		payload[key] = value
-	}
+	maps.Copy(payload, extra)
 	// Actor and path identity win over the request body so a client cannot
 	// impersonate another member or switch organizations.
 	payload["organizationId"] = actor.organizationID

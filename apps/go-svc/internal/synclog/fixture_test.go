@@ -181,5 +181,3 @@ func kinds(changes []change) map[string]int {
 	}
 	return out
 }
-
-func ptr[T any](v T) *T { return &v }

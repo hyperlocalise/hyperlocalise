@@ -287,7 +287,7 @@ func TestTranslateWithModelKeepsOnlySafeTranslations(t *testing.T) {
 	api := &irisGenerationAPI{text: text}
 	out, usage, err := api.translateWithModel(context.Background(), "en-US", "fr-FR",
 		[]irisLocaliseMessage{{ID: "title", Text: "Neon nights", Description: "Video title"}, {ID: "greet", Text: "Hello {name}"}, {ID: "cta", Text: "Watch"}},
-		[]irisGlossaryHit{{Term: "Neon", Translation: ptr("Néon"), Glossary: "Brand"}}, "Under 20 characters.")
+		[]irisGlossaryHit{{Term: "Neon", Translation: new("Néon"), Glossary: "Brand"}}, "Under 20 characters.")
 	require.NoError(t, err)
 	require.Equal(t, []irisTranslatedMessage{{ID: "title", Text: "Nuits néon", Origin: "model"}}, out)
 	require.Equal(t, 10, usage.InputTokens)
@@ -362,7 +362,7 @@ func TestIrisGlossaryHitsExcludesArchivedGlossaries(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []irisGlossaryHit{{
 		Term:        "PublicTerm",
-		Translation: ptr("TermePublic"),
+		Translation: new("TermePublic"),
 		Glossary:    "Active Brand",
 	}}, hits)
 
@@ -386,7 +386,7 @@ func TestIrisGlossaryHitsIncludePronunciation(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []irisGlossaryHit{{
 		Term:          "Checkout",
-		Translation:   ptr("Paiement"),
+		Translation:   new("Paiement"),
 		Pronunciation: "pay-MAHN",
 		Glossary:      "Spoken Brand",
 	}}, hits)

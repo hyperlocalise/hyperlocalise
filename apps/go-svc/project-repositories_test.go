@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"net/http"
 	"testing"
 
@@ -12,9 +13,7 @@ func TestProjectRepositoriesForwardToTheWebApp(t *testing.T) {
 	translator := projectActor{userID: "user_1", organizationID: "org_1", role: "translator"}
 	caller := func(extra map[string]any) map[string]any {
 		payload := map[string]any{"organizationId": "org_1", "userId": "user_1", "projectId": "proj_1"}
-		for key, value := range extra {
-			payload[key] = value
-		}
+		maps.Copy(payload, extra)
 		return payload
 	}
 

@@ -226,7 +226,7 @@ func (api *sessionOnboardingAPI) createOrganization(r *http.Request, claims Auth
 	if err != nil {
 		return nil, 0, err
 	}
-	for attempt := 0; attempt < sessionOnboardingCreateAttempts; attempt++ {
+	for range sessionOnboardingCreateAttempts {
 		organization, err := api.provisionWorkspace(ctx, name, claims.UserID, localUserID)
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -327,7 +327,7 @@ func slugifyWorkspaceName(name string) string {
 
 func uniqueWorkspaceSlug(ctx context.Context, db dictionaryDB, name string) (string, error) {
 	base := slugifyWorkspaceName(name)
-	for attempt := 0; attempt < 100; attempt++ {
+	for attempt := range 100 {
 		candidate := base
 		if attempt > 0 {
 			candidate = fmt.Sprintf("%s-%d", base, attempt+1)

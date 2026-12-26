@@ -485,7 +485,7 @@ func looksLikeEditorCatHTTPURL(value, extPattern string) bool {
 		return false
 	}
 	lower := strings.ToLower(parsed.Path)
-	for _, ext := range strings.Split(extPattern, ",") {
+	for ext := range strings.SplitSeq(extPattern, ",") {
 		if strings.HasSuffix(lower, ext) {
 			return true
 		}

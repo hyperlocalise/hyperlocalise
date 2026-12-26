@@ -2,6 +2,7 @@ package tmscatalog
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -126,9 +127,7 @@ func mapConcurrent[T, R any](ctx context.Context, items []T, limit int, fn func(
 		select {
 		case <-ctx.Done():
 		case slots <- struct{}{}:
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 				defer func() { <-slots }()
 				result, err := fn(ctx, item)
 				if err != nil {
@@ -136,7 +135,7 @@ func mapConcurrent[T, R any](ctx context.Context, items []T, limit int, fn func(
 					return
 				}
 				results[index] = result
-			}()
+			})
 		}
 	}
 	wg.Wait()
@@ -159,9 +158,9 @@ func stringPtr(value string) *string {
 
 func lastPathSegment(path string) string {
 	parts := strings.Split(path, "/")
-	for index := len(parts) - 1; index >= 0; index-- {
-		if strings.TrimSpace(parts[index]) != "" {
-			return parts[index]
+	for _, part := range slices.Backward(parts) {
+		if strings.TrimSpace(part) != "" {
+			return part
 		}
 	}
 	return path

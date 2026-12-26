@@ -485,10 +485,7 @@ func (h *handler) refreshDomainRanks(r *http.Request, actor workspaceActor) (any
 		device := researchDevice(group[0].device)
 		market := researchMarket{LocationCode: group[0].location, Language: group[0].language}
 		for offset := 0; offset < len(group); offset += maxRankCheckBatchSize {
-			end := offset + maxRankCheckBatchSize
-			if end > len(group) {
-				end = len(group)
-			}
+			end := min(offset+maxRankCheckBatchSize, len(group))
 			batch := group[offset:end]
 			keywords := make([]researchRankCheckKeyword, len(batch))
 			for i, row := range batch {

@@ -720,8 +720,7 @@ func (api *projectAPI) insertNewJobs(ctx context.Context, actor projectActor, pr
 	defer func() { _ = tx.Rollback(ctx) }()
 	if request.audience != nil {
 		if err := validateTaskAudienceMembers(ctx, tx, actor.organizationID, request.audience.entries); err != nil {
-			var failure *projectError
-			if errors.As(err, &failure) {
+			if failure, ok := errors.AsType[*projectError](err); ok {
 				return invalidJobAssignees(failure.message)
 			}
 			return err

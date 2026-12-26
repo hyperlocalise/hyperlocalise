@@ -26,7 +26,7 @@ func BenchmarkDictionaryImportWords(b *testing.B) {
 	for _, size := range []int{100, 5000, 20000} {
 		b.Run(fmt.Sprint(size), func(b *testing.B) {
 			var content strings.Builder
-			for i := 0; i < size; i++ {
+			for i := range size {
 				fmt.Fprintf(&content, "Brand%d\nbrand%d\n# comment\n", i, i)
 			}
 			input := content.String()
@@ -46,7 +46,7 @@ func BenchmarkDictionaryResolveWords(b *testing.B) {
 	for _, size := range []int{100, 5000, 20000} {
 		b.Run(fmt.Sprint(size), func(b *testing.B) {
 			rows := make([]acceptedwords.Word, size*2)
-			for i := 0; i < size; i++ {
+			for i := range size {
 				word := fmt.Sprintf("Brand%05d", i)
 				rows[i] = acceptedwords.Word{Word: word, Folded: strings.ToLower(word), DictionaryID: "a", Priority: 0, CreatedAt: testDictionaryTime}
 				rows[size+i] = acceptedwords.Word{Word: strings.ToLower(word), Folded: strings.ToLower(word), DictionaryID: "b", Priority: 1, CreatedAt: testDictionaryTime}

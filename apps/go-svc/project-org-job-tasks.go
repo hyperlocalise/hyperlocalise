@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 
@@ -63,9 +64,7 @@ func (api *projectAPI) publishJobActivity(ctx context.Context, actor projectActo
 	if projectID != nil && *projectID != "" {
 		payload["projectId"] = *projectID
 	}
-	for key, value := range extra {
-		payload[key] = value
-	}
+	maps.Copy(payload, extra)
 	actorKind, credentialID := actor.activityActor()
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorCredentialID: credentialID,
@@ -612,9 +611,7 @@ func (api *projectAPI) orgJobAudienceHandler(r *http.Request, actor projectActor
 		"changedFields": []string{"audience"},
 		"assignment":    taskAssignmentSummary(body.Mode, entries),
 	}
-	for key, value := range taskStepExtra(taskStep) {
-		extra[key] = value
-	}
+	maps.Copy(extra, taskStepExtra(taskStep))
 	api.publishJobActivity(ctx, actor, "job_updated", jobID, kind, projectID, extra)
 
 	if body.Mode == "auto" && owner == nil {

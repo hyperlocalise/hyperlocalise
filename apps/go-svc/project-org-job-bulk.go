@@ -225,8 +225,7 @@ func (api *projectAPI) bulkUpdateJobs(ctx context.Context, actor projectActor, j
 	fields := changes.changedFields()
 	for _, jobID := range jobIDs {
 		updated, err := api.updateNativeJob(ctx, actor, jobID, changes)
-		var failure jobUpdateFailure
-		if errors.As(err, &failure) {
+		if failure, ok := errors.AsType[jobUpdateFailure](err); ok {
 			results = append(results, bulkJobResult{ID: jobID, Outcome: "failed", Error: failure.code})
 			continue
 		}
