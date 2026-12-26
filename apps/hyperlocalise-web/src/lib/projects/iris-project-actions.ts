@@ -69,6 +69,10 @@ import {
   syncActionOnlyReads,
   type IrisSyncActionDeps,
 } from "@/lib/projects/iris-sync-actions";
+import {
+  isTranslationSourceAction,
+  readTranslationSource,
+} from "@/lib/projects/iris-translation-source-actions";
 import type { TranslationBuildQueue } from "@/lib/workflow/types";
 import { isErr } from "@/lib/primitives/result/results";
 import { generateContentEditorAiRecommendation } from "@/lib/translation/content-editor-core";
@@ -190,6 +194,10 @@ function grantAllowsProjectAction(
     case "content_sync_get":
     case "content_sync_sources":
     case "repositories_get":
+    case "translation_source_destinations":
+    case "translation_source_destination_file":
+    case "translation_source_sent":
+    case "translation_source_received":
       return grantScopeAllowsAny(scope, "read");
     default:
       return grantScopeAllowsLocales(scope, "manage", []);
@@ -235,7 +243,7 @@ export async function runIrisProjectAction(
     case "job_model_pin":
       break;
     default:
-      if (!isIrisSyncAction(action)) {
+      if (!isIrisSyncAction(action) && !isTranslationSourceAction(action)) {
         return fail(400, "unknown_project_action", "Unknown project action");
       }
   }
@@ -287,6 +295,10 @@ export async function runIrisProjectAction(
       payload,
       deps,
     );
+  }
+
+  if (isTranslationSourceAction(action)) {
+    return readTranslationSource(action, project, payload);
   }
 
   const caller = {

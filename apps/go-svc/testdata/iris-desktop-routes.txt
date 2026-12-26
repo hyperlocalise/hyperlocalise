@@ -421,6 +421,10 @@ GET /v1/orgs/{}/projects/{}/files/settings
 POST /v1/orgs/{}/projects/{}/files/settings
 POST /v1/orgs/{}/projects/{}/files/string-context
 POST /v1/orgs/{}/projects/{}/files/translate
+GET /v1/orgs/{}/projects/{}/files/translation-source/destination-file
+GET /v1/orgs/{}/projects/{}/files/translation-source/destinations
+GET /v1/orgs/{}/projects/{}/files/translation-source/received
+GET /v1/orgs/{}/projects/{}/files/translation-source/sent
 POST /v1/orgs/{}/projects/{}/files/translations/builds
 GET /v1/orgs/{}/projects/{}/files/translations/builds/{}
 GET /v1/orgs/{}/projects/{}/files/translations/builds/{}/download
