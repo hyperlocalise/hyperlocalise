@@ -2,6 +2,10 @@ package memorymatch
 
 import (
 	"context"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -13,6 +17,10 @@ import (
 // entry that shares any word takes seconds. The search leaves out up to a third of the string's
 // words, the most common ones. An entry that shares more words than were left out is still found.
 // One that shares only those is too far from the string to be a useful match.
+//
+// Even so, a memory of millions of entries has tens of thousands that share one of the other words.
+// So for all but short strings, the search first asks for entries that share two of them, and for one
+// only when that finds too few.
 const (
 	// commonWordShare is the share of all memory entries a word must be in to be
 	// left out. Rarer words cost little to search.
@@ -20,6 +28,15 @@ const (
 	// leftOutWords is the part of a string's words that may be left out: one in
 	// this many.
 	leftOutWords = 3
+	// closeWords is the fewest different words a string has for the search to ask for two of them. In
+	// a shorter one, the entry closest to it may share a single word.
+	closeWords = 5
+	// closeWordLimit is how many of a string's words, the rarest, are searched two by two. An entry
+	// close to a string of more words shares two of them too.
+	closeWordLimit = 32
+	// EnoughCandidates is how many entries that share two words are enough to not look for those
+	// that share one.
+	EnoughCandidates = 50
 )
 
 // RowQuerier reads one row; *pgxpool.Pool satisfies it.
@@ -29,7 +46,12 @@ type RowQuerier interface {
 
 // WordQueries are the full-text queries for some strings, in their order.
 type WordQueries struct {
-	// Search matches an entry that has any of the string's words, without its most common ones.
+	// Close matches an entry that has two of the string's words, without its most common ones. It is
+	// empty, and matches nothing, for a string with few words.
+	Close []string
+	// Search matches an entry that has any of those words. In all but short
+	// strings, a common word that is less than half of the string is too little on its own: the entry
+	// must have another word of the string too.
 	Search []string
 	// Rank matches any of the string's words. ts_rank with it orders entries by how many they share.
 	Rank []string
@@ -38,34 +60,89 @@ type WordQueries struct {
 // LoadWordQueries reads how common words are from the statistics PostgreSQL keeps of
 // memory_entries.search_vector. Before the first ANALYZE there are none, and no word is left out.
 func LoadWordQueries(ctx context.Context, db RowQuerier, sourceTexts []string) (WordQueries, error) {
-	var queries WordQueries
+	var positions []int
+	var words []string
+	var common []bool
 	err := db.QueryRow(ctx, `
         with common_words as materialized (
             select word, share
             from pg_stats s
             cross join lateral unnest(s.most_common_elems::text::text[], s.most_common_elem_freqs) as common(word, share)
             where s.schemaname = 'public' and s.tablename = 'memory_entries' and s.attname = 'search_vector'
-              and word is not null and share >= $2
+              and word is not null and share is not null
         ), words as (
-            select text.position, word, common_words.word is not null as is_common,
-                row_number() over (partition by text.position order by common_words.share desc nulls last, word) as place,
-                count(*) over (partition by text.position) as total
+            select text.position, word, common_words.share
             from unnest($1::text[]) with ordinality as text(source, position)
             cross join lateral unnest(tsvector_to_array(to_tsvector('simple', text.source))) as word
             left join common_words using (word)
-        ), queries as (
-            select position,
-                to_tsquery('simple', string_agg(quote_literal(word), ' | ') filter (where not is_common or place > total / $3::int)) as search,
-                to_tsquery('simple', string_agg(quote_literal(word), ' | ')) as rank
-            from words
-            group by position
         )
-        select array_agg(coalesce(queries.search::text, '') order by text.position),
-            array_agg(coalesce(queries.rank::text, '') order by text.position)
-        from unnest($1::text[]) with ordinality as text(source, position)
-        left join queries using (position)`,
-		sourceTexts, commonWordShare, leftOutWords).Scan(&queries.Search, &queries.Rank)
-	return queries, err
+        select coalesce(array_agg(position order by position, share desc nulls last, word), '{}'),
+            coalesce(array_agg(word order by position, share desc nulls last, word), '{}'),
+            coalesce(array_agg(coalesce(share >= $2, false) order by position, share desc nulls last, word), '{}')
+        from words`,
+		sourceTexts, commonWordShare).Scan(&positions, &words, &common)
+	if err != nil {
+		return WordQueries{}, err
+	}
+	queries := WordQueries{
+		Close:  make([]string, len(sourceTexts)),
+		Search: make([]string, len(sourceTexts)),
+		Rank:   make([]string, len(sourceTexts)),
+	}
+	for start := 0; start < len(positions); {
+		end := start
+		for end < len(positions) && positions[end] == positions[start] {
+			end++
+		}
+		i := positions[start] - 1
+		queries.Close[i], queries.Search[i], queries.Rank[i] = wordQueries(sourceTexts[i], words[start:end], common[start:end])
+		start = end
+	}
+	return queries, nil
+}
+
+// wordQueries builds one string's queries from its distinct words, the most common first.
+func wordQueries(source string, words []string, common []bool) (closest, search, rank string) {
+	quoted := make([]string, len(words))
+	for i, word := range words {
+		quoted[i] = quoteLexeme(word)
+	}
+	commonCount := 0
+	for commonCount < len(words) && common[commonCount] {
+		commonCount++
+	}
+	leftOut := min(commonCount, len(words)/leftOutWords)
+	rank = strings.Join(quoted, ` | `)
+	if len(words) < closeWords {
+		return "", strings.Join(quoted[leftOut:], ` | `), rank
+	}
+
+	var pairs, single []string
+	// The words before each one already ask for it beside them.
+	for i := max(leftOut, len(words)-closeWordLimit); i+1 < len(words); i++ {
+		pairs = append(pairs, beside(quoted[i], quoted[i+1:]))
+	}
+	for i := leftOut; i < len(words); i++ {
+		if i >= commonCount || 2*utf8.RuneCountInString(words[i]) >= utf8.RuneCountInString(source) {
+			single = append(single, quoted[i])
+		} else if others := slices.Concat(quoted[:i], quoted[i+1:commonCount]); len(others) > 0 {
+			// A rarer word is enough on its own, so only the other common ones are asked for here.
+			single = append(single, beside(quoted[i], others))
+		}
+	}
+	return strings.Join(pairs, ` | `), strings.Join(single, ` | `), rank
+}
+
+// beside matches an entry that has the word and any of the others.
+func beside(word string, others []string) string {
+	return word + ` & (` + strings.Join(others, ` | `) + `)`
+}
+
+var lexemeEscaper = strings.NewReplacer(`'`, `''`, `\`, `\\`)
+
+// quoteLexeme writes a word as PostgreSQL reads it in a tsquery.
+func quoteLexeme(word string) string {
+	return `'` + lexemeEscaper.Replace(word) + `'`
 }
 
 // WordCandidateSQL selects the memory entries (e) worth scoring against a string
@@ -74,4 +151,18 @@ func LoadWordQueries(ctx context.Context, db RowQuerier, sourceTexts []string) (
 func WordCandidateSQL(searchQuery, queryLength string) string {
 	return `(char_length(e.source_text) between ceil(` + queryLength + ` * 0.5) and floor(` + queryLength + ` / 0.5)
                 and e.search_vector @@ ` + searchQuery + `)`
+}
+
+// CloseFirstSQL runs the query that candidates builds for the entries matching closeQuery, or for
+// those matching searchQuery when there are too few of the first. Its rows keep their order in place.
+// Both are WordQueries, as tsquery. candidates must return at least EnoughCandidates rows if it can.
+func CloseFirstSQL(closeQuery, searchQuery string, candidates func(query string) string) string {
+	return `
+            with close as materialized (
+                select c.*, row_number() over () as place from (` + candidates(closeQuery) + `) c
+            )
+            select * from close where (select count(*) from close) >= ` + strconv.Itoa(EnoughCandidates) + `
+            union all
+            select c.*, row_number() over () from (` + candidates(searchQuery) + `) c
+            where (select count(*) from close) < ` + strconv.Itoa(EnoughCandidates)
 }

@@ -246,35 +246,15 @@ func (s *postgresStore) getProjectLocales(ctx context.Context, actor principal, 
 	if err != nil {
 		return projectLocales{}, err
 	}
-	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*)
+	total, err := s.countRows(ctx, `SELECT count(*)
 		FROM project_translation_keys k
-		WHERE k.organization_id = $1 AND k.project_id = $2 AND NOT k.is_hidden`,
-		actor.OrganizationID, scope.ID).Scan(&total); err != nil {
+		WHERE k.organization_id = $1 AND k.project_id = $2 AND NOT k.is_hidden`, []any{actor.OrganizationID, scope.ID})
+	if err != nil {
 		return projectLocales{}, fmt.Errorf("count project strings: %w", err)
 	}
-	rows, err := s.pool.Query(ctx, `SELECT t.target_locale,
-			count(*) FILTER (WHERE t.text <> '' AND t.status <> 'rejected'),
-			count(*) FILTER (WHERE t.status = 'approved'),
-			count(*) FILTER (WHERE t.status = 'needs_review')
-		FROM project_translations t
-		JOIN project_translation_keys k ON k.id = t.translation_key_id AND NOT k.is_hidden
-		WHERE t.organization_id = $1 AND t.project_id = $2
-		GROUP BY t.target_locale`, actor.OrganizationID, scope.ID)
+	counts, err := s.countTranslationsByLocale(ctx, actor.OrganizationID, scope.ID)
 	if err != nil {
-		return projectLocales{}, fmt.Errorf("count project translations: %w", err)
-	}
-	defer rows.Close()
-	counts := map[string]localeProgress{}
-	for rows.Next() {
-		var item localeProgress
-		if err := rows.Scan(&item.Locale, &item.TranslatedStrings, &item.ApprovedStrings, &item.NeedsReviewStrings); err != nil {
-			return projectLocales{}, fmt.Errorf("scan locale progress: %w", err)
-		}
-		counts[item.Locale] = item
-	}
-	if err := rows.Err(); err != nil {
-		return projectLocales{}, fmt.Errorf("iterate locale progress: %w", err)
+		return projectLocales{}, err
 	}
 	readable := scope.readableLocales()
 	locales := make([]localeProgress, 0, len(readable))
@@ -287,6 +267,45 @@ func (s *postgresStore) getProjectLocales(ctx context.Context, actor principal, 
 		locales = append(locales, item)
 	}
 	return projectLocales{SourceLocale: scope.SourceLocale, Locales: locales}, nil
+}
+
+func (s *postgresStore) countTranslationsByLocale(ctx context.Context, organizationID, projectID string) (map[string]localeProgress, error) {
+	const query = `SELECT t.target_locale,
+			count(*) FILTER (WHERE t.text <> '' AND t.status <> 'rejected'),
+			count(*) FILTER (WHERE t.status = 'approved'),
+			count(*) FILTER (WHERE t.status = 'needs_review')
+		FROM project_translations t
+		WHERE t.organization_id = $1 AND t.project_id = $2 AND ` + translationOfVisibleString + `
+		GROUP BY t.target_locale`
+	args := []any{organizationID, projectID}
+	return sharedRead(ctx, s.reads, query, args, func(ctx context.Context) (map[string]localeProgress, error) {
+		rows, err := s.pool.Query(ctx, query, args...)
+		if err != nil {
+			return nil, fmt.Errorf("count project translations: %w", err)
+		}
+		defer rows.Close()
+		counts := map[string]localeProgress{}
+		for rows.Next() {
+			var item localeProgress
+			if err := rows.Scan(&item.Locale, &item.TranslatedStrings, &item.ApprovedStrings, &item.NeedsReviewStrings); err != nil {
+				return nil, fmt.Errorf("scan locale progress: %w", err)
+			}
+			counts[item.Locale] = item
+		}
+		if err := rows.Err(); err != nil {
+			return nil, fmt.Errorf("iterate locale progress: %w", err)
+		}
+		return counts, nil
+	})
+}
+
+// countRows runs a query of one count. Requests that need the same one share it.
+func (s *postgresStore) countRows(ctx context.Context, query string, args []any) (int, error) {
+	return sharedRead(ctx, s.reads, query, args, func(ctx context.Context) (int, error) {
+		var count int
+		err := s.pool.QueryRow(ctx, query, args...).Scan(&count)
+		return count, err
+	})
 }
 
 func percentage(count, total int) int {
@@ -339,18 +358,7 @@ func (s *postgresStore) listStrings(ctx context.Context, actor principal, projec
 	if len(filters.Tags) > 0 {
 		where.add("k.tags @> ?::text[]", filters.Tags)
 	}
-	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) `+stringFrom+` WHERE `+where.sql(), where.args...).Scan(&total); err != nil {
-		return nil, 0, fmt.Errorf("count strings: %w", err)
-	}
-	pageSQL := where.page(filters.Limit, filters.Offset)
-	rows, err := s.pool.Query(ctx, `SELECT `+stringColumns+stringFrom+` WHERE `+where.sql()+`
-		ORDER BY f.source_path ASC NULLS FIRST, k.key ASC, k.id ASC`+pageSQL, where.args...)
-	if err != nil {
-		return nil, 0, fmt.Errorf("list strings: %w", err)
-	}
-	items, err := collectRows(rows, scanString)
-	return items, total, err
+	return s.listStringsWhere(ctx, where, filters.Limit, filters.Offset)
 }
 
 func (s *postgresStore) getString(ctx context.Context, actor principal, projectID, stringID string) (translationString, error) {
@@ -672,6 +680,12 @@ const translationFrom = `
 	FROM project_translations t
 	JOIN project_translation_keys k ON k.id = t.translation_key_id`
 
+// translationOfVisibleString is the condition that t's string is not hidden, for counts. Few strings
+// are hidden, so leaving those out is less work than looking up the string of every translation.
+const translationOfVisibleString = `NOT EXISTS (
+	SELECT 1 FROM project_translation_keys k
+	WHERE k.id = t.translation_key_id AND k.organization_id = $1 AND k.project_id = $2 AND k.is_hidden)`
+
 func scanTranslation(row rowScanner) (translationRecord, error) {
 	var item translationRecord
 	err := row.Scan(
@@ -687,9 +701,6 @@ func (s *postgresStore) listTranslations(ctx context.Context, actor principal, p
 		return nil, 0, err
 	}
 	where := newSQLFilter("t.organization_id = $1 AND t.project_id = $2", actor.OrganizationID, scope.ID)
-	if !filters.IncludeHidden {
-		where.conditions = append(where.conditions, "NOT k.is_hidden")
-	}
 	if filters.Locale != "" {
 		where.add("t.target_locale = ?", filters.Locale)
 	}
@@ -701,26 +712,47 @@ func (s *postgresStore) listTranslations(ctx context.Context, actor principal, p
 		where.add("t.origin::text = ?", filters.Origin)
 	}
 	if filters.Status != "" {
-		where.add("t.status::text = ?", filters.Status)
-	}
-	if len(filters.Keys) > 0 {
-		where.add("k.key = ANY(?::text[])", filters.Keys)
+		where.add("t.status = ?::project_translation_status", filters.Status)
 	}
 	if filters.UpdatedSince != nil {
 		where.add("t.updated_at >= ?", *filters.UpdatedSince)
 	}
-	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) `+translationFrom+` WHERE `+where.sql(), where.args...).Scan(&total); err != nil {
+	countSQL := `SELECT count(*) FROM project_translations t WHERE ` + where.sql()
+	if !filters.IncludeHidden {
+		countSQL += " AND " + translationOfVisibleString
+		where.conditions = append(where.conditions, "NOT k.is_hidden")
+	}
+	if len(filters.Keys) > 0 {
+		where.add("k.key = ANY(?::text[])", filters.Keys)
+		countSQL = `SELECT count(*) ` + translationFrom + ` WHERE k.project_id = $2 AND ` + where.sql()
+	}
+	total, err := s.countRows(ctx, countSQL, where.args)
+	if err != nil {
 		return nil, 0, fmt.Errorf("count translations: %w", err)
 	}
-	pageSQL := where.page(filters.Limit, filters.Offset)
-	rows, err := s.pool.Query(ctx, `SELECT `+translationColumns+translationFrom+` WHERE `+where.sql()+`
-		ORDER BY k.key ASC, k.id ASC, t.target_locale ASC`+pageSQL, where.args...)
+	if filters.Offset >= total {
+		return []translationRecord{}, total, nil
+	}
+	page := pageFromNearerEnd(total, filters.Limit, filters.Offset)
+	const order = ` ORDER BY key %[1]s, translation_key_id %[1]s, target_locale %[1]s`
+	// The project's keys are read in order from an index.
+	matches := `SELECT t.id, k.key, k.id AS translation_key_id, t.target_locale` + translationFrom + ` WHERE k.project_id = $2 AND ` + where.sql()
+	if total < s.largeList() {
+		// OFFSET 0 keeps the planner from reading all the project's keys to find a few translations.
+		matches = `SELECT * FROM (` + matches + ` OFFSET 0) matches`
+	}
+	pageSQL := where.page(page.limit, page.offset)
+	// Only the page's own rows are read whole.
+	rows, err := s.pool.Query(ctx, `SELECT `+translationColumns+`
+		FROM (`+matches+fmt.Sprintf(order, page.direction)+pageSQL+`) page
+		JOIN project_translations t ON t.id = page.id
+		JOIN project_translation_keys k ON k.id = t.translation_key_id
+		ORDER BY k.key`+page.direction+`, k.id`+page.direction+`, t.target_locale`+page.direction, where.args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list translations: %w", err)
 	}
 	items, err := collectRows(rows, scanTranslation)
-	return items, total, err
+	return inListOrder(page, items), total, err
 }
 
 func (s *postgresStore) listStringTranslations(ctx context.Context, actor principal, projectID, stringID string) ([]translationRecord, error) {
@@ -936,6 +968,10 @@ func newSQLFilter(base string, args ...any) *sqlFilter {
 func (f *sqlFilter) add(condition string, value any) {
 	f.args = append(f.args, value)
 	f.conditions = append(f.conditions, strings.ReplaceAll(condition, "?", fmt.Sprintf("$%d", len(f.args))))
+}
+
+func (f *sqlFilter) clone() *sqlFilter {
+	return &sqlFilter{conditions: slices.Clone(f.conditions), args: slices.Clone(f.args)}
 }
 
 func (f *sqlFilter) sql() string { return strings.Join(f.conditions, " AND ") }

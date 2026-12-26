@@ -154,17 +154,26 @@ func rejectMutation(result *pb.MutationResult, reason pb.RejectReason, detail st
 // editor writes, revisions and activity all commit in this same transaction.
 func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagateway.Identity, clientID string, mutation *pb.Mutation, result *pb.MutationResult, run *mutationRun) error {
 	user := identity.UserID
-	_, err := tx.Exec(ctx, `insert into sync_clients(user_id,client_id) values ($1,$2) on conflict do nothing`, user, clientID)
+	var last uint64
+	var receipt string
+	// Each statement sees what was committed when it starts, so the receipt is read after the lock.
+	begin := &pgx.Batch{}
+	begin.Queue(`insert into sync_clients(user_id,client_id) values ($1,$2) on conflict do nothing`, user, clientID)
+	begin.Queue(`select last_counter from sync_clients where user_id=$1 and client_id=$2 for update`, user, clientID).
+		QueryRow(func(row pgx.Row) error { return row.Scan(&last) })
+	begin.Queue(`select result from sync_mutation_results where user_id=$1 and client_id=$2 and mutation_id=$3`, user, clientID, mutation.MutationId).
+		QueryRow(func(row pgx.Row) error {
+			err := row.Scan(&receipt)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+			return err
+		})
+	err := tx.SendBatch(ctx, begin).Close()
 	if err != nil {
 		return err
 	}
-	var last uint64
-	if err = tx.QueryRow(ctx, `select last_counter from sync_clients where user_id=$1 and client_id=$2 for update`, user, clientID).Scan(&last); err != nil {
-		return err
-	}
-	var receipt string
-	err = tx.QueryRow(ctx, `select result from sync_mutation_results where user_id=$1 and client_id=$2 and mutation_id=$3`, user, clientID, mutation.MutationId).Scan(&receipt)
-	if err == nil {
+	if receipt != "" {
 		run.replayed = true
 		if err = protojson.Unmarshal([]byte(receipt), result); err != nil {
 			return err
@@ -180,9 +189,6 @@ func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagate
 			return err
 		}
 		return nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return err
 	}
 	if mutation.Counter != last+1 {
 		rejectMutation(result, pb.RejectReason_REJECT_REASON_INVALID_ARGUMENT, "Unexpected mutation counter")
@@ -209,12 +215,10 @@ func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagate
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `insert into sync_mutation_results(user_id,client_id,counter,mutation_id,result) values($1,$2,$3,$4,$5)`, user, clientID, mutation.Counter, mutation.MutationId, string(data))
-	if err != nil {
-		return err
-	}
-	_, err = tx.Exec(ctx, `update sync_clients set last_counter=$3 where user_id=$1 and client_id=$2`, user, clientID, mutation.Counter)
-	return err
+	end := &pgx.Batch{}
+	end.Queue(`insert into sync_mutation_results(user_id,client_id,counter,mutation_id,result) values($1,$2,$3,$4,$5)`, user, clientID, mutation.Counter, mutation.MutationId, string(data))
+	end.Queue(`update sync_clients set last_counter=$3 where user_id=$1 and client_id=$2`, user, clientID, mutation.Counter)
+	return tx.SendBatch(ctx, end).Close()
 }
 
 func (r *mutationRun) noteRejection(err error) {

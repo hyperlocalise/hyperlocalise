@@ -1,5 +1,5 @@
 {
-  "id": "4da56524-0277-4355-bac5-90a0abaeeced",
+  "id": "ab65c5ad-b806-4abc-9ded-32c814d5c785",
   "prevId": "ae6d3fc9-8098-43b2-8d56-4349689e3aed",
   "version": "7",
   "dialect": "postgresql",
@@ -30045,6 +30045,33 @@
           "method": "btree",
           "with": {}
         },
+        "idx_project_translation_keys_project_key": {
+          "name": "idx_project_translation_keys_project_key",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_project_translation_keys_file_position": {
           "name": "idx_project_translation_keys_file_position",
           "columns": [
@@ -35112,11 +35139,11 @@
       "checkConstraints": {
         "issue_notifications_single_subject": {
           "name": "issue_notifications_single_subject",
-          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\", \"issue_notifications\".\"visual_workflow_id\", \"issue_notifications\".\"automation_id\", \"issue_notifications\".\"guideline_document_id\", \"issue_notifications\".\"webhook_endpoint_id\", \"issue_notifications\".\"content_sync_id\") = case when \"issue_notifications\".\"type\" in ('project_due_soon', 'project_overdue', 'ai_credit_low', 'ai_credit_used_up', 'ux_audit_changed') or (\"issue_notifications\".\"type\" = 'source_changed' and \"issue_notifications\".\"job_id\" is null) then 0 else 1 end"
+          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\", \"issue_notifications\".\"visual_workflow_id\", \"issue_notifications\".\"automation_id\", \"issue_notifications\".\"guideline_document_id\", \"issue_notifications\".\"webhook_endpoint_id\", \"issue_notifications\".\"content_sync_id\") = case when \"issue_notifications\".\"type\" in ('project_due_soon', 'project_overdue', 'ai_credit_low', 'ai_credit_used_up') or (\"issue_notifications\".\"type\" = 'source_changed' and \"issue_notifications\".\"job_id\" is null) then 0 else 1 end"
         },
         "issue_notifications_project_or_organization_subject": {
           "name": "issue_notifications_project_or_organization_subject",
-          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null or \"issue_notifications\".\"approval_request_id\" is not null or \"issue_notifications\".\"visual_workflow_id\" is not null or \"issue_notifications\".\"automation_id\" is not null or \"issue_notifications\".\"guideline_document_id\" is not null or \"issue_notifications\".\"webhook_endpoint_id\" is not null or \"issue_notifications\".\"type\" in ('ai_credit_low', 'ai_credit_used_up', 'ux_audit_changed')"
+          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null or \"issue_notifications\".\"approval_request_id\" is not null or \"issue_notifications\".\"visual_workflow_id\" is not null or \"issue_notifications\".\"automation_id\" is not null or \"issue_notifications\".\"guideline_document_id\" is not null or \"issue_notifications\".\"webhook_endpoint_id\" is not null or \"issue_notifications\".\"type\" in ('ai_credit_low', 'ai_credit_used_up')"
         }
       },
       "isRLSEnabled": false
@@ -43827,19 +43854,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "problem_id": {
-          "name": "problem_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_new": {
-          "name": "is_new",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "category": {
           "name": "category",
           "type": "text",
@@ -43962,21 +43976,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "idx_ux_audit_findings_problem": {
-          "name": "idx_ux_audit_findings_problem",
-          "columns": [
-            {
-              "expression": "problem_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -44004,125 +44003,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "ux_audit_findings_problem_id_ux_audit_problems_id_fk": {
-          "name": "ux_audit_findings_problem_id_ux_audit_problems_id_fk",
-          "tableFrom": "ux_audit_findings",
-          "tableTo": "ux_audit_problems",
-          "columnsFrom": [
-            "problem_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.ux_audit_issue_links": {
-      "name": "ux_audit_issue_links",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "problem_id": {
-          "name": "problem_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tracker": {
-          "name": "tracker",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "identifier": {
-          "name": "identifier",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "url": {
-          "name": "url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_ux_audit_issue_links_problem": {
-          "name": "uq_ux_audit_issue_links_problem",
-          "columns": [
-            {
-              "expression": "problem_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "tracker",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ux_audit_issue_links_problem_id_ux_audit_problems_id_fk": {
-          "name": "ux_audit_issue_links_problem_id_ux_audit_problems_id_fk",
-          "tableFrom": "ux_audit_issue_links",
-          "tableTo": "ux_audit_problems",
-          "columnsFrom": [
-            "problem_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "ux_audit_issue_links_created_by_user_id_users_id_fk": {
-          "name": "ux_audit_issue_links_created_by_user_id_users_id_fk",
-          "tableFrom": "ux_audit_issue_links",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -44192,12 +44072,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "checkout": {
-          "name": "checkout",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -44257,287 +44131,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.ux_audit_problems": {
-      "name": "ux_audit_problems",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "site_key": {
-          "name": "site_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "country": {
-          "name": "country",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "dismissed_at": {
-          "name": "dismissed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dismissed_by_user_id": {
-          "name": "dismissed_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fixed_by_market_id": {
-          "name": "fixed_by_market_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "idx_ux_audit_problems_site": {
-          "name": "idx_ux_audit_problems_site",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "site_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "country",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_ux_audit_problems_fixed_by": {
-          "name": "idx_ux_audit_problems_fixed_by",
-          "columns": [
-            {
-              "expression": "fixed_by_market_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ux_audit_problems_organization_id_organizations_id_fk": {
-          "name": "ux_audit_problems_organization_id_organizations_id_fk",
-          "tableFrom": "ux_audit_problems",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "ux_audit_problems_dismissed_by_user_id_users_id_fk": {
-          "name": "ux_audit_problems_dismissed_by_user_id_users_id_fk",
-          "tableFrom": "ux_audit_problems",
-          "tableTo": "users",
-          "columnsFrom": [
-            "dismissed_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "ux_audit_problems_fixed_by_market_id_ux_audit_markets_id_fk": {
-          "name": "ux_audit_problems_fixed_by_market_id_ux_audit_markets_id_fk",
-          "tableFrom": "ux_audit_problems",
-          "tableTo": "ux_audit_markets",
-          "columnsFrom": [
-            "fixed_by_market_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.ux_audit_schedules": {
-      "name": "ux_audit_schedules",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by_user_id": {
-          "name": "created_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "site_url": {
-          "name": "site_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "site_key": {
-          "name": "site_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "markets": {
-          "name": "markets",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "includes_checkout": {
-          "name": "includes_checkout",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "next_run_at": {
-          "name": "next_run_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_ux_audit_schedules_organization": {
-          "name": "uq_ux_audit_schedules_organization",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_ux_audit_schedules_next_run": {
-          "name": "idx_ux_audit_schedules_next_run",
-          "columns": [
-            {
-              "expression": "next_run_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ux_audit_schedules_organization_id_organizations_id_fk": {
-          "name": "ux_audit_schedules_organization_id_organizations_id_fk",
-          "tableFrom": "ux_audit_schedules",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "ux_audit_schedules_created_by_user_id_users_id_fk": {
-          "name": "ux_audit_schedules_created_by_user_id_users_id_fk",
-          "tableFrom": "ux_audit_schedules",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.ux_audits": {
       "name": "ux_audits",
       "schema": "",
@@ -44572,20 +44165,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "includes_checkout": {
-          "name": "includes_checkout",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "trigger": {
-          "name": "trigger",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'manual'"
         },
         "status": {
           "name": "status",

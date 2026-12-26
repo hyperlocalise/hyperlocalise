@@ -263,3 +263,38 @@ func TestMemoryCSVRoundTripKeepsStatusAndContext(t *testing.T) {
 	require.Equal(t, 4, result.Created, "%+v", result)
 	require.Equal(t, entries(source), entries(target))
 }
+
+// An export in parts is the same file as one read at once.
+func TestMemoryExportInPages(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	memoryID := uuid.NewString()
+	f.exec(t, `INSERT INTO memories (id, organization_id, name, source, status) VALUES ($1, $2, 'Product UI', 'native', 'active')`,
+		memoryID, f.actor.OrganizationID)
+	// Entries share their text, as in two contexts, so that pages end between equal ones.
+	f.exec(t, `INSERT INTO memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, metadata, target_text, external_key, review_status)
+		SELECT $1, 'en', CASE WHEN n % 2 = 0 THEN 'de' ELSE 'fr' END, 'Save', 'save', jsonb_build_object('context', 'Page ' || n), 'Text ' || n, CASE WHEN n % 3 = 0 THEN 'key.' || n END, 'approved'
+		FROM generate_series(1, 7) n`, memoryID)
+	for _, format := range []string{"tmx", "csv"} {
+		for _, targetLocale := range []string{"", "fr", "it"} {
+			query := memoryExportQuery{Format: format, TargetLocale: targetLocale}
+			whole, err := f.store.exportMemoryEntries(ctx, f.actor, memoryID, query)
+			require.NoError(t, err)
+			require.Nil(t, whole.more)
+			for _, pageEntries := range []int{1, 3, 7} {
+				file, err := f.store.exportMemoryEntriesInPages(ctx, f.actor, memoryID, query, pageEntries)
+				require.NoError(t, err)
+				body := file.Body
+				for file.more != nil {
+					part, err := file.more(ctx)
+					require.NoError(t, err)
+					if len(part) == 0 {
+						break
+					}
+					body = append(body, part...)
+				}
+				require.Equal(t, string(whole.Body), string(body), "%s %q in pages of %d", format, targetLocale, pageEntries)
+			}
+		}
+	}
+}

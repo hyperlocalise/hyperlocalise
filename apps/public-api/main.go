@@ -87,7 +87,7 @@ func run(ctx context.Context) error {
 	if err != nil || number < 1 || number > 65535 {
 		return errors.New("PORT must be between 1 and 65535")
 	}
-	store := &postgresStore{pool: pool, autumn: autumn}
+	store := &postgresStore{pool: pool, reads: newSharedReads(), autumn: autumn}
 	s3Objects, err := s3compat.RegistryFromEnv(ctx)
 	if err != nil {
 		return fmt.Errorf("configure object storage: %w", err)

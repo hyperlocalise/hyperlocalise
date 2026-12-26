@@ -59,15 +59,18 @@ func AwaitsSQL(alias string) string {
             select 1 from projects srp where srp.id = ` + alias + `.project_id and srp.source_review_required))`
 }
 
+// AwaitingSQL reads which strings $2 of the project $1 wait, for a caller that sends it in a batch.
+var AwaitingSQL = `
+        select k.id::text from project_translation_keys k
+        where k.project_id = $1 and k.id = any($2::uuid[]) and ` + AwaitsSQL("k")
+
 // Awaiting returns which of a project's strings wait, by ID in lower case.
 func Awaiting(ctx context.Context, db DB, projectID string, keyIDs []string) (map[string]bool, error) {
 	waiting := map[string]bool{}
 	if len(keyIDs) == 0 {
 		return waiting, nil
 	}
-	rows, err := db.Query(ctx, `
-        select k.id::text from project_translation_keys k
-        where k.project_id = $1 and k.id = any($2::uuid[]) and `+AwaitsSQL("k"), projectID, keyIDs)
+	rows, err := db.Query(ctx, AwaitingSQL, projectID, keyIDs)
 	if err != nil {
 		return nil, fmt.Errorf("find strings waiting for source review: %w", err)
 	}
