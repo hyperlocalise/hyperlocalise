@@ -72,8 +72,19 @@ func rejectChangedSource(ctx context.Context, db DB, keyID string, base *string)
 		return nil
 	}
 	var current string
-	if err := db.QueryRow(ctx, `select source_text from project_translation_keys where id=$1`, keyID).Scan(&current); err != nil {
+	if err := db.QueryRow(ctx, sourceTextSQL, keyID).Scan(&current); err != nil {
 		return err
+	}
+	return sourceChange(current, base)
+}
+
+const sourceTextSQL = `select source_text from project_translation_keys where id=$1`
+
+// sourceChange refuses an edit made on another source text than the current one. Without a base the
+// client did not say which text it showed.
+func sourceChange(current string, base *string) error {
+	if base == nil {
+		return nil
 	}
 	if strings.TrimSpace(current) == strings.TrimSpace(*base) {
 		return nil

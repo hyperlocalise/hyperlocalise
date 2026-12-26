@@ -220,6 +220,10 @@ type resourceStore interface {
 
 type postgresStore struct {
 	pool *pgxpool.Pool
+	// reads lets requests share counts of large lists; nil runs each request's own.
+	reads *sharedReads
+	// largeListRows replaces the constant of that name in tests; 0 keeps it.
+	largeListRows int
 	// objects and glossaryImports are optional; glossary imports need both. objects holds
 	// every configured provider, Vercel Blob included, and writes uploads to the chosen one.
 	objects         *objectstore.Registry

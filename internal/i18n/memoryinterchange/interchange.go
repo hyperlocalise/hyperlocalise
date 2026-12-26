@@ -601,8 +601,18 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 // a script that reads the first five columns by position keeps working. Without them, an import
 // could approve drafts and merge entries that differ only by context.
 func SerializeCSV(rows []Candidate) ([]byte, error) {
+	body, err := csvRecords(rows)
+	if err != nil {
+		return nil, err
+	}
+	return append([]byte(csvHeader), body...), nil
+}
+
+// csvHeader is the first line of SerializeCSV's layout, after a byte order mark.
+const csvHeader = "\ufeffsource_locale,target_locale,source_text,target_text,match_score,review_status,context\r\n"
+
+func csvRecords(rows []Candidate) ([]byte, error) {
 	var buffer bytes.Buffer
-	buffer.WriteString("\ufeffsource_locale,target_locale,source_text,target_text,match_score,review_status,context\r\n")
 	writer := csv.NewWriter(&buffer)
 	writer.UseCRLF = true
 	for _, row := range rows {
@@ -620,17 +630,25 @@ func SerializeCSV(rows []Candidate) ([]byte, error) {
 // SerializeTMX writes TMX with the fields exports had before the metadata option: no string key or
 // project.
 func SerializeTMX(rows []Candidate) []byte {
+	return serializeTMXWithMetadata(withoutStringMetadata(rows))
+}
+
+func withoutStringMetadata(rows []Candidate) []Candidate {
 	plain := make([]Candidate, len(rows))
 	for index, row := range rows {
 		row.SegmentKey, row.Project = "", ""
 		plain[index] = row
 	}
-	return serializeTMXWithMetadata(plain)
+	return plain
 }
 
 // serializeTMXWithMetadata writes the rows as they are. A row without an external key gets no
 // tuid: a made-up one would match unrelated entries when the file is imported again.
 func serializeTMXWithMetadata(rows []Candidate) []byte {
+	return editor_export.SerializeTMX(tmxRows(rows))
+}
+
+func tmxRows(rows []Candidate) []editor_export.Row {
 	exportRows := make([]editor_export.Row, 0, len(rows))
 	for _, row := range rows {
 		key := ""
@@ -642,7 +660,7 @@ func serializeTMXWithMetadata(rows []Candidate) []byte {
 			SourceText: row.SourceText, TargetText: row.TargetText, TMX: tmxUnitMetadata(row),
 		})
 	}
-	return editor_export.SerializeTMX(exportRows)
+	return exportRows
 }
 
 // tmxUnitMetadata is the TMX metadata written for an exported entry. Approved is the default

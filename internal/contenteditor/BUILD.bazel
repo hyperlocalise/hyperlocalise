@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "comment-follows.go",
         "comment-threads.go",
+        "copies.go",
         "dictionary.go",
         "dictionary-projects.go",
         "dictionary-words.go",

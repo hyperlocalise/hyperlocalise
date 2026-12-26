@@ -23,6 +23,7 @@ go_test(
     name = "memorymatch_test",
     srcs = [
         "benchmark_test.go",
+        "candidates_test.go",
         "golden_test.go",
         "memorymatch_test.go",
         "scope_test.go",

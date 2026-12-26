@@ -63,3 +63,33 @@ func TestEditorCatMemorySearchLeavesOutCommonWords(t *testing.T) {
 	require.NotEmpty(t, body.Concordance.TranslationMemoryMatches)
 	require.Equal(t, "Enregistrer", body.Concordance.TranslationMemoryMatches[0].TargetText)
 }
+
+// The search asks for entries that share two words with a string first. It must find the closest one
+// among many of those, and an entry that shares one word when there are few.
+func TestEditorCatMemorySearchFindsCloseAndDistantEntries(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Open your billing settings page now", "Ouvrir")
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Internationalization was off", "Internationalisation")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into memory_entries (
+            memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+            match_score, provenance, created_by_user_id
+        )
+        select $1, 'en', 'fr', text, text, 'Autre ' || n, 100, 'manual', $2
+        from generate_series(1, 200) as n
+        cross join lateral (select 'item' || n || ' billing thing' || n || ' settings' as text) as texts`,
+		memoryID, scope.UserID)
+	require.NoError(t, err)
+	for source, want := range map[string]string{
+		"Open the billing settings page":          "Ouvrir",
+		"Internationalization is a big on switch": "Internationalisation",
+	} {
+		body, err := json.Marshal(map[string]string{"sourceLocale": "en", "targetLocale": "fr", "sourceText": source})
+		require.NoError(t, err)
+		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"), string(body))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), `"targetText":"`+want+`"`, source)
+	}
+}

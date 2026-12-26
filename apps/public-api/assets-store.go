@@ -343,16 +343,32 @@ func (s *postgresStore) listMemoryEntries(ctx context.Context, actor principal, 
 	if filters.Search != "" {
 		where.add(`(e.source_text ILIKE ? ESCAPE '\' OR e.target_text ILIKE ? ESCAPE '\')`, escapeLikeContains(filters.Search))
 	}
-	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM memory_entries e WHERE `+where.sql(), where.args...).Scan(&total); err != nil {
+	total, err := s.countRows(ctx, `SELECT count(*) FROM memory_entries e WHERE `+where.sql(), where.args)
+	if err != nil {
 		return nil, 0, fmt.Errorf("count memory entries: %w", err)
 	}
-	pageSQL := where.page(filters.Limit, filters.Offset)
-	rows, err := s.pool.Query(ctx, `SELECT `+memoryEntryColumns+` FROM memory_entries e WHERE `+where.sql()+`
-		ORDER BY e.updated_at DESC, e.id ASC`+pageSQL, where.args...)
+	if filters.Offset >= total {
+		return []memoryEntry{}, total, nil
+	}
+	// updated_at and id go the same way, as in the index on them: an import gives all its entries one
+	// time, so any other order sorts the whole memory for each page.
+	page := pageFromNearerEnd(total, filters.Limit, filters.Offset)
+	direction := " DESC"
+	if page.direction == direction {
+		direction = " ASC"
+	}
+	pageSQL := where.page(page.limit, page.offset)
+	// Only the page's own rows are read whole; the index has what the ones before them need.
+	rows, err := s.pool.Query(ctx, `SELECT `+memoryEntryColumns+`
+		FROM (
+			SELECT e.id FROM memory_entries e WHERE `+where.sql()+`
+			ORDER BY e.updated_at`+direction+`, e.id`+direction+pageSQL+`
+		) page
+		JOIN memory_entries e ON e.id = page.id
+		ORDER BY e.updated_at`+direction+`, e.id`+direction, where.args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list memory entries: %w", err)
 	}
 	items, err := collectRows(rows, scanMemoryEntry)
-	return items, total, err
+	return inListOrder(page, items), total, err
 }

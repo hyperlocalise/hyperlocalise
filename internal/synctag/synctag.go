@@ -69,30 +69,51 @@ func (t Tags) WithOperation(operationID string) Tags {
 // Tag sets the transaction's sync settings. Call it inside the transaction, before its first
 // write to a synced table. Calling it again replaces the earlier tags for later writes.
 func Tag(ctx context.Context, tx Execer, tags Tags) error {
-	switch tags.ActorKind {
-	case User:
-		if tags.ActorUserID == "" {
-			return ErrInvalidTags
-		}
-	case Agent, System:
-	default:
-		return ErrInvalidTags
+	args, err := tags.args()
+	if err != nil {
+		return err
 	}
-	bulk := ""
-	if tags.Bulk {
-		bulk = "on"
+	if _, err := tx.Exec(ctx, tagSQL, args...); err != nil {
+		return err
 	}
-	_, err := tx.Exec(ctx, `
+	syncwake.NoteTagged(ctx)
+	return nil
+}
+
+// Queue is Tag as a part of a batch that the transaction sends. Queue it before the batch's writes.
+func Queue(ctx context.Context, batch *pgx.Batch, tags Tags) error {
+	args, err := tags.args()
+	if err != nil {
+		return err
+	}
+	batch.Queue(tagSQL, args...).Exec(func(pgconn.CommandTag) error {
+		syncwake.NoteTagged(ctx)
+		return nil
+	})
+	return nil
+}
+
+const tagSQL = `
         select set_config('sync.actor_kind', $1, true),
             set_config('sync.actor_user_id', $2, true),
             set_config('sync.operation_id', $3, true),
-            set_config('sync.bulk', $4, true)`,
-		tags.ActorKind, tags.ActorUserID, tags.OperationID, bulk,
-	)
-	if err == nil {
-		syncwake.NoteTagged(ctx)
+            set_config('sync.bulk', $4, true)`
+
+func (t Tags) args() ([]any, error) {
+	switch t.ActorKind {
+	case User:
+		if t.ActorUserID == "" {
+			return nil, ErrInvalidTags
+		}
+	case Agent, System:
+	default:
+		return nil, ErrInvalidTags
 	}
-	return err
+	bulk := ""
+	if t.Bulk {
+		bulk = "on"
+	}
+	return []any{t.ActorKind, t.ActorUserID, t.OperationID, bulk}, nil
 }
 
 // Beginner starts a transaction: a pgxpool.Pool, a pgx.Conn or a pgx.Tx.
