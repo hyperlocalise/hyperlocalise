@@ -87,9 +87,9 @@ export const budgetsTabMessages = defineMessages({
     description: "Note on a budget whose still to come is incomplete",
   },
   estimateSource: {
-    id: "zjd2RDg8w7",
+    id: "mtNOFpLIXM",
     defaultMessage:
-      "Still to come and forecast are estimated from the rates of unfinished paid work in open tasks",
+      "Still to come and forecast are estimated from the rates of unfinished paid work in open jobs",
     description:
       "Under the budgets table: where the columns Still to come and Forecast come from. Both carry the sign for an estimate",
   },

@@ -118,9 +118,9 @@ export const quoteDialogMessages = defineMessages({
     description: "Printed quote column: what the line costs",
   },
   fixedFee: {
-    id: "louTermQ9O",
+    id: "15PPOnK7SG",
     defaultMessage: "Fixed fee: {task}",
-    description: "Printed quote line for a task's fixed fee",
+    description: "Printed quote line for a job's fixed fee",
   },
   total: {
     id: "f5pHV2eXjV",
@@ -162,11 +162,11 @@ export const quoteDialogMessages = defineMessages({
     description: "Quote note when the units of some strings are not known",
   },
   fixedFeesNote: {
-    id: "3pTJTN3xXL",
+    id: "7ReFtdgf5w",
     defaultMessage:
       "{count, plural, one {# fixed fee is not in the total, because the estimate is for one language.} other {# fixed fees are not in the total, because the estimate is for one language.}}",
     description:
-      "Quote note when a language is chosen, which fees for a whole task do not count for",
+      "Quote note when a language is chosen, which fees for a whole job do not count for",
   },
   notExactTitle: {
     id: "YVh+xwTTdq",

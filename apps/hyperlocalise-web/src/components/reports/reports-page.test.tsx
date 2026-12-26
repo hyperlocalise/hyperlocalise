@@ -231,12 +231,12 @@ describe("Reports page", () => {
       ["Translate (logged)", "41 h 30 m", "5 people"],
       ["Post-edit (logged)", "15 h 00 m", "2 people"],
       ["Proofread (logged)", "8 h 00 m", "3 people"],
-      ["Translation task runs", "6 h 12 m", "212 runs"],
-      ["Task runs: Preparing", "0 h 30 m", ""],
-      ["Task runs: Reusing memory", "0 h 05 m", ""],
-      ["Task runs: Translating", "5 h 00 m", ""],
-      ["Task runs: Finishing", "0 h 25 m", ""],
-      ["Task runs: Other", "0 h 12 m", ""],
+      ["Translation job runs", "6 h 12 m", "212 runs"],
+      ["Job runs: Preparing", "0 h 30 m", ""],
+      ["Job runs: Reusing memory", "0 h 05 m", ""],
+      ["Job runs: Translating", "5 h 00 m", ""],
+      ["Job runs: Finishing", "0 h 25 m", ""],
+      ["Job runs: Other", "0 h 12 m", ""],
     ]);
     expect(rows[9]?.[0]).toMatch(/^Workflow: /);
   });
@@ -244,12 +244,12 @@ describe("Reports page", () => {
   it("shows each task's step beside the step its time is costed as", async () => {
     mocks.search = "tab=time";
     renderPage();
-    const table = await screen.findByRole("table", { name: "Time logged by task" });
+    const table = await screen.findByRole("table", { name: "Time logged by job" });
     expect(
       within(table)
         .getAllByRole("columnheader")
         .map((cell) => cell.textContent),
-    ).toEqual(["Task", "Task step", "Costed as", "Language", "Time logged", "People"]);
+    ).toEqual(["Job", "Job step", "Costed as", "Language", "Time logged", "People"]);
     const cells = Array.from(
       within(table).getAllByRole("row")[1]!.querySelectorAll("td"),
       (cell) => cell.textContent,
@@ -489,8 +489,8 @@ describe("Reports page", () => {
   it("shows only the filters the open tab uses", async () => {
     mocks.search = "tab=estimate";
     const { unmount } = renderPage();
-    expect(await screen.findByText("Choose tasks to estimate")).toBeInTheDocument();
-    expect(filterLabels()).toEqual(["Tasks"]);
+    expect(await screen.findByText("Choose jobs to estimate")).toBeInTheDocument();
+    expect(filterLabels()).toEqual(["Jobs"]);
     expect(screen.getByRole("button", { name: "Manage rates" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Filter" }));
     expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
@@ -692,10 +692,10 @@ describe("Reports page", () => {
     mocks.bodies = { ...reportsResponseBodies(), ...steps };
     const second = renderPage();
     const section = await screen.findByRole("region", { name: "Volume over time" });
-    for (const name of ["Translate", "Post-edit", "No task (content editor)"])
+    for (const name of ["Translate", "Post-edit", "No job (content editor)"])
       expect(await within(section).findByText(name)).toBeInTheDocument();
     expect(await subtitle()).toBe(
-      "Words that arrived. A string in more than one task counts in each. Days are in UTC.",
+      "Words that arrived. A string in more than one job counts in each. Days are in UTC.",
     );
     second.unmount();
 
@@ -782,22 +782,22 @@ describe("Reports page", () => {
         },
       },
     };
-    await userEvent.click(screen.getByRole("radio", { name: "By task step" }));
+    await userEvent.click(screen.getByRole("radio", { name: "By job step" }));
     await waitFor(() =>
       expect(
         within(screen.getByRole("table", { name: "Word counts" })).getByRole("columnheader", {
-          name: "Task step",
+          name: "Job step",
         }),
       ).toBeInTheDocument(),
     );
     const byStep = screen.getByRole("table", { name: "Word counts" });
     expect(byStep).toHaveTextContent("Translate");
-    expect(byStep).toHaveTextContent("No task (content editor)");
+    expect(byStep).toHaveTextContent("No job (content editor)");
     expect(within(byStep).getByRole("columnheader", { name: "Not matched" })).toBeInTheDocument();
     expect(callsTo("words").at(-1)?.args.query).toMatchObject({ groupBy: "task_step" });
     // Rows count a string in each of its tasks; the total counts it once.
     expect(
-      screen.getByText(/A string held by more than one task counts in each task's row/),
+      screen.getByText(/A string held by more than one job counts in each job's row/),
     ).toBeInTheDocument();
   });
 
@@ -1193,7 +1193,7 @@ describe("Reports page", () => {
       within(table)
         .getAllByRole("row")
         .find((candidate) => candidate.textContent?.startsWith(language));
-    expect(row("de-DE")?.textContent).toContain("Standard 2026 · task");
+    expect(row("de-DE")?.textContent).toContain("Standard 2026 · job");
     expect(row("fr-FR")?.textContent).toContain("Agency B · chosen here");
     expect(within(row("ja-JP")!).getByText("Fixed fee")).toBeInTheDocument();
     expect(row("ja-JP")?.textContent).not.toContain("Agency B");
@@ -1249,7 +1249,7 @@ describe("Reports page", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((cell) => cell.textContent),
-    ).toEqual(["Project", "People", "AI on tasks", "AI outside tasks", "Total"]);
+    ).toEqual(["Project", "People", "AI on jobs", "AI outside jobs", "Total"]);
     const cells = (name: string) =>
       within(table)
         .getAllByRole("row")
@@ -1269,7 +1269,7 @@ describe("Reports page", () => {
       "$90.20",
       "$4,040.60",
     ]);
-    expect(screen.getByText("Charged AI calls, on tasks and outside them")).toBeInTheDocument();
+    expect(screen.getByText("Charged AI calls, on jobs and outside them")).toBeInTheDocument();
   });
 
   it("leaves out an empty outside-any-project row, and shows nothing spent only when nothing was", async () => {
@@ -1481,17 +1481,17 @@ describe("A language chosen before the project", () => {
 
 /** The estimate's task box, which is on the page, and Word counts', in the Filter menu. */
 describe.each([
-  { picker: "estimate", search: "tab=estimate", option: "option", loading: "Loading tasks…" },
+  { picker: "estimate", search: "tab=estimate", option: "option", loading: "Loading jobs…" },
   { picker: "filter", search: "tab=words", option: "menuitemradio", loading: "Loading…" },
-])("Searching tasks in the $picker picker", ({ picker, search, option, loading }) => {
-  const NO_MATCH = "No tasks with Reports data match.";
-  const FAILED = "Couldn't load tasks.";
+])("Searching jobs in the $picker picker", ({ picker, search, option, loading }) => {
+  const NO_MATCH = "No jobs with Reports data match.";
+  const FAILED = "Couldn't load jobs.";
 
   async function openPicker() {
-    if (picker === "filter") await openFilterField("Task");
+    if (picker === "filter") await openFilterField("Job");
     const input = await (picker === "filter"
-      ? screen.findByRole("textbox", { name: /task/ })
-      : screen.findByRole("combobox", { name: "Tasks" }));
+      ? screen.findByRole("textbox", { name: /job/ })
+      : screen.findByRole("combobox", { name: "Jobs" }));
     await userEvent.click(input);
     return input;
   }
@@ -1567,7 +1567,7 @@ describe.each([
   });
 });
 
-describe("Tasks chosen in a shared link", () => {
+describe("Jobs chosen in a shared link", () => {
   const busy = { error: "reports_busy", message: "Busy" };
 
   it("names the task filter's task once it can be looked up again", async () => {
@@ -1577,14 +1577,14 @@ describe("Tasks chosen in a shared link", () => {
     mocks.bodies.jobs = busy;
     renderPage();
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Couldn't load the chosen task.");
-    expect(screen.getByRole("button", activeFilter("Task", "Unknown task"))).toBeInTheDocument();
+    expect(alert).toHaveTextContent("Couldn't load the chosen job.");
+    expect(screen.getByRole("button", activeFilter("Job", "Unknown job"))).toBeInTheDocument();
 
     mocks.statuses = {};
     mocks.bodies.jobs = jobs;
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(
-      await screen.findByRole("button", activeFilter("Task", "Release 4.2 strings")),
+      await screen.findByRole("button", activeFilter("Job", "Release 4.2 strings")),
     ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -1594,8 +1594,8 @@ describe("Tasks chosen in a shared link", () => {
     mocks.statuses.jobs = 503;
     mocks.bodies.jobs = busy;
     renderPage();
-    await screen.findByRole("button", activeFilter("Task", "Unknown task"));
-    await userEvent.click(screen.getByRole("button", { name: "Remove Task filter" }));
+    await screen.findByRole("button", activeFilter("Job", "Unknown job"));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Job filter" }));
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words`));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -1605,9 +1605,9 @@ describe("Tasks chosen in a shared link", () => {
     mocks.statuses.jobs = 503;
     mocks.bodies.jobs = busy;
     renderPage();
-    const remove = await screen.findAllByRole("button", { name: "Remove Unknown task" });
+    const remove = await screen.findAllByRole("button", { name: "Remove Unknown job" });
     expect(remove).toHaveLength(2);
-    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load tasks.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load jobs.");
     await userEvent.click(remove[0]!);
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=estimate&tasks=job_billing`));
   });
@@ -1615,9 +1615,9 @@ describe("Tasks chosen in a shared link", () => {
   it("shows a deleted task in an estimate, and drops it when another is added", async () => {
     mocks.search = "tab=estimate&tasks=job_deleted";
     renderPage();
-    expect(await screen.findByRole("button", { name: "Remove Unknown task" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Remove Unknown job" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("combobox", { name: "Tasks" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Jobs" }));
     await userEvent.click(await screen.findByRole("option", { name: /Release 4.2 strings/ }));
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=estimate&tasks=job_release`));
   });
@@ -1625,7 +1625,7 @@ describe("Tasks chosen in a shared link", () => {
   it("keeps the first of two quick picks while it is looked up", async () => {
     mocks.search = "tab=estimate";
     renderPage();
-    await userEvent.click(await screen.findByRole("combobox", { name: "Tasks" }));
+    await userEvent.click(await screen.findByRole("combobox", { name: "Jobs" }));
     const first = await screen.findByRole("option", { name: /Release 4.2 strings/ });
     mocks.holds["get jobs"] = new Promise(() => {});
     await userEvent.click(first);
