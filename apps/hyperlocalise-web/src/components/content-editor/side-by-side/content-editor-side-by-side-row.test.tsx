@@ -1372,6 +1372,29 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
     expect(onToggleLocked).toHaveBeenCalledTimes(1);
   });
 
+  it("doesn't tell people without the Unlock button to unlock a string", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = { ...state.segments!.find((item) => item.id === "seg-02")!, isLocked: true };
+    renderRow({ segment, density: "compact", isDirty: false, onToggleLocked: undefined });
+
+    const reason = "This string is locked. An admin or localization manager can unlock it.";
+    expect(screen.getByRole("img", { name: reason })).toBeInTheDocument();
+    expect(screen.getByText(reason)).toBeInTheDocument();
+    expect(screen.queryByText(/Unlock it to edit/)).not.toBeInTheDocument();
+  });
+
+  it("says on the padlock who locked a string", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      isLocked: true,
+      lockedBy: { name: "Mai Tran", at: "2026-12-18T09:00:00.000Z" },
+    };
+    renderRow({ segment, density: "compact", isDirty: false, onToggleLocked: undefined });
+
+    expect(screen.getByRole("img", { name: "Locked by Mai Tran on Dec 18" })).toBeInTheDocument();
+  });
+
   it("keeps the unlock button for a locked plural message", () => {
     const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-06" });
     const segment = { ...state.segments!.find((item) => item.id === "seg-06")!, isLocked: true };

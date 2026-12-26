@@ -17,6 +17,7 @@ import * as SDK from "@ui-sdk/react/tooltip";
 
 import { PopoutDocumentContext } from "@/components/ui/popout-document";
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
+import { cutsText } from "@/lib/primitives/cuts-text";
 
 /** Long enough that crossing a control on the way elsewhere opens nothing. */
 const TOOLTIP_DELAY_MS = 400;
@@ -39,13 +40,6 @@ function TooltipProvider({
 }
 
 const CUT_ANCESTOR_LEVELS = 3;
-
-/** Whether an ellipsis or a line clamp hides part of this element's text. */
-function cutsText(element: Element) {
-  const { textOverflow, webkitLineClamp } = getComputedStyle(element);
-  if (textOverflow !== "ellipsis" && !Number.parseInt(webkitLineClamp, 10)) return false;
-  return element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight;
-}
 
 /** Whether text is cut in the hovered or focused trigger, or in what holds it, such as a table cell. */
 function isTruncated(target: EventTarget | null | undefined) {

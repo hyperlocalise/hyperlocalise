@@ -1549,6 +1549,61 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.open.last
+  it(
+    "opens a file on the string that was open last, and at the top when a filter hides it",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      const bigPath = "locales/big-quick.json";
+      const big = plainStrings("big", 150);
+      await seedManyPlainStrings(project, bigPath, big);
+      const expectOpen = (sourceText: string) =>
+        vi.waitFor(async () => {
+          expect(await focusedRow(page).textContent()).toContain(sourceText);
+        }, SAVED);
+      const reload = () => page.reload({ waitUntil: "domcontentloaded" });
+
+      // The file opens at its first string until the person has been somewhere else in it.
+      await openEditor(page, project, file.sourcePath);
+      await expectOpen(stringAt(seed, 1).sourceText);
+      const untranslated = stringAt(seed, 4);
+      await openRow(editorRow(page, untranslated.sourceText));
+      await reload();
+      await expectOpen(untranslated.sourceText);
+
+      // A string on a later page: a link opens it, then the file opens there without the link.
+      const far = big[139]!;
+      await page.goto(editorUrlWith(project, bigPath, { segment: far.key }), {
+        waitUntil: "domcontentloaded",
+      });
+      await expectOpen(far.sourceText);
+      await page.goto(editorUrlWith(project, bigPath, {}), { waitUntil: "domcontentloaded" });
+      await expectOpen(far.sourceText);
+      await focusedRow(page).waitFor({ state: "visible" });
+      expect(await searchBox(page).inputValue()).toBe("");
+      await expectLoadedCount(page, big.length);
+
+      // The other file still opens on its own string.
+      await page.goto(editorUrlWith(project, file.sourcePath, {}), {
+        waitUntil: "domcontentloaded",
+      });
+      await expectOpen(untranslated.sourceText);
+
+      // The filter wins over the string: it stays on, and its first string is open.
+      const reviewed = expectedQuickKeys(seed, "reviewed");
+      expect(reviewed).not.toContain(untranslated.key);
+      const filtered = waitForQueue(page, { queueFilter: "reviewed" });
+      await page.goto(editorUrlWith(project, file.sourcePath, { queueFilter: "reviewed" }), {
+        waitUntil: "domcontentloaded",
+      });
+      await expectShown(page, await filtered, reviewed);
+      expect(new URL(page.url()).searchParams.get("queueFilter")).toBe("reviewed");
+      await expectOpen(seed.find((string) => string.key === reviewed[0])!.sourceText);
+    },
+    TIMEOUT,
+  );
+
   // @journey editor.find.export
   it(
     "downloads exactly the filtered strings, names the filter, and Select all loaded takes only them",

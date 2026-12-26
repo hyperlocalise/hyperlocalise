@@ -322,6 +322,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
                   <ContentEditorWorkspaceTranslationSection
                     segment={segment}
                     canEditTarget={actionState.canEditTarget}
+                    canUnlock={canEditTranslations && Boolean(onToggleLocked)}
                     isLoading={isSegmentTargetLoading}
                     onTargetChange={onTargetChange}
                     pluralForms={pluralForms}

@@ -53,6 +53,15 @@ const strings = [
   string(4, "checkout.legal", "Terms apply", "Es gelten die AGB", { isLocked: true }),
 ];
 
+/** Three of the four strings have a note, one short and two long. */
+const notes: Record<string, string> = {
+  "checkout.title": "Heading of the last step before payment.",
+  "checkout.pay":
+    "Button. Keep it short: it has room for about 20 characters on a phone. The amount already has its currency, so don't add one, and leave out the full stop. The button is also read aloud by the checkout's voice guide.",
+  "checkout.legal":
+    "Small print under the button.\n\n- Links to the terms of the buyer's country\n- Legal approved this sentence, so ask before you change its meaning",
+};
+
 /** Three of the four strings are on a screenshot. */
 const screenshots = new Map([
   ["checkout.title", stringScreenshotsFixture.title],
@@ -66,17 +75,25 @@ function SideBySide({
   canEdit,
   showScreenshots = false,
   oneLine = false,
+  showNotes = false,
 }: {
   density: ContentEditorDensity;
   canEdit: boolean;
   showScreenshots?: boolean;
   oneLine?: boolean;
+  showNotes?: boolean;
 }) {
-  const [segments, setSegments] = useState(strings);
+  const [segments, setSegments] = useState(() =>
+    strings.map((segment) => ({ ...segment, contextLabel: notes[segment.id] })),
+  );
   const [focusedId, setFocusedId] = useState(strings[1]!.id);
   const compact = density === "compact";
   return (
-    <div className="@container flex h-svh flex-col bg-background" data-density={density}>
+    <div
+      className="@container flex h-svh flex-col bg-background"
+      data-density={density}
+      data-one-line={oneLine ? "true" : undefined}
+    >
       <ContentEditorSideBySideToolbar
         filename="locales/en/checkout.json"
         totalCount={segments.length}
@@ -99,6 +116,7 @@ function SideBySide({
         showSegmentNumbers
         showScreenshotColumn={showScreenshots}
         screenshotBySegmentId={screenshots}
+        showContextNotes={showNotes}
         onFocusSegment={setFocusedId}
         onVisibleRangeChange={() => undefined}
         onTargetChange={(id, targetText) =>
@@ -235,5 +253,52 @@ export const OneRow: Story = {
   ),
   play: async ({ canvasElement }) => {
     await expect(await within(canvasElement).findByText(/Too long/)).toBeInTheDocument();
+  },
+};
+
+const noteIn = (canvasElement: HTMLElement, text: RegExp) =>
+  [...canvasElement.querySelectorAll<HTMLElement>('[data-slot="context-note"]')].find((note) =>
+    text.test(note.textContent ?? ""),
+  )!;
+
+/** Context notes under View options: one line in Compact, also on the open row. */
+export const ContextNotesCompact: Story = {
+  args: { showNotes: true },
+  play: async ({ canvasElement, step }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelectorAll('[data-slot="context-note"]')).toHaveLength(3),
+    );
+    const height = (text: RegExp) => noteIn(canvasElement, text).getBoundingClientRect().height;
+    await expect(height(/Button/)).toBe(height(/Heading/));
+
+    await step("Rest on a cut note to read all of it", async () => {
+      await userEvent.hover(noteIn(canvasElement, /Button/));
+      const all = await screen.findByText(/voice guide/, {
+        selector: '[data-slot="hover-card-content"] *',
+      });
+      await waitFor(() => expect(all).toBeVisible());
+      await userEvent.unhover(noteIn(canvasElement, /Button/));
+      await waitFor(() => expect(all).not.toBeInTheDocument());
+    });
+
+    await step("A note that fits opens nothing", async () => {
+      await userEvent.hover(noteIn(canvasElement, /Heading/));
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await expect(document.querySelector('[data-slot="hover-card-content"]')).toBeNull();
+    });
+  },
+};
+
+/** Two lines in Comfortable, and up to six on the open row. */
+export const ContextNotesComfortable: Story = {
+  args: { showNotes: true, density: "comfortable" },
+};
+
+export const ContextNotesOneLine: Story = {
+  args: { showNotes: true, density: "comfortable", oneLine: true },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(noteIn(canvasElement, /Small print/)).toBeVisible());
+    const height = (text: RegExp) => noteIn(canvasElement, text).getBoundingClientRect().height;
+    await expect(height(/Small print/)).toBe(height(/Heading/));
   },
 };
