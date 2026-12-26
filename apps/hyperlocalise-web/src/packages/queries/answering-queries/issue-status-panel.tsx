@@ -47,7 +47,9 @@ import {
   issueStatusValues,
   issueTypeLabel,
   issueTypeValues,
+  isForAllLanguages,
 } from "@/packages/queries/tracking-queries/issue-labels";
+import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { IssueExternalLinkRow } from "./linking/issue-external-link-row";
 import { buildIssueLocaleOptions } from "@/packages/queries/tracking-queries/issue-locale-picker";
 import { IssuePanelLink } from "./issue-panel-link";
@@ -270,7 +272,12 @@ export function IssueStatusPanel({
   );
 
   const agentWorking = agentReply?.status === "queued" || agentReply?.status === "running";
-  const localeLabel = issue.targetLocale ? formatLocaleOptionLabel(intl, issue.targetLocale) : null;
+  const noLocaleLabel = isForAllLanguages(issue)
+    ? intl.formatMessage(issueLabelMessages.allLanguages)
+    : null;
+  const localeLabel = issue.targetLocale
+    ? formatLocaleOptionLabel(intl, issue.targetLocale)
+    : noLocaleLabel;
   const localeIcon = issue.targetLocale ? (
     <LanguageFlag locale={issue.targetLocale} />
   ) : (
@@ -459,7 +466,10 @@ export function IssueStatusPanel({
                       options: [
                         {
                           value: "__no_locale__",
-                          label: intl.formatMessage(messages.noLocale),
+                          label:
+                            issue.key || issue.translationKeyId
+                              ? intl.formatMessage(issueLabelMessages.allLanguages)
+                              : intl.formatMessage(messages.noLocale),
                           checked: !issue.targetLocale,
                           onSelect: () => {
                             if (issue.targetLocale) onChange({ targetLocale: null });

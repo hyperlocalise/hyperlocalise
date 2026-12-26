@@ -15,6 +15,7 @@ import { alias } from "drizzle-orm/pg-core";
 
 import * as schema from "@/lib/database/schema";
 
+import { queriesInLanguages } from "./query-languages";
 import { QA_FINDING_ISSUE_METADATA_KEY } from "@/lib/qa/qa-finding-issue-bridge";
 import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 
@@ -144,7 +145,7 @@ export function buildIssueListFilterConditions(input: {
     conditions.push(sql`${priorityValues.value} #>> '{}' = ${query.priority}`);
   }
   if (query.locale) {
-    conditions.push(eq(schema.issueSheetIssues.targetLocale, query.locale));
+    conditions.push(queriesInLanguages([query.locale]));
   }
   if (query.assignee === "me") {
     conditions.push(eq(schema.issueSheetIssues.assigneeUserId, input.actorUserId));

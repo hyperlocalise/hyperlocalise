@@ -1450,7 +1450,7 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 	require.Contains(t, hasIssues, "not exists (select 1 from issue_sheet_issues i where i.linked_comment_id = c.id)")
 	require.Contains(t, hasIssues, "i.organization_id=$1")
 	require.Contains(t, hasIssues, "i.project_id=$2")
-	require.Contains(t, hasIssues, "i.target_locale=$4")
+	require.Contains(t, hasIssues, "(i.target_locale = $4 or (i.target_locale is null and i.translation_key_id is not null))")
 
 	qaIssues := editorCatQueueFilterSQL("qa_issues", orgN, projectN, localeN)
 	require.Contains(t, qaIssues, "from translation_qa_findings q")

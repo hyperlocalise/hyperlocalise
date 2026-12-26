@@ -141,6 +141,7 @@ export function IssuesPageContent({
         title: issue.title,
         status: issue.status,
         targetLocale: issue.targetLocale,
+        key: issue.key,
         assignee: issue.assignee,
         assigneeUserId: issue.assigneeUserId,
         updatedAt: issue.updatedAt,

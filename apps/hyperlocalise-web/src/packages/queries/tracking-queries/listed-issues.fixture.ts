@@ -56,6 +56,14 @@ export const listedIssuesFixture = [
     priority: "P2",
   }),
   listedIssueFixture({
+    id: "issue_5",
+    identifier: "WEB-5",
+    title: "Is this button a verb or a noun?",
+    status: "in_progress",
+    targetLocale: null,
+    key: "home.cta",
+  }),
+  listedIssueFixture({
     id: "issue_4",
     identifier: "APP-4",
     projectId: "project_mobile",
@@ -69,7 +77,7 @@ export const listedIssuesFixture = [
   }),
 ];
 
-export const listedIssuesSummaryFixture = { open: 2, inProgress: 1, resolved: 1, wontFix: 0 };
+export const listedIssuesSummaryFixture = { open: 2, inProgress: 2, resolved: 1, wontFix: 0 };
 
 function member(
   overrides: Pick<AssignableIssueMember, "userId" | "email" | "displayName"> &

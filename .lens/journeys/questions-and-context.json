@@ -54,6 +54,11 @@
               ]
             },
             {
+              "id": "query.raise.languages",
+              "title": "Ask it for all languages, and see it beside the string in each",
+              "who": "Translator"
+            },
+            {
               "id": "query.raise.template",
               "title": "Start from the project's template",
               "who": "Translator"

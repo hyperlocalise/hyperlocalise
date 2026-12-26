@@ -68,6 +68,7 @@ import { Grid } from "@/components/ui/layout/grid";
 import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Language } from "@/components/ui/language";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import {
@@ -89,6 +90,7 @@ import {
   shouldSanitizeIssueCreateTargetLocale,
 } from "@/packages/queries/tracking-queries/issue-locale-picker";
 import { issueLocalePickerMessages } from "@/packages/queries/tracking-queries/issue-locale-picker.messages";
+import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { IssuePriorityIcon } from "@/packages/queries/tracking-queries/issue-priority-icon";
 import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 import type { IssueSheetColumn } from "@/packages/queries/answering-queries/issue-sheet-column-types";
@@ -108,6 +110,7 @@ import {
 const CREATE_COMPACT_COLUMN_TYPES = new Set(["select", "user", "text"]);
 const CREATE_EXCLUDED_COLUMN_KEYS = new Set(["priority", "owner_note"]);
 const NO_TEMPLATE_VALUE = "__no_template__";
+const ALL_LANGUAGES_VALUE = "__all_languages__";
 const SOURCE_PATH_ID = "create-issue-source-path";
 const LINK_LABEL_ID = "create-issue-link-label";
 
@@ -205,6 +208,18 @@ export type NewIssueStringLink = {
   linkLabel?: string;
 };
 
+/** The language a query about a string is for, or all of them when it is empty. */
+function StringLanguage({ locale }: { locale: string }) {
+  return locale ? (
+    <Language locale={locale} show="name" />
+  ) : (
+    <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+      <TranslateIcon aria-hidden className="size-3.5" />
+      <FormattedMessage {...issueLabelMessages.allLanguages} />
+    </Row>
+  );
+}
+
 /** Asks a query, about a string when it is given one. */
 export function CreateIssueDialog({
   open,
@@ -278,12 +293,15 @@ export function CreateIssueDialog({
   const {
     segmentId: linkSegmentId = null,
     sourcePath: linkSourcePath = null,
+    translationKeyId: linkTranslationKeyId = null,
     targetLocale: linkTargetLocale = null,
     defaultTitle: linkDefaultTitle = null,
     defaultDescription: linkDefaultDescription = null,
     linkLabel: linkDefaultLinkLabel = null,
     linkUrl: linkDefaultLinkUrl = null,
   } = stringLink ?? {};
+  // Only a query linked to the string itself can be found from its other languages.
+  const canAskForAllLanguages = Boolean(linkTranslationKeyId && linkTargetLocale);
   const onlyProjectId = projects?.length === 1 ? projects[0].id : null;
 
   // Applies (or clears) a template's type/priority/description skeleton. `origin` controls the
@@ -580,6 +598,13 @@ export function CreateIssueDialog({
     ],
     [intl],
   );
+  const stringLanguageItems = [
+    {
+      value: linkTargetLocale ?? "",
+      label: linkTargetLocale ? formatLocaleDisplayName(intl, linkTargetLocale) : "",
+    },
+    { value: ALL_LANGUAGES_VALUE, label: intl.formatMessage(issueLabelMessages.allLanguages) },
+  ];
   const projectItems =
     projects?.map((project) => ({ value: project.id, label: project.name })) ?? [];
   const selectedProjectName =
@@ -651,7 +676,9 @@ export function CreateIssueDialog({
             description: submittedDescription,
             issueType,
             status,
-            targetLocale: stringLink.targetLocale,
+            targetLocale: canAskForAllLanguages
+              ? targetLocale || undefined
+              : stringLink.targetLocale,
             sourcePath: stringLink.sourcePath,
             segmentId: stringLink.segmentId,
             translationKeyId: stringLink.translationKeyId,
@@ -883,6 +910,36 @@ export function CreateIssueDialog({
                   />
                 ) : null}
 
+                {canAskForAllLanguages && linkTargetLocale ? (
+                  <Select
+                    value={targetLocale || ALL_LANGUAGES_VALUE}
+                    items={stringLanguageItems}
+                    onValueChange={(value) => {
+                      setTargetLocale(value === ALL_LANGUAGES_VALUE ? "" : linkTargetLocale);
+                    }}
+                    disabled={createIssue.isPending}
+                  >
+                    <SelectTrigger
+                      aria-label={intl.formatMessage(messages.localeLabel)}
+                      showIcon={false}
+                      variant="ghost"
+                      size="compact"
+                      tone="subtle"
+                    >
+                      <StringLanguage locale={targetLocale} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {stringLanguageItems.map((item) => (
+                        <SelectItem key={item.value} value={item.value} label={item.label}>
+                          <StringLanguage
+                            locale={item.value === ALL_LANGUAGES_VALUE ? "" : item.value}
+                          />
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
+
                 {showProjectPicker ? (
                   <Select
                     value={selectedProjectId || null}
@@ -964,32 +1021,37 @@ export function CreateIssueDialog({
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
 
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger
-                          disabled={
-                            createIssue.isPending || (!isOrganizationScoped && !resolvedProjectId)
-                          }
-                        >
-                          <TranslateIcon className="size-4" />
-                          <FormattedMessage {...messages.setLocale} />
-                        </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent minWidth="xs">
-                          <DropdownMenuRadioGroup
-                            aria-label={intl.formatMessage(messages.localeLabel)}
-                            value={targetLocale}
-                            onValueChange={setTargetLocale}
+                      {/* A query about a string has its languages in the form. */}
+                      {stringLink ? null : (
+                        <DropdownMenuSub>
+                          <DropdownMenuSubTrigger
+                            disabled={
+                              createIssue.isPending || (!isOrganizationScoped && !resolvedProjectId)
+                            }
                           >
-                            <DropdownMenuRadioItem value="">
-                              <FormattedMessage {...issueLocalePickerMessages.clearLocale} />
-                            </DropdownMenuRadioItem>
-                            {buildIssueLocaleOptions(localeOptions, targetLocale).map((locale) => (
-                              <DropdownMenuRadioItem key={locale} value={locale}>
-                                <Language locale={locale} />
+                            <TranslateIcon className="size-4" />
+                            <FormattedMessage {...messages.setLocale} />
+                          </DropdownMenuSubTrigger>
+                          <DropdownMenuSubContent minWidth="xs">
+                            <DropdownMenuRadioGroup
+                              aria-label={intl.formatMessage(messages.localeLabel)}
+                              value={targetLocale}
+                              onValueChange={setTargetLocale}
+                            >
+                              <DropdownMenuRadioItem value="">
+                                <FormattedMessage {...issueLocalePickerMessages.clearLocale} />
                               </DropdownMenuRadioItem>
-                            ))}
-                          </DropdownMenuRadioGroup>
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
+                              {buildIssueLocaleOptions(localeOptions, targetLocale).map(
+                                (locale) => (
+                                  <DropdownMenuRadioItem key={locale} value={locale}>
+                                    <Language locale={locale} />
+                                  </DropdownMenuRadioItem>
+                                ),
+                              )}
+                            </DropdownMenuRadioGroup>
+                          </DropdownMenuSubContent>
+                        </DropdownMenuSub>
+                      )}
 
                       <DropdownMenuItem onClick={() => showField(SOURCE_PATH_ID)}>
                         <FileIcon className="size-4" />

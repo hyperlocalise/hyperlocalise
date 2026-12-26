@@ -61,6 +61,18 @@ describe("issue-detail-utils", () => {
     );
   });
 
+  it("opens a query for all languages of its string in the project's first language", () => {
+    const issue = { sourcePath: "app.json", targetLocale: null, segmentId: "seg_1" };
+    const locales = ["de-DE", "fr-FR"];
+
+    expect(buildIssueCatHref("acme", "website", { ...issue, key: "cta" }, locales)).toBe(
+      "/org/acme/projects/website/files/content-editor?sourcePath=app.json&locale=de-DE&segment=seg_1",
+    );
+    expect(buildIssueCatHref("acme", "website", { ...issue, key: "cta" }, [])).toBeNull();
+    // It is about the file, in no language in particular.
+    expect(buildIssueCatHref("acme", "website", { ...issue, key: null }, locales)).toBeNull();
+  });
+
   it("encodes permanent issue detail and API paths", () => {
     expect(
       buildIssueDetailHref({
