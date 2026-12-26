@@ -11,8 +11,8 @@
  * Version 2.0 or later.
  */
 /**
- * Help while typing a translation: the list of keyboard shortcuts, characters a keyboard lacks, and
- * speaking instead of typing.
+ * Help while typing a translation: the list of keyboard shortcuts, characters a keyboard lacks,
+ * speaking instead of typing, and switching between small and capital letters.
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -174,6 +174,66 @@ describe("help while typing", () => {
       await vi.waitFor(async () => {
         expect((await readTranslations(project.projectId)).really).toEqual({
           text: dictated,
+          status: "draft",
+        });
+      }, SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey editor.type.case
+  it(
+    "switches the letter case of a word and of a selection, and saves what is on screen",
+    async () => {
+      const { page, project, row } = await openString();
+      await rowTextBox(row).click();
+      await page.keyboard.type("mon iPhone {name}");
+      const cursorToStart = async () => {
+        // For 50 ms after its own changes, the editor doesn't hear that the cursor moved. Nobody
+        // presses keys that fast.
+        for (const key of ["ControlOrMeta+a", "ArrowLeft"]) {
+          await page.waitForTimeout(100);
+          await page.keyboard.press(key);
+        }
+        await page.waitForTimeout(100);
+      };
+      const text = () => expect.poll(() => rowText(row), SAVED);
+
+      // Nothing is selected: only the word at the cursor changes, and the cursor stays in it.
+      await cursorToStart();
+      await page.keyboard.press("Shift+F3");
+      await text().toBe("Mon iPhone {name}");
+      await page.keyboard.press("Shift+F3");
+      await text().toBe("MON iPhone {name}");
+      await page.keyboard.press("Shift+F3");
+      await text().toBe("mon iPhone {name}");
+
+      // The whole text goes through every step and comes back as it was. The placeholder never changes.
+      await page.keyboard.press("ControlOrMeta+a");
+      for (const step of [
+        "mon iphone {name}",
+        "Mon iphone {name}",
+        "Mon Iphone {name}",
+        "MON IPHONE {name}",
+        "mon iPhone {name}",
+      ]) {
+        await page.keyboard.press("Shift+F3");
+        await text().toBe(step);
+      }
+
+      // The keys for a Mac, where F3 opens Mission Control. Undo takes back one press.
+      await cursorToStart();
+      await page.keyboard.press("Meta+Shift+U");
+      await text().toBe("Mon iPhone {name}");
+      await page.keyboard.press("Meta+Shift+U");
+      await text().toBe("MON iPhone {name}");
+      await page.keyboard.press("ControlOrMeta+z");
+      await text().toBe("Mon iPhone {name}");
+
+      expect((await saveRowDraft(page, row)).status()).toBe(200);
+      await vi.waitFor(async () => {
+        expect((await readTranslations(project.projectId)).really).toEqual({
+          text: "Mon iPhone {name}",
           status: "draft",
         });
       }, SAVED);

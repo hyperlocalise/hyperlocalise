@@ -77,6 +77,7 @@ import type { InsertSpokenText } from "@/packages/content-editor/dictating-trans
 import { fitSpokenText } from "@/packages/content-editor/dictating-translations/spoken-text";
 import { contentEditorTargetEditorMessages } from "./translation-field.messages";
 import { createWordCompletionExtension } from "@/packages/content-editor/writing-translations/completing-words/word-completion-extension";
+import { createLetterCaseExtension } from "@/packages/content-editor/writing-translations/changing-case/letter-case-extension";
 import { WordCompletionList } from "@/packages/content-editor/writing-translations/completing-words/word-completion-list";
 import { useWordVocabulary } from "./word-completion-source";
 import { type WordCompletionSource } from "./word-completion-source";
@@ -463,6 +464,8 @@ export function ContentEditorTargetEditor({
     status: highlightStatus,
     wholeTerm: highlightWholeTerm,
   };
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   const placeholderPatternsRef = useRef(placeholderPatterns);
   placeholderPatternsRef.current = placeholderPatterns;
   const sourceAnalysis = useMemo(
@@ -558,6 +561,13 @@ export function ContentEditorTargetEditor({
     extensions: [
       ...contentEditorTargetEditorExtensions,
       createWordCompletionExtension({ listId: completionListId, getVocabulary }),
+      createLetterCaseExtension({
+        getOptions: () => ({
+          locale: localeRef.current,
+          placeholderPatterns: placeholderPatternsRef.current,
+        }),
+        getTextRanges: contentEditorTextOffsetRanges,
+      }),
       createCatMessageFormatExtension(() => ({
         source: sourceTextRef.current,
         placeholderPatterns: placeholderPatternsRef.current,
