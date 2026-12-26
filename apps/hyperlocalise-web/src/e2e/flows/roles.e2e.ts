@@ -19,6 +19,7 @@ import { lockedMessages } from "@/components/ui/locked.messages";
 import { dictionaryHeaderMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-header.messages";
 import { dictionaryWordFormMessages } from "@/packages/dictionaries/adding-words/dictionary-word-form.messages";
 import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { integrationsOverviewMessages } from "@/packages/integrations/browsing-integrations/integrations-overview.messages";
 import { gitlabServerConnectionPanelMessages as gitlabMessages } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel.messages";
 import { contentEditorLockedStringMessages as lockMessages } from "@/packages/strings/describing-strings/locked-string.messages";
 import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
@@ -349,6 +350,28 @@ describe("role-based access", () => {
   }, 300_000);
 
   // @journey people.role > people.role.why
+  it("shows a reviewer only the services they connect with their own account", async () => {
+    const { page, identity } = await provisionGitLabSync(getE2ePage(), {
+      "locales/en.json": "{}\n",
+    });
+    await signInMember(page, identity, "reviewer");
+    await openIntegrations(page, identity);
+    for (const name of ["Linear", "Jira"]) {
+      await serviceRow(page, name).connect.waitFor({ state: "visible", timeout: 30_000 });
+    }
+    // They may not see what the workspace connected, so there is no error or empty state for it.
+    for (const name of ["Slack", "Google Drive", uiText(gitlabMessages.name)]) {
+      expect(await serviceRow(page, name).row.count()).toBe(0);
+    }
+    await page
+      .getByText(uiText(integrationsOverviewMessages.workspaceConnectionsHidden), { exact: true })
+      .waitFor({ state: "visible" });
+    // The browser's own announcer for new pages is an alert too, outside the page.
+    const integrations = page.getByTestId("page-workspace-integrations");
+    expect(await integrations.getByRole("alert").count()).toBe(0);
+  }, 300_000);
+
+  // @journey people.role > people.role.why
   it("shows a translator who locked a string and when, and lets only a manager unlock it", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -375,7 +398,6 @@ describe("role-based access", () => {
     // A translator changes only the strings an open task of theirs gives them.
     await seedTaskForFile(project, translator.userId, file);
     await openContentEditor(page, project, file.sourcePath);
-    await openRow(row);
     const today = await page.evaluate(() =>
       new Intl.DateTimeFormat(document.documentElement.lang, {
         month: "short",
@@ -383,6 +405,9 @@ describe("role-based access", () => {
       }).format(new Date()),
     );
     const reason = uiText(lockMessages.lockedBy, { name: "Mai Tran", date: today });
+    // The padlock gives the same reason before the row is open.
+    await row.getByRole("img", { name: reason, exact: true }).waitFor({ state: "visible" });
+    await openRow(row);
     await row.getByText(reason, { exact: true }).waitFor({ state: "visible", timeout: 30_000 });
     expect(await row.getByRole("textbox").count()).toBe(0);
     expect(await unlock.count()).toBe(0);

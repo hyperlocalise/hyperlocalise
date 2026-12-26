@@ -376,6 +376,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
               showScreenshotColumn={screenshotBySegmentId !== undefined}
               screenshotBySegmentId={screenshotBySegmentId}
+              showContextNotes={store.ui.showContextNotes}
               renderRow={renderRow}
             />
           </ContentEditorPanelErrorBoundary>

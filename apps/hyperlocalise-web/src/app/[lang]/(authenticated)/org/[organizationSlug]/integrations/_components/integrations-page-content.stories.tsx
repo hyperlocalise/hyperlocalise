@@ -38,7 +38,7 @@ const meta = {
   args: {
     organizationSlug: integrationsOrganizationSlug,
     membershipRole: "admin",
-    canManageProviderIntegrations: true,
+    canSeeConnections: true,
     errorCode: null,
   },
 } satisfies Meta<typeof IntegrationsPageContent>;
@@ -206,10 +206,11 @@ export const ReadOnly: Story = {
   },
 };
 
-export const WithoutProviderIntegrations: Story = {
+/** Reviewers may not see the workspace's connections. They connect their own Linear and Jira. */
+export const Reviewer: Story = {
   args: {
-    canManageProviderIntegrations: false,
-    membershipRole: "developer",
+    canSeeConnections: false,
+    membershipRole: "reviewer",
   },
   parameters: {
     msw: {
@@ -217,19 +218,19 @@ export const WithoutProviderIntegrations: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("heading", { name: "Integrations" })).toBeInTheDocument();
-    await expect(
-      await canvas.findByRole("heading", { name: "Source control" }),
-    ).toBeInTheDocument();
-    await expect(await canvas.findByRole("heading", { name: "Collaboration" })).toBeInTheDocument();
-    await expect(await canvas.findByRole("heading", { name: "Guidelines" })).toBeInTheDocument();
-    // A category without a product that these people can see does not show.
-    await expect(
-      canvas.queryByRole("heading", { name: "Customer engagement" }),
-    ).not.toBeInTheDocument();
-    await expect(canvas.queryByText("Zernio")).not.toBeInTheDocument();
-    await expect(canvas.queryByText("Translation Management System")).not.toBeInTheDocument();
-    await expect(canvas.queryByText("Model provider")).not.toBeInTheDocument();
+    const linear = within(await canvas.findByRole("group", { name: "Linear" }));
+    await expect(await linear.findByRole("button", { name: "Connect" })).toBeInTheDocument();
+    const jira = within(canvas.getByRole("group", { name: "Jira" }));
+    await expect(await jira.findByRole("button", { name: "Connect" })).toBeInTheDocument();
+    await expect(canvas.getByRole("heading", { name: "Collaboration" })).toBeInTheDocument();
+    await expect(await canvas.findByText(/what the workspace has connected/)).toBeInTheDocument();
+    await expect(canvas.queryByText(/Nothing is connected yet/)).not.toBeInTheDocument();
+    for (const name of ["Slack", "Email", "GitHub", "GitLab", "Google Drive", "Zernio"]) {
+      await expect(canvas.queryByText(name)).not.toBeInTheDocument();
+    }
+    for (const name of ["Source control", "Guidelines", "Customer engagement"]) {
+      await expect(canvas.queryByRole("heading", { name })).not.toBeInTheDocument();
+    }
   },
 };
 
