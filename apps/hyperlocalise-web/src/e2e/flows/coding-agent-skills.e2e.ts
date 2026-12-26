@@ -145,7 +145,9 @@ describe("skills for coding agents", () => {
           const help = await folder.run([...path, "--help"]);
           expect(help, command).toMatchObject({ exitCode: 0, stderr: "" });
           // For a command it does not know, `hl` prints the help of the one above it.
-          expect(help.stdout, command).toMatch(new RegExp(`Usage:\\n +hl ${path.join(" ")}(?: |\\n)`));
+          expect(help.stdout, command).toMatch(
+            new RegExp(`Usage:\\n +hl ${path.join(" ")}(?: |\\n)`),
+          );
           for (const flag of flags) {
             expect(help.stdout, command).toMatch(new RegExp(`${flag}\\b`));
           }
