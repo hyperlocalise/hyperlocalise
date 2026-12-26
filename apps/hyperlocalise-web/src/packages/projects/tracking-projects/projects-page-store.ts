@@ -12,17 +12,23 @@
  */
 import { makeAutoObservable } from "mobx";
 
+import type { FieldTableView } from "@/packages/custom-fields/listing-by-fields/field-table-view";
+
 import type { ProjectListRow } from "./project-list";
 import { PROJECTS_PAGE_SIZE } from "./projects-table";
 import { recordRecentProjectVisit, resolveRecentProjects } from "./recent-projects";
 
 export type ProjectSourceFilter = "all" | "tms" | "native";
+export type ProjectsView = "list" | "table";
 export type ProjectDialogMode = "create" | "copy" | "edit" | null;
 
 export class ProjectsPageStore {
   readonly organizationSlug: string;
   searchQuery = "";
   sourceFilter: ProjectSourceFilter = "all";
+  view: ProjectsView = "list";
+  /** What the table is sorted and grouped by. */
+  tableView: Pick<FieldTableView, "sort" | "groupFieldId"> = { sort: null, groupFieldId: null };
   projectDialogMode: ProjectDialogMode = null;
   editingProject: ProjectListRow | null = null;
   /** The native project the dialog copies, in copy mode. */
@@ -43,20 +49,35 @@ export class ProjectsPageStore {
     return this.projectDialogMode !== null;
   }
 
-  filterProjects<T extends { id: string; name: string }>(projects: readonly T[]): T[] {
+  /** `fieldText` is what the workspace's own fields say about a project. */
+  filterProjects<T extends { id: string; name: string }>(
+    projects: readonly T[],
+    fieldText?: (project: T) => string,
+  ): T[] {
     const query = this.searchQuery.trim().toLowerCase();
     if (!query) {
       return [...projects];
     }
 
     return projects.filter((project) => {
-      return project.name.toLowerCase().includes(query) || project.id.toLowerCase().includes(query);
+      return [project.name, project.id, fieldText?.(project) ?? ""].some((text) =>
+        text.toLowerCase().includes(query),
+      );
     });
   }
 
   setSearchQuery(searchQuery: string) {
     this.searchQuery = searchQuery;
     this.resetPagination();
+  }
+
+  setView(view: ProjectsView) {
+    this.view = view;
+    this.resetPagination();
+  }
+
+  setTableView(change: Partial<Pick<FieldTableView, "sort" | "groupFieldId">>) {
+    this.tableView = { ...this.tableView, ...change };
   }
 
   setSourceFilter(sourceFilter: ProjectSourceFilter) {

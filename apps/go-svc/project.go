@@ -16,6 +16,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
@@ -178,6 +179,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+projects, bindActor(api, (*projectAPI).listHandler))
 	route("POST "+projects, bindActor(api, (*projectAPI).createHandler))
 	api.registerTemplates(route)
+	route("PUT "+orgRoutePrefix+"/custom-field-values", bindActor(api, (*projectAPI).setCustomFieldValuesHandler))
 	api.registerJobTemplateApply(mux, verifier)
 	route("GET "+project, bindActor(api, (*projectAPI).getHandler))
 	route("PATCH "+project, bindActor(api, (*projectAPI).updateHandler))
@@ -398,7 +400,8 @@ func (api *projectAPI) listHandler(r *http.Request, actor projectActor) (any, in
 			'lastSyncErrorMessage', p.last_sync_error_message,
 			'createdAt', p.created_at,
 			'updatedAt', p.updated_at,
-			'openJobCount', coalesce(open_jobs.count, 0)
+			'openJobCount', coalesce(open_jobs.count, 0),
+			'customFieldValues', ` + customfield.ProjectValuesSQL("p.id") + `
 		) order by p.updated_at desc), '[]'::jsonb)
 		from projects p
 		left join (

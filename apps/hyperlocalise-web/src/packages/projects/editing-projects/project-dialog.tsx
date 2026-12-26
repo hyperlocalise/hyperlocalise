@@ -35,6 +35,19 @@ import { PropertyMenu, PropertyPill } from "@/components/ui/property-menu";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
+import {
+  isEmptyValue,
+  NO_CUSTOM_FIELD_VALUES,
+  type CustomField,
+} from "@/packages/custom-fields/defining-fields/custom-field";
+import {
+  draftFromValues,
+  draftIsReady,
+  valuesFromDraft,
+  type FieldDraft,
+} from "@/packages/custom-fields/filling-in-fields/field-draft";
+import { FieldRows } from "@/packages/custom-fields/filling-in-fields/field-rows";
+
 import { projectDialogMessages as messages } from "./project-dialog.messages";
 import {
   applyProjectTemplate,
@@ -51,6 +64,8 @@ import {
 /** Catches a year typed one digit short. */
 const FIRST_DUE_DAY = "2000-01-01";
 
+const NO_FIELDS: readonly CustomField[] = [];
+
 /** Makes, copies or edits a project. */
 export function ProjectDialog({
   open,
@@ -60,6 +75,7 @@ export function ProjectDialog({
   projectSource = "native",
   initialValues,
   templates = [],
+  fields = NO_FIELDS,
   canCopyAccess = false,
   isSaving,
   failure,
@@ -74,6 +90,8 @@ export function ProjectDialog({
   initialValues: ProjectFormValues;
   /** Templates a new project can start from. Shown in create mode when there are any. */
   templates?: readonly ProjectTemplateChoice[];
+  /** The workspace's own fields on projects. Shown in create mode. */
+  fields?: readonly CustomField[];
   /** Offers to share a copy with the people its original is shared with. */
   canCopyAccess?: boolean;
   isSaving: boolean;
@@ -85,6 +103,8 @@ export function ProjectDialog({
   const intl = useIntl();
   const [values, setValues] = useState<ProjectFormValues>(initialValues);
   const [errors, setErrors] = useState<ProjectFormErrors>({});
+  const [fieldEdits, setFieldEdits] = useState<FieldDraft>({});
+  const [tried, setTried] = useState(0);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const copyAccessId = useId();
   const timeZone = displayTimeZone(intl);
@@ -93,11 +113,18 @@ export function ProjectDialog({
     if (open) {
       setValues(initialValues);
       setErrors({});
+      setFieldEdits({});
+      setTried(0);
       setConfirmDiscardOpen(false);
     }
   }, [initialValues, open]);
 
   const showLocaleFields = projectFormRequiresLocales(mode, projectSource);
+  const shownFields = mode === "create" && projectSource === "native" ? fields : NO_FIELDS;
+  const fieldDraft = {
+    ...draftFromValues(shownFields, initialValues.customFields ?? NO_CUSTOM_FIELD_VALUES, intl),
+    ...fieldEdits,
+  };
   const showTemplatePicker = mode === "create" && !values.copyFromProjectId && templates.length > 0;
   const template = templates.find(({ id }) => id === values.templateId);
   const change = (changes: Partial<ProjectFormValues>) =>
@@ -121,7 +148,7 @@ export function ProjectDialog({
     if (isSaving) {
       return;
     }
-    if (projectFormIsDirty(values, initialValues)) {
+    if (projectFormIsDirty(values, initialValues) || Object.keys(fieldEdits).length > 0) {
       setConfirmDiscardOpen(true);
       return;
     }
@@ -139,12 +166,24 @@ export function ProjectDialog({
       intl,
     });
     setErrors(nextErrors);
+    setTried((count) => count + 1);
 
-    if (projectFormHasErrors(nextErrors)) {
+    if (projectFormHasErrors(nextErrors) || !draftIsReady(shownFields, fieldDraft, intl)) {
       return;
     }
 
-    onSubmit(values);
+    onSubmit(
+      shownFields.length === 0
+        ? values
+        : {
+            ...values,
+            customFields: Object.fromEntries(
+              Object.entries(valuesFromDraft(shownFields, fieldDraft, intl)).filter(
+                ([, value]) => !isEmptyValue(value),
+              ),
+            ),
+          },
+    );
   }
 
   const dueDay = values.dueAt ? calendarDay(values.dueAt, timeZone) : "";
@@ -269,6 +308,15 @@ export function ProjectDialog({
         disabled={isSaving}
         onValueChange={(text) => change({ description: text })}
       />
+      {shownFields.length > 0 ? (
+        <FieldRows
+          fields={shownFields}
+          draft={fieldDraft}
+          tried={tried}
+          disabled={isSaving}
+          onChange={setFieldEdits}
+        />
+      ) : null}
       {values.copyFromProjectId && canCopyAccess ? (
         <Field orientation="horizontal">
           <Checkbox

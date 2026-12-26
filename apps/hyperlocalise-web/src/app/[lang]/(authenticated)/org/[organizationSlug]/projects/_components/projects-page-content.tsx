@@ -15,11 +15,13 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { useFieldTable } from "@/components/custom-fields/use-field-table";
 import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-connection-prompt";
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { goSvcErrorMessage, withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
@@ -27,6 +29,10 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { loadingError } from "@/lib/loading-error";
 import { projectTemplatesQueryKey } from "@/lib/projects/project-templates/project-templates-query-key";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
+import {
+  readBrowserLocalStorageItem,
+  writeBrowserLocalStorageItem,
+} from "@/lib/primitives/browser-local-storage/browser-local-storage";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import {
   toProjectChanges,
@@ -45,6 +51,9 @@ import { mapProjectToListRow } from "./project-list";
 import { projectsPageContentMessages as messages } from "./projects-page-content.messages";
 import { nativeProjectsQueryKey } from "./projects-page-queries";
 import { renderProjectProviderMark } from "./workspace-project-avatar";
+
+/** Whether the projects show as a list or a table, for this browser. */
+const VIEW_STORAGE_KEY = "projects-view:v1";
 
 const EMPTY_PROJECTS: ProjectListRow[] = [];
 
@@ -79,6 +88,19 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [pageStore] = useState(() => new ProjectsPageStore(organizationSlug));
+  const fieldTable = useFieldTable({
+    organizationSlug,
+    target: "project",
+    view: pageStore.tableView,
+    onViewChange: (change) => pageStore.setTableView(change),
+  });
+  useEffect(() => {
+    if (readBrowserLocalStorageItem(VIEW_STORAGE_KEY) === "table") pageStore.setView("table");
+    return reaction(
+      () => pageStore.view,
+      (view) => writeBrowserLocalStorageItem(VIEW_STORAGE_KEY, view),
+    );
+  }, [pageStore]);
   const links = useMemo(() => projectListLinks(organizationSlug), [organizationSlug]);
 
   const nativeProjectsQuery = useQuery({
@@ -150,6 +172,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         ) : undefined,
       }}
       templates={projectTemplatesQuery.data ?? []}
+      fields={fieldTable}
       canEditProjects={canEditProjects}
       canManageTemplates={canManageTemplates}
       onCreate={async (values) => {

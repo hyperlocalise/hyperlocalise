@@ -2528,6 +2528,13 @@
       "when": 1798260795418,
       "tag": "0361_quality_samples",
       "breakpoints": true
+    },
+    {
+      "idx": 362,
+      "version": "7",
+      "when": 1798262560486,
+      "tag": "0362_job_custom_fields",
+      "breakpoints": true
     }
   ]
 }

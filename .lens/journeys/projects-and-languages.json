@@ -20,6 +20,11 @@
               "who": "Manager"
             },
             {
+              "id": "project.create.fields",
+              "title": "Fill in the required fields of your own",
+              "who": "Manager"
+            },
+            {
               "id": "project.create.leave",
               "title": "The form asks before it drops what was typed",
               "who": "Manager"
@@ -127,7 +132,14 @@
             {
               "id": "project.edit.fields",
               "title": "Label projects with fields of your own",
-              "who": "Manager"
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "project.edit.fields.table",
+                  "title": "Fill them in down the table of projects",
+                  "who": "Manager"
+                }
+              ]
             },
             {
               "id": "project.edit.leave",

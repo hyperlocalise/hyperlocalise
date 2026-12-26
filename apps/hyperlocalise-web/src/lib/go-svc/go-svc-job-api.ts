@@ -37,6 +37,10 @@ export type GoSvcJobListQuery = {
   triage?: boolean;
   relationship?: "assigned" | "created" | "available";
   limit?: number;
+  /** `<field ID>:<value>`, for native jobs: an option ID, true, false or none. */
+  field?: string[];
+  /** The ID of the custom field that native jobs are sorted by, with a minus for descending. */
+  sortField?: string;
 };
 
 /** A sample with its rules, and what the reader may do with it. */

@@ -16,6 +16,9 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { type ComponentProps, useState } from "react";
 import { expect, fn, screen, userEvent } from "storybook/test";
 
+import { jobFieldsFixture } from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
+import { FieldRows } from "@/packages/custom-fields/filling-in-fields/field-rows";
+
 import { JobTemplateProperty } from "./job-template-property";
 import { NewJobDialog, type NewJobForm } from "./new-job-dialog";
 
@@ -165,4 +168,11 @@ export const Creating: Story = {
 
 export const Stopped: Story = {
   args: { stoppedNote: "2 of 5 jobs created. 3 files are left." },
+};
+
+/** The workspace's own fields come last. The job is not made while a required one is empty. */
+export const WithFields: Story = {
+  args: {
+    customFields: <FieldRows fields={jobFieldsFixture} draft={{}} tried={1} onChange={fn()} />,
+  },
 };

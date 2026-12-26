@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
@@ -212,6 +213,12 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 		}
 		if isPersonTask {
 			if err := nativejob.RefuseTaskSharingStrings(ctx, tx, actor.OrganizationID, scope.ID, result.ID); err != nil {
+				return err
+			}
+		}
+		if len(input.CustomFields) > 0 {
+			if err := customfield.SetValues(ctx, tx, customfield.Jobs, actor.OrganizationID, actor.UserID,
+				[]string{result.ID}, input.CustomFields); err != nil {
 				return err
 			}
 		}
