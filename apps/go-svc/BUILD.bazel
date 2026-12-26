@@ -51,6 +51,7 @@ go_library(
         "editor-cat-comment-threads.go",
         "editor-cat-concordance.go",
         "editor-cat-concordance-search.go",
+        "editor-cat-dictation.go",
         "editor-cat-document-parse-back.go",
         "editor-cat-groups.go",
         "editor-cat-guidance.go",
@@ -499,6 +500,7 @@ go_library(
         "@org_golang_x_text//cases",
         "@org_golang_x_text//collate",
         "@org_golang_x_text//language",
+        "@org_golang_x_text//language/display",
         "@org_golang_x_text//unicode/norm",
     ],
 )
@@ -564,6 +566,7 @@ go_integration_test(
         "editor-cat-assets_test.go",
         "editor-cat-comment-threads_test.go",
         "editor-cat-concordance-search_test.go",
+        "editor-cat-dictation_test.go",
         "editor-cat-document-parse-back_test.go",
         "editor-cat-groups_test.go",
         "editor-cat-guidance_test.go",

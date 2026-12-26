@@ -31,6 +31,9 @@ const (
 	ownerWorkosUserIDMaxLen = 256
 	// maxKeyJobStrings is the most strings one request adds to a key job (job.schema.ts).
 	maxKeyJobStrings = 5_000
+	// As updateJobBodySchema in the web app.
+	jobTitleMax       = 256
+	jobDescriptionMax = 20_000
 )
 
 type bulkJobChanges struct {
@@ -43,12 +46,24 @@ type bulkJobChanges struct {
 	urgent *bool
 	// urgentFile marks one file of a job on chosen strings.
 	urgentFile *jobFileUrgency
+	title      *string
+	// description is the new text; an empty one takes the description away.
+	description *string
 }
+
+// changesText reports whether the update writes what the job is called or says.
+func (c bulkJobChanges) changesText() bool { return c.title != nil || c.description != nil }
 
 // changedFields names the fields an update sets, as jobUpdatedFields does: the owner is reported
 // as "owner", so no user id reaches the activity log.
 func (c bulkJobChanges) changedFields() []string {
 	fields := []string{}
+	if c.title != nil {
+		fields = append(fields, "title")
+	}
+	if c.description != nil {
+		fields = append(fields, "description")
+	}
 	if c.dueAtSet {
 		fields = append(fields, "dueAt")
 	}
@@ -225,8 +240,9 @@ func (api *projectAPI) bulkUpdateJobs(ctx context.Context, actor projectActor, j
 	return results, nil
 }
 
-// updateNativeJob changes a native job's owner, vendor team, due date or urgency in its own transaction.
-// A finished job (done, failed or cancelled) is left as it is and fails as job_finished.
+// updateNativeJob changes a native job's title, description, owner, vendor team, due date or
+// urgency in its own transaction. A finished job (done, failed or cancelled) keeps everything but
+// its title and description, and fails as job_finished.
 func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, jobID string, changes bulkJobChanges) (trackedJobRow, error) {
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
@@ -259,7 +275,10 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 	if projectID == nil {
 		return trackedJobRow{}, jobUpdateFailure{"project_required"}
 	}
-	if status == "succeeded" || status == "failed" || status == "cancelled" {
+	onlyText := changes.changesText() && len(changes.changedFields()) == len(bulkJobChanges{
+		title: changes.title, description: changes.description,
+	}.changedFields())
+	if !onlyText && (status == "succeeded" || status == "failed" || status == "cancelled") {
 		return trackedJobRow{}, jobUpdateFailure{"job_finished"}
 	}
 
@@ -284,6 +303,22 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 			return trackedJobRow{}, jobUpdateFailure{"file_not_in_job"}
 		}
 		set = append(set, "urgent_source_file_ids = "+changes.urgentFile.setSQL(arg(changes.urgentFile.id)))
+	}
+
+	if changes.changesText() {
+		if err := recordJobTextChange(ctx, tx, actor, jobID, changes); err != nil {
+			return trackedJobRow{}, err
+		}
+		metadata := "coalesce(j.input_payload->'metadata', '{}'::jsonb)"
+		if changes.title != nil {
+			metadata += " || jsonb_build_object('title', " + arg(*changes.title) + "::text)"
+		}
+		if changes.description != nil && *changes.description != "" {
+			metadata += " || jsonb_build_object('description', " + arg(*changes.description) + "::text)"
+		} else if changes.description != nil {
+			metadata = "(" + metadata + ") - 'description'"
+		}
+		set = append(set, "input_payload = jsonb_set(coalesce(j.input_payload, '{}'::jsonb), '{metadata}', "+metadata+")")
 	}
 
 	var teamAudience *string
@@ -337,6 +372,32 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 		return trackedJobRow{}, fmt.Errorf("commit job update: %w", err)
 	}
 	return updated[0], nil
+}
+
+// recordJobTextChange lists a new title or description in the job's Activity, unless it is the
+// same as before. It must run before the job is updated.
+func recordJobTextChange(ctx context.Context, tx pgx.Tx, actor projectActor, jobID string, changes bulkJobChanges) error {
+	for _, change := range []struct {
+		field string
+		value *string
+	}{{"title", changes.title}, {"description", changes.description}} {
+		if change.value == nil {
+			continue
+		}
+		var same bool
+		if err := tx.QueryRow(ctx, `select coalesce(j.input_payload->'metadata'->>$2, '') = $3 from jobs j where j.id = $1`,
+			jobID, change.field, *change.value).Scan(&same); err != nil {
+			return fmt.Errorf("read job %s: %w", change.field, err)
+		}
+		if same {
+			continue
+		}
+		if err := insertJobEventWithPayload(ctx, tx, actor, jobID, jobDetailsChangedEvent,
+			map[string]any{"field": change.field}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // assignableJobOwnerByWorkosID resolves who a job is given to and checks they may hold it: a

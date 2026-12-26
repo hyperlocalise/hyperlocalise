@@ -15,9 +15,15 @@ import type { Flag } from "flags/next";
 import type { AuthVariables } from "@/api/auth/workos";
 import type { WorkosFlagEntities } from "@/lib/flags/workos-flag-entities";
 
+/** Who a flag is checked for. */
+export type FlagAuth = {
+  organization: Pick<AuthVariables["auth"]["organization"], "workosOrganizationId">;
+  user: Pick<AuthVariables["auth"]["user"], "workosUserId">;
+};
+
 export async function isWorkspaceFeatureFlagEnabled(
   workspaceFlag: Flag<boolean, WorkosFlagEntities>,
-  auth: AuthVariables["auth"],
+  auth: FlagAuth,
 ) {
   try {
     return (

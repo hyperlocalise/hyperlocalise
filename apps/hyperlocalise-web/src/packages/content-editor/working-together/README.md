@@ -13,6 +13,7 @@ same string.
   and has `notes="none"` on its fields. `ContentEditorConflictMark` is for a closed row, and
   `ContentEditorChangedSource` marks what changed in the source. `stale-file-notice.tsx` is the same
   for a whole file
+- `kept-here-mark.tsx`: `ContentEditorKeptHereMark`, on a string whose edit waits for the connection
 - `typed-over.ts`: the source text that each unsaved translation was typed over, which its save sends
 - `live-editing.ts`: `ContentEditorLiveEditing`, what the app's live connection has to do for this
   package, and the context that carries it

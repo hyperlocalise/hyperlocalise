@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -60,6 +61,43 @@ func TestProjectJobActions(t *testing.T) {
 		require.Equal(t, time.Date(2027, 3, 4, 7, 30, 0, 0, time.UTC), dueAt().UTC())
 		requireAction(t, f.jobAction(job, map[string]any{"action": "due", "dueAt": nil}), map[string]any{"id": job, "action": "due"})
 		require.Nil(t, dueAt())
+	})
+
+	t.Run("renames a job and changes its description, also once it is done", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		job := f.mustTask(t, taskSeed{})
+		text := func() (title, description *string, fields []string) {
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+                select input_payload->'metadata'->>'title', input_payload->'metadata'->>'description',
+                    (select array_agg(e.payload->>'field' order by e.created_at, e.id) from job_events e
+                     where e.job_id = j.id and e.type = 'job_details_changed')
+                from jobs j where id = $1`, job).Scan(&title, &description, &fields))
+			return title, description, fields
+		}
+		var before map[string]any
+		readPayload := `select input_payload - 'metadata' from jobs where id = $1`
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), readPayload, job).Scan(&before))
+
+		requireAction(t, f.jobAction(job, map[string]any{"action": "edit", "title": " Checkout ", "description": "Keep it **short**."}),
+			map[string]any{"id": job, "action": "edit"})
+		title, description, fields := text()
+		require.Equal(t, "Checkout", *title)
+		require.Equal(t, "Keep it **short**.", *description)
+		require.ElementsMatch(t, []string{"title", "description"}, fields)
+
+		_, err := f.scope.Pool.Exec(t.Context(), `update jobs set status = 'succeeded' where id = $1`, job)
+		require.NoError(t, err)
+		// The same title again is no change, and a null description takes it away.
+		requireAction(t, f.jobAction(job, map[string]any{"action": "edit", "title": "Checkout", "description": nil}),
+			map[string]any{"id": job, "action": "edit"})
+		title, description, fields = text()
+		require.Equal(t, "Checkout", *title)
+		require.Nil(t, description)
+		require.Len(t, fields, 3)
+
+		var after map[string]any
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), readPayload, job).Scan(&after))
+		require.Equal(t, before, after, "the rest of the job stays")
 	})
 
 	t.Run("cancels a job, and the ones after it when asked", func(t *testing.T) {
@@ -127,6 +165,11 @@ func TestProjectJobActions(t *testing.T) {
 			{"action": "delete"},
 			{"action": "assign"},
 			{"action": "assign", "assigneeUserId": 7},
+			{"action": "edit"},
+			{"action": "edit", "title": " "},
+			{"action": "edit", "title": nil},
+			{"action": "edit", "title": strings.Repeat("a", 257)},
+			{"action": "edit", "description": strings.Repeat("a", 20_001)},
 			{"action": "due"},
 			{"action": "due", "dueAt": "soon"},
 		} {
@@ -140,7 +183,7 @@ func TestProjectJobActions(t *testing.T) {
 		f := newTaskFixture(t, "translator")
 		f.scope.MustTeam(t, "default", "Default", "member")
 		job := f.mustTask(t, taskSeed{})
-		for _, action := range []string{"assign", "due", "cancel", "reopen", "mark_failed"} {
+		for _, action := range []string{"assign", "due", "edit", "cancel", "reopen", "mark_failed"} {
 			requireJobError(t, f.jobAction(job, map[string]any{"action": action, "assigneeUserId": f.scope.UserID, "dueAt": nil}), http.StatusForbidden, "forbidden")
 		}
 

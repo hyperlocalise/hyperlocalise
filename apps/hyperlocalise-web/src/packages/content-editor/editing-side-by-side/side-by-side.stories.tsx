@@ -15,6 +15,8 @@ import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import type { ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
+import { DictationContext } from "@/packages/content-editor/dictating-translations/dictation";
+import { replaceMicrophone } from "@/packages/content-editor/dictating-translations/microphone.fixture";
 import { stringScreenshotsFixture } from "@/packages/content-editor/previewing-strings/string-screenshot.fixture";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
@@ -181,6 +183,35 @@ export const ScreenshotsOneLine: Story = {
     await expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(52);
   },
 };
+
+const dictating: Story = {
+  beforeEach: () => replaceMicrophone("sound"),
+  decorators: [
+    (Story) => (
+      <DictationContext value={async () => "Wohin sollen wir liefern?"}>
+        <Story />
+      </DictationContext>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click((await canvas.findAllByText("Click to translate"))[0]!);
+    await waitFor(() => expect(canvas.getByText("3 / 4")).toBeInTheDocument());
+    await userEvent.click(canvas.getByRole("button", { name: "Dictate" }));
+    const stop = await canvas.findByRole("button", { name: "Stop dictating" });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await userEvent.click(stop);
+    await waitFor(() =>
+      expect(canvas.getByRole("textbox", { name: "Target translation" })).toHaveTextContent(
+        "Wohin sollen wir liefern?",
+      ),
+    );
+  },
+};
+
+export const DictatingInCompact: Story = dictating;
+
+export const DictatingInComfortable: Story = { ...dictating, args: { density: "comfortable" } };
 
 /** One row alone, open, with a translation that has a failed check. */
 export const OneRow: Story = {

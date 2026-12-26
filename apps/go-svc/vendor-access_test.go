@@ -1097,7 +1097,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 	callers := map[string]bool{}
 	naming := map[string]bool{}
 	var opened []string
-	openRoute := regexp.MustCompile(`^\s*(?:routeAllowingVendor|taskRoute)\("([A-Z]+) "\+([a-zA-Z]+)(?:\+"([^"]*)")?`)
+	openRoute := regexp.MustCompile(`^\s*(?:routeAllowingVendor|taskRoute|taskRouteWithLimits)\("([A-Z]+) "\+([a-zA-Z]+)(?:\+"([^"]*)")?`)
 	for _, file := range files {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
@@ -1214,6 +1214,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// A vendor team's manager listing their own team's people.
 		"GET vendorTeamMembers",
 		"POST cat/comments",
+		// Speak a translation of the task and get it back as text. Nothing is written.
+		"POST cat/dictation",
 		// Undo of the person's own operation, when every string it wrote is in the task.
 		"POST cat/operations/{operationId}/undo",
 		"POST cat/replace",

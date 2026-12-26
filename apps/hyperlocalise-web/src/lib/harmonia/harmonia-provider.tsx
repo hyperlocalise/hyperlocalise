@@ -102,6 +102,8 @@ export type HarmoniaReads = {
   dismiss: (mutationIds: readonly string[]) => Promise<void>;
   /** The person's own edits in every file. Calls back at once when they are known. */
   watchEdits: (listener: (state: EditsState) => void) => () => void;
+  /** Tries to connect now instead of after the usual wait. */
+  wake: () => void;
   /** Calls back with the server's answer to an edit, before any scope shows it. */
   onSettled: (listener: SettledListener) => () => void;
 };
@@ -217,6 +219,7 @@ function HarmoniaConnection({
         })
         .catch(() => {});
     }
+    const wake = () => client?.wake();
     setReads({
       owner,
       userName,
@@ -258,12 +261,12 @@ function HarmoniaConnection({
         if (edits) listener(edits);
         return () => editsListeners.delete(listener);
       },
+      wake,
       onSettled: (listener) => {
         settledListeners.add(listener);
         return () => settledListeners.delete(listener);
       },
     });
-    const wake = () => client?.wake();
     window.addEventListener("online", wake);
     const stopSignOut = onSignOut(() => {
       signedOut = true;

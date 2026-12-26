@@ -343,6 +343,8 @@ POST /v1/orgs/{}/projects/{}/files/detail/cat/images/edit
 POST /v1/orgs/{}/projects/{}/files/detail/cat/images/regenerate
 PATCH /v1/orgs/{}/projects/{}/files/detail/cat/images/status
 POST /v1/orgs/{}/projects/{}/files/detail/cat/images/upload
+GET /v1/orgs/{}/projects/{}/files/detail/cat/guidance
+GET /v1/orgs/{}/projects/{}/files/detail/cat/guidance/documents/{}
 GET /v1/orgs/{}/projects/{}/files/detail/cat/offline-size
 POST /v1/orgs/{}/projects/{}/files/detail/cat/operations/{}/undo
 GET /v1/orgs/{}/projects/{}/files/detail/cat/queue
@@ -453,7 +455,9 @@ POST /v1/orgs/{}/projects/{}/issue-sheet/{}/subscription
 GET /v1/orgs/{}/projects/{}/issue-sheet/{}/subscriptions
 PATCH /v1/orgs/{}/projects/{}/issue-sheet/{}/values
 POST /v1/orgs/{}/projects/{}/job-reference-files
+GET /v1/orgs/{}/projects/{}/job-models
 GET /v1/orgs/{}/projects/{}/jobs
+POST /v1/orgs/{}/projects/{}/job-cost-estimates
 POST /v1/orgs/{}/projects/{}/jobs
 POST /v1/orgs/{}/projects/{}/jobs/{}/actions
 GET /v1/orgs/{}/projects/{}/locale-progress

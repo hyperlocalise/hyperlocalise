@@ -57,9 +57,22 @@ On native projects, the context panel also shows a string's **Tags** and its des
 
 When a string's source text changes, from a new file upload, a repository sync, an integration import or the API, its approved translations stay approved unless the project's **When source text changes** setting is **Needs review**. Then they go back to **Needs review** with their text kept, so a reviewer can update it to the new source and approve it again. See [Update source content safely](/platform/guides/update-source-content#recheck-approved-wording).
 
+### Dictate a translation
+
+On a native project, you can speak a translation instead of typing it.
+
+1. Open a string and put the cursor where the text should go. Without a cursor, it goes to the end.
+2. Select **Dictate**, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>. The first time, your browser asks for the microphone.
+3. Speak in the target language, for up to two minutes. Press <kbd>Esc</kbd> to throw the recording away.
+4. Select **Stop dictating**, or press the shortcut again.
+
+The text appears in the translation for you to correct. Nothing is saved until you save or approve it. The string's glossary terms help to spell names and terms right, and a full stop is left out when the source has none. Voice commands, such as saying "new line", are not supported.
+
+Dictation uses AI credit for each second recorded, and it is off where [AI is switched off](/platform/workspace/turn-off-ai). Hyperlocalise doesn't store the recording. Plural forms, images and videos, the table of all languages, and merged strings that have different translations have no **Dictate** button.
+
 ### See a screenshot on every row
 
-On a native project, open **View options** above the strings and turn on **Screenshot column**. Each string that has a screenshot then shows a small one before its source text, moved in on the place where the string appears. Hover over it to see the whole screenshot, or select it to open it full size. Your browser remembers the choice, and rows keep their height.
+On a native project, open **View options** above the strings and turn on **Screenshot column**. Each string that has a screenshot then shows a small one before its source text, moved in on the place where the string appears. Hover over it to see the whole screenshot, or select it to open it full size. The pictures don't make rows taller, and your browser remembers the choice.
 
 Strings without a screenshot stay blank. To add one, open the string and use **Add screenshot** in the side panel. A string with several screenshots shows the first; the rest are in the side panel. The column isn't in the **All languages** view.
 

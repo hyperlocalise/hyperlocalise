@@ -61,6 +61,7 @@ import {
   readTranslationBuildArchive,
 } from "@/lib/projects/iris-file-actions";
 import { asString, fail, ok, type ActionResult } from "@/lib/projects/iris-action-result";
+import { estimateJobs, pinJobModel, readJobModels } from "@/lib/projects/iris-job-model-actions";
 import { readRepositories, saveRepositories } from "@/lib/projects/iris-repository-actions";
 import {
   isIrisSyncAction,
@@ -229,6 +230,9 @@ export async function runIrisProjectAction(
     case "move_file":
     case "repositories_get":
     case "repositories_save":
+    case "job_models_get":
+    case "job_cost_estimate":
+    case "job_model_pin":
       break;
     default:
       if (!isIrisSyncAction(action)) {
@@ -260,6 +264,13 @@ export async function runIrisProjectAction(
 
   if (action === "repositories_save" && !hasCapability(role, "projects:write")) {
     return fail(403, "forbidden", "Your role cannot change the repositories of this project.");
+  }
+
+  if (
+    (action === "job_models_get" || action === "job_cost_estimate" || action === "job_model_pin") &&
+    !hasCapability(role, "jobs:create")
+  ) {
+    return fail(403, "forbidden", "Your role cannot create jobs.");
   }
 
   if (action === "editor_suggestion" && !hasCapability(role, "ai_actions:run")) {
@@ -296,6 +307,12 @@ export async function runIrisProjectAction(
       return deleteFile(caller, payload);
     case "move_file":
       return moveFile(caller, payload);
+    case "job_models_get":
+      return readJobModels({ project, role, userId });
+    case "job_cost_estimate":
+      return estimateJobs({ project, role, userId }, payload);
+    case "job_model_pin":
+      return pinJobModel({ project, role, userId }, payload);
     case "repositories_get":
       return readRepositories(project);
     case "repositories_save":

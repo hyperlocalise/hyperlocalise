@@ -21,6 +21,12 @@ import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-str
 import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
 import { useContentEditorLiveEditing } from "@/packages/content-editor/working-together/live-editing";
 import type { ContentEditorGroupVariantsAi } from "@/packages/content-editor/translating-identical-strings/different-translations";
+import {
+  DictateButton,
+  useCanDictate,
+} from "@/packages/content-editor/dictating-translations/dictate-button";
+import type { InsertSpokenText } from "@/packages/content-editor/dictating-translations/dictation";
+import { dictationPhrases } from "@/packages/content-editor/dictating-translations/spoken-text";
 import type { WordCompletionSource } from "@/packages/content-editor/writing-translations/word-completion-source";
 import {
   CheckIcon,
@@ -38,7 +44,7 @@ import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { observer } from "mobx-react-lite";
-import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -155,6 +161,8 @@ import {
   ContentEditorConflictMark,
   ContentEditorRowNotes,
 } from "@/packages/content-editor/working-together/conflict-notice";
+import { ContentEditorKeptHereMark } from "@/packages/content-editor/working-together/kept-here-mark";
+import { contentEditorKeptHereMessages } from "@/packages/content-editor/working-together/kept-here-mark.messages";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
 import {
@@ -419,7 +427,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     primaryActionLabel ?? intl.formatMessage(translationActionsMessages.approve);
   const isActive = isFocused || (isHovered ?? isPointerHovered);
   const isCompact = density === "compact";
-  const hasLiveSync = useContentEditorLiveEditing() !== null;
+  const liveEditing = useContentEditorLiveEditing();
+  const hasLiveSync = liveEditing !== null;
   const cellBoxClassName = isCompact ? undefined : CELL_BOX_CLASS_NAME;
   const actionButtonSize = isCompact ? "xs" : "sm";
   const isImageSegment = isImageEditorSegment(segment);
@@ -436,6 +445,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     [isAssetSegment, segment.messageFormat, segment.placeholderPatterns, segment.sourceText],
   );
   // A lone ICU plural edits one form per line while the row is focused (HL-1374).
+  const canDictate = useCanDictate();
+  const spokenTextRef = useRef<InsertSpokenText | null>(null);
   const isPluralSource = useMemo(
     () => !isAssetSegment && parsePluralMessage(segment.sourceText, segment.messageFormat) !== null,
     [isAssetSegment, segment.messageFormat, segment.sourceText],
@@ -550,6 +561,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const copySourceLabel = intl.formatMessage(stringTextActionsMessages.copySource);
   const clearTargetLabel = intl.formatMessage(stringTextActionsMessages.clearTarget);
   const segmentTags = segment.tags ?? [];
+  const isKeptHere = liveEditing?.edits.isKeptHere(savedSegmentIds, segment.targetLocale) ?? false;
   const statusBadges = (
     <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       {isTargetLoading || !shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? null : (
@@ -561,14 +573,23 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
       {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
       {segment.sourceOutdated ? <ContentEditorSourceChangedBadge /> : null}
+      {isKeptHere ? <ContentEditorKeptHereMark /> : null}
     </Row>
   );
   const statusCell = isCompact ? (
     <Tooltip>
       <TooltipTrigger
-        render={<span className="flex h-(--editor-line-height) items-center justify-center" />}
+        render={
+          <span className="relative flex h-(--editor-line-height) items-center justify-center" />
+        }
       >
         <SegmentStatusMark status={segment.status} />
+        {/* Under the circle: the column has room for one icon. */}
+        {isKeptHere ? (
+          <span className="absolute top-full flex">
+            <ContentEditorKeptHereMark />
+          </span>
+        ) : null}
       </TooltipTrigger>
       {/* Plain text: a dark tooltip around coloured pills reads as noise. */}
       <TooltipContent>
@@ -580,6 +601,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           segment.outsideTask && !segment.isLocked ? contentEditorOutsideTaskMessages.badge : null,
           segment.sourceReviewPending ? contentEditorSourceReviewMessages.badge : null,
           segment.sourceOutdated ? contentEditorSourceChangedMessages.badge : null,
+          isKeptHere ? contentEditorKeptHereMessages.keptHere : null,
         ]
           .filter((message) => message !== null)
           .map((message) => intl.formatMessage(message))
@@ -803,8 +825,24 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         disabled={isActionBlocked}
       />
     ) : null;
+  const dictateButton =
+    canDictate &&
+    isFocused &&
+    canEditTarget &&
+    !isAssetSegment &&
+    !isPluralSource &&
+    !pluralForms &&
+    !hasTranslationVariants ? (
+      <DictateButton
+        look={isCompact ? "smallIcon" : "icon"}
+        segment={segment}
+        insertRef={spokenTextRef}
+        getPhrases={() => dictationPhrases(intelligence?.glossaryTerms ?? [])}
+        disabled={isTargetLoading}
+      />
+    ) : null;
   const renderTargetToolbar = (trigger: ReactNode) => {
-    if (!trigger && !showActionBar) {
+    if (!trigger && !showActionBar && !dictateButton) {
       return null;
     }
 
@@ -816,6 +854,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         {primaryActions}
         <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
           {trigger}
+          {dictateButton}
           {toolbarLockToggle}
           {secondaryActions}
         </Row>
@@ -987,6 +1026,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     >
       <ContentEditorApproveSourceButton segment={segment} />
       {compactLock}
+      {dictateButton}
       {showReviewActions && onApprove ? (
         <Tooltip>
           <TooltipTrigger
@@ -1545,6 +1585,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             highlightStatus={highlightStatus}
                             highlightWholeTerm={highlightWholeTerm}
                             completion={completion}
+                            spokenTextRef={spokenTextRef}
                             onChange={onTargetChange}
                           />
                         )}
@@ -1583,6 +1624,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                                 highlightStatus={highlightStatus}
                                 highlightWholeTerm={highlightWholeTerm}
                                 completion={completion}
+                                spokenTextRef={spokenTextRef}
                                 onChange={onTargetChange}
                               />
                             )}

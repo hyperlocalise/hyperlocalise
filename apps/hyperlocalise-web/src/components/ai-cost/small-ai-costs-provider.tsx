@@ -34,7 +34,10 @@ export function SmallAiCostsProvider({
   const suggestion = useAiActionCostIn(organizationSlug, "suggestion", { enabled, locale });
   const passage = useAiActionCostIn(organizationSlug, "passage", { enabled, locale });
   const context = useAiActionCostIn(organizationSlug, "context", { enabled });
+  const dictation = useAiActionCostIn(organizationSlug, "dictation", { enabled });
   return (
-    <SmallAiCostsContext value={{ suggestion, passage, context }}>{children}</SmallAiCostsContext>
+    <SmallAiCostsContext value={{ suggestion, passage, context, dictation }}>
+      {children}
+    </SmallAiCostsContext>
   );
 }

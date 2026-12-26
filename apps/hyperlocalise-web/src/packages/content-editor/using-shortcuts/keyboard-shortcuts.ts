@@ -74,6 +74,13 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     label: messages.clearTarget,
     group: "editing",
   },
+  // Alt+Shift: the browser keeps ⌘D for bookmarks.
+  dictate: {
+    hotkey: "alt+shift+d",
+    keys: ["alt", "shift", "D"],
+    label: messages.dictate,
+    group: "editing",
+  },
   useSuggestion1: {
     hotkey: "alt+1",
     keys: ["alt", "1"],

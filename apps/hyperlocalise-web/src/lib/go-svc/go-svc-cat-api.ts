@@ -342,6 +342,27 @@ export class GoSvcCatApi {
     );
   }
 
+  /** Turns a recording of a spoken translation into text. Saves neither. */
+  dictate(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      targetLocale: string;
+      /** 16-bit mono WAV at 16 kHz, up to 2 minutes, in base64. */
+      audio: string;
+      /** Words to expect, such as glossary terms. */
+      phrases: string[];
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ text: string }>(catPath(organizationSlug, projectId, "dictation"), {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
   saveTranslation(
     organizationSlug: string,
     projectId: string,
