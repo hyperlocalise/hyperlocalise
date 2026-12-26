@@ -202,9 +202,8 @@ func ParseExportReviewStatus(raw string) (string, error) {
 	}
 }
 
-// ExportQuery returns the SQL and arguments that list a memory's entries for export, oldest
-// first. Scan each row with ScanExportRow.
-func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
+// exportWhere is the condition the exported entries e meet, and its arguments.
+func exportWhere(memoryID string, filter ExportFilter) (string, []any) {
 	where := `e.memory_id=$1`
 	args := []any{memoryID}
 	if filter.Matching != nil {
@@ -230,6 +229,20 @@ func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
 		args = append(args, filter.ReviewStatus)
 		where += ` and e.review_status=$` + strconv.Itoa(len(args))
 	}
+	return where, args
+}
+
+// ExportSourceLocalesQuery returns the SQL and arguments that read the first and the last source
+// locale, in alphabetical order, of the entries ExportQuery lists. Both are empty without entries.
+func ExportSourceLocalesQuery(memoryID string, filter ExportFilter) (string, []any) {
+	where, args := exportWhere(memoryID, filter)
+	return `select coalesce(min(e.source_locale), ''), coalesce(max(e.source_locale), '') from memory_entries e where ` + where, args
+}
+
+// ExportQuery returns the SQL and arguments that list a memory's entries for export, oldest
+// first. Scan each row with ScanExportRow.
+func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
+	where, args := exportWhere(memoryID, filter)
 	projectName, projectJoin := `''`, ``
 	if filter.AllProjectNames || len(filter.ProjectIDs) > 0 {
 		projectName = `coalesce(p.name, '')`

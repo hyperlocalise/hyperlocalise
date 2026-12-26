@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -188,8 +190,18 @@ func newRegistry(ctx context.Context) (*objectstore.Registry, error) {
 	return objectstore.NewRegistry(location, map[string]objectstore.Store{location: store})
 }
 
+// limitMemory makes Go free memory before the function reaches its limit, where Lambda would kill it.
+// Reading a large file otherwise lets the heap grow to twice what is in use. megabytes is what
+// Lambda gives the function; a tenth stays free for memory that Go does not count.
+func limitMemory(megabytes string) {
+	if limit, err := strconv.ParseInt(megabytes, 10, 64); err == nil && limit > 0 {
+		debug.SetMemoryLimit(limit << 20 / 10 * 9)
+	}
+}
+
 func main() {
 	logger := lambdalog.Setup("memory-interchange-lambda")
+	limitMemory(os.Getenv("AWS_LAMBDA_FUNCTION_MEMORY_SIZE"))
 	secretConfig, err := secretstore.ConfigFromEnv()
 	if err != nil {
 		lambdalog.Fatal("load_secret_configuration", err)

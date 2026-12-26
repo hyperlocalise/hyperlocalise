@@ -4,6 +4,7 @@ go_library(
     name = "memoryinterchange",
     srcs = [
         "export.go",
+        "export-writer.go",
         "import_plan.go",
         "import_summary.go",
         "interchange.go",

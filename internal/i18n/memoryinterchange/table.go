@@ -1,7 +1,6 @@
 package memoryinterchange
 
 import (
-	"encoding/csv"
 	"fmt"
 	"slices"
 	"strconv"
@@ -239,26 +238,4 @@ func parseNamedTable(rows [][]string, index map[string]int, decode func(string) 
 		candidates = append(candidates, candidate)
 	}
 	return candidates, issues.result()
-}
-
-func serializeCSVTable(rows []Candidate, metadata ExportMetadata) ([]byte, error) {
-	var buffer strings.Builder
-	buffer.WriteString("\ufeff")
-	writer := csv.NewWriter(&buffer)
-	writer.UseCRLF = true
-	columns := tableColumns(metadata)
-	if err := writer.Write(columns); err != nil {
-		return nil, err
-	}
-	cells := make([]string, len(columns))
-	for _, row := range rows {
-		for i, column := range columns {
-			cells[i] = escapeFormula(tableCell(row, column))
-		}
-		if err := writer.Write(cells); err != nil {
-			return nil, err
-		}
-	}
-	writer.Flush()
-	return []byte(buffer.String()), writer.Error()
 }

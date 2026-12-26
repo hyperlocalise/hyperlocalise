@@ -1,7 +1,6 @@
 package memoryinterchange
 
 import (
-	"bytes"
 	"encoding/csv"
 	"encoding/xml"
 	"errors"
@@ -601,48 +600,28 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 // a script that reads the first five columns by position keeps working. Without them, an import
 // could approve drafts and merge entries that differ only by context.
 func SerializeCSV(rows []Candidate) ([]byte, error) {
-	var buffer bytes.Buffer
-	buffer.WriteString("\ufeffsource_locale,target_locale,source_text,target_text,match_score,review_status,context\r\n")
-	writer := csv.NewWriter(&buffer)
-	writer.UseCRLF = true
-	for _, row := range rows {
-		if err := writer.Write([]string{escapeFormula(row.SourceLocale), escapeFormula(row.TargetLocale), escapeFormula(row.SourceText), escapeFormula(row.TargetText), strconv.Itoa(row.MatchScore), row.ReviewStatus, escapeFormula(row.Context)}); err != nil {
-			return nil, err
-		}
-	}
-	writer.Flush()
-	if err := writer.Error(); err != nil {
-		return nil, err
-	}
-	return buffer.Bytes(), nil
+	return serializeRows(rows, FormatCSV, nil)
 }
 
 // SerializeTMX writes TMX with the fields exports had before the metadata option: no string key or
 // project.
 func SerializeTMX(rows []Candidate) []byte {
-	plain := make([]Candidate, len(rows))
-	for index, row := range rows {
-		row.SegmentKey, row.Project = "", ""
-		plain[index] = row
-	}
-	return serializeTMXWithMetadata(plain)
+	// Writing to a buffer does not fail.
+	body, _ := serializeRows(rows, FormatTMX, nil)
+	return body
 }
 
-// serializeTMXWithMetadata writes the rows as they are. A row without an external key gets no
-// tuid: a made-up one would match unrelated entries when the file is imported again.
-func serializeTMXWithMetadata(rows []Candidate) []byte {
-	exportRows := make([]editor_export.Row, 0, len(rows))
-	for _, row := range rows {
-		key := ""
-		if row.ExternalKey != nil {
-			key = *row.ExternalKey
-		}
-		exportRows = append(exportRows, editor_export.Row{
-			Key: key, SourceLocale: row.SourceLocale, TargetLocale: row.TargetLocale,
-			SourceText: row.SourceText, TargetText: row.TargetText, TMX: tmxUnitMetadata(row),
-		})
+// tmxRow is the entry as a TMX unit. One without an external key gets no tuid: a made-up one would
+// match unrelated entries when the file is imported again.
+func tmxRow(row Candidate) editor_export.Row {
+	key := ""
+	if row.ExternalKey != nil {
+		key = *row.ExternalKey
 	}
-	return editor_export.SerializeTMX(exportRows)
+	return editor_export.Row{
+		Key: key, SourceLocale: row.SourceLocale, TargetLocale: row.TargetLocale,
+		SourceText: row.SourceText, TargetText: row.TargetText, TMX: tmxUnitMetadata(row),
+	}
 }
 
 // tmxUnitMetadata is the TMX metadata written for an exported entry. Approved is the default
