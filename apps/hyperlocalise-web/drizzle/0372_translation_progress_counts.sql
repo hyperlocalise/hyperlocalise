@@ -134,22 +134,24 @@ BEGIN
         LIMIT max_projects
     LOOP
         CONTINUE WHEN NOT pg_try_advisory_xact_lock(hashtext('translation_progress'), hashtext(project));
-        DELETE FROM translation_progress_marks m
-        USING (
-            SELECT id, row_number() OVER (PARTITION BY branch_name, file_id, target_locale ORDER BY id DESC) AS n
-            FROM translation_progress_marks WHERE project_id = project
-        ) repeated
-        WHERE m.id = repeated.id AND repeated.n > 1;
+        -- Not a join: this table grows faster than its statistics follow, and a plan made for a few rows
+        -- sorted the project's marks again for each one.
+        DELETE FROM translation_progress_marks
+        WHERE project_id = project AND id NOT IN (
+            SELECT max(id) FROM translation_progress_marks
+            WHERE project_id = project
+            GROUP BY branch_name, file_id, target_locale
+        );
         GET DIAGNOSTICS deleted_rows = ROW_COUNT;
         total := total + deleted_rows;
     END LOOP;
     -- Two runs at once must not wait for each other's rows.
     DELETE FROM translation_progress_marks
-    WHERE id IN (
+    WHERE id = ANY (ARRAY(
         SELECT m.id FROM translation_progress_marks m
         WHERE NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = m.project_id)
         FOR UPDATE SKIP LOCKED
-    );
+    ));
     GET DIAGNOSTICS deleted_rows = ROW_COUNT;
     RETURN total + deleted_rows;
 END;
