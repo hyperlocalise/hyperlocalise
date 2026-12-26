@@ -36,6 +36,7 @@ import { stringsToolbarMessages } from "../../packages/content-editor/using-tool
 import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { noMatchingStringsMessages } from "../../packages/content-editor/browsing-strings/no-strings-reason.messages";
 import { stringListMessages } from "../../packages/content-editor/browsing-strings/string-list.messages";
+import { listSizeMessages } from "../../packages/content-editor/filtering-strings/list-size.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { writtenByMessages } from "@/components/ui/written-by.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
@@ -842,6 +843,48 @@ describe("quick filters, search, sort and links in the editor", () => {
         .getByText(uiText(noMatchingStringsMessages.emptySearchResults), { exact: true })
         .waitFor();
       expect(await page.getByLabel(uiText(stringListMessages.loadingSegmentsAria)).count()).toBe(0);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.words
+  it(
+    "shows how many words a search and a filter leave, and no words without them",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      const size = page.getByRole("status");
+      const wholeList = size.getByText(uiText(listSizeMessages.strings, { count: seed.length }), {
+        exact: true,
+      });
+      const leaves = (strings: number, words: number) =>
+        size.getByText(
+          uiText(listSizeMessages.stringsAndWords, {
+            strings: uiText(listSizeMessages.strings, { count: strings }),
+            words: uiText(listSizeMessages.words, { count: words }),
+          }),
+          { exact: true },
+        );
+      await wholeList.waitFor({ timeout: UI_TIMEOUT });
+
+      // "Add to basket", "Remove from basket", "Basket total" and "Basket is empty".
+      const search = searchBox(page);
+      await search.fill(SOURCE_WORD);
+      await leaves(4, 11).waitFor({ timeout: UI_TIMEOUT });
+
+      // A filter beside the search counts what both leave: only "Add to basket" is untranslated.
+      await applyQuickFilter(page, statusPick(filterNameMessages.filterUntranslated), {
+        queueFilter: "untranslated",
+        search: SOURCE_WORD,
+      });
+      await leaves(1, 3).waitFor({ timeout: UI_TIMEOUT });
+
+      // The words of the whole file are in the bar at the bottom, so the list leaves them out.
+      await clearQuickFilter(page, statusPick(filterNameMessages.filterUntranslated));
+      await search.fill("");
+      await wholeList.waitFor({ timeout: UI_TIMEOUT });
     },
     TIMEOUT,
   );
