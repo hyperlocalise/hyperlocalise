@@ -49,6 +49,7 @@ import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { fetchTmsLiveProjects, tmsLiveProjectsQueryKey } from "../../_hooks/use-tms-live-projects";
 import { mapProjectToListRow } from "./project-list";
 import { projectsPageContentMessages as messages } from "./projects-page-content.messages";
+import { pinProject } from "./pin-project";
 import { nativeProjectsQueryKey } from "./projects-page-queries";
 import { renderProjectProviderMark } from "./workspace-project-avatar";
 
@@ -207,6 +208,9 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
           queryKey: projectTemplatesQueryKey(organizationSlug),
         });
       }}
+      onPin={(project, isPinned) =>
+        pinProject({ queryClient, client: goSvcClient, organizationSlug, project, isPinned })
+      }
       onReload={async () => {
         const queryKey = nativeProjectsQueryKey(organizationSlug);
         await queryClient.invalidateQueries({ queryKey });

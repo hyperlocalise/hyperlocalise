@@ -259,6 +259,12 @@ func TestLiveCrowdinProjectsAndFiles(t *testing.T) {
 	require.Contains(t, list.Body.String(), `"id":"ext:crowdin:7"`)
 	require.Contains(t, list.Body.String(), `"identifier":"app"`)
 	require.NotContains(t, list.Body.String(), `"id":"ext:crowdin:9"`)
+	require.NotContains(t, list.Body.String(), `"isPinned"`)
+
+	setProjectPin(t, api, scope, "ext:crowdin:7", true)
+	pinned := projectRequest(api, scope, scope.OrgPath("/tms/projects"))
+	require.Equal(t, http.StatusOK, pinned.Code, pinned.Body.String())
+	require.Contains(t, pinned.Body.String(), `"isPinned":true`)
 
 	detail := projectRequest(api, scope, scope.OrgPath("/projects/ext:crowdin:7"))
 	require.Equal(t, http.StatusOK, detail.Code, detail.Body.String())

@@ -49,6 +49,8 @@ export type ProjectListRow = {
   icon?: ProjectIcon | null;
   /** When the whole project is due, as ISO. Native projects only. */
   dueAt?: string | null;
+  /** The person keeps it at the top of their own list. */
+  isPinned?: boolean;
   /** True once the project has strings, translations or source files; the source locale is fixed. */
   sourceLocaleLocked?: boolean;
   /** Values of the workspace's own fields, by field ID. Native projects only. */

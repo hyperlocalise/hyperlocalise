@@ -95,4 +95,5 @@ export * from "./schema/user-preferences";
 export * from "./schema/user-availability";
 export * from "./schema/user-editor-layouts";
 export * from "./schema/saved-views";
+export * from "./schema/project-pins";
 export * from "./schema/sync-changes";

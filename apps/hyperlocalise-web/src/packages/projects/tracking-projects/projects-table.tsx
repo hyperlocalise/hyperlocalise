@@ -56,6 +56,7 @@ import { LanguageList, LanguageRoute } from "@/components/ui/language";
 import { ProjectAvatar } from "./project-avatar";
 import { DueDate } from "@/components/ui/due-date";
 import { ProjectDueDate } from "./project-due-date";
+import { ProjectPinButton, type ProjectPinning } from "./project-pin-button";
 import type { ProjectListLinks, ProjectListQuery, ProjectListRow } from "./project-list";
 import { projectsTableMessages } from "./projects-table.messages";
 
@@ -149,6 +150,7 @@ function ProjectRow({
   onCopyProject,
   onSaveAsTemplate,
   onOpenProject,
+  pinning,
   mark,
   removed = false,
   isNew = false,
@@ -163,6 +165,7 @@ function ProjectRow({
   onCopyProject?: (project: ProjectListRow) => void;
   onSaveAsTemplate?: (project: ProjectListRow) => void;
   onOpenProject?: (projectId: string) => void;
+  pinning?: ProjectPinning;
   /** What just happened to the project, in place of its description. */
   mark?: ReactNode;
   /** The project is gone, and its row is about to go. */
@@ -262,6 +265,7 @@ function ProjectRow({
       </TableCell>
       <TableCell stackAtEnd>
         <Box display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
+          {pinning && !removed ? <ProjectPinButton project={project} pinning={pinning} /> : null}
           {project.externalProjectUrl ? (
             <Tooltip>
               <TooltipTrigger
@@ -383,7 +387,7 @@ export function ProjectsTableHeader() {
         <TableHead width="narrow" align="end">
           <FormattedMessage {...projectsTableMessages.updatedLabel} />
         </TableHead>
-        <TableHead width="icon" hideLabel>
+        <TableHead width="narrow" hideLabel>
           <FormattedMessage {...projectsTableMessages.actionsLabel} />
         </TableHead>
       </TableRow>
@@ -414,6 +418,7 @@ export function ProjectsTable({
   onSaveAsTemplate,
   onCreateProject,
   onOpenProject,
+  pinning,
   markAt,
   isRemoved,
   isNew,
@@ -440,6 +445,8 @@ export function ProjectsTable({
   onSaveAsTemplate?: (project: ProjectListRow) => void;
   onCreateProject?: () => void;
   onOpenProject?: (projectId: string) => void;
+  /** Lets people pin projects. */
+  pinning?: ProjectPinning;
   /** What just happened to a project, from `useDoneMark` or `useRemovedRow`. */
   markAt?: (projectId: string) => ReactNode;
   isRemoved?: (projectId: string) => boolean;
@@ -536,6 +543,7 @@ export function ProjectsTable({
               onCopyProject={onCopyProject}
               onSaveAsTemplate={onSaveAsTemplate}
               onOpenProject={onOpenProject}
+              pinning={pinning}
               mark={markAt?.(project.id)}
               removed={isRemoved?.(project.id)}
               isNew={isNew?.(project.id)}

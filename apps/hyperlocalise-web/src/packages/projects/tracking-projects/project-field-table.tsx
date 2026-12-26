@@ -30,6 +30,7 @@ import type {
 
 import { ProjectAvatar } from "./project-avatar";
 import { ProjectDueDate } from "./project-due-date";
+import { ProjectPinButton, type ProjectPinning } from "./project-pin-button";
 import type { ProjectListLinks, ProjectListRow } from "./project-list";
 import { projectsPageViewMessages } from "./projects-page-view.messages";
 import { projectsTableMessages as messages } from "./projects-table.messages";
@@ -45,6 +46,7 @@ export function ProjectFieldTable({
   isLoading,
   isNew,
   onOpenProject,
+  pinning,
 }: {
   projects: readonly ProjectListRow[];
   /** The fields, and what the app does with them. */
@@ -55,6 +57,8 @@ export function ProjectFieldTable({
   /** Tints the row. */
   isNew: (projectId: string) => boolean;
   onOpenProject: (projectId: string) => void;
+  /** Lets people pin projects. */
+  pinning?: ProjectPinning;
 }) {
   const intl = useIntl();
   const columns: FieldTableColumn<ProjectTableRow>[] = [
@@ -110,6 +114,7 @@ export function ProjectFieldTable({
               children: project.name,
             })}
           </Text>
+          {pinning ? <ProjectPinButton project={project} pinning={pinning} /> : null}
         </Row>
       )}
     />

@@ -15,6 +15,7 @@ import { makeAutoObservable } from "mobx";
 import type { FieldTableView } from "@/packages/custom-fields/listing-by-fields/field-table-view";
 
 import type { ProjectListRow } from "./project-list";
+import { splitPinned } from "./pinned-projects";
 import { PROJECTS_PAGE_SIZE } from "./projects-table";
 import { recordRecentProjectVisit, resolveRecentProjects } from "./recent-projects";
 
@@ -39,6 +40,8 @@ export class ProjectsPageStore {
   nativeVisibleCount = PROJECTS_PAGE_SIZE;
   tmsVisibleCount = PROJECTS_PAGE_SIZE;
   recentProjects: Array<{ id: string; name: string }> = [];
+  /** The project pinned or unpinned last. */
+  lastPinnedId: string | null = null;
 
   constructor(organizationSlug: string) {
     this.organizationSlug = organizationSlug;
@@ -128,14 +131,18 @@ export class ProjectsPageStore {
     this.templateSourceProject = project;
   }
 
-  /** Whether people see the row of this native project now. */
+  /** Whether people see the row of this native project, which they didn't pin, now. */
   showsNativeProject(projectId: string, nativeProjects: readonly ProjectListRow[]) {
     return (
       this.sourceFilter !== "tms" &&
-      this.filterProjects(nativeProjects)
-        .slice(0, this.nativeVisibleCount)
+      splitPinned(this.filterProjects(nativeProjects))
+        .others.slice(0, this.nativeVisibleCount)
         .some((project) => project.id === projectId)
     );
+  }
+
+  setLastPinnedId(projectId: string) {
+    this.lastPinnedId = projectId;
   }
 
   setDeleteProject(project: ProjectListRow | null) {
