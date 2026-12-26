@@ -64,8 +64,15 @@ export function SampleCard<T extends Sample>({
   onAct,
 }: SampleCardProps<T>) {
   const [asking, setAsking] = useState(false);
+  // The dialog keeps what it opened with. Starting a check takes its language out of `choices`
+  // before the dialog has closed, and the last one would take the dialog with it.
+  const [asked, setAsked] = useState<readonly SampleChoice[] | null>(null);
   const canStart = canManage && choices.length > 0;
   if (samples.length === 0 && !canStart) return null;
+  const ask = () => {
+    setAsked(choices);
+    setAsking(true);
+  };
   // One solid button for the whole card, also when two languages failed.
   const firstToDecide = samples.find(
     (sample) => sample.status === "done" && !sample.passed && !sample.outcome,
@@ -94,7 +101,7 @@ export function SampleCard<T extends Sample>({
           ) : null}
         </Rows>
         {canStart ? (
-          <Button variant="outline" size="sm" onClick={() => setAsking(true)}>
+          <Button variant="outline" size="sm" onClick={ask}>
             <FormattedMessage
               {...(samples.length === 0 ? messages.start : messages.checkAnother)}
             />
@@ -113,13 +120,11 @@ export function SampleCard<T extends Sample>({
           onAct={(action) => onAct(sample, action)}
         />
       ))}
-      {canStart ? (
-        // A new dialog each time, so that it opens with the first language that is left.
+      {canStart || asked ? (
         <StartSampleDialog
-          key={choices[0]?.targetLocale}
           open={asking}
           onOpenChange={setAsking}
-          choices={choices}
+          choices={asked ?? choices}
           reviewers={reviewers}
           translator={translator}
           onStart={onStart}
@@ -150,6 +155,8 @@ function SampleSection({
   const { reviewer, status, checkedStrings } = sample;
   const total = sample.randomStrings + sample.riskyStrings;
   const isDone = status === "done";
+  // Fades in when it is decided here, not each time that the page opens.
+  const [outcomeAtFirst] = useState(sample.outcome);
   const language = named ? (
     <Text tagName="span" size="small" weight="medium">
       <Language locale={sample.targetLocale} show="name" />
@@ -209,7 +216,7 @@ function SampleSection({
       </Row>
       <SampleScore result={sample} />
       {sample.outcome ? (
-        <Decided sample={sample} link={link} />
+        <Decided sample={sample} link={link} isNew={sample.outcome !== outcomeAtFirst} />
       ) : (
         <Decide
           sample={sample}
@@ -342,10 +349,18 @@ function Decide({
   );
 }
 
-function Decided({ sample, link }: { sample: Sample; link: ReactElement | null }) {
+function Decided({
+  sample,
+  link,
+  isNew,
+}: {
+  sample: Sample;
+  link: ReactElement | null;
+  isNew: boolean;
+}) {
   const { translator, reviewer } = sample;
   return (
-    <Box entrance="fade">
+    <Box entrance={isNew ? "fade" : undefined}>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Row spacing="1u" alignY="center" width="auto" minWidth="0" constrainChildren={false}>
           <CheckIcon aria-hidden className="size-4 shrink-0 text-success" weight="bold" />
