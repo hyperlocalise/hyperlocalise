@@ -15,14 +15,14 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import { highlightTmSourceDifferences } from "./tm-match-list";
+import { highlightTmDifferences } from "./tm-differences";
 
 function marks(matchSource: string, currentSource: string) {
-  const { container } = render(<p>{highlightTmSourceDifferences(matchSource, currentSource)}</p>);
+  const { container } = render(<p>{highlightTmDifferences(matchSource, currentSource)}</p>);
   return [...container.querySelectorAll("mark")].map((mark) => mark.textContent);
 }
 
-describe("highlightTmSourceDifferences", () => {
+describe("highlightTmDifferences", () => {
   it("marks neighbouring changed words as one span", () => {
     expect(
       marks(

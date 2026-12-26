@@ -310,6 +310,32 @@ export class ContentEditorIntelligenceController {
     return this.loadConcordance(segmentId);
   }
 
+  /**
+   * The memory learned the translation of a string that was just approved. Matches loaded before
+   * that are out of date for it and for every string with the same source text. The open string is
+   * looked up again now, and the others when they are next selected.
+   */
+  forgetMemoryMatches(approvedSegmentId: string, sourceText: string) {
+    for (const segmentId of this.concordanceGenerationBySegmentId.keys()) {
+      const segment = this.workspace.getSegmentView(segmentId);
+      if (segmentId !== approvedSegmentId && segment?.sourceText !== sourceText) continue;
+      if (segmentId === this.workspace.queue.selectedSegmentId) {
+        this.loadedSegmentIds.delete(segmentId);
+        if (this.inFlight.has(segmentId)) void this.reloadConcordance(segmentId);
+        else void this.refreshConcordance(segmentId);
+        continue;
+      }
+      this.nextConcordanceGeneration(segmentId);
+      this.loadedSegmentIds.delete(segmentId);
+      this.concordanceAttempts.delete(segmentId);
+      if (this.inFlight.delete(segmentId)) this.workspace.endConcordanceLoad(segmentId);
+      // The old matches would show for a moment when the string is opened again.
+      if (segment) {
+        this.workspace.mergeSegmentIntelligence(segmentId, { translationMemoryMatches: [] });
+      }
+    }
+  }
+
   ensureConcordance(segmentId: string) {
     if (
       !this.ports.services?.lookupSegmentConcordance ||
