@@ -11,6 +11,7 @@ storybook-static
 **/*.test.js
 **/*.test.jsx
 **/*.fixture.ts
+**/*.fixture.tsx
 **/*.fixture.js
 **/*-msw-handlers.ts
 **/*.stories.ts
