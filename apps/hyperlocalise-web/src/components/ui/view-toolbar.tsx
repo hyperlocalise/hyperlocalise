@@ -262,6 +262,8 @@ export function ViewToolbar({
       data-slot="view-toolbar"
       className={cn(
         "flex min-h-12 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border py-2",
+        // The views slide beside the controls.
+        "max-sm:has-data-[slot=view-toolbar-views]:flex-nowrap max-sm:has-data-[slot=view-toolbar-views]:gap-x-1",
         variant === "bar" && "bg-background px-4",
       )}
     >
@@ -354,6 +356,19 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
     };
   }, [editorOpen]);
 
+  // On a phone the views slide sideways, so the open one can start out of sight.
+  const viewsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = viewsRef.current;
+    const open = strip?.querySelector('[aria-pressed="true"]');
+    if (!strip || !open || strip.scrollWidth <= strip.clientWidth) return;
+    const { left, right } = open.getBoundingClientRect();
+    const edges = strip.getBoundingClientRect();
+    if (left < edges.left || right > edges.right) {
+      strip.scrollBy({ left: (left + right - edges.left - edges.right) / 2 });
+    }
+  }, [selectedViewId]);
+
   function commitRename(view: ViewToolbarViewItem) {
     const name = ui.finishRename(view.label);
     if (name) {
@@ -374,12 +389,16 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   const showsSaved = savedViews.length > 0 || Boolean(onNewView) || Boolean(onRetrySavedViews);
 
   return (
-    <div data-slot="view-toolbar-views" className="flex min-w-0 flex-wrap items-start gap-2">
+    <div
+      data-slot="view-toolbar-views"
+      ref={viewsRef}
+      className="flex min-w-0 flex-wrap items-start gap-2 max-sm:no-scrollbar max-sm:-my-2 max-sm:flex-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:py-2 max-sm:pe-6 max-sm:ltr:mask-r-from-[calc(100%-1.5rem)] max-sm:rtl:mask-l-from-[calc(100%-1.5rem)]"
+    >
       {systemViews.length > 0 ? (
         <div
           role="group"
           aria-label={intl.formatMessage(viewToolbarMessages.builtInViews)}
-          className="flex min-w-0 flex-wrap items-center gap-0.5"
+          className="flex min-w-0 flex-wrap items-center gap-0.5 max-sm:shrink-0 max-sm:flex-nowrap"
         >
           {systemViews.map((view) => {
             const active = view.id === selectedViewId;
@@ -672,7 +691,7 @@ export function ViewToolbarControls({
     <div
       {...withoutLayoutOverrides(props)}
       data-slot="view-toolbar-controls"
-      className="flex shrink-0 flex-wrap items-center gap-1"
+      className="flex shrink-0 flex-wrap items-center gap-1 max-sm:flex-nowrap"
     >
       {children}
     </div>

@@ -381,9 +381,9 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
         title={intl.formatMessage(messages.title)}
         titleVisibility="visible"
         description={<FormattedMessage {...messages.description} />}
+        controls={branchPicker}
         actions={
           <>
-            {branchPicker}
             {canManage && showEmptyProject ? null : (
               <HeaderActionSlot>
                 {canManage ? (

@@ -51,7 +51,7 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { LanguageRoute } from "@/components/ui/language";
+import { LanguageList, LanguageRoute } from "@/components/ui/language";
 
 import { ProjectAvatar } from "./project-avatar";
 import { DueDate } from "@/components/ui/due-date";
@@ -112,6 +112,29 @@ function NativeEmptyState({
         </TypographyP>
       </Rows>
     </Box>
+  );
+}
+
+/** On a phone the facts are one line under the name, because the columns have no room. */
+function ProjectFacts({ project, links }: { project: ProjectListRow; links: ProjectListLinks }) {
+  const intl = useIntl();
+  return (
+    <Text tagName="div" size="xsmall" tone="subtle">
+      <Row spacing="1.5u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <LanguageList locales={project.targetLocales} show="code" limit={3} />
+        {project.openJobCount > 0
+          ? links.jobs({
+              projectId: project.id,
+              className: "font-medium text-primary hover:underline",
+              children: intl.formatMessage(projectsTableMessages.openJobsCount, {
+                count: project.openJobCount,
+              }),
+            })
+          : null}
+        {project.dueAt ? <ProjectDueDate project={project} /> : null}
+        <RelativeTime value={project.lastActivityAt} />
+      </Row>
+    </Text>
   );
 }
 
@@ -178,16 +201,24 @@ function ProjectRow({
                 projectId: project.id,
                 prefetch: true,
                 onClick: () => onOpenProject?.(project.id),
-                className: "block truncate text-sm font-medium text-foreground hover:underline",
+                className:
+                  "text-sm font-medium text-foreground hover:underline max-sm:line-clamp-2 sm:block sm:truncate",
                 children: project.name,
               })
             )}
             <Box maxWidth="form" paddingTop="0.25u">
               {mark ?? (
-                <Text size="xsmall" tone="subtle" lineClamp={1}>
-                  {project.descriptionValue ||
-                    intl.formatMessage(projectsTableMessages.noDescriptionYet)}
-                </Text>
+                <>
+                  <Box hideBelow="small">
+                    <Text size="xsmall" tone="subtle" lineClamp={1}>
+                      {project.descriptionValue ||
+                        intl.formatMessage(projectsTableMessages.noDescriptionYet)}
+                    </Text>
+                  </Box>
+                  <Box hideAbove="small">
+                    <ProjectFacts project={project} links={links} />
+                  </Box>
+                </>
               )}
             </Box>
           </Box>
@@ -198,19 +229,19 @@ function ProjectRow({
           ) : null}
         </Row>
       </TableRowHeader>
-      <TableCell>
+      <TableCell hideBelow="small">
         <Badge intent={isNativeProject ? "primary" : "neutral"} appearance="muted">
           {isNativeProject ? intl.formatMessage(projectsTableMessages.nativeSource) : providerName}
         </Badge>
       </TableCell>
       <Tooltip>
-        <TooltipTrigger render={<TableCell numeric />}>
+        <TooltipTrigger render={<TableCell numeric hideBelow="small" />}>
           {intl.formatNumber(project.targetLocales.length)}
           <VisuallyHidden>{localeRoute}</VisuallyHidden>
         </TooltipTrigger>
         <TooltipContent>{localeRoute}</TooltipContent>
       </Tooltip>
-      <TableCell numeric>
+      <TableCell numeric hideBelow="small">
         {project.openJobCount > 0
           ? links.jobs({
               projectId: project.id,
@@ -223,13 +254,13 @@ function ProjectRow({
             })
           : intl.formatNumber(0)}
       </TableCell>
-      <TableCell align="end" tone="subtle" overflow="nowrap">
+      <TableCell align="end" tone="subtle" overflow="nowrap" hideBelow="small">
         {project.dueAt ? <ProjectDueDate project={project} /> : <DueDate value={null} />}
       </TableCell>
-      <TableCell align="end" tone="subtle" overflow="nowrap">
+      <TableCell align="end" tone="subtle" overflow="nowrap" hideBelow="small">
         <RelativeTime value={project.lastActivityAt} />
       </TableCell>
-      <TableCell>
+      <TableCell stackAtEnd>
         <Box display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
           {project.externalProjectUrl ? (
             <Tooltip>
@@ -346,7 +377,7 @@ export function ProjectsTableHeader() {
         <TableHead width="narrow" numeric>
           <FormattedMessage {...projectsTableMessages.openJobsLabel} />
         </TableHead>
-        <TableHead width="narrow" align="end">
+        <TableHead width="medium" align="end">
           <FormattedMessage {...projectsTableMessages.dueLabel} />
         </TableHead>
         <TableHead width="narrow" align="end">
@@ -525,7 +556,7 @@ export function ProjectsTable({
   return grouped ? (
     rows
   ) : (
-    <Table layout="fixed" minWidth="xlarge" frame="outline" rowHover>
+    <Table stackBelow="small" layout="fixed" minWidth="xlarge" frame="outline" rowHover>
       <ProjectsTableHeader />
       {rows}
     </Table>

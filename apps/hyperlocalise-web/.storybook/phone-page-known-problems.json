@@ -158,18 +158,6 @@
     "With Custom Fields": ["sideways", "offScreen", "smallTouch"],
     "With External Link": ["sideways", "offScreen", "smallTouch"]
   },
-  "App/Queries/Page": {
-    "Default": ["smallTouch"],
-    "Load More": ["smallTouch"],
-    "Qa Triage View": ["smallTouch"],
-    "Query Created": ["smallTouch"],
-    "Selected Rows": ["smallTouch"],
-    "Selected Rows Partly Updated": ["smallTouch"],
-    "With Actions": ["smallTouch"]
-  },
-  "App/Queries/Project": {
-    "Default": ["smallTouch"]
-  },
   "App/Releases/Delivery": {
     "Audience Library": ["sideways", "offScreen", "smallTouch"],
     "Availability": ["sideways", "offScreen"],
@@ -201,9 +189,6 @@
     "Default": ["smallTouch"],
     "Drafts Never Suggested": ["smallTouch"],
     "Unfinished Rule": ["smallTouch"]
-  },
-  "CAT/Queries Panel": {
-    "With Linked Issues": ["smallTouch"]
   },
   "CAT/Side by side rows": {
     "Comfortable": ["smallTouch"],

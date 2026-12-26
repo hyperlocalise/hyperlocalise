@@ -106,7 +106,7 @@ export function IntegrationsOverview({
           title={intl.formatMessage(messages.pageTitle)}
           titleVisibility="visible"
           description={intl.formatMessage(messages.pageDescription)}
-          actions={
+          controls={
             <SearchField
               pageSearch
               width="small"

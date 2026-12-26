@@ -69,7 +69,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  parameters: { phone: { firstRow: "tbody tr" } },
+};
 
 /** Only our own projects, with a way to connect a TMS. */
 export const WithoutTms: Story = { args: { tms: noTms } };

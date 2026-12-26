@@ -24,6 +24,7 @@ import { pageShellMessages as messages } from "./page-shell.messages";
 export function HyperlabPageShell({
   testId,
   title,
+  controls,
   actions,
   backLink,
   children,
@@ -31,6 +32,8 @@ export function HyperlabPageShell({
   /** Marks the page for browser tests, such as `page-hyperlab-experiments`. */
   testId: string;
   title: string;
+  /** Badges and side actions, see `PageHeader`. */
+  controls?: ReactNode;
   actions?: ReactNode;
   /** A link without content, to the list that a detail page belongs to. */
   backLink?: ReactElement;
@@ -51,10 +54,11 @@ export function HyperlabPageShell({
               link: backLink,
             }}
             title={title}
+            controls={controls}
             actions={actions}
           />
         ) : (
-          <PageHeader title={title} actions={actions} />
+          <PageHeader title={title} controls={controls} actions={actions} />
         )}
         {children}
       </Rows>

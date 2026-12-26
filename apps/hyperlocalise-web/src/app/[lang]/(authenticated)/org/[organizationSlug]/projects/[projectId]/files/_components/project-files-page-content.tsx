@@ -25,7 +25,6 @@ import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
@@ -599,14 +598,13 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           section={intl.formatMessage(messages.sectionTitle)}
           actions={
             projectCapabilities.canUploadFiles && !isBranchMissing ? (
-              <Row spacing="1u" width="auto" collapseBelow="small">
+              <>
                 {canImportTranslations && !isProviderProject ? (
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setImportDialog({})}
                     disabled={filesToUpload.uploading}
-                    width="full-on-mobile"
                   >
                     <TranslateIcon />
                     <FormattedMessage {...messages.importTranslations} />
@@ -619,7 +617,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
                     onAddFiles={addFiles}
                   />
                 ) : null}
-              </Row>
+              </>
             ) : null
           }
         />
