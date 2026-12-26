@@ -67,8 +67,8 @@ export const integrationsPageContentMessages = defineMessages({
   },
   hyperSeoDetail: {
     defaultMessage:
-      "Keyword research, rankings, technical SEO, content optimization, and locale-aware audits built into Hyperlocalise.",
-    id: "1VHN7KiWQG",
+      "Keyword research, rankings, technical SEO, content optimization, and language-aware audits built into Hyperlocalise.",
+    id: "BvCQ5KGuDD",
     description: "Built-in SEO product description on the integrations page",
   },
   tmsNativeName: {

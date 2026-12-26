@@ -21,7 +21,7 @@ const meta = {
   component: ToggleGroup,
   tags: ["autodocs"],
   args: {
-    "aria-label": "Locales",
+    "aria-label": "Languages",
     multiple: true,
     size: "default",
     font: "sans",
@@ -120,7 +120,7 @@ export const Separate: Story = {
 /** Can't be changed for now. What is on stays visible. */
 export const Disabled: Story = {
   render: () => (
-    <ToggleGroup aria-label="Locales" disabled defaultValue={["fr"]}>
+    <ToggleGroup aria-label="Languages" disabled defaultValue={["fr"]}>
       <ToggleGroupItem value="fr">French</ToggleGroupItem>
       <ToggleGroupItem value="de">German</ToggleGroupItem>
     </ToggleGroup>

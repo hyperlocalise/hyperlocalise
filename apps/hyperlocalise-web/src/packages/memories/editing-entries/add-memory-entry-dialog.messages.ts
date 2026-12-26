@@ -36,13 +36,13 @@ export const addMemoryEntryDialogMessages = defineMessages({
     description: "Fallback error when saving a translation memory entry fails",
   },
   sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "8dycmh+dlE",
+    defaultMessage: "Source language",
+    id: "/glttlVH4T",
     description: "Label for the source locale field on a translation memory entry form",
   },
   targetLocaleLabel: {
-    defaultMessage: "Target locale",
-    id: "A24FO+oAD8",
+    defaultMessage: "Target language",
+    id: "LwCjnCFf/K",
     description: "Label for the target locale field on a translation memory entry form",
   },
   sourceTextLabel: {
@@ -79,18 +79,18 @@ export const addMemoryEntryDialogMessages = defineMessages({
     description: "Explains what the optional key of a new translation memory entry does",
   },
   sourceLocalePlaceholder: {
-    defaultMessage: "Choose the source locale",
-    id: "A3VSWyieNG",
+    defaultMessage: "Choose the source language",
+    id: "KINvtAIJ7C",
     description: "Shown in the Add entry dialog while the source text has no locale",
   },
   targetLocalePlaceholder: {
-    defaultMessage: "Choose the target locale",
-    id: "SB3GfyW6I7",
+    defaultMessage: "Choose the target language",
+    id: "94HPYbDku0",
     description: "Shown in the Add entry dialog while the translation has no locale",
   },
   textsMissing: {
-    defaultMessage: "Enter both texts and their locales",
-    id: "6Mc+A7RNMT",
+    defaultMessage: "Enter both texts and their languages",
+    id: "NTI2QLl+pK",
     description: "Beside the disabled Add entry button: what is still missing",
   },
 });

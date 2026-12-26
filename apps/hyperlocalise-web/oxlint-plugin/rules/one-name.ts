@@ -13,13 +13,28 @@
 import { defineRule } from "@oxlint/plugins";
 
 /** Words that were replaced. `where` limits a word that is right elsewhere, such as a Linear issue. */
-const RETIRED: readonly { words: RegExp; use: string; where?: RegExp }[] = [
+const RETIRED: readonly { words: RegExp; use: string; where?: RegExp; notIn?: RegExp }[] = [
   { words: /^(?:ask|raise) a question$/i, use: '"New query"' },
   { words: /\bOpen Editor\b/, use: '"Open editor"' },
   {
     words: /\bissues?\b(?!\s*[,}])/i,
     use: '"query"',
     where: /\/(?:packages\/queries|setting-up-queries|issue-sheet|mentioning|browsing-inbox)\//,
+  },
+  {
+    // Not `{locale}`, a folder such as `locales/en`, or "locale-aware".
+    words: /(?<![{\w/.<])\blocales?\b(?![/-])(?!\s*(?:,\s*(?:plural|select|number)\b|files?\b))/i,
+    use: '"language"',
+    // Other services have locales of their own, and an app may ask for one that is no language here.
+    notIn:
+      /marketing|integration-catalog|\/seo\/|\/api\/|connector-settings|google-drive|push-ui|distribution-delivery|srx-editor/,
+  },
+  {
+    words: /(?<![{\w/.<])\bsegments?\b(?!\s*,)/i,
+    use: '"string"',
+    // Translation memories and splitting rules have segments. So do the texts a workflow joins.
+    notIn:
+      /marketing|integration-catalog|\/api\/|tm-segment|match-analysis|srx-editor|segmentation-dialog|\/workflows\//,
   },
 ];
 /** Issues of another service, and problems that QA finds, keep their word. */
@@ -31,7 +46,10 @@ export default defineRule({
     docs: { description: "A feature has one name everywhere." },
   },
   create(context) {
-    const words = RETIRED.filter(({ where }) => !where || where.test(context.filename));
+    const words = RETIRED.filter(
+      ({ where, notIn }) =>
+        (!where || where.test(context.filename)) && !notIn?.test(context.filename),
+    );
     return {
       Property(node) {
         if (node.key.type !== "Identifier" || node.key.name !== "defaultMessage") return;

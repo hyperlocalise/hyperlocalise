@@ -52,8 +52,8 @@ export const qaFindingsTableMessages = defineMessages({
     description: "QA findings table key column",
   },
   locale: {
-    defaultMessage: "Locale",
-    id: "D6zHBNwwDM",
+    defaultMessage: "Language",
+    id: "kdQCxovSiw",
     description: "QA findings table locale column",
   },
   check: {

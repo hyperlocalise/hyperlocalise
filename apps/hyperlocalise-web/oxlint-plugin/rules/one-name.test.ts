@@ -31,6 +31,17 @@ describe("hyperlocalise/one-name", () => {
     expect(lint(RULE, text("Open editor"))).toEqual([]);
   });
 
+  it("reports locale and segment, except where they mean something else", () => {
+    expect(lint(RULE, text("Target locales"))).toHaveLength(1);
+    expect(lint(RULE, text("{count, plural, one {# segment} other {# segments}}"))).toHaveLength(1);
+    expect(lint(RULE, text("Add {locale} to {locales, plural, other {#}}"))).toEqual([]);
+    expect(lint(RULE, text("Such as locales/en"))).toEqual([]);
+    expect(lint(RULE, text("Edit TM segment"), undefined, "edit-tm-segment.messages.ts")).toEqual(
+      [],
+    );
+    expect(lint(RULE, text("Loops locales"), undefined, "loops-push-ui.messages.ts")).toEqual([]);
+  });
+
   it("allows issues that are not queries", () => {
     expect(lint(RULE, text("3 QA issues"))).toEqual([]);
     expect(lint(RULE, text("Create a Linear issue"), undefined, QUERIES)).toEqual([]);

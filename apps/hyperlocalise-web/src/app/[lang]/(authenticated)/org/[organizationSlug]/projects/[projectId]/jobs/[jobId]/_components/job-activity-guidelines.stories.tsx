@@ -111,7 +111,7 @@ export const GuidelinesIncluded: Story = {
   play: async ({ canvas }) => {
     await expectGuidelineSteps(canvas, [
       "Guidelines are turned on for this workspace.",
-      "Requested guidelines for 2 locales.",
+      "Requested guidelines for 2 languages.",
       "Brand guide",
       "French style",
       "Included 1 always-applied guideline. 0 did not fit.",
@@ -145,7 +145,7 @@ export const GuidelinesTimedOut: Story = {
   play: async ({ canvas }) => {
     await expectGuidelineSteps(canvas, [
       "Guidelines are turned on for this workspace.",
-      "Requested guidelines for 2 locales.",
+      "Requested guidelines for 2 languages.",
       "Guideline retrieval timed out.",
       "Skipped always-applied guidelines.",
       "Skipped guideline search passages.",

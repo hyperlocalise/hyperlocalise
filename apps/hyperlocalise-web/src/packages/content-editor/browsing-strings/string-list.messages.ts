@@ -21,8 +21,8 @@ export const stringListMessages = defineMessages({
     description: "Heading for the CAT segment queue panel",
   },
   loadingSegmentsAria: {
-    defaultMessage: "Loading segments",
-    id: "XUGFGcmuvI",
+    defaultMessage: "Loading strings",
+    id: "/QNpROqr+x",
     description: "Accessible label while the CAT segment queue skeleton is shown",
   },
 

@@ -266,11 +266,11 @@ describe("CreateTranslationJobDialog", () => {
 
     renderDialog();
 
-    const locales = screen.getByRole("button", { name: /^Target locales:/ });
-    expect(locales).toHaveTextContent("All 2 locales");
+    const locales = screen.getByRole("button", { name: /^Target languages:/ });
+    expect(locales).toHaveTextContent("All 2 languages");
     await userEvent.click(locales);
     await userEvent.click(await screen.findByRole("option", { name: "Clear" }));
-    expect(screen.getByText("Choose at least one target locale.")).toBeInTheDocument();
+    expect(screen.getByText("Choose at least one target language.")).toBeInTheDocument();
     await userEvent.click(await screen.findByRole("option", { name: "French (France) fr-FR" }));
     await userEvent.keyboard("{Escape}");
     await submit();
@@ -296,11 +296,11 @@ describe("CreateTranslationJobDialog", () => {
     const targetLocales = ["fr-FR", "de-DE"];
     const view = render(dialogTree(queryClient, { targetLocales }));
 
-    await toggle("Target locales", ["German (Germany) de-DE"]);
+    await toggle("Target languages", ["German (Germany) de-DE"]);
     view.rerender(dialogTree(queryClient, { targetLocales }));
 
     expect(
-      screen.getByRole("button", { name: "Target locales: French (France)" }),
+      screen.getByRole("button", { name: "Target languages: French (France)" }),
     ).toBeInTheDocument();
 
     await submit();
@@ -325,12 +325,12 @@ describe("CreateTranslationJobDialog", () => {
     const queryClient = createQueryClient();
     const view = render(dialogTree(queryClient, { targetLocales: ["vi", "fr-FR"] }));
 
-    await toggle("Target locales", ["Vietnamese vi"]);
+    await toggle("Target languages", ["Vietnamese vi"]);
     view.rerender(dialogTree(queryClient, { open: false, targetLocales: ["vi", "fr-FR"] }));
     view.rerender(dialogTree(queryClient, { targetLocales: ["de-DE"] }));
 
     expect(
-      screen.getByRole("button", { name: "Target locales: German (Germany)" }),
+      screen.getByRole("button", { name: "Target languages: German (Germany)" }),
     ).toBeInTheDocument();
 
     await submit();
@@ -366,7 +366,7 @@ describe("CreateTranslationJobDialog", () => {
   it("only offers to close when the project has no target locales", () => {
     render(dialogTree(createQueryClient(), { targetLocales: [] }));
 
-    expect(screen.getByText(/Add target locales in project settings/)).toBeInTheDocument();
+    expect(screen.getByText(/Add target languages in project settings/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Translate with agent" })).not.toBeInTheDocument();
   });
 });

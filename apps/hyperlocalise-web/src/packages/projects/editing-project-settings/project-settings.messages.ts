@@ -41,8 +41,8 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "Label of the button that saves the style guide of a project",
   },
   saveLocalesSettings: {
-    defaultMessage: "Save locales",
-    id: "UrrSiH/T34",
+    defaultMessage: "Save languages",
+    id: "TfdNlIBeIx",
     description: "Label of the button that saves the languages of a project",
   },
   loading: {
@@ -114,13 +114,13 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "Placeholder shown in the empty project style guide editor",
   },
   localesTitle: {
-    defaultMessage: "Locales",
-    id: "gpourmIR9e",
+    defaultMessage: "Languages",
+    id: "SH68sUQ7N7",
     description: "Heading for the project locales settings section",
   },
   localesReadOnlyDescription: {
-    defaultMessage: "Change the locales in the connected TMS.",
-    id: "sqxpJrNJZK",
+    defaultMessage: "Change the languages in the connected TMS.",
+    id: "baf7jNTu9q",
     description:
       "Follows 'View only.' above a project's languages, when the project comes from a connected TMS such as Crowdin",
   },
@@ -152,8 +152,8 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "The project is not active at the connected translation provider",
   },
   chooseSourceLocale: {
-    defaultMessage: "Choose a locale",
-    id: "4TA/KRXMEq",
+    defaultMessage: "Choose a language",
+    id: "qwDOQDBpp0",
     description: "Shown for the source locale of a project while none is chosen",
   },
   noTargetLocales: {
@@ -167,13 +167,13 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "Opens the list of locales to change a project's target locales, listed beside it",
   },
   sourceLocaleDetail: {
-    defaultMessage: "Source locale",
-    id: "VcmncbJndO",
+    defaultMessage: "Source language",
+    id: "DBo6oYvAXK",
     description: "Label of the source language of the project",
   },
   targetLocalesDetail: {
-    defaultMessage: "Target locales",
-    id: "nqkNu5gyjm",
+    defaultMessage: "Target languages",
+    id: "3dtUwBWLJd",
     description: "Label of the target languages of the project",
   },
   saveFailed: {

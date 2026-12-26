@@ -106,6 +106,17 @@ export function writeContentEditorScreenshotColumn(show: boolean) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY, String(show));
 }
 
+/** This browser's choice to mark ordinary spaces and line breaks in the texts. Off by default. */
+export const CONTENT_EDITOR_SHOW_SPACES_STORAGE_KEY = "content-editor-show-spaces:v1";
+
+export function readContentEditorShowSpaces(): boolean {
+  return readBrowserLocalStorageItem(CONTENT_EDITOR_SHOW_SPACES_STORAGE_KEY) === "true";
+}
+
+export function writeContentEditorShowSpaces(show: boolean) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_SHOW_SPACES_STORAGE_KEY, String(show));
+}
+
 /** This browser's choice to show what changed in the open string's translation. Off by default. */
 export const CONTENT_EDITOR_TRACK_CHANGES_STORAGE_KEY = "content-editor-track-changes:v1";
 

@@ -77,8 +77,8 @@ export const featureTeaserMessages = defineMessages({
     description: "Feature teaser benefit for automations",
   },
   automationsBenefit1: {
-    defaultMessage: "Release on schedule, even as locale count grows",
-    id: "8JgsbTFb9B",
+    defaultMessage: "Release on schedule, even as language count grows",
+    id: "JNKhRaSusp",
     description: "Feature teaser benefit for automations",
   },
   automationsBenefit2: {
@@ -136,8 +136,8 @@ export const featureTeaserMessages = defineMessages({
     description: "Feature teaser early access description for reports",
   },
   reportsBenefit0: {
-    defaultMessage: "Track words, time, and cost by project and locale",
-    id: "uG/a2iMgAc",
+    defaultMessage: "Track words, time, and cost by project and language",
+    id: "TUvpqzViYn",
     description: "Feature teaser benefit for reports",
   },
   reportsBenefit1: {

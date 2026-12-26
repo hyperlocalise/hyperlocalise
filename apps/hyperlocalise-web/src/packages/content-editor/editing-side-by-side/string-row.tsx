@@ -1109,6 +1109,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         <Text size="editor" dir="auto" lang={contentLang(segment.targetLocale)} wrapStyle="pretty">
           <ContentEditorMessagePreview
             message={segment.targetText}
+            locale={segment.targetLocale}
             placeholderPatterns={segment.placeholderPatterns}
             companionMessage={segment.sourceText}
             source={segment.sourceText}
@@ -1309,6 +1310,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       {pluralSourceForms ?? (
                         <ContentEditorMessagePreview
                           message={segment.sourceText}
+                          locale={segment.sourceLocale}
                           placeholderPatterns={segment.placeholderPatterns}
                           companionMessage={segment.targetText}
                           translations={translationsToCompare}
@@ -1351,6 +1353,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     {pluralSourceForms ?? (
                       <ContentEditorMessagePreview
                         message={segment.sourceText}
+                        locale={segment.sourceLocale}
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.targetText}
                         translations={translationsToCompare}
@@ -1757,6 +1760,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     >
                       <ContentEditorMessagePreview
                         message={segment.targetText}
+                        locale={segment.targetLocale}
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.sourceText}
                         source={segment.sourceText}

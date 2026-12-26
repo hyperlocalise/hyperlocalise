@@ -21,8 +21,8 @@ export const jobToolbarMessages = defineMessages({
     description: "Accessible label for the jobs list search field",
   },
   searchPlaceholder: {
-    defaultMessage: "Jobs, providers, locales, assignees...",
-    id: "JnBi/qJh07",
+    defaultMessage: "Jobs, providers, languages, assignees...",
+    id: "4sDXxvrDH/",
     description: "Placeholder text in the jobs search field",
   },
   statusLabel: {

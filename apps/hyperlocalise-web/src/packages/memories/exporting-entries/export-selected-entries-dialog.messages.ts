@@ -25,8 +25,8 @@ export const exportSelectedEntriesDialogMessages = defineMessages({
     description: "Explains an export of selected translation memory entries",
   },
   xliffNote: {
-    defaultMessage: "XLIFF 2.0, for the one pair of locales that these entries share.",
-    id: "stpt4tmbI4",
+    defaultMessage: "XLIFF 2.0, for the one pair of languages that these entries share.",
+    id: "EFfuWHQ6ye",
     description:
       "Explains the XLIFF format for an export of selected entries, which all have one source and one target locale",
   },

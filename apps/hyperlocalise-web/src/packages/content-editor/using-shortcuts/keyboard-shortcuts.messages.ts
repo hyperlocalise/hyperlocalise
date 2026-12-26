@@ -120,13 +120,13 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     description: "Keyboard shortcuts dialog row for copying the source text into the translation",
   },
   splitSegment: {
-    defaultMessage: "Split segment",
-    id: "t0DpS7pcHq",
+    defaultMessage: "Split string",
+    id: "UnRTXkWAMY",
     description: "Keyboard shortcuts dialog row for splitting the current segment in two",
   },
   joinSegmentWithNext: {
-    defaultMessage: "Join with next segment",
-    id: "u8gTkSF8qC",
+    defaultMessage: "Join with next string",
+    id: "GZtzmKC7nF",
     description: "Keyboard shortcuts dialog row for joining the current segment with the next one",
   },
   switchLetterCase: {

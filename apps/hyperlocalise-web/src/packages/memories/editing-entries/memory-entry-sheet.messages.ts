@@ -46,13 +46,13 @@ export const memoryEntrySheetMessages = defineMessages({
     description: "Label for the target text field on a translation memory entry",
   },
   sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "ct3IfkjjG0",
+    defaultMessage: "Source language",
+    id: "9OYwC5A6H0",
     description: "Label for the source locale field on a translation memory entry",
   },
   targetLocaleLabel: {
-    defaultMessage: "Target locale",
-    id: "4zerueK9Yh",
+    defaultMessage: "Target language",
+    id: "uzKANz6sdJ",
     description: "Label for the target locale field on a translation memory entry",
   },
   contextLabel: {

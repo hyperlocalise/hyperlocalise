@@ -56,8 +56,8 @@ export const jobCatPageContentMessages = defineMessages({
     description: "Empty state when a provider job CAT file has no target locale",
   },
   projectMissingSourceLocale: {
-    defaultMessage: "This project does not have a source locale.",
-    id: "DQ07Hv8A9f",
+    defaultMessage: "This project does not have a source language.",
+    id: "HG7/NQ/M4Y",
     description: "Error when the project has no configured source locale for CAT",
   },
   repositoriesLoadFailed: {

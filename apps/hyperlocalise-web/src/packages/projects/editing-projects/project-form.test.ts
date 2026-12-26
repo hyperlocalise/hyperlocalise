@@ -118,7 +118,7 @@ describe("project form helpers", () => {
       targetLocales: ["fr-FR", "en-us"],
     });
 
-    expect(errors.targetLocales).toBe("Remove the source locale from target locales.");
+    expect(errors.targetLocales).toBe("Remove the source language from target languages.");
   });
 
   it("trims payload fields and canonicalizes locales before sending them to the API", () => {
@@ -275,7 +275,7 @@ describe("project form helpers", () => {
       translationContext: "Translation context must be 20,000 characters or fewer.",
     });
     expect(validateProjectSettingsSection("locales", values)).toEqual({
-      targetLocales: "Remove the source locale from target locales.",
+      targetLocales: "Remove the source language from target languages.",
     });
   });
 

@@ -19,7 +19,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Extension, type Extensions, type JSONContent } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, Selection } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -68,6 +68,12 @@ import {
   unmatchedChips,
   type MessageTextChip,
 } from "@/packages/strings/showing-messages/message-chips";
+import { hiddenCharacterMessages } from "@/packages/strings/showing-messages/hidden-characters.messages";
+import {
+  hiddenCharacterRanges,
+  type HiddenCharacterKind,
+} from "@/packages/strings/showing-messages/hidden-characters";
+import { useShowSpaces } from "@/packages/strings/showing-messages/hidden-character-marks";
 import { ContentEditorCharacterMeter } from "@/packages/strings/describing-strings/character-meter";
 import {
   markContentEditorTargetInsertFocused,
@@ -326,6 +332,79 @@ function createCatMessageFormatExtension(
   });
 }
 
+/** For a line break inside a paragraph, which Shift+Enter makes. It has no text to mark. */
+function lineBreakMark(view: EditorView) {
+  const mark = view.dom.ownerDocument.createElement("span");
+  mark.dataset.hiddenCharacter = "lineBreak";
+  return mark;
+}
+
+/**
+ * Marks the characters that people can't see, such as non-breaking spaces. `globals.css` draws the
+ * marks over the text, so they move nothing and are never part of the translation.
+ */
+function createHiddenCharactersExtension(
+  getContext: () => {
+    showSpaces: boolean;
+    locale: string;
+    nameOf: (kind: HiddenCharacterKind) => string;
+  },
+) {
+  return Extension.create({
+    name: "contentEditorHiddenCharacters",
+    addProseMirrorPlugins() {
+      let previousDocument: ProseMirrorNode | undefined;
+      let previousShowSpaces: boolean | undefined;
+      let previousDecorations = DecorationSet.empty;
+      return [
+        new Plugin({
+          key: new PluginKey("contentEditorHiddenCharacters"),
+          props: {
+            decorations({ doc }) {
+              const { showSpaces, locale, nameOf } = getContext();
+              if (doc === previousDocument && showSpaces === previousShowSpaces) {
+                return previousDecorations;
+              }
+              const decorations: Decoration[] = [];
+              doc.descendants((node, pos) => {
+                hiddenCharacterRanges(node.text ?? "", { showSpaces, locale }).forEach(
+                  ({ start, end, kind }) => {
+                    decorations.push(
+                      Decoration.inline(pos + start, pos + end, {
+                        "data-hidden-character": kind,
+                        title: nameOf(kind),
+                      }),
+                    );
+                  },
+                );
+                if (showSpaces && node.type.name === "hardBreak") {
+                  decorations.push(Decoration.widget(pos, lineBreakMark, { side: -1 }));
+                }
+              });
+              if (showSpaces) {
+                // Each line is a paragraph, and the last one doesn't end in a line break.
+                doc.forEach((line, pos, index) => {
+                  if (index < doc.childCount - 1) {
+                    decorations.push(
+                      Decoration.node(pos, pos + line.nodeSize, {
+                        "data-hidden-line-break": line.childCount === 0 ? "empty" : "text",
+                      }),
+                    );
+                  }
+                });
+              }
+              previousDocument = doc;
+              previousShowSpaces = showSpaces;
+              previousDecorations = DecorationSet.create(doc, decorations);
+              return previousDecorations;
+            },
+          },
+        }),
+      ];
+    },
+  });
+}
+
 /**
  * ⌘/Ctrl+Enter is the approve shortcut. StarterKit's hard break also binds it,
  * so without this the editor adds a line break before approve reads the text.
@@ -468,6 +547,9 @@ export function ContentEditorTargetEditor({
   localeRef.current = locale;
   const placeholderPatternsRef = useRef(placeholderPatterns);
   placeholderPatternsRef.current = placeholderPatterns;
+  const showSpaces = useShowSpaces();
+  const hiddenCharactersRef = useRef({ showSpaces, locale });
+  hiddenCharactersRef.current = { showSpaces, locale };
   const sourceAnalysis = useMemo(
     () => analyzeCatMessageFormat(sourceText, { messageFormat, placeholderPatterns }),
     [messageFormat, placeholderPatterns, sourceText],
@@ -573,6 +655,10 @@ export function ContentEditorTargetEditor({
         placeholderPatterns: placeholderPatternsRef.current,
       })),
       createQaHighlightExtension(() => highlightRef.current),
+      createHiddenCharactersExtension(() => ({
+        ...hiddenCharactersRef.current,
+        nameOf: (kind) => intl.formatMessage(hiddenCharacterMessages[kind]),
+      })),
     ],
     content: editorContentFromValue(),
     editable: !disabled,
@@ -638,11 +724,12 @@ export function ContentEditorTargetEditor({
   }, [autoFocus, editor]);
 
   useEffect(() => {
-    // Redraw the chips when the source changes, or the file's patterns load or change.
+    // Redraw the chips when the source changes, or the file's patterns load or change, and the
+    // hidden characters when people show or hide their spaces.
     if (editor && !editor.isDestroyed) {
       editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
     }
-  }, [editor, placeholderPatterns, sourceText]);
+  }, [editor, placeholderPatterns, showSpaces, sourceText]);
 
   useEffect(() => {
     if (!editor || disabled) {

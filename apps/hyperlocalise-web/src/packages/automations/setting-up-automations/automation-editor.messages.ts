@@ -510,8 +510,8 @@ export const automationEditorMessages = defineMessages({
     description: "Dropdown section label for tools that are not yet available",
   },
   contentfulTargetLocalesEmpty: {
-    defaultMessage: "Select a Contentful connection to choose target locales.",
-    id: "DCeid5ejmn",
+    defaultMessage: "Select a Contentful connection to choose target languages.",
+    id: "sC/4yr5uQo",
     description: "Empty state when Contentful target locales cannot be chosen yet",
   },
   skillsSection: {
@@ -861,8 +861,8 @@ export const automationEditorMessages = defineMessages({
     description: "Placeholder for the Contentful entry ID input",
   },
   targetLocalesLabel: {
-    defaultMessage: "Target locales",
-    id: "45uXWs1VTb",
+    defaultMessage: "Target languages",
+    id: "MJbNbjQ3q4",
     description: "Label for the target locales picker",
   },
   runQa: {
@@ -902,18 +902,18 @@ export const automationEditorMessages = defineMessages({
     description: "Accessible label to remove the Translate with agent tool",
   },
   useProjectTargetLocales: {
-    defaultMessage: "Use project target locales",
-    id: "gDkh3u6Ds/",
+    defaultMessage: "Use project target languages",
+    id: "jCUQbvZRfs",
     description: "Toggle label to use the project’s configured target locales",
   },
   chooseProjectForTargetLocales: {
-    defaultMessage: "Choose a project above to pick target locales.",
-    id: "mzBTNMYPpo",
+    defaultMessage: "Choose a project above to pick target languages.",
+    id: "PNllDT5a+K",
     description: "Empty state when Create job target locales need a project first",
   },
   chooseProjectForIterableSourceLocale: {
-    defaultMessage: "Choose a project above to pick a source locale.",
-    id: "Fb6qGloXW4",
+    defaultMessage: "Choose a project above to pick a source language.",
+    id: "qMJ7lvtcfr",
     description: "Empty state when the Iterable source locale needs a project first",
   },
   automationNameLabel: {
@@ -1273,8 +1273,8 @@ export const automationEditorMessages = defineMessages({
   },
   syncGoogleDriveDescription: {
     defaultMessage:
-      "Import selected Drive folders and files into the project, translate in the Content editor, then push locale copies back to Drive.",
-    id: "F+pNhvRq22",
+      "Import selected Drive folders and files into the project, translate in the Content editor, then push language copies back to Drive.",
+    id: "KxtgRtNF4V",
     description: "Says what the automation tool named above it does",
   },
   removeSyncGoogleDrive: {
@@ -1343,8 +1343,8 @@ export const automationEditorMessages = defineMessages({
   },
   syncBrazeDescription: {
     defaultMessage:
-      "Import templates on a schedule, translate in Jobs, then push approved locales as library copies.",
-    id: "4OcLb8cP0y",
+      "Import templates on a schedule, translate in Jobs, then push approved languages as library copies.",
+    id: "yVuOeYL6rr",
     description: "Says what the automation tool named above it does",
   },
   removeSyncBraze: {
@@ -1354,14 +1354,14 @@ export const automationEditorMessages = defineMessages({
   },
   syncBrazeCampaignsDescription: {
     defaultMessage:
-      "Import tagged draft campaigns and Canvas as JSON, translate in Jobs, then push approved locales through the Translation API.",
-    id: "DYITvbLXee",
+      "Import tagged draft campaigns and Canvas as JSON, translate in Jobs, then push approved languages through the Translation API.",
+    id: "amhRREdP38",
     description: "Says what the automation tool named above it does",
   },
   syncCustomerIoDescription: {
     defaultMessage:
-      "Import campaigns, broadcasts, newsletters, and transactional messages as JSON, translate in Jobs, then push approved locales back to Customer.io.",
-    id: "oWvrfXN5vI",
+      "Import campaigns, broadcasts, newsletters, and transactional messages as JSON, translate in Jobs, then push approved languages back to Customer.io.",
+    id: "yRu6uv72gy",
     description: "Says what the automation tool named above it does",
   },
   removeSyncCustomerIo: {
@@ -1372,8 +1372,8 @@ export const automationEditorMessages = defineMessages({
   },
   syncIterableDescription: {
     defaultMessage:
-      "Import Iterable templates and snippets on a schedule, translate in Jobs, then push approved locales back to Iterable.",
-    id: "SvH+ZC3ltF",
+      "Import Iterable templates and snippets on a schedule, translate in Jobs, then push approved languages back to Iterable.",
+    id: "9eHG4Eoqri",
     description: "Says what the automation tool named above it does",
   },
   removeSyncIterable: {
@@ -1384,8 +1384,8 @@ export const automationEditorMessages = defineMessages({
   },
   syncLoopsDescription: {
     defaultMessage:
-      "Import Loops emails as HTML, translate in Jobs, then push approved locales as separate unpublished Loops copies.",
-    id: "nOwKzQFZWx",
+      "Import Loops emails as HTML, translate in Jobs, then push approved languages as separate unpublished Loops copies.",
+    id: "8Lr+DVojix",
     description: "Says what the automation tool named above it does",
   },
   removeSyncLoops: {
@@ -1395,8 +1395,8 @@ export const automationEditorMessages = defineMessages({
   },
   syncHubspotDescription: {
     defaultMessage:
-      "Import HubSpot marketing emails, forms, blog posts, landing pages, and website pages, translate in Jobs, then push approved locales as unpublished copies.",
-    id: "jnsC0ovI1O",
+      "Import HubSpot marketing emails, forms, blog posts, landing pages, and website pages, translate in Jobs, then push approved languages as unpublished copies.",
+    id: "Gtmw/inR5M",
     description: "Says what the automation tool named above it does",
   },
   removeSyncHubSpot: {
@@ -1407,8 +1407,8 @@ export const automationEditorMessages = defineMessages({
   },
   syncMailchimpDescription: {
     defaultMessage:
-      "Import Mailchimp campaigns and user templates, translate in Jobs, then push approved locales as draft copies.",
-    id: "PcyLNCYb78",
+      "Import Mailchimp campaigns and user templates, translate in Jobs, then push approved languages as draft copies.",
+    id: "Nbh6UJ8O8R",
     description: "Says what the automation tool named above it does",
   },
   removeSyncMailchimp: {

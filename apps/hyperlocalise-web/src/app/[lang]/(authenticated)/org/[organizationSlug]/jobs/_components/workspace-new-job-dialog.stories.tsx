@@ -57,13 +57,13 @@ export const Default: Story = {
     await expect(await screen.findByRole("dialog", { name: "New job" })).toBeInTheDocument();
     await expect(await screen.findByLabelText("Title")).toBeInTheDocument();
     await expect(await screen.findByLabelText("Description")).toBeInTheDocument();
-    await expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
+    await expect(screen.queryByLabelText("Source language")).not.toBeInTheDocument();
     await expect(await screen.findByRole("button", { name: /^Task type:/ })).toHaveTextContent(
       "Translation",
     );
-    await expect(await screen.findByRole("button", { name: /^Target locales:/ })).toHaveTextContent(
-      "All 3 locales",
-    );
+    await expect(
+      await screen.findByRole("button", { name: /^Target languages:/ }),
+    ).toHaveTextContent("All 3 languages");
     await expect(await screen.findByRole("button", { name: /^Assignees:/ })).toHaveTextContent(
       "Hyperlocalise agent",
     );

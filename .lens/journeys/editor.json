@@ -160,6 +160,11 @@
               "who": "Translator"
             },
             {
+              "id": "editor.type.hidden",
+              "title": "See characters that are normally hidden, such as non-breaking spaces",
+              "who": "Translator"
+            },
+            {
               "id": "editor.type.table",
               "title": "Type every language in one table",
               "who": "Manager"

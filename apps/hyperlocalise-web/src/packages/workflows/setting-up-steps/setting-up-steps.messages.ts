@@ -688,8 +688,8 @@ export const settingUpStepsMessages = defineMessages({
     description: "File operation encoding field label",
   },
   fileLocale: {
-    defaultMessage: "Locale",
-    id: "ym88cOvbnb",
+    defaultMessage: "Language",
+    id: "cU+o0dbnxZ",
     description: "File operation locale field label",
   },
   fileTargetFormat: {
@@ -698,8 +698,8 @@ export const settingUpStepsMessages = defineMessages({
     description: "File conversion target format field label",
   },
   localizationTargetLocales: {
-    defaultMessage: "Target locales",
-    id: "fPRMssSpBS",
+    defaultMessage: "Target languages",
+    id: "YEwosxfEEd",
     description: "Comma-separated target locales on the translation, task, and progress steps",
   },
   machineTranslateUseMemory: {
@@ -718,8 +718,8 @@ export const settingUpStepsMessages = defineMessages({
     description: "Source text setting on the create translation job step",
   },
   createTranslationJobSourceLocale: {
-    defaultMessage: "Source locale",
-    id: "GzlzhrsNZ6",
+    defaultMessage: "Source language",
+    id: "is7F63cSQS",
     description: "Source locale setting on the create translation job step",
   },
   createTranslationJobInstructions: {
@@ -785,8 +785,8 @@ export const settingUpStepsMessages = defineMessages({
     description: "Title setting on the update job step",
   },
   pickAssigneeLocale: {
-    defaultMessage: "Locale",
-    id: "KZChIBQMpx",
+    defaultMessage: "Language",
+    id: "l7wR+vuvvn",
     description: "Pick assignee input: the locale of the work being routed",
   },
   pickAssigneeJobType: {
@@ -941,13 +941,13 @@ export const settingUpStepsMessages = defineMessages({
     description: "Translated text input for inline Translation QA",
   },
   runQaSourceLocale: {
-    defaultMessage: "Source locale",
-    id: "V98dNISM8Q",
+    defaultMessage: "Source language",
+    id: "HUSyzydAyh",
     description: "Source locale input for inline Translation QA",
   },
   runQaTargetLocale: {
-    defaultMessage: "Target locale",
-    id: "WDIsaTgs7G",
+    defaultMessage: "Target language",
+    id: "/UBeiFZJjD",
     description: "Target locale input for inline Translation QA",
   },
   runQaSelectedChecks: {

@@ -26,8 +26,8 @@ export const guidelineViewMessages = defineMessages({
     description: "Error when a guideline document fails to load",
   },
   allLocales: {
-    defaultMessage: "All locales",
-    id: "vnzJD4KSDt",
+    defaultMessage: "All languages",
+    id: "0qXPcjwNDR",
     description: "Label when a guideline document applies to every locale",
   },
   characters: {

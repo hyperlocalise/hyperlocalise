@@ -20,6 +20,7 @@ const serviceConnectionsSQL = `
     select
       (select coalesce(json_agg(json_build_object(
                 'id', id, 'displayName', display_name, 'enabled', enabled,
+                'spaceId', space_id,
                 'contentTypeIds', content_type_ids, 'validationStatus', validation_status
               ) order by created_at desc), '[]')
          from contentful_connections where organization_id=$1),

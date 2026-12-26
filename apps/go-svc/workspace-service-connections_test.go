@@ -42,12 +42,14 @@ func TestServiceConnections(t *testing.T) {
 		ID             string   `json:"id"`
 		DisplayName    string   `json:"displayName"`
 		Enabled        bool     `json:"enabled"`
+		SpaceID        string   `json:"spaceId"`
 		ContentTypeIDs []string `json:"contentTypeIds"`
 		AllowedTools   []string `json:"allowedTools"`
 	}
 	var found map[string][]connection
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &found))
 	require.Equal(t, []string{"post"}, found["contentfulConnections"][0].ContentTypeIDs)
+	require.Equal(t, "space", found["contentfulConnections"][0].SpaceID)
 	require.True(t, found["contentfulConnections"][0].Enabled)
 	require.Equal(t, "Help", found["zendeskConnections"][0].DisplayName)
 	require.NotEmpty(t, found["zendeskConnections"][0].ID)

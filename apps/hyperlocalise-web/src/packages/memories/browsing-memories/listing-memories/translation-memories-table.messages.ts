@@ -126,8 +126,8 @@ export const translationMemoriesTableMessages = defineMessages({
     description: "Empty-state button linking to integrations to connect a TMS provider",
   },
   noLocalesListed: {
-    defaultMessage: "No locales listed",
-    id: "k7+7pXhrLD",
+    defaultMessage: "No languages listed",
+    id: "y36tp1RH7+",
     description: "Fallback when a translation memory has no locale coverage",
   },
 });

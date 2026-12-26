@@ -31,6 +31,9 @@ POST /v1/orgs/{}/automations
 DELETE /v1/orgs/{}/automations/{}
 GET /v1/orgs/{}/automations/{}
 PATCH /v1/orgs/{}/automations/{}
+GET /v1/orgs/{}/automations/{}/knowledge-files
+POST /v1/orgs/{}/automations/{}/knowledge-files
+DELETE /v1/orgs/{}/automations/{}/knowledge-files/{}
 GET /v1/orgs/{}/automations/{}/runs
 POST /v1/orgs/{}/automations/{}/runs
 GET /v1/orgs/{}/billing

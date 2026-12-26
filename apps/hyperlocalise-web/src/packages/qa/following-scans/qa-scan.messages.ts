@@ -220,9 +220,9 @@ export const qaScanMessages = defineMessages({
   },
   qualityEstimateIncomplete: {
     defaultMessage:
-      "Quality estimates stopped before every segment was scored. Older estimate findings stay open.",
+      "Quality estimates stopped before every string was scored. Older estimate findings stay open.",
     description: "QA run notice when the per-segment quality estimate did not finish",
-    id: "eyp3u/Dcme",
+    id: "7gD4SKGJ9d",
   },
   guidelineCheckHalted: {
     defaultMessage:

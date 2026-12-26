@@ -8,6 +8,8 @@ formatted text, and plural messages split into their forms.
 - `changed-message-text.tsx`: `RevisionDiffText`, an old and a new text with the change marked
 - `message-preview.tsx`: `ContentEditorMessagePreview`, the same with Markdown and Office formatting, and
   with terms or QA problems marked
+- `hidden-characters.ts` and `hidden-character-marks.tsx`: finds and marks characters people can't see,
+  such as non-breaking spaces. `ShowSpacesProvider` marks ordinary spaces and line breaks, too
 - `message-chips.ts`: `messageChips`, which finds the chips in a text, and `unmatchedChips`, the ones
   another text lacks
 - `message-format.ts`: `analyzeCatMessageFormat` and `compareCatMessageFormats`, which compare the
