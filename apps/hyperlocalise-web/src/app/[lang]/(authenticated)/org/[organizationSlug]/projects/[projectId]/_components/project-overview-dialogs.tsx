@@ -233,8 +233,14 @@ export function TranslateConfirmDialog({
                 file: sourceFileName(unit.change.sourcePath),
               }),
               ...(model ? { model } : {}),
+              ...jobModel.estimate,
             }
-          : { ...input, assignToAgent: true, ...(model ? { model } : {}) },
+          : {
+              ...input,
+              assignToAgent: true,
+              ...(model ? { model } : {}),
+              ...jobModel.estimate,
+            },
     });
     if (!response.ok) throw await readApiResponseError(response, failedMessage);
   };

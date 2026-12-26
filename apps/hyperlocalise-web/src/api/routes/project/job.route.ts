@@ -685,6 +685,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
               status: afterStatus ?? (isPersonTask ? "waiting_for_review" : "queued"),
               inputPayload: enrichedInputPayload,
               dueAt: payload.dueAt ? new Date(payload.dueAt) : null,
+              estimatedAiCostUsd: forAgent ? payload.estimatedAiCostUsd?.toFixed(9) : undefined,
               afterJobId: payload.afterJobId ?? null,
               ...(audience
                 ? {

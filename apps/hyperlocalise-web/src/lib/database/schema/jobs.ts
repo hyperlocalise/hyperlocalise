@@ -136,6 +136,8 @@ export const jobs = pgTable(
     claimWithinHours: integer("claim_within_hours"),
     // A manager marked the whole job as urgent.
     isUrgent: boolean("is_urgent").notNull().default(false),
+    // The AI credit the job was estimated to use when someone made it, to compare with what it did.
+    estimatedAiCostUsd: numeric("estimated_ai_cost_usd", { precision: 20, scale: 9 }),
     // Files of a job on chosen strings that a manager marked as urgent (repositorySourceFiles).
     urgentSourceFileIds: uuid("urgent_source_file_ids")
       .array()
