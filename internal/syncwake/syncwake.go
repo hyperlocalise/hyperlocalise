@@ -1,5 +1,5 @@
 // Package syncwake tells Harmonia that sync_changes has new rows, so that it reads the log at once
-// instead of on its next one-second poll.
+// instead of on its next poll.
 //
 // The packages that log a change (querylog, languagelog and synctag) note it on the request's
 // Changes. The service publishes what was noted once the request is over, when its transactions

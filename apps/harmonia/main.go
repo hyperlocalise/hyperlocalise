@@ -115,6 +115,7 @@ func run(ctx context.Context) error {
 		ServerVersion:                   settings.version,
 		AllowJSON:                       settings.allowJSON,
 		VersionPolicy:                   settings.versionPolicy,
+		MaxSnapshots:                    max(1, settings.maxDBConns/2),
 		MaxConnections:                  settings.maxConnections,
 		MaxSubscriptionsPerOrganization: settings.maxSubscriptionsPerOrganization,
 		Metrics:                         metrics,

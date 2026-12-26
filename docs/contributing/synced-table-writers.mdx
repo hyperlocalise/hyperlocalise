@@ -70,9 +70,9 @@ A change to a translation's text or status writes a row to `project_translation_
 
 ## 4. Wake Harmonia
 
-Harmonia reads the change log at once when it gets a wake-up over Valkey, and every second without one. go-svc sends the wake-up after each request, from what the request logged (`internal/syncwake`): `querylog` and `languagelog` note the project or topic, and `synctag.Tag` notes the project in the route. A new writer in go-svc needs no extra call if its transaction uses the request's context, and, for the first four tables, its route has `{projectId}`.
+Harmonia reads the change log at once when it gets a wake-up over Valkey, and four times a second without one. go-svc sends the wake-up after each request, from what the request logged (`internal/syncwake`): `querylog` and `languagelog` note the project or topic, and `synctag.Tag` notes the project in the route. A new writer in go-svc needs no extra call if its transaction uses the request's context, and, for the first four tables, its route has `{projectId}`.
 
-Every other write reaches clients with the next read, up to a second later: work that goes on after its request, bulk job deletion, the public API, the web app and the Lambdas.
+Every other write reaches clients with the next read, up to a quarter of a second later: work that goes on after its request, bulk job deletion, the public API, the web app and the Lambdas.
 
 ## Queries and replies
 
