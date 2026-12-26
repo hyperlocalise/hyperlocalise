@@ -16,16 +16,26 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type memoryOtaLookup struct {
-	releases map[string]*ota.Release
+// memoryOtaLookup is a release's manifest and its files by "locale/path", for each hash.
+type memoryOtaLookup map[string]struct {
+	manifest string
+	files    map[string]string
 }
 
-func (m memoryOtaLookup) LatestUnrevoked(_ context.Context, hash string) (*ota.Release, error) {
-	release, ok := m.releases[hash]
+func (m memoryOtaLookup) Manifest(_ context.Context, hash string) ([]byte, error) {
+	release, ok := m[hash]
 	if !ok {
 		return nil, ota.ErrNotFound
 	}
-	return release, nil
+	return []byte(release.manifest), nil
+}
+
+func (m memoryOtaLookup) Content(_ context.Context, hash, locale, path string) (string, string, error) {
+	body, ok := m[hash].files[locale+"/"+path]
+	if !ok {
+		return "", "", ota.ErrNotFound
+	}
+	return body, "json", nil
 }
 
 func TestPublicOtaFormat(t *testing.T) {
@@ -38,8 +48,6 @@ func TestPublicOtaFormat(t *testing.T) {
 
 func TestPublicOTAConsumerRoutes(t *testing.T) {
 	hash := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-	manifest, err := json.Marshal(map[string]any{"schema_version": 1, "format": "json"})
-	require.NoError(t, err)
 	h := newHandlerWithOutbound(
 		authFunc(func(context.Context, string) (principal, error) {
 			t.Fatal("OTA consumer routes do not authenticate")
@@ -47,12 +55,9 @@ func TestPublicOTAConsumerRoutes(t *testing.T) {
 		}),
 		nil,
 		nil,
-		withOTA(ota.NewHandler(memoryOtaLookup{releases: map[string]*ota.Release{
-			hash: {
-				Manifest: manifest,
-				Format:   "json",
-				Contents: map[string]map[string]string{"fr-FR": {"messages.json": `{"hi":"bonjour"}`}},
-			},
+		withOTA(ota.NewHandler(memoryOtaLookup{hash: {
+			manifest: `{"schema_version":1,"format":"json"}`,
+			files:    map[string]string{"fr-FR/messages.json": `{"hi":"bonjour"}`},
 		}})),
 	)
 

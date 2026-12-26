@@ -24,6 +24,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/harmonia"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
+	"github.com/hyperlocalise/hyperlocalise/internal/httpcompress"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 )
 
@@ -342,7 +343,7 @@ func setDefault[T int | int64 | time.Duration](value *T, fallback T) {
 // Register mounts the gateway's routes under prefix, for example "/v1/harmonia".
 func (g *Gateway) Register(mux *http.ServeMux, prefix string) {
 	mux.HandleFunc("GET "+prefix+"/connect", g.ServeWebSocket)
-	mux.HandleFunc("POST "+prefix+"/pull", g.ServePull)
+	mux.Handle("POST "+prefix+"/pull", httpcompress.Handler(http.HandlerFunc(g.ServePull), []string{contentTypeProtobuf, contentTypeJSON}))
 	mux.HandleFunc("POST "+prefix+"/push", g.ServePush)
 }
 

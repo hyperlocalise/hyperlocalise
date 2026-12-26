@@ -2,7 +2,6 @@ package ota
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"strings"
 
@@ -15,14 +14,11 @@ type DB interface {
 
 var ErrNotFound = errors.New("ota release not found")
 
-type Release struct {
-	Manifest json.RawMessage
-	Contents map[string]map[string]string
-	Format   string
-}
-
+// Lookup reads from the latest successful release of a distribution that is not revoked. A missing
+// distribution, release or file is ErrNotFound.
 type Lookup interface {
-	LatestUnrevoked(ctx context.Context, hash string) (*Release, error)
+	Manifest(ctx context.Context, hash string) ([]byte, error)
+	Content(ctx context.Context, hash, locale, path string) (body, format string, err error)
 }
 
 type PGLookup struct {
@@ -33,36 +29,48 @@ func NewPGLookup(pool DB) *PGLookup {
 	return &PGLookup{pool: pool}
 }
 
-func (l *PGLookup) LatestUnrevoked(ctx context.Context, hash string) (*Release, error) {
-	if l == nil || l.pool == nil {
-		return nil, ErrNotFound
-	}
-	var (
-		manifest []byte
-		contents []byte
-		format   string
-	)
-	err := l.pool.QueryRow(ctx, `
-		select r.manifest, coalesce(r.contents, '{}'::jsonb), d.format
+const latestReleaseSQL = `
 		from ota_distributions d
 		inner join ota_releases r on r.distribution_id = d.id
 		where d.public_hash = $1
 			and d.revoked_at is null
 			and r.status = 'success'
 		order by r.sequence desc
-		limit 1
-	`, strings.ToLower(hash)).Scan(&manifest, &contents, &format)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrNotFound
-	}
+		limit 1`
+
+func (l *PGLookup) Manifest(ctx context.Context, hash string) ([]byte, error) {
+	var manifest []byte
+	err := l.read(ctx, `select r.manifest`+latestReleaseSQL, []any{strings.ToLower(hash)}, &manifest)
+	return manifest, err
+}
+
+// Content reads one file. contents holds every file in every language, so Postgres takes the file
+// out, and only of the release that the subquery picks.
+func (l *PGLookup) Content(ctx context.Context, hash, locale, path string) (string, string, error) {
+	var (
+		body   *string
+		format string
+	)
+	err := l.read(ctx, `
+		select latest.contents -> $2::text ->> $3::text, latest.format
+		from (select r.contents, d.format`+latestReleaseSQL+`) latest`,
+		[]any{strings.ToLower(hash), locale, path}, &body, &format)
 	if err != nil {
-		return nil, err
+		return "", "", err
 	}
-	release := &Release{Manifest: manifest, Format: format, Contents: map[string]map[string]string{}}
-	if len(contents) > 0 {
-		if err := json.Unmarshal(contents, &release.Contents); err != nil {
-			return nil, err
-		}
+	if body == nil {
+		return "", "", ErrNotFound
 	}
-	return release, nil
+	return *body, format, nil
+}
+
+func (l *PGLookup) read(ctx context.Context, sql string, args []any, dest ...any) error {
+	if l == nil || l.pool == nil {
+		return ErrNotFound
+	}
+	err := l.pool.QueryRow(ctx, sql, args...).Scan(dest...)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	return err
 }
