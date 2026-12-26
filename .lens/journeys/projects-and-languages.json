@@ -157,6 +157,11 @@
               "id": "project.due.jobs",
               "title": "New jobs start with that date, and open jobs follow when it moves",
               "who": "Manager"
+            },
+            {
+              "id": "project.due.passed",
+              "title": "A project date in the past warns, and can still be saved",
+              "who": "Manager"
             }
           ]
         },
