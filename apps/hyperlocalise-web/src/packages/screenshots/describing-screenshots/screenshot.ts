@@ -83,7 +83,11 @@ export type ProjectScreenshotUploadFailure = "too_large" | "invalid_type" | "fai
 export type ProjectScreenshotUploadRow = {
   id: string;
   name: string;
+  /** In bytes. */
+  size: number;
   status: "queued" | "uploading" | "done" | "failed";
+  /** How many bytes of an `uploading` file have left the browser. */
+  sent?: number;
   failure?: ProjectScreenshotUploadFailure;
   /** The server's message for a `failed` upload, when it gave one. */
   message?: string;

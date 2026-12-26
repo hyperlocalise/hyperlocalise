@@ -86,4 +86,23 @@ describe("runProjectScreenshotUploads", () => {
     });
     expect(uploaded).toEqual(["a.png"]);
   });
+
+  it("says how much of a file was sent", async () => {
+    const files = [png("a.png", 1000)];
+    const changes: ProjectScreenshotUploadRow[] = [];
+    await runProjectScreenshotUploads({
+      rows: createUploadRows(files),
+      files,
+      onRowChange: (row) => changes.push(row),
+      upload: async (file, onSent) => {
+        onSent(250, 1000);
+        return { screenshotId: file.name };
+      },
+    });
+    expect(changes.map(({ status, sent }) => [status, sent])).toEqual([
+      ["uploading", undefined],
+      ["uploading", 250],
+      ["done", undefined],
+    ]);
+  });
 });

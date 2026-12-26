@@ -36,7 +36,8 @@ export function stubUploadRequests(answer: { status: number } | "offline" = { st
       this.#aborted = true;
       this.dispatchEvent(new Event("abort"));
     }
-    send(body: Blob) {
+    send(body: Blob | ArrayBuffer) {
+      const size = body instanceof Blob ? body.size : body.byteLength;
       this.#request.body = body;
       sent.push(this.#request);
       const report = (loaded: number) =>
@@ -44,17 +45,17 @@ export function stubUploadRequests(answer: { status: number } | "offline" = { st
           Object.assign(new Event("progress"), {
             lengthComputable: true,
             loaded,
-            total: body.size,
+            total: size,
           }),
         );
       queueMicrotask(() => {
         if (this.#aborted) return;
-        report(body.size / 2);
+        report(size / 2);
         if (answer === "offline") {
           this.dispatchEvent(new Event("error"));
           return;
         }
-        report(body.size);
+        report(size);
         this.status = answer.status;
         this.dispatchEvent(new Event("load"));
       });

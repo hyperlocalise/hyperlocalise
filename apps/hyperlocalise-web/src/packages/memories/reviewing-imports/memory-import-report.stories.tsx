@@ -116,6 +116,24 @@ export const NothingImported: Story = {
   },
 };
 
+/** The corrected file shows how much of it was sent. */
+export const ImportingCorrected: Story = {
+  args: {
+    memoryImport: emptyImport(),
+    onImportCorrected: fn(() => new Promise(() => {})),
+    correctedProgress: { state: "sending", sent: 0.7 },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.upload(
+      canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["en,fr\n".repeat(400)], "corrected.csv"),
+      { pointerEventsCheck: 0 },
+    );
+    await expect(await canvas.findByText("corrected.csv")).toBeInTheDocument();
+    await expect(canvas.getByText(/· 70%$/)).toBeInTheDocument();
+  },
+};
+
 export const FileNotReadable: Story = {
   args: {
     memoryImport: failedImport(),
