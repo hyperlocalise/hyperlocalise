@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import { definePlugin } from "@oxlint/plugins";
-
 import failureMessageOpening from "./rules/failure-message-opening.ts";
 import fileKindIcon from "./rules/file-kind-icon.ts";
 import groupSpacing from "./rules/group-spacing.ts";
@@ -23,6 +22,7 @@ import smallText from "./rules/small-text.ts";
 import noHandMadeScrollList from "./rules/no-hand-made-scroll-list.ts";
 import noHandMadeSelectionBar from "./rules/no-hand-made-selection-bar.ts";
 import noHardCodedText from "./rules/no-hard-coded-text.ts";
+import noHoverOnly from "./rules/no-hover-only.ts";
 import noEmDashCopy from "./rules/no-em-dash-copy.ts";
 import oneChartLook from "./rules/one-chart-look.ts";
 import noHandTypedDash from "./rules/no-hand-typed-dash.ts";
@@ -34,6 +34,7 @@ import noOutsetStateIndicators from "./rules/no-outset-state-indicators.ts";
 import noRawHtml from "./rules/no-raw-html.ts";
 import noSparklesIcon from "./rules/no-sparkles-icon.ts";
 import noSuccessToast from "./rules/no-success-toast.ts";
+import noWideFixedWidth from "./rules/no-wide-fixed-width.ts";
 import oneChangedText from "./rules/one-changed-text.ts";
 import oneIconPerMeaning from "./rules/one-icon-per-meaning.ts";
 import packageBoundaries from "./rules/package-boundaries.ts";
@@ -47,6 +48,7 @@ import requirePlural from "./rules/require-plural.ts";
 import requireTextLanguage from "./rules/require-text-language.ts";
 import requireTitleRole from "./rules/require-title-role.ts";
 import spacingSteps from "./rules/spacing-steps.ts";
+import tablePhoneLayout from "./rules/table-phone-layout.ts";
 import statusBadge from "./rules/status-badge.ts";
 import titlePairs from "./rules/title-pairs.ts";
 
@@ -62,6 +64,7 @@ export default definePlugin({
     "one-chart-look": oneChartLook,
     "no-hand-typed-dash": noHandTypedDash,
     "no-hard-coded-text": noHardCodedText,
+    "no-hover-only": noHoverOnly,
     "no-em-dash-copy": noEmDashCopy,
     "no-name-without-role": noNameWithoutRole,
     "no-native-title-tooltip": noNativeTitleTooltip,
@@ -71,6 +74,7 @@ export default definePlugin({
     "no-raw-html": noRawHtml,
     "no-sparkles-icon": noSparklesIcon,
     "no-success-toast": noSuccessToast,
+    "no-wide-fixed-width": noWideFixedWidth,
     "one-changed-text": oneChangedText,
     "one-icon-per-meaning": oneIconPerMeaning,
     "package-boundaries": packageBoundaries,
@@ -84,6 +88,7 @@ export default definePlugin({
     "require-text-language": requireTextLanguage,
     "require-title-role": requireTitleRole,
     "spacing-steps": spacingSteps,
+    "table-phone-layout": tablePhoneLayout,
     "status-badge": statusBadge,
     "motion-tokens": motionTokens,
     "no-break-all": noBreakAll,

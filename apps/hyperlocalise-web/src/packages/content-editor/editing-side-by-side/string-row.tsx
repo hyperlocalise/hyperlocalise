@@ -650,7 +650,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           // Over the end of the line while the row is closed, so they take no room from the key.
           isFocused
             ? "ms-auto"
-            : "absolute inset-y-0 end-1 bg-background opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100",
+            : // oxlint-disable-next-line hyperlocalise/no-hover-only -- a tap opens the row, which shows them
+              "absolute inset-y-0 end-1 bg-background opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100",
         )}
       >
         {copyClearButtons}

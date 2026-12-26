@@ -899,6 +899,22 @@ html {
 @utility z-popover {
   z-index: var(--layer-popover);
 }
+/* A finger needs more room than a mouse. Makes a small control react 44px high on touch screens and
+   leaves its look alone. The sides grow little, so that two buttons beside each other don't overlap.
+   The control needs a position of its own, such as `relative`. */
+@utility touch-area {
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: min(-2px, calc((100% - 2rem) / 2));
+      top: 50%;
+      height: 100%;
+      min-height: 2.75rem;
+      translate: 0 -50%;
+    }
+  }
+}
 @utility duration-enter {
   --tw-duration: var(--duration-enter);
   transition-duration: var(--duration-enter);

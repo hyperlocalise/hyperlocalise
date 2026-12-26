@@ -56,6 +56,8 @@ const meta = {
     return () => writeContentEditorDensity("compact");
   },
   parameters: {
+    // Drawn at the width of a computer.
+    phone: { disable: true },
     layout: "fullscreen",
     docs: {
       description: {

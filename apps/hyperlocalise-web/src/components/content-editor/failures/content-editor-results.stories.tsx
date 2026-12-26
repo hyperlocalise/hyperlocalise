@@ -33,7 +33,11 @@ const state = createContentEditorWorkspaceState({ formatChecks: [], segmentForma
 const meta = {
   title: "CAT/Results",
   component: ContentEditorWorkspaceContainer,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    // Drawn at the width of a computer.
+    phone: { disable: true },
+    layout: "fullscreen",
+  },
   beforeEach: () => {
     markContentEditorFirstRunSeen();
     writeContentEditorDensity("compact");

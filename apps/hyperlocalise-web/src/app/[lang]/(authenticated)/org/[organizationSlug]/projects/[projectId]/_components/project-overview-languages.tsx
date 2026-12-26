@@ -865,6 +865,7 @@ export function ProjectOverviewLanguages({
         <>
           {/* Desktop table */}
           <Box hideBelow="small">
+            {/* oxlint-disable-next-line hyperlocalise/table-phone-layout -- phones get the list below */}
             <Table
               frame="card"
               minWidth="large"

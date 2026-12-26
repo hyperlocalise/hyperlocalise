@@ -188,7 +188,7 @@ export function AutomationStatusFilter({
   );
 
   return (
-    <div className="-m-1 overflow-x-auto p-1">
+    <div className="-mx-1 -my-2 overflow-x-auto px-1 py-2">
       <ToggleGroup<AutomationFilters["status"]>
         value={[filters.status]}
         size="sm"

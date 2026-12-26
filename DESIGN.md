@@ -129,6 +129,36 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/require-centered-scroll-gutter`, the same rule as in Iris.
   Example: [`content-editor-editor-panel.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-editor-panel.tsx).
 
+## Small screens
+
+These rules are for phones, below 640px. Between 640 and 1024px only side panels change. Nothing changes on a computer.
+
+- **On a phone a list becomes rows: the whole name first, on up to two lines, then the facts under it, then the person and the time at the end. Tables of numbers stay tables with every column. Their first column stays in place while the others slide.**
+  Why: a name cut off after a few letters can't be told from the next one, and numbers only mean something beside each other.
+  Lint: `hyperlocalise/table-phone-layout`. `stackBelow` is for lists, `stickyFirstColumn` for numbers.
+  <!-- 2026-12-25: "Work on all, can we incorporate linter to make it faster to check", then "Build all five" (HL-2506) -->
+
+- **The first row of a list shows in the top half of a phone. Figures sit in one strip, views slide sideways on one line, and the page's main button moves to a bar at the bottom.**
+  Why: people open a list to see what is in it, not the controls above it.
+  Check: `vp run test:phone`, for stories that name their first row with `parameters.phone.firstRow`.
+  <!-- 2026-12-25: same request as the rule above -->
+
+- **A detail page starts with its facts, all of them, under the title. Its main button stays in view at the bottom, and so does Approve in the content editor.**
+  Why: a panel that is beside the text on a computer lands under everything on a phone, where nobody scrolls to.
+  Check: `vp run test:phone`, for buttons marked with `data-main-action`.
+  <!-- 2026-12-25: same request as the rule above -->
+
+- **A phone shows one thing at a time. A panel for a quick look slides up from the bottom. To write or work, it opens as a page of its own with a way back. A panel never lands under the list.**
+  Why: when a panel opens below a long list, a tap on a row looks like it did nothing.
+  Example: [`qa-finding-panel.tsx`](apps/hyperlocalise-web/src/packages/qa/reviewing-findings/showing-findings/qa-finding-panel.tsx).
+  <!-- 2026-12-25: same request as the rule above -->
+
+- **Everything reacts to a finger in an area 44px high, also where less is drawn. Nothing shows only on hover, and nothing is wider than the screen.**
+  Why: a finger covers about 44px and can't hover.
+  Lint: `hyperlocalise/no-hover-only` and `hyperlocalise/no-wide-fixed-width`.
+  Check: `vp run test:phone`. Buttons, checkboxes, tabs and menus from `components/ui` do this already. For a control of your own, add the `touch-area` class. Text fields and links inside text can be lower. Icon buttons beside each other are 44px high but keep about their own width, so that their areas don't overlap.
+  <!-- 2026-12-25: same request as the rule above -->
+
 ## Surfaces
 
 - **In `ViewToolbar` bars, built-in views rest borderless and take a Dew wash (`bg-primary-muted text-primary`) when active; user-saved views use bordered pills (`border-border bg-card`) with the icon and color people picked for them, or a Phosphor `duotone` bookmark; right-side utility controls rest `quiet` and promote to Dew `pill` (`data-active`) only when active; and popovers use Hyperlocalise's frosted glass surface (`rounded-2xl bg-popover/95 backdrop-blur-xl`).**

@@ -241,6 +241,8 @@ const meta = {
   // The first-run card is a modal; these stories are about the editor behind it.
   beforeEach: () => markContentEditorFirstRunSeen(),
   parameters: {
+    // Drawn at the width of a computer.
+    phone: { disable: true },
     layout: "fullscreen",
     docs: {
       description: {

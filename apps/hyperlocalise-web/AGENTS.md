@@ -27,6 +27,12 @@ It also fails when a story that shows a whole page has more than six text styles
 [`page-text-known-problems.json`](.storybook/page-text-known-problems.json), the run tells you to
 take it off that list. For a story that wraps a part of a page in its own `main`, set
 `parameters: { pageText: { disable: true } }`.
+`vp run test:phone` opens every page story at 375px with a touch screen (about 5 minutes; use
+`--shard=1/2` and `--shard=2/2` for two runs). It doesn't run a story's `play`. It fails on what
+breaks "Small screens" in DESIGN.md ([`phone-page.ts`](.storybook/phone-page.ts)), except the
+problems in [`phone-page-known-problems.json`](.storybook/phone-page-known-problems.json), a list
+that only gets shorter. For a list page, name its first row with
+`parameters: { phone: { firstRow: "[role=row]" } }`.
 
 Design system stories are also the documentation, for people and for agents. Follow
 [`button.stories.tsx`](src/components/ui/button.stories.tsx): `tags: ["autodocs"]` on the meta, a
