@@ -370,6 +370,7 @@ POST /v1/orgs/{}/projects/{}/files
 GET /v1/orgs/{}/projects/{}/files/branches
 GET /v1/orgs/{}/projects/{}/files/detail/cat/activity-logs
 POST /v1/orgs/{}/projects/{}/files/detail/cat/comments
+POST /v1/orgs/{}/projects/{}/files/detail/cat/comments/images
 PATCH /v1/orgs/{}/projects/{}/files/detail/cat/comments/{}/resolve
 POST /v1/orgs/{}/projects/{}/files/detail/cat/concordance
 POST /v1/orgs/{}/projects/{}/files/detail/cat/concordance-search
