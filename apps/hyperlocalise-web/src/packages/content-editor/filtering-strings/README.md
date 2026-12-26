@@ -3,7 +3,8 @@
 Which strings the list shows.
 
 - `queue-filter.ts`: the quick filters and the orders, and which of them each provider supports.
-- `filter-fields.ts`: turns a choice in the menu into the filters, and back.
+- `filter-fields.ts`: turns a choice in the menu into the filters, and back. Also whether a string
+  has to match all of the filters or any of them.
 - `filter-menu.tsx`: every field in one menu. `ContentEditorQueueFilterRegistration` adds the fields
   to the toolbar's store.
 - `filter-names.ts`: the name of each filter and order.

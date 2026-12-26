@@ -52,7 +52,14 @@
             {
               "id": "editor.find.search",
               "title": "Search the source, the translation or the key",
-              "who": "Translator"
+              "who": "Translator",
+              "steps": [
+                {
+                  "id": "editor.find.search.word",
+                  "title": "Search for a whole word only",
+                  "who": "Translator"
+                }
+              ]
             },
             {
               "id": "editor.find.comments",
@@ -85,7 +92,19 @@
             {
               "id": "editor.find.combine",
               "title": "Combine any filters, such as status, queries and who translated it",
-              "who": "Manager"
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "editor.find.combine.statuses",
+                  "title": "Show the strings of several statuses at once",
+                  "who": "Manager"
+                },
+                {
+                  "id": "editor.find.combine.any",
+                  "title": "Show the strings that match any of the filters",
+                  "who": "Manager"
+                }
+              ]
             },
             {
               "id": "editor.find.exclude",

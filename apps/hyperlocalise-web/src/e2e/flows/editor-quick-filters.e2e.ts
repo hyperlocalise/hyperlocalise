@@ -688,6 +688,99 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.combine.statuses
+  // @journey editor.find.combine.any
+  it(
+    "shows strings of several statuses, and strings that match any filter instead of all",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      const inFileOrder = (keep: (key: string) => boolean) =>
+        seed.map((string) => string.key).filter(keep);
+      const review = new Set(expectedQuickKeys(seed, "needs_review"));
+      const reviewed = new Set(expectedQuickKeys(seed, "reviewed"));
+      const tagged = new Set(
+        seed.filter((string) => string.tags.includes("checkout")).map((string) => string.key),
+      );
+
+      await applyQuickFilter(page, statusPick(filterNameMessages.filterNeedsReview), {
+        queueFilter: "needs_review",
+      });
+      // A second status joins the first instead of taking its place.
+      const statuses: ContentEditorAdvancedQueueFilter = { statuses: ["needs_review", "reviewed"] };
+      const translated = inFileOrder((key) => review.has(key) || reviewed.has(key));
+      expect(translated.length).toBeLessThan(seed.length);
+      await expectShown(
+        page,
+        await applyQuickFilter(page, statusPick(filterNameMessages.filterReviewed), {
+          advanced: statuses,
+        }),
+        translated,
+      );
+      // One filter has nothing to match with, however many statuses it holds.
+      const match = (message: MessageDescriptor) =>
+        page.getByRole("button", {
+          name: uiText(viewToolbarMessages.changeFilterMatch, { match: uiText(message) }),
+          exact: true,
+        });
+      expect(await match(viewToolbarMessages.matchAllFilters).count()).toBe(0);
+
+      const label: MenuPick = { category: categoryMessages.labels, option: "checkout" };
+      const all: ContentEditorAdvancedQueueFilter = {
+        ...statuses,
+        includeLabelMode: "include_any",
+        includeLabelIds: ["checkout"],
+      };
+      const allKeys = inFileOrder((key) => translated.includes(key) && tagged.has(key));
+      const anyKeys = inFileOrder((key) => translated.includes(key) || tagged.has(key));
+      expect(allKeys.length).toBeLessThan(tagged.size);
+      expect(anyKeys.length).toBeGreaterThan(translated.length);
+      await expectShown(page, await applyQuickFilter(page, label, { advanced: all }), allKeys);
+
+      await match(viewToolbarMessages.matchAllFilters).click();
+      const anyRead = waitForQueue(page, { advanced: { ...all, match: "any" } });
+      await page
+        .getByRole("menuitemradio", {
+          name: uiText(viewToolbarMessages.matchAnyFilter),
+          exact: true,
+        })
+        .click();
+      await expectShown(page, await anyRead, anyKeys);
+
+      // A search still narrows what any of the filters keeps.
+      const found = new Set(searchedQuickKeys(seed, SOURCE_WORD));
+      const both = anyKeys.filter((key) => found.has(key));
+      expect(both.length).toBeGreaterThan(0);
+      expect(both.length).toBeLessThan(found.size);
+      const searched = waitForQueue(page, {
+        advanced: { ...all, match: "any" },
+        search: SOURCE_WORD,
+      });
+      await searchBox(page).fill(SOURCE_WORD);
+      await expectShown(page, await searched, both);
+
+      // The link keeps the match, and taking a filter off leaves nothing to match.
+      const again = waitForQueue(page, {
+        advanced: { ...all, match: "any" },
+        search: SOURCE_WORD,
+      });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expectShown(page, await again, both);
+      await match(viewToolbarMessages.matchAnyFilter).waitFor();
+      const left = waitForQueue(page, { advanced: statuses, search: SOURCE_WORD });
+      await removeFilterButton(page, categoryMessages.labels).click();
+      await expectShown(
+        page,
+        await left,
+        translated.filter((key) => found.has(key)),
+      );
+      expect(await match(viewToolbarMessages.matchAnyFilter).count()).toBe(0);
+    },
+    TIMEOUT,
+  );
+
   // @journey editor.type.leave
   it(
     "keeps unsaved and skipped rows in the browser only",
@@ -843,6 +936,52 @@ describe("quick filters, search, sort and links in the editor", () => {
         .getByText(uiText(noMatchingStringsMessages.emptySearchResults), { exact: true })
         .waitFor();
       expect(await page.getByLabel(uiText(stringListMessages.loadingSegmentsAria)).count()).toBe(0);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.search.word
+  it(
+    "searches for a whole word, and a link keeps the choice",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      // "in" is in "Shipping address" and "Billing address", and a word of its own in "Sign in".
+      const text = "in";
+      const inside = searchedQuickKeys(seed, text);
+      const whole = seed
+        .filter((string) =>
+          [string.key, string.sourceText, string.frenchText ?? ""].some((value) =>
+            /(?<![\p{L}\p{N}_])in(?![\p{L}\p{N}_])/iu.test(value),
+          ),
+        )
+        .map((string) => string.key);
+      expect(whole.length).toBeGreaterThan(0);
+      expect(whole.length).toBeLessThan(inside.length);
+
+      const toggle = page.getByRole("button", {
+        name: uiText(stringsToolbarMessages.wholeWord),
+        exact: true,
+      });
+      expect(await toggle.count()).toBe(0);
+      const plain = waitForQueue(page, { search: text });
+      await searchBox(page).fill(text);
+      await expectShown(page, await plain, inside);
+
+      const words = waitForQueue(page, { search: text, advanced: { wholeWord: true } });
+      await toggle.click();
+      await expectShown(page, await words, whole);
+      expect(await toggle.getAttribute("aria-pressed")).toBe("true");
+
+      const again = waitForQueue(page, { search: text, advanced: { wholeWord: true } });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expectShown(page, await again, whole);
+
+      // Off again, the word is found inside longer ones.
+      await toggle.click();
+      await expectShownOnPage(page, inside);
     },
     TIMEOUT,
   );

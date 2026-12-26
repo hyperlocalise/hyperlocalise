@@ -93,7 +93,7 @@ export const MatchAnyFilter: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Status: Untranslated. Change" }));
-    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Needs review" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Not approved" }));
     await userEvent.keyboard("{Escape}");
     await userEvent.click(await canvas.findByRole("button", { name: "Match all filters. Change" }));
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "Match any filter" }));
@@ -101,7 +101,7 @@ export const MatchAnyFilter: Story = {
       await canvas.findByRole("button", { name: "Match any filter. Change" }),
     ).toBeVisible();
     await expect(
-      canvas.getByRole("button", { name: "Status: Untranslated, Needs review. Change" }),
+      canvas.getByRole("button", { name: "Status: Untranslated, Not approved. Change" }),
     ).toBeVisible();
   },
 };
@@ -171,7 +171,7 @@ export const NoWholeWordOfAnyStatus: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Status: Untranslated or Needs review")).toBeVisible();
+    await expect(canvas.getByText("Status: Untranslated or Not approved")).toBeVisible();
     await expect(canvas.getByText("Whole word: “cat”")).toBeVisible();
   },
 };
