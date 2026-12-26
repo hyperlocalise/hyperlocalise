@@ -122,8 +122,7 @@
             {
               "id": "connect.schedule.health",
               "title": "See how every connection is doing, and when it last worked",
-              "who": "Manager",
-              "missing": "No test yet."
+              "who": "Manager"
             }
           ]
         },
@@ -580,7 +579,12 @@
               "id": "connect.figma.check",
               "title": "In Figma, see where each language stands and test the layout with longer text",
               "who": "Designer",
-              "missing": "No test yet."
+              "bugs": [
+                {
+                  "ticket": "HL-2522",
+                  "title": "The plugin calls unreviewed AI text ready and approved text not reviewed"
+                }
+              ]
             }
           ]
         },

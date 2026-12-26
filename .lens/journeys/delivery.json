@@ -128,8 +128,7 @@
                 {
                   "id": "deliver.app.language.affected",
                   "title": "See which apps are affected before a language is turned off",
-                  "who": "Developer",
-                  "missing": "No test yet."
+                  "who": "Developer"
                 }
               ]
             }
