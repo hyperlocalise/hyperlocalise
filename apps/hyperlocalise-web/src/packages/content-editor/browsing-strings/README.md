@@ -4,6 +4,8 @@ The list of strings to translate.
 
 - `string-list-panel.tsx`: the list with its title, its loading and empty states, and Load more.
 - `string-list.tsx`: the rows. It draws only the rows on screen and asks for more near the end.
+- `nearby-strings.ts`, `nearby-string-rows.tsx`: the strings of the file around each string of a filtered list,
+  for this list and for side by side.
 - `string-list-skeleton.tsx`: the list while it loads.
 - `new-strings-notice.tsx`: offers strings that a filtered list has gained.
 - `no-strings-reason.ts`: why the list is empty.
