@@ -15,9 +15,15 @@ import {
   readOrganizationSlackChannel,
   type SlackChannelsFailure,
 } from "@/lib/agents/slack/organization-channels";
+import { listAccessibleGitLabProjects } from "@/lib/gitlab/repository-context";
 import { sendWebhookTestEvent } from "@/lib/outbound-webhooks/webhook-endpoints";
 import { isErr } from "@/lib/primitives/result/results";
 import { asString, fail, ok, type ActionResult } from "@/lib/projects/iris-action-result";
+import {
+  discoverZendeskHelpCenter,
+  getZendeskConnection,
+  loadZendeskClient,
+} from "@/lib/zendesk/connections";
 
 /** What go-svc's clients show, as they don't know the web app's codes. */
 const SLACK_FAILURE_MESSAGES: Record<SlackChannelsFailure["code"], string> = {
@@ -34,7 +40,7 @@ const slackFailure = ({ status, code }: SlackChannelsFailure) =>
 
 /**
  * The parts of go-svc's settings routes that need this app: it holds the key that decrypts webhook
- * signing secrets, and Slack's bot. go-svc has already checked what the member may do, and
+ * signing secrets and saved credentials, and Slack's bot. go-svc has already checked what the member may do, and
  * `organizationId` comes from go-svc, never from the client.
  */
 export async function runGoSvcSettingsAction(
@@ -65,6 +71,27 @@ export async function runGoSvcSettingsAction(
     case "list_slack_channels": {
       const channels = await listOrganizationSlackChannels({ organizationId });
       return isErr(channels) ? slackFailure(channels.error) : ok({ channels: channels.value });
+    }
+    case "list_gitlab_projects": {
+      const { projects, error } = await listAccessibleGitLabProjects({
+        localOrganizationId: organizationId,
+        workosUserId: asString(payload.workosUserId),
+      });
+      // Signing in to GitLab again is asked for in Integrations; here it means no projects.
+      return error && error.code !== "gitlab_pipes_needs_reauthorization"
+        ? fail(503, error.code, error.message)
+        : ok({ projects });
+    }
+    case "read_zendesk_help_center": {
+      const connection = { organizationId, connectionId: asString(payload.connectionId) };
+      if (!(await getZendeskConnection(connection))) {
+        return fail(404, "zendesk_connection_not_found", "Zendesk connection not found");
+      }
+      const { client } = await loadZendeskClient(connection);
+      const helpCenter = await discoverZendeskHelpCenter(client);
+      return isErr(helpCenter)
+        ? fail(400, helpCenter.error.code, helpCenter.error.message)
+        : ok({ zendeskHelpCenter: helpCenter.value });
     }
     default:
       return fail(400, "unknown_settings_action", "Unknown settings action");
