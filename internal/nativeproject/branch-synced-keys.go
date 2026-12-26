@@ -34,39 +34,55 @@ func syncedKeysReady(ctx context.Context, db DB) (bool, error) {
 }
 
 func loadSyncedKeys(ctx context.Context, db DB, branch branchRow) (syncedKeys, error) {
+	synced, usable, err := findSyncedKeys(ctx, db, branch)
+	if err != nil || !usable {
+		return synced, err
+	}
+	synced.settings, err = loadSyncedSettings(ctx, db, `branch_id = $1`, branch.ID)
+	return synced, err
+}
+
+// findSyncedKeys looks for the record without reading its settings. usable reports that the branch
+// has one that holds.
+func findSyncedKeys(ctx context.Context, db DB, branch branchRow) (synced syncedKeys, usable bool, err error) {
 	ready, err := syncedKeysReady(ctx, db)
 	if err != nil || !ready {
-		return syncedKeys{}, err
+		return syncedKeys{}, false, err
 	}
-	synced := syncedKeys{ready: true}
+	synced = syncedKeys{ready: true}
 	var recordedAt time.Time
 	err = db.QueryRow(ctx, `
 		select recorded_at from project_branch_sync_records where branch_id = $1`, branch.ID).Scan(&recordedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return synced, nil
+		return synced, false, nil
 	}
 	if err != nil {
-		return syncedKeys{}, fmt.Errorf("load branch sync record: %w", err)
+		return syncedKeys{}, false, fmt.Errorf("load branch sync record: %w", err)
 	}
-	if branch.LastSyncedAt != nil && branch.LastSyncedAt.After(recordedAt) {
-		return synced, nil
-	}
+	return synced, branch.LastSyncedAt == nil || !branch.LastSyncedAt.After(recordedAt), nil
+}
+
+// loadSyncedSettings reads the recorded settings that filter lets through, by the parent's key id.
+func loadSyncedSettings(ctx context.Context, db DB, filter string, args ...any) (map[string]*branchSettings, error) {
 	rows, err := db.Query(ctx, `
-		select parent_key_id::text, settings from project_branch_synced_keys where branch_id = $1`, branch.ID)
+		select parent_key_id::text, settings from project_branch_synced_keys where `+filter, args...)
 	if err != nil {
-		return syncedKeys{}, fmt.Errorf("load synced branch keys: %w", err)
+		return nil, fmt.Errorf("load synced branch keys: %w", err)
 	}
 	defer rows.Close()
-	synced.settings = map[string]*branchSettings{}
+	loaded := map[string]*branchSettings{}
 	for rows.Next() {
 		var id string
 		var settings *branchSettings
 		if err := rows.Scan(&id, &settings); err != nil {
-			return syncedKeys{}, fmt.Errorf("load synced branch keys: %w", err)
+			return nil, fmt.Errorf("load synced branch keys: %w", err)
 		}
-		synced.settings[id] = settings
+		loaded[id] = settings
 	}
-	return synced, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("load synced branch keys: %w", err)
+	}
+	return loaded, nil
 }
 
 // recordClonedKeys records the parent keys a new branch was cloned with. It goes by the keys the
