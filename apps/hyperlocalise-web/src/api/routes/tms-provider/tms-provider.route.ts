@@ -14,6 +14,7 @@ import { Hono } from "hono";
 import { validator } from "hono/validator";
 import { z } from "zod";
 
+import { externalTmsMiddleware } from "@/api/auth/external-tms";
 import { hasCapability } from "@/api/auth/policy";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { isErr } from "@/lib/primitives/result/results";
@@ -36,7 +37,7 @@ const validateJobFileDetailQuery = validator("query", (value, c) => {
 
 export function createTmsProviderRoutes() {
   return new Hono<{ Variables: AuthVariables }>()
-    .use("*", workosAuthMiddleware)
+    .use("*", workosAuthMiddleware, externalTmsMiddleware)
     .get("/connection", async (c) => {
       // Only which TMS is connected and whether it works, no secrets: anyone who may read its
       // projects needs it, or their glossaries, projects and jobs pages offer to connect one.

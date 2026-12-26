@@ -16,6 +16,7 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { validator } from "hono/validator";
 
+import { externalTmsMiddleware } from "@/api/auth/external-tms";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { hasCapability } from "@/api/auth/policy";
 import { env } from "@/lib/env";
@@ -1410,7 +1411,7 @@ async function createLokaliseUserOAuthAuthorization(input: {
 
 export function createExternalTmsProviderCredentialRoutes() {
   return new Hono<{ Variables: AuthVariables }>()
-    .use("*", workosAuthMiddleware)
+    .use("*", workosAuthMiddleware, externalTmsMiddleware)
     .get("/", async (c) => {
       if (!hasCapability(c.var.auth.membership.role, "provider_credentials:read")) {
         return c.json({ error: "forbidden" }, 403);

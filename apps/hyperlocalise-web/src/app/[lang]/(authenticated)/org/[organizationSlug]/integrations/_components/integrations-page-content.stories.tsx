@@ -13,6 +13,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
+import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entities";
+import { SUPPORT_EMAIL } from "@/lib/support-contact";
+
 import {
   integrationsConnectedMswHandlers,
   integrationsDisconnectedMswHandlers,
@@ -25,6 +29,19 @@ import { IntegrationsPageContent } from "./integrations-page-content";
 const meta = {
   title: "App/Integrations/Page",
   component: IntegrationsPageContent,
+  decorators: [
+    (Story, context) => (
+      <AppShellStoreProvider
+        defaultNavigationGroups={[]}
+        workspaceFeatureFlags={{
+          ...DISABLED_WORKSPACE_FEATURE_FLAGS,
+          externalTms: context.parameters.externalTms !== false,
+        }}
+      >
+        <Story />
+      </AppShellStoreProvider>
+    ),
+  ],
   parameters: {
     layout: "fullscreen",
     nextjs: {
@@ -109,6 +126,25 @@ export const Default: Story = {
     await expect(await canvas.findByText("SendGrid")).toBeInTheDocument();
     await expect(await canvas.findByText("Resend")).toBeInTheDocument();
     await expect(canvas.queryByText("Open AI")).not.toBeInTheDocument();
+  },
+};
+
+/** External systems stay locked until we turn them on for the workspace. */
+export const RequestTmsSupport: Story = {
+  parameters: { externalTms: false, msw: { handlers: integrationsConnectedMswHandlers } },
+  play: async ({ canvas }) => {
+    const link = await canvas.findByRole("link", { name: "Request TMS support" });
+    await expect(link.getAttribute("href")).toContain(`mailto:${SUPPORT_EMAIL}?`);
+    await expect(link.getAttribute("href")).toContain(integrationsOrganizationSlug);
+    await expect(canvas.getByRole("link", { name: "View projects" })).toBeInTheDocument();
+    for (const name of ["Crowdin", "Phrase", "Lokalise"]) {
+      const row = within(canvas.getByRole("group", { name }));
+      await expect(row.getByRole("button", { name: "Connect" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      await expect(row.queryByRole("button", { name: "Manage" })).not.toBeInTheDocument();
+    }
   },
 };
 

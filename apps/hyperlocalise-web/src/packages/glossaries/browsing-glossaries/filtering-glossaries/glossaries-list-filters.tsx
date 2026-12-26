@@ -73,6 +73,7 @@ function filterValueLabel(
 /** The match count, filters and sort order above the glossary library. */
 export function GlossariesListFilters({
   filters,
+  offersSource = true,
   projects,
   sort,
   shownCount,
@@ -82,6 +83,8 @@ export function GlossariesListFilters({
   onSortChange,
 }: {
   filters: GlossaryFilterValues;
+  /** False when every glossary is from the workspace, so there is no source to pick. */
+  offersSource?: boolean;
   projects: readonly ProjectOption[];
   sort: GlossarySort;
   shownCount: number;
@@ -125,14 +128,16 @@ export function GlossariesListFilters({
         <Box pushToEnd>
           <ViewToolbarControls>
             <ViewToolbarFilterMenu<GlossaryFilterField>
-              categories={FILTER_FIELDS.map((field) => ({
-                id: field,
-                label: intl.formatMessage(FIELD_MESSAGES[field]),
-                options: values[field].map((value) => ({
-                  value,
-                  label: filterValueLabel(field, value, projects, intl),
-                })),
-              }))}
+              categories={FILTER_FIELDS.filter((field) => offersSource || field !== "source").map(
+                (field) => ({
+                  id: field,
+                  label: intl.formatMessage(FIELD_MESSAGES[field]),
+                  options: values[field].map((value) => ({
+                    value,
+                    label: filterValueLabel(field, value, projects, intl),
+                  })),
+                }),
+              )}
               selectedValues={Object.fromEntries(
                 FILTER_FIELDS.flatMap((field) =>
                   filters[field] ? [[field, [filters[field]]]] : [],

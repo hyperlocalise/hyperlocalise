@@ -56,6 +56,7 @@ export function GlossariesPageView({
   nativeQuery,
   externalQuery,
   allowCreateGlossaries,
+  externalTmsEnabled = true,
   hasConnectedProvider,
   useLiveProviderGlossaries,
   useLiveCrowdinGlossaries,
@@ -97,6 +98,8 @@ export function GlossariesPageView({
   nativeQuery: GlossaryListQuery;
   externalQuery: GlossaryListQuery;
   allowCreateGlossaries: boolean;
+  /** Whether the workspace may connect a TMS. Without it the page only speaks of its own glossaries. */
+  externalTmsEnabled?: boolean;
   hasConnectedProvider: boolean;
   useLiveProviderGlossaries: boolean;
   useLiveCrowdinGlossaries: boolean;
@@ -144,15 +147,18 @@ export function GlossariesPageView({
     ? intl.formatMessage(glossariesPageViewMessages.emptyDescriptionCreate)
     : intl.formatMessage(glossariesPageViewMessages.nativeEmptyDescription);
   const nativeSectionTitle = intl.formatMessage(glossariesPageViewMessages.nativeSectionTitle);
-  const providerGroups = groupByTmsProvider({
-    items: liveProjectSelectionRequired ? [] : externalGlossaries,
-    connectedKinds: connectedProviderKinds ?? [],
-  });
+  const providerGroups = externalTmsEnabled
+    ? groupByTmsProvider({
+        items: liveProjectSelectionRequired ? [] : externalGlossaries,
+        connectedKinds: connectedProviderKinds ?? [],
+      })
+    : [];
   const liveProviderKind = useLiveProviderGlossaries ? (connectedProviderKinds?.[0] ?? null) : null;
-  const providerConnectAction = !hasConnectedProvider ? (
-    <ConnectProviderButton integrationsLink={links.integrations} />
-  ) : undefined;
-  const hasAnyResults = nativeTotal > 0 || externalTotal > 0;
+  const providerConnectAction =
+    externalTmsEnabled && !hasConnectedProvider ? (
+      <ConnectProviderButton integrationsLink={links.integrations} />
+    ) : undefined;
+  const hasAnyResults = nativeTotal > 0 || (externalTmsEnabled && externalTotal > 0);
   const groupNoResults = {
     title: intl.formatMessage(glossariesPageViewMessages.groupNoFilterMatches),
   };
@@ -173,7 +179,8 @@ export function GlossariesPageView({
     </div>
   ) : null;
   const includeNative = filters.source !== "external_tms";
-  const includeExternal = filters.source !== "native" && !liveProjectSelectionRequired;
+  const includeExternal =
+    externalTmsEnabled && filters.source !== "native" && !liveProjectSelectionRequired;
   const unifiedQuery: GlossaryListQuery = {
     isLoading:
       (includeNative && nativeQuery.isLoading) || (includeExternal && externalQuery.isLoading),
@@ -203,8 +210,7 @@ export function GlossariesPageView({
     id: "glossaries",
     title: intl.formatMessage(glossariesPageViewMessages.pageTitle),
     count:
-      (filters.source === "external_tms" ? 0 : nativeTotal) +
-      (filters.source === "native" || liveProjectSelectionRequired ? 0 : externalTotal),
+      (filters.source === "external_tms" ? 0 : nativeTotal) + (includeExternal ? externalTotal : 0),
     items: unified.rows,
     query: unifiedQuery,
     emptyTitle: liveProjectSelectionRequired
@@ -257,6 +263,7 @@ export function GlossariesPageView({
       {showFirstRunExplainer ? null : (
         <GlossariesListFilters
           filters={filters}
+          offersSource={externalTmsEnabled}
           projects={filterProjects}
           sort={sort}
           shownCount={unifiedGroup.count}
@@ -322,9 +329,9 @@ export function GlossariesPageView({
                       >
                         <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
                       </Button>
-                    ) : !hasConnectedProvider ? (
-                      <ConnectProviderButton integrationsLink={links.integrations} />
-                    ) : undefined,
+                    ) : (
+                      providerConnectAction
+                    ),
                     hasMore: nativeHasMore,
                     isLoadingMore: nativeIsLoadingMore,
                     onLoadMore: onNativeLoadMore,

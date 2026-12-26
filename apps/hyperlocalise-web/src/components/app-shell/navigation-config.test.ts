@@ -41,6 +41,7 @@ import {
   isOrganizationSettingsPath,
   parseDomainRoute,
   parseHyperlabRoute,
+  isExternalTmsRoute,
   parseProjectRoute,
   parseContentEditorRoute,
   parseTeamRoute,
@@ -753,5 +754,15 @@ describe("parseContentEditorRoute", () => {
     "/org/acme/projects/proj_1/strings-extra",
   ])("does not treat %s as an editor", (pathname) => {
     expect(parseContentEditorRoute(pathname)).toBeNull();
+  });
+});
+
+describe("isExternalTmsRoute", () => {
+  it("recognizes direct links to live TMS resources only", () => {
+    expect(isExternalTmsRoute("/org/acme/projects/ext%3Acrowdin%3A123/jobs")).toBe(true);
+    expect(isExternalTmsRoute("/org/acme/glossaries/phrase:glossary:123")).toBe(true);
+    expect(isExternalTmsRoute("/org/acme/translation-memories/lokalise:tm:123")).toBe(true);
+    expect(isExternalTmsRoute("/org/acme/projects/native-id/files")).toBe(false);
+    expect(isExternalTmsRoute("/org/acme/integrations")).toBe(false);
   });
 });

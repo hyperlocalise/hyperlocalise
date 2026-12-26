@@ -62,3 +62,7 @@ export function useAppShellStore() {
 export function useOptionalAppShellStore() {
   return useContext(AppShellStoreContext);
 }
+
+export function useExternalTmsEnabled() {
+  return useOptionalAppShellStore()?.workspaceFeatureFlags.externalTms === true;
+}

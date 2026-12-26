@@ -1,7 +1,5 @@
 "use client";
 
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -20,6 +18,7 @@ import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-connection-prompt";
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { goSvcErrorMessage, withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
@@ -94,6 +93,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       }
     },
   });
+  const externalTmsEnabled = useExternalTmsEnabled();
   const activeTmsProviderQuery = useActiveTmsProvider(organizationSlug);
   const activeTmsProvider = activeTmsProviderQuery.data;
   const tmsProjectsQuery = useQuery({
@@ -149,6 +149,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
           />
         ) : undefined,
       }}
+      externalTmsEnabled={externalTmsEnabled}
       templates={projectTemplatesQuery.data ?? []}
       canEditProjects={canEditProjects}
       canManageTemplates={canManageTemplates}

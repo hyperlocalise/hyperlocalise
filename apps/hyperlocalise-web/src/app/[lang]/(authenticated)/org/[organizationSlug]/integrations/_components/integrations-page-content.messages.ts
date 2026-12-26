@@ -15,6 +15,32 @@
 import { defineMessages } from "react-intl";
 
 export const integrationsPageContentMessages = defineMessages({
+  tmsRequestHint: {
+    defaultMessage: "Use the Request TMS support button below to email us.",
+    id: "fyOVtj8daW",
+    description: "Tooltip on locked external TMS connections",
+  },
+  tmsRequestDescription: {
+    defaultMessage: "External TMS connections are available on request. Tell us which TMS you use.",
+    id: "uiPBo90loD",
+    description: "Explanation below the external TMS integrations",
+  },
+  tmsRequestButton: {
+    defaultMessage: "Request TMS support",
+    id: "IPL1OivDUe",
+    description: "Opens an email requesting an external TMS connection",
+  },
+  tmsRequestSubject: {
+    defaultMessage: "External TMS support for {workspace}",
+    id: "4ZMiSH7V/V",
+    description: "Subject of the external TMS support request email",
+  },
+  tmsRequestBody: {
+    defaultMessage:
+      "Hi Hyperlocalise, please enable an external TMS connection for our workspace. We use [TMS name].",
+    id: "4lcez2Swjw",
+    description: "Draft email for the user to complete with their TMS name",
+  },
   tmsCategory: {
     defaultMessage: "Translation Management System",
     id: "AvXpNmaez+",

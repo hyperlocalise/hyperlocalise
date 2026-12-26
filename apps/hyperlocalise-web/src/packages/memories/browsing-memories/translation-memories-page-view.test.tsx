@@ -48,6 +48,13 @@ function renderPage(overrides: Partial<Parameters<typeof TranslationMemoriesPage
 }
 
 describe("TranslationMemoriesPageView", () => {
+  it("hides the provider choices and connection prompts without external TMS support", () => {
+    renderPage({ externalTmsEnabled: false });
+    expect(screen.queryByRole("group", { name: "View" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Connect a provider" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Connect a TMS provider")).not.toBeInTheDocument();
+  });
+
   it("explains the feature once on a first visit, with every way to start", () => {
     renderPage();
 

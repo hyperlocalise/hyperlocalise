@@ -49,6 +49,11 @@ import {
   WORKSPACE_KNOWLEDGE_FLAG,
   WORKSPACE_QUERIES_BOARD_FLAG,
 } from "@/lib/flags/workos-flag-entities";
+import {
+  isEncodedProviderProjectId,
+  isLiveProviderMemoryId,
+  isLiveProviderGlossaryId,
+} from "@/lib/providers/jobs/tms-provider-resource-id";
 import { supportsContentEditorAllFilesProvider } from "@/lib/projects/content-editor-all-files";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import {
@@ -718,6 +723,17 @@ export function stripAppLocalePrefix(pathname: string | null | undefined) {
 
 export function isOrganizationSettingsPath(pathname: string | null | undefined) {
   return /^\/org\/[^/]+\/settings(?:\/|$)/.test(stripAppLocalePrefix(pathname));
+}
+
+export function isExternalTmsRoute(pathname: string | null) {
+  const match = stripAppLocalePrefix(pathname).match(
+    /^\/org\/[^/]+\/(projects|glossaries|translation-memories)\/([^/]+)/,
+  );
+  if (!match) return false;
+  const id = decodePathSegment(match[2]);
+  if (match[1] === "projects") return isEncodedProviderProjectId(id);
+  if (match[1] === "glossaries") return isLiveProviderGlossaryId(id);
+  return isLiveProviderMemoryId(id);
 }
 
 export function parseProjectRoute(pathname: string | null) {

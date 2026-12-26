@@ -14,6 +14,7 @@
 
 import { useIntl } from "react-intl";
 
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { hasCapability } from "@/api/auth/policy";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -62,6 +63,7 @@ export function IntegrationsPageContent({
   errorCode?: string | null;
 }) {
   const intl = useIntl();
+  const externalTmsEnabled = useExternalTmsEnabled();
   const userIsAdmin = hasCapability(membershipRole, "integrations:write");
   const userCanManageAgents = hasCapability(membershipRole, "provider_credentials:write");
   const categories = [
@@ -245,7 +247,7 @@ export function IntegrationsPageContent({
           ? categories
           : categories.filter((category) => !category.forProviders)
       }
-      failure={getTmsUserOAuthErrorCopy(errorCode ?? null)}
+      failure={externalTmsEnabled ? getTmsUserOAuthErrorCopy(errorCode ?? null) : null}
     />
   );
 }

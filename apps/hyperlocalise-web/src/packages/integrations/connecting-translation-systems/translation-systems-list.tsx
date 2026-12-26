@@ -69,6 +69,7 @@ export function TranslationSystemsList({
   systems,
   activeKind,
   canManage,
+  unavailableReason,
   isLoading,
   projectsLink,
   onSave,
@@ -78,6 +79,8 @@ export function TranslationSystemsList({
   /** The one in use. All others but Crowdin wait until it is disconnected. */
   activeKind: TranslationSystemKind | null;
   canManage: boolean;
+  /** Why nobody can connect a system here, when the workspace has no access to them. */
+  unavailableReason?: string;
   isLoading: boolean;
   /** Where View projects goes. */
   projectsLink: ReactElement;
@@ -108,6 +111,7 @@ export function TranslationSystemsList({
           system={system}
           activeKind={activeKind}
           canManage={canManage}
+          unavailableReason={unavailableReason}
           isLoading={isLoading}
           projectsLink={projectsLink}
           done={done.markAt(system.kind)}
@@ -181,6 +185,7 @@ function TranslationSystemRow({
   system,
   activeKind,
   canManage,
+  unavailableReason,
   isLoading,
   projectsLink,
   expanded,
@@ -191,6 +196,7 @@ function TranslationSystemRow({
   system: TranslationSystem;
   activeKind: TranslationSystemKind | null;
   canManage: boolean;
+  unavailableReason?: string;
   isLoading: boolean;
   projectsLink: ReactElement;
   expanded: boolean;
@@ -211,7 +217,7 @@ function TranslationSystemRow({
     activeKind !== null &&
     activeKind !== system.kind &&
     !isConnected;
-  const showPanel = canManage && !isComingSoon && !isBlockedByActiveProvider;
+  const showPanel = canManage && !unavailableReason && !isComingSoon && !isBlockedByActiveProvider;
 
   return (
     <IntegrationRowFrame
@@ -243,6 +249,10 @@ function TranslationSystemRow({
           <TypographyMuted>
             <FormattedMessage {...integrationRowMessages.comingSoon} />
           </TypographyMuted>
+        ) : unavailableReason ? (
+          <Button type="button" variant="outline" size="sm" disabledReason={unavailableReason}>
+            <FormattedMessage {...integrationRowMessages.connect} />
+          </Button>
         ) : isBlockedByActiveProvider && canManage ? (
           <Button
             type="button"

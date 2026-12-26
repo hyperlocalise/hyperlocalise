@@ -71,12 +71,15 @@ export function useMemoryLibrary({
   filters: currentFilters,
   projects,
   liveProvider,
+  nativeOnly = false,
   ready,
 }: {
   organizationSlug: string;
   filters: MemoryLibraryFilters;
   projects: Projects;
   liveProvider: ExternalTmsProviderKind | null;
+  /** Leaves what is stored of a TMS out of the totals too, for a workspace without access to one. */
+  nativeOnly?: boolean;
   /** False until it is known whether a TMS is read live. */
   ready: boolean;
 }) {
@@ -175,10 +178,10 @@ export function useMemoryLibrary({
   });
 
   const totalsQuery = useQuery({
-    queryKey: ["translation-memories", organizationSlug, "totals", live],
+    queryKey: ["translation-memories", organizationSlug, "totals", live || nativeOnly],
     enabled: ready,
     queryFn: async ({ signal }) => {
-      const source = live ? ({ source: "native" } as const) : {};
+      const source = live || nativeOnly ? ({ source: "native" } as const) : {};
       return (await goSvcClient.memory.totals(organizationSlug, source, { signal })).totals;
     },
   });

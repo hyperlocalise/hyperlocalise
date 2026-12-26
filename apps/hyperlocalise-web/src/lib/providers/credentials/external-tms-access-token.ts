@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { canUseExternalTms } from "@/lib/flags/external-tms-access";
 import { and, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
@@ -76,7 +77,11 @@ export async function mintExternalTmsAccessToken(input: {
   fetchFn?: typeof fetch;
 }): Promise<ExternalTmsAccessToken> {
   const credential = await loadCredential(input);
-  if (!credential || credential.providerKind !== input.providerKind) {
+  if (
+    !credential ||
+    credential.providerKind !== input.providerKind ||
+    !(await canUseExternalTms(input.organizationId))
+  ) {
     throw new ExternalTmsAccessTokenError(
       "provider_credential_not_found",
       "No TMS credential exists for this organization and provider.",

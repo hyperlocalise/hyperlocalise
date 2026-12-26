@@ -96,19 +96,17 @@ export async function AppShell({
     );
   }
 
-  const workspaceFeatureFlagsPromise = evaluateWorkspaceFeatureFlags(auth);
-  const tmsUserConnectCtaPromise: Promise<TmsUserConnectCta> = hasCapability(
-    auth.membership.role,
-    "jobs:read",
-  )
-    ? getTmsUserConnectCtaState({
-        organizationId: auth.activeOrganization.localOrganizationId,
-        userId: auth.user.localUserId,
-      })
-    : Promise.resolve({ showConnectCta: false });
+  const workspaceFeatureFlags = await evaluateWorkspaceFeatureFlags(auth);
+  const tmsUserConnectCtaPromise: Promise<TmsUserConnectCta> =
+    workspaceFeatureFlags.externalTms && hasCapability(auth.membership.role, "jobs:read")
+      ? getTmsUserConnectCtaState({
+          organizationId: auth.activeOrganization.localOrganizationId,
+          userId: auth.user.localUserId,
+        })
+      : Promise.resolve({ showConnectCta: false });
   const providerConnectionPromise = (async (): Promise<ActiveTmsProviderConnection | null> => {
     // The same check as GET /tms-provider/connection: members read the provider's projects too.
-    if (hasCapability(auth.membership.role, "projects:read")) {
+    if (workspaceFeatureFlags.externalTms && hasCapability(auth.membership.role, "projects:read")) {
       try {
         return await getTmsProviderConnection(auth.activeOrganization.localOrganizationId);
       } catch (error) {
@@ -123,19 +121,13 @@ export async function AppShell({
   const queryAgentRepliesPromise = hasCapability(auth.membership.role, "ai_actions:run")
     ? getWorkspaceFeatureFlagEnabled(workspaceQueryAgentRepliesFlag, auth)
     : Promise.resolve(false);
-  const [
-    workspaceFeatureFlags,
-    tmsUserConnectCta,
-    initialTmsProviderConnection,
-    harmoniaReads,
-    queryAgentReplies,
-  ] = await Promise.all([
-    workspaceFeatureFlagsPromise,
-    tmsUserConnectCtaPromise,
-    providerConnectionPromise,
-    harmoniaReadsPromise,
-    queryAgentRepliesPromise,
-  ]);
+  const [tmsUserConnectCta, initialTmsProviderConnection, harmoniaReads, queryAgentReplies] =
+    await Promise.all([
+      tmsUserConnectCtaPromise,
+      providerConnectionPromise,
+      harmoniaReadsPromise,
+      queryAgentRepliesPromise,
+    ]);
 
   return withHarmonia(
     <AppShellClient

@@ -72,6 +72,13 @@ function renderPage(overrides: Partial<Parameters<typeof GlossariesPageView>[0]>
 }
 
 describe("GlossariesPageView", () => {
+  it("hides the provider choices and connection prompts without external TMS support", () => {
+    renderPage({ externalTmsEnabled: false });
+    expect(screen.queryByRole("group", { name: "View" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Connect a provider" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Connect a TMS provider")).not.toBeInTheDocument();
+  });
+
   it.each([
     ["updated_desc", "Updated, newest"],
     ["name_asc", "Name A–Z"],

@@ -153,6 +153,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   nativeProjects,
   nativeQuery,
   tms,
+  externalTmsEnabled = true,
   templates,
   canEditProjects = false,
   canManageTemplates = false,
@@ -168,6 +169,8 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   nativeProjects: readonly ProjectListRow[];
   nativeQuery: ProjectListQuery;
   tms: TmsProjectList;
+  /** Whether the workspace may connect a TMS. Without it the page only speaks of its own projects. */
+  externalTmsEnabled?: boolean;
   /** What a new project can start from. */
   templates: readonly ProjectTemplateChoice[];
   /** Lets people create, edit, copy and delete projects. */
@@ -419,7 +422,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   const isFirstVisit = nativeQuery.isSuccess && tms.isKnown && !hasTmsConnection && !hasAnyProjects;
 
   const connectTmsSection =
-    !hasTmsConnection && !isTmsProjectsLoading && tms.isKnown ? (
+    externalTmsEnabled && !hasTmsConnection && !isTmsProjectsLoading && tms.isKnown ? (
       <Rows tagName="section" spacing="2u">
         <ProjectsSectionHeader
           title={intl.formatMessage(projectsPageViewMessages.connectTmsTitle)}
@@ -478,11 +481,15 @@ export const ProjectsPageView = observer(function ProjectsPageView({
       {isFirstVisit ? null : (
         <dl
           className={cn(
-            "grid sm:grid-cols-4 max-sm:rounded-xl max-sm:border max-sm:py-2 sm:gap-3",
+            "grid max-sm:rounded-xl max-sm:border max-sm:py-2 sm:gap-3",
             // What did not load needs room for its words and a button to try again.
             allTotal === "failed"
               ? "grid-cols-2 max-sm:gap-y-2"
-              : "grid-cols-4 max-sm:divide-x max-sm:divide-border-faint",
+              : cn(
+                  externalTmsEnabled ? "grid-cols-4" : "grid-cols-2",
+                  "max-sm:divide-x max-sm:divide-border-faint",
+                ),
+            externalTmsEnabled && "sm:grid-cols-4",
           )}
         >
           {[
@@ -499,18 +506,22 @@ export const ProjectsPageView = observer(function ProjectsPageView({
               onRetry: retryAll,
               accent: true,
             },
-            {
-              label: projectsTableMessages.nativeSource,
-              value: nativeProjects.length,
-              state: nativeTotal,
-              onRetry: retryNative,
-            },
-            {
-              label: projectsPageViewMessages.tmsFallbackName,
-              value: tmsProjects.length,
-              state: tmsTotal,
-              onRetry: retryTms,
-            },
+            ...(externalTmsEnabled
+              ? [
+                  {
+                    label: projectsTableMessages.nativeSource,
+                    value: nativeProjects.length,
+                    state: nativeTotal,
+                    onRetry: retryNative,
+                  },
+                  {
+                    label: projectsPageViewMessages.tmsFallbackName,
+                    value: tmsProjects.length,
+                    state: tmsTotal,
+                    onRetry: retryTms,
+                  },
+                ]
+              : []),
           ].map((metric) => (
             <div
               key={metric.label.id}
@@ -610,7 +621,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
         canEditProjects ? (
           <ProjectsEmptyState
             action={createProjectAction}
-            connectAction={connectProviderAction()}
+            connectAction={externalTmsEnabled ? connectProviderAction() : undefined}
           />
         ) : (
           <ProjectsEmptyStateReadOnly />

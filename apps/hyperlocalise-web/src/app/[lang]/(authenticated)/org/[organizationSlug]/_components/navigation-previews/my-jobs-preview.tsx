@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { createElement, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -121,6 +122,7 @@ export function MyJobsPreview({ organizationSlug }: { organizationSlug: string }
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const [now] = useState(() => Date.now());
+  const externalTmsEnabled = useExternalTmsEnabled();
   const loadTmsJobsFailedMessage = intl.formatMessage(jobsPageContentMessages.loadTmsJobsFailed);
 
   // The same keys as the workspace overview, so both read one cached list.
@@ -136,6 +138,9 @@ export function MyJobsPreview({ organizationSlug }: { organizationSlug: string }
   const connectedQuery = useQuery({
     queryKey: tmsJobsQueryKey(organizationSlug, { scope: "personal" }),
     staleTime: PROVIDER_STALE_TIME_MS,
+    enabled: externalTmsEnabled,
+    // Without external TMS access there are none, and nothing is left to load.
+    placeholderData: externalTmsEnabled ? undefined : [],
     queryFn: () =>
       fetchTmsWorkspaceJobs(goSvcClient.tms, organizationSlug, loadTmsJobsFailedMessage, true),
   });

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { useIntl } from "react-intl";
 
 import { Rows } from "@/components/ui/layout/rows";
@@ -37,8 +38,9 @@ export function TmsUserConnectionErrorPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
-  const query = useTmsUserConnectCta(organizationSlug);
-  const resolved = query.data;
+  const enabled = useExternalTmsEnabled();
+  const query = useTmsUserConnectCta(organizationSlug, { enabled });
+  const resolved = enabled ? query.data : undefined;
 
   const heading =
     resolved?.showConnectCta === true

@@ -15,16 +15,22 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { TypographyMuted } from "@/components/ui/typography";
 import { createApiClient } from "@/lib/api-client";
 import { resolveTmsIntegrationConfigs } from "@/lib/integrations/workspace-integrations";
 import { CROWDIN_OAUTH_SCOPE_GUIDE } from "@/lib/providers/adapters/crowdin/crowdin-oauth-scopes";
 import { PHRASE_OAUTH_SCOPE_GUIDE } from "@/lib/providers/adapters/phrase/phrase-oauth-scopes";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
+import { SUPPORT_EMAIL } from "@/lib/support-contact";
 import type { TranslationSystemInput } from "@/packages/integrations/connecting-translation-systems/tms-provider-credential-panel";
 import {
   TranslationSystemsList,
@@ -32,6 +38,7 @@ import {
 } from "@/packages/integrations/connecting-translation-systems/translation-systems-list";
 
 import { tmsUserConnectCtaQueryKey } from "../../_hooks/use-tms-user-connect-cta";
+import { integrationsPageContentMessages as messages } from "./integrations-page-content.messages";
 import { readApiFailure } from "./read-api-failure";
 
 const credentialsApi =
@@ -83,6 +90,33 @@ async function saveCredential(
   }
 }
 
+/** Asks us by email for access to external systems, which is off until we turn it on. */
+function RequestTmsSupport({ organizationSlug }: { organizationSlug: string }) {
+  const intl = useIntl();
+  const subject = intl.formatMessage(messages.tmsRequestSubject, { workspace: organizationSlug });
+  const body = intl.formatMessage(messages.tmsRequestBody);
+  return (
+    <Box border="top" paddingY="1.5u">
+      <Row spacing="1.5u" alignY="center" alignX="spaceBetween" wrap="wrap">
+        <TypographyMuted>
+          <FormattedMessage {...messages.tmsRequestDescription} />
+        </TypographyMuted>
+        <Button
+          size="sm"
+          variant="outline"
+          render={
+            <a
+              href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
+            />
+          }
+        >
+          <FormattedMessage {...messages.tmsRequestButton} />
+        </Button>
+      </Row>
+    </Box>
+  );
+}
+
 export function WorkspaceTranslationSystemsList({
   organizationSlug,
   disabled = false,
@@ -92,9 +126,11 @@ export function WorkspaceTranslationSystemsList({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const externalTmsEnabled = useExternalTmsEnabled();
   const credentialsKey = ["external-tms-credentials", organizationSlug];
   const credentialsQuery = useQuery({
     queryKey: credentialsKey,
+    enabled: externalTmsEnabled,
     queryFn: async () => {
       const response = await credentialsApi.$get({ param: { organizationSlug } });
       if (!response.ok) {
@@ -107,7 +143,7 @@ export function WorkspaceTranslationSystemsList({
       };
     },
   });
-  const credentials = credentialsQuery.data?.credentials;
+  const credentials = externalTmsEnabled ? credentialsQuery.data?.credentials : undefined;
   const configs = useMemo(() => resolveTmsIntegrationConfigs(intl), [intl]);
 
   const systems = configs.map((config): TranslationSystem => {
@@ -147,37 +183,43 @@ export function WorkspaceTranslationSystemsList({
     );
 
   return (
-    <TranslationSystemsList
-      systems={systems}
-      activeKind={credentialsQuery.data?.active?.providerKind ?? null}
-      canManage={!disabled}
-      isLoading={credentialsQuery.isLoading}
-      projectsLink={<Link href={`/org/${organizationSlug}/projects`} />}
-      onSave={async (kind, input) => {
-        const region = credentials?.find((item) => item.providerKind === kind)?.region ?? null;
-        const response = await saveCredential(organizationSlug, kind, region, input);
-        if (!response.ok) {
-          throw new Error((await readApiFailure(response)).message ?? "");
+    <>
+      <TranslationSystemsList
+        systems={systems}
+        activeKind={credentialsQuery.data?.active?.providerKind ?? null}
+        canManage={!disabled}
+        unavailableReason={
+          externalTmsEnabled ? undefined : intl.formatMessage(messages.tmsRequestHint)
         }
-        // Every member signs in to these with an account of their own.
-        await refresh(
-          input.method === "api_token"
-            ? []
-            : [
-                [`${kind}-user-connection`, organizationSlug],
-                tmsUserConnectCtaQueryKey(organizationSlug),
-              ],
-        );
-      }}
-      onDisconnect={async (providerKind) => {
-        const response = await credentialsApi[":providerKind"].$delete({
-          param: { organizationSlug, providerKind },
-        });
-        if (!response.ok) {
-          throw new Error((await readApiFailure(response)).error ?? "");
-        }
-        await refresh();
-      }}
-    />
+        isLoading={credentialsQuery.isLoading}
+        projectsLink={<Link href={`/org/${organizationSlug}/projects`} />}
+        onSave={async (kind, input) => {
+          const region = credentials?.find((item) => item.providerKind === kind)?.region ?? null;
+          const response = await saveCredential(organizationSlug, kind, region, input);
+          if (!response.ok) {
+            throw new Error((await readApiFailure(response)).message ?? "");
+          }
+          // Every member signs in to these with an account of their own.
+          await refresh(
+            input.method === "api_token"
+              ? []
+              : [
+                  [`${kind}-user-connection`, organizationSlug],
+                  tmsUserConnectCtaQueryKey(organizationSlug),
+                ],
+          );
+        }}
+        onDisconnect={async (providerKind) => {
+          const response = await credentialsApi[":providerKind"].$delete({
+            param: { organizationSlug, providerKind },
+          });
+          if (!response.ok) {
+            throw new Error((await readApiFailure(response)).error ?? "");
+          }
+          await refresh();
+        }}
+      />
+      {externalTmsEnabled ? null : <RequestTmsSupport organizationSlug={organizationSlug} />}
+    </>
   );
 }

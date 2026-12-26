@@ -38,12 +38,14 @@ import {
   MEMORY_IMPORT_MAX_MEGABYTES,
 } from "@/lib/memory/interchange-formats";
 
+import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
 import {
   providerLabel,
   type MemoryCreateForm,
+  type MemoryLibraryFilters,
   type MemoryListLinks,
 } from "@/packages/memories/browsing-memories/memory-list";
 import { TranslationMemoriesPageView } from "@/packages/memories/browsing-memories/translation-memories-page-view";
@@ -123,11 +125,32 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const pageStore = useTranslationMemoriesPageStore();
+  const externalTmsEnabled = useExternalTmsEnabled();
   const activeTmsProviderQuery = useActiveTmsProvider(organizationSlug);
   const liveProviderKind = activeTmsProviderQuery.data?.providerKind ?? null;
   const useLiveProviderMemories = liveProviderKind !== null;
   const allowCreateMemories = canCreateMemories;
   useOpenCreateFromUrl(() => pageStore.openCreateDialog(), { ready: allowCreateMemories });
+  // A link can still ask for memories of a TMS. Without access only the workspace's own are listed.
+  const libraryFilters = useMemo<MemoryLibraryFilters>(
+    () =>
+      externalTmsEnabled
+        ? pageStore.filters
+        : {
+            ...pageStore.filters,
+            sourceFilter: "native",
+            providerFilter: "all",
+            syncFilter: "all",
+            tmsProjectFilter: "",
+          },
+    [externalTmsEnabled, pageStore.filters],
+  );
+  const hasActiveFilters = externalTmsEnabled
+    ? pageStore.hasActiveFilters(useLiveProviderMemories)
+    : libraryFilters.searchQuery.trim() !== "" ||
+      libraryFilters.projectFilter !== "all" ||
+      libraryFilters.accessFilter !== "all" ||
+      libraryFilters.draftsOnly;
   const createForm = pageStore.createForm;
   const createErrors = pageStore.createErrors;
 
@@ -151,7 +174,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
 
   const credentialsQuery = useQuery({
     queryKey: credentialsQueryKey(organizationSlug),
-    enabled: !useLiveProviderMemories,
+    enabled: externalTmsEnabled && !useLiveProviderMemories,
     queryFn: async () => {
       const response = await apiClient.api.orgs[":organizationSlug"][
         "external-tms-provider-credential"
@@ -174,9 +197,10 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
 
   const library = useMemoryLibrary({
     organizationSlug,
-    filters: pageStore.filters,
+    filters: libraryFilters,
     projects: projectsQuery.data ?? NO_PROJECTS,
     liveProvider: liveProviderKind,
+    nativeOnly: !externalTmsEnabled,
     ready: !activeTmsProviderQuery.isLoading,
   });
 
@@ -386,7 +410,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     useLiveProviderMemories || (credentialsQuery.isSuccess && connectedCredentials.length > 0);
 
   // A provider stays on offer while the filters hide its memories, or when it is the filter itself.
-  const { providerFilter } = pageStore.filters;
+  const { providerFilter } = libraryFilters;
   const providerKinds = liveProviderKind
     ? [liveProviderKind]
     : [
@@ -463,14 +487,15 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         onLoadMore={library.loadMore}
         sourceCounts={library.sourceCounts}
         totals={library.totals}
-        filters={pageStore.filters}
+        filters={libraryFilters}
         onFiltersChange={(changes) => pageStore.changeFilters(changes)}
         onClearFilters={() => pageStore.clearFilters()}
-        hasActiveFilters={pageStore.hasActiveFilters(useLiveProviderMemories)}
+        hasActiveFilters={hasActiveFilters}
         projects={filterProjects}
         tmsProjects={tmsProjects}
         providerKinds={providerKinds}
         allowCreateMemories={allowCreateMemories}
+        externalTmsEnabled={externalTmsEnabled}
         hasConnectedProvider={hasConnectedProvider}
         liveProviderKind={liveProviderKind}
         needsTmsProject={library.needsTmsProject}
