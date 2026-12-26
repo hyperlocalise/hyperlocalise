@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -29,8 +30,8 @@ func naiveLineForKey(content []byte, key string) int {
 		return 0
 	}
 	segments := strings.Split(key, ".")
-	for i := len(segments) - 1; i >= 0; i-- {
-		segment := strings.TrimSpace(segments[i])
+	for _, segment := range slices.Backward(segments) {
+		segment := strings.TrimSpace(segment)
 		if segment == "" {
 			continue
 		}

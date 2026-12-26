@@ -1906,8 +1906,8 @@ func advanceDiffKeyStack(content string, stack []string) []string {
 }
 
 func normalizeChangedDiffKey(key string) string {
-	if strings.HasSuffix(key, ".defaultMessage") {
-		return strings.TrimSuffix(key, ".defaultMessage")
+	if before, ok := strings.CutSuffix(key, ".defaultMessage"); ok {
+		return before
 	}
 	return key
 }

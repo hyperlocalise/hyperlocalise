@@ -36,13 +36,11 @@ type fakeJudgeScorer struct{}
 
 func (f fakeJudgeScorer) Name() string { return "judge" }
 
-func scorePtr(v float64) *float64 { return &v }
-
 func (f fakeJudgeScorer) ScoreJudge(_ context.Context, in ScoreInput) (JudgeResult, error) {
 	if strings.Contains(in.Translated, "!") {
-		return JudgeResult{Score: scorePtr(0.5), Rationale: "punctuation detected"}, nil
+		return JudgeResult{Score: new(0.5), Rationale: "punctuation detected"}, nil
 	}
-	return JudgeResult{Score: scorePtr(0.25), Rationale: "default"}, nil
+	return JudgeResult{Score: new(0.25), Rationale: "default"}, nil
 }
 
 type fakeFailingJudgeScorer struct{}
@@ -63,14 +61,14 @@ type fakeSecondJudgeScorer struct{}
 
 func (f fakeSecondJudgeScorer) Name() string { return "judge_two" }
 func (f fakeSecondJudgeScorer) ScoreJudge(_ context.Context, _ ScoreInput) (JudgeResult, error) {
-	return JudgeResult{Score: scorePtr(0.75), Rationale: "second judge"}, nil
+	return JudgeResult{Score: new(0.75), Rationale: "second judge"}, nil
 }
 
 type fakeStrongJudgeScorer struct{}
 
 func (f fakeStrongJudgeScorer) Name() string { return "judge:factuality" }
 func (f fakeStrongJudgeScorer) ScoreJudge(_ context.Context, _ ScoreInput) (JudgeResult, error) {
-	return JudgeResult{Score: scorePtr(0.8), Rationale: "grounded"}, nil
+	return JudgeResult{Score: new(0.8), Rationale: "grounded"}, nil
 }
 
 func TestRunIsDeterministicWithSeed(t *testing.T) {
@@ -527,8 +525,8 @@ func TestInputValidateRejectsUnknownAssertions(t *testing.T) {
 func TestAggregateLLMEvaluationDeterministic(t *testing.T) {
 	in := Input{EvalSetPath: "set.json", EvalProvider: "openai", EvalModel: "judge-model"}
 	runs := []RunResult{
-		{JudgeResults: map[string]JudgeResult{"judge": {Score: scorePtr(0.2)}}},
-		{JudgeResults: map[string]JudgeResult{"judge": {Score: scorePtr(0.4)}}},
+		{JudgeResults: map[string]JudgeResult{"judge": {Score: new(0.2)}}},
+		{JudgeResults: map[string]JudgeResult{"judge": {Score: new(0.4)}}},
 		{JudgeResults: map[string]JudgeResult{"judge": {Error: "boom"}}},
 		{Error: "translation failed"},
 	}
@@ -1193,7 +1191,7 @@ func TestExecuteSingleCapturesArtifacts(t *testing.T) {
 		return fmt.Sprintf("%s->%s", req.Source, req.TargetLanguage), nil
 	}, qualityEvaluator: scoring.NewEvaluator()}
 
-	run := svc.executeSingle(context.Background(), preparedCase{Case: evalset.Case{ID: "case-1", Source: "hello", TargetLocale: "fr"}}, experiment{
+	run := svc.executeSingle(context.Background(), preparedCase{ID: "case-1", Source: "hello", TargetLocale: "fr"}, experiment{
 		id:       "exp-1",
 		profile:  "default",
 		provider: "openai",
@@ -1224,12 +1222,10 @@ func TestExecuteSingleSanitizesEvalCaseContextInSystemPrompt(t *testing.T) {
 	}, qualityEvaluator: scoring.NewEvaluator()}
 
 	_ = svc.executeSingle(context.Background(), preparedCase{
-		Case: evalset.Case{
-			ID:           "case-1",
-			Source:       "hello",
-			TargetLocale: "fr",
-			Context:      "  ctx-a\n" + longCtx + "\rctx-b ",
-		},
+		ID:               "case-1",
+		Source:           "hello",
+		TargetLocale:     "fr",
+		Context:          "  ctx-a\n" + longCtx + "\rctx-b ",
 		sanitizedContext: sanitizeEvalCaseContext("  ctx-a\n" + longCtx + "\rctx-b "),
 	}, experiment{
 		id:       "exp-1",
