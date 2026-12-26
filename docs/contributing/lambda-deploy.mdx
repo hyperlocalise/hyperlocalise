@@ -79,7 +79,7 @@ The operations worker does slow actions that a client started and polls, such as
 - An EventBridge schedule that invokes the same function every minute. It sends lost messages again and restarts operations whose worker died.
 - Lambda environment:
   - `OPERATIONS_QUEUE_URL`.
-  - `DATABASE_URL_SECRET_ARN`, `DATABASE_SECRET_KEY` and `DATABASE_POOLER_SECRET_KEY`.
+  - `DATABASE_URL_SECRET_ARN`, `DATABASE_SECRET_KEY` and `DATABASE_POOLER_SECRET_KEY`. It needs both databases: see [PgBouncer](#pgbouncer).
   - The `OBJECT_STORAGE_*` variables of memory-interchange, with delete access to the go-svc bucket. A merge deletes the screenshots it replaces.
 
 The function must exist before the first `prod` deploy, or its deploy job fails. Migration `0372_operations` must run before go-svc, the public API and the function are deployed.
@@ -90,7 +90,7 @@ Decision record: [Operations](https://github.com/hyperlocalise/hyperlocalise/blo
 
 Every Lambda that reads `DATABASE_SECRET_KEY` also reads the optional `DATABASE_POOLER_SECRET_KEY`. It names the field of the same secret that holds the PgBouncer URL, usually `DATABASE_POOLER_URL`. When it is set, the Lambda queries through PgBouncer with pgx's `default_query_exec_mode=cache_describe`, which transaction pooling supports at every PgBouncer version. A `default_query_exec_mode` already in the URL is kept.
 
-file-translation-finish also keeps a small direct pool from `DATABASE_SECRET_KEY` for its session advisory lock, which transaction pooling cannot hold. go-svc and public-api read `DATABASE_POOLER_URL` the same way, and the web app does too. Drizzle migrations always use the direct `DATABASE_URL`.
+file-translation-finish also keeps a small direct pool from `DATABASE_SECRET_KEY` for its session advisory lock, which transaction pooling cannot hold. operations does the work itself on a direct connection, because a large copy is one transaction of several minutes. It opens one for each operation and closes it at the end, so the queue's maximum concurrency (5) limits how many there are. `DATABASE_SECRET_KEY` must name a URL with the direct port, 5432 on PlanetScale, and the function's security group must allow it. go-svc and public-api read `DATABASE_POOLER_URL` the same way, and the web app does too. Drizzle migrations always use the direct `DATABASE_URL`.
 
 ## No path filters
 

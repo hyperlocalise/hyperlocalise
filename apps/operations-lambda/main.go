@@ -20,6 +20,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/hyperlocalise/hyperlocalise/internal/branchops"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/s3compat"
 	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
@@ -30,8 +31,10 @@ import (
 const (
 	databaseConnectionTimeout     = 5 * time.Second
 	databaseInitializationTimeout = 20 * time.Second
-	// The work holds one connection and the lease needs another.
-	databaseMaxConns = 3
+	// Claims, leases and results, which are short and go through PgBouncer.
+	databaseMaxConns = 2
+	// The work itself, which is one statement after another.
+	directDatabaseMaxConns = 1
 	// saveReserve is what a try leaves of the function's time to save how it ended.
 	saveReserve = 20 * time.Second
 )
@@ -49,11 +52,23 @@ func main() {
 	if err != nil {
 		lambdalog.Fatal("load_aws_configuration", err)
 	}
-	pool, err := openDatabase(ctx, awssecretsmanager.NewFromConfig(awsConfig))
+	secrets := awssecretsmanager.NewFromConfig(awsConfig)
+	secretConfig, err := secretstore.ConfigFromEnv()
+	if err != nil {
+		lambdalog.Fatal("load_secret_configuration", err)
+	}
+	pool, err := openDatabase(ctx, secrets, secretConfig, databaseMaxConns)
 	if err != nil {
 		lambdalog.Fatal("connect_database", err)
 	}
 	defer pool.Close()
+	directConfig, err := secretstore.DirectConfigFromEnv()
+	if err != nil {
+		lambdalog.Fatal("load_secret_configuration", err)
+	}
+	connectDirect := func(ctx context.Context) (*pgxpool.Pool, error) {
+		return openDatabase(ctx, secrets, directConfig, directDatabaseMaxConns)
+	}
 	objects, err := s3compat.RegistryFromEnv(ctx)
 	if err != nil {
 		lambdalog.Fatal("configure_object_storage", err)
@@ -63,7 +78,7 @@ func main() {
 	handler := &operationHandler{
 		logger: logger,
 		worker: &operations.Worker{
-			Pool: pool, Handlers: branchops.Handlers(pool, objects), Reserve: saveReserve,
+			Pool: pool, Handlers: branchHandlers(connectDirect, objects), Reserve: saveReserve,
 		},
 		queue:      operations.QueuePublisher{Queue: queue},
 		retryAfter: queue.RetryAfter,
@@ -71,11 +86,24 @@ func main() {
 	lambda.Start(handler.Handle)
 }
 
-func openDatabase(ctx context.Context, secrets secretstore.API) (*pgxpool.Pool, error) {
-	secretConfig, err := secretstore.ConfigFromEnv()
-	if err != nil {
-		return nil, err
+// branchHandlers does branch operations on a direct database connection. Their transactions can take
+// minutes, for which PgBouncer would give up one of the connections that all services share.
+//
+// Each operation opens the connection and closes it, so the queue's concurrency limits how many there
+// are: an idle function and the sweep hold none.
+func branchHandlers(connect func(context.Context) (*pgxpool.Pool, error), objects *objectstore.Registry) map[string]operations.Handler {
+	handle := func(ctx context.Context, run *operations.Run) error {
+		pool, err := connect(ctx)
+		if err != nil {
+			return fmt.Errorf("connect directly: %w", err)
+		}
+		defer pool.Close()
+		return branchops.Handlers(pool, objects)[run.Type](ctx, run)
 	}
+	return map[string]operations.Handler{branchops.TypeCreate: handle, branchops.TypeMerge: handle}
+}
+
+func openDatabase(ctx context.Context, secrets secretstore.API, secretConfig secretstore.Config, maxConns int32) (*pgxpool.Pool, error) {
 	loader, err := secretstore.NewLoader(secrets, secretConfig)
 	if err != nil {
 		return nil, err
@@ -88,7 +116,7 @@ func openDatabase(ctx context.Context, secrets secretstore.API) (*pgxpool.Pool, 
 	if err != nil {
 		return nil, errors.New("invalid database URL")
 	}
-	poolConfig.MaxConns = databaseMaxConns
+	poolConfig.MaxConns = maxConns
 	poolConfig.ConnConfig.ConnectTimeout = databaseConnectionTimeout
 	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
