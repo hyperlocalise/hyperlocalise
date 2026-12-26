@@ -265,6 +265,25 @@ describe("ProjectFileContentEditorWorkspace file switching", () => {
     await waitFor(() => expect(reads()).toBeGreaterThan(before));
   });
 
+  it("opens each file on the string that was open last in it", async () => {
+    window.localStorage.clear();
+    const view = renderWithContentEditorProviders(page("a.json"));
+    await expectFileShown("a.json");
+    act(() => store.setSelectedSegmentId("a-2"));
+
+    view.rerender(page("b.json"));
+    await expectFileShown("b.json");
+    expect(store.queue.selectedSegmentId).toBe("b-1");
+    view.rerender(page("a.json"));
+    await waitFor(() => expect(store.queue.selectedSegmentId).toBe("a-2"));
+    view.unmount();
+
+    // A reload starts with a new store and an empty query cache.
+    renderWithContentEditorProviders(page("a.json"));
+    await waitFor(() => expect(store.queue.selectedSegmentId).toBe("a-2"));
+    window.localStorage.clear();
+  });
+
   it.each([true, false])("offers bilingual import only to a role that may: %s", async (allowed) => {
     window.localStorage.clear();
     const user = userEvent.setup();
