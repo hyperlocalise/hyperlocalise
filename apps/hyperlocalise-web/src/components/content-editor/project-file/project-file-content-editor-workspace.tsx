@@ -841,6 +841,7 @@ export function ProjectFileContentEditorWorkspace({
       file: File,
       status: TranslationImportStatus,
       protections?: TranslationImportProtections,
+      onSent?: SentBytes,
     ) => {
       if (!targetLocale) {
         throw new Error(intl.formatMessage(contentEditorImportDialogMessages.importFailed));
@@ -857,6 +858,7 @@ export function ProjectFileContentEditorWorkspace({
           branch,
           status,
           protections,
+          onSent,
         });
         // An import changes translations the editor cannot name; the list keeps its rows in place.
         await Promise.all([

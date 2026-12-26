@@ -73,10 +73,15 @@ describe("ContentEditorImportDialog", () => {
 
     await chooseAndImport();
 
-    expect(onImport).toHaveBeenCalledWith(expect.any(File), "needs_review", {
-      allowEqualToSource: false,
-      overwriteApproved: false,
-    });
+    expect(onImport).toHaveBeenCalledWith(
+      expect.any(File),
+      "needs_review",
+      {
+        allowEqualToSource: false,
+        overwriteApproved: false,
+      },
+      expect.any(Function),
+    );
   });
 
   it("names the rows it did not save, and counts the ones it does not list", async () => {
@@ -123,10 +128,15 @@ describe("ContentEditorImportDialog", () => {
 
     await chooseAndImport();
 
-    expect(onImport).toHaveBeenCalledWith(expect.any(File), "approve_changed", {
-      allowEqualToSource: false,
-      overwriteApproved: true,
-    });
+    expect(onImport).toHaveBeenCalledWith(
+      expect.any(File),
+      "approve_changed",
+      {
+        allowEqualToSource: false,
+        overwriteApproved: true,
+      },
+      expect.any(Function),
+    );
   });
 
   it("offers someone who cannot approve neither approval nor replacing approved text", async () => {
@@ -138,9 +148,14 @@ describe("ContentEditorImportDialog", () => {
 
     await chooseAndImport();
 
-    expect(onImport).toHaveBeenCalledWith(expect.any(File), "needs_review", {
-      allowEqualToSource: false,
-      overwriteApproved: false,
-    });
+    expect(onImport).toHaveBeenCalledWith(
+      expect.any(File),
+      "needs_review",
+      {
+        allowEqualToSource: false,
+        overwriteApproved: false,
+      },
+      expect.any(Function),
+    );
   });
 });

@@ -38,5 +38,20 @@ export const Default: Story = {
 
 export const Empty: Story = { args: { files: [] } };
 
+const layout = new File(["x".repeat(400 * 1024)], "home-page.png");
+
+/** They upload first, before the jobs are made. */
+export const Uploading: Story = {
+  args: {
+    files: [layout, brief],
+    sending: new Map([[layout, { state: "sending", sent: 0.25 }]]),
+    disabled: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("100 KB of 400 KB \u00b7 25%")).toBeVisible();
+    await expect(canvas.getByText(/Waiting$/)).toBeVisible();
+  },
+};
+
 /** While the jobs are being made. */
 export const Disabled: Story = { args: { disabled: true } };
