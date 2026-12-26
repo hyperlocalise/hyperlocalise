@@ -45,7 +45,7 @@
         },
         {
           "id": "report.filter",
-          "title": "Filter a report by project, language and task",
+          "title": "Filter a report by project, language and job",
           "who": "Manager",
           "steps": [
             {
@@ -73,12 +73,12 @@
         },
         {
           "id": "report.rates",
-          "title": "Add a rate card, and price tasks",
+          "title": "Add a rate card, and price jobs",
           "who": "Manager",
           "steps": [
             {
               "id": "report.rates.task",
-              "title": "Price a task by the word, by the hour or with a fixed fee",
+              "title": "Price a job by the word, by the hour or with a fixed fee",
               "who": "Manager"
             },
             {

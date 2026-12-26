@@ -207,12 +207,12 @@
         },
         {
           "id": "qa.sample",
-          "title": "Have a random sample of a finished task checked",
+          "title": "Have a random sample of a finished job checked",
           "who": "Manager",
           "steps": [
             {
               "id": "qa.sample.back",
-              "title": "It fails, and the task goes back to its translator",
+              "title": "It fails, and the job goes back to its translator",
               "who": "Manager"
             },
             {

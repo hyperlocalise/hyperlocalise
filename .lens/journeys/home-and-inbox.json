@@ -98,12 +98,12 @@
             },
             {
               "id": "home.jobs.mine",
-              "title": "My jobs puts the next task first",
+              "title": "My jobs puts the next job first",
               "who": "Translator"
             },
             {
               "id": "home.jobs.panel",
-              "title": "Change a task from its side panel",
+              "title": "Change a job from its side panel",
               "who": "Manager"
             },
             {
@@ -200,17 +200,17 @@
         },
         {
           "id": "home.vendor",
-          "title": "Follow task updates without an Inbox",
+          "title": "Follow job updates without an Inbox",
           "who": "Translator",
           "steps": [
             {
               "id": "home.vendor.closed",
-              "title": "A task was cancelled",
+              "title": "A job was cancelled",
               "who": "Translator"
             },
             {
               "id": "home.vendor.email",
-              "title": "Open the task from an email, and stop the emails",
+              "title": "Open the job from an email, and stop the emails",
               "who": "Translator"
             }
           ]
@@ -267,7 +267,7 @@
             },
             {
               "id": "home.settings.size",
-              "title": "A task email says how many words it is and when it is due",
+              "title": "A job email says how many words it is and when it is due",
               "who": "Translator"
             }
           ]

@@ -29,6 +29,16 @@
               "title": "One of several files is refused, and sent again",
               "who": "Manager"
             },
+            {
+              "id": "files.upload.progress",
+              "title": "See how far each file is",
+              "who": "Manager"
+            },
+            {
+              "id": "files.upload.follow",
+              "title": "Leave the page, and follow the upload in the header",
+              "who": "Manager"
+            },
             { "id": "files.upload.empty", "title": "A file without strings", "who": "Manager" },
             {
               "id": "files.upload.lost",
