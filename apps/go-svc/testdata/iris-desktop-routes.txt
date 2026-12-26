@@ -252,6 +252,10 @@ POST /v1/orgs/{}/jobs/{}/release
 POST /v1/orgs/{}/jobs/{}/reopen
 POST /v1/orgs/{}/jobs/{}/retry
 PUT /v1/orgs/{}/jobs/{}/urgent
+GET /v1/orgs/{}/language-groups
+POST /v1/orgs/{}/language-groups
+DELETE /v1/orgs/{}/language-groups/{}
+PATCH /v1/orgs/{}/language-groups/{}
 POST /v1/orgs/{}/linear/qa-finding-issues
 POST /v1/orgs/{}/linear/query-issues
 GET /v1/orgs/{}/linear/teams
@@ -597,8 +601,13 @@ POST /v1/orgs/{}/uploads
 GET /v1/orgs/{}/vendor-team/members
 POST /v1/orgs/{}/vendor-team/members
 DELETE /v1/orgs/{}/vendor-team/members/{}
+GET /v1/orgs/{}/visual-workflow-batches
+GET /v1/orgs/{}/visual-workflow-batches/{}/trigger-data
+POST /v1/orgs/{}/visual-workflow-scope/preview
 GET /v1/orgs/{}/visual-workflows
 POST /v1/orgs/{}/visual-workflows
+GET /v1/orgs/{}/visual-workflows/credentials
+POST /v1/orgs/{}/visual-workflows/credentials
 DELETE /v1/orgs/{}/visual-workflows/{}
 GET /v1/orgs/{}/visual-workflows/{}
 PATCH /v1/orgs/{}/visual-workflows/{}
@@ -606,6 +615,8 @@ POST /v1/orgs/{}/visual-workflows/{}/publish
 GET /v1/orgs/{}/visual-workflows/{}/runs
 POST /v1/orgs/{}/visual-workflows/{}/runs
 GET /v1/orgs/{}/visual-workflows/{}/runs/{}
+POST /v1/orgs/{}/visual-workflows/{}/runs/{}/cancel
+POST /v1/orgs/{}/visual-workflows/{}/runs/{}/retry
 POST /v1/orgs/{}/visual-workflows/{}/test
 GET /v1/orgs/{}/visual-workflows/{}/webhook-url
 GET /v1/orgs/{}/webflow-connections

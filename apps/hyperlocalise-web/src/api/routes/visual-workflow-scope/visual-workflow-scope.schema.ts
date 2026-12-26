@@ -14,9 +14,6 @@ import { z } from "zod";
 
 import { visualWorkScopeSchema } from "@/lib/visual-workflows/schema/definition-schema";
 
-/** How many of the scope's files a preview lists; its counts cover all of them. */
-export const SCOPE_PREVIEW_FILE_LIMIT = 50;
-
 export const scopePreviewBodySchema = z.object({
   projectId: z.string().trim().min(1).max(128),
   scope: visualWorkScopeSchema,
