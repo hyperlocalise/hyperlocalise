@@ -359,7 +359,7 @@ export function ProjectScreenshotsPageContent({
         setUploads((current) => current.map((item) => (item.id === row.id ? row : item))),
       errorMessage: (error) =>
         goSvcErrorMessage(error, intl.formatMessage(messages.uploadGenericError)),
-      upload: async (file) => {
+      upload: async (file, onSent) => {
         const result = await uploadVisualContextScreenshotFile({
           client,
           organizationSlug,
@@ -367,6 +367,7 @@ export function ProjectScreenshotsPageContent({
           file,
           match,
           branch,
+          onSent,
         });
         if (result.process) {
           const processId = result.process.id;

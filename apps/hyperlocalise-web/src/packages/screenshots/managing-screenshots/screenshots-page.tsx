@@ -25,7 +25,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
-import { FileDropArea } from "@/components/ui/file-drop-area";
+import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
 import { useState, type ReactNode } from "react";
 import {
   CheckCircleIcon,
@@ -45,7 +45,8 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import { Badge } from "@/components/ui/badge";
-import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
+import { Progress } from "@/components/ui/progress";
+import { progressOfBytes, type FileProgress } from "@/components/ui/file-progress";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { SelectionResultState } from "@/components/ui/selection-result";
@@ -226,26 +227,24 @@ function sourceLabel(source: ProjectScreenshotSource, intl: IntlShape) {
   }
 }
 
-const UPLOAD_STATUS_KINDS = {
-  queued: "queued",
-  uploading: "running",
-  done: "done",
-  failed: "failed",
-} as const satisfies Record<ProjectScreenshotUploadRow["status"], StatusKind>;
-
-function uploadStatusLabel(row: ProjectScreenshotUploadRow, intl: IntlShape) {
+function uploadProgress(row: ProjectScreenshotUploadRow): FileProgress {
   switch (row.status) {
     case "queued":
-      return intl.formatMessage(messages.uploadQueued);
+      return { state: "waiting" };
     case "uploading":
-      return intl.formatMessage(messages.uploadUploading);
+      return progressOfBytes(row.sent ?? 0, row.size);
     case "done":
-      return intl.formatMessage(messages.uploadDone);
+      return { state: "done" };
     case "failed":
-      if (row.failure === "too_large") return intl.formatMessage(messages.uploadTooLarge);
-      if (row.failure === "invalid_type") return intl.formatMessage(messages.uploadInvalidType);
-      return row.message || intl.formatMessage(messages.uploadGenericError);
+      return { state: "failed" };
   }
+}
+
+function uploadProblem(row: ProjectScreenshotUploadRow, intl: IntlShape) {
+  if (row.status !== "failed") return undefined;
+  if (row.failure === "too_large") return intl.formatMessage(messages.uploadTooLarge);
+  if (row.failure === "invalid_type") return intl.formatMessage(messages.uploadInvalidType);
+  return row.message || intl.formatMessage(messages.uploadGenericError);
 }
 
 function hasActiveFilters(query: ProjectScreenshotsQueryState) {
@@ -897,6 +896,13 @@ function UploadQueue({
   const done = uploads.filter((row) => row.status === "done").length;
   const failed = uploads.filter((row) => row.status === "failed").length;
   const isBusy = done + failed < uploads.length;
+  // Refused and failed files will not arrive, so the bar does not wait for them.
+  const arriving = uploads.filter((row) => row.status !== "failed");
+  const totalBytes = arriving.reduce((sum, row) => sum + row.size, 0);
+  const sentBytes = arriving.reduce(
+    (sum, row) => sum + (row.status === "done" ? row.size : (row.sent ?? 0)),
+    0,
+  );
   const summary = intl.formatMessage(messages.uploadsTitle, { done, total: uploads.length });
 
   return (
@@ -931,35 +937,22 @@ function UploadQueue({
             </Text>
           ) : null}
         </Text>
-        <progress
-          className="h-1.5 w-full overflow-hidden rounded-full bg-secondary [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-primary"
+        <Progress
+          value={totalBytes > 0 ? (sentBytes / totalBytes) * 100 : 0}
           aria-label={summary}
-          value={done}
-          max={uploads.length}
+          size="medium"
         />
       </Box>
       <List variant="divided" density="compact" size="small" maxHeight="medium">
         {uploads.map((row) => (
           <ListItem key={row.id}>
-            <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1.5u" paddingX="2u">
-              <Box minWidth="0">
-                <Tooltip whenTruncated>
-                  <TooltipTrigger render={<Text lineClamp={1} weight="medium" size="inherit" />}>
-                    {row.name}
-                  </TooltipTrigger>
-                  <TooltipContent>{row.name}</TooltipContent>
-                </Tooltip>
-                {row.status === "failed" ? (
-                  <Text size="xsmall" tone="critical">
-                    {uploadStatusLabel(row, intl)}
-                  </Text>
-                ) : null}
-              </Box>
-              <StatusBadge status={UPLOAD_STATUS_KINDS[row.status]}>
-                {row.status === "failed"
-                  ? intl.formatMessage(messages.uploadFailed)
-                  : uploadStatusLabel(row, intl)}
-              </StatusBadge>
+            <Box paddingX="2u">
+              <FileRow
+                frame="none"
+                file={row}
+                progress={uploadProgress(row)}
+                problem={uploadProblem(row, intl)}
+              />
             </Box>
           </ListItem>
         ))}

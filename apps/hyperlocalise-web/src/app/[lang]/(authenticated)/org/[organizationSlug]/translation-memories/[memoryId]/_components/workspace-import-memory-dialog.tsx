@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFileProgress } from "@/hooks/use-file-progress";
 import { ImportMemoryDialog } from "@/packages/memories/importing-entries/import-memory-dialog";
 
 import { useStartMemoryImport } from "./use-start-memory-import";
@@ -31,11 +32,13 @@ export function WorkspaceImportMemoryDialog({
   onClose: () => void;
 }) {
   const startImport = useStartMemoryImport({ organizationSlug, memoryId });
+  const { progress, track } = useFileProgress<"file">();
   return (
     <ImportMemoryDialog
+      progress={progress.get("file")}
       open={open}
       onImport={async (file) => {
-        await startImport({ file });
+        await track("file", (onSent) => startImport({ file, onSent }));
         // The dialog closes now, while the entries load again.
         void onImported();
       }}

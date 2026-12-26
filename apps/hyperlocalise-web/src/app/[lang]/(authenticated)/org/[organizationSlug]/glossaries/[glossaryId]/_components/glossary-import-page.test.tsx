@@ -19,6 +19,8 @@ import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { stubUploadRequests } from "@/test/mocks/stub-upload-requests";
+
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { GlossaryRunReport as Report } from "@/packages/glossaries/exchanging-terms/glossary-exchange.fixture";
 
@@ -101,7 +103,7 @@ function renderReview(report: Report) {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
+  stubUploadRequests();
   mocks.importUpload.mockResolvedValue({
     reportId: "run-upload",
     upload: { url: "https://storage.example.test/put", method: "PUT", headers: {} },

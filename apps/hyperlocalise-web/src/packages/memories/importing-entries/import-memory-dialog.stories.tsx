@@ -42,12 +42,14 @@ export const Default: Story = {
 };
 
 export const Uploading: Story = {
-  args: { onImport: fn(() => new Promise(() => {})) },
+  args: {
+    onImport: fn(() => new Promise(() => {})),
+    progress: { state: "sending", sent: 0.62 },
+  },
   play: async () => {
     const dialog = await chooseFile();
-    await expect(
-      await dialog.findByText("Uploading the file and starting the import..."),
-    ).toBeInTheDocument();
+    await expect(await dialog.findByText(/· 62%$/)).toBeInTheDocument();
+    await expect(dialog.queryByRole("button", { name: "Choose file" })).toBeNull();
   },
 };
 
