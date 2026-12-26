@@ -43,6 +43,8 @@ var (
 	// errLost means that another try took over, or that the operation was removed.
 	errLost = errors.New("operation lost")
 	errTime = errors.New("operation out of time")
+	// errExpired means that no worker started the operation in time.
+	errExpired = errors.New("operation queued for too long")
 )
 
 // Run is one try of an operation.
@@ -102,7 +104,12 @@ type Outcome struct {
 func (w *Worker) Work(ctx context.Context, id string) (Outcome, error) {
 	run, err := w.claim(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Outcome{}, nil
+		// Its message may come before the sweep, after an outage.
+		expired, err := w.expire(ctx, id)
+		if err != nil || expired == 0 {
+			return Outcome{}, err
+		}
+		return Outcome{Status: StatusFailed, Code: CodeInternal, Err: errExpired}, nil
 	}
 	if err != nil {
 		return Outcome{}, fmt.Errorf("claim operation: %w", err)
@@ -125,10 +132,25 @@ func (w *Worker) claim(ctx context.Context, id string) (*Run, error) {
 		update operations
 		set status = 'running', attempts = attempts + 1, started_at = coalesce(started_at, now()),
 			lease_expires_at = now() + make_interval(secs => $2)
-		where id = $1 and status = 'queued'
-		returning `+columns+`, params, attempts`, id, lease.Seconds()), &params, &run.attempt)
+		where id = $1 and status = 'queued' and created_at >= now() - make_interval(secs => $3)
+		returning `+columns+`, params, attempts`, id, lease.Seconds(), queuedTooLong.Seconds()), &params, &run.attempt)
 	run.Params = params
 	return run, err
+}
+
+// expire ends operations that were queued for too long: the one with this ID, or for an empty ID all
+// that wait for a message.
+func (w *Worker) expire(ctx context.Context, id string) (int, error) {
+	tag, err := w.Pool.Exec(ctx, `
+		update operations
+		set status = 'failed', completed_at = now(), error_code = $1, error_message = $2, error_retryable = true
+		where status = 'queued' and created_at < now() - make_interval(secs => $3)
+			and (id = nullif($4, '')::uuid or ($4 = '' and send_after <= now()))`,
+		internalFailure.Code, internalFailure.Message, queuedTooLong.Seconds(), id)
+	if err != nil {
+		return 0, fmt.Errorf("expire operations: %w", err)
+	}
+	return int(tag.RowsAffected()), nil
 }
 
 // handle runs the type's handler while a second goroutine keeps the lease. cause is why the
@@ -322,21 +344,15 @@ func (w *Worker) Sweep(ctx context.Context, queue Publisher) (Swept, error) {
 		}
 	}
 
-	tag, err := w.Pool.Exec(ctx, `
-		update operations
-		set status = 'failed', completed_at = now(), error_code = $1, error_message = $2, error_retryable = true
-		where status = 'queued' and send_after <= now() and created_at < now() - make_interval(secs => $3)`,
-		internalFailure.Code, internalFailure.Message, queuedTooLong.Seconds())
-	if err != nil {
-		return swept, fmt.Errorf("expire operations: %w", err)
+	if swept.Expired, err = w.expire(ctx, ""); err != nil {
+		return swept, err
 	}
-	swept.Expired = int(tag.RowsAffected())
 
 	if err := w.resend(ctx, queue, &swept); err != nil {
 		return swept, err
 	}
 
-	tag, err = w.Pool.Exec(ctx, `
+	tag, err := w.Pool.Exec(ctx, `
 		delete from operations where id in (
 			select id from operations where completed_at < now() - make_interval(secs => $1) limit $2
 		)`, keepFor.Seconds(), sweepBatch)

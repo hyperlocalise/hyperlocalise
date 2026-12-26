@@ -357,6 +357,17 @@ func TestSweep(t *testing.T) {
 	require.NotContains(t, b.sent.ids, lost.ID, "it waits for a worker before it is sent again")
 }
 
+// After an outage a message can come before the sweep.
+func TestExpiredOperationDoesNotStart(t *testing.T) {
+	b := newBench(t)
+	operation := b.start()
+	b.exec(`update operations set created_at = now() - interval '3 hours' where id = $1`, operation.ID)
+	outcome := b.work(worker(b.scope.Pool, rename(b.scope.Pool)), operation.ID)
+	require.Equal(t, StatusFailed, outcome.Status)
+	require.Equal(t, internalFailure, b.get(operation.ID).Failure)
+	require.Equal(t, "Project", b.projectName())
+}
+
 func TestStartSurvivesALostMessage(t *testing.T) {
 	b := newBench(t)
 	b.sent.err = errors.New("queue down")

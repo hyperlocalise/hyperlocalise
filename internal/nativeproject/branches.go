@@ -199,6 +199,9 @@ type CreateBranchInput struct {
 	BaseBranchName  *string
 	CreatedByUserID string
 	Clone           *bool
+	// BaseBranchID, when set, is the only branch to start from. Another one that took its name since
+	// is refused as branch_not_found.
+	BaseBranchID string
 	// BeforeCommit runs last in the transaction that makes the branch, so what it writes is saved
 	// with the branch or not at all. May be nil.
 	BeforeCommit BranchHook
@@ -214,10 +217,14 @@ func (hook BranchHook) run(ctx context.Context, tx pgx.Tx, branch branchRow) err
 	return hook(ctx, tx, branch.ID, branch.Name)
 }
 
-// CheckCreateBranch reports why CreateBranch would refuse input, without making anything.
-func CheckCreateBranch(ctx context.Context, db DB, input CreateBranchInput) error {
-	_, err := checkCreateBranch(ctx, db, input)
-	return err
+// CheckCreateBranch reports why CreateBranch would refuse input, without making anything. It returns
+// the ID of the branch that the new one would start from.
+func CheckCreateBranch(ctx context.Context, db DB, input CreateBranchInput) (baseID string, err error) {
+	base, err := checkCreateBranch(ctx, db, input)
+	if err != nil {
+		return "", err
+	}
+	return base.ID, nil
 }
 
 // checkCreateBranch returns the branch that the new one starts from.
@@ -250,7 +257,7 @@ func checkCreateBranch(ctx context.Context, db DB, input CreateBranchInput) (*br
 	if err != nil {
 		return nil, err
 	}
-	if base == nil {
+	if base == nil || (input.BaseBranchID != "" && input.BaseBranchID != base.ID) {
 		return nil, branchErr("branch_not_found")
 	}
 	return base, nil
@@ -427,24 +434,34 @@ type MergeBranchInput struct {
 	// ActorUserID is recorded on the revisions and sync changes the merge writes; empty records
 	// the system.
 	ActorUserID string
+	// SourceID and TargetID, when set, are the only branches to merge. Another one that took a name
+	// since is refused as branch_not_found.
+	SourceID, TargetID string
 	// BeforeCommit runs last in the transaction that merges, with the target. What it writes is
 	// saved with the merge or not at all. It runs again when the merge starts over. May be nil.
 	BeforeCommit BranchHook
 }
 
-// CheckMergeBranch reports why MergeBranch would refuse input, without merging anything.
-func CheckMergeBranch(ctx context.Context, db DB, input MergeBranchInput) error {
+// CheckMergeBranch reports why MergeBranch would refuse input, without merging anything. It returns
+// the IDs of the branches that would be merged.
+func CheckMergeBranch(ctx context.Context, db DB, input MergeBranchInput) (sourceID, targetID string, err error) {
 	if err := validateOptionalBranchName(input.TargetName); err != nil {
-		return err
+		return "", "", err
 	}
-	_, _, err := checkMergeBranch(ctx, db, input)
-	return err
+	source, target, err := checkMergeBranch(ctx, db, input)
+	if err != nil {
+		return "", "", err
+	}
+	return source.ID, target.ID, nil
 }
 
 func checkMergeBranch(ctx context.Context, db DB, input MergeBranchInput) (source, target *branchRow, err error) {
 	source, target, err = mergePair(ctx, db, input.ProjectID, input.SourceName, input.TargetName)
 	if err != nil {
 		return nil, nil, err
+	}
+	if (input.SourceID != "" && input.SourceID != source.ID) || (input.TargetID != "" && input.TargetID != target.ID) {
+		return nil, nil, branchErr("branch_not_found")
 	}
 	if child, err := hasActiveChild(ctx, db, source.ID); err != nil {
 		return nil, nil, err

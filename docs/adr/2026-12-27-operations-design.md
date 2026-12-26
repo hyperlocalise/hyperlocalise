@@ -36,6 +36,7 @@ What cannot work is refused at once with the action's usual error, so `202` mean
 - **A running worker holds a lease** of 1 minute and renews it every 5 seconds. Then it also hears that someone cancelled. The sweep gives an operation with an expired lease to another worker.
 - **Three tries.** A refusal, such as a name that was taken meanwhile, ends the operation at the first. So does running out of time, because it would again. People read a message written for them, and our own errors stay in the logs.
 - **Two hours in the queue** end an operation. By then the person has moved on, and a merge must not surprise them.
+- **The branches that were accepted** are the ones used. The row keeps their IDs, so a branch that took the name meanwhile is refused as `branch_not_found`.
 - **One Lambda** (`apps/operations-lambda`) does all types, for up to 15 minutes. It can wait for the longest work we know of, and the deployment role has room for few more functions.
 
 Ended operations are removed after 30 days. Logs carry IDs, types and codes, never names or text.

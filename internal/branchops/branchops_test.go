@@ -125,3 +125,47 @@ func TestCreateThatBecameImpossible(t *testing.T) {
 		Code: "branch_name_taken", Message: "A branch with this name already exists.",
 	}, f.work(f.scope.Pool, second.ID).Failure)
 }
+
+// A branch that took the name after the request was accepted is not the one the person chose.
+func TestReplacedBranchesAreLeftAlone(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	create := func(name string) {
+		_, err := nativeproject.CreateBranch(ctx, f.scope.Pool, nativeproject.CreateBranchInput{
+			OrganizationID: f.scope.OrganizationID, ProjectID: f.scope.ProjectID, Name: name, CreatedByUserID: f.scope.UserID,
+		})
+		require.NoError(t, err)
+	}
+	replace := func(name string) {
+		_, err := f.scope.Pool.Exec(ctx, `delete from project_branches where project_id = $1 and name = $2`, f.scope.ProjectID, name)
+		require.NoError(t, err)
+		create(name)
+	}
+	create("release")
+	create("target")
+	target := "target"
+	merge := func() operations.Operation {
+		started, _, err := StartMerge(ctx, f.scope.Pool, noQueue{}, f.request, Merge{SourceName: "release", TargetName: &target, Strategy: "use_branch"})
+		require.NoError(t, err)
+		return started
+	}
+	expectRefused := func(started operations.Operation) {
+		t.Helper()
+		failure := f.work(f.scope.Pool, started.ID).Failure
+		require.NotNil(t, failure)
+		require.Equal(t, "branch_not_found", failure.Code)
+	}
+
+	started := merge()
+	replace("release")
+	expectRefused(started)
+	started = merge()
+	replace("target")
+	expectRefused(started)
+
+	started, _, err := StartCreate(ctx, f.scope.Pool, noQueue{}, f.request, Create{Name: "new", BaseBranchName: &target})
+	require.NoError(t, err)
+	replace("target")
+	expectRefused(started)
+	require.Equal(t, 1, f.count(branches+" and status = 'active'"))
+}
