@@ -20,6 +20,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
+import JSZip from "jszip";
 import * as XLSX from "xlsx";
 
 import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
@@ -32,6 +33,7 @@ import {
   excelTargetColumnMissingMessage,
   formatJobFailureReason,
 } from "@/lib/projects/jobs/job-failure-details";
+import { withXlsxHeadersFooters } from "@/lib/translation/xlsx/xlsx-workbook.fixture";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -103,6 +105,18 @@ function readWorkbook(content: Buffer) {
     rows: XLSX.utils.sheet_to_json<Cell[]>(sheet, { header: 1, defval: "" }),
     merges: (sheet["!merges"] ?? []).map((range) => XLSX.utils.encode_range(range)),
   };
+}
+
+/** The page header and footer of the first sheet, as Excel stores them. */
+async function readHeaderFooter(content: Buffer) {
+  const zip = await JSZip.loadAsync(content);
+  const xml = await zip.file("xl/worksheets/sheet1.xml")!.async("string");
+  const field = (name: string) =>
+    new RegExp(`<${name}[^>]*>([^<]*)</${name}>`)
+      .exec(xml)?.[1]
+      ?.replaceAll("&quot;", '"')
+      .replaceAll("&amp;", "&");
+  return { header: field("oddHeader"), footer: field("oddFooter") };
 }
 
 /** The uploaded rows with one column filled in, from `firstRow` down. */
@@ -425,6 +439,68 @@ describe("jobs on a multilingual workbook", () => {
         expect(readWorkbook(output).rows).toEqual(withColumn(rows, index + 2, sources, 1));
         const strings = await readVisibleStrings(project.projectId, path, locale);
         expect(strings.map(({ text }) => text)).toEqual(sources);
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey files.format.excel.headers
+  it(
+    "translates page headers and footers once the import filters ask for it, and keeps their codes",
+    async () => {
+      const { page, secret, project } = await signInWithProject("Workbook headers E2E");
+      const { projectId } = project;
+      const path = "price-list.xlsx";
+      const rows: Cell[][] = [
+        ["Garden tools", 12],
+        ["Delivery to your door", 5],
+      ];
+      const cellTexts = rows.map((row) => String(row[0]));
+      const headerFooter = {
+        header: '&L&"Arial,Bold"Spring price list&R&D',
+        footer: "&CPrices include tax",
+      };
+      const content = Buffer.from(
+        await withXlsxHeadersFooters(workbook(rows), {
+          oddHeader: headerFooter.header,
+          oddFooter: headerFooter.footer,
+        }),
+      );
+      await uploadWorkbook(page, project, path, content);
+      // Only the cells, so files already in a project get no new strings.
+      await waitForSourceTexts(projectId, path, cellTexts);
+
+      const dialog = await openFileSetting(page, project, path, "importFilters");
+      await dialog
+        .getByRole("checkbox", { name: uiText(importMessages.excelHeadersFootersHint) })
+        .check();
+      await saveFileSetting(dialog, "importFilters");
+      const { importSettings } = await readFileSettings(projectId, path);
+      expect(importSettings.excel).toMatchObject({ headersFooters: true });
+      const sources = [...cellTexts, "Spring price list", "Prices include tax"];
+      await waitForSourceTexts(projectId, path, sources);
+
+      const outcome = await translateWorkbook(page, project, path);
+      for (const locale of LOCALES) {
+        const translate = (text: string) => mockTranslation(locale, text);
+        const translatedRows = rows.map(([text, price]) => [translate(String(text)), price!]);
+        const translatedHeaderFooter = {
+          header: `&L&"Arial,Bold"${translate("Spring price list")}&R&D`,
+          footer: `&C${translate("Prices include tax")}`,
+        };
+        const output = await downloadOutput(secret, outcome, locale);
+        expect(readWorkbook(output).rows, `${locale} job output`).toEqual(translatedRows);
+        expect(await readHeaderFooter(output)).toEqual(translatedHeaderFooter);
+
+        await openContentEditor(page, project, path, undefined, locale);
+        await editorRow(page, "Spring price list")
+          .filter({ hasText: translate("Spring price list") })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await approveAll(page, projectId, path, locale);
+        await openFilesPage(page, project, path);
+        const download = await downloadApprovedTranslations(page, path, locale);
+        expect(readWorkbook(download.content).rows, `${locale} download`).toEqual(translatedRows);
+        expect(await readHeaderFooter(download.content)).toEqual(translatedHeaderFooter);
       }
     },
     TEST_TIMEOUT_MS,

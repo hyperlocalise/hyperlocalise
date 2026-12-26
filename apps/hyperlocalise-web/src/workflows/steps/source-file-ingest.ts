@@ -95,6 +95,31 @@ export async function extractBilingualDocumentEntriesStep(input: {
   return entries;
 }
 
+/** Reads a workbook with its page headers and footers, which the sandbox's `hl` leaves out. */
+export async function extractWorkbookWithHeadersFootersStep(input: {
+  organizationId: string;
+  projectId: string;
+  storedFileId: string;
+  /** Set for a translated copy of the source. */
+  targetLocale?: string;
+  importSettings: import("@/lib/projects/files/source-file-import-settings-schema").RepositorySourceFileImportSettings;
+}): Promise<HlEntriesPayload> {
+  "use step";
+  const { getStoredFileContentStep } = await import("./translation-job");
+  const { readWorkbookWithHeadersFooters } =
+    await import("@/lib/projects/files/excel-headers-footers");
+  const [content, sourceLocale] = await Promise.all([
+    getStoredFileContentStep(input.storedFileId, input.organizationId),
+    getProjectSourceLocaleStep(input),
+  ]);
+  return readWorkbookWithHeadersFooters({
+    content,
+    sourceLocale,
+    importSettings: input.importSettings,
+    ...(input.targetLocale ? { targetLocale: input.targetLocale } : {}),
+  });
+}
+
 /** Returns "scanned_pdf" for a PDF of scanned pages, which has no text for the CLI to extract. */
 export async function extractSourceIngestEntriesStep(
   sandboxId: string,

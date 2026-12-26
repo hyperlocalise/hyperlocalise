@@ -205,7 +205,7 @@ func activeImportOptionsForPath(path string, opts ImportOptions) (ImportOptions,
 	case ".html", ".htm":
 		return ImportOptions{HTML: opts.HTML}, opts.HTML.active()
 	case ".xlsx":
-		return ImportOptions{Excel: opts.Excel}, opts.Excel.active()
+		return ImportOptions{Excel: opts.Excel}, opts.Excel.active() || opts.Excel.HeadersFooters
 	default:
 		return ImportOptions{}, false
 	}
