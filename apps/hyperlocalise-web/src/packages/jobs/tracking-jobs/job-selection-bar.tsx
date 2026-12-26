@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { Calendar } from "@/components/ui/calendar";
+import { PassedDueDayAlert } from "@/components/ui/due-date";
 import { DateInput } from "@/components/ui/date-input";
 import { useState, type ReactNode } from "react";
 import {
@@ -283,6 +284,7 @@ export function JobSelectionBar({
               onValueChange={setDueDraft}
             />
             <Calendar value={dueDraft || null} onValueChange={setDueDraft} />
+            <PassedDueDayAlert day={dueDraft} />
             <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
               <Button type="button" variant="ghost" size="sm" onClick={() => setDueAt(null)}>
                 <FormattedMessage {...messages.clearDueDate} />

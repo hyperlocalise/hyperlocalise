@@ -327,7 +327,8 @@
           "title": "Change the due date",
           "who": "Manager",
           "steps": [
-            { "id": "manage.due.reminders", "title": "The owner is reminded before and after it", "who": "Translator" }
+            { "id": "manage.due.reminders", "title": "The owner is reminded before and after it", "who": "Translator" },
+            { "id": "manage.due.passed", "title": "A date in the past warns, and can still be saved", "who": "Manager" }
           ]
         },
         {

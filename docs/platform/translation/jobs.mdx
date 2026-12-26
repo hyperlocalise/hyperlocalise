@@ -22,6 +22,8 @@ You can tick several values of a field: the list shows jobs with any of them. A 
 
 Native jobs can carry a **due date** set in the workspace, through visual workflow steps (**Assign task**, **Update job**), or with the MCP `update_job` tool (`dueAt` as ISO 8601, or `null` to clear). Jobs mirrored from an external TMS show the provider due date when one exists; change those in the TMS, not in Hyperlocalise.
 
+A date in the past shows a warning when you create a job or change several at once. You can still save it, for work that is already late. Days follow the time zone in your **Preferences**.
+
 On **My Jobs** and the jobs kanban, open work is sorted with the soonest due date first; jobs without a due date appear after dated work. Cards and the job detail page show relative due text and highlight overdue items. **Pick assignee** rules can treat urgent work differently using **Due within (hours)** when the workflow passes a due date into the step.
 
 ## Mark a job or a file as urgent
