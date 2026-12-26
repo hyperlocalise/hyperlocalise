@@ -477,6 +477,17 @@ export function withIncludedTag(
   });
 }
 
+/**
+ * The filter beside a quick filter that is chosen on its own, outside the filter menu, such as in
+ * the progress bar: it takes the place of the statuses, and strings have to match it.
+ */
+export function besideChosenQuickFilter(
+  filter: ContentEditorAdvancedQueueFilter | undefined,
+): ContentEditorAdvancedQueueFilter | undefined {
+  const rest = compactAdvancedQueueFilter({ ...filter, statuses: undefined, match: undefined });
+  return isCatQueueFilterEmpty(rest) ? undefined : rest;
+}
+
 /** What is not a filter, and stays when the filters are cleared: a key job, and how to search. */
 export function advancedQueueFilterScope(
   filter: ContentEditorAdvancedQueueFilter | undefined,
