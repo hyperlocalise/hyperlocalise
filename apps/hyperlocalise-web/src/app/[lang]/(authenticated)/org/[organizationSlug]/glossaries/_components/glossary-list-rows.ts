@@ -142,6 +142,7 @@ export function mapGlossaryToListRow(
     id: glossary.id,
     detailId: glossary.id,
     name: glossary.name,
+    icon: glossary.icon ?? null,
     description:
       glossary.description.trim() || resolveMessage(intl, glossaryListRowsMessages.noDescription),
     source: glossary.source,
@@ -208,6 +209,7 @@ export function mapLiveTmsProviderGlossaryToListRow(
     id: glossary.id,
     detailId: glossary.providerKind === "crowdin" ? glossary.id : null,
     name: glossary.name,
+    icon: null,
     description:
       glossary.description?.trim() || resolveMessage(intl, glossaryListRowsMessages.noDescription),
     source: "external_tms",
