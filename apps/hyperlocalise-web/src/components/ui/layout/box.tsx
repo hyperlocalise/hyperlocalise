@@ -39,6 +39,8 @@ const displayClassNames = {
   flex: "flex",
   "inline-flex": "inline-flex",
   grid: "grid",
+  /** Takes no part in the layout, as if only its children were there. */
+  contents: "contents",
   none: "hidden",
 } as const;
 

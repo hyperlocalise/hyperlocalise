@@ -156,6 +156,8 @@ import {
   ContentEditorConflictMark,
   ContentEditorRowNotes,
 } from "@/packages/content-editor/working-together/conflict-notice";
+import { ContentEditorKeptHereMark } from "@/packages/content-editor/working-together/kept-here-mark";
+import { contentEditorKeptHereMessages } from "@/packages/content-editor/working-together/kept-here-mark.messages";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
 import {
@@ -414,7 +416,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     primaryActionLabel ?? intl.formatMessage(translationActionsMessages.approve);
   const isActive = isFocused || (isHovered ?? isPointerHovered);
   const isCompact = density === "compact";
-  const hasLiveSync = useContentEditorLiveEditing() !== null;
+  const liveEditing = useContentEditorLiveEditing();
+  const hasLiveSync = liveEditing !== null;
   const cellBoxClassName = isCompact ? undefined : CELL_BOX_CLASS_NAME;
   const actionButtonSize = isCompact ? "xs" : "sm";
   const isImageSegment = isImageEditorSegment(segment);
@@ -547,6 +550,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const copySourceLabel = intl.formatMessage(stringTextActionsMessages.copySource);
   const clearTargetLabel = intl.formatMessage(stringTextActionsMessages.clearTarget);
   const segmentTags = segment.tags ?? [];
+  const isKeptHere = liveEditing?.edits.isKeptHere(savedSegmentIds, segment.targetLocale) ?? false;
   const statusBadges = (
     <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       {isTargetLoading || !shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? null : (
@@ -558,14 +562,23 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
       {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
       {segment.sourceOutdated ? <ContentEditorSourceChangedBadge /> : null}
+      {isKeptHere ? <ContentEditorKeptHereMark /> : null}
     </Row>
   );
   const statusCell = isCompact ? (
     <Tooltip>
       <TooltipTrigger
-        render={<span className="flex h-(--editor-line-height) items-center justify-center" />}
+        render={
+          <span className="relative flex h-(--editor-line-height) items-center justify-center" />
+        }
       >
         <SegmentStatusMark status={segment.status} />
+        {/* Under the circle: the column has room for one icon. */}
+        {isKeptHere ? (
+          <span className="absolute top-full flex">
+            <ContentEditorKeptHereMark />
+          </span>
+        ) : null}
       </TooltipTrigger>
       {/* Plain text: a dark tooltip around coloured pills reads as noise. */}
       <TooltipContent>
@@ -577,6 +590,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           segment.outsideTask && !segment.isLocked ? contentEditorOutsideTaskMessages.badge : null,
           segment.sourceReviewPending ? contentEditorSourceReviewMessages.badge : null,
           segment.sourceOutdated ? contentEditorSourceChangedMessages.badge : null,
+          isKeptHere ? contentEditorKeptHereMessages.keptHere : null,
         ]
           .filter((message) => message !== null)
           .map((message) => intl.formatMessage(message))

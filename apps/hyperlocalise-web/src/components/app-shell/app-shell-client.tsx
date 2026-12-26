@@ -40,6 +40,7 @@ import {
   parseContentEditorRoute,
   type NavigationGroup,
 } from "./navigation-config";
+import { AppConnectionSign, ConnectionGate } from "./connection/connection-provider";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
@@ -200,6 +201,7 @@ export function AppShellClient({
                 <AppShellBreadcrumb organizationSlug={organizationSlug} />
               </Box>
               <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
+                <AppConnectionSign />
                 <AppShellHeaderActions />
                 <CommandMenuTrigger shortcut={commandMenuShortcut} />
                 {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
@@ -241,19 +243,21 @@ export function AppShellClient({
 
               <SidebarInset tagName="div" layout="panel">
                 <AppShellScopedPanel organizationSlug={organizationSlug} />
-                <PageActionsArea>
-                  <div
-                    className={cn(
-                      "flex min-h-0 min-w-0 flex-1 flex-col",
-                      isSettingsRoute
-                        ? "overflow-hidden"
-                        : // Room for the bar of selected rows, so focus never lands behind it.
-                          "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",
-                    )}
-                  >
-                    {children}
-                  </div>
-                </PageActionsArea>
+                <ConnectionGate navigationGroups={resolvedNavigationGroups}>
+                  <PageActionsArea>
+                    <div
+                      className={cn(
+                        "flex min-h-0 min-w-0 flex-1 flex-col",
+                        isSettingsRoute
+                          ? "overflow-hidden"
+                          : // Room for the bar of selected rows, so focus never lands behind it.
+                            "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",
+                      )}
+                    >
+                      {children}
+                    </div>
+                  </PageActionsArea>
+                </ConnectionGate>
               </SidebarInset>
             </div>
 

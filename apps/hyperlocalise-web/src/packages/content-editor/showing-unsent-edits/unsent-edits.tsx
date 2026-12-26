@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CloudArrowUpIcon, CloudSlashIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
@@ -28,9 +28,6 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/compone
 
 import { contentEditorSyncStatusMessages as messages } from "@/packages/content-editor/showing-unsent-edits/unsent-edits.messages";
 
-/** An edit is normally confirmed well within this, and then says nothing. */
-export const UNSYNCED_NOTICE_DELAY_MS = 1_000;
-
 /** Text that no input may hold any more, with why it was not saved. */
 export interface KeptEdit {
   id: string;
@@ -40,101 +37,65 @@ export interface KeptEdit {
 }
 
 /**
- * Says when edits have not reached the server: that they wait, that the connection is down, or
- * that the server refused them. Shows nothing while all is well.
+ * Lists text that the server refused, so that nobody loses it. Shows nothing while there is none.
+ * Edits that only wait for the connection are in the app's header (`ConnectionSign`).
  */
 export function UnsentEdits({
-  isOffline,
-  unsynced,
+  isSaving,
   kept,
 }: {
-  isOffline: boolean;
-  /** How many edits wait for the server. */
-  unsynced: number;
+  /** Whether edits wait for the server. Only a screen reader hears when they are saved. */
+  isSaving: boolean;
   kept: readonly KeptEdit[];
 }) {
   const intl = useIntl();
-  const isWaiting = unsynced > 0;
-  const [isSlow, setIsSlow] = useState(false);
-  useEffect(() => {
-    if (!isWaiting) return;
-    const timer = setTimeout(() => setIsSlow(true), UNSYNCED_NOTICE_DELAY_MS);
-    return () => {
-      clearTimeout(timer);
-      setIsSlow(false);
-    };
-  }, [isWaiting]);
-
-  let label = "";
-  if (isOffline) {
-    label = isWaiting
-      ? intl.formatMessage(messages.offlineUnsynced, { count: unsynced })
-      : intl.formatMessage(messages.offline);
-  } else if (kept.length > 0) {
-    label = intl.formatMessage(messages.notSaved, { count: kept.length });
-  } else if (isWaiting && isSlow) {
-    label = intl.formatMessage(messages.unsynced, { count: unsynced });
-  }
-  const Icon = isOffline ? CloudSlashIcon : kept.length > 0 ? WarningCircleIcon : CloudArrowUpIcon;
+  const label =
+    kept.length > 0 ? intl.formatMessage(messages.notSaved, { count: kept.length }) : "";
 
   return (
     <Box data-testid="content-editor-sync-status">
-      <SaveStatusForScreenReaders label={label} isSaving={isWaiting} />
+      <SaveStatusForScreenReaders label={label} isSaving={isSaving} />
       {label ? (
         <Popover>
           <PopoverTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                tone={isOffline || kept.length > 0 ? "warning" : "muted"}
-              />
-            }
+            render={<Button type="button" variant="ghost" size="sm" tone="warning" />}
           >
-            <Icon className="size-4" aria-hidden />
+            <WarningCircleIcon className="size-4" aria-hidden />
             {label}
           </PopoverTrigger>
           <PopoverContent align="end" width="lg">
-            {isOffline || isWaiting ? (
-              <Text wrapStyle="pretty" tone="subtle" size="inherit">
-                {intl.formatMessage(isOffline ? messages.offlineDetail : messages.unsyncedDetail)}
-              </Text>
-            ) : null}
-            {kept.length > 0 ? (
-              <Rows spacing="1u">
-                <PopoverTitle>{intl.formatMessage(messages.notSavedTitle)}</PopoverTitle>
-                <List spacing="1.5u" maxHeight="medium">
-                  {kept.map(({ id, text, reason, dismiss }) => (
-                    <ListItem key={id}>
-                      <Rows spacing="0.5u">
-                        <Text
-                          dir="auto"
-                          lang=""
-                          lineClamp={4}
-                          breakBehavior="word"
-                          preserveWhitespace
-                          size="inherit"
-                        >
-                          {text}
-                        </Text>
-                        <Text size="xsmall" wrapStyle="pretty" tone="subtle">
-                          {reason}
-                        </Text>
-                        <Row spacing="0.5u">
-                          <CopyButton value={text} size="xs">
-                            {intl.formatMessage(messages.copy)}
-                          </CopyButton>
-                          <Button type="button" variant="ghost" size="xs" onClick={dismiss}>
-                            {intl.formatMessage(messages.dismiss)}
-                          </Button>
-                        </Row>
-                      </Rows>
-                    </ListItem>
-                  ))}
-                </List>
-              </Rows>
-            ) : null}
+            <Rows spacing="1u">
+              <PopoverTitle>{intl.formatMessage(messages.notSavedTitle)}</PopoverTitle>
+              <List spacing="1.5u" maxHeight="medium">
+                {kept.map(({ id, text, reason, dismiss }) => (
+                  <ListItem key={id}>
+                    <Rows spacing="0.5u">
+                      <Text
+                        dir="auto"
+                        lang=""
+                        lineClamp={4}
+                        breakBehavior="word"
+                        preserveWhitespace
+                        size="inherit"
+                      >
+                        {text}
+                      </Text>
+                      <Text size="xsmall" wrapStyle="pretty" tone="subtle">
+                        {reason}
+                      </Text>
+                      <Row spacing="0.5u">
+                        <CopyButton value={text} size="xs">
+                          {intl.formatMessage(messages.copy)}
+                        </CopyButton>
+                        <Button type="button" variant="ghost" size="xs" onClick={dismiss}>
+                          {intl.formatMessage(messages.dismiss)}
+                        </Button>
+                      </Row>
+                    </Rows>
+                  </ListItem>
+                ))}
+              </List>
+            </Rows>
           </PopoverContent>
         </Popover>
       ) : null}

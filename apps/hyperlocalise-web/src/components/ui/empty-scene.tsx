@@ -88,11 +88,39 @@ const SCENES = {
     // Turned round, to look at the sign.
     unicorn: "translate(232 26) scale(-1.5 1.5)",
   },
+  /** Two bubbles whose plug came out: the person is offline. */
+  offline: { image: "/images/empty-scenes/offline.svg" },
+  /** A sleeping cloud with a plaster: our servers don't answer. */
+  outage: { image: "/images/empty-scenes/outage.svg" },
+  /** The plug is back in. */
+  back: { image: "/images/empty-scenes/back.svg" },
 } satisfies Record<string, Scene>;
 
 export type EmptySceneName = keyof typeof SCENES;
 
+const UNICORN = "/images/unicorn.svg";
+
+/** Pictures by address, once they are in memory. */
+const inMemory = new Map<string, string>();
+
+/**
+ * Loads the pictures of scenes that are shown when nothing can be loaded any more. The browser's own
+ * cache asks the server before it uses a picture again, so it is no help offline.
+ */
+export async function keepScenesInMemory(scenes: readonly EmptySceneName[]) {
+  const images = [UNICORN, ...scenes.map((scene) => SCENES[scene].image)];
+  await Promise.all(
+    images.map(async (image) => {
+      if (inMemory.has(image)) return;
+      const response = await fetch(image);
+      if (response.ok) inMemory.set(image, URL.createObjectURL(await response.blob()));
+    }),
+  );
+}
+
 const STANDING = "translate(110 26) scale(1.5)";
+
+const address = (image: string) => inMemory.get(image) ?? image;
 
 /** Letters that hang below the line, so they go a little higher in the bubble. */
 const HANGING_LETTERS: ReadonlySet<string> = new Set(["ع"]);
@@ -115,11 +143,11 @@ function SceneWithLetter({
     timeZone,
   });
   const text = locale && letter.read(locale);
-  if (!text) return <image href={image} width="240" height="150" />;
+  if (!text) return <image href={address(image)} width="240" height="150" />;
 
   return (
     <>
-      <image href={letter.image} width="240" height="150" />
+      <image href={address(letter.image)} width="240" height="150" />
       <text
         x={letter.x}
         y={HANGING_LETTERS.has(text) ? letter.y - 5 : letter.y}
@@ -169,18 +197,18 @@ export function EmptyScene({
         {letter && locales.length > 0 ? (
           <SceneWithLetter image={image} letter={letter} locales={locales} />
         ) : (
-          <image href={image} width="240" height="150" />
+          <image href={address(image)} width="240" height="150" />
         )}
       </g>
       <g className="animate-in duration-progress ease-out-quint fade-in-0 motion-safe:slide-in-from-right-5">
         {shadow ? (
           <ellipse cx="168" cy="128" rx="44" ry="5" fill="#7C6F86" fillOpacity="0.16" />
         ) : null}
-        <image href="/images/unicorn.svg" width="80" height="80" transform={unicorn} />
+        <image href={address(UNICORN)} width="80" height="80" transform={unicorn} />
       </g>
       {front ? (
         <image
-          href={front}
+          href={address(front)}
           width="240"
           height="150"
           className="animate-in duration-enter ease-out-quint fade-in-0"

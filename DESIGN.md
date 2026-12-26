@@ -374,7 +374,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | --- | --- | --- | --- |
   | The unicorn's face | This is AI | Buttons, menu items, the agent's avatar, the writer of a text | Decoration, automations without AI |
   | The unicorn moving | The agent is working right now | The agent's progress and chat | Loading, saving, uploading, exporting |
-  | The unicorn standing | Nothing to do here, and that is fine | Whole pages: nothing yet, all done, a new chat, not found, offline or an outage, a long export | Empty search results, no access, errors, dialogs, small panels |
+  | The unicorn standing | Nothing to do here, and that is fine | Whole pages: nothing yet, all done, a new chat, not found, offline or an outage (also in the card of the connection sign), a long export | Empty search results, no access, errors, dialogs, small panels |
   | A place, from the craft landscapes | You arrive somewhere | Setup, invitations, the page of one market, marketing pages | Working screens, billing, beside the unicorn |
   | A sketch of the product | This is how it works | The first visit to a feature, What's new, product pages | A feature people already use |
 
@@ -390,14 +390,30 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Lint: `hyperlocalise/one-unicorn`. [`empty-scene.test.tsx`](apps/hyperlocalise-web/src/components/ui/empty-scene.test.tsx) checks the colors and the line of every scene.
   <!-- 2026-12-26: same request and choice; four drawings of the unicorn were in use -->
 
-- **The whole unicorn appears on an empty screen at five moments: the first visit to a feature ([`FirstRun`](apps/hyperlocalise-web/src/components/ui/first-run.tsx)), a page with nothing yet, all done, a new chat, and page not found (all four with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. Leave it out when search or a filter finds nothing, in small panels, pickers and dialogs, when loading fails, and when people have no access.**
+- **The whole unicorn appears on an empty screen at six moments: the first visit to a feature ([`FirstRun`](apps/hyperlocalise-web/src/components/ui/first-run.tsx)), a page with nothing yet, all done, a new chat, page not found, and a page that the connection keeps closed (all five with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. Leave it out when search or a filter finds nothing, in small panels, pickers and dialogs, when one part of a page fails to load, and when people have no access.**
   Why: people see these screens rarely, so the mascot stays a treat. Standing still keeps it apart from the unicorn's face, which means AI, and from movement and the rainbow, which mean an agent is working.
   Example: [`my-jobs-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.tsx).
   <!-- 2026-12-23: "let's review all the empty screen design pattern, I would love to incorporate our unicorn mascot in someway", then chose "All five moments in the mock-up" -->
 
-- **Outside empty screens the unicorn turns up in two places, and there it speaks the language of the work. On Overview it stands on the edge of the numbers with a greeting for the time of day ([`OverviewGreeting`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/overview-greeting.tsx)); it stays away while work is late or failed. When an agent finishes a language while someone watches, it hops once and says "done" ([`AgentProgressFinish`](apps/hyperlocalise-web/src/components/ui/agent-progress.tsx)). Its words live in [`unicorn-words.ts`](apps/hyperlocalise-web/src/lib/i18n/unicorn-words.ts) and are never translated.**
+- **Outside empty screens the unicorn turns up in three places. The card of the connection sign is one (see the next rule). In the other two it speaks the language of the work. On Overview it stands on the edge of the numbers with a greeting for the time of day ([`OverviewGreeting`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/overview-greeting.tsx)); it stays away while work is late or failed. When an agent finishes a language while someone watches, it hops once and says "done" ([`AgentProgressFinish`](apps/hyperlocalise-web/src/components/ui/agent-progress.tsx)). Its words live in [`unicorn-words.ts`](apps/hyperlocalise-web/src/lib/i18n/unicorn-words.ts) and are never translated.**
   Why: a mascot that greets people in the language they are working on belongs to a translation product, and one short word stays out of the way.
   <!-- 2026-12-23: "maybe in the overview and finish line is great, but add language flavor", then "probably just say good morning/afternoon/evening in different locale" -->
+
+- **A problem with the connection has one sign, in the app's header: [`ConnectionSign`](apps/hyperlocalise-web/src/packages/workspace/showing-connection/connection-sign.tsx). It says what is wrong and what happens to the person's edits, and its card says what still works. No toast, no banner, and nothing that stops people from working.**
+
+  | Sign                         | Color | Means                                                              |
+  | ---------------------------- | ----- | ------------------------------------------------------------------ |
+  | You're offline               | Amber | Neither our servers nor our status page answer                     |
+  | Hyperlocalise isn't answering | Amber | The person's internet works and our servers don't                  |
+  | Slow connection              | Amber | An edit has been on its way for four seconds                       |
+  | Live updates paused          | Grey  | Only teammates' changes don't arrive live. Saving works            |
+  | Back online                  | Green | For four seconds after the last edit is sent                       |
+
+  Red is only for edits that exist in the open tab alone, because closing it loses them. Say "safe in this browser" only about edits that are stored there. In the editor an amber cloud marks each string whose edit waits. Say whose fault it is only when we checked. A page that can't open says so with [`ConnectionPage`](apps/hyperlocalise-web/src/packages/workspace/showing-connection/connection-page.tsx) and opens by itself later.
+  Why: a translator on a train has to know at a glance whether their work is safe, and during an outage nobody should restart their router.
+  Not for: one part of a page that fails while the rest works (`LoadError`), or a save the server refused (`FailureNotice`).
+  Example: the EveryState story in [`connection-sign.stories.tsx`](apps/hyperlocalise-web/src/packages/workspace/showing-connection/connection-sign.stories.tsx).
+  <!-- 2026-12-25: "We need offline components and providers and design language for it (with unicorn) to indicate if there is a problem with their internet or offline, and assure it's ok", then chose "A. In the header" from three mock-ups (HL-2509) -->
 
 - **The list of services shows what the workspace uses first, and the rest by category under it. What needs attention is on top. Services in use share one frame; the ones people can add are plain rows with a quiet Connect button, and services that aren't ready yet come last, with no button. A service's settings open in a sheet beside the list, never inside its row, and end with [`PanelActions`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/panel-actions.tsx): Disconnect at the start, Save at the end.**
   Logos keep their own colors, because people look for the logo before the name. A service stays where it is while its settings are open and moves to its new place when they close.
