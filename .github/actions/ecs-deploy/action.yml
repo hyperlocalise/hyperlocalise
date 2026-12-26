@@ -155,7 +155,7 @@ runs:
 
     - name: Render task definition with new image
       id: render
-      uses: aws-actions/amazon-ecs-render-task-definition@8d79160660ad39c402a16e5fc7cd2a32e8f7d6b7 # v1
+      uses: aws-actions/amazon-ecs-render-task-definition@312c0ac6c469114106a46ec75c89d84f232c0ddc # v1
       with:
         task-definition: ${{ inputs.task-definition-file }}
         container-name: ${{ inputs.container-name }}
