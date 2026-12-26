@@ -235,7 +235,7 @@
             },
             {
               "id": "dev.job.clash",
-              "title": "Strings of another open task or branch stay out",
+              "title": "Strings of another open job or branch stay out",
               "who": "Developer"
             },
             {
@@ -263,7 +263,7 @@
           "title": "Read reports",
           "who": "Developer",
           "steps": [
-            { "id": "dev.report.task", "title": "Read the report of one task", "who": "Developer" }
+            { "id": "dev.report.task", "title": "Read the report of one job", "who": "Developer" }
           ]
         }
       ]
@@ -332,7 +332,7 @@
         { "id": "dev.assistant-branch", "title": "Merge or delete a branch", "who": "Developer" },
         {
           "id": "dev.assistant-strings",
-          "title": "Translate strings within your role and task",
+          "title": "Translate strings within your role and job",
           "who": "Translator"
         },
         {
@@ -357,7 +357,7 @@
           "title": "Add a screenshot to a string, and look at it",
           "who": "Developer"
         },
-        { "id": "dev.assistant-task", "title": "Claim and release a task", "who": "Translator" },
+        { "id": "dev.assistant-task", "title": "Claim and release a job", "who": "Translator" },
         { "id": "dev.assistant-workflow", "title": "Run a workflow once", "who": "Developer" },
         {
           "id": "dev.assistant-automation",
