@@ -82,8 +82,9 @@ export function WorkspaceJobReferenceFiles({
       files={filesQuery.data}
       canAdd={canAdd}
       adding={
-        addFiles.progress
+        addFiles.files.length > 0
           ? {
+              files: addFiles.files,
               progress: addFiles.progress,
               isStopping: addFiles.isStopping,
               onStop: addFiles.stop,

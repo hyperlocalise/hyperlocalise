@@ -20,6 +20,7 @@ import { useContentEditorResults } from "@/packages/content-editor/showing-resul
 import { contentEditorImportDialogMessages as messages } from "./import-dialog.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
+import { progressOfBytes, type FileProgress } from "@/components/ui/file-progress";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Language } from "@/components/ui/language";
 import { ResultList, type ResultLine } from "@/components/ui/result-list";
@@ -134,6 +135,7 @@ export function ContentEditorImportDialog({
   const failure = useFailureNotice();
   const results = useContentEditorResults();
   const [file, setFile] = useState<File | null>(null);
+  const [sending, setSending] = useState<FileProgress>({ state: "picked" });
   const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
   const [protections, setProtections] = useState<TranslationImportProtections>(
     defaultTranslationImportProtections,
@@ -144,6 +146,7 @@ export function ContentEditorImportDialog({
   useEffect(() => {
     if (open) {
       setFile(null);
+      setSending({ state: "picked" });
       setStatus(defaultTranslationImportStatus);
       setProtections(defaultTranslationImportProtections);
       setResultLines(null);
@@ -153,17 +156,20 @@ export function ContentEditorImportDialog({
 
   const chooseFile = (next: File | null) => {
     clearFailure();
+    setSending({ state: "picked" });
     setFile(next);
   };
 
   const importFile = async () => {
     if (!file) return;
     clearFailure();
+    setSending({ state: "sending", sent: 0 });
     try {
       const result = await onImport(
         file,
         canApprove ? status : defaultTranslationImportStatus,
         allowedTranslationImportProtections(protections, canApprove),
+        (sent, total) => setSending(progressOfBytes(sent, total)),
       );
       const lines = importResultLines(intl, result);
       if (lines.some((line) => line.status === "problem")) {
@@ -174,6 +180,7 @@ export function ContentEditorImportDialog({
       const [title, ...rest] = lines.map((line) => line.text);
       results.showOnPage({ title, detail: rest.join(" ") || undefined });
     } catch (error) {
+      setSending({ state: "failed" });
       failure.show(
         intl.formatMessage(messages.importFailed),
         error instanceof Error ? error.message : null,
@@ -209,6 +216,7 @@ export function ContentEditorImportDialog({
             <FileRow
               file={file}
               frame="none"
+              progress={sending}
               disabled={isImporting}
               onRemove={() => chooseFile(null)}
             />

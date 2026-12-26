@@ -77,9 +77,9 @@ export const jobDetailLayoutHelpersMessages = defineMessages({
     description: "Job property row label for TMS provider name",
   },
   labelTaskType: {
-    defaultMessage: "Task type",
-    id: "KkmE6ygIj4",
-    description: "Job property row label for task type",
+    defaultMessage: "Job type",
+    id: "zAXTnR3yOK",
+    description: "Job property row label for job type",
   },
   labelTargetLocales: {
     defaultMessage: "Target languages",
@@ -123,32 +123,32 @@ export const jobDetailLayoutHelpersMessages = defineMessages({
   },
   kindTranslation: {
     defaultMessage: "Translation",
-    id: "f54I24NQZz",
-    description: "Job task type label for translation jobs",
+    id: "Jzmk4K6lBs",
+    description: "Job job type label for translation jobs",
   },
   kindResearch: {
     defaultMessage: "Research",
-    id: "ACyFoehSSc",
-    description: "Job task type label for research jobs",
+    id: "RAPX9kjVou",
+    description: "Job job type label for research jobs",
   },
   kindReview: {
     defaultMessage: "Review",
-    id: "x71sGlLkHa",
-    description: "Job task type label for review jobs",
+    id: "fRsV8Fx+uI",
+    description: "Job job type label for review jobs",
   },
   kindProofread: {
     defaultMessage: "Proofread",
-    id: "YSNcbNZ9DI",
-    description: "Job task type label for proofreading jobs",
+    id: "FU2e5lizpy",
+    description: "Job job type label for proofreading jobs",
   },
   kindSync: {
     defaultMessage: "Sync",
-    id: "kcZeR4Ub6N",
-    description: "Job task type label for sync jobs",
+    id: "anH0E0lWpg",
+    description: "Job job type label for sync jobs",
   },
   kindAssetManagement: {
     defaultMessage: "Asset management",
-    id: "H3txk4r87t",
-    description: "Job task type label for asset management jobs",
+    id: "RezYtJo4B0",
+    description: "Job job type label for asset management jobs",
   },
 });

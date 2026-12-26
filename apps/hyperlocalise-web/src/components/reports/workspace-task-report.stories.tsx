@@ -33,7 +33,7 @@ type Story = StoryObj<typeof meta>;
 
 export const WithCosts: Story = {
   play: async ({ canvas }) => {
-    const table = await canvas.findByRole("table", { name: "Task match analysis" });
+    const table = await canvas.findByRole("table", { name: "Job match analysis" });
     await expect(within(table).getAllByText("3,605").length).toBeGreaterThan(0);
     await expect(canvas.getByText("Work started")).toBeInTheDocument();
   },
@@ -94,7 +94,7 @@ export const Member: Story = {
   parameters: { msw: { handlers: reportsMemberMswHandlers } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Only your own entries are listed.")).toBeInTheDocument();
-    await expect(canvas.queryByText("Task pricing")).not.toBeInTheDocument();
+    await expect(canvas.queryByText("Job pricing")).not.toBeInTheDocument();
   },
 };
 

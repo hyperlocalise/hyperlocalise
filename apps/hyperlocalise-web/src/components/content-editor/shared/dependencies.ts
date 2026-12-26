@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type { ContentEditorImageEditInput } from "@/packages/content-editor/editing-images/image-edit-drawing";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
 import type { ContentEditorVisualContext } from "@/packages/strings/describing-strings/visual-context";
@@ -113,6 +114,7 @@ export interface ContentEditorWorkspaceEditing {
   onUploadVisualContext?: (
     segmentId: string,
     file: File,
+    onSent?: SentBytes,
   ) => void | Promise<void | ContentEditorVisualContext>;
 }
 

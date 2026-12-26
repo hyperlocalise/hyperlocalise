@@ -2567,8 +2567,15 @@
     {
       "idx": 367,
       "version": "7",
-      "when": 1798269577720,
-      "tag": "0367_live_preview_urls",
+      "when": 1798274785725,
+      "tag": "0367_activity_reference_file_opens",
+      "breakpoints": true
+    },
+    {
+      "idx": 368,
+      "version": "7",
+      "when": 1798276259461,
+      "tag": "0368_live_preview_urls",
       "breakpoints": true
     }
   ]

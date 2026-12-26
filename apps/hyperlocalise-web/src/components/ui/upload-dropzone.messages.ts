@@ -45,6 +45,16 @@ export const uploadDropzoneMessages = defineMessages({
     id: "JJzY5hqU50",
     description: "Refusal when an upload request fails",
   },
+  uploading: {
+    defaultMessage: "Uploading…",
+    id: "oKrw/gfZ8k",
+    description: "Status beside the file size before the bytes sent are known",
+  },
+  finishing: {
+    defaultMessage: "Finishing",
+    id: "+crSjUCXwM",
+    description: "Status beside the file size once the file was sent and the server saves it",
+  },
   uploaded: {
     defaultMessage: "Uploaded",
     id: "MR9MlnsLWx",

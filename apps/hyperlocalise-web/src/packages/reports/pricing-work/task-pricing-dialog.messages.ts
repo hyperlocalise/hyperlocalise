@@ -17,30 +17,30 @@ import { defineMessages } from "react-intl";
 export const taskPricingDialogMessages = defineMessages({
   estimateField: {
     defaultMessage: "Time estimate",
-    id: "5ArfmvUnbE",
-    description: "Label of the time estimate in task pricing, typed such as 1h 30m",
+    id: "2/qeic3HvB",
+    description: "Label of the time estimate in job pricing, typed such as 1h 30m",
   },
   estimateHelp: {
-    id: "fjFA+QFK7I",
+    id: "+PfQJtuMWn",
     defaultMessage:
       "Counts only for languages priced by the hour: their cost is this time at the hourly rate, shared between them.",
-    description: "Help under the time estimate field of the task pricing dialog",
+    description: "Help under the time estimate field of the job pricing dialog",
   },
   estimateInvalid: {
     defaultMessage: "Enter a time, such as 1h 30m or 45m.",
-    id: "ay+QbkGZQA",
-    description: "Error when the time estimate in task pricing can't be read. Keep 1h 30m and 45m",
+    id: "RknJE7i+Rq",
+    description: "Error when the time estimate in job pricing can't be read. Keep 1h 30m and 45m",
   },
   feeField: {
-    id: "/vkBLbtzp+",
+    id: "IeEqWBkOI6",
     defaultMessage: "Fixed fee (USD)",
-    description: "Label of the task's fixed fee field",
+    description: "Label of the job's fixed fee field",
   },
   feeHelp: {
-    id: "0qxrXQK9Co",
+    id: "PwLqZAGkXR",
     defaultMessage:
-      "Replaces the card's prices for the whole {step} step; charged when the task is done.",
-    description: "Help under the fixed fee field of the task pricing dialog",
+      "Replaces the card's prices for the whole {step} step; charged when the job is done.",
+    description: "Help under the fixed fee field of the job pricing dialog",
   },
   feeInvalid: {
     id: "MV67KSe34a",
@@ -49,14 +49,14 @@ export const taskPricingDialogMessages = defineMessages({
   },
   noCard: {
     defaultMessage: "The project budget's card",
-    id: "j6f8ouDNtJ",
-    description: "Task pricing option: the step has no rate card of its own",
+    id: "uRFCtK/zTE",
+    description: "Job pricing option: the step has no rate card of its own",
   },
   pricingDescription: {
-    id: "ff3jae0jNL",
+    id: "0Vgxj31EqL",
     defaultMessage:
-      "Each language is priced by the card's rate for it, as the card is now. Later changes to the card leave this task's prices as they are.",
-    description: "Description of the task pricing dialog",
+      "Each language is priced by the card's rate for it, as the card is now. Later changes to the card leave this job's prices as they are.",
+    description: "Description of the job pricing dialog",
   },
   pricingFailed: {
     defaultMessage: "Couldn't save the pricing",
@@ -69,26 +69,26 @@ export const taskPricingDialogMessages = defineMessages({
     description: "Error when a step's pricing is saved after work on it started",
   },
   pricingTitle: {
-    id: "9jFpUvfD8P",
+    id: "TlBF5jTsRV",
     defaultMessage: "Pricing for the {step} step",
-    description: "Title of the task pricing dialog",
+    description: "Title of the job pricing dialog",
   },
   projectCardHelp: {
     defaultMessage: "The {step} step has no card of its own.",
-    id: "sxr1MqdUhE",
+    id: "a2v1uJj81u",
     description:
-      "Under the rate card in task pricing when the project budget's card is used. Step is a step name, e.g. Translation",
+      "Under the rate card in job pricing when the project budget's card is used. Step is a step name, e.g. Translation",
   },
   rateCardField: {
-    id: "T/m7uQWvYV",
+    id: "orfdO+2VRX",
     defaultMessage: "Rate card",
-    description: "Label of the task's rate card field",
+    description: "Label of the job's rate card field",
   },
   rateCardHelp: {
     defaultMessage: "Prices each language of the {step} step, as the card is now.",
-    id: "sd918DwP32",
+    id: "76pf0isKhY",
     description:
-      "Under the chosen rate card in task pricing. Step is a step name, e.g. Translation. Later changes to the card don't change the task's prices",
+      "Under the chosen rate card in job pricing. Step is a step name, e.g. Translation. Later changes to the card don't change the job's prices",
   },
   savePricing: {
     id: "3vjWR/XxKD",

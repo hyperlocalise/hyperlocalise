@@ -32,20 +32,20 @@ export const stringsToolbarMessages = defineMessages({
       "Toggle in the editor's search box that leaves out matches inside longer words, so cat doesn't find catalog",
   },
   keyJobScope: {
-    defaultMessage: "Showing the strings of one task",
-    id: "ieniHtb4tT",
+    defaultMessage: "Showing the strings of one job",
+    id: "9oJC3K5e+D",
     description: "Notice above the queue when it is limited to a key job's strings",
   },
   newTaskHint: {
-    defaultMessage: "Tick the strings for the new task, then choose More → Add to a task…",
-    id: "cGEOyVkohh",
+    defaultMessage: "Tick the strings for the new job, then choose More → Add to a job…",
+    id: "Y/BoIfcu32",
     description:
-      "Notice above the queue when the editor was opened from the jobs page to make a task from strings",
+      "Notice above the queue when the editor was opened from the jobs page to make a job from strings",
   },
   newTaskHintDismiss: {
     defaultMessage: "Dismiss",
-    id: "3Yr0O98xb/",
-    description: "Hides the notice that explains how to make a task from strings",
+    id: "68qnEd1tGR",
+    description: "Hides the notice that explains how to make a job from strings",
   },
   keyJobShowAll: {
     defaultMessage: "Show all strings",

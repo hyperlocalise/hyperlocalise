@@ -22,7 +22,8 @@ func TestContentSyncForwardsToTheWebApp(t *testing.T) {
 		"content_sync_sources": {http.MethodGet, "/", "", (*projectAPI).contentSyncSourcesHandler, map[string]any{}},
 		"content_sync_connections": {
 			http.MethodGet, "/?gitlabConnectionId=gl_1&contentfulConnectionId=cf_1&userId=someone_else", "",
-			(*projectAPI).contentSyncConnectionsHandler, map[string]any{"gitlabConnectionId": "gl_1", "contentfulConnectionId": "cf_1"},
+			(*projectAPI).contentSyncConnectionsHandler,
+			map[string]any{"gitlabConnectionId": "gl_1", "contentfulConnectionId": "cf_1"},
 		},
 		"content_sync_zendesk_sections": {
 			http.MethodGet, "/?connectionId=zd_1", "", (*projectAPI).contentSyncZendeskSectionsHandler, map[string]any{"connectionId": "zd_1"},

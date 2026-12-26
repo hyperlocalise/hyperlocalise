@@ -224,7 +224,7 @@ export const RunningFileTranslation: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Properties")).toBeInTheDocument();
-    await expect(canvas.getByText("Task type")).toBeInTheDocument();
+    await expect(canvas.getByText("Job type")).toBeInTheDocument();
     await expect(canvas.getByText("Running")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
     await expect(

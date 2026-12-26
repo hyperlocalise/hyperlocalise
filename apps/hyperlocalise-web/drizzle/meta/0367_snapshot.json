@@ -1,5 +1,5 @@
 {
-  "id": "0e8c2b52-44b1-451c-9c6d-cc89c575bfdf",
+  "id": "aea195f8-bc06-4487-822e-df1b8beadb50",
   "prevId": "45dbccb9-7bb6-4fec-9cfc-85e45a968e9d",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -45404,6 +45397,34 @@
           ],
           "isUnique": false,
           "where": "\"organization_activity_events\".\"target_kind\" = 'hyperlab_experiment'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_organization_activity_events_org_reference_file": {
+          "name": "idx_organization_activity_events_org_reference_file",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "(\"payload\"->>'fileId')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"organization_activity_events\".\"event_type\" = 'job_reference_file_opened'",
           "concurrently": false,
           "method": "btree",
           "with": {}

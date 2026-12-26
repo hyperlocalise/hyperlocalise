@@ -46,7 +46,7 @@ See [Project QA](/platform/help/quality#project-qa) for how each check and the s
 Create a workflow from the **AI translation with a QA gate** template under **Automations → New**. It translates each new source file with AI, runs QA, and then:
 
 - Announces work that needs no review as ready to ship.
-- Assigns a post-edit review task per language for everything else, due in 48 hours.
+- Assigns a post-edit review job per language for everything else, due in 48 hours.
 
 Because the content domain is set, every run takes the review path. QA and the estimate still tell the reviewer which segments to look at first.
 
@@ -54,7 +54,7 @@ If your rules ask for two reviews of every translation, for example for a medica
 
 Then hold back what is not reviewed yet: in the project settings, set **Deliver translations** to **After two reviews**. Downloads, syncs, integrations and releases leave a string out until two different people have finished a review and it is approved. See [Choose when translations are delivered](/platform/projects/settings#choose-when-translations-are-delivered).
 
-To add a formal sign-off, such as a medical or legal reviewer approving a release, add a **Human approval** step after the review tasks. The run waits until the named person or team chooses **Approve**, **Reject**, or **Request changes** in **Inbox**. See [Pause for a reviewer](/platform/visual-workflows#pause-for-a-reviewer).
+To add a formal sign-off, such as a medical or legal reviewer approving a release, add a **Human approval** step after the review jobs. The run waits until the named person or team chooses **Approve**, **Reject**, or **Request changes** in **Inbox**. See [Pause for a reviewer](/platform/visual-workflows#pause-for-a-reviewer).
 
 ## 5. Limit who can approve
 

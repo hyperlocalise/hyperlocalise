@@ -17,8 +17,8 @@ import { defineMessages } from "react-intl";
 export const sampleCardMessages = defineMessages({
   title: {
     defaultMessage: "Quality check",
-    id: "Sk4QeFO+NO",
-    description: "Title of the card on a finished translation task about checking part of it",
+    id: "VunUgGhsCC",
+    description: "Title of the card on a finished translation job about checking part of it",
   },
   offer: {
     defaultMessage: "Have a second person check some of the strings before you deliver.",
@@ -27,8 +27,8 @@ export const sampleCardMessages = defineMessages({
   },
   start: {
     defaultMessage: "Check a sample",
-    id: "Hbl1HydCtj",
-    description: "Button that opens the dialog to give part of a finished task to a reviewer",
+    id: "mODDLLJE1h",
+    description: "Button that opens the dialog to give part of a finished job to a reviewer",
   },
   checkAnother: {
     defaultMessage: "Check another language",
@@ -78,19 +78,19 @@ export const sampleCardMessages = defineMessages({
   },
   sendBackToHelp: {
     defaultMessage:
-      "The task opens again for {name}, with {errors, plural, one {the error} other {the # errors}} listed on it.",
-    id: "r0SqY8ym3O",
+      "The job opens again for {name}, with {errors, plural, one {the error} other {the # errors}} listed on it.",
+    id: "bJfQpB+Z1m",
     description: "Explains the Send back button of a failed quality sample. {name} translated it",
   },
   sendBack: {
     defaultMessage: "Send back",
-    id: "g3yKg2jvWA",
-    description: "Button: opens the translation task again",
+    id: "iN8kSuOrmz",
+    description: "Button: opens the translation job again",
   },
   sendBackHelp: {
     defaultMessage:
-      "The task opens again, with {errors, plural, one {the error} other {the # errors}} listed on it.",
-    id: "EluZoFKmls",
+      "The job opens again, with {errors, plural, one {the error} other {the # errors}} listed on it.",
+    id: "j5VEgi0jSN",
     description: "Explains the Send back button of a failed quality sample",
   },
   rest: {
@@ -100,8 +100,8 @@ export const sampleCardMessages = defineMessages({
   },
   restHelp: {
     defaultMessage:
-      "{name} gets a proofread task for {strings, plural, one {the # string} other {the # strings}} nobody has checked.",
-    id: "KWeftRGauh",
+      "{name} gets a proofread job for {strings, plural, one {the # string} other {the # strings}} nobody has checked.",
+    id: "x5sYuZi/7P",
     description: "Explains the Review the rest button of a failed quality sample",
   },
   more: {
@@ -121,36 +121,36 @@ export const sampleCardMessages = defineMessages({
     description: "One line that explains a button. action is the text of the button",
   },
   sentBackTo: {
-    defaultMessage: "Sent back to {name}. The task is open again.",
-    id: "y9mio8Dsbt",
+    defaultMessage: "Sent back to {name}. The job is open again.",
+    id: "RJScAJ5Ttl",
     description: "What was done about a failed quality sample",
   },
   sentBack: {
-    defaultMessage: "Sent back. The task is open again.",
-    id: "ujW1IElXAQ",
+    defaultMessage: "Sent back. The job is open again.",
+    id: "3KaMfu/St9",
     description: "What was done about a failed quality sample when no one person translated it",
   },
   restCreated: {
     defaultMessage:
-      "{name} has a proofread task for the other {strings, plural, one {# string} other {# strings}}.",
-    id: "aOImzEYC9Q",
+      "{name} has a proofread job for the other {strings, plural, one {# string} other {# strings}}.",
+    id: "FbpfWNvguV",
     description: "What was done about a failed quality sample",
   },
   restCreatedForNobody: {
     defaultMessage:
-      "There is a proofread task for the other {strings, plural, one {# string} other {# strings}}.",
-    id: "hnVl83z9RV",
+      "There is a proofread job for the other {strings, plural, one {# string} other {# strings}}.",
+    id: "TgwOAnOKE+",
     description:
       "What was done about a failed quality sample whose reviewer has left the workspace since",
   },
   failedToSendBack: {
-    defaultMessage: "Couldn't send the task back",
-    id: "lgQdv6lCNd",
+    defaultMessage: "Couldn't send the job back",
+    id: "B3sR3E8EGR",
     description: "Title of the notice shown when a failed quality sample's action did not work",
   },
   failedToCreate: {
-    defaultMessage: "Couldn't create the proofread task",
-    id: "5ij5Dv2qTS",
+    defaultMessage: "Couldn't create the proofread job",
+    id: "gbyzOQMOW3",
     description: "Title of the notice shown when a failed quality sample's action did not work",
   },
   failedToAdd: {

@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
+import type { FileProgress } from "@/components/ui/file-progress";
 import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
@@ -87,6 +88,7 @@ export function TranslationMemoriesPageView({
   createErrors,
   createFailure,
   isCreating,
+  importProgress,
   onSubmitCreateMemory,
   onCreateMemory,
   onImportMemory,
@@ -128,6 +130,8 @@ export function TranslationMemoriesPageView({
   /** Why the memory could not be made, as the notice of `useFailureNotice`. */
   createFailure?: ReactNode;
   isCreating: boolean;
+  /** How far the file of the new memory is. */
+  importProgress?: FileProgress;
   onSubmitCreateMemory: () => void;
   onCreateMemory: () => void;
   onImportMemory: () => void;
@@ -334,6 +338,7 @@ export function TranslationMemoriesPageView({
         {createForm.importFile ? (
           <FileRow
             file={createForm.importFile}
+            progress={importProgress ?? { state: "picked" }}
             problem={createErrors.importFile}
             disabled={isCreating}
             onRemove={() => onCreateFormChange(withMemoryImportFile(createForm, null))}

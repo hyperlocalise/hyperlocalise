@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { useRecountContentEditorFile } from "@/components/content-editor/file-progress/content-editor-file-counts";
 import { ContentEditorFileProgressBar } from "@/components/content-editor/file-progress/content-editor-file-progress-bar";
 import {
@@ -841,6 +842,7 @@ export function ProjectFileContentEditorWorkspace({
       file: File,
       status: TranslationImportStatus,
       protections?: TranslationImportProtections,
+      onSent?: SentBytes,
     ) => {
       if (!targetLocale) {
         throw new Error(intl.formatMessage(contentEditorImportDialogMessages.importFailed));
@@ -857,6 +859,7 @@ export function ProjectFileContentEditorWorkspace({
           branch,
           status,
           protections,
+          onSent,
         });
         // An import changes translations the editor cannot name; the list keeps its rows in place.
         await Promise.all([
@@ -3226,6 +3229,7 @@ export function ProjectFileContentEditorWorkspace({
                                                           onUploadVisualContext: async (
                                                             segmentId: string,
                                                             file: File,
+                                                            onSent?: SentBytes,
                                                           ) => {
                                                             const visualContext =
                                                               await uploadNativeVisualContextScreenshot(
@@ -3236,6 +3240,7 @@ export function ProjectFileContentEditorWorkspace({
                                                                   sourcePath,
                                                                   externalStringId: segmentId,
                                                                   file,
+                                                                  onSent,
                                                                   ...(branch ? { branch } : {}),
                                                                 },
                                                               );

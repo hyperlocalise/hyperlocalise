@@ -40,14 +40,14 @@ export const jobActionsMessages = defineMessages({
   },
   claimTask: {
     defaultMessage: "Claim",
-    id: "x19Jhe2BnQ",
-    description: "Button on a task given to a group: take the task, so the reader does it",
+    id: "vkzDlc2iQN",
+    description: "Button on a job given to a group: take the job, so the reader does it",
   },
   releaseTask: {
     defaultMessage: "Give back",
-    id: "NhExfsdhtA",
+    id: "2DXUgvloRm",
     description:
-      "Button on a task the reader claimed: give it back so someone else in the group can claim it",
+      "Button on a job the reader claimed: give it back so someone else in the group can claim it",
   },
   moreActions: {
     defaultMessage: "More job actions",

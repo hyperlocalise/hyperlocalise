@@ -10,6 +10,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/components/ui/upload-dropzone";
 import type {
   TranslationImportProtections,
   TranslationImportStatus,
@@ -49,4 +50,5 @@ export type CatBilingualImportHandler = (
   file: File,
   status: TranslationImportStatus,
   protections?: TranslationImportProtections,
+  onSent?: SentBytes,
 ) => Promise<CatBilingualImportCounts>;

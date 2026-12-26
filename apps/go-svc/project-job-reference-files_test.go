@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,9 +11,35 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/activitylog"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
+
+// storingActivityLog saves events at once, as the activity log's worker does a moment later.
+type storingActivityLog struct {
+	t          *testing.T
+	scope      *testenv.Scope
+	err        error
+	actorKinds []string
+}
+
+func (l *storingActivityLog) Ping(context.Context) error { return nil }
+
+func (l *storingActivityLog) Publish(_ context.Context, input activityLogEventInput) error {
+	if l.err != nil {
+		return l.err
+	}
+	if !activitylog.IsImplementedEventType(input.EventType) {
+		return errors.New("unknown event type " + input.EventType)
+	}
+	payload, err := json.Marshal(input.Payload)
+	require.NoError(l.t, err)
+	l.actorKinds = append(l.actorKinds, input.ActorKind)
+	mustActivityEvent(l.t, l.scope, input.ActorKind, input.EventType, input.TargetKind, input.TargetID, payload, time.Now(), &input.ActorUserID)
+	return nil
+}
 
 func TestJobReferenceFiles(t *testing.T) {
 	type fixture struct {
@@ -207,6 +235,80 @@ func TestJobReferenceFiles(t *testing.T) {
 			}
 		}
 		require.Len(t, mustList(t, f, admin, job), 1)
+	})
+
+	t.Run("managers see who opened a file, and who on the job has not", func(t *testing.T) {
+		f := setUp(t, vendorRole)
+		log := &storingActivityLog{t: t, scope: f.scope}
+		f.api.activityLog = log
+		member := f.mustOtherMember(t)
+		_, err := f.scope.Pool.Exec(t.Context(), `update organization_memberships set role = 'admin' where user_id = $1`, member)
+		require.NoError(t, err)
+		admin := projectActor{role: "admin", userID: member, organizationID: f.scope.OrganizationID}
+		vendor := projectActor{role: "reviewer", userID: f.scope.UserID, organizationID: f.scope.OrganizationID, vendor: true}
+		translate := f.mustTask(t, taskSeed{kind: "translation", step: "translate"})
+		review := f.mustTask(t, taskSeed{after: &translate, status: "queued", owner: &member})
+		other := f.mustTask(t, taskSeed{storedFileID: f.otherStoredFile, owner: &member})
+		require.NoError(t, add(t, f, admin, "brief.pdf", translate, other))
+		file := mustList(t, f, admin, translate)[0].ID
+		open := func(actor projectActor, jobID string) {
+			t.Helper()
+			_, err := call(t, f.api.jobReferenceFileDownloadHandler, actor, "", map[string]string{"jobId": jobID, "fileId": file})
+			require.NoError(t, err)
+		}
+
+		// The admin has the review and added the file, so only the vendor is waited for.
+		opens := mustList(t, f, admin, review)[0].Opens
+		require.Len(t, opens, 1)
+		require.Equal(t, vendor.userID, opens[0].UserID)
+		require.True(t, opens[0].OnJob)
+		require.Nil(t, opens[0].OpenedAt)
+		require.Nil(t, mustList(t, f, vendor, translate)[0].Opens)
+
+		// A key of theirs is in the log, and is not them.
+		key := vendor
+		key.credentialID, key.credentialKind = "key_1", "api_key"
+		open(key, translate)
+		require.Equal(t, []string{"api_key"}, log.actorKinds)
+		require.Nil(t, mustList(t, f, admin, translate)[0].Opens[0].OpenedAt)
+
+		open(vendor, translate)
+		first := mustList(t, f, admin, review)[0].Opens
+		require.Len(t, first, 1)
+		require.NotNil(t, first[0].OpenedAt)
+		open(vendor, translate)
+		open(admin, translate)
+		require.Equal(t, []string{"api_key", "user", "user"}, log.actorKinds, "only the first time is logged")
+		require.Equal(t, first, mustList(t, f, admin, review)[0].Opens)
+		// The same file on another job says nothing of people who are not on that job.
+		require.Empty(t, mustList(t, f, admin, other)[0].Opens)
+
+		// Someone who opened it and then gave the job away still did.
+		_, err = f.scope.Pool.Exec(t.Context(), `update jobs set owner_user_id = null where id = $1`, translate)
+		require.NoError(t, err)
+		left := mustList(t, f, admin, review)[0].Opens
+		require.Len(t, left, 1)
+		require.False(t, left[0].OnJob)
+		require.Equal(t, first[0].OpenedAt, left[0].OpenedAt)
+
+		// A person on two jobs with the same file reads it once.
+		_, err = f.scope.Pool.Exec(t.Context(), `update jobs set owner_user_id = $2 where id = $1`, other, vendor.userID)
+		require.NoError(t, err)
+		elsewhere := mustList(t, f, admin, other)[0].Opens
+		require.Len(t, elsewhere, 1)
+		require.True(t, elsewhere[0].OnJob)
+		require.Equal(t, first[0].OpenedAt, elsewhere[0].OpenedAt)
+	})
+
+	t.Run("a file opens also when the activity log is down", func(t *testing.T) {
+		f := setUp(t, "admin")
+		f.api.activityLog = &storingActivityLog{t: t, scope: f.scope, err: errors.New("queue is down")}
+		admin := orgActor(f.scope, "admin")
+		job := f.mustTask(t, taskSeed{})
+		require.NoError(t, add(t, f, admin, "brief.pdf", job))
+		_, err := call(t, f.api.jobReferenceFileDownloadHandler, admin, "",
+			map[string]string{"jobId": job, "fileId": mustList(t, f, admin, job)[0].ID})
+		require.NoError(t, err)
 	})
 
 	t.Run("refuses a job of another project and more than the limit, and keeps no file", func(t *testing.T) {

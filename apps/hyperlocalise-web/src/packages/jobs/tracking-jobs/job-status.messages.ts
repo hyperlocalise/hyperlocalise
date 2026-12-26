@@ -48,27 +48,27 @@ export const jobStatusMessages = defineMessages({
   },
   statusTaskWaiting: {
     defaultMessage: "Waiting",
-    id: "L4rp8G7dxc",
+    id: "TZi+hoX4d4",
     description:
-      "Status of a translate, post-edit or proofread task for a person that waits for the step before it",
+      "Status of a translate, post-edit or proofread job for a person that waits for the step before it",
   },
   statusTaskOpen: {
     defaultMessage: "Open",
-    id: "GDTi0Zg8OS",
+    id: "tSkX7r0hf4",
     description:
-      "Status of a translate, post-edit or proofread task for a person that is ready and that nobody holds yet",
+      "Status of a translate, post-edit or proofread job for a person that is ready and that nobody holds yet",
   },
   statusTaskToDo: {
     defaultMessage: "To do",
-    id: "dxVk8kpdTj",
+    id: "8D4PVfxY4V",
     description:
-      "Status of a translate, post-edit or proofread task for a person that is ready and given to someone",
+      "Status of a translate, post-edit or proofread job for a person that is ready and given to someone",
   },
   statusTaskDone: {
     defaultMessage: "Done",
-    id: "poV20LgDTX",
+    id: "r2z479EycQ",
     description:
-      "Status of a translate, post-edit or proofread task for a person that was marked done",
+      "Status of a translate, post-edit or proofread job for a person that was marked done",
   },
 });
 

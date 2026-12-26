@@ -55,9 +55,9 @@ describe("WorkspaceJobComesAfterField for someone here through a task", () => {
     renderForTaskOwner();
 
     await waitFor(() => expect(mocks.getJob).toHaveBeenCalled());
-    expect(await screen.findByText("Earlier task")).toBeTruthy();
+    expect(await screen.findByText("Earlier job")).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.getByText("This task opens when that one is marked done.")).toBeTruthy();
+    expect(screen.getByText("This job opens when that one is marked done.")).toBeTruthy();
   });
 
   it("links to an earlier task that is also theirs", async () => {

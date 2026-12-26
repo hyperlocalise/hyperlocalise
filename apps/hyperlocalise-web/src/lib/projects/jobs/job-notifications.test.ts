@@ -431,9 +431,9 @@ describe("jobNotificationTitle", () => {
         inputPayload: { metadata: { title: " Launch " } },
       }),
     ).toBe("Launch");
-    expect(jobNotificationTitle(job)).toBe("Proofread task · fr-FR, de-DE");
+    expect(jobNotificationTitle(job)).toBe("Proofread job · fr-FR, de-DE");
     expect(jobNotificationTitle({ kind: "asset_management", inputPayload: null })).toBe(
-      "Asset management task",
+      "Asset management job",
     );
   });
 });

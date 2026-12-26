@@ -42,8 +42,8 @@ export const memoryRoleSelectMessages = defineMessages({
     description: "Translation memory role: receives approved translations only when promoted",
   },
   masterDescription: {
-    defaultMessage: "Gets approved translations when a task chain finishes",
-    id: "y/kkh177py",
+    defaultMessage: "Gets approved translations when a job chain finishes",
+    id: "cNPzocLrqe",
     description: "Description of the Master translation memory role",
   },
   reference: {
@@ -57,9 +57,9 @@ export const memoryRoleSelectMessages = defineMessages({
     description: "Description of the Reference translation memory role",
   },
   autoPromote: {
-    defaultMessage: "Promote when a task chain finishes",
-    id: "jRwBBxQWol",
+    defaultMessage: "Promote when a job chain finishes",
+    id: "C0AkonWqzt",
     description:
-      "Switch on a Master translation memory that promotes approved translations automatically when the last task of a chain is done",
+      "Switch on a Master translation memory that promotes approved translations automatically when the last job of a chain is done",
   },
 });

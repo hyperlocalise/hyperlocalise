@@ -306,15 +306,18 @@ func TestProjectFileActionsForwardWhatPeopleChose(t *testing.T) {
 		},
 		{
 			"a delete on a branch", http.MethodDelete, "/?sourcePath=en.json&branch=feature", "", "delete_file",
-			(*projectAPI).deleteFileHandler, map[string]any{"sourcePath": "en.json", "branch": "feature"},
+			(*projectAPI).deleteFileHandler,
+			map[string]any{"sourcePath": "en.json", "branch": "feature"},
 		},
 		{
 			"a delete on the default branch", http.MethodDelete, "/?sourcePath=en.json", "", "delete_file",
-			(*projectAPI).deleteFileHandler, map[string]any{"sourcePath": "en.json"},
+			(*projectAPI).deleteFileHandler,
+			map[string]any{"sourcePath": "en.json"},
 		},
 		{
 			"a move", http.MethodPost, "/", `{"sourcePath":"en.json","newSourcePath":"app/en.json"}`, "move_file",
-			(*projectAPI).moveFileHandler, map[string]any{"sourcePath": "en.json", "newSourcePath": "app/en.json"},
+			(*projectAPI).moveFileHandler,
+			map[string]any{"sourcePath": "en.json", "newSourcePath": "app/en.json"},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

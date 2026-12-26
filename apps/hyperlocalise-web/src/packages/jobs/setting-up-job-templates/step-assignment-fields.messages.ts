@@ -15,17 +15,17 @@ import { defineMessages } from "react-intl";
 export const jobTemplateAssignmentFieldsMessages = defineMessages({
   modeLabel: {
     defaultMessage: "Who does it",
-    id: "zbhZYkdwy8",
-    description: "Label of the select for how a job template step's task is given out",
+    id: "53ZUWCJMZ7",
+    description: "Label of the select for how a job template step's job is given out",
   },
   modeUnassigned: {
     defaultMessage: "Nobody yet",
-    id: "HsUOkbsnIr",
-    description: "Job template step assignment option: the task is left for a manager to give out",
+    id: "YQy93PjcHi",
+    description: "Job template step assignment option: the job is left for a manager to give out",
   },
   modeUnassignedHint: {
-    defaultMessage: "A manager gives the task to someone later.",
-    id: "IUUW2geyN1",
+    defaultMessage: "A manager gives the job to someone later.",
+    id: "sZ7wIGC/Os",
     description: "Explains the Nobody yet option for who does a job template step",
   },
   modeAtApply: {

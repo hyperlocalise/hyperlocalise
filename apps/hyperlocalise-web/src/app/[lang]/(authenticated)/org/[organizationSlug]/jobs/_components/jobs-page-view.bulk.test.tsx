@@ -223,7 +223,7 @@ describe("jobs list bulk actions", () => {
       })),
     }));
     await userEvent.click(screen.getByRole("button", { name: "Cancel jobs" }));
-    await userEvent.click(await screen.findByRole("checkbox", { name: /Also cancel the tasks/ }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Also cancel the jobs/ }));
     await userEvent.click(screen.getByRole("button", { name: "Cancel 12 jobs" }));
 
     await waitFor(() => expect(store.selectedJobIds).toEqual([]));

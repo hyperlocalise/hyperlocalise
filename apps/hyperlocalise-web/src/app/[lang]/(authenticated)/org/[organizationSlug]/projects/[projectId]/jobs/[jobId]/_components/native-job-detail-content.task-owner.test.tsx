@@ -240,7 +240,7 @@ describe("the task page for someone here through a task they own", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText("This task was already finished or cancelled.").closest("[role=alert]"),
+        screen.getByText("This job was already finished or cancelled.").closest("[role=alert]"),
       ).toHaveTextContent("Couldn't retry the job"),
     );
   });
@@ -267,7 +267,7 @@ describe("the task page for someone here through a task they own", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel job" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(
-      screen.getByText("This task was already finished or cancelled.").closest("[role=alert]"),
+      screen.getByText("This job was already finished or cancelled.").closest("[role=alert]"),
     ).toHaveTextContent("Couldn't cancel the job");
   });
 
@@ -347,7 +347,7 @@ describe("the task page for someone here through a task they own", () => {
     mocks.markDone.mockRejectedValue(
       new GoSvcClientError({
         code: "untranslated_strings",
-        message: "2 strings of this task are not translated yet",
+        message: "2 strings of this job are not translated yet",
         status: 409,
         details: { count: 2 },
       }),
@@ -357,7 +357,7 @@ describe("the task page for someone here through a task they own", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Mark done" }));
     fireEvent.click((await screen.findAllByRole("button", { name: "Mark done" })).at(-1)!);
 
-    await screen.findByText(/2 strings of this task are not translated yet/);
+    await screen.findByText(/2 strings of this job are not translated yet/);
     const link = screen.getByRole("link", { name: "Show untranslated strings" });
     expect(link.getAttribute("href")).toContain("queueFilter=untranslated");
     expect(screen.queryByRole("button", { name: "Complete anyway" })).toBeNull();
@@ -370,7 +370,7 @@ describe("the task page for someone here through a task they own", () => {
       .mockRejectedValueOnce(
         new GoSvcClientError({
           code: "untranslated_strings",
-          message: "2 strings of this task are not translated yet",
+          message: "2 strings of this job are not translated yet",
           status: 409,
           details: { count: 2 },
         }),
@@ -419,7 +419,7 @@ describe("the task page for someone here through a task they own", () => {
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/org/acme/my-jobs"));
     expect(mocks.toastInfo).toHaveBeenCalledWith(
-      "This task is finished or was given to someone else.",
+      "This job is finished or was given to someone else.",
     );
   });
 });
@@ -539,8 +539,8 @@ describe("claimable tasks", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Claim" }));
     await waitFor(() =>
       expect(
-        screen.getByText("Someone else claimed this task first").closest("[role=alert]"),
-      ).toHaveTextContent("Couldn't claim this task"),
+        screen.getByText("Someone else claimed this job first").closest("[role=alert]"),
+      ).toHaveTextContent("Couldn't claim this job"),
     );
     await waitFor(() => expect(screen.queryByRole("button", { name: "Claim" })).toBeNull());
     expect(screen.queryByRole("button", { name: "Give back" })).toBeNull();
@@ -579,7 +579,7 @@ describe("answering a task given to the reader", () => {
     renderPage({ ...reader, canEditJobFields: false, taskOwnerOnly: true });
 
     fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
-    const dialog = await screen.findByRole("dialog", { name: "Decline this task?" });
+    const dialog = await screen.findByRole("dialog", { name: "Decline this job?" });
     await userEvent.type(within(dialog).getByRole("textbox"), " On holiday ");
     fireEvent.click(within(dialog).getByRole("button", { name: "Decline" }));
     await waitFor(() =>
@@ -614,7 +614,7 @@ describe("answering a task given to the reader", () => {
     await waitFor(() =>
       expect(
         screen
-          .getByText("This task is finished or is no longer yours to answer")
+          .getByText("This job is finished or is no longer yours to answer")
           .closest("[role=alert]"),
       ).toHaveTextContent("Couldn't accept"),
     );

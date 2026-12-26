@@ -32,14 +32,14 @@ export const jobDetailAssigneeFieldMessages = defineMessages({
   },
   notHandedOut: {
     defaultMessage: "Not handed out",
-    id: "f24Kokxqli",
+    id: "cIUW0uuGoH",
     description:
-      "A vendor team manager's option that gives a team task back to the team, with no person",
+      "A vendor team manager's option that gives a team job back to the team, with no person",
   },
   outsideTeam: {
     defaultMessage: "Someone not in the team's list",
-    id: "/t9gruUZ70",
+    id: "Cq3bx6WaUY",
     description:
-      "Owner shown to a vendor team manager when the task's owner has left the team or can no longer be handed tasks",
+      "Owner shown to a vendor team manager when the job's owner has left the team or can no longer be handed jobs",
   },
 });

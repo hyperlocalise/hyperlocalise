@@ -162,7 +162,7 @@ describe("jobDetailTaskLayoutFromRecord", () => {
     const layout = jobDetailTaskLayoutFromRecord(job, intl);
 
     expect(layout.properties.map((property) => property.label)).not.toContain("Progress");
-    expect(layout.properties.find((property) => property.label === "Task type")?.value).toBe(
+    expect(layout.properties.find((property) => property.label === "Job type")?.value).toBe(
       "Translation",
     );
   });

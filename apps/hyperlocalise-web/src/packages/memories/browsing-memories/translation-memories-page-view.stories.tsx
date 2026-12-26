@@ -187,6 +187,24 @@ export const ImportDialogOpen: Story = {
   },
 };
 
+/** The new memory's file shows how much of it was sent. */
+export const ImportDialogUploading: Story = {
+  args: {
+    importDialogOpen: true,
+    isCreating: true,
+    importProgress: { state: "sending", sent: 0.4 },
+    createForm: {
+      name: "product",
+      description: "",
+      importFile: new File(["en,fr\n".repeat(400)], "product.csv"),
+    },
+  },
+  play: async () => {
+    const dialog = await within(document.body).findByRole("dialog");
+    await expect(within(dialog).getByText(/· 40%$/)).toBeInTheDocument();
+  },
+};
+
 /** A long name wraps, and a file that can't be read says so below its own name. */
 export const ImportDialogWrongFile: Story = {
   args: {

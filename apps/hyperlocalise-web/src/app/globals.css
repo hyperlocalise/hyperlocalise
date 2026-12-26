@@ -1152,6 +1152,124 @@ html {
   }
 }
 
+/* The upload around a file's icon, see `FileProgressIcon`. */
+@utility file-progress {
+  .file-progress-track,
+  .file-progress-fill {
+    opacity: 0;
+    transition:
+      stroke-dashoffset var(--duration-progress) var(--ease-out-quint),
+      stroke var(--duration-feedback) var(--ease-out-quint),
+      opacity var(--duration-exit) var(--ease-out-quint);
+  }
+  .file-progress-track {
+    stroke: var(--border);
+  }
+  .file-progress-fill,
+  .file-progress-turn {
+    stroke: var(--primary-solid);
+  }
+  /* A thin line in the same blue is hard to see on black. */
+  .dark & :is(.file-progress-fill, .file-progress-turn) {
+    stroke: color-mix(in oklab, var(--ds-blue-700) 55%, var(--ds-blue-900));
+  }
+  .file-progress-fill {
+    stroke-dasharray: 100;
+  }
+  .file-progress-tile {
+    transition: opacity var(--duration-move) var(--ease-out-quint);
+  }
+
+  &:is([data-state="waiting"], [data-state="sending"]) .file-progress-track,
+  &:is([data-state="sending"], [data-state="failed"]) .file-progress-fill {
+    opacity: 1;
+  }
+  &[data-state="waiting"] .file-progress-tile {
+    opacity: 0.6;
+  }
+  &[data-state="finishing"] .file-progress-fill {
+    opacity: 0.28;
+  }
+  &[data-state="failed"] .file-progress-fill {
+    stroke: var(--destructive-solid);
+  }
+
+  .file-progress-turn {
+    stroke-dasharray: 26 74;
+    animation: file-progress-turn 1.4s linear infinite;
+  }
+  .file-progress-badge {
+    animation: file-progress-pop var(--duration-enter) var(--ease-out-quint) both;
+  }
+  .file-progress-check {
+    stroke-dasharray: 1;
+    animation: file-progress-draw var(--duration-enter) var(--ease-out-quint) 80ms both;
+  }
+
+  /* Nothing travels: the outline breathes in place of turning, and the check fades in. */
+  @media (prefers-reduced-motion: reduce) {
+    .file-progress-fill {
+      transition-property: stroke, opacity;
+    }
+    .file-progress-turn {
+      stroke-dasharray: none;
+      animation: file-progress-breathe 1.6s ease-in-out infinite;
+    }
+    .file-progress-badge {
+      animation-name: done-mark-fade;
+    }
+    .file-progress-check {
+      animation: none;
+    }
+  }
+}
+
+@keyframes file-progress-turn {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes file-progress-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes file-progress-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes file-progress-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* A short shake of a `FileDropArea` that refused a file. The reason below it stays. */
+@utility drop-refused {
+  &[data-refused] {
+    animation: drop-refused var(--duration-move) var(--ease-out-quint);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &[data-refused] {
+      animation: none;
+    }
+  }
+}
+
+@keyframes drop-refused {
+  25% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+}
+
 @keyframes done-mark-in {
   from {
     opacity: 0;
@@ -1741,6 +1859,7 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
 }
 
 .upl-bar {
+  transition: transform var(--duration-progress) var(--ease-out-quint);
   position: absolute;
   inset: 0;
   border-radius: inherit;

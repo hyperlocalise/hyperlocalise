@@ -25,6 +25,17 @@ export const fileDropAreaMessages = defineMessages({
     id: "SVXKoM2c0G",
     description: "Default title of an area that takes several dropped files",
   },
+  dropHeld: {
+    defaultMessage: "Drop {count, plural, one {# file} other {# files}} to add",
+    id: "K2ijGQ+Y/e",
+    description: "Title of a drop area while files are dragged over it, before they are dropped",
+  },
+  heldNotAccepted: {
+    defaultMessage:
+      "{count, plural, one {This file can’t be added here} other {Some of these files can’t be added}}",
+    id: "w3fVXQ056a",
+    description: "Title of a drop area while files of a type it does not take are dragged over it",
+  },
   chooseFile: {
     defaultMessage: "Choose file",
     id: "+4tm8x+BFc",

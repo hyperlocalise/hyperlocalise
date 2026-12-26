@@ -267,7 +267,7 @@ describe("WorkflowIssueList", () => {
     ).toBeInTheDocument();
   });
 
-  it("says who is missing when an Assign task step's rules name nobody", () => {
+  it("says who is missing when an Assign job step's rules name nobody", () => {
     renderList({
       issues: [{ code: "invalid_node_config", nodeId: "task", field: "rules", reason: "required" }],
       nodes: [node("task", "action.create_task")],

@@ -217,7 +217,7 @@ func explainUnanswerableTask(ctx context.Context, tx pgx.Tx, actor projectActor,
 		return fmt.Errorf("explain task answer: %w", err)
 	}
 	if owned {
-		return projectFailure(http.StatusConflict, "job_action_unavailable", "Only an open or waiting task for people can be accepted or declined")
+		return projectFailure(http.StatusConflict, "job_action_unavailable", "Only an open or waiting job for people can be accepted or declined")
 	}
 	return projectJobNotFound()
 }
@@ -236,7 +236,7 @@ func (task declinedTask) notificationTitle() string {
 		return strings.TrimSpace(*task.title)
 	}
 	kind := strings.ReplaceAll(task.kind, "_", " ")
-	label := strings.ToUpper(kind[:1]) + kind[1:] + " task"
+	label := strings.ToUpper(kind[:1]) + kind[1:] + " job"
 	if locales := jobPayloadLocales(task.locales); len(locales) > 0 {
 		label += " · " + strings.Join(locales, ", ")
 	}

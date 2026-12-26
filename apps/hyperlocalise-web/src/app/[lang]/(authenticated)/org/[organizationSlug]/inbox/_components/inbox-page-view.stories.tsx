@@ -334,14 +334,14 @@ export const TaskNotificationSelected: Story = {
     jobs: [],
   },
   play: async ({ canvas }) => {
-    const panel = await canvas.findByRole("region", { name: "Task notification" });
+    const panel = await canvas.findByRole("region", { name: "Job notification" });
     await expect(
       within(panel).getByRole("heading", { name: "Post-edit page-1-0-1.json" }),
     ).toBeInTheDocument();
     await expect(within(panel).getByText("Overdue by 6h")).toBeInTheDocument();
     await expect(within(panel).getAllByText("German (Germany)")).not.toHaveLength(0);
     await expect(within(panel).getByText("Otto Klein")).toBeInTheDocument();
-    await expect(within(panel).getByRole("link", { name: "Open task" })).toBeInTheDocument();
+    await expect(within(panel).getByRole("link", { name: "Open job" })).toBeInTheDocument();
     await expect(within(panel).getByRole("heading", { name: "History" })).toBeInTheDocument();
     await expect(within(panel).getAllByRole("listitem")).toHaveLength(4);
   },

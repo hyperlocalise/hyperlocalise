@@ -8,9 +8,8 @@ import (
 	"strings"
 
 	"github.com/antihax/optional"
-	phraseapi "github.com/phrase/phrase-go/v4"
-
 	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
+	phraseapi "github.com/phrase/phrase-go/v4"
 )
 
 // SourceDownloadInput describes one Phrase source locale download.

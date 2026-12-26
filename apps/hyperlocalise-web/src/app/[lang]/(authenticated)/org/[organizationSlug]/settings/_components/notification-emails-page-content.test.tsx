@@ -66,8 +66,8 @@ async function openEmail() {
     </QueryClientProvider>,
   );
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: "Edit Task assigned" }));
-  return { user, sheet: within(await screen.findByRole("dialog", { name: "Task assigned" })) };
+  await user.click(await screen.findByRole("button", { name: "Edit Job assigned" }));
+  return { user, sheet: within(await screen.findByRole("dialog", { name: "Job assigned" })) };
 }
 
 describe("NotificationEmailsPageContent", () => {

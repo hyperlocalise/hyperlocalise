@@ -62,14 +62,14 @@ export const jobActivityViewMessages = defineMessages({
     description: "Job activity row when a user marks the job as failed",
   },
   jobMarkedDone: {
-    defaultMessage: "{name} marked the task as done",
-    id: "zLb2OYI9oM",
-    description: "Job activity row when a user marks a task for people as done",
+    defaultMessage: "{name} marked the job as done",
+    id: "6vZoKKAv96",
+    description: "Job activity row when a user marks a job for people as done",
   },
   jobReopened: {
-    defaultMessage: "{name} reopened the task",
-    id: "m6B0ttYPwh",
-    description: "Job activity row when a manager reopens a task that was marked done",
+    defaultMessage: "{name} reopened the job",
+    id: "dqrof42UOU",
+    description: "Job activity row when a manager reopens a job that was marked done",
   },
   jobTitleChanged: {
     defaultMessage: "{name} changed the title",

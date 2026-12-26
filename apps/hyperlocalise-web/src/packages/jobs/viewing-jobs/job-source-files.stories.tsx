@@ -72,7 +72,7 @@ export const ListOnly: Story = { args: { canOpenEditor: false } };
 export const Loading: Story = { args: { files: [], isLoading: true } };
 
 export const NotLoaded: Story = {
-  args: { files: [], loadError: "Couldn't load task files (503)." },
+  args: { files: [], loadError: "Couldn't load job files (503)." },
 };
 
 export const Empty: Story = { args: { files: [] } };
