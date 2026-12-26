@@ -318,6 +318,7 @@ POST /v1/orgs/{}/projects/{}/branches/{}/merge
 POST /v1/orgs/{}/projects/{}/branches/{}/sync
 GET /v1/orgs/{}/projects/{}/content-editor-behavior
 PATCH /v1/orgs/{}/projects/{}/content-editor-behavior
+GET /v1/orgs/{}/projects/{}/content-editor-behavior/preview
 DELETE /v1/orgs/{}/projects/{}/content-sync
 GET /v1/orgs/{}/projects/{}/content-sync
 POST /v1/orgs/{}/projects/{}/content-sync
@@ -457,6 +458,8 @@ POST /v1/orgs/{}/projects/{}/jobs
 POST /v1/orgs/{}/projects/{}/jobs/{}/actions
 GET /v1/orgs/{}/projects/{}/locale-progress
 PUT /v1/orgs/{}/projects/{}/owning-team-locales
+GET /v1/orgs/{}/projects/{}/placeholder-patterns
+PUT /v1/orgs/{}/projects/{}/placeholder-patterns
 GET /v1/orgs/{}/projects/{}/qa-reports
 POST /v1/orgs/{}/projects/{}/qa-reports
 POST /v1/orgs/{}/projects/{}/qa-reports/annotations
@@ -466,6 +469,8 @@ GET /v1/orgs/{}/projects/{}/qa-reports/latest-findings
 GET /v1/orgs/{}/projects/{}/qa-reports/segments/{}/history
 PATCH /v1/orgs/{}/projects/{}/qa-reports/settings
 GET /v1/orgs/{}/projects/{}/qa-reports/{}
+GET /v1/orgs/{}/projects/{}/repositories
+PUT /v1/orgs/{}/projects/{}/repositories
 GET /v1/orgs/{}/projects/{}/source-changes
 GET /v1/orgs/{}/projects/{}/source-review
 GET /v1/orgs/{}/projects/{}/translation-memories
