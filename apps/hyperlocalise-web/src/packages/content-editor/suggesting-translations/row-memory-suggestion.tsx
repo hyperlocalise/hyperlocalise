@@ -17,6 +17,8 @@ import {
   ContentEditorPluralSuggestionCoverage,
   type ContentEditorPluralSuggestionTarget,
 } from "@/packages/content-editor/reusing-translations/plural-suggestion-coverage";
+import { highlightTmDifferences } from "@/packages/content-editor/reusing-translations/tm-differences";
+import { ContentEditorTmDiffersBadge } from "@/packages/content-editor/reusing-translations/tm-differs-badge";
 import { ContentEditorTmNeedsReviewBadge } from "@/packages/content-editor/reusing-translations/tm-needs-review-badge";
 import { CheckIcon, DatabaseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -39,6 +41,7 @@ import { Text } from "@/components/ui/typography";
  */
 export function ContentEditorSideBySideTmSuggestion({
   match,
+  differentTranslation,
   onUse,
   pluralTarget,
   locale,
@@ -46,6 +49,8 @@ export function ContentEditorSideBySideTmSuggestion({
   /** The language of the translation. */
   locale?: string;
   match: ContentEditorTranslationMemoryMatch;
+  /** The string's translation, given when it says something else than the match. */
+  differentTranslation?: string;
   onUse: () => void;
   /** The plural the match is for, to say which forms it fills. */
   pluralTarget?: ContentEditorPluralSuggestionTarget;
@@ -73,6 +78,11 @@ export function ContentEditorSideBySideTmSuggestion({
             <ContentEditorTmNeedsReviewBadge size="sm" />
           </Column>
         ) : null}
+        {differentTranslation === undefined ? null : (
+          <Column width="content">
+            <ContentEditorTmDiffersBadge size="xs" />
+          </Column>
+        )}
         <Column width="fluid">
           <Text
             size="xsmall"
@@ -81,7 +91,11 @@ export function ContentEditorSideBySideTmSuggestion({
             dir="auto"
             lang={contentLang(locale)}
           >
-            <MessageText text={match.targetText} />
+            {differentTranslation === undefined ? (
+              <MessageText text={match.targetText} />
+            ) : (
+              highlightTmDifferences(match.targetText, differentTranslation, locale)
+            )}
           </Text>
           <ContentEditorPluralSuggestionCoverage
             target={pluralTarget}

@@ -255,6 +255,11 @@
                   "who": "Translator"
                 },
                 {
+                  "id": "editor.suggest.memory.differs",
+                  "title": "See that a translation differs from the memory, and how",
+                  "who": "Reviewer"
+                },
+                {
                   "id": "editor.suggest.memory.lookup",
                   "title": "Look up a word in the memory, glossary and project",
                   "who": "Translator"

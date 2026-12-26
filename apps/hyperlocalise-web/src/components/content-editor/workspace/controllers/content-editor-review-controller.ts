@@ -63,6 +63,8 @@ export interface ContentEditorReviewControllerPorts {
   loadConcordance?: (
     segmentId: string,
   ) => Promise<ContentEditorSegmentConcordanceResult | undefined>;
+  /** The string was approved, so the memory has its translation now. */
+  onMemoryLearned?: (segmentId: string, sourceText: string) => void;
 }
 
 /** Workspace surface the review controller may read and change. */
@@ -840,6 +842,7 @@ export class ContentEditorReviewController {
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
     if (!this.workspace.beginWrite(segmentId, "approve")) return;
     const draftAtSubmission = this.workspace.segments.drafts.get(segmentId)?.targetText;
+    const sourceText = this.workspace.getSegmentView(segmentId)?.sourceText;
     try {
       // Resolve the next row before the status change so Needs Review (and other
       // filters) can drop the approved segment without losing navigation.
@@ -883,6 +886,8 @@ export class ContentEditorReviewController {
               : (this.workspace.queue.segments[0]?.id ?? "")),
         );
       }
+      // After moving on, so that only a string that stays open is looked up again at once.
+      if (sourceText !== undefined) this.ports.onMemoryLearned?.(segmentId, sourceText);
     } catch (error) {
       if (!this.isCurrentFileScope(fileScopeGeneration)) {
         return;
@@ -1084,6 +1089,7 @@ export class ContentEditorReviewController {
             ) {
               this.workspace.removeQueueSegmentIfClean(segmentId);
             }
+            this.ports.onMemoryLearned?.(segmentId, segment.sourceText);
           } catch (error) {
             if (this.isCurrentFileScope(fileScopeGeneration)) {
               counts.failed += 1;

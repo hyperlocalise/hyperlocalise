@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { editTmSegmentMessages } from "../../packages/content-editor/reusing-translations/edit-tm-segment.messages";
+import { contentEditorTmDiffersBadgeMessages } from "../../packages/content-editor/reusing-translations/tm-differs-badge.messages";
 import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";
 import { randomUUID } from "node:crypto";
 
@@ -397,6 +398,68 @@ describe("glossary and translation memory help in the editor", () => {
           },
           { timeout: 90_000, interval: 2_000 },
         );
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.suggest.memory > editor.suggest.memory.differs
+    it(
+      "marks an exact match that says something else, until the translation agrees or is approved",
+      async () => {
+        const PAY = "Pay now";
+        const { page, project, file } = await asAdmin([
+          {
+            key: "tm.checkout",
+            sourceText: GO_TO_CHECKOUT,
+            text: PAY_IN_FRENCH,
+            status: "needs_review",
+          },
+          { key: "tm.pay", sourceText: PAY, text: "Payer maintenant", status: "needs_review" },
+        ]);
+        await seedEditorMemory(
+          project,
+          { [GO_TO_CHECKOUT]: CHECKOUT_IN_FRENCH, [PAY]: "Payer maintenant" },
+          { writable: true },
+        );
+        await openContentEditor(page, project, file.sourcePath);
+        const row = editorRow(page, GO_TO_CHECKOUT);
+        const payRow = editorRow(page, PAY);
+        const differs = (scope: Locator) =>
+          scope.getByText(uiText(contentEditorTmDiffersBadgeMessages.differs), { exact: true });
+
+        await openRow(row);
+        await openEditorTool(page, "tm");
+        const match = await waitForTmMatch(page, CHECKOUT_IN_FRENCH);
+        await differs(match).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await differs(row).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+        // Using the match, and then going back to other words.
+        await targetBox(row).click();
+        await page.keyboard.press("Alt+Digit1");
+        await differs(match).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+        await differs(row).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+        await typeTranslation(page, row, PAY_IN_FRENCH);
+        await differs(row).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+        // A translation that agrees with the memory has no badge.
+        await openRow(payRow);
+        await waitForTmMatch(page, "Payer maintenant");
+        await page.waitForTimeout(SETTLE_MS);
+        expect(await differs(page.locator("body")).count()).toBe(0);
+
+        // Approving is not stopped, and teaches the memory. The older entry stays beside it.
+        await approveTranslation(row);
+        await vi.waitFor(async () => {
+          expect((await readTranslations(project.projectId))["tm.checkout"]).toEqual({
+            text: PAY_IN_FRENCH,
+            status: "approved",
+          });
+        }, SAVED);
+        await openRow(row);
+        await waitForTmMatch(page, PAY_IN_FRENCH);
+        await waitForTmMatch(page, CHECKOUT_IN_FRENCH);
+        await page.waitForTimeout(SETTLE_MS);
+        expect(await differs(page.locator("body")).count()).toBe(0);
       },
       TEST_TIMEOUT_MS,
     );

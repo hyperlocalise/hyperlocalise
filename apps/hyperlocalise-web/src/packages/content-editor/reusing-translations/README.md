@@ -6,6 +6,9 @@ What the translation memories know about a string.
 - `tm-match-shortcuts.tsx`: `useContentEditorTmMatchUse`, which uses a match with 1 to 3 and asks
   before a weak one
 - `tm-match-quality.ts`: how good a match is
+- `memory-difference.ts` and `use-memory-difference.ts`: which exact matches say something else than
+  the translation, once the person stops typing. `tm-differs-badge.tsx` marks them, and
+  `tm-differences.tsx` marks the words
 - `tm-search.tsx`: looks up a word in memories, glossaries and earlier translations. The app gives the
   search with `ContentEditorTmSearchContext`
 - `edit-tm-segment.tsx`: changes an entry of a memory. The app gives the requests as

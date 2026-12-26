@@ -142,6 +142,7 @@ import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-cos
 import { isOutOfCredit } from "@/components/ui/ai-cost";
 import { MatchScore } from "@/components/ui/match-score";
 import { bestInlineTmMatch } from "@/packages/content-editor/reusing-translations/tm-match-quality";
+import { useMemoryDifference } from "@/packages/content-editor/reusing-translations/use-memory-difference";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
   SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
@@ -518,6 +519,22 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     isFocused && canEditTarget && !isAssetSegment && onUseTmMatch
       ? bestInlineTmMatch(intelligence?.translationMemoryMatches)
       : undefined;
+  // Copies with different translations have their own badge, and no one text to compare.
+  const differentMatchIds = useMemoryDifference({
+    matches: bestTmMatch ? intelligence?.translationMemoryMatches : undefined,
+    translation: hasTranslationVariants
+      ? undefined
+      : {
+          text: segment.targetText,
+          sourceText: segment.sourceText,
+          targetLocale: segment.targetLocale,
+          messageFormat: segment.messageFormat,
+          isPluralForm: Boolean(rowSegment.pluralCategory),
+        },
+    scope: `${segment.id}:${segment.targetLocale}`,
+  });
+  const translationUnlikeMatch =
+    bestTmMatch && differentMatchIds.has(bestTmMatch.id) ? segment.targetText : undefined;
   // A failed save has its own notice under the translation. A closed Compact row has no room for
   // it, so its QA mark turns red instead.
   const showsFailure = !isCompact || isFocused;
@@ -1470,6 +1487,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       locale={segment.targetLocale}
                       key={`${segment.id}:${bestTmMatch.id}`}
                       match={bestTmMatch}
+                      differentTranslation={translationUnlikeMatch}
                       onUse={() => onUseTmMatch(bestTmMatch)}
                     />
                   ) : null}
@@ -1679,6 +1697,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           locale={segment.targetLocale}
                           key={`${segment.id}:${bestTmMatch.id}`}
                           match={bestTmMatch}
+                          differentTranslation={translationUnlikeMatch}
                           pluralTarget={pluralSuggestionTarget}
                           onUse={() => onUseTmMatch(bestTmMatch)}
                         />
