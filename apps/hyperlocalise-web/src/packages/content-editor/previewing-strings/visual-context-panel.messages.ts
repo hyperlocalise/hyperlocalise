@@ -63,6 +63,11 @@ export const contentEditorVisualContextPanelMessages = defineMessages({
     id: "kWMaY8JWYA",
     description: "Button label for uploading a visual context screenshot",
   },
+  uploadingPercent: {
+    defaultMessage: "Uploading {percent}",
+    id: "26oYx5UXOi",
+    description: "On the add screenshot row while the image is sent, such as Uploading 45%",
+  },
   uploading: {
     defaultMessage: "Uploading screenshot…",
     id: "7pcrbzwv6o",

@@ -37,6 +37,7 @@ import { importTranslationsDialogMessages } from "@/packages/files/importing-tra
 import { allowedTranslationImportProtections } from "@/packages/files/importing-translations/translation-import-options";
 import type { StartedTranslationImport } from "@/packages/files/importing-translations/translation-import-results";
 import type { FilesToUpload } from "@/packages/files/uploading-files/files-to-upload";
+import type { FileSending } from "@/packages/files/uploading-files/file-sending";
 import { fileKey, sourcePathForFile } from "@/packages/files/uploading-files/picked-files";
 import {
   translatedUpload,
@@ -163,10 +164,14 @@ export function useProjectFileUploads({
   const uploadResult = useSelectionResult();
   const uploadFailure = useFailureNotice();
   const uploadRun = useBulkRun<"upload">();
+  const [sending, setSending] = useState<ReadonlyMap<string, FileSending>>(() => new Map());
+  const showSending = (file: File, next: FileSending) =>
+    setSending((current) => new Map(current).set(fileKey(file), next));
   const uploadFiles = useMutation({
     onMutate: () => {
       uploadResult.clear();
       uploadFailure.clear();
+      setSending(new Map());
     },
     mutationFn: async ({
       files,
@@ -201,7 +206,10 @@ export function useProjectFileUploads({
             purpose: "project_source",
             file,
             fallbackMessage,
+            onSent: (sent, total) =>
+              showSending(file, sent < total ? { state: "sending", sent } : { state: "finishing" }),
           });
+          showSending(file, { state: "finishing" });
           await goSvcClient.project.uploadFile(organizationSlug, projectId, {
             uploadId,
             sourcePath: sourcePathForFile(file),
@@ -263,7 +271,14 @@ export function useProjectFileUploads({
       const result = await uploadRun.run("upload", {
         items: [...files],
         run: async ([file]) => {
-          await uploadSource(file);
+          showSending(file, { state: "sending", sent: 0 });
+          try {
+            await uploadSource(file);
+          } catch (error) {
+            showSending(file, { state: "failed" });
+            throw error;
+          }
+          showSending(file, { state: "uploaded" });
           // The import waits for the source to be read, so it can start right away.
           for (const translationImport of translationImports) {
             if (translationImport.file === file) await startImport(translationImport);
@@ -410,6 +425,7 @@ export function useProjectFileUploads({
     },
     uploading: uploadFiles.isPending,
     progress: uploadRun.progress,
+    sending,
     stopping: uploadRun.isStopping,
     onStop: uploadRun.stop,
     result:

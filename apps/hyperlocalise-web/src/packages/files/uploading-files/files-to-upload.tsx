@@ -24,7 +24,9 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import { Title, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { formatFileSize } from "@/components/ui/format-file-size";
+import { formatPercentDone, percentOf } from "@/lib/primitives/percent-done";
 import type {
   TranslationImportProtections,
   TranslationImportStatus,
@@ -32,6 +34,7 @@ import type {
 import { TranslationImportOptions } from "@/packages/files/importing-translations/translation-import-options";
 
 import { filesToUploadMessages as messages } from "./files-to-upload.messages";
+import { bytesToSend, type FileSending } from "./file-sending";
 import { fileKey, MAX_PICKED_FILES, sourcePathForFile } from "./picked-files";
 import type { TranslatedUpload } from "./translated-upload";
 
@@ -67,6 +70,7 @@ export function FilesToUpload({
   translations,
   uploading = false,
   progress = null,
+  sending,
   stopping = false,
   onStop,
   result,
@@ -90,6 +94,8 @@ export function FilesToUpload({
   uploading?: boolean;
   /** Files uploaded so far. */
   progress?: { completed: number; failed?: number; total: number } | null;
+  /** How far each file is, by `fileKey`. A file not in here waits for its turn. */
+  sending?: ReadonlyMap<string, FileSending>;
   /** The upload ends after the file being sent. */
   stopping?: boolean;
   /** The files left stay in the list. */
@@ -100,6 +106,7 @@ export function FilesToUpload({
   onUpload: () => void;
 }) {
   const intl = useIntl();
+  const bytes = bytesToSend(files, sending);
   const hasWrongSource = files.some((file) => wrongSourceLocales?.has(fileKey(file)));
 
   return (
@@ -128,12 +135,20 @@ export function FilesToUpload({
           <FormattedMessage {...messages.upload} />
         </Button>
       </Row>
-      {progress && progress.total > 1 ? (
+      {progress ? (
         <Box paddingTop="1.5u">
           <OperationProgress
-            label={<FormattedMessage {...messages.uploadProgress} />}
-            {...progress}
-            onStop={onStop}
+            label={
+              <FormattedMessage
+                {...(bytes.sent < bytes.total ? messages.uploadProgress : messages.finishing)}
+                values={{ count: progress.total }}
+              />
+            }
+            completed={bytes.sent}
+            total={bytes.total}
+            unit="bytes"
+            failed={progress.failed}
+            onStop={progress.total > 1 ? onStop : undefined}
             isStopping={stopping}
           />
         </Box>
@@ -176,7 +191,11 @@ export function FilesToUpload({
                       wrap="wrap"
                       constrainChildren={false}
                     >
-                      {fileKindAndSize(intl, file)}
+                      {uploading ? (
+                        <SendingFile file={file} sending={sending?.get(fileKey(file))} />
+                      ) : (
+                        fileKindAndSize(intl, file)
+                      )}
                       {translated ? (
                         <Badge intent="info" appearance="muted">
                           <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
@@ -251,6 +270,35 @@ export function FilesToUpload({
       ) : null}
     </Box>
   );
+}
+
+/** The line under a file's name while the upload runs. */
+function SendingFile({ file, sending }: { file: File; sending: FileSending | undefined }) {
+  const intl = useIntl();
+  const size = formatFileSize(intl, file.size);
+  switch (sending?.state) {
+    case undefined:
+      return <FormattedMessage {...messages.fileWaiting} values={{ size }} />;
+    case "sending":
+      return (
+        <Text tagName="span" size="inherit" numeric="tabular">
+          <FormattedMessage
+            {...messages.fileSending}
+            values={{
+              sent: formatFileSize(intl, sending.sent),
+              size,
+              percent: formatPercentDone(intl, percentOf(sending.sent, file.size)),
+            }}
+          />
+        </Text>
+      );
+    case "finishing":
+      return <FormattedMessage {...messages.fileFinishing} values={{ size }} />;
+    case "uploaded":
+      return <FormattedMessage {...messages.fileUploaded} values={{ size }} />;
+    case "failed":
+      return <FormattedMessage {...messages.fileFailed} />;
+  }
 }
 
 function UploadOptionCheckbox({

@@ -115,8 +115,38 @@ export const Checking: Story = {
   },
 };
 
+/** Each file says how far it is, and the bar counts the bytes of all of them. */
 export const Uploading: Story = {
-  args: { uploading: true, progress: { completed: 1, total: 2 }, onStop: fn() },
+  args: {
+    files: [CHECKOUT, XLIFF, CATALOG, SETTINGS],
+    uploading: true,
+    progress: { completed: 1, total: 4 },
+    sending: new Map([
+      [fileKey(CHECKOUT), { state: "uploaded" }],
+      [fileKey(XLIFF), { state: "finishing" }],
+      [fileKey(CATALOG), { state: "sending", sent: 105 * 1024 }],
+    ]),
+    onStop: fn(),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("105 KB of 210 KB · 50%")).toBeVisible();
+    await expect(canvas.getByText("48 KB · Finishing")).toBeVisible();
+    await expect(canvas.getByText("1 KB · Waiting")).toBeVisible();
+    await expect(await canvas.findByText("155 KB of 261 KB · 59%")).toBeVisible();
+  },
+};
+
+/** One file shows it too. Its server work goes on after the last byte. */
+export const FinishingOneFile: Story = {
+  args: {
+    files: [CATALOG],
+    uploading: true,
+    progress: { completed: 0, total: 1 },
+    sending: new Map([[fileKey(CATALOG), { state: "finishing" }]]),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Finishing the upload")).toBeVisible();
+  },
 };
 
 /** Some files uploaded. The others are still in the list, with why. */

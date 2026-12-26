@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { isContentEditorQueueFiltered } from "@/packages/content-editor/filtering-strings/no-strings";
 import { isServerQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
@@ -197,10 +198,10 @@ export function selectUploadVisualContext(store: Workspace) {
   if (!onUploadVisualContext) {
     return undefined;
   }
-  return async (segmentId: string, file: File) => {
+  return async (segmentId: string, file: File, onSent?: SentBytes) => {
     store.viewInputs.beginVisualContextUpload(segmentId);
     try {
-      await onUploadVisualContext(segmentId, file);
+      await onUploadVisualContext(segmentId, file, onSent);
     } finally {
       store.viewInputs.endVisualContextUpload(segmentId);
     }
@@ -469,7 +470,7 @@ export function selectDetailsPanelProps(
       permissions.canUploadVisualContext && !isContentEditorSegmentReadOnly(segment),
     isUploadingVisualContext: store.viewInputs.uploadingVisualContextSegmentIds.has(segment.id),
     onUploadVisualContext: uploadVisualContext
-      ? (file: File) => uploadVisualContext(segment.id, file)
+      ? (file: File, onSent?: SentBytes) => uploadVisualContext(segment.id, file, onSent)
       : undefined,
     showMaxLengthEditor: permissions.isNativeProject,
     isMaxLengthSaving: inputs.isMaxLengthSaving ?? false,
