@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { FlagEmoji } from "@/components/ui/language";
 import { useState } from "react";
 import Link from "next/link";
@@ -26,7 +27,6 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -75,6 +75,7 @@ export function NavUser({
   showBillingLink?: boolean;
   showMembersLink?: boolean;
   user: {
+    id?: string;
     name: string;
     email: string;
     avatar: string;
@@ -84,13 +85,6 @@ export function NavUser({
   const [languageDialogOpen, setLanguageDialogOpen] = useState(false);
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const isMobile = useIsMobile();
-  const initials =
-    user.name
-      .split(" ")
-      .slice(0, 2)
-      .map((namePart) => namePart[0])
-      .join("")
-      .toUpperCase() || "HL";
 
   return (
     <>
@@ -101,10 +95,12 @@ export function NavUser({
               <DropdownMenuTrigger
                 render={
                   <Button variant="outline" size="icon-sm" shape="pill">
-                    <Avatar size="md">
-                      <AvatarImage src={user.avatar} alt={user.name} />
-                      <AvatarFallback>{initials}</AvatarFallback>
-                    </Avatar>
+                    <PersonAvatar
+                      userId={user.id}
+                      name={user.name}
+                      avatarUrl={user.avatar}
+                      size="md"
+                    />
                     <VisuallyHidden>
                       <FormattedMessage
                         {...navUserMessages.openAccountMenu}
@@ -124,10 +120,12 @@ export function NavUser({
           <DropdownMenuGroup>
             <DropdownMenuLabel>
               <Row spacing="1u" alignY="center" textSize="small" textAlign="start" width="auto">
-                <Avatar>
-                  <AvatarImage src={user.avatar} alt={user.name} />
-                  <AvatarFallback>{initials}</AvatarFallback>
-                </Avatar>
+                <PersonAvatar
+                  userId={user.id}
+                  name={user.name}
+                  avatarUrl={user.avatar}
+                  size="default"
+                />
                 <div className="grid min-w-0 flex-1 text-start text-sm leading-tight">
                   <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
                     {user.name}

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useMemo, useState } from "react";
 import { useDoneMark } from "@/components/ui/done-mark";
@@ -36,6 +37,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
+import { LockedNote } from "@/components/ui/locked";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -268,6 +270,12 @@ export function LinkedRepositoriesPanel({
         }
       />
 
+      {!canManage ? (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.managerOnly} />
+        </LockedNote>
+      ) : null}
+
       {isLoading ? (
         <Rows spacing="1u">
           <Skeleton shape="control" height={16} width="full" />
@@ -369,28 +377,37 @@ export function LinkedRepositoriesPanel({
                     </Box>
                   ) : null}
                 </Box>
-                <div className="grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
-                  <Input
-                    value={repository.label}
-                    maxLength={40}
-                    disabled={!editable}
-                    placeholder={intl.formatMessage(messages.labelPlaceholder)}
-                    aria-label={intl.formatMessage(messages.labelAria, {
-                      repository: repository.fullName,
-                    })}
-                    onChange={(event) => patch(index, { label: event.currentTarget.value })}
-                  />
-                  <Input
-                    value={repository.pathHint}
-                    maxLength={255}
-                    disabled={!editable}
-                    placeholder={intl.formatMessage(messages.pathHintPlaceholder)}
-                    aria-label={intl.formatMessage(messages.pathHintAria, {
-                      repository: repository.fullName,
-                    })}
-                    onChange={(event) => patch(index, { pathHint: event.currentTarget.value })}
-                  />
-                </div>
+                {/* What nobody filled in is left out for people who can't change it. */}
+                {editable || repository.label || repository.pathHint ? (
+                  <ViewOnlyFields when={!editable}>
+                    <div className="grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+                      {editable || repository.label ? (
+                        <Input
+                          value={repository.label}
+                          maxLength={40}
+                          placeholder={intl.formatMessage(messages.labelPlaceholder)}
+                          aria-label={intl.formatMessage(messages.labelAria, {
+                            repository: repository.fullName,
+                          })}
+                          onChange={(event) => patch(index, { label: event.currentTarget.value })}
+                        />
+                      ) : null}
+                      {editable || repository.pathHint ? (
+                        <Input
+                          value={repository.pathHint}
+                          maxLength={255}
+                          placeholder={intl.formatMessage(messages.pathHintPlaceholder)}
+                          aria-label={intl.formatMessage(messages.pathHintAria, {
+                            repository: repository.fullName,
+                          })}
+                          onChange={(event) =>
+                            patch(index, { pathHint: event.currentTarget.value })
+                          }
+                        />
+                      ) : null}
+                    </div>
+                  </ViewOnlyFields>
+                ) : null}
               </Box>
             </ListItem>
           ))}

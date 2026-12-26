@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import {
   AutomationsIcon,
   GlossariesIcon,
@@ -29,7 +30,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { getRoleLabel } from "@/packages/workspace/managing-members/members";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { Box } from "@/components/ui/layout/box";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Column } from "@/components/ui/layout/column";
 import { List, ListItem } from "@/components/ui/list";
@@ -37,7 +37,6 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
-import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import type { SyncProvider } from "@/packages/projects/syncing-content/content-sync";
 import { OriginIcon } from "@/packages/projects/tracking-syncs/origin-icon";
@@ -233,9 +232,7 @@ function PreviewResource({ icon, name }: { icon: ReactNode; name: string }) {
 function PreviewMember({ name, role, note }: { name: string; role: string; note: ReactNode }) {
   return (
     <li className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0">
-      <Avatar size="sm">
-        <AvatarFallback identity={name}>{identityInitials(name)}</AvatarFallback>
-      </Avatar>
+      <PersonAvatar name={name} />
       <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {name}
       </Text>
@@ -252,11 +249,11 @@ function PreviewMember({ name, role, note }: { name: string; role: string; note:
 /** A stylised app window showing the workspace as setup fills it. Decorative only. */
 export function WorkspaceSetupPreview({
   workspaceName,
-  initials,
+  userName,
   view,
 }: {
   workspaceName: string;
-  initials: string;
+  userName: string;
   view: WorkspaceSetupPreviewView;
 }) {
   const section =
@@ -284,9 +281,7 @@ export function WorkspaceSetupPreview({
           </Text>
         </Row>
         <Box tagName="span" flexSize="grow" />
-        <Avatar size="sm">
-          <AvatarFallback>{initials}</AvatarFallback>
-        </Avatar>
+        <PersonAvatar name={userName} />
       </div>
       <div className="flex grow pe-2 pb-2">
         <div className="flex w-11 shrink-0 flex-col items-center gap-1.5 pt-1">
@@ -355,11 +350,5 @@ export const ConnectedWorkspaceSetupPreview = observer(function ConnectedWorkspa
       break;
   }
 
-  return (
-    <WorkspaceSetupPreview
-      workspaceName={workspaceName}
-      initials={identityInitials(userName)}
-      view={view}
-    />
-  );
+  return <WorkspaceSetupPreview workspaceName={workspaceName} userName={userName} view={view} />;
 });

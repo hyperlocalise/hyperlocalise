@@ -170,6 +170,8 @@ function OnboardingCard(props: StepFrameProps) {
         if (!open) onSkip();
       }}
     >
+      {/* One step of a tour: Back, Skip and Next, and nothing to fill in. */}
+      {/* oxlint-disable-next-line hyperlocalise/dialog-shape */}
       <DialogContent
         showCloseButton={false}
         data-onboarding-step={step.id}

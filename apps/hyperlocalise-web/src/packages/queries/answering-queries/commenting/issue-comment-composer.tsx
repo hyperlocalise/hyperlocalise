@@ -16,10 +16,10 @@ import { PaperPlaneRightIcon } from "@phosphor-icons/react";
 import { useCallback, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 
@@ -37,15 +37,6 @@ type IssueCommentComposerProps = {
   variant?: "card" | "inline";
   onCancel?: () => void;
 };
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export function IssueCommentComposer({
   actions,
@@ -106,10 +97,7 @@ export function IssueCommentComposer({
   if (variant === "inline") {
     return (
       <div className="flex items-start gap-2">
-        <Avatar size="sm">
-          {writer.avatarUrl ? <AvatarImage src={writer.avatarUrl} alt="" /> : null}
-          <AvatarFallback>{initials(displayName)}</AvatarFallback>
-        </Avatar>
+        <PersonAvatar userId={writer.id} name={displayName} avatarUrl={writer.avatarUrl} />
         <Box minWidth="0" flexSize="grow">
           <MarkdownEditor
             key={`${restored}:${editorKey}`}

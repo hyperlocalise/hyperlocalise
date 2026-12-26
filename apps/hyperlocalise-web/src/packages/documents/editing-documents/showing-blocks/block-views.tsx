@@ -43,6 +43,7 @@ import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
@@ -286,25 +287,26 @@ function MdxComponentView({ node, editor, updateAttributes }: NodeViewProps) {
                   {intl.formatMessage(messages.mdxNoProperties)}
                 </Text>
               ) : (
-                props.map((prop) => (
-                  <label key={prop.name} className="flex flex-col gap-1">
-                    <Text tagName="span" font="mono" size="xsmall" tone="subtle">
-                      {prop.name}
-                    </Text>
-                    <Input
-                      defaultValue={prop.value}
-                      disabled={!editor.isEditable}
-                      onBlur={(event) => {
-                        const value = event.currentTarget.value;
-                        if (value !== prop.value) {
-                          updateAttributes({
-                            openTag: writeJsxStringProp(openTag, prop.name, value),
-                          });
-                        }
-                      }}
-                    />
-                  </label>
-                ))
+                <ViewOnlyFields when={!editor.isEditable}>
+                  {props.map((prop) => (
+                    <label key={prop.name} className="flex flex-col gap-1">
+                      <Text tagName="span" font="mono" size="xsmall" tone="subtle">
+                        {prop.name}
+                      </Text>
+                      <Input
+                        defaultValue={prop.value}
+                        onBlur={(event) => {
+                          const value = event.currentTarget.value;
+                          if (value !== prop.value) {
+                            updateAttributes({
+                              openTag: writeJsxStringProp(openTag, prop.name, value),
+                            });
+                          }
+                        }}
+                      />
+                    </label>
+                  ))}
+                </ViewOnlyFields>
               )}
             </PopoverContent>
           </Popover>
