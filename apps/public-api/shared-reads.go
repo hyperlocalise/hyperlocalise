@@ -2,12 +2,18 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 )
 
 // sharedReadTimeout stops a shared read that no client can still be waiting for.
 const sharedReadTimeout = writeTimeout
+
+// errSharedReadStopped is what the requests that wait for a read get when it panicked.
+var errSharedReadStopped = errors.New("the shared read stopped before it finished")
 
 // sharedReads lets requests that ask for the same slow number at the same time wait for one query
 // instead of each running it. Counting a large project's strings takes every core of the database
@@ -38,7 +44,10 @@ func sharedRead[T any](ctx context.Context, reads *sharedReads, query string, ar
 	if reads == nil {
 		return read(ctx)
 	}
-	result := reads.join(fmt.Sprintf("%s\n%#v", query, args), func() (any, error) {
+	result := reads.join(fmt.Sprintf("%s\n%#v", query, args), func() (value any, err error) {
+		// Here and not in run, so that after a panic run still answers those who wait and goes on.
+		defer background.Recover(ctx, "public_api_shared_read")
+		err = errSharedReadStopped
 		// The first request may leave while others still wait.
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sharedReadTimeout)
 		defer cancel()
@@ -73,7 +82,8 @@ func (s *sharedReads) join(key string, read func() (any, error)) *sharedResult {
 	return result
 }
 
-// run does the read, then the ones that requests asked for meanwhile.
+// run does the read, then the ones that requests asked for meanwhile. The reads recover from their
+// own panics.
 func (s *sharedReads) run(key string, result *sharedResult) {
 	for result != nil {
 		result.value, result.err = result.read()
