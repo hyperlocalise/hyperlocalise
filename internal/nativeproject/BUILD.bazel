@@ -6,6 +6,7 @@ go_library(
         "archived.go",
         "branch.go",
         "branch-apply.go",
+        "branch-messages.go",
         "branch-queries.go",
         "branch-settings.go",
         "branch-synced-keys.go",

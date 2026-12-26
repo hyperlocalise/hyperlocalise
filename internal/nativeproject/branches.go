@@ -199,42 +199,70 @@ type CreateBranchInput struct {
 	BaseBranchName  *string
 	CreatedByUserID string
 	Clone           *bool
+	// BeforeCommit runs last in the transaction that makes the branch, so what it writes is saved
+	// with the branch or not at all. May be nil.
+	BeforeCommit BranchHook
+}
+
+// BranchHook gets the branch that a transaction made or merged into.
+type BranchHook func(ctx context.Context, tx pgx.Tx, branchID, branchName string) error
+
+func (hook BranchHook) run(ctx context.Context, tx pgx.Tx, branch branchRow) error {
+	if hook == nil {
+		return nil
+	}
+	return hook(ctx, tx, branch.ID, branch.Name)
+}
+
+// CheckCreateBranch reports why CreateBranch would refuse input, without making anything.
+func CheckCreateBranch(ctx context.Context, db DB, input CreateBranchInput) error {
+	_, err := checkCreateBranch(ctx, db, input)
+	return err
+}
+
+// checkCreateBranch returns the branch that the new one starts from.
+func checkCreateBranch(ctx context.Context, db DB, input CreateBranchInput) (*branchRow, error) {
+	name := NormalizeBranchName(input.Name)
+	if !ValidBranchName(name) {
+		return nil, branchErr("invalid_branch_name")
+	}
+	if input.BaseBranchName != nil && strings.TrimSpace(*input.BaseBranchName) != "" && !ValidBranchName(*input.BaseBranchName) {
+		return nil, branchErr("invalid_branch_name")
+	}
+	if err := validateBranchTitle(trimmedTitle(input.Title)); err != nil {
+		return nil, err
+	}
+	taken, err := findActiveByName(ctx, db, input.ProjectID, name)
+	if err != nil {
+		return nil, err
+	}
+	if taken != nil {
+		return nil, branchErr("branch_name_taken")
+	}
+	// Files and strings belong to a branch by name, so the new branch would take over what a merged
+	// branch of that name kept.
+	if kept, err := branchHasContent(ctx, db, input.ProjectID, name); err != nil {
+		return nil, err
+	} else if kept {
+		return nil, branchErr("branch_name_taken")
+	}
+	base, err := resolveBaseBranch(ctx, db, input.ProjectID, input.BaseBranchName)
+	if err != nil {
+		return nil, err
+	}
+	if base == nil {
+		return nil, branchErr("branch_not_found")
+	}
+	return base, nil
 }
 
 // CreateBranch clones an active branch. clone defaults to true.
 func CreateBranch(ctx context.Context, pool Pool, input CreateBranchInput) (BranchRecord, error) {
-	name := NormalizeBranchName(input.Name)
-	if !ValidBranchName(name) {
-		return BranchRecord{}, branchErr("invalid_branch_name")
-	}
-	if input.BaseBranchName != nil && strings.TrimSpace(*input.BaseBranchName) != "" && !ValidBranchName(*input.BaseBranchName) {
-		return BranchRecord{}, branchErr("invalid_branch_name")
-	}
-	title := trimmedTitle(input.Title)
-	if err := validateBranchTitle(title); err != nil {
-		return BranchRecord{}, err
-	}
-	taken, err := findActiveByName(ctx, pool, input.ProjectID, name)
+	base, err := checkCreateBranch(ctx, pool, input)
 	if err != nil {
 		return BranchRecord{}, err
 	}
-	if taken != nil {
-		return BranchRecord{}, branchErr("branch_name_taken")
-	}
-	// Files and strings belong to a branch by name, so the new branch would take over what a merged
-	// branch of that name kept.
-	if kept, err := branchHasContent(ctx, pool, input.ProjectID, name); err != nil {
-		return BranchRecord{}, err
-	} else if kept {
-		return BranchRecord{}, branchErr("branch_name_taken")
-	}
-	base, err := resolveBaseBranch(ctx, pool, input.ProjectID, input.BaseBranchName)
-	if err != nil {
-		return BranchRecord{}, err
-	}
-	if base == nil {
-		return BranchRecord{}, branchErr("branch_not_found")
-	}
+	name, title := NormalizeBranchName(input.Name), trimmedTitle(input.Title)
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return BranchRecord{}, err
@@ -260,6 +288,9 @@ func CreateBranch(ctx context.Context, pool Pool, input CreateBranchInput) (Bran
 		}
 	}
 	if err := recordClonedKeys(ctx, tx, input.ProjectID, created.ID, name, base.Name); err != nil {
+		return BranchRecord{}, err
+	}
+	if err := input.BeforeCommit.run(ctx, tx, created); err != nil {
 		return BranchRecord{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -396,6 +427,31 @@ type MergeBranchInput struct {
 	// ActorUserID is recorded on the revisions and sync changes the merge writes; empty records
 	// the system.
 	ActorUserID string
+	// BeforeCommit runs last in the transaction that merges, with the target. What it writes is
+	// saved with the merge or not at all. It runs again when the merge starts over. May be nil.
+	BeforeCommit BranchHook
+}
+
+// CheckMergeBranch reports why MergeBranch would refuse input, without merging anything.
+func CheckMergeBranch(ctx context.Context, db DB, input MergeBranchInput) error {
+	if err := validateOptionalBranchName(input.TargetName); err != nil {
+		return err
+	}
+	_, _, err := checkMergeBranch(ctx, db, input)
+	return err
+}
+
+func checkMergeBranch(ctx context.Context, db DB, input MergeBranchInput) (source, target *branchRow, err error) {
+	source, target, err = mergePair(ctx, db, input.ProjectID, input.SourceName, input.TargetName)
+	if err != nil {
+		return nil, nil, err
+	}
+	if child, err := hasActiveChild(ctx, db, source.ID); err != nil {
+		return nil, nil, err
+	} else if child {
+		return nil, nil, branchErr("has_child_branches")
+	}
+	return source, target, nil
 }
 
 // MergeBranch copies accepted changes onto the parent and marks the source merged.
@@ -421,14 +477,9 @@ func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (Branch
 }
 
 func mergeBranchOnce(ctx context.Context, pool Pool, input MergeBranchInput) (BranchRecord, []ScreenshotObject, error) {
-	source, target, err := mergePair(ctx, pool, input.ProjectID, input.SourceName, input.TargetName)
+	source, target, err := checkMergeBranch(ctx, pool, input)
 	if err != nil {
 		return BranchRecord{}, nil, err
-	}
-	if child, err := hasActiveChild(ctx, pool, source.ID); err != nil {
-		return BranchRecord{}, nil, err
-	} else if child {
-		return BranchRecord{}, nil, branchErr("has_child_branches")
 	}
 	sourceKeys, err := loadKeySnapshots(ctx, pool, input.ProjectID, source.Name)
 	if err != nil {
@@ -499,6 +550,9 @@ func mergeBranchOnce(ctx context.Context, pool Pool, input MergeBranchInput) (Br
 		if err := deleteBranchContent(ctx, tx, input.ProjectID, source.Name); err != nil {
 			return BranchRecord{}, nil, err
 		}
+	}
+	if err := input.BeforeCommit.run(ctx, tx, *target); err != nil {
+		return BranchRecord{}, nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return BranchRecord{}, nil, err

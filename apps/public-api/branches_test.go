@@ -8,6 +8,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/stretchr/testify/require"
 )
 
@@ -20,6 +21,26 @@ type fakeBranchStore struct {
 	branchMerge     branchMerge
 	branches        []nativeproject.BranchRecord
 	branchChanges   []nativeproject.MergeChange
+	operation       operations.Operation
+	operationErr    error
+	operationKey    string
+	operationID     string
+	replayed        bool
+}
+
+func (s *fakeBranchStore) startBranchMerge(_ context.Context, _ principal, projectID, name string, merge branchMerge, key string) (operations.Operation, bool, error) {
+	s.branchProjectID, s.branchName, s.branchMerge, s.operationKey = projectID, name, merge, key
+	return s.operation, s.replayed, s.operationErr
+}
+
+func (s *fakeBranchStore) getOperation(_ context.Context, _ principal, id string) (operations.Operation, error) {
+	s.operationID = id
+	return s.operation, s.operationErr
+}
+
+func (s *fakeBranchStore) cancelOperation(_ context.Context, _ principal, id string) (operations.Operation, error) {
+	s.operationID = id
+	return s.operation, s.operationErr
 }
 
 func (s *fakeBranchStore) listProjectBranches(_ context.Context, _ principal, projectID string) ([]nativeproject.BranchRecord, error) {

@@ -12,6 +12,7 @@ import (
 	editor_export "github.com/hyperlocalise/hyperlocalise/internal/i18n/editor-export"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/hyperlocalise/hyperlocalise/internal/projecttemplate"
 	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
@@ -218,6 +219,9 @@ type resourceStore interface {
 	getProjectBranch(context.Context, principal, string, string) (nativeproject.BranchRecord, error)
 	previewBranchMerge(context.Context, principal, string, string, *string) ([]nativeproject.MergeChange, error)
 	mergeProjectBranch(context.Context, principal, string, string, branchMerge) (nativeproject.BranchRecord, error)
+	startBranchMerge(ctx context.Context, actor principal, projectID, name string, merge branchMerge, idempotencyKey string) (operation operations.Operation, replayed bool, err error)
+	getOperation(ctx context.Context, actor principal, id string) (operations.Operation, error)
+	cancelOperation(ctx context.Context, actor principal, id string) (operations.Operation, error)
 }
 
 type postgresStore struct {
@@ -232,6 +236,8 @@ type postgresStore struct {
 	glossaryImports glossaryImportQueue
 	// matches queues automatic screenshot matching; nil disables matching and relocation.
 	matches screenshotMatchQueue
+	// operations queues slow requests of clients that prefer to poll; nil answers them when done.
+	operations operations.Publisher
 	// autumn checks the workspace's project limit; nil allows one project, as go-svc does.
 	autumn *autumnClient
 	// webhookSecrets mints encrypted signing secrets from the web app. Create and rotate

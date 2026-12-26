@@ -1,0 +1,34 @@
+load("@rules_go//go:def.bzl", "go_library")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+go_library(
+    name = "branchops",
+    srcs = ["branchops.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/branchops",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/activitylog",
+        "//internal/nativeproject",
+        "//internal/objectstore",
+        "//internal/operations",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)
+
+go_integration_test(
+    name = "branchops_test",
+    srcs = ["branchops_test.go"],
+    embed = [":branchops"],
+    deps = [
+        "//internal/nativeproject",
+        "//internal/operations",
+        "//internal/testenv",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
+    ],
+)

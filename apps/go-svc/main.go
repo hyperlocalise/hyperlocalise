@@ -24,6 +24,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/hyperlocalise/hyperlocalise/internal/ota"
 	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
@@ -167,7 +168,13 @@ func main() {
 	}
 	h.evalQueue = evalQueue
 	h.contentEditor = &editorCatAPI{matchPublisher: visualContextMatchPublisher, spellChecker: spellChecker, queries: h.issueSheets}
-	h.projects = &projectAPI{activityLog: activityLogPublisher, tms: tms}
+	operationsQueue, operationsQueueErr := operations.PublisherFromEnv(context.Background())
+	if operationsQueueErr != nil {
+		slog.Warn("configure operations publisher failed", "error", operationsQueueErr)
+	} else if operationsQueue == nil {
+		slog.Warn("operations_publisher_disabled", "reason", "missing_queue_url", "environment_variable", operations.QueueURLEnv)
+	}
+	h.projects = &projectAPI{activityLog: activityLogPublisher, tms: tms, operations: operationsQueue}
 	h.conversations = &conversationAPI{}
 	h.automations = &automationAPI{activityLog: activityLogPublisher}
 	h.overview = &overviewAPI{}

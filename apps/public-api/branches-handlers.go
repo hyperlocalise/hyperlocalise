@@ -1,10 +1,12 @@
 package main
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 )
 
 // branchErrorResponses maps nativeproject branch error codes, with the same statuses as go-svc's
@@ -180,13 +182,32 @@ func (s apiServer) projectBranchMerge(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_branch_name", "Enter a valid branch name")
 		return
 	}
-	branch, err := s.store.mergeProjectBranch(r.Context(), p, projectID, name, branchMerge{
+	merge := branchMerge{
 		TargetName:  target,
 		Strategy:    body.Strategy,
 		DeleteAfter: body.DeleteAfter,
 
 		PropagateRemovals: body.PropagateRemovals,
-	})
+	}
+	if operations.Asked(r) {
+		key, ok := operationKey(w, r)
+		if !ok {
+			return
+		}
+		operation, replayed, err := s.store.startBranchMerge(r.Context(), p, projectID, name, merge, key)
+		switch {
+		case err == nil:
+			writeOperationStarted(w, operation, replayed)
+			return
+		case errors.Is(err, operations.ErrKeyReused):
+			writeError(w, http.StatusUnprocessableEntity, "idempotency_key_reused", "Idempotency-Key was already used with a different request")
+			return
+		case !errors.Is(err, errNoOperations):
+			writeBranchStoreError(w, err, "start branch merge")
+			return
+		}
+	}
+	branch, err := s.store.mergeProjectBranch(r.Context(), p, projectID, name, merge)
 	if err != nil {
 		writeBranchStoreError(w, err, "merge branch")
 		return
