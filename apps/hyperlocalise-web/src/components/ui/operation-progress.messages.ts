@@ -20,6 +20,11 @@ export const operationProgressMessages = defineMessages({
     id: "2bBi67Hw0L",
     description: "How far a bulk action is: items finished out of all items",
   },
+  bytes: {
+    defaultMessage: "{completed} of {total} · {percent}",
+    id: "+QYpoBeyfJ",
+    description: "How much of an upload was sent, such as 7.5 MB of 11 MB · 68%",
+  },
   countSoFar: {
     defaultMessage: "{completed, number} so far",
     id: "RTWTsm7Yr/",

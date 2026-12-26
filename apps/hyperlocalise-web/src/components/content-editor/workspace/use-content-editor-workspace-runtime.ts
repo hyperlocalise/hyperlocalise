@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
@@ -332,8 +333,12 @@ export function useContentEditorWorkspaceRuntime({
       ...(editingOverrides?.onUploadImage ? { onUploadImage: editingOverrides.onUploadImage } : {}),
       ...(editingOverrides?.onUploadVisualContext
         ? {
-            onUploadVisualContext: async (segmentId: string, file: File) => {
-              const visualContext = await editingOverrides.onUploadVisualContext?.(segmentId, file);
+            onUploadVisualContext: async (segmentId: string, file: File, onSent?: SentBytes) => {
+              const visualContext = await editingOverrides.onUploadVisualContext?.(
+                segmentId,
+                file,
+                onSent,
+              );
               if (visualContext) {
                 store.mergeSegmentIntelligence(segmentId, { visualContext });
               }

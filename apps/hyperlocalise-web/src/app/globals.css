@@ -1741,6 +1741,7 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
 }
 
 .upl-bar {
+  transition: transform var(--duration-progress) var(--ease-out-quint);
   position: absolute;
   inset: 0;
   border-radius: inherit;

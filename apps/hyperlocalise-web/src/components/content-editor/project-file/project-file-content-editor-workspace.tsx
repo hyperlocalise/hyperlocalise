@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { useRecountContentEditorFile } from "@/components/content-editor/file-progress/content-editor-file-counts";
 import { ContentEditorFileProgressBar } from "@/components/content-editor/file-progress/content-editor-file-progress-bar";
 import {
@@ -3217,6 +3218,7 @@ export function ProjectFileContentEditorWorkspace({
                                                           onUploadVisualContext: async (
                                                             segmentId: string,
                                                             file: File,
+                                                            onSent?: SentBytes,
                                                           ) => {
                                                             const visualContext =
                                                               await uploadNativeVisualContextScreenshot(
@@ -3227,6 +3229,7 @@ export function ProjectFileContentEditorWorkspace({
                                                                   sourcePath,
                                                                   externalStringId: segmentId,
                                                                   file,
+                                                                  onSent,
                                                                   ...(branch ? { branch } : {}),
                                                                 },
                                                               );

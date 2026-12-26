@@ -18,6 +18,7 @@ import { useEffect, type ReactElement, type ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { stubUploadRequests } from "@/test/mocks/stub-upload-requests";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import { createProjectFileRecord } from "./project-files.fixture";
@@ -573,6 +574,8 @@ describe("ProjectFilesPageContent uploads", () => {
     project.uploadFile.mockReset();
     project.uploadFile.mockResolvedValue({});
     project.importTranslations.mockReset();
+    stubUploadRequests();
+    // The translation imports send their files without reporting how far they are.
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(null, { status: 200 })),
@@ -612,10 +615,7 @@ describe("ProjectFilesPageContent uploads", () => {
   });
 
   it("names the file when storage or the network fails", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(null, { status: 403 })),
-    );
+    stubUploadRequests({ status: 403 });
     await expect(uploadMutation.run(variables)).resolves.toMatchObject({
       result: { failed: [en, home], firstError: new Error("Couldn't upload en.json") },
     });

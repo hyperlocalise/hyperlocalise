@@ -4,6 +4,7 @@ Picking source files for a project, and what an upload does with them.
 
 - `add-files-button.tsx`: `AddFilesButton`, which opens the file picker
 - `files-to-upload.tsx`: `FilesToUpload`, the picked files with the options of the upload, its progress and what failed
+- `file-sending.ts`: `FileSending`, how far one file is, and `bytesToSend` for all of them
 - `picked-files.ts`: `addPickedFiles`, `fileKey` and `sourcePathForFile`, and how many files one upload takes
 - `translated-upload.ts`: `translatedUpload`, which translations a picked XLIFF file or String Catalog brings along
 

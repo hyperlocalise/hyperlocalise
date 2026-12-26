@@ -593,10 +593,13 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | What reports back                                   | What to show                                                 | Props                 |
   | --------------------------------------------------- | ------------------------------------------------------------ | --------------------- |
   | Each item or batch, out of a known total            | Bar and count: "Deleting screenshots, 12 of 50"              | `completed`, `total`  |
+  | The bytes of an upload                              | Bar, sizes and percent for all files, and each file's own under its name: "7.5 MB of 11 MB · 68%" | `completed`, `total`, `unit="bytes"` |
   | Each batch, but the total is unknown or an estimate | Count only: "Approving entries, 4,000 so far"                | `completed`           |
   | One request for many items                          | The size in the label, no bar: "Updating 40 jobs"            | `label`               |
   | One slow request (publish, import preview, export)  | The work in the label, and a line after ten seconds          | `label`, `slowHint`   |
   | A page or list that is loading                      | `Skeleton` in the shape of the content, not this component   |                       |
+
+  An upload isn't over at 100%: once every byte is sent, say "Finishing" until the server has saved the file. `fetch` can't report bytes, so send the file with [`fetchReportingSent`](apps/hyperlocalise-web/src/lib/file-storage/fetch-reporting-sent.ts).
 
   Never move a bar on a timer or pass an estimate as `total`. To get a real count, send the work in batches or have the server report progress. When the server saves each item on its own, sending about ten at a time is enough: see the issue and job bulk actions.
   Why: "is it stuck?" is the question a spinner cannot answer, and a bar that lies once is not believed again.

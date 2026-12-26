@@ -24,10 +24,13 @@ const meta = {
     disabled: false,
     compact: false,
     wide: false,
-    onUpload: async () => {
-      await new Promise((resolve) => {
-        window.setTimeout(resolve, 900);
-      });
+    onUpload: async (file, onSent) => {
+      for (const part of [0.3, 0.6, 1]) {
+        onSent(file.size * part, file.size);
+        await new Promise((resolve) => {
+          window.setTimeout(resolve, 300);
+        });
+      }
     },
   },
   decorators: [

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { QueriesIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useMemo, useState } from "react";
 import { ImagesIcon, RulerIcon, TagIcon, TextAaIcon } from "@phosphor-icons/react";
@@ -153,7 +154,7 @@ export type ContentEditorDetailsSectionProps = {
   onTmSegmentMutated?: () => void;
   canUploadVisualContext?: boolean;
   isUploadingVisualContext?: boolean;
-  onUploadVisualContext?: (file: File) => void | Promise<void>;
+  onUploadVisualContext?: (file: File, onSent?: SentBytes) => void | Promise<void>;
   /** Loads an HTML capture for the rendered preview. Without it, only screenshots show. */
   loadVisualContextPreview?: ContentEditorVisualContextPreviewLoader;
   /** Loads a video capture for the player. Without it, videos do not show. */
