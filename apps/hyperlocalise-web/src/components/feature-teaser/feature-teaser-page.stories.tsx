@@ -98,7 +98,7 @@ export const Reports: Story = {
     ).toBeInTheDocument();
     await expect(canvas.getByText("Q3 localisation volume")).toBeInTheDocument();
     await expect(
-      canvas.getByText("Track words, time, and cost by project and locale"),
+      canvas.getByText("Track words, time, and cost by project and language"),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Request a demo" })).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Contact us" })).toBeInTheDocument();

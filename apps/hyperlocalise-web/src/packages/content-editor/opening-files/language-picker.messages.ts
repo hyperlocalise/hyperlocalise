@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const languagePickerMessages = defineMessages({
   targetLocaleAriaLabel: {
-    defaultMessage: "Target locale",
-    id: "McaXYZeuHm",
+    defaultMessage: "Target language",
+    id: "+Z3YlXmxWz",
     description: "Accessible label for the CAT header target locale select",
   },
   localePlaceholder: {
-    defaultMessage: "Locale",
-    id: "YOYL3H2qOe",
+    defaultMessage: "Language",
+    id: "Cv7guiVSab",
     description: "Placeholder for the CAT header target locale select when empty",
   },
   localeCode: {
@@ -31,13 +31,13 @@ export const languagePickerMessages = defineMessages({
     description: "Locale code shown in parentheses next to the locale display name",
   },
   searchLocales: {
-    defaultMessage: "Search locales",
-    id: "XcFJwnnrYw",
+    defaultMessage: "Search languages",
+    id: "xV5cYoF8Dv",
     description: "Placeholder and label for the search box in the CAT header target locale picker",
   },
   noMatchingLocales: {
-    defaultMessage: "No matching locales",
-    id: "erBXPIZo2r",
+    defaultMessage: "No matching languages",
+    id: "n6j1KTfhf+",
     description: "Empty state when the CAT header target locale search matches nothing",
   },
 });

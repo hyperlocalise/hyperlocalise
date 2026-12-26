@@ -26,13 +26,13 @@ export const addDomainDialogMessages = defineMessages({
     description: "Dialog description",
   },
   editLocalesTitle: {
-    id: "aMDdzu5mOx",
-    defaultMessage: "Edit locales",
+    id: "5GNYqRMz0+",
+    defaultMessage: "Edit languages",
     description: "Dialog title when editing saved research locales",
   },
   editLocalesHelp: {
-    id: "YT+yFQwxhg",
-    defaultMessage: "These locales apply to every research view for {domain}.",
+    id: "O8Ixm+Rsvu",
+    defaultMessage: "These languages apply to every research view for {domain}.",
     description: "Help text when editing saved research locales",
   },
   detailsStep: {

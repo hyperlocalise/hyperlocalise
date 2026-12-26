@@ -110,8 +110,8 @@ export const capturesSectionMessages = defineMessages({
     description: "Label of the variant choices of a captured story",
   },
   localeLabel: {
-    defaultMessage: "Locale",
-    id: "BkZ3FCOJvP",
+    defaultMessage: "Language",
+    id: "/T5hyiefbN",
     description: "Label of the locale choices of a captured story",
   },
   capturedAt: {
@@ -269,14 +269,15 @@ export const capturesSectionMessages = defineMessages({
     description: "Error of a preview upload that is not a zip with a manifest",
   },
   errorManifestInvalid: {
+    // oxlint-disable-next-line hyperlocalise/one-name -- The field in the file is called locale.
     defaultMessage: "manifest.json is missing a screen, locale, viewport or nodes.",
     id: "WrBvkwJkEo",
     description: "Error of a preview upload whose manifest cannot be read",
   },
   errorMismatch: {
     defaultMessage:
-      "This bundle shows a different screen, viewport, variant or locale. Replace only with a capture of the same one.",
-    id: "E4Zqjb+s9k",
+      "This bundle shows a different screen, viewport, variant or language. Replace only with a capture of the same one.",
+    id: "wcMoUH+Tn/",
     description: "Error when replacing a capture with a bundle of another screen",
   },
   errorInvalid: {

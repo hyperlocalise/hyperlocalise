@@ -276,7 +276,7 @@ describe("Agent timeline", () => {
   it("keeps the failure reason next to the progress of the one unfinished locale", () => {
     render(activity(timedOutJobEvents));
     expect(
-      screen.getByText(/timed out\. Retrying usually works\. 1 of 2 locales saved/),
+      screen.getByText(/timed out\. Retrying usually works\. 1 of 2 languages saved/),
     ).toBeVisible();
   });
 

@@ -58,7 +58,7 @@ export const LocalesInFile: Story = {
       "hyperlocalise-brand-and-product-names-2026-Q4-final-v12.csv",
       ["locale,word", ...rows].join("\n"),
     );
-    const list = await dialog.findByRole("list", { name: "Words per locale" });
+    const list = await dialog.findByRole("list", { name: "Words per language" });
     await expect(within(list).getAllByRole("listitem")).toHaveLength(6);
     await expect(within(list).getAllByText("New")).toHaveLength(5);
     await userEvent.click(dialog.getByRole("combobox", { name: "Import into" }));

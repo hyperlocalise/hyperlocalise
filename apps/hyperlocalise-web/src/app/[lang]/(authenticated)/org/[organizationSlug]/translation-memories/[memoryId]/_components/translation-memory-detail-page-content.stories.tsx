@@ -352,10 +352,12 @@ export const ExportDialog: Story = {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Export" }));
     const dialog = within(await screen.findByRole("dialog"));
     await expect(await dialog.findByText(/^About/)).toBeInTheDocument();
-    await expect(dialog.queryByRole("button", { name: /^Target locale:/ })).not.toBeInTheDocument();
+    await expect(
+      dialog.queryByRole("button", { name: /^Target language:/ }),
+    ).not.toBeInTheDocument();
     await userEvent.click(dialog.getByRole("combobox", { name: "File format" }));
     await userEvent.click(await screen.findByRole("option", { name: /^XLIFF/ }));
-    await expect(dialog.getByRole("button", { name: /^Target locale:/ })).toBeInTheDocument();
+    await expect(dialog.getByRole("button", { name: /^Target language:/ })).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: /^Include:/ }));
     const project = await screen.findByRole("menuitemcheckbox", { name: "Project" });
     await userEvent.click(project);
@@ -365,11 +367,11 @@ export const ExportDialog: Story = {
       dialog.getByRole("button", { name: "Include: Keys, Context, Project, Author, Dates" }),
     ).toBeInTheDocument();
     // A locale that is not in the list can be typed.
-    await userEvent.click(dialog.getByRole("button", { name: /^Target locale:/ }));
+    await userEvent.click(dialog.getByRole("button", { name: /^Target language:/ }));
     await userEvent.keyboard("sw-ug");
     await userEvent.click(await screen.findByRole("option", { name: "Use sw-UG" }));
     await expect(
-      dialog.getByRole("button", { name: "Target locale: Swahili (Uganda)" }),
+      dialog.getByRole("button", { name: "Target language: Swahili (Uganda)" }),
     ).toBeInTheDocument();
   },
 };
@@ -391,7 +393,7 @@ export const AddEntry: Story = {
     await userEvent.click(dialog.getByRole("combobox", { name: "Review state" }));
     await userEvent.click(await screen.findByRole("option", { name: "Draft" }));
     await expect(dialog.getByRole("button", { name: "Insert {count}" })).toBeEnabled();
-    await userEvent.click(dialog.getByRole("button", { name: /^Target locale:/ }));
+    await userEvent.click(dialog.getByRole("button", { name: /^Target language:/ }));
     await userEvent.type(await screen.findByRole("combobox", { name: /Search/ }), "ar-AE");
     await userEvent.click(await screen.findByRole("option", { name: /ar-AE/ }));
     await expect(target).toHaveAttribute("dir", "rtl");

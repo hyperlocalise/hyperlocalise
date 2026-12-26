@@ -61,8 +61,8 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA zero findings",
   },
   segments: {
-    defaultMessage: "Segments scanned",
-    id: "0tbfPe4rk/",
+    defaultMessage: "Strings scanned",
+    id: "nZSEzNGZY8",
     description: "Project QA segment count label",
   },
   errors: {
@@ -81,13 +81,13 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA last run label",
   },
   locale: {
-    defaultMessage: "Locale",
-    id: "nBr337kZJ1",
+    defaultMessage: "Language",
+    id: "IwHA+SltnY",
     description: "Project QA locale filter",
   },
   allLocales: {
-    defaultMessage: "All locales",
-    id: "adTqYP7Vjb",
+    defaultMessage: "All languages",
+    id: "f9/8SZeLVB",
     description: "Project QA all locales filter",
   },
   check: {

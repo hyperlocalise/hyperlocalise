@@ -32,8 +32,9 @@ export const guidelineTextDialogMessages = defineMessages({
     description: "Title for the new typed guideline dialog",
   },
   createDescription: {
-    defaultMessage: "Write the guidance. Locales and projects are already set on the upload page.",
-    id: "lty6wrMmF0",
+    defaultMessage:
+      "Write the guidance. Languages and projects are already set on the upload page.",
+    id: "mdj2rVkIDI",
     description: "Description for the new typed guideline dialog",
   },
   editTitle: {

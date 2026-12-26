@@ -97,10 +97,10 @@ export const PartialFailure: Story = {
     items: buildJobActivity(partialFailureJobEvents, { jobStatus: "succeeded" }),
   },
   play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.getByText("Translated 2 of 3 locales.")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("Translated 2 of 3 languages.")).toBeVisible());
     await waitFor(() =>
       expect(
-        canvas.getByRole("link", { name: "Remaining locales continue in a follow-up job" }),
+        canvas.getByRole("link", { name: "Remaining languages continue in a follow-up job" }),
       ).toBeVisible(),
     );
   },
@@ -150,7 +150,7 @@ export const AllLocalesFailed: Story = {
       expect(canvas.getByRole("link", { name: "Retried in a new job" })).toBeVisible(),
     );
     await expect(
-      canvas.queryByRole("link", { name: "Remaining locales continue in a follow-up job" }),
+      canvas.queryByRole("link", { name: "Remaining languages continue in a follow-up job" }),
     ).not.toBeInTheDocument();
   },
 };

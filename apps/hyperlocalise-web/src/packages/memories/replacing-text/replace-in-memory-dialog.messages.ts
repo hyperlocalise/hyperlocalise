@@ -177,13 +177,13 @@ export const replaceInMemoryDialogMessages = defineMessages({
     description: "Find and replace option: look in the source texts and the translations",
   },
   localeLabel: {
-    defaultMessage: "Target locale",
-    id: "n3tju/iRqb",
+    defaultMessage: "Target language",
+    id: "d+jkdUjTLQ",
     description: "Label of the find and replace choice of one target locale",
   },
   allLocales: {
-    defaultMessage: "Every locale",
-    id: "CFqyqqJKTe",
+    defaultMessage: "Every language",
+    id: "63ZLk0xBkg",
     description: "Find and replace option: do not limit it to one target locale",
   },
   previewSkippedMarkup: {

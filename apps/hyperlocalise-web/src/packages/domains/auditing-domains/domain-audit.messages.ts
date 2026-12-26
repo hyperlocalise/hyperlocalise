@@ -21,8 +21,8 @@ export const domainAuditMessages = defineMessages({
   },
   intro: {
     defaultMessage:
-      "Checks every template and locale version on up to {pageLimit} pages, using the same scored checks as the free audit.",
-    id: "zQ5x0hI+m6",
+      "Checks every template and language version on up to {pageLimit} pages, using the same scored checks as the free audit.",
+    id: "4hX3jIhq68",
     description: "Introduction on the domain deep localisation audit page",
   },
   runAudit: {
@@ -82,8 +82,8 @@ export const domainAuditMessages = defineMessages({
   },
   emptyDescription: {
     defaultMessage:
-      "Run a deep audit to check hreflang, language tags, translation coverage and layout on every template and locale.",
-    id: "ZxikgHYAIB",
+      "Run a deep audit to check hreflang, language tags, translation coverage and layout on every template and language.",
+    id: "qdB88ZlzZj",
     description: "Empty state description when a domain has no deep audit runs",
   },
   prototypeTitle: {
@@ -147,8 +147,8 @@ export const domainAuditMessages = defineMessages({
     description: "Label for the number of page templates a deep audit covered",
   },
   localesLabel: {
-    defaultMessage: "Locales",
-    id: "wzRJGWlWN6",
+    defaultMessage: "Languages",
+    id: "oe4ej78Bm9",
     description: "Label for the number of locales a deep audit detected",
   },
   diffTitle: {
@@ -232,8 +232,8 @@ export const domainAuditMessages = defineMessages({
     description: "Label of the page template filter on deep audit findings",
   },
   filterLocale: {
-    defaultMessage: "Locale",
-    id: "WZx6Kx+bpQ",
+    defaultMessage: "Language",
+    id: "5VZzz6RUjL",
     description: "Label of the locale filter on deep audit findings",
   },
   filterAll: {

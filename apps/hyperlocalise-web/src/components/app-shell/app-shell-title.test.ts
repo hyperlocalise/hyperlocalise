@@ -37,7 +37,7 @@ describe("getAppShellTitle", () => {
     ["/org/acme/projects/proj_1/agent-runs", "Agent Runs"],
     ["/org/acme/projects/proj_1/activity", "Activity"],
     ["/org/acme/projects/proj_1/context", "Context"],
-    ["/org/acme/projects/proj_1/locales", "Locales"],
+    ["/org/acme/projects/proj_1/locales", "Languages"],
     ["/org/acme/projects/proj_1/qa", "QA"],
     ["/org/acme/projects/proj_1/reports", "Reports"],
     ["/org/acme/projects/proj_1/reviews", "Reviews"],

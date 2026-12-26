@@ -16,23 +16,23 @@ import { defineMessages } from "react-intl";
 
 export const issueLocalePickerMessages = defineMessages({
   placeholder: {
-    defaultMessage: "Select locale",
-    id: "KYOkDtqOsb",
+    defaultMessage: "Select language",
+    id: "3sIipfwJWr",
     description: "Placeholder for the issue locale picker",
   },
   anyLocale: {
-    defaultMessage: "Any locale",
-    id: "QOKexdLasq",
+    defaultMessage: "Any language",
+    id: "mRtpHnrhb8",
     description: "Option to clear the issue locale filter",
   },
   clearLocale: {
-    defaultMessage: "No locale",
-    id: "9jLtl6PUKI",
+    defaultMessage: "No language",
+    id: "sA9vhCdykI",
     description: "Option to clear the issue locale value",
   },
   emptyProjectLocales: {
-    defaultMessage: "No project locales configured",
-    id: "eTfP1zMvKR",
+    defaultMessage: "No project languages configured",
+    id: "MKRKPgzwET",
     description: "Shown when a project has no target locales for the picker",
   },
 });

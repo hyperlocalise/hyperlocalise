@@ -44,13 +44,13 @@ export const distributionFieldsMessages = defineMessages({
       "Name of a file that was removed from the branch after it was added to a distribution",
   },
   chooseLocales: {
-    defaultMessage: "Choose locales",
-    id: "YMXtOvCJ5x",
+    defaultMessage: "Choose languages",
+    id: "9kaYMaxiwm",
     description: "What to do in the locales of a distribution while none is chosen",
   },
   noLocales: {
-    defaultMessage: "This project has no locales yet.",
-    id: "uwidwYK1TT",
+    defaultMessage: "This project has no languages yet.",
+    id: "5B2L1RnoLe",
     description: "Said in the list of locales of a distribution when the project has none",
   },
   searchDestination: {
