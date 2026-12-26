@@ -65,7 +65,7 @@ const editorCatTranslationAuthorSQL = `left join lateral (
 // editorCatTranslatedBySQL matches strings with a translation in the locale, narrowed to the
 // author the qualifier names. Translations written before revisions were recorded have no author
 // revision, so they fall back to the provenance and job on the translation row.
-func editorCatTranslatedBySQL(orgN, projectN, localeN int, qualifier string, args *[]any) string {
+func editorCatTranslatedBySQL(has editorCatTranslationTest, orgN, projectN, localeN int, qualifier string, args *[]any) string {
 	authorSQL := ""
 	switch {
 	case qualifier == editorCatTranslatedByAgent:
@@ -81,8 +81,7 @@ func editorCatTranslatedBySQL(orgN, projectN, localeN int, qualifier string, arg
                 else a.actor_kind <> 'user' and a.source_job_id = $` + n + ` end)`
 	}
 	if authorSQL == "" {
-		return `exists (select 1 from project_translations t where ` + editorCatTranslationMatchSQL(orgN, projectN, localeN) +
-			` and trim(t.text) != '')`
+		return has(`trim(t.text) != ''`)
 	}
 	return `exists (
             select 1 from project_translations t

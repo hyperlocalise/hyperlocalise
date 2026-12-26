@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"maps"
@@ -958,6 +959,9 @@ type editorCatQueueScope struct {
 	// where and args select the queue's keys: its file scope, search and filters.
 	where string
 	args  []any
+	// filterJoin adds what the filters in where read. It goes after join, and never adds or removes a
+	// key.
+	filterJoin string
 	// scopeWhere and scopeArgs select the file scope alone, without search or filters.
 	scopeWhere string
 	scopeArgs  []any
@@ -1073,8 +1077,13 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 	// pgx rejects unused arguments. The filters bind targetLocale again only when their SQL
 	// references it. The count query has no ORDER BY, so a sort that needs the locale must not add
 	// that argument to the count.
+	filterJoin := ``
+	if query.advancedFilter.matchesAny() && editorCatQueueNeedsLocale(query) {
+		// The filters bind the locale first.
+		filterJoin = editorCatMatchAnyJoinSQL(1, 2, len(args)+1)
+	}
 	where, args = appendEditorCatQueueFilterSQL(where, args, query, 1, 2)
-	return editorCatQueueScope{join: files.join, where: where, args: args, scopeWhere: files.where, scopeArgs: files.args}
+	return editorCatQueueScope{join: files.join, filterJoin: filterJoin, where: where, args: args, scopeWhere: files.where, scopeArgs: files.args}
 }
 
 func isValidEditorCatQueueSort(sort string) bool {
@@ -1107,9 +1116,39 @@ func isValidEditorCatQueueSort(sort string) bool {
 type editorCatQueueOrder struct {
 	// join adds the string's translation in the queue's language as st, for the sorts that read it.
 	// It goes after the queue scope's own join, and never adds or removes a key.
-	join string
-	// by is the ORDER BY clause.
-	by string
+	join  string
+	terms []editorCatQueueOrderTerm
+}
+
+type editorCatQueueOrderTerm struct {
+	value     string
+	direction string
+}
+
+// by is the ORDER BY clause.
+func (order editorCatQueueOrder) by() string {
+	parts := make([]string, len(order.terms))
+	for i, term := range order.terms {
+		parts[i] = strings.TrimSpace(term.value + ` ` + term.direction)
+	}
+	return strings.Join(parts, `, `)
+}
+
+// columns selects what the queue is sorted by, for a query around this one to sort by byColumns.
+func (order editorCatQueueOrder) columns() string {
+	parts := make([]string, len(order.terms))
+	for i, term := range order.terms {
+		parts[i] = term.value + ` as order_` + strconv.Itoa(i+1)
+	}
+	return strings.Join(parts, `, `)
+}
+
+func (order editorCatQueueOrder) byColumns() string {
+	parts := make([]string, len(order.terms))
+	for i, term := range order.terms {
+		parts[i] = strings.TrimSpace(`order_` + strconv.Itoa(i+1) + ` ` + term.direction)
+	}
+	return strings.Join(parts, `, `)
 }
 
 // editorCatQueueOrderSQL returns the order for listKeys, appending targetLocale to args only when the
@@ -1119,21 +1158,22 @@ type editorCatQueueOrder struct {
 // subquery would look each one up on its own: in a project of 1,000,000 strings that took 5 times as
 // long.
 func editorCatQueueOrderSQL(query editorCatQueueQuery, includeSourcePath bool, args *[]any) editorCatQueueOrder {
+	type term = editorCatQueueOrderTerm
 	// Keys read in the file's order; keys whose format reports none (null sorts last) by key.
-	fileOrder := `k.position, k.key, k.id`
-	reverseFileOrder := `k.position desc nulls first, k.key desc, k.id desc`
+	fileOrder := []term{{`k.position`, ``}, {`k.key`, ``}, {`k.id`, ``}}
 	if includeSourcePath {
-		fileOrder = `f.source_path, ` + fileOrder
-		reverseFileOrder = `f.source_path desc, ` + reverseFileOrder
+		fileOrder = append([]term{{`f.source_path`, ``}}, fileOrder...)
 	}
-	keysOnly := func(by string) editorCatQueueOrder { return editorCatQueueOrder{by: by} }
-	withTranslation := func(by string) editorCatQueueOrder {
+	// Strings that sort the same keep the file's order.
+	keysOnly := func(value, direction string) editorCatQueueOrder {
+		return editorCatQueueOrder{terms: append([]term{{value, direction}}, fileOrder...)}
+	}
+	withTranslation := func(value, direction string) editorCatQueueOrder {
 		*args = append(*args, query.targetLocale)
-		return editorCatQueueOrder{
-			join: `
-            left join project_translations st on st.translation_key_id=k.id and st.organization_id=$1 and st.project_id=$2 and st.target_locale=$` + strconv.Itoa(len(*args)),
-			by: by,
-		}
+		order := keysOnly(value, direction)
+		order.join = `
+            left join project_translations st on st.translation_key_id=k.id and st.organization_id=$1 and st.project_id=$2 and st.target_locale=$` + strconv.Itoa(len(*args))
+		return order
 	}
 	// A string with no translation gives null, which the sorts by it put last in both directions:
 	// they are for looking at translations.
@@ -1142,52 +1182,56 @@ func editorCatQueueOrderSQL(query editorCatQueueQuery, includeSourcePath bool, a
 	const updatedAt = `greatest(k.updated_at, st.updated_at)`
 	switch query.queueSort {
 	case "file_order_desc":
-		return keysOnly(reverseFileOrder)
+		reversed := []term{{`k.position`, `desc nulls first`}, {`k.key`, `desc`}, {`k.id`, `desc`}}
+		if includeSourcePath {
+			reversed = append([]term{{`f.source_path`, `desc`}}, reversed...)
+		}
+		return editorCatQueueOrder{terms: reversed}
 	case "untranslated_first":
 		return withTranslation(`case
             when k.is_hidden then 3
             when coalesce(trim(st.text), '') = '' then 0
             when st.status != 'approved' then 1
-            else 2 end, ` + fileOrder)
+            else 2 end`, ``)
 	case "key_asc":
-		return keysOnly(`lower(k.key) asc, k.key asc, k.id asc`)
+		return editorCatQueueOrder{terms: []term{{`lower(k.key)`, `asc`}, {`k.key`, `asc`}, {`k.id`, `asc`}}}
 	case "key_desc":
-		return keysOnly(`lower(k.key) desc, k.key desc, k.id desc`)
+		return editorCatQueueOrder{terms: []term{{`lower(k.key)`, `desc`}, {`k.key`, `desc`}, {`k.id`, `desc`}}}
 	case "source_length_asc":
-		return keysOnly(`char_length(k.source_text) asc, ` + fileOrder)
+		return keysOnly(`char_length(k.source_text)`, `asc`)
 	case "source_length_desc":
-		return keysOnly(`char_length(k.source_text) desc, ` + fileOrder)
+		return keysOnly(`char_length(k.source_text)`, `desc`)
 	case "source_text_asc":
-		return keysOnly(editorCatAlphabeticalSQL(`k.source_text`, query.textCollation) + ` asc, ` + fileOrder)
+		return keysOnly(editorCatAlphabeticalSQL(`k.source_text`, query.textCollation), `asc`)
 	case "source_text_desc":
-		return keysOnly(editorCatAlphabeticalSQL(`k.source_text`, query.textCollation) + ` desc, ` + fileOrder)
+		return keysOnly(editorCatAlphabeticalSQL(`k.source_text`, query.textCollation), `desc`)
 	case "target_text_asc":
-		return withTranslation(editorCatAlphabeticalSQL(targetText, query.textCollation) + ` asc nulls last, ` + fileOrder)
+		return withTranslation(editorCatAlphabeticalSQL(targetText, query.textCollation), `asc nulls last`)
 	case "target_text_desc":
-		return withTranslation(editorCatAlphabeticalSQL(targetText, query.textCollation) + ` desc nulls last, ` + fileOrder)
+		return withTranslation(editorCatAlphabeticalSQL(targetText, query.textCollation), `desc nulls last`)
 	case "target_length_asc":
-		return withTranslation(`char_length(` + targetText + `) asc nulls last, ` + fileOrder)
+		return withTranslation(`char_length(`+targetText+`)`, `asc nulls last`)
 	case "target_length_desc":
-		return withTranslation(`char_length(` + targetText + `) desc nulls last, ` + fileOrder)
+		return withTranslation(`char_length(`+targetText+`)`, `desc nulls last`)
 	case "updated_desc":
-		return withTranslation(updatedAt + ` desc, ` + fileOrder)
+		return withTranslation(updatedAt, `desc`)
 	case "updated_asc":
-		return withTranslation(updatedAt + ` asc, ` + fileOrder)
+		return withTranslation(updatedAt, `asc`)
 	case "created_desc":
-		return keysOnly(`k.created_at desc, ` + fileOrder)
+		return keysOnly(`k.created_at`, `desc`)
 	case "created_asc":
-		return keysOnly(`k.created_at asc, ` + fileOrder)
+		return keysOnly(`k.created_at`, `asc`)
 	case "qa_issues_desc":
 		*args = append(*args, query.targetLocale)
-		return keysOnly(`(select count(*) from translation_qa_findings q where q.translation_key_id=k.id and q.organization_id=$1 and q.project_id=$2 and q.target_locale=$` + strconv.Itoa(len(*args)) + ` and q.status='open' and q.run_id=(select r.id from translation_qa_runs r where r.organization_id=$1 and r.project_id=$2 and r.status='succeeded' and not (r.summary ? 'scope') order by r.completed_at desc nulls last, r.created_at desc limit 1)) desc, ` + fileOrder)
+		return keysOnly(`(select count(*) from translation_qa_findings q where q.translation_key_id=k.id and q.organization_id=$1 and q.project_id=$2 and q.target_locale=$`+strconv.Itoa(len(*args))+` and q.status='open' and q.run_id=(select r.id from translation_qa_runs r where r.organization_id=$1 and r.project_id=$2 and r.status='succeeded' and not (r.summary ? 'scope') order by r.completed_at desc nulls last, r.created_at desc limit 1))`, `desc`)
 	default:
-		return keysOnly(fileOrder)
+		return editorCatQueueOrder{terms: fileOrder}
 	}
 }
 
 // editorCatGroupedMatchSQL ranks the queue's keys within each group of identical strings. The
-// key ranked first is the row a grouped queue shows for the group. queue_rank is the key's place in the
-// queue's order, so a reader can sort the groups without reading the keys again. words is the group's
+// key ranked first is the row a grouped queue shows for the group. A reader sorts the groups with
+// order.byColumns, without reading the keys again. words is the group's
 // stored word count, or null when it has none or countsWords is false.
 func editorCatGroupedMatchSQL(scope editorCatQueueScope, order editorCatQueueOrder, localeN int, countsWords bool) string {
 	identity := editorCatGroupIdentitySQL("k")
@@ -1199,11 +1243,13 @@ func editorCatGroupedMatchSQL(scope editorCatQueueScope, order editorCatQueueOrd
 	lockedRank := `exists(select 1 from project_cat_segment_locks l where l.organization_id=$1 and l.project_id=$2 and l.target_locale=$` + strconv.Itoa(localeN) + ` and l.external_string_id=k.id::text)`
 	return `
             select k.id, k.is_hidden, ` + identity + ` as group_identity,
-                row_number() over (partition by ` + identity + ` order by ` + lockedRank + `, ` + order.by + `) as group_rank,
-                row_number() over (order by ` + order.by + `) as queue_rank, ` + words + ` as words
-            from project_translation_keys k` + scope.join + order.join + `
+                row_number() over (partition by ` + identity + ` order by ` + lockedRank + `, ` + order.by() + `) as group_rank,
+                ` + order.columns() + `, ` + words + ` as words
+            from project_translation_keys k` + scope.join + scope.filterJoin + order.join + `
             where ` + scope.where
 }
+
+const editorCatQueueReadSettingsSQL = `select set_config('jit', 'off', true), set_config('plan_cache_mode', 'force_custom_plan', true)`
 
 // beginQueueRead starts the transaction a queue's rows are read in, with two of PostgreSQL's
 // settings changed. They are local to the transaction, because a pooler may hand the connection to
@@ -1215,7 +1261,7 @@ func editorCatGroupedMatchSQL(scope editorCatQueueScope, order editorCatQueueOrd
 func (api *editorCatAPI) beginQueueRead(ctx context.Context) (pgx.Tx, error) {
 	batch := &pgx.Batch{}
 	batch.BeginTx(pgx.TxOptions{})
-	batch.Queue(`select set_config('jit', 'off', true), set_config('plan_cache_mode', 'force_custom_plan', true)`)
+	batch.Queue(editorCatQueueReadSettingsSQL)
 	results := api.Pool.SendBatch(ctx, batch)
 	tx := results.Tx()
 	if err := results.Close(); err != nil {
@@ -1239,7 +1285,7 @@ func countEditorCatQueueKeysSQL(query editorCatQueueQuery, scope editorCatQueueS
 	if query.grouped {
 		countExpr = `count(distinct ` + editorCatGroupIdentitySQL("k") + `)`
 	}
-	return `select ` + countExpr + ` from project_translation_keys k` + scope.join + ` where ` + scope.where
+	return `select ` + countExpr + ` from project_translation_keys k` + scope.join + scope.filterJoin + ` where ` + scope.where
 }
 
 // editorCatQueueSize is how much a queue holds over all of its pages.
@@ -1267,7 +1313,7 @@ func countEditorCatQueueWords(ctx context.Context, tx pgx.Tx, query editorCatQue
         select case when words is null then source_text end, count(*), coalesce(sum(words), 0)
         from (
             select `+columns+`
-            from project_translation_keys k`+scope.join+`
+            from project_translation_keys k`+scope.join+scope.filterJoin+`
             where `+scope.where+groupBy+`
         ) matched
         group by 1`, scope.args...)
@@ -1305,7 +1351,6 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		return nil, editorCatQueueSize{}, err
 	}
 	join, where, countArgs, scopeWhere, scopeArgs := scope.join, scope.where, scope.args, scope.scopeWhere, scope.scopeArgs
-	identity := editorCatGroupIdentitySQL("k")
 	listArgs := append([]any(nil), countArgs...)
 	order := editorCatQueueOrderSQL(query, includeSourcePath, &listArgs)
 	lockLocaleN := 0
@@ -1337,15 +1382,15 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
             select k.id, count(*) over () as total,
                 coalesce(sum(k.source_word_count) over (), 0) as words,
                 count(*) filter (where k.source_word_count is null) over () as uncounted
-            from project_translation_keys k` + join + order.join + `
+            from project_translation_keys k` + join + scope.filterJoin + order.join + `
             where ` + where + `
-            order by ` + order.by + `
+            order by ` + order.by() + `
             limit $` + limitN + ` offset $` + offsetN + `
         )
         select ` + selectCols + `, ` + sizeCols + `
         from project_translation_keys k` + join + order.join + `
         where k.id = any(array(select id from page))
-        order by ` + order.by
+        order by ` + order.by()
 	// A queue in file order with no search or filter stops reading at the end of its page, so its
 	// length is counted on its own. A filter may match only in the last files, and would be checked
 	// against all translations again for each file on the way there. A page far from the start would
@@ -1358,7 +1403,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
         select ` + selectCols + `, ` + noSizeCols + `
         from project_translation_keys k
         where ` + where + `
-        order by ` + order.by + `
+        order by ` + order.by() + `
         limit $` + limitN + ` offset $` + offsetN
 	}
 	if readsInOrder && includeSourcePath {
@@ -1380,34 +1425,41 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
             where k.repository_source_file_id = f.id and ` + where + `
             order by k.position, k.key, k.id
         ) k
-        order by ` + order.by + `
+        order by ` + order.by() + `
         limit $` + limitN + ` offset $` + offsetN
 	}
 	if query.grouped {
 		listSQL = `
         with matched as (` + editorCatGroupedMatchSQL(scope, order, lockLocaleN, isFiltered) + `
         ), page as materialized (
-            select id, group_identity, count(*) over () as total,
+            select id, count(*) over () as total,
                 coalesce(sum(words) over (), 0) as words,
                 count(*) filter (where words is null) over () as uncounted
             from matched
             where group_rank = 1
-            order by queue_rank
+            order by ` + order.byColumns() + `
             limit $` + limitN + ` offset $` + offsetN + `
-        ), occurrences as materialized (
-            select ` + identity + ` as group_identity, count(*)::int as occurrence_count
-            from project_translation_keys k` + join + `
-            where ` + scopeWhere + ` and ` + identity + ` = any(array(select group_identity from page))
-            group by 1
         )
-        select ` + selectCols + `, ` + sizeCols + `, (
-            select o.occurrence_count
-            from page join occurrences o on o.group_identity = page.group_identity
-            where page.id = k.id
-        )
+        select ` + selectCols + `, ` + sizeCols + `
         from project_translation_keys k` + join + order.join + `
         where k.id = any(array(select id from page))
-        order by ` + order.by
+        order by ` + order.by()
+	}
+	// Counting every string of a large project is most of the work of opening it, so people who open
+	// it together share the count.
+	sharesCount := countsApart && includeSourcePath
+	var waitForCount func() (int, error)
+	if sharesCount {
+		key := fmt.Sprintf("%q %q", countEditorCatQueueKeysSQL(query, scope), countArgs)
+		waitForCount = api.queueCounts.start(r.Context(), key, func(ctx context.Context) (int, error) {
+			// Without a transaction of its own, a batch runs as one, so the settings hold for the count.
+			var count int
+			batch := &pgx.Batch{}
+			batch.Queue(editorCatQueueReadSettingsSQL)
+			batch.Queue(countEditorCatQueueKeysSQL(query, scope), countArgs...).QueryRow(func(row pgx.Row) error { return row.Scan(&count) })
+			err := api.Pool.SendBatch(ctx, batch).Close()
+			return count, err
+		})
 	}
 	segments := make([]editorCatSegment, 0)
 	var total, words, uncounted, countedApart int
@@ -1419,20 +1471,13 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		var hidden, sourceTextEditable, sourceReviewPending bool
 		var sourcePath, messageFormat *string
 		var placeholderPatterns []string
-		var occurrenceCount int
 		dest := []any{&segment.ExternalStringID, &segment.Key, &segment.SourceText, &context, &keyType, &maxLength, &metadata, &hidden, &sourceTextEditable, &segment.Tags, &segment.DesignURL, &segment.InlineTags, &segment.PluralCategory, &segment.SourceFileID, &sourceReviewPending}
 		if includeSourcePath {
 			dest = append(dest, &sourcePath, &messageFormat, &placeholderPatterns)
 		}
 		dest = append(dest, &total, &words, &uncounted)
-		if query.grouped {
-			dest = append(dest, &occurrenceCount)
-		}
 		if err := rows.Scan(dest...); err != nil {
 			return err
-		}
-		if query.grouped {
-			segment.OccurrenceCount = &occurrenceCount
 		}
 		segment.Context = context
 		segment.Type = keyType
@@ -1480,7 +1525,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		}
 		return rows.Err()
 	})
-	if countsApart {
+	if countsApart && !sharesCount {
 		batch.Queue(countEditorCatQueueKeysSQL(query, scope), countArgs...).QueryRow(func(row pgx.Row) error { return row.Scan(&countedApart) })
 	}
 	if err := tx.SendBatch(r.Context(), batch).Close(); err != nil {
@@ -1495,7 +1540,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 			return nil, editorCatQueueSize{}, err
 		}
 	}
-	size := editorCatQueueSize{rows: total}
+	var size editorCatQueueSize
 	if isFiltered {
 		if isPastEnd || uncounted > 0 {
 			if words, err = countEditorCatQueueWords(r.Context(), tx, query, scope); err != nil {
@@ -1514,8 +1559,10 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	// status of its rows from their copies, and reads the rest after them.
 	copies := map[string][]editorCatCopy{}
 	pageReads := &pgx.Batch{}
-	queueEditorCatCopies(pageReads, segments, sourceFileID == nil, join, copiesWhere, copiesArgs, copies)
-	if !query.grouped {
+	if query.grouped {
+		queueEditorCatCopies(pageReads, segments, sourceFileID == nil, join, copiesWhere, copiesArgs, copies)
+	} else {
+		queueRepetitionCounts(pageReads, segments, sourceFileID == nil, join, copiesWhere, copiesArgs)
 		queueTargetStatuses(pageReads, segments, actor.OrganizationID, project.ID, query.targetLocale)
 		queueOtherLocalePluralForms(pageReads, segments, actor.OrganizationID, project.ID, query.targetLocale)
 	}
@@ -1523,6 +1570,10 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		return nil, editorCatQueueSize{}, err
 	}
 	if query.grouped {
+		for i, segment := range segments {
+			occurrences := len(copies[segment.ExternalStringID])
+			segments[i].OccurrenceCount = &occurrences
+		}
 		if err := attachGroupSummaries(r.Context(), tx, actor.OrganizationID, project.ID, segments, copies, query.targetLocale); err != nil {
 			return nil, editorCatQueueSize{}, err
 		}
@@ -1535,8 +1586,6 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		if err := tx.SendBatch(r.Context(), groupReads).Close(); err != nil {
 			return nil, editorCatQueueSize{}, err
 		}
-	} else {
-		attachRepetitionCounts(segments, copies)
 	}
 	// The reads below use the pool, so this one gives its connection back first.
 	if err := tx.Commit(r.Context()); err != nil {
@@ -1547,6 +1596,12 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 			return nil, editorCatQueueSize{}, err
 		}
 	}
+	if sharesCount {
+		if total, err = waitForCount(); err != nil {
+			return nil, editorCatQueueSize{}, err
+		}
+	}
+	size.rows = total
 	return segments, size, nil
 }
 
@@ -1600,8 +1655,9 @@ type editorCatCopy struct {
 	maxLength int
 }
 
-// queueEditorCatCopies reads into copies, by row ID, every string in the queue's file scope that a
-// grouped queue would put in the row's group, the row's own string included.
+// editorCatCopiesSQL selects, as k, every string in the queue's file scope that a grouped queue would
+// put in the group of one of the page's rows, the rows' own strings included. It returns the FROM and
+// WHERE clauses and their arguments, the last of which is the page's IDs.
 //
 // In all files, the hash finds the strings through idx_project_translation_keys_identity, whose
 // expression is this one, and the text itself decides. One file is read through its own index: the
@@ -1609,14 +1665,7 @@ type editorCatCopy struct {
 //
 // The page's sources are passed as arrays. A join could be planned to go through the scope once for
 // every row while the table's statistics are out of date, as they are right after a large import.
-func queueEditorCatCopies(batch *pgx.Batch, segments []editorCatSegment, allFiles bool, join, scopeWhere string, scopeArgs []any, copies map[string][]editorCatCopy) {
-	if len(segments) == 0 {
-		return
-	}
-	ids := make([]string, 0, len(segments))
-	for _, segment := range segments {
-		ids = append(ids, segment.ExternalStringID)
-	}
+func editorCatCopiesSQL(ids []string, allFiles bool, join, scopeWhere string, scopeArgs []any) (string, []any) {
 	args := append(append([]any(nil), scopeArgs...), ids)
 	identity := editorCatGroupIdentitySQL("k")
 	pageIdentities := func(column string) string {
@@ -1630,10 +1679,28 @@ func queueEditorCatCopies(batch *pgx.Batch, segments []editorCatSegment, allFile
 	if allFiles {
 		byHash = ` and md5(` + identity + `) = any(array(` + pageIdentities("md5("+identity+")") + `))`
 	}
+	return `
+        from project_translation_keys k` + join + `
+        where ` + scopeWhere + byHash + ` and ` + identity + ` = any(array(` + pageIdentities(identity) + `))`, args
+}
+
+func editorCatSegmentIDs(segments []editorCatSegment) []string {
+	ids := make([]string, len(segments))
+	for i, segment := range segments {
+		ids[i] = segment.ExternalStringID
+	}
+	return ids
+}
+
+// queueEditorCatCopies reads into copies, by row ID, the strings of each grouped row's group.
+func queueEditorCatCopies(batch *pgx.Batch, segments []editorCatSegment, allFiles bool, join, scopeWhere string, scopeArgs []any, copies map[string][]editorCatCopy) {
+	if len(segments) == 0 {
+		return
+	}
+	ids := editorCatSegmentIDs(segments)
+	from, args := editorCatCopiesSQL(ids, allFiles, join, scopeWhere, scopeArgs)
 	batch.Queue(`
-        select k.id::text, coalesce(k.max_length, 0), `+identity+`
-        from project_translation_keys k`+join+`
-        where `+scopeWhere+byHash+` and `+identity+` = any(array(`+pageIdentities(identity)+`))`, args...).Query(func(rows pgx.Rows) error {
+        select k.id::text, coalesce(k.max_length, 0), `+editorCatGroupIdentitySQL("k")+from, args...).Query(func(rows pgx.Rows) error {
 		groups := map[string][]editorCatCopy{}
 		identities := map[string]string{}
 		for rows.Next() {
@@ -1654,14 +1721,37 @@ func queueEditorCatCopies(batch *pgx.Batch, segments []editorCatSegment, allFile
 	})
 }
 
-// attachRepetitionCounts marks the rows of an individual queue page that repeat elsewhere in
-// the queue's file scope, counted the way a grouped queue would group them.
-func attachRepetitionCounts(segments []editorCatSegment, copies map[string][]editorCatCopy) {
-	for i, segment := range segments {
-		if count := len(copies[segment.ExternalStringID]); count > 1 {
-			segments[i].RepetitionCount = &count
-		}
+// queueRepetitionCounts marks the rows of an individual queue page that repeat elsewhere in the
+// queue's file scope, counted the way a grouped queue would group them. A string such as "Save" can
+// have many thousands of copies, so they are counted in the database.
+func queueRepetitionCounts(batch *pgx.Batch, segments []editorCatSegment, allFiles bool, join, scopeWhere string, scopeArgs []any) {
+	if len(segments) == 0 {
+		return
 	}
+	ids := editorCatSegmentIDs(segments)
+	from, args := editorCatCopiesSQL(ids, allFiles, join, scopeWhere, scopeArgs)
+	batch.Queue(`
+        select array_agg(k.id::text) filter (where k.id = any($`+strconv.Itoa(len(args))+`::text[]::uuid[])), count(*)::int`+from+`
+        group by `+editorCatGroupIdentitySQL("k")+`
+        having count(*) > 1`, args...).Query(func(rows pgx.Rows) error {
+		counts := map[string]int{}
+		var rowIDs []string
+		var count int
+		if _, err := pgx.ForEachRow(rows, []any{&rowIDs, &count}, func() error {
+			for _, id := range rowIDs {
+				counts[id] = count
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		for i, id := range ids {
+			if count, repeats := counts[id]; repeats {
+				segments[i].RepetitionCount = &count
+			}
+		}
+		return nil
+	})
 }
 
 // queueTargetStatuses reads, for the rows on one queue page, whether each has a translation in

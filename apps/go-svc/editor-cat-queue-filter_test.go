@@ -604,7 +604,7 @@ func TestEditorCatQueueSortOptions(t *testing.T) {
 		t.Helper()
 		args := []any{"org_1", "proj_1"}
 		order := editorCatQueueOrderSQL(editorCatQueueQuery{queueSort: sort, targetLocale: "de-DE", textCollation: "de-x-icu"}, includeSourcePath, &args)
-		sql := order.join + ` order by ` + order.by
+		sql := order.join + ` order by ` + order.by()
 		for _, fragment := range wantContains {
 			require.Contains(t, sql, fragment, "sort=%s includeSourcePath=%v", sort, includeSourcePath)
 		}
