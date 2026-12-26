@@ -804,6 +804,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   </Text>
                   <Button
                     size="sm"
+                    variant="outline"
                     pending={status === "extracting"}
                     pendingLabel={intl.formatMessage(messages.extracting)}
                     disabled={!requests || busy || Boolean(error)}

@@ -195,7 +195,7 @@ export function TranslationMemoriesPageView({
         title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
         searchAlwaysOpen
         actions={
-          allowCreateMemories ? (
+          allowCreateMemories && !showFirstRunExplainer ? (
             <>
               <Button type="button" variant="outline" size="sm" onClick={onImportMemory}>
                 <UploadSimpleIcon />

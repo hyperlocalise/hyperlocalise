@@ -37,6 +37,11 @@ export const sideBySideMessages = defineMessages({
     description:
       "Column heading for each string's best translation memory match percentage in side-by-side CAT view",
   },
+  screenshotColumn: {
+    defaultMessage: "Screenshot",
+    id: "IuYtu9qool",
+    description: "Column heading, for screen readers, of each string's small screenshot",
+  },
   sourceColumn: {
     defaultMessage: "Source",
     id: "fD0M5CBs5I",

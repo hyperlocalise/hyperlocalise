@@ -220,7 +220,12 @@ export function GlossariesPageView({
       ? intl.formatMessage(glossariesPageViewMessages.chooseTmsProjectDescription)
       : nativeEmptyDescription,
     emptyAction: allowCreateGlossaries ? (
-      <Button type="button" size="sm" onClick={() => onCreateDialogOpenChange(true)}>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => onCreateDialogOpenChange(true)}
+      >
         <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
       </Button>
     ) : undefined,
@@ -236,7 +241,7 @@ export function GlossariesPageView({
       <WorkspaceListHeader
         title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
         actions={
-          allowCreateGlossaries ? (
+          allowCreateGlossaries && !showFirstRunExplainer ? (
             <Button
               type="button"
               size="sm"
@@ -318,6 +323,7 @@ export function GlossariesPageView({
                     emptyAction: allowCreateGlossaries ? (
                       <Button
                         type="button"
+                        variant="outline"
                         size="sm"
                         onClick={() => onCreateDialogOpenChange(true)}
                       >

@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { RemovableChip } from "@/components/ui/removable-chip";
@@ -517,24 +518,22 @@ function RepositoryAutomationForm({
             )}
           />
 
-          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+          <SegmentedControl
+            variant="outline"
+            aria-label={intl.formatMessage(repositoryAutomationSettingsPanelMessages.triggerTitle)}
+            value={form.triggerMode}
+            onValueChange={(triggerMode) => updateForm({ triggerMode })}
+          >
             {triggerChoices.map((choice) => (
-              <Button
+              <SegmentedControlItem
                 key={choice.value}
-                type="button"
-                size="sm"
-                variant={form.triggerMode === choice.value ? "default" : "outline"}
+                value={choice.value}
                 disabled={formDisabled || (!workflowsEnabled && choice.value !== "none")}
-                onClick={() =>
-                  updateForm({
-                    triggerMode: choice.value as GithubRepositoryAutomationFormState["triggerMode"],
-                  })
-                }
               >
                 {choice.label}
-              </Button>
+              </SegmentedControlItem>
             ))}
-          </Row>
+          </SegmentedControl>
           <FieldError size="xsmall">{fieldErrors.trigger}</FieldError>
 
           {form.triggerMode === "push" ? (

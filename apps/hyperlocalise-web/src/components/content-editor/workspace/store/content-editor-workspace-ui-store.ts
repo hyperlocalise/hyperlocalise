@@ -27,6 +27,7 @@ import {
   readContentEditorChangesBaseline,
   readContentEditorDensity,
   readContentEditorOneLine,
+  readContentEditorScreenshotColumn,
   readContentEditorSegmentNumbers,
   readContentEditorTmMatchColumn,
   readContentEditorTrackChanges,
@@ -34,6 +35,7 @@ import {
   writeContentEditorChangesBaseline,
   writeContentEditorDensity,
   writeContentEditorOneLine,
+  writeContentEditorScreenshotColumn,
   writeContentEditorSegmentNumbers,
   writeContentEditorTmMatchColumn,
   writeContentEditorTrackChanges,
@@ -109,6 +111,8 @@ export class ContentEditorWorkspaceUiStore {
   segmentNumbersChoice: boolean | null = readContentEditorSegmentNumbers();
   /** Show each string's best translation memory match % in a column after Status. */
   showTmMatchColumn = readContentEditorTmMatchColumn();
+  /** Show a small screenshot of each string in a column before the source. */
+  showScreenshotColumn = readContentEditorScreenshotColumn();
   /** Show what changed in the open string's translation, kept while moving between strings. */
   trackChanges = readContentEditorTrackChanges();
   /** Which earlier text the open string's translation is compared with. */
@@ -226,6 +230,15 @@ export class ContentEditorWorkspaceUiStore {
 
     this.showTmMatchColumn = show;
     writeContentEditorTmMatchColumn(show);
+  }
+
+  setShowScreenshotColumn(show: boolean) {
+    if (this.showScreenshotColumn === show) {
+      return;
+    }
+
+    this.showScreenshotColumn = show;
+    writeContentEditorScreenshotColumn(show);
   }
 
   setTrackChanges(track: boolean) {

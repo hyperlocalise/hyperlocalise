@@ -24,10 +24,12 @@ import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   StatusPanelColumn,
+  StatusPanelProperties,
   StatusPanelProperty,
   StatusPanelTitle,
 } from "@/components/ui/status-panel";
 import { Text, Title } from "@/components/ui/typography";
+import { useIsPhone } from "@/components/ui/use-is-phone";
 import { cn } from "@/lib/primitives/cn";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -100,8 +102,29 @@ function CompactPropertyRow({
   );
 }
 
+function PropertyList({
+  framed,
+  properties,
+  continued = false,
+}: {
+  framed: boolean;
+  properties: JobDetailViewProperty[];
+  /** Follows another list, so it needs no space for a heading above it. */
+  continued?: boolean;
+}) {
+  const rows = properties.map((property) => (
+    <CompactPropertyRow key={property.label} framed={framed} {...property} />
+  ));
+  if (framed) return <dl className={cn(!continued && "mt-3")}>{rows}</dl>;
+  return (
+    <StatusPanelProperties phoneLayout="pills" continued={continued}>
+      {rows}
+    </StatusPanelProperties>
+  );
+}
+
 function PropertiesCard({
-  framed = true,
+  framed: framedOnComputer = true,
   properties,
   secondaryProperties = [],
 }: {
@@ -111,6 +134,8 @@ function PropertiesCard({
   secondaryProperties?: JobDetailViewProperty[];
 }) {
   const [showMore, setShowMore] = useState(false);
+  const isPhone = useIsPhone();
+  const framed = framedOnComputer && !isPhone;
   const hasSecondary = secondaryProperties.length > 0;
   const intl = useIntl();
 
@@ -126,24 +151,16 @@ function PropertiesCard({
           <FormattedMessage {...jobPropertiesGroupMessages.propertiesHeading} />
         </Title>
       ) : (
-        <StatusPanelTitle>
+        <StatusPanelTitle phoneHidden>
           <FormattedMessage {...messages.detailsHeading} />
         </StatusPanelTitle>
       )}
       {hasSecondary ? (
         <Collapsible open={showMore} onOpenChange={setShowMore}>
-          <dl className={framed ? "mt-3" : "mt-1.5"}>
-            {properties.map((property) => (
-              <CompactPropertyRow key={property.label} framed={framed} {...property} />
-            ))}
-          </dl>
+          <PropertyList framed={framed} properties={properties} />
           {/* A list of its own, because a `dl` can't hold a wrapper around several rows. */}
           <CollapsibleContent>
-            <dl>
-              {secondaryProperties.map((property) => (
-                <CompactPropertyRow key={property.label} framed={framed} {...property} />
-              ))}
-            </dl>
+            <PropertyList framed={framed} properties={secondaryProperties} continued />
           </CollapsibleContent>
           <Box paddingTop="1u">
             {" "}
@@ -167,11 +184,7 @@ function PropertiesCard({
           </Box>
         </Collapsible>
       ) : (
-        <dl className={framed ? "mt-3" : "mt-1.5"}>
-          {properties.map((property) => (
-            <CompactPropertyRow key={property.label} framed={framed} {...property} />
-          ))}
-        </dl>
+        <PropertyList framed={framed} properties={properties} />
       )}
     </Box>
   );
@@ -226,10 +239,46 @@ export function JobDetailView({
     return () => wide.removeEventListener("change", syncHost);
   }, [isLoading, error, hasStatusPanel]);
   const intl = useIntl();
+  const isPhone = useIsPhone();
 
   if (isLoading) {
     return <JobDetailSkeleton />;
   }
+
+  const work = (
+    <JobInspectorHost.Provider key="work" value={inspectorHost}>
+      <Rows spacing="3u" minWidth="0">
+        {renderMain?.()}
+      </Rows>
+    </JobInspectorHost.Provider>
+  );
+  // The padding is room for the panel's controls, which reach 8px past its text.
+  const facts = (
+    <aside
+      key="facts"
+      className="flex min-w-0 flex-col xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)]"
+    >
+      <ScrollArea bleed={isPhone ? undefined : "1u"}>
+        <Rows spacing="2u">
+          {statusPanel ? (
+            <StatusPanelColumn detailsRef={host}>
+              {statusPanel}
+              <PropertiesCard
+                framed={false}
+                properties={properties}
+                secondaryProperties={secondaryProperties}
+              />
+            </StatusPanelColumn>
+          ) : (
+            <>
+              <PropertiesCard properties={properties} secondaryProperties={secondaryProperties} />
+              <div ref={host} className="empty:hidden" />
+            </>
+          )}
+        </Rows>
+      </ScrollArea>
+    </aside>
+  );
 
   return (
     <Box
@@ -288,36 +337,7 @@ export function JobDetailView({
 
       {!error ? (
         <Grid columns={{ base: 1, extraLarge: ["fill", "20rem"] }} spacing="3u">
-          <JobInspectorHost.Provider value={inspectorHost}>
-            <Rows spacing="3u" minWidth="0">
-              {renderMain?.()}
-            </Rows>
-          </JobInspectorHost.Provider>
-          {/* The padding is room for the panel's controls, which reach 8px past its text. */}
-          <aside className="flex min-w-0 flex-col xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)]">
-            <ScrollArea bleed="1u">
-              <Rows spacing="2u">
-                {statusPanel ? (
-                  <StatusPanelColumn detailsRef={host}>
-                    {statusPanel}
-                    <PropertiesCard
-                      framed={false}
-                      properties={properties}
-                      secondaryProperties={secondaryProperties}
-                    />
-                  </StatusPanelColumn>
-                ) : (
-                  <>
-                    <PropertiesCard
-                      properties={properties}
-                      secondaryProperties={secondaryProperties}
-                    />
-                    <div ref={host} className="empty:hidden" />
-                  </>
-                )}
-              </Rows>
-            </ScrollArea>
-          </aside>
+          {isPhone ? [facts, work] : [work, facts]}
         </Grid>
       ) : null}
     </Box>

@@ -104,6 +104,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title } from "@/components/ui/typography";
@@ -2086,14 +2087,10 @@ function ContentfulTargetLocalesPicker({
     [selectedLocales],
   );
 
-  function toggleLocale(locale: string) {
-    const key = locale.toLowerCase();
-    if (selected.has(key)) {
-      onChange(selectedLocales.filter((entry) => entry.toLowerCase() !== key));
-      return;
-    }
-    onChange([...selectedLocales, locale].toSorted());
-  }
+  // A locale that Contentful no longer offers stays picked, because it has no button to turn it off.
+  const unlisted = selectedLocales.filter(
+    (locale) => !availableLocales.some((entry) => entry.toLowerCase() === locale.toLowerCase()),
+  );
 
   if (availableLocales.length === 0) {
     return (
@@ -2105,30 +2102,21 @@ function ContentfulTargetLocalesPicker({
 
   return (
     <>
-      <Row
-        spacing="1u"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-        role="group"
+      <ToggleGroup
+        multiple
+        variant="separate"
+        size="compact"
         aria-labelledby={labelledBy}
+        disabled={disabled}
+        value={availableLocales.filter((locale) => selected.has(locale.toLowerCase()))}
+        onValueChange={(locales) => onChange([...unlisted, ...locales].toSorted())}
       >
-        {availableLocales.map((locale) => {
-          const isSelected = selected.has(locale.toLowerCase());
-          return (
-            <Button
-              key={locale}
-              type="button"
-              size="compact"
-              variant={isSelected ? "default" : "outline"}
-              disabled={disabled}
-              onClick={() => toggleLocale(locale)}
-            >
-              <Language locale={locale} />
-            </Button>
-          );
-        })}
-      </Row>
+        {availableLocales.map((locale) => (
+          <ToggleGroupItem key={locale} value={locale}>
+            <Language locale={locale} />
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
       <FieldError size="xsmall">{error}</FieldError>
     </>
   );

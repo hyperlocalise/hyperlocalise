@@ -32,9 +32,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    const overwrite = canvas.getByRole("button", { name: "Overwrite" });
+    const overwrite = canvas.getByRole("radio", { name: "Overwrite" });
     await userEvent.click(overwrite);
-    await expect(overwrite).toHaveAttribute("aria-pressed", "true");
+    await expect(overwrite).toHaveAttribute("aria-checked", "true");
   },
 };
 

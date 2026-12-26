@@ -16,6 +16,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ScreenshotsIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
@@ -30,10 +31,11 @@ import { cn } from "@/lib/primitives/cn";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
   SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
+  SIDE_BY_SIDE_SCREENSHOT_AREA_CLASS_NAME,
   SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME,
   SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
-  sideBySideGridClassName,
+  sideBySideGrid,
   sideBySideMatchAreaClassName,
 } from "./columns";
 import { sideBySideMessages } from "./side-by-side.messages";
@@ -58,6 +60,7 @@ export function ContentEditorSideBySideColumnHeader({
   compact = false,
   showSegmentNumbers = false,
   showTmMatch = false,
+  showScreenshots = false,
 }: {
   sourceLocale?: string;
   targetLocale?: string;
@@ -65,18 +68,23 @@ export function ContentEditorSideBySideColumnHeader({
   compact?: boolean;
   showSegmentNumbers?: boolean;
   showTmMatch?: boolean;
+  showScreenshots?: boolean;
 }) {
+  const intl = useIntl();
+  const grid = sideBySideGrid({
+    compact,
+    selection: showSelection,
+    index: showSegmentNumbers,
+    match: showTmMatch,
+    screenshot: showScreenshots,
+  });
   return (
     <div
       className={cn(
-        sideBySideGridClassName({
-          compact,
-          selection: showSelection,
-          index: showSegmentNumbers,
-          match: showTmMatch,
-        }),
+        grid.className,
         "shrink-0 border-b border-border bg-muted-faint px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
       )}
+      style={grid.style}
     >
       {showSelection ? <span className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME} /> : null}
       {showSegmentNumbers ? (
@@ -102,6 +110,14 @@ export function ContentEditorSideBySideColumnHeader({
         <p className={cn(sideBySideMatchAreaClassName(compact), "justify-center")}>
           <FormattedMessage {...sideBySideMessages.matchColumn} />
         </p>
+      ) : null}
+      {/* The column is too narrow for its name in many languages. */}
+      {showScreenshots ? (
+        <ScreenshotsIcon
+          className={cn(SIDE_BY_SIDE_SCREENSHOT_AREA_CLASS_NAME, "size-3.5 self-center")}
+          role="img"
+          aria-label={intl.formatMessage(sideBySideMessages.screenshotColumn)}
+        />
       ) : null}
       <p className={cn(SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
         <Text tagName="span" size="inherit">

@@ -27,7 +27,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Board" }));
+    await userEvent.click(canvas.getByRole("radio", { name: "Board" }));
     await expect(args.onViewChange).toHaveBeenCalledWith("kanban");
   },
 };

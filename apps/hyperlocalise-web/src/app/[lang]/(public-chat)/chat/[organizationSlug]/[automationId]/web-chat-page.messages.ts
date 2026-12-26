@@ -52,13 +52,13 @@ export const webChatPageMessages = defineMessages({
   },
   sendError: {
     defaultMessage: "Couldn't send that message.",
-    id: "OIiaGfBG/r",
-    description: "Toast when a public web chat message fails",
+    id: "hwwlgM+I8O",
+    description: "Notice above the message field when a public web chat message fails",
   },
   botBlocked: {
     defaultMessage: "Automated traffic is not allowed on this chat.",
-    id: "jjUFKM2COR",
-    description: "Toast when BotID blocks a public web chat request",
+    id: "wX3O6XiU63",
+    description: "Why a public web chat message was not sent, when BotID blocks it",
   },
   loadError: {
     defaultMessage: "Couldn't load this conversation.",

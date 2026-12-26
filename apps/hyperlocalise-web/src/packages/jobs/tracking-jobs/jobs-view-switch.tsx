@@ -13,8 +13,7 @@
 import { KanbanIcon, ListIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 
 import { jobsViewSwitchMessages as messages } from "./jobs-view-switch.messages";
 
@@ -31,23 +30,19 @@ export function JobsViewSwitch({
   const intl = useIntl();
 
   return (
-    <ButtonGroup aria-label={intl.formatMessage(messages.viewModeAriaLabel)}>
-      <Button
-        type="button"
-        variant={view === "row" ? "default" : "outline"}
-        onClick={() => onViewChange("row")}
-      >
+    <SegmentedControl
+      aria-label={intl.formatMessage(messages.viewModeAriaLabel)}
+      value={view}
+      onValueChange={onViewChange}
+    >
+      <SegmentedControlItem value="row">
         <ListIcon />
         <FormattedMessage {...messages.viewModeRow} />
-      </Button>
-      <Button
-        type="button"
-        variant={view === "kanban" ? "default" : "outline"}
-        onClick={() => onViewChange("kanban")}
-      >
+      </SegmentedControlItem>
+      <SegmentedControlItem value="kanban">
         <KanbanIcon />
         <FormattedMessage {...messages.viewModeBoard} />
-      </Button>
-    </ButtonGroup>
+      </SegmentedControlItem>
+    </SegmentedControl>
   );
 }

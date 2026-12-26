@@ -300,20 +300,5 @@ func (api *settingsAPI) testCDNDestination(r *http.Request, actor organizationAc
 }
 
 func (api *settingsAPI) runCDNWorkflow(ctx context.Context, action string, payload map[string]any) (any, int, error) {
-	run := api.cdnWorkflow
-	if run == nil {
-		run = func(ctx context.Context, action string, payload map[string]any) (any, int, error) {
-			return callWebWorkflow(ctx, cdnDestinationActions, action, payload)
-		}
-	}
-	value, status, err := run(ctx, action, payload)
-	var failure *projectError
-	if errors.As(err, &failure) {
-		settings := &settingsError{status: failure.status, code: failure.code, message: failure.message}
-		if failure.details != nil {
-			settings.details = failure.details
-		}
-		return nil, 0, settings
-	}
-	return value, status, err
+	return runSettingsWorkflow(ctx, api.cdnWorkflow, cdnDestinationActions, action, payload)
 }

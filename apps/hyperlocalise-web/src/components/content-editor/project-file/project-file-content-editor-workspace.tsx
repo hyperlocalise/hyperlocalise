@@ -161,7 +161,9 @@ import type { ContentEditorMultilingualConfig } from "@/components/content-edito
 import type {
   ContentEditorBulkApproveResult,
   ContentEditorBulkProgressListener,
+  ContentEditorStringScreenshots,
 } from "@/components/content-editor/shared/dependencies";
+import { refreshStringScreenshots } from "@/components/content-editor/side-by-side/use-string-screenshots";
 import type {
   ContentEditorContentKind,
   ContentEditorFormatCheck,
@@ -2698,6 +2700,22 @@ export function ProjectFileContentEditorWorkspace({
         : null,
     [branch, catGoSvcClient, isNativeProject, organizationSlug, projectId, sourcePath],
   );
+  const stringScreenshots = useMemo<ContentEditorStringScreenshots | undefined>(
+    () =>
+      isNativeProject && catGoSvcClient
+        ? {
+            scope: [organizationSlug, projectId, branch, sourcePath],
+            load: (externalStringIds, signal) =>
+              catGoSvcClient.cat.stringScreenshots(
+                organizationSlug,
+                projectId,
+                { sourcePath, externalStringIds },
+                { ...withCatBranch(branch), signal },
+              ),
+          }
+        : undefined,
+    [branch, catGoSvcClient, isNativeProject, organizationSlug, projectId, sourcePath],
+  );
   const refreshAfterReplace = useCallback(
     () =>
       // Replace changes translations across the queue's scope; the list keeps its rows in place.
@@ -3084,6 +3102,9 @@ export function ProjectFileContentEditorWorkspace({
                                                                   ...(branch ? { branch } : {}),
                                                                 },
                                                               );
+                                                            void refreshStringScreenshots(
+                                                              queryClient,
+                                                            );
                                                             return visualContext;
                                                           },
                                                         }
@@ -3119,6 +3140,7 @@ export function ProjectFileContentEditorWorkspace({
                                                 ? undefined
                                                 : lookupSegmentContext,
                                               lookupSegmentVisualContext,
+                                              stringScreenshots,
                                               loadVisualContextPreview:
                                                 isNativeProject && !taskScoped
                                                   ? loadVisualContextPreview

@@ -30,6 +30,8 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
     return null;
   }
 
+  const isNativeProject = isNativeContentEditorProviderKind(store.fileContext.providerKind);
+
   return (
     <RowSizeMenu
       rowSize={store.ui.density}
@@ -37,10 +39,18 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
       oneLine={store.ui.oneLine}
       onOneLineChange={setOneLine}
       matchColumn={
-        isNativeContentEditorProviderKind(store.fileContext.providerKind)
+        isNativeProject
           ? {
               shown: store.ui.showTmMatchColumn,
               onChange: (shown) => store.ui.setShowTmMatchColumn(shown),
+            }
+          : undefined
+      }
+      screenshotColumn={
+        isNativeProject
+          ? {
+              shown: store.ui.showScreenshotColumn,
+              onChange: (shown) => store.ui.setShowScreenshotColumn(shown),
             }
           : undefined
       }
