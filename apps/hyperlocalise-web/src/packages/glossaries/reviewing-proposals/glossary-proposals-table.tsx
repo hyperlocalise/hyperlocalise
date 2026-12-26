@@ -230,7 +230,7 @@ export function GlossaryProposalsTable({
       <VisuallyHidden tagName="h2" id="glossary-proposals-heading">
         <FormattedMessage {...messages.heading} />
       </VisuallyHidden>
-      <Table minWidth="xlarge" frame="outline">
+      <Table minWidth="xlarge" stackBelow="small" frame="outline">
         <TableHeader>
           <TableRow>
             {canReview ? (
@@ -262,7 +262,7 @@ export function GlossaryProposalsTable({
             return (
               <TableRow key={proposal.termId} selected={isSelected} alignY="top">
                 {canReview ? (
-                  <TableCell>
+                  <TableCell stackAtStart>
                     <Checkbox
                       checked={isSelected}
                       disabled={reviewing || reviewedMark !== null}
@@ -304,7 +304,7 @@ export function GlossaryProposalsTable({
                     <Box paddingTop="1u">{failure.notice}</Box>
                   ) : null}
                 </TableCell>
-                <TableCell tone="subtle">
+                <TableCell label={<FormattedMessage {...messages.columnSource} />} tone="subtle">
                   <FormattedMessage
                     {...(SOURCE_MESSAGES[proposal.source] ?? messages.sourceContributor)}
                   />

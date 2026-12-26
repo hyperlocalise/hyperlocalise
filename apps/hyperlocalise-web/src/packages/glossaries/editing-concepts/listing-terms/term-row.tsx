@@ -120,7 +120,7 @@ export function TermRow({
           </Text>
         )}
       </TableCell>
-      <TableCell>
+      <TableCell label={<FormattedMessage {...messages.partOfSpeechLabel} />}>
         {editable ? (
           <PartOfSpeechPicker
             value={draft.partOfSpeech}
@@ -134,7 +134,7 @@ export function TermRow({
           <PartOfSpeechDisplay value={draft.partOfSpeech} />
         )}
       </TableCell>
-      <TableCell>
+      <TableCell label={<FormattedMessage {...messages.genderLabel} />}>
         {editable ? (
           <GenderPicker
             value={draft.gender ?? ""}
@@ -144,7 +144,7 @@ export function TermRow({
           <GenderDisplay value={draft.gender} />
         )}
       </TableCell>
-      <TableCell>
+      <TableCell label={<FormattedMessage {...messages.typeLabel} />}>
         {editable ? (
           <TermTypePicker
             value={draft.termType ?? ""}
@@ -154,7 +154,7 @@ export function TermRow({
           <TermTypeDisplay value={draft.termType} />
         )}
       </TableCell>
-      <TableCell>
+      <TableCell label={<FormattedMessage {...messages.statusLabel} />}>
         {editable ? (
           <Select
             value={draft.status}

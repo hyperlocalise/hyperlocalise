@@ -105,7 +105,13 @@ export function LanguageModels<Choice>({
       }
     >
       {failure.notice}
-      <Table aria-label={t(messages.title)} density="compact" frame="card" layout="fixed">
+      <Table
+        aria-label={t(messages.title)}
+        density="compact"
+        frame="card"
+        layout="fixed"
+        stackBelow="small"
+      >
         <TableHeader background="muted">
           <TableRow>
             <TableHead width="third">{t(messages.language)}</TableHead>
@@ -124,13 +130,7 @@ export function LanguageModels<Choice>({
               <TableRow key={locale}>
                 <TableCell weight="medium">
                   <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
-                    <Box hideBelow="small">
-                      <Language locale={locale} />
-                    </Box>
-                    {/* A phone has room for the code and the whole name of the model. */}
-                    <Box hideAbove="small">
-                      <Language locale={locale} show="code" />
-                    </Box>
+                    <Language locale={locale} />
                     {done.markAt(locale)}
                   </Box>
                 </TableCell>
@@ -144,7 +144,7 @@ export function LanguageModels<Choice>({
                     },
                   )}
                 </TableCell>
-                <TableCell align="end">
+                <TableCell align="end" stackAtEnd>
                   {canManage ? (
                     <Tooltip>
                       <TooltipTrigger

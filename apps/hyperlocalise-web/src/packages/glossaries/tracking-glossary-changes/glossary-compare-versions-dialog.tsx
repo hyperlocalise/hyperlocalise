@@ -125,7 +125,7 @@ function ComparedFields({
             </Text>
           ) : null}
 
-          <Table layout="fixed" minWidth="medium" frame="outline">
+          <Table layout="fixed" minWidth="medium" stackBelow="small" frame="outline">
             <TableHeader>
               <TableRow>
                 <TableHead width="medium">
@@ -151,7 +151,10 @@ function ComparedFields({
                       </VisuallyHidden>
                     ) : null}
                   </TableRowHeader>
-                  <TableCell overflow="anywhere">
+                  <TableCell
+                    label={<FormattedMessage {...messages.olderVersion} />}
+                    overflow="anywhere"
+                  >
                     {row.before === null ? (
                       <NoValue />
                     ) : (
@@ -163,7 +166,10 @@ function ComparedFields({
                       />
                     )}
                   </TableCell>
-                  <TableCell overflow="anywhere">
+                  <TableCell
+                    label={<FormattedMessage {...messages.newerVersion} />}
+                    overflow="anywhere"
+                  >
                     {row.after === null ? (
                       <NoValue />
                     ) : (

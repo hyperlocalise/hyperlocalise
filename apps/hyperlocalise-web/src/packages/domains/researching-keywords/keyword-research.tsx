@@ -344,7 +344,7 @@ export const KeywordResearch = observer(function KeywordResearch({
                 </Grid>
               </Box>
             ) : null}
-            <Table density="comfortable" rowHover>
+            <Table density="comfortable" stickyFirstColumn="after-checkbox" rowHover>
               <TableHeader background="muted">
                 <TableRow>
                   <TableHead width="icon">

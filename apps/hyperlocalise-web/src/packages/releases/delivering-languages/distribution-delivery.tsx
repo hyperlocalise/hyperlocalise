@@ -234,7 +234,7 @@ export function DistributionDelivery({
         </Alert>
       ) : null}
 
-      <Table minWidth="large" frame="outline">
+      <Table minWidth="large" stackBelow="small" frame="outline">
         <TableHeader background="muted">
           <TableRow>
             <TableHead>
@@ -280,7 +280,7 @@ export function DistributionDelivery({
                     ) : null}
                   </Row>
                 </TableRowHeader>
-                <TableCell>
+                <TableCell label={<FormattedMessage {...messages.columnDisplayName} />}>
                   <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
                     <Text
                       tagName="span"
@@ -305,14 +305,14 @@ export function DistributionDelivery({
                     {done.markAt(namePlace(locale.locale))}
                   </Row>
                 </TableCell>
-                <TableCell numeric>
+                <TableCell label={<FormattedMessage {...messages.columnStrings} />} numeric>
                   {locale.publishedStrings === null ? (
                     <NoValue />
                   ) : (
                     intl.formatNumber(locale.publishedStrings)
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell label={<FormattedMessage {...messages.columnAvailability} />}>
                   <Row
                     tagName="span"
                     spacing="1u"

@@ -74,7 +74,7 @@ export function LanguageTerms({
         ) : null}
       </Box>
 
-      <Table density="compact" minWidth="large">
+      <Table density="compact" minWidth="large" stackBelow="small">
         <TermTableHeader />
         <TableBody>{children}</TableBody>
       </Table>
