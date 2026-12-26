@@ -46,11 +46,15 @@ type JSONImportOptions struct {
 	ICUSubfilter bool `json:"icuSubfilter,omitempty"`
 }
 
-// ExcelImportOptions maps multilingual workbook columns by 0-based position.
+// ExcelImportOptions maps multilingual workbook columns by 0-based position, and says which
+// text outside the cells is read.
 type ExcelImportOptions struct {
 	// When false, row 0 is data. When true or omitted with a scheme, row 0 is a header.
 	FirstLineContainsHeader *bool             `json:"firstLineContainsHeader,omitempty"`
 	Columns                 ExcelColumnScheme `json:"columns,omitempty"`
+	// HeadersFooters reads the text printed at the top and bottom of each page. It does not
+	// change how columns are read, so it does not make the options active on its own.
+	HeadersFooters bool `json:"headersFooters,omitempty"`
 }
 
 // ExcelColumnScheme is 0-based column indexes. Missing fields stay auto-detected.

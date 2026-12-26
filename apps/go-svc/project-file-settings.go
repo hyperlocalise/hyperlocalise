@@ -395,6 +395,7 @@ type jsonImportSettings struct {
 type excelImportSettings struct {
 	FirstLineContainsHeader *bool                `json:"firstLineContainsHeader,omitempty"`
 	Columns                 excelImportedColumns `json:"columns"`
+	HeadersFooters          bool                 `json:"headersFooters,omitempty"`
 }
 
 type excelImportedColumns struct {

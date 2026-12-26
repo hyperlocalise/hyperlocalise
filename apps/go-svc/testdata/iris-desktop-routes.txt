@@ -371,6 +371,8 @@ GET /v1/orgs/{}/projects/{}/files/branches
 GET /v1/orgs/{}/projects/{}/files/detail/cat/activity-logs
 POST /v1/orgs/{}/projects/{}/files/detail/cat/comments
 POST /v1/orgs/{}/projects/{}/files/detail/cat/comments/images
+DELETE /v1/orgs/{}/projects/{}/files/detail/cat/comments/{}/follow
+PUT /v1/orgs/{}/projects/{}/files/detail/cat/comments/{}/follow
 PATCH /v1/orgs/{}/projects/{}/files/detail/cat/comments/{}/resolve
 POST /v1/orgs/{}/projects/{}/files/detail/cat/concordance
 POST /v1/orgs/{}/projects/{}/files/detail/cat/concordance-search
@@ -388,6 +390,7 @@ POST /v1/orgs/{}/projects/{}/files/detail/cat/recommendation
 POST /v1/orgs/{}/projects/{}/files/detail/cat/replace
 POST /v1/orgs/{}/projects/{}/files/detail/cat/replace/preview
 GET /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/comments
+GET /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/comments/following
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/context
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/design-url
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/join-next

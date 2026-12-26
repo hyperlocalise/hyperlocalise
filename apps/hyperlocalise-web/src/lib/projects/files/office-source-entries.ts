@@ -106,7 +106,7 @@ async function readWorkbookEntries(
   if (isErr(content)) {
     return content;
   }
-  const workbook = await loadXlsxWorkbook(content.value);
+  const workbook = await loadXlsxWorkbook(content.value, importSettings);
   if (isErr(workbook)) {
     return workbook;
   }
@@ -159,6 +159,7 @@ export async function loadProjectOfficeSourceEntries(input: {
         text: entry.text,
         ...(entry.maxLength > 0 ? { maxLength: entry.maxLength } : {}),
         ...(entry.comment ? { context: entry.comment } : {}),
+        ...(entry.inlineTags ? { inlineTags: entry.inlineTags } : {}),
       };
     }
   } else {
