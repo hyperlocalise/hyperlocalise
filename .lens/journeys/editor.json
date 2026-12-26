@@ -285,6 +285,11 @@
                   "id": "editor.suggest.term.color",
                   "title": "Tell glossaries apart by their icon and color",
                   "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.term.edit",
+                  "title": "Change or delete a term beside the string",
+                  "who": "Translator"
                 }
               ]
             },

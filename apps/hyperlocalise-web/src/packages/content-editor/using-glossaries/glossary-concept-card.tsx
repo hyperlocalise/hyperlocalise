@@ -17,15 +17,17 @@ import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/p
 import { Column } from "@/components/ui/layout/column";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { createElement, type ReactNode } from "react";
-import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CaretUpIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Language } from "@/components/ui/language";
 import { CopyButton } from "@/components/ui/copy-button";
 import { ExpandableContent } from "@/components/ui/expandable-content";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 
+import { editGlossaryTermMessages } from "./edit-glossary-term.messages";
 import { glossaryConceptCardMessages } from "./glossary-concept-card.messages";
 import type {
   ContentEditorGlossaryConcept,
@@ -155,9 +157,11 @@ function GlossaryNote({ note }: { note: string | null | undefined }) {
 function ConceptTermRow({
   term,
   showUntranslatableBadge = false,
+  onEdit,
 }: {
   term: ContentEditorGlossaryConceptTerm;
   showUntranslatableBadge?: boolean;
+  onEdit?: (term: ContentEditorGlossaryConceptTerm) => void;
 }) {
   const intl = useIntl();
   const status = termStatus(term, intl);
@@ -204,6 +208,17 @@ function ConceptTermRow({
         size="icon-xs"
         disabled={!term.text.trim()}
       />
+      {onEdit ? (
+        <Button
+          type="button"
+          variant="quiet"
+          size="icon-xs"
+          aria-label={intl.formatMessage(editGlossaryTermMessages.editTerm, { term: term.text })}
+          onClick={() => onEdit(term)}
+        >
+          <PencilSimpleIcon />
+        </Button>
+      ) : null}
     </Box>
   );
 }
@@ -291,13 +306,16 @@ export function ContentEditorGlossaryConceptCard({
   onToggle,
   renderLink,
   mark,
+  onEditTerm,
 }: {
   concept: ContentEditorGlossaryConcept;
   expanded: boolean;
   onToggle: () => void;
   renderLink: GlossaryLinkRenderer;
-  /** Says that the concept was just added. It takes the place of the glossary's name. */
+  /** Says that the concept was just added or changed. It takes the place of the glossary's name. */
   mark?: ReactNode;
+  /** Puts a pencil on each term. Left out where people can't change the glossary. */
+  onEditTerm?: (term: ContentEditorGlossaryConceptTerm) => void;
 }) {
   const contentId = `glossary-concept-${concept.id.replaceAll(/[^a-zA-Z0-9_-]/g, "-")}`;
   const { isUntranslatable, sourceTerms, targetTerms, collapsedTerms } =
@@ -378,13 +396,15 @@ export function ContentEditorGlossaryConceptCard({
                 key={term.id}
                 term={term}
                 showUntranslatableBadge={isUntranslatable}
+                // Without source terms the row shows the concept's name, which is no term to edit.
+                onEdit={concept.sourceTerms.length > 0 ? onEditTerm : undefined}
               />
             ))}
           </Rows>
           {targetTerms.length > 0 ? (
             <Rows spacing="0.5u">
               {targetTerms.map((term) => (
-                <ConceptTermRow key={term.id} term={term} />
+                <ConceptTermRow key={term.id} term={term} onEdit={onEditTerm} />
               ))}
             </Rows>
           ) : null}

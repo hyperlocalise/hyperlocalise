@@ -334,6 +334,10 @@ export interface ContentEditorGlossaryConcept {
   glossaryIcon?: ProjectIcon;
   glossaryUrl?: string | null;
   conceptUrl?: string | null;
+  /** The saved concept, for one of our own glossaries. `id` also holds the glossary. */
+  conceptId?: string;
+  /** Whether the person may change its terms, as on the glossary's page. */
+  canEdit?: boolean;
   primaryTerm: string;
   subject?: string | null;
   definition?: string | null;
