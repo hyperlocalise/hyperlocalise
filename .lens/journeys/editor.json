@@ -251,7 +251,7 @@
                 },
                 {
                   "id": "editor.suggest.memory.lookup",
-                  "title": "Look up a word in the memory, glossary, context and project from one box",
+                  "title": "Look up a word in the memory, glossary and project",
                   "who": "Translator",
                   "bugs": [
                     {
