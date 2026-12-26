@@ -21,6 +21,7 @@ import {
   initialPreferences,
   managedMachineTranslationEngines,
 } from "@/lib/providers/shared/model-preferences";
+import { jobCostEstimate, jobCostHandler } from "@/components/model-picker/job-cost.fixture";
 import { longJobContext } from "@/packages/jobs/editing-jobs/long-job-context.fixture";
 import {
   createJobDialogMswHandlers,
@@ -90,18 +91,13 @@ export const LaraSelected: Story = {
   parameters: {
     msw: {
       handlers: [
-        http.post(
-          "/api/orgs/:organizationSlug/projects/:projectId/machine-translation-estimates",
-          () =>
-            HttpResponse.json({
-              estimate: {
-                characters: 123_000,
-                words: 20_500,
-                costUsd: 12.3,
-                memory: "excluded",
-                uncountedFiles: 1,
-              },
-            }),
+        jobCostHandler(
+          jobCostEstimate({
+            languages: [{ locale: "fr-FR", characters: 123_000, words: 20_500, costUsd: 12.3 }],
+            basis: ["engine_price"],
+            uncountedFiles: 1,
+            amounts: { costUsd: 12.3, leftUsd: 14.3, grantedUsd: 50 },
+          }),
         ),
         ...createJobDialogMswHandlers,
       ],
@@ -113,7 +109,7 @@ export const LaraSelected: Story = {
     await userEvent.click(await screen.findByRole("option", { name: "Lara" }));
     await userEvent.type(screen.getByLabelText("Title"), "Release notes");
     await userEvent.click(await screen.findByRole("button", { name: "about $12.30" }));
-    await waitFor(() => expect(screen.getByText(/20,500 words/)).toBeVisible());
+    await waitFor(() => expect(screen.getByText(/20,500 words \(/)).toBeVisible());
   },
 };
 
@@ -139,24 +135,27 @@ export const LanguagesWithOwnModel: Story = {
             },
           }),
         ),
-        http.post(
-          "/api/orgs/:organizationSlug/projects/:projectId/machine-translation-estimates",
-          async ({ request }) => {
-            const { jobs } = (await request.json()) as {
-              jobs: { fileInput: { targetLocales: string[] } }[];
-            };
-            const languages = jobs.flatMap((job) => job.fileInput.targetLocales).length;
-            return HttpResponse.json({
-              estimate: {
-                characters: 41_000 * languages,
-                words: 6_800 * languages,
-                costUsd: 4.1 * languages,
-                memory: "excluded",
-                uncountedFiles: 0,
-              },
-            });
-          },
-        ),
+        jobCostHandler((parts) => {
+          const languages = parts.flatMap(({ model, jobs }) =>
+            jobs.flatMap((job) =>
+              (job.type === "file" ? job.fileInput : job.keysInput).targetLocales.map((locale) => ({
+                locale,
+                characters: 41_000,
+                words: 6_800,
+                costUsd: model.provider === "lara" ? 4.1 : 2,
+              })),
+            ),
+          );
+          return jobCostEstimate({
+            languages,
+            basis: ["engine_price", "past_jobs"],
+            amounts: {
+              costUsd: languages.reduce((sum, { costUsd }) => sum + costUsd, 0),
+              leftUsd: 14.3,
+              grantedUsd: 50,
+            },
+          });
+        }),
         ...createJobDialogMswHandlers,
       ],
     },
@@ -172,8 +171,8 @@ export const LanguagesWithOwnModel: Story = {
       ).toBeVisible(),
     );
     await expect(screen.getByText(/billed per source character/)).toBeInTheDocument();
-    // Only German is on Lara.
-    await expect(await screen.findByRole("button", { name: "about $4.10" })).toBeInTheDocument();
+    // German on Lara, and two languages on other models.
+    await expect(await screen.findByRole("button", { name: "about $8.10" })).toBeInTheDocument();
     // A model picked for the job is used for all its languages.
     await userEvent.click(screen.getByRole("combobox", { name: /Model for this job/ }));
     await userEvent.click(await screen.findByRole("option", { name: "GPT-6 Astra" }));

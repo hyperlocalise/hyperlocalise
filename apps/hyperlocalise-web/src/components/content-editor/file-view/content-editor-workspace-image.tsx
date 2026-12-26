@@ -23,6 +23,7 @@ import {
 } from "@/packages/content-editor/editing-images/image-text-requests";
 import { ContentEditorImageWorkspace } from "@/packages/content-editor/editing-images/image-workspace";
 import { projectAssetPath } from "./content-editor-project-asset-path";
+import { useAiActionCost } from "@/components/ai-cost/use-ai-action-cost";
 import { useAiRefusal } from "./use-ai-refusal";
 
 export function imageTextLayersEndpoint(src: string | null): string | null {
@@ -62,15 +63,19 @@ function imageTextRequestsFor(src: string | null): ImageTextRequests | null {
 export function ContentEditorWorkspaceImage(
   props: Omit<
     ComponentProps<typeof ContentEditorImageWorkspace>,
-    "textRequestsFor" | "describeRefusal"
+    "textRequestsFor" | "describeRefusal" | "aiCost"
   >,
 ) {
   const describeRefusal = useAiRefusal();
+  const aiCost = useAiActionCost("image", {
+    enabled: props.canEdit && Boolean(props.onRegenerate),
+  });
   return (
     <ContentEditorImageWorkspace
       {...props}
       textRequestsFor={imageTextRequestsFor}
       describeRefusal={describeRefusal}
+      aiCost={aiCost}
     />
   );
 }

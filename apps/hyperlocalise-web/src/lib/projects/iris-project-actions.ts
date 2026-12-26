@@ -13,6 +13,7 @@
 import { and, eq } from "drizzle-orm";
 
 import { hasCapability } from "@/api/auth/policy";
+import { isWorkspaceOperatorRole } from "@/api/auth/roles";
 import { projectFileCatRecommendationBodySchema } from "@/api/routes/project/project.schema";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -60,6 +61,13 @@ import {
   readTranslationBuildArchive,
 } from "@/lib/projects/iris-file-actions";
 import { asString, fail, ok, type ActionResult } from "@/lib/projects/iris-action-result";
+import { readRepositories, saveRepositories } from "@/lib/projects/iris-repository-actions";
+import {
+  isIrisSyncAction,
+  runIrisSyncAction,
+  syncActionOnlyReads,
+  type IrisSyncActionDeps,
+} from "@/lib/projects/iris-sync-actions";
 import type { TranslationBuildQueue } from "@/lib/workflow/types";
 import { isErr } from "@/lib/primitives/result/results";
 import { generateContentEditorAiRecommendation } from "@/lib/translation/content-editor-core";
@@ -177,12 +185,19 @@ function grantAllowsProjectAction(
       const locale = asString(payload.targetLocale).trim();
       return locale ? grantScopeAllowsLocales(scope, "edit", [locale]) : false;
     }
+    // go-svc lets in only people of the project's own teams, who may be limited to some languages.
+    case "content_sync_get":
+    case "content_sync_sources":
+    case "repositories_get":
+      return grantScopeAllowsAny(scope, "read");
     default:
       return grantScopeAllowsLocales(scope, "manage", []);
   }
 }
 
-export type IrisProjectActionDeps = { translationBuildQueue: TranslationBuildQueue };
+export type IrisProjectActionDeps = {
+  translationBuildQueue: TranslationBuildQueue;
+} & IrisSyncActionDeps;
 
 export async function runIrisProjectAction(
   action: string,
@@ -212,9 +227,13 @@ export async function runIrisProjectAction(
     case "translation_build_archive":
     case "delete_file":
     case "move_file":
+    case "repositories_get":
+    case "repositories_save":
       break;
     default:
-      return fail(400, "unknown_project_action", "Unknown project action");
+      if (!isIrisSyncAction(action)) {
+        return fail(400, "unknown_project_action", "Unknown project action");
+      }
   }
 
   const accessible = await loadAccessibleNativeProject(organizationId, userId, projectId);
@@ -239,8 +258,24 @@ export async function runIrisProjectAction(
     return fail(403, "forbidden", "Your role cannot change the files of this project.");
   }
 
+  if (action === "repositories_save" && !hasCapability(role, "projects:write")) {
+    return fail(403, "forbidden", "Your role cannot change the repositories of this project.");
+  }
+
   if (action === "editor_suggestion" && !hasCapability(role, "ai_actions:run")) {
     return fail(403, "forbidden", "Your role cannot ask for suggestions.");
+  }
+
+  if (isIrisSyncAction(action)) {
+    if (!syncActionOnlyReads(action) && !hasCapability(role, "projects:write")) {
+      return fail(403, "forbidden", "Your role cannot change the syncs of this project.");
+    }
+    return runIrisSyncAction(
+      action,
+      { project, userId, includeManaged: isWorkspaceOperatorRole(role) },
+      payload,
+      deps,
+    );
   }
 
   const caller = {
@@ -261,6 +296,10 @@ export async function runIrisProjectAction(
       return deleteFile(caller, payload);
     case "move_file":
       return moveFile(caller, payload);
+    case "repositories_get":
+      return readRepositories(project);
+    case "repositories_save":
+      return saveRepositories(caller, payload);
     case "import_bilingual":
       return importBilingual(organizationId, userId, project, payload, {
         role,

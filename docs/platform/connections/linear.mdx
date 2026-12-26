@@ -48,9 +48,9 @@ Afterwards the panel links to the issue, for everyone who can open the query, an
 
 ## File issues without a person
 
-The connection above only sends what a person chooses. To create issues automatically, use your own Linear API key with one of these:
+To create issues automatically, use one of these:
 
-- **A visual workflow.** After **Run QA** and an **If** step, add an **HTTP Request** step that sends an `issueCreate` mutation to `https://api.linear.app/graphql`. Save the API key as a workflow credential, choose the **API key** authentication, and set the header name to `Authorization`. If Linear refuses the request, the run stops and needs attention, so that no issue is made twice. See [visual workflows](/platform/visual-workflows).
+- **A visual workflow.** Add **Create Linear or Jira issue**, for example after **Run QA** and an **If** step, and pick the team. It uses the Linear account you connected here. See [Create Linear or Jira issues](/platform/visual-workflows#create-linear-or-jira-issues). To set fields the step doesn't have, such as labels or an assignee, use an **HTTP Request** step instead. It sends an `issueCreate` mutation to `https://api.linear.app/graphql` with your own Linear API key: save the key as a workflow credential, choose the **API key** authentication, and set the header name to `Authorization`.
 - **An automation.** Connect Linear's MCP server, `https://mcp.linear.app/mcp`, under [MCP server connections](/platform/integrations#mcp-server-connections). An admin ticks the tools it may call, such as the one that creates issues.
 
 ## Disconnect Linear

@@ -1901,6 +1901,7 @@ function AddToolMenu({
                     })
                   }
                 >
+                  {/* oxlint-disable-next-line hyperlocalise/ai-button-cost -- It adds a tool. The cost is under the trigger. */}
                   <UnicornIcon className={BUILT_IN_MENU_ICON_CLASS} />
                   <FormattedMessage {...automationEditorMessages.translateWithAgent} />
                   {form.assignTranslateWithAgentEnabled ? (

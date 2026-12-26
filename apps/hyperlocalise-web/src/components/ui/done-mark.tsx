@@ -49,8 +49,7 @@ export function DoneMark({
 
   // A new row can land outside the part of the list that shows. It stays put when it is in view.
   useEffect(() => {
-    // In braces, because some browsers return a promise, which React would take for a cleanup.
-    ref.current?.scrollIntoView?.({ block: "nearest" });
+    if (ref.current) scrollRowIntoView(ref.current);
   }, [ref]);
 
   return (
@@ -65,6 +64,18 @@ export function DoneMark({
       {children}
     </span>
   );
+}
+
+/** Scrolls up or down only. Moving a wide table sideways would shift the control under the pointer. */
+function scrollRowIntoView(mark: HTMLElement) {
+  const sideways: { element: Element; left: number }[] = [];
+  for (let element = mark.parentElement; element; element = element.parentElement) {
+    if (element.scrollWidth > element.clientWidth) {
+      sideways.push({ element, left: element.scrollLeft });
+    }
+  }
+  mark.scrollIntoView?.({ block: "nearest" });
+  for (const { element, left } of sideways) element.scrollLeft = left;
 }
 
 /**

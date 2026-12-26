@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createAiActionCostRoutes } from "@/api/routes/ai-action-cost/ai-action-cost.route";
 import { createAccountSyncsRoutes } from "./routes/account-syncs/account-syncs.route";
 import { createPublicJobTemplateRoutes } from "@/api/routes/job-template/public-job-template.route";
 import { Hono } from "hono";
@@ -136,7 +137,8 @@ export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {
     .route("/visual-workflow-slack-channels", createVisualWorkflowSlackChannelsRoutes())
     .route("/visual-workflow-batches", createVisualWorkflowBatchRoutes())
     .route("/visual-workflow-scope", createVisualWorkflowScopeRoutes())
-    .route("/language-groups", createLanguageGroupRoutes());
+    .route("/language-groups", createLanguageGroupRoutes())
+    .route("/ai-action-costs", createAiActionCostRoutes());
 }
 
 export function createOrgTmsRoutes() {

@@ -30,6 +30,7 @@ export function sourceContentType(path: string) {
     case "yaml":
       return "application/yaml";
     case "xliff":
+      if (/\.mqxlz$/i.test(path)) return "application/zip";
       return "application/xliff+xml";
     case "qt-ts":
       return "text/xml";

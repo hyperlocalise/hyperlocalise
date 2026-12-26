@@ -1,5 +1,5 @@
 {
-  "id": "fcd6744f-9392-4ec6-bec4-9cf7ec2171ed",
+  "id": "b40eacce-3cf0-4fae-bef9-6ec96edd5487",
   "prevId": "609a4606-6822-4c0e-8fa8-eaf9449c9b3e",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -21999,6 +21992,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "estimated_ai_cost_usd": {
+          "name": "estimated_ai_cost_usd",
+          "type": "numeric(20, 9)",
+          "primaryKey": false,
+          "notNull": false
         },
         "urgent_source_file_ids": {
           "name": "urgent_source_file_ids",

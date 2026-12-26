@@ -277,7 +277,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 		content = applyEditedSourceText(content, edited)
 	}
 
-	assembled, err := p.assembleContext(ctx, job, project, input, content)
+	assembled, err := p.assembleContext(ctx, job, project, input, contextSourceText(record.Filename, content))
 	if err != nil {
 		return prepareOutcome{}, transient("context", err)
 	}

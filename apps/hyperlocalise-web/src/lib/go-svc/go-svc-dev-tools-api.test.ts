@@ -164,3 +164,35 @@ describe("GoSvcDevToolsApi", () => {
     expect(init?.body).toBe(body === undefined ? undefined : JSON.stringify(body));
   });
 });
+
+describe("createWorkflowIssue", () => {
+  it("calls the internal route with the service token", async () => {
+    const fetch = vi.fn(
+      async (_input: string | URL | Request, _init?: RequestInit) =>
+        new Response(JSON.stringify({ issue: {} }), { status: 201 }),
+    );
+    const api = new GoSvcDevToolsApi(
+      new GoSvcRequest({
+        baseUrl: "https://go-svc.test",
+        getServiceToken: () => "service-token",
+        fetch: fetch as unknown as typeof globalThis.fetch,
+      }),
+    );
+    const body = {
+      organizationId: "org_1",
+      workosUserId: "user_1",
+      destination: "LOC",
+      title: "Late files",
+      description: "",
+      priority: "",
+    };
+
+    await api.createWorkflowIssue("jira", body);
+
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe("https://go-svc.test/internal/issue-trackers/jira/issues");
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBe(JSON.stringify(body));
+    expect(new Headers(init?.headers).get("Authorization")).toBeNull();
+  });
+});

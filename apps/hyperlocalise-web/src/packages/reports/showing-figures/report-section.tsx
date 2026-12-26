@@ -17,6 +17,7 @@ import { WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { ChartLoadError, ChartSkeleton } from "@/components/ui/chart-state";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -115,6 +116,7 @@ export function ReportSectionState<T>({
   query,
   isEmpty,
   skeletonHeight = 40,
+  chart = false,
   showFailure = true,
   children,
 }: {
@@ -122,6 +124,8 @@ export function ReportSectionState<T>({
   isEmpty?: (data: T) => boolean;
   /** A step on the spacing scale, like the `height` of `Skeleton`. */
   skeletonHeight?: number;
+  /** The figures are a chart, so their place looks like one while they load or when they fail. */
+  chart?: boolean;
   /**
    * Whether this wrapper says the query failed. Several wrappers of one query leave it to the
    * first, so a failed reload does not stack the same warning.
@@ -130,9 +134,16 @@ export function ReportSectionState<T>({
   children: (data: T) => React.ReactNode;
 }) {
   if (query.isPending && query.data === undefined)
-    return <Skeleton width="full" height={skeletonHeight} />;
+    return chart ? <ChartSkeleton /> : <Skeleton width="full" height={skeletonHeight} />;
   if (query.data === undefined || (query.isError && query.isRefused))
-    return showFailure ? <ReportLoadFailed error={query.error} retry={query.refetch} /> : null;
+    return !showFailure ? null : chart ? (
+      <ChartLoadError
+        title={<FormattedMessage {...failureMessage(query.error, false)} />}
+        onRetry={() => void query.refetch()}
+      />
+    ) : (
+      <ReportLoadFailed error={query.error} retry={query.refetch} />
+    );
   return (
     <>
       {showFailure && query.isError ? <ReportLoadFailed kept retry={query.refetch} /> : null}

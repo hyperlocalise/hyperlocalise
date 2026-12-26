@@ -586,6 +586,7 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
             {downloadProgress}
             {canManage ? (
               <SelectionBarAction
+                // oxlint-disable-next-line hyperlocalise/ai-button-cost -- Matching uses no AI credit.
                 icon={<UnicornIcon />}
                 onClick={() => setMatchTarget([...selectedIds])}
               >

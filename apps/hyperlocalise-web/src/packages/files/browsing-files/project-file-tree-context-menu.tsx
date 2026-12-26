@@ -328,6 +328,7 @@ export function ProjectFileTreeContextMenu<File extends BrowsedFile>({
         ? renderAiAction(
             <MenuItem
               icon={<TranslateIcon />}
+              // oxlint-disable-next-line hyperlocalise/ai-button-cost -- It opens the dialog that shows the cost.
               hint={<UnicornIcon aria-hidden />}
               disabled={!capabilities.canTranslateWithAgent}
               title={capabilities.translateDisabledTitle}

@@ -14,7 +14,7 @@
  */
 import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
-import { type MachineTranslationEstimateJob } from "@/components/model-picker/machine-translation-estimate";
+import type { JobCostEstimateJob } from "@/components/model-picker/use-job-cost";
 import { useJobModel } from "@/components/model-picker/use-job-model";
 import { type ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { useEffect, useMemo, useState } from "react";
@@ -574,10 +574,10 @@ export function WorkspaceNewJobDialog({
     needing,
     ...(kind === "translation" && needing === "approval" ? { overwriteUnapproved: true } : {}),
   });
-  const estimateJobs: MachineTranslationEstimateJob[] =
+  const estimateJobs: JobCostEstimateJob[] =
     selectedLocales.length === 0
       ? []
-      : planGroups.flatMap((group): MachineTranslationEstimateJob[] =>
+      : planGroups.flatMap((group): JobCostEstimateJob[] =>
           scope === "all"
             ? group.files.map((file) => ({ type: "file", fileInput: fileInputOf(file) }))
             : [{ type: "keys", keysInput: agentKeysInputOf(group.files, scopeNeeding[scope]) }],
@@ -832,7 +832,11 @@ export function WorkspaceNewJobDialog({
         ...sharedFields,
         kind,
         ...(kind === "translation"
-          ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
+          ? {
+              assignToAgent: agentOnJob,
+              ...(agentOnJob && model ? { model } : {}),
+              ...jobModel.estimate,
+            }
           : {}),
         ...owner,
         fileInput,
@@ -871,7 +875,11 @@ export function WorkspaceNewJobDialog({
         ...sharedFields,
         kind,
         ...(kind === "translation"
-          ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
+          ? {
+              assignToAgent: agentOnJob,
+              ...(agentOnJob && model ? { model } : {}),
+              ...jobModel.estimate,
+            }
           : {}),
         ...owner,
         keysInput: agentKeysInputOf(files, needing),

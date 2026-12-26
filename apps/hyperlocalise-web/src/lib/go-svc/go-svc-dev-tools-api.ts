@@ -51,6 +51,17 @@ export type JiraProjectOption = {
 /** An issue in Linear or Jira. */
 export type TrackerIssue = { identifier: string; url: string };
 
+/** An issue a workflow step creates, with the account of the person who set up the step. */
+export type WorkflowIssueBody = {
+  organizationId: string;
+  workosUserId: string;
+  /** A Linear team or a Jira project, as the step stores it. */
+  destination: string;
+  title: string;
+  description: string;
+  priority: string;
+};
+
 /** The issue of a query. `alreadySent`: it had one before, so no new one was made. */
 export type QueryIssue = { issue: TrackerIssue; alreadySent: boolean };
 
@@ -153,6 +164,18 @@ export class GoSvcDevToolsApi {
       method: "POST",
       body,
     });
+  }
+
+  /** Server only: a workflow runs without a session, so this takes the service token. */
+  createWorkflowIssue(
+    tracker: "linear" | "jira",
+    body: WorkflowIssueBody,
+    options: { signal?: AbortSignal } = {},
+  ) {
+    return this.request.json<{ issue: TrackerIssue }>(
+      `/internal/issue-trackers/${encodeURIComponent(tracker)}/issues`,
+      { method: "POST", body, signal: options.signal },
+    );
   }
 
   listFigmaConnections(organizationSlug: string) {

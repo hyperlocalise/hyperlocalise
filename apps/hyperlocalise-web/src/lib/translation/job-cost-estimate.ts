@@ -17,8 +17,14 @@ import type {
   KeysTranslationJobInput,
 } from "@/api/routes/project/job.schema";
 import { db, schema } from "@/lib/database/client";
+import { readAiCreditLeft, type AiCreditLeft } from "@/lib/billing/ai-credit-left";
 import { laraCustomerCostUsd } from "@/lib/billing/lara-customer-rate";
-import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
+import { readPastModelRate } from "@/lib/billing/past-model-rate";
+import {
+  isMachineTranslationChoice,
+  type ManagedMachineTranslationChoice,
+  type LlmModelChoice,
+} from "@/lib/providers/shared/model-preferences";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
   DEFAULT_PROJECT_BRANCH_NAME,
@@ -48,13 +54,24 @@ import { isWritable } from "./key-translation-job";
 const MAX_MEMORY_CHECKED_TRANSLATIONS = 50_000;
 const MEMORY_LOOKUP_CONCURRENCY = 4;
 
-export type MachineTranslationEstimate = {
-  /** Source characters to translate as sent, tags and placeholders included, once per language. */
+/** Which numbers a cost comes from: an engine's price, or what the workspace's past jobs cost. */
+export type CostBasis = "engine_price" | "past_jobs";
+
+type LanguageCost = {
+  locale: string;
+  /** Source characters to translate as sent, tags and placeholders included. */
   characters: number;
-  /** Words of the same strings, counted once per language too. */
   words: number;
-  /** What the characters cost the customer, or null when no rate is set. */
+  /** Null when no price is known. */
   costUsd: number | null;
+};
+
+export type JobCostEstimate = {
+  /** The languages with something to translate. A string counts once in each. */
+  languages: LanguageCost[];
+  /** What it costs the customer, or null when a part of it has no known price. */
+  costUsd: number | null;
+  basis: CostBasis[];
   /**
    * Whether exact memory matches are left out of the counts: `unchecked` when there were too many
    * strings to look for them, `ignored` when the jobs do not use the memory.
@@ -62,7 +79,15 @@ export type MachineTranslationEstimate = {
   memory: "excluded" | "unchecked" | "ignored";
   /** Files whose strings are not read yet, which the counts leave out. */
   uncountedFiles: number;
+  /** Null when billing did not answer. */
+  credit: AiCreditLeft | null;
 };
+
+/** A model on Hyperlocalise's account, which is paid from the workspace's AI credit. */
+export type ManagedModel = LlmModelChoice | ManagedMachineTranslationChoice;
+
+/** Jobs, or the languages of them, that run on one model. */
+type EstimatePart = { model: ManagedModel; jobs: EstimateJob[] };
 
 type EstimateJob =
   | { type: "file"; fileInput: z.output<typeof fileTranslationJobInputSchema> }
@@ -81,22 +106,79 @@ type EstimateGroup = {
 type PendingText = { id: string; sourceText: string };
 
 /**
- * What the jobs would send to a machine translation engine: their strings, in each language they
- * still need, without the exact memory matches a job fills first. An estimate, not a quote: a
- * project that also reuses fuzzy matches sends less.
+ * What jobs would cost before they are created, and the AI credit left to pay for them. An
+ * estimate, not a quote: a project that also reuses fuzzy matches sends less.
  */
-export async function estimateMachineTranslation(input: {
+export async function estimateJobCost(input: {
   organizationId: string;
   projectId: string;
-  engineId: LaraEngineId;
-  jobs: EstimateJob[];
-}): Promise<MachineTranslationEstimate> {
-  const { jobs, engineId, ...scope } = input;
+  parts: EstimatePart[];
+}): Promise<JobCostEstimate> {
+  const { parts, ...scope } = input;
+  const credit = readAiCreditLeft(scope.organizationId);
+  const languages: LanguageCost[] = [];
+  const basis = new Set<CostBasis>();
+  const memories: JobCostEstimate["memory"][] = [];
+  let uncountedFiles = 0;
+
+  for (const { model, jobs } of parts) {
+    const work = await countWork(scope, jobs);
+    memories.push(work.memory);
+    uncountedFiles = Math.max(uncountedFiles, work.uncountedFiles);
+    if (work.languages.size === 0) continue;
+    const price = await priceOf(scope.organizationId, model);
+    if (price) basis.add(price.basis);
+    for (const [locale, size] of work.languages) {
+      languages.push({ locale, ...size, costUsd: price ? price.costUsd(size.characters) : null });
+    }
+  }
+
+  return {
+    languages,
+    costUsd: languages.reduce<number | null>(
+      (sum, { costUsd }) => (sum === null || costUsd === null ? null : sum + costUsd),
+      // Nothing counted because the files are still being read doesn't mean it is free.
+      languages.length === 0 && uncountedFiles > 0 ? null : 0,
+    ),
+    basis: [...basis],
+    memory: memories.every((memory) => memory === "ignored")
+      ? "ignored"
+      : memories.includes("unchecked")
+        ? "unchecked"
+        : "excluded",
+    uncountedFiles,
+    credit: await credit,
+  };
+}
+
+type Price = { basis: CostBasis; costUsd: (characters: number) => number | null };
+
+/** How a model turns source characters into money, or null when nothing says so yet. */
+async function priceOf(organizationId: string, model: ManagedModel): Promise<Price | null> {
+  if (isMachineTranslationChoice(model)) {
+    if (model.source !== "managed" || laraCustomerCostUsd(model.id, 0) === null) return null;
+    return {
+      basis: "engine_price",
+      costUsd: (characters) => laraCustomerCostUsd(model.id, characters),
+    };
+  }
+  const usdPerCharacter = await readPastModelRate({ organizationId, model });
+  return usdPerCharacter === null
+    ? null
+    : { basis: "past_jobs", costUsd: (characters) => characters * usdPerCharacter };
+}
+
+/**
+ * What jobs would send to a model: their strings, in each language they still need, without the
+ * exact memory matches a job fills first.
+ */
+async function countWork(
+  scope: { organizationId: string; projectId: string },
+  jobs: EstimateJob[],
+) {
   const projectPolicy = await loadProjectPretranslationPolicy(scope);
-  const totals = { characters: 0, words: 0 };
-  let memory: MachineTranslationEstimate["memory"] = jobs.every(ignoresMemory)
-    ? "ignored"
-    : "excluded";
+  const languages = new Map<string, { characters: number; words: number }>();
+  let memory: JobCostEstimate["memory"] = jobs.every(ignoresMemory) ? "ignored" : "excluded";
   let uncountedFiles = 0;
 
   for (const group of groupJobs(jobs)) {
@@ -142,19 +224,17 @@ export async function estimateMachineTranslation(input: {
         for (const text of texts) {
           if (text.id in reused) continue;
           const size = sizeOf(text);
-          totals.characters += size.characters;
-          totals.words += size.words;
+          const total = languages.get(targetLocale) ?? { characters: 0, words: 0 };
+          languages.set(targetLocale, {
+            characters: total.characters + size.characters,
+            words: total.words + size.words,
+          });
         }
       },
     );
   }
 
-  return {
-    ...totals,
-    costUsd: laraCustomerCostUsd(engineId, totals.characters),
-    memory,
-    uncountedFiles,
-  };
+  return { languages, memory, uncountedFiles };
 }
 
 function ignoresMemory(job: EstimateJob) {

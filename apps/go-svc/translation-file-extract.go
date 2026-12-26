@@ -32,6 +32,23 @@ type translationFileExtractRequest struct {
 
 type translationFileExtractResponse struct {
 	Entries any `json:"entries"`
+	// Bilingual holds the translations that a Trados or memoQ file came with. Other files have none.
+	Bilingual *translationFileBilingual `json:"bilingual,omitempty"`
+}
+
+type translationFileBilingual struct {
+	SourceLocale string                            `json:"sourceLocale"`
+	TargetLocale string                            `json:"targetLocale"`
+	Segments     []translationFileBilingualSegment `json:"segments"`
+}
+
+// translationFileBilingualSegment is a segment that is translated or locked.
+type translationFileBilingualSegment struct {
+	Key string `json:"key"`
+	// Target is empty for a locked segment without a translation.
+	Target    string `json:"target"`
+	Confirmed bool   `json:"confirmed"`
+	Locked    bool   `json:"locked"`
 }
 
 // extractTranslationFile reads the caller's copy of a source file the way ingest's `hl entries`
@@ -72,15 +89,20 @@ func (h *handler) extractTranslationFile(w http.ResponseWriter, r *http.Request)
 		SRXDocument:   doc,
 		ImportOptions: importOptions,
 	})
+	var bilingual *translationFileBilingual
+	if err == nil {
+		bilingual, err = readTranslationFileBilingual(req.SourcePath, source)
+	}
 	if err != nil {
 		// The parser's message can quote the file, so it stays out of the response and the log.
-		noteRequest(r, "code", "extract_failed", "extension", strings.ToLower(filepath.Ext(req.SourcePath)))
+		code, message := "extract_failed", "the source file could not be read"
+		if errors.Is(err, translationfileparser.ErrBilingualDocumentNotSegmented) {
+			code, message = "file_not_segmented", translationfileparser.ErrBilingualDocumentNotSegmented.Error()
+		}
+		noteRequest(r, "code", code, "extension", strings.ToLower(filepath.Ext(req.SourcePath)))
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnprocessableEntity)
-		_ = json.NewEncoder(w).Encode(map[string]string{
-			"error":   "extract_failed",
-			"message": "the source file could not be read",
-		})
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": code, "message": message})
 		return
 	}
 
@@ -89,7 +111,36 @@ func (h *handler) extractTranslationFile(w http.ResponseWriter, r *http.Request)
 	w.WriteHeader(http.StatusOK)
 	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false)
-	_ = enc.Encode(translationFileExtractResponse{Entries: entries})
+	_ = enc.Encode(translationFileExtractResponse{Entries: entries, Bilingual: bilingual})
+}
+
+// readTranslationFileBilingual returns what a Trados or memoQ file says about its segments, or
+// nil for any other file.
+func readTranslationFileBilingual(sourcePath string, source []byte) (*translationFileBilingual, error) {
+	if !translationfileparser.IsBilingualDocumentPath(sourcePath) {
+		return nil, nil
+	}
+	document, err := translationfileparser.ReadBilingualDocument(source)
+	if err != nil {
+		return nil, err
+	}
+	out := &translationFileBilingual{
+		SourceLocale: document.SourceLocale,
+		TargetLocale: document.TargetLocale,
+		Segments:     []translationFileBilingualSegment{},
+	}
+	for _, segment := range document.Segments {
+		if segment.Target == "" && !segment.Locked {
+			continue
+		}
+		out.Segments = append(out.Segments, translationFileBilingualSegment{
+			Key:       segment.Key,
+			Target:    segment.Target,
+			Confirmed: segment.Status == translationfileparser.BilingualConfirmed,
+			Locked:    segment.Locked,
+		})
+	}
+	return out, nil
 }
 
 // translationFileExtractSRX compiles the request's segmentation rules: none, a built-in

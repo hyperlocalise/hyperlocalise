@@ -1,6 +1,3 @@
 {
-  "src/packages/reports/filtering-reports/reports-date-range.tsx": 1,
-  "src/packages/reports/reading-reports/activity-tab.tsx": 3,
-  "src/packages/reports/reading-reports/word-counts-tab.tsx": 3,
-  "src/packages/reports/showing-figures/report-chart.tsx": 1
+  "src/packages/reports/filtering-reports/reports-date-range.tsx": 1
 }

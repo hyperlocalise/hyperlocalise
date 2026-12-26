@@ -265,10 +265,12 @@ function AddLanguage({
                   </CommandItem>
                 ))}
               </CommandGroup>
-            ) : (
-              <CommandEmpty>{intl.formatMessage(messages.noLanguage)}</CommandEmpty>
-            )}
+            ) : null}
           </CommandList>
+          {/* After the list, because a listbox may only hold options. */}
+          {options.length > 0 ? null : (
+            <CommandEmpty>{intl.formatMessage(messages.noLanguage)}</CommandEmpty>
+          )}
         </Command>
       </PopoverContent>
     </Popover>

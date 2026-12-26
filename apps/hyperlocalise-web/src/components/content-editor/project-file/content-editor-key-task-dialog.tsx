@@ -242,6 +242,7 @@ export function ContentEditorKeyTaskDialog({
         kind: "translation",
         assignToAgent: true,
         ...(model ? { model } : {}),
+        ...jobModel.estimate,
         title: intl.formatMessage(messages.aiTaskTitle, { count: stringIds.length }),
         keysInput: aiKeysInput,
       },
@@ -304,13 +305,10 @@ export function ContentEditorKeyTaskDialog({
     if (mode !== "existing" && locales.length === 0)
       return <FormattedMessage {...messages.needLanguage} />;
     return (
-      <>
-        <FormattedMessage
-          {...(isAi ? messages.stringCount : messages.stringCountHidden)}
-          values={{ count: stringIds.length }}
-        />
-        {jobModel.cost ? <> · {jobModel.cost}</> : null}
-      </>
+      <FormattedMessage
+        {...(isAi ? messages.stringCount : messages.stringCountHidden)}
+        values={{ count: stringIds.length }}
+      />
     );
   }
 
@@ -377,6 +375,7 @@ export function ContentEditorKeyTaskDialog({
         ) : null
       }
       note={footerNote()}
+      aiCost={jobModel.cost}
       submitLabel={
         <FormattedMessage
           {...(isAi ? messages.translate : mode === "new" ? messages.create : messages.add)}

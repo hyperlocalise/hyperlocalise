@@ -354,7 +354,7 @@ func storedSegmentation(raw []byte) segmentationSettings {
 
 // segmentedExtensions are formats that come already split (format-supports.ts).
 var segmentedExtensions = []string{
-	".xlf", ".xlif", ".xliff", ".po", ".pot", ".srt", ".vtt", ".sbv", ".xcstrings", ".stringsdict",
+	".xlf", ".xlif", ".xliff", ".sdlxliff", ".mqxliff", ".mqxlz", ".po", ".pot", ".srt", ".vtt", ".sbv", ".xcstrings", ".stringsdict",
 }
 
 func pathTakesSegmentation(sourcePath string) bool {

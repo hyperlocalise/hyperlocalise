@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AiCost } from "@/components/ui/ai-cost";
 import { Column } from "@/components/ui/layout/column";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -91,6 +92,8 @@ type ImageWorkspaceProps = {
   textRequestsFor?: (src: string | null) => ImageTextRequests | null;
   /** Why the app refused the work, such as a used up AI credit. Trying again does not help then. */
   describeRefusal?: (cause: unknown) => string | null;
+  /** What one image costs, and the AI credit left. */
+  aiCost?: AiCost | null;
 };
 
 /** How the image is shown: one of them, both next to each other, or one over the other. */
@@ -893,6 +896,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
           isSubmitting={generating || props.isBusy || status === "saving"}
           onSubmit={generate}
           describeRefusal={props.describeRefusal}
+          aiCost={props.aiCost}
           imageContext={{
             targetLocale: props.targetLocale,
             layerCount: layers?.regions.length ?? 0,

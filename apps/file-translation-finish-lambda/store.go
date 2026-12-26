@@ -55,6 +55,10 @@ type renderRow struct {
 	Key        string
 	Value      string
 	SourceText string
+	// Held is set when Value is the source text, because the string has no translation.
+	Held bool
+	// Approved is set when the translation counts as approved in the project.
+	Approved bool
 }
 
 // outcomeEvent names a locale_completed or locale_failed event already recorded for a run.
@@ -249,7 +253,9 @@ func (s *postgresStore) PersistBatch(ctx context.Context, jobID, locale string, 
 const renderEntriesSQL = `
 select s.key,
        case when s.status in ('prefilled', 'accepted', 'review') and s.text is not null then s.text else st.source_text end,
-       st.source_text
+       st.source_text,
+       s.status not in ('prefilled', 'accepted', 'review') or s.text is null,
+       s.approved or s.project_approved
 from file_translation_segments s
 join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
 where s.job_id = $1 and s.locale = $2
@@ -262,7 +268,7 @@ func (s *postgresStore) RenderEntries(ctx context.Context, jobID, locale string)
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (renderRow, error) {
 		var r renderRow
-		err := row.Scan(&r.Key, &r.Value, &r.SourceText)
+		err := row.Scan(&r.Key, &r.Value, &r.SourceText, &r.Held, &r.Approved)
 		return r, err
 	})
 }

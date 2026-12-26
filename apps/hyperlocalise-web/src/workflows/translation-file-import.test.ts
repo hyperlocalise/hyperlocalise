@@ -27,6 +27,7 @@ const importSteps = vi.hoisted(() => ({
   extractTranslationImportEntriesStep: vi.fn(),
   extractOfficeTranslationImportEntriesStep: vi.fn(),
   importTranslationsFromEntriesStep: vi.fn(),
+  importBilingualDocumentStep: vi.fn(),
   readXliffUnitKeyAliasesStep: vi.fn(),
   readYamlSourceLocaleRootStep: vi.fn(),
   getSourceIngestReadinessStep: vi.fn(),
@@ -393,5 +394,36 @@ describe("translationFileImportWorkflow workbooks", () => {
         branchName: "feature-checkout",
       }),
     );
+  });
+});
+
+describe("translationFileImportWorkflow for a Trados or memoQ file", () => {
+  it("imports it with the status and lock of each segment", async () => {
+    importSteps.importBilingualDocumentStep.mockResolvedValue({
+      matched: 2,
+      imported: 2,
+      unchanged: 0,
+      skipped: 0,
+      empty: 0,
+      unmatched: 0,
+    });
+
+    await expect(
+      translationFileImportWorkflow({
+        ...event,
+        sourcePath: "docs/menu.mqxliff",
+        translationFilename: "menu.mqxlz",
+        importStatus: "approve_changed",
+      }),
+    ).resolves.toMatchObject({ status: "imported", imported: 2 });
+
+    expect(importSteps.importBilingualDocumentStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filename: "menu.mqxlz",
+        sourcePath: "docs/menu.mqxliff",
+        status: "approve_changed",
+      }),
+    );
+    expect(ingestSteps.createSourceIngestSandboxStep).not.toHaveBeenCalled();
   });
 });

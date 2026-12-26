@@ -90,10 +90,10 @@ export const WithCharts: Story = {
           <Sparkline
             size="large"
             baseline="fit"
-            tone="positive"
             values={WORDS}
             label="Clicks, Sep 4 – 10"
             pointLabels={DAYS}
+            ends={["Sep 4", "Sep 10"]}
           />
         }
       />
@@ -119,6 +119,7 @@ export const Cards: Story = {
               pointLabels={["4", "6", "0", "8", "7", "9", "14"].map(
                 (count, index) => `Sep ${index + 4}: ${count}`,
               )}
+              ends={["Sep 4", "Sep 10"]}
             />
           }
         />

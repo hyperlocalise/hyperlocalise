@@ -63,6 +63,7 @@ import {
   withCliBillingMetadata,
   type CliBilledTokenUsage,
 } from "@/lib/translation/cli-token-usage";
+import { isBilingualDocumentFilename } from "@/lib/projects/files/bilingual-file-inspection";
 import { jobOutputFilename, withLocaleSuffix } from "@/lib/translation/job-output-filename";
 import { fileLocaleMemoryChunks } from "@/lib/translation/file-locale-memory-chunks";
 import {
@@ -149,6 +150,10 @@ import {
   pdfHlSourceFilename,
   renderPdfTranslationStep,
 } from "./file-translation-pdf";
+import {
+  convertBilingualDocumentStep,
+  renderBilingualDocumentStep,
+} from "./file-translation-bilingual";
 import { readScannedPdf } from "./steps/scanned-pdf";
 import type { GenerationModel } from "@/lib/translation/generation-provenance";
 import {
@@ -1645,6 +1650,29 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     sandboxSourceFilename = xlsxFilename(sourceFile.filename);
     sandboxContentType = converted.contentType;
   }
+  // The sandbox's CLI does not know Trados and memoQ files. It translates their source text as a
+  // plain XLIFF file, and the finished text is written into the file people uploaded.
+  let bilingualDocument: { template: Buffer; sourceTexts: Record<string, string> } | null = null;
+  if (isBilingualDocumentFilename(sourceFile.filename)) {
+    const converted = await convertBilingualDocumentStep({
+      filename: sourceFile.filename,
+      content: sourceContent,
+      sourceLocale: parsedInput.sourceLocale,
+    });
+    if (!converted.ok) {
+      await failTranslationJobStep({
+        jobId: claim.job.id,
+        projectId: claim.job.projectId,
+        workflowRunId: claim.job.workflowRunId,
+        code: "invalid_source_file",
+        message: converted.message,
+      });
+      return { status: "failed" as const, reason: "invalid_source_file" };
+    }
+    bilingualDocument = { template: sourceContent, sourceTexts: converted.sourceTexts };
+    sourceContent = converted.xliff;
+    sandboxSourceFilename = `${sourceFile.filename}.xliff`;
+  }
   const inputFilename = getSandboxInputFilename(sandboxSourceFilename);
   const instructions = parsedInput.metadata?.instructions ?? null;
   // Languages Lara does not translate. Asking again cannot help, so they get no follow-up.
@@ -1746,7 +1774,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             sandboxSourceFilename,
             targetLocale,
           );
-          const outputFilename = jobOutputFilename(sandboxSourceFilename, targetLocale);
+          const outputFilename = jobOutputFilename(
+            bilingualDocument ? sourceFile.filename : sandboxSourceFilename,
+            targetLocale,
+          );
           let translatedContent: Buffer;
           if (sourceIsPdf) {
             const rendered = await renderPdfTranslationStep({
@@ -1773,6 +1804,19 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               });
             }
             translatedContent = rendered.content;
+          } else if (bilingualDocument) {
+            translatedContent = await renderBilingualDocumentStep({
+              sandboxId,
+              translatedFilename: sandboxOutputFilename,
+              filename: sourceFile.filename,
+              ...bilingualDocument,
+              sourceLocale: parsedInput.sourceLocale,
+              targetLocale,
+              approvedKeys: [
+                ...Object.keys(approvedByLocale[targetLocale] ?? {}),
+                ...(approvedKeysByLocale[targetLocale] ?? []),
+              ],
+            });
           } else {
             translatedContent = await readOutputStep(sandboxId, sandboxOutputFilename, 2);
           }

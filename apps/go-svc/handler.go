@@ -231,6 +231,7 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	}
 	if h.pipes != nil {
 		h.pipes.register(mux, verifier)
+		h.pipes.registerInternalIssues(mux)
 	}
 	if h.gitlabEgress != nil {
 		h.gitlabEgress.register(mux, verifier)
