@@ -41,6 +41,12 @@ export type GoSvcJobListQuery = {
   field?: string[];
   /** The ID of the custom field that native jobs are sorted by, with a minus for descending. */
   sortField?: string;
+  /** Target languages. Several values of one of these three widen the list. */
+  locale?: string[];
+  /** User ids, or `me`, `agent` or `none`. */
+  assignee?: string[];
+  /** `overdue`, `none`, or `<from>..<to>` as ISO times: from is in, to is out, either may be empty. */
+  due?: string[];
 };
 
 /** A sample with its rules, and what the reader may do with it. */

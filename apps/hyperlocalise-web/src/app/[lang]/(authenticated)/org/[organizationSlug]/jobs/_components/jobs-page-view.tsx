@@ -43,6 +43,7 @@ import type { JobListSelection } from "@/packages/jobs/tracking-jobs/job-list";
 import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job";
 import { JobsLoadError, JobsSection } from "@/packages/jobs/tracking-jobs/jobs-section";
 import { JobsViewSwitch } from "@/packages/jobs/tracking-jobs/jobs-view-switch";
+import type { JobPlanFilters } from "@/packages/jobs/tracking-jobs/job-plan-categories";
 import { JobToolbar } from "@/packages/jobs/tracking-jobs/job-toolbar";
 import type { JobsSource } from "./jobs-list-url-state";
 import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
@@ -188,6 +189,7 @@ export const JobsPageView = observer(function JobsPageView({
   onSearchDraftChange,
   onStatusFilterChange,
   pageStore,
+  planFilters,
   organizationSlug,
   projectId,
   renderError = ({ error }) => <JobsLoadError error={error} />,
@@ -230,6 +232,8 @@ export const JobsPageView = observer(function JobsPageView({
   onSearchDraftChange?: (value: string) => void;
   onStatusFilterChange?: (statusFilter: JobsStatusFilter) => void;
   pageStore?: JobsPageStore;
+  /** The filters by language, person and due date. The jobs given here already follow them. */
+  planFilters?: JobPlanFilters;
   organizationSlug: string;
   projectId?: string;
   renderError?: JobsErrorRenderer;
@@ -275,6 +279,13 @@ export const JobsPageView = observer(function JobsPageView({
   const viewingTms = isProviderProjectScope || (showSourceTabs && source === "tms");
   // Only our own jobs have the workspace's fields.
   const shownFields = pageStore && !isPersonalWork && !viewingTms ? fieldTable : undefined;
+  // The people of a TMS are not our members.
+  const shownPlan = planFilters && viewingTms ? { ...planFilters, people: undefined } : planFilters;
+  const isPlanFiltered =
+    shownPlan !== undefined &&
+    (shownPlan.value.locales.length > 0 ||
+      shownPlan.value.due.length > 0 ||
+      (shownPlan.people !== undefined && shownPlan.value.assignees.length > 0));
   const views: JobsViewMode[] = [
     "row",
     ...(projectId ? (["kanban"] as const) : []),
@@ -403,6 +414,7 @@ export const JobsPageView = observer(function JobsPageView({
   const isFiltered =
     search.trim() !== "" ||
     statusFilter !== "all" ||
+    isPlanFiltered ||
     (pageStore?.availableOnly ?? false) ||
     (shownFields !== undefined && (pageStore?.fieldFilters.length ?? 0) > 0);
   const nativeJobsTitle = intl.formatMessage(jobsPageViewMessages.nativeJobsTitle);
@@ -470,6 +482,7 @@ export const JobsPageView = observer(function JobsPageView({
         statusFilter={selectedStatusFilter}
         onStatusFilterChange={handleStatusFilterChange}
         onClearFilters={handleClearFilters}
+        plan={shownPlan}
         savedViews={savedViews}
         showStatusFilter={
           pageStore?.showStatusFilter ?? (!isBoardView || selectedStatusFilter !== "all")
@@ -506,7 +519,7 @@ export const JobsPageView = observer(function JobsPageView({
           availableJobs={availableNativeJobs}
           buildJobDetailHref={buildDetailHref}
           createdJobs={visibleCreatedNativeJobs}
-          hasFilters={search.trim() !== "" || statusFilter !== "all"}
+          hasFilters={search.trim() !== "" || statusFilter !== "all" || isPlanFiltered}
           isAssignedLoading={isNativeLoading}
           isCreatedLoading={isNativeLoading}
           isTmsLoading={showTmsSection && isTmsLoading}

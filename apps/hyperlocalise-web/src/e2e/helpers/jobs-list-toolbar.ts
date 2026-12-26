@@ -39,7 +39,16 @@ export async function chooseStatus(page: Page, status: JobsListStatus) {
 function listQuery(page: Page) {
   const params = new URL(page.url()).searchParams;
   const query: Record<string, string> = {};
-  for (const key of ["search", "status", "available", "source", "list"]) {
+  for (const key of [
+    "search",
+    "status",
+    "available",
+    "source",
+    "list",
+    "language",
+    "assignee",
+    "due",
+  ]) {
     const value = params.get(key);
     if (value !== null) query[key] = value;
   }

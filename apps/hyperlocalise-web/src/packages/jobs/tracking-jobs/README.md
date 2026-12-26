@@ -10,6 +10,7 @@ and urgency look.
 - `job-board.tsx`: `JobBoard`, one column for each status
 - `my-jobs.tsx`: `MyJobs`, the reader's own jobs by what they ask for. The sorting is in `my-jobs-sections.ts`
 - `job-toolbar.tsx`: `JobToolbar`, the search, filters and saved views above a list
+- `job-plan-filter.ts`: which jobs a list shows by language, person and due date, and `jobMatchesPlan` for jobs the service can't filter. `job-plan-categories.tsx` has their fields in the Filter menu
 - `job-selection-bar.tsx`: `JobSelectionBar`, what to do with the selected jobs: assign, due date, urgent, cancel or delete
 - `urgent-badge.tsx`: `JobUrgentBadge` for a job, `UrgentBadge` for a file in one
 - `job-status.ts`: the statuses, and each one's icon and colour. The words are in `job-status.messages.ts`

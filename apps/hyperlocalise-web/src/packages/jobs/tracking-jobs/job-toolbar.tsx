@@ -38,11 +38,18 @@ import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-s
 import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 import { cn } from "@/lib/primitives/cn";
 
+import { jobPlanCategories, type JobPlanField, type JobPlanFilters } from "./job-plan-categories";
+import { toggleValue } from "./job-plan-filter";
 import { JOB_STATUS_FILTERS, JOB_STATUS_STYLES, type JobStatusFilter } from "./job-status";
 import { getJobStatusMessage } from "./job-status.messages";
 import { jobToolbarMessages as messages } from "./job-toolbar.messages";
 
-type JobFilterField = "status" | "availability" | FieldFilterId;
+type JobFilterField = "status" | "availability" | JobPlanField | FieldFilterId;
+
+/** Where the value of each language, person and due date field is kept. */
+const PLAN_KEYS = { language: "locales", assignee: "assignees", due: "due" } as const;
+
+const isPlanField = (field: JobFilterField): field is JobPlanField => field in PLAN_KEYS;
 
 const NO_FIELDS: readonly CustomField[] = [];
 const NO_FIELD_FILTERS: readonly FieldFilter[] = [];
@@ -52,12 +59,9 @@ const AVAILABLE_TO_ME = "me";
 /** The search needs room too. The other views are under "N more". */
 const VISIBLE_SAVED_VIEWS = 3;
 
-/** The jobs list's filters. A status has the icon and color it has on the board. */
-function filterCategories(
-  intl: IntlShape,
-  { offersStatus, offersAvailability }: { offersStatus: boolean; offersAvailability: boolean },
-): ViewToolbarFilterCategory<JobFilterField>[] {
-  const status: ViewToolbarFilterCategory<JobFilterField> = {
+/** Each status has the icon and color it has on the board. */
+function statusCategory(intl: IntlShape): ViewToolbarFilterCategory<JobFilterField> {
+  return {
     id: "status",
     label: intl.formatMessage(messages.statusLabel),
     icon: <CircleDashedIcon className="size-4" aria-hidden />,
@@ -71,23 +75,17 @@ function filterCategories(
       }),
     })),
   };
-  return [
-    ...(offersStatus ? [status] : []),
-    ...(offersAvailability
-      ? [
-          {
-            id: "availability" as const,
-            label: intl.formatMessage(messages.availabilityLabel),
-            icon: <UserPlusIcon className="size-4" aria-hidden />,
-            choice: "one" as const,
-            operator: "none" as const,
-            options: [
-              { value: AVAILABLE_TO_ME, label: intl.formatMessage(messages.availableToMe) },
-            ],
-          },
-        ]
-      : []),
-  ];
+}
+
+function availabilityCategory(intl: IntlShape): ViewToolbarFilterCategory<JobFilterField> {
+  return {
+    id: "availability",
+    label: intl.formatMessage(messages.availabilityLabel),
+    icon: <UserPlusIcon className="size-4" aria-hidden />,
+    choice: "one",
+    operator: "none",
+    options: [{ value: AVAILABLE_TO_ME, label: intl.formatMessage(messages.availableToMe) }],
+  };
 }
 
 /** The search and filters above a list of jobs. */
@@ -100,6 +98,7 @@ export function JobToolbar({
   showStatusFilter = true,
   availableOnly = false,
   onAvailableOnlyChange,
+  plan,
   fields = NO_FIELDS,
   fieldFilters = NO_FIELD_FILTERS,
   onToggleFieldFilter,
@@ -117,6 +116,8 @@ export function JobToolbar({
   /** Set to offer the Available to me filter: tasks nobody has yet that the reader may claim. */
   availableOnly?: boolean;
   onAvailableOnlyChange?: (availableOnly: boolean) => void;
+  /** Set to offer the filters by language, person and due date. */
+  plan?: JobPlanFilters;
   /** The workspace's own fields that jobs can be filtered by. */
   fields?: readonly CustomField[];
   fieldFilters?: readonly FieldFilter[];
@@ -127,22 +128,32 @@ export function JobToolbar({
   trailing?: ReactNode;
 }) {
   const intl = useIntl();
-  const categories = [
-    ...filterCategories(intl, {
-      offersStatus: showStatusFilter,
-      offersAvailability: onAvailableOnlyChange !== undefined,
-    }),
+  const categories: ViewToolbarFilterCategory<JobFilterField>[] = [
+    ...(showStatusFilter ? [statusCategory(intl)] : []),
+    ...jobPlanCategories(plan, intl),
+    ...(onAvailableOnlyChange ? [availabilityCategory(intl)] : []),
     ...fieldFilterCategories(fields, intl),
   ];
   const selected = {
     status: showStatusFilter && statusFilter !== "all" ? [statusFilter] : [],
     availability: onAvailableOnlyChange && availableOnly ? [AVAILABLE_TO_ME] : [],
+    language: plan?.value.locales ?? [],
+    assignee: plan?.people ? plan.value.assignees : [],
+    due: plan?.value.due ?? [],
     ...selectedFieldFilters(fields, fieldFilters),
   };
   const activeFilters = activeFiltersOf(categories, selected);
+  const setPlanValues = (
+    field: JobPlanField,
+    change: (values: readonly string[]) => readonly string[],
+  ) => {
+    const key = PLAN_KEYS[field];
+    plan?.onChange({ ...plan.value, [key]: change(plan.value[key]) });
+  };
   const onToggleValue = (field: JobFilterField, value: string) => {
     const fieldId = filteredFieldId(field);
     if (fieldId) onToggleFieldFilter?.(fieldId, value);
+    else if (isPlanField(field)) setPlanValues(field, (values) => toggleValue(values, value));
     else if (field === "availability") onAvailableOnlyChange?.(!availableOnly);
     else onStatusFilterChange(value === statusFilter ? "all" : (value as JobStatusFilter));
   };
@@ -186,6 +197,7 @@ export function JobToolbar({
         onRemove={(field) => {
           const fieldId = filteredFieldId(field);
           if (fieldId) onClearFieldFilter?.(fieldId);
+          else if (isPlanField(field)) setPlanValues(field, () => []);
           else if (field === "availability") onAvailableOnlyChange?.(false);
           else onStatusFilterChange("all");
         }}
