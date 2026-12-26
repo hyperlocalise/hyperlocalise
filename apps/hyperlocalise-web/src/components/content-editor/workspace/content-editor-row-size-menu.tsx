@@ -38,6 +38,8 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
       onRowSizeChange={setDensity}
       oneLine={store.ui.oneLine}
       onOneLineChange={setOneLine}
+      showSpaces={store.ui.showSpaces}
+      onShowSpacesChange={(shown) => store.ui.setShowSpaces(shown)}
       matchColumn={
         isNativeProject
           ? {

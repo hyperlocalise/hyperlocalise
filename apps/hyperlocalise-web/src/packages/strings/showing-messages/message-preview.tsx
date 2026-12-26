@@ -26,6 +26,7 @@ import {
 import { formatMarkdownMarkupForDisplay } from "./markdown-markup";
 import { officeRunDisplayLines } from "./office-runs";
 import { glossaryTermRanges } from "./term-ranges";
+import { HiddenCharacterMarks } from "./hidden-character-marks";
 import { MessageText, type MessageTextProps } from "./message-text";
 
 export function highlightRangesForTokens(text: string, tokens: string[], wholeTerm = false) {
@@ -70,10 +71,11 @@ function renderHighlightedPlainText(
   status: ContentEditorPreviewHighlightStatus,
   keyPrefix: string,
   wholeTerm: boolean,
+  locale: string | undefined,
 ) {
   const ranges = highlightRangesForTokens(text, tokens, wholeTerm);
   if (ranges.length === 0) {
-    return text;
+    return <HiddenCharacterMarks text={text} locale={locale} />;
   }
 
   const parts: Array<{ key: string; text: string; highlighted: boolean }> = [];
@@ -112,16 +114,16 @@ function renderHighlightedPlainText(
           data-glossary-term="true"
           className="box-decoration-clone rounded-sm bg-info-muted text-inherit"
         >
-          {part.text}
+          <HiddenCharacterMarks text={part.text} locale={locale} />
         </mark>
       ) : (
         <mark key={part.key} data-qa-highlight="true" className={qaHighlightClassName(status)}>
-          {part.text}
+          <HiddenCharacterMarks text={part.text} locale={locale} />
         </mark>
       )
     ) : (
       <Text tagName="span" size="inherit" key={part.key}>
-        {part.text}
+        <HiddenCharacterMarks text={part.text} locale={locale} />
       </Text>
     ),
   );
@@ -136,6 +138,7 @@ function ContentEditorMessageFormatParts({
   highlightWholeTerm,
   source,
   translations,
+  locale,
 }: {
   message: string;
   companionMessage?: string;
@@ -145,6 +148,7 @@ function ContentEditorMessageFormatParts({
   highlightWholeTerm: boolean;
   source?: string;
   translations?: readonly string[];
+  locale?: string;
 }) {
   return (
     <MessageText
@@ -170,6 +174,7 @@ function ContentEditorMessageFormatParts({
             highlightStatus,
             key,
             highlightWholeTerm,
+            locale,
           )}
         </Text>
       )}
@@ -186,6 +191,7 @@ export function ContentEditorMessagePreview({
   highlightWholeTerm = false,
   source,
   translations,
+  locale,
 }: {
   message: string;
   companionMessage?: string;
@@ -194,6 +200,8 @@ export function ContentEditorMessagePreview({
   highlightTokens?: string[];
   highlightStatus?: ContentEditorPreviewHighlightStatus;
   highlightWholeTerm?: boolean;
+  /** The language of the message. */
+  locale?: string;
 } & Pick<MessageTextProps, "source" | "translations">) {
   const markdown = useMemo(() => {
     if (!shouldUseMarkdownCatDisplay(message, companionMessage)) {
@@ -219,6 +227,7 @@ export function ContentEditorMessagePreview({
               highlightStatus,
               `office-run-${index}`,
               highlightWholeTerm,
+              locale,
             )}
           </Text>
         ))}
@@ -250,6 +259,7 @@ export function ContentEditorMessagePreview({
                   highlightWholeTerm={highlightWholeTerm}
                   source={source}
                   translations={translations}
+                  locale={locale}
                 />
               </TooltipTrigger>
               <TooltipContent>{span.href}</TooltipContent>
@@ -265,6 +275,7 @@ export function ContentEditorMessagePreview({
                 highlightWholeTerm={highlightWholeTerm}
                 source={source}
                 translations={translations}
+                locale={locale}
               />
             </Text>
           ),
@@ -282,6 +293,7 @@ export function ContentEditorMessagePreview({
       highlightWholeTerm={highlightWholeTerm}
       source={source}
       translations={translations}
+      locale={locale}
     />
   );
 }

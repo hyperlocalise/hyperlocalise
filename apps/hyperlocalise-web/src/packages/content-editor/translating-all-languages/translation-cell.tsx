@@ -33,6 +33,7 @@ import { cn } from "@/lib/primitives/cn";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
+import { HiddenCharacterMarks } from "@/packages/strings/showing-messages/hidden-character-marks";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { multilingualMessages as messages } from "./all-languages.messages";
 import {
@@ -284,6 +285,7 @@ export const ContentEditorMultilingualCell = observer(function ContentEditorMult
               text={text}
               source={segment.sourceText}
               placeholderPatterns={segment.placeholderPatterns}
+              renderText={(piece) => <HiddenCharacterMarks text={piece} locale={locale} />}
             />
           </TooltipTrigger>
           <TooltipContent>{text}</TooltipContent>
