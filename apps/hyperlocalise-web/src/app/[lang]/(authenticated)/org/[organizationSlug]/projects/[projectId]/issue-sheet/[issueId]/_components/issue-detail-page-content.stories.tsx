@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
+import { AppShellStoryFrame } from "@/components/app-shell/app-shell.stories.fixture";
 
 import {
   issueDetailColumnsErrorMswHandlers,
@@ -37,11 +37,9 @@ const meta = {
   component: IssueDetailPageContent,
   decorators: [
     (Story) => (
-      <AppShellStoreProvider defaultNavigationGroups={[]}>
-        <div className="flex h-dvh flex-col">
-          <Story />
-        </div>
-      </AppShellStoreProvider>
+      <AppShellStoryFrame>
+        <Story />
+      </AppShellStoryFrame>
     ),
   ],
   parameters: {
@@ -167,7 +165,7 @@ export const NotFound: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("Issue not found or you do not have access."),
+      await canvas.findByText("Query not found or you do not have access."),
     ).toBeInTheDocument();
   },
 };

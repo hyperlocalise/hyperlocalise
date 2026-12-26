@@ -250,7 +250,7 @@ export function JobTemplatesPageView({
                     wrap="wrap"
                     constrainChildren={false}
                   >
-                    <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
+                    <Box display="grid" flexSize="grow-or-full-row" spacing="1u">
                       <Row
                         spacing="1u"
                         alignY="center"
@@ -259,7 +259,7 @@ export function JobTemplatesPageView({
                         width="auto"
                         minWidth="0"
                       >
-                        <Text lineClamp={1} weight="medium" size="inherit">
+                        <Text lineClamp={2} weight="medium" size="inherit">
                           {template.name}
                         </Text>
                         {archivedMark ?? done.markAt(template.id)}

@@ -46,8 +46,8 @@ export const issueCommentMessages = defineMessages({
     description: "Activity line when an issue assignee is cleared",
   },
   issueCreated: {
-    defaultMessage: "{actor} created the issue",
-    id: "Y2hMRmZ+Nf",
+    defaultMessage: "{actor} created the query",
+    id: "vH4/BjEQhK",
     description: "Activity line when an issue is created",
   },
   statusChanged: {
@@ -76,8 +76,8 @@ export const issueCommentMessages = defineMessages({
     description: "Fallback actor name for issue activity when author is missing",
   },
   unknownIssue: {
-    defaultMessage: "another issue",
-    id: "kBB5urcgnt",
+    defaultMessage: "another query",
+    id: "nGsxsoRcuD",
     description: "Fallback name for a related issue when its title isn't available (cross-project)",
   },
   relationshipAddedRelated: {
@@ -121,8 +121,8 @@ export const issueCommentMessages = defineMessages({
     description: "Activity line when a duplicate_of relationship is removed",
   },
   relationshipRemovedDuplicate: {
-    defaultMessage: "{actor} unmarked {relatedIssue} as a duplicate of this issue",
-    id: "B9k45Fzigm",
+    defaultMessage: "{actor} unmarked {relatedIssue} as a duplicate of this query",
+    id: "O2XeQSXRbh",
     description: "Activity line when the inverse duplicate relationship is removed",
   },
   loadError: {

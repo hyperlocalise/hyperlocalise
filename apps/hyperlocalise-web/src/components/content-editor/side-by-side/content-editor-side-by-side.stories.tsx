@@ -12,7 +12,7 @@
  */
 import { useState } from "react";
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { AppShellSessionProvider } from "@/components/app-shell/store/app-shell-session-context";
 import type { ContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync";
@@ -20,6 +20,7 @@ import { ContentEditorLiveSyncProvider } from "@/components/content-editor/proje
 import { ContentEditorEditsStore } from "@/components/content-editor/project-file/live-sync/content-editor-edits-store";
 import { ContentEditorPresenceStore } from "@/packages/content-editor/working-together/presence-store";
 import { segmentKeyText } from "@/packages/strings/describing-strings/string-key-text.story-helpers";
+import type { ContentEditorStringScreenshots } from "@/components/content-editor/shared/dependencies";
 import { Box } from "@/components/ui/layout/box";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import {
@@ -27,10 +28,12 @@ import {
   createContentEditorWorkspaceState,
   mockValidateFormat,
 } from "@/components/content-editor/shared/content-editor.fixture";
+import { stringScreenshotsFixture } from "@/packages/content-editor/previewing-strings/string-screenshot.fixture";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
 import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 import {
+  CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY,
   CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY,
   DEFAULT_CONTENT_EDITOR_DENSITY,
   writeContentEditorDensity,
@@ -47,7 +50,10 @@ const meta = {
     layout: "fullscreen",
   },
   // The first-run card is a modal; these stories are about the workspace behind it.
-  beforeEach: () => markContentEditorFirstRunSeen(),
+  beforeEach: () => {
+    markContentEditorFirstRunSeen();
+    window.localStorage.removeItem(CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY);
+  },
   decorators: [
     (Story) => {
       writeContentEditorDensity("comfortable");
@@ -366,6 +372,25 @@ function createQaIssueState() {
   return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
 }
 
+/** Every string is on the same screenshot. It arrives when the story says so. */
+let screenshotsShown = Promise.withResolvers<void>();
+const stringScreenshots: ContentEditorStringScreenshots = {
+  scope: ["story"],
+  load: async (externalStringIds) => {
+    await screenshotsShown.promise;
+    const { id, name, imageUrl, marker, count } = stringScreenshotsFixture.pay;
+    return {
+      screenshots: [{ id, name, imageUrl }],
+      strings: externalStringIds.map((externalStringId) => ({
+        externalStringId,
+        screenshotId: id,
+        marker,
+        count,
+      })),
+    };
+  },
+};
+
 /**
  * Nothing extra makes a Compact row taller or moves the rows under it (DESIGN.md, Spacing & layout).
  * Something new that a row can show gets a step here.
@@ -408,6 +433,33 @@ export const CompactKeepsRowHeight: Story = {
       );
       await expect(place()).toEqual(closed);
     });
+  },
+};
+
+/** The screenshot column, turned on under View options. Its pictures move nothing when they arrive. */
+export const CompactScreenshotColumn: Story = {
+  args: {
+    ...sideBySideArgs,
+    services: { ...sideBySideArgs.services, stringScreenshots },
+  },
+  beforeEach: () => {
+    screenshotsShown = Promise.withResolvers();
+  },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+    await userEvent.click(canvas.getByRole("button", { name: "View options" }));
+    await userEvent.click(await screen.findByRole("switch", { name: "Screenshot column" }));
+    await userEvent.keyboard("{Escape}");
+    // The texts get less room, so they may wrap already.
+    await canvas.findByRole("img", { name: "Screenshot" });
+    const empty = rowPlace(canvasElement);
+    screenshotsShown.resolve();
+    await within(sideBySideRows(canvasElement)[0]).findByRole("button", {
+      name: /^Open screenshot/,
+    });
+    await expect(rowPlace(canvasElement)).toEqual(empty);
   },
 };
 

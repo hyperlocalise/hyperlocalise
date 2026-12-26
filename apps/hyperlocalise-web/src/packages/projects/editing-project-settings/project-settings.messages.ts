@@ -83,8 +83,8 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "Label for the project issue ID prefix field",
   },
   identifierHelp: {
-    defaultMessage: "Starts the ID of each new issue, such as HL-12.",
-    id: "9nrViUOjtT",
+    defaultMessage: "Starts the ID of each new query, such as HL-12.",
+    id: "n9nbF96PBc",
     description: "Help text under the project issue identifier field",
   },
   descriptionLabel: {

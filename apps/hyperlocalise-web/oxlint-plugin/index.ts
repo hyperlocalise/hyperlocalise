@@ -15,6 +15,7 @@ import { definePlugin } from "@oxlint/plugins";
 import dialogShape from "./rules/dialog-shape.ts";
 import personAvatar from "./rules/person-avatar.ts";
 import viewOnlyFields from "./rules/view-only-fields.ts";
+import oneName from "./rules/one-name.ts";
 import failureMessageOpening from "./rules/failure-message-opening.ts";
 import fileKindIcon from "./rules/file-kind-icon.ts";
 import groupSpacing from "./rules/group-spacing.ts";
@@ -26,6 +27,7 @@ import smallText from "./rules/small-text.ts";
 import noHandMadeScrollList from "./rules/no-hand-made-scroll-list.ts";
 import noHandMadeSelectionBar from "./rules/no-hand-made-selection-bar.ts";
 import noHardCodedText from "./rules/no-hard-coded-text.ts";
+import noHandMadeSidePanel from "./rules/no-hand-made-side-panel.ts";
 import noHoverOnly from "./rules/no-hover-only.ts";
 import noEmDashCopy from "./rules/no-em-dash-copy.ts";
 import aiButtonCost from "./rules/ai-button-cost.ts";
@@ -68,6 +70,7 @@ export default definePlugin({
     "person-avatar": personAvatar,
     "dialog-shape": dialogShape,
     "failure-message-opening": failureMessageOpening,
+    "one-name": oneName,
     "file-kind-icon": fileKindIcon,
     "group-spacing": groupSpacing,
     "no-hand-made-scroll-list": noHandMadeScrollList,
@@ -76,6 +79,7 @@ export default definePlugin({
     "one-chart-look": oneChartLook,
     "no-hand-typed-dash": noHandTypedDash,
     "no-hard-coded-text": noHardCodedText,
+    "no-hand-made-side-panel": noHandMadeSidePanel,
     "no-hover-only": noHoverOnly,
     "no-em-dash-copy": noEmDashCopy,
     "no-name-without-role": noNameWithoutRole,

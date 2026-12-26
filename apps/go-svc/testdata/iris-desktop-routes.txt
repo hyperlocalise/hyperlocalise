@@ -16,6 +16,12 @@ GET /v1/orgs/{}/activity-logs
 GET /v1/orgs/{}/agent-email
 PATCH /v1/orgs/{}/agent-email
 GET /v1/orgs/{}/agent-slack
+GET /v1/orgs/{}/agent-slack/channels
+GET /v1/orgs/{}/agent-slack/channels/verify
+DELETE /v1/orgs/{}/ai-engine/keys/{}
+PUT /v1/orgs/{}/ai-engine/keys/{}
+GET /v1/orgs/{}/ai-engine/models
+PUT /v1/orgs/{}/ai-engine/models
 GET /v1/orgs/{}/api-keys
 POST /v1/orgs/{}/api-keys
 DELETE /v1/orgs/{}/api-keys/{}
@@ -100,6 +106,7 @@ POST /v1/orgs/{}/files
 GET /v1/orgs/{}/files/{}
 GET /v1/orgs/{}/github-installation
 GET /v1/orgs/{}/github-installation/repositories
+GET /v1/orgs/{}/gitlab/projects
 GET /v1/orgs/{}/glossaries
 POST /v1/orgs/{}/glossaries
 DELETE /v1/orgs/{}/glossaries/{}
@@ -245,6 +252,10 @@ POST /v1/orgs/{}/jobs/{}/release
 POST /v1/orgs/{}/jobs/{}/reopen
 POST /v1/orgs/{}/jobs/{}/retry
 PUT /v1/orgs/{}/jobs/{}/urgent
+GET /v1/orgs/{}/language-groups
+POST /v1/orgs/{}/language-groups
+DELETE /v1/orgs/{}/language-groups/{}
+PATCH /v1/orgs/{}/language-groups/{}
 POST /v1/orgs/{}/linear/qa-finding-issues
 POST /v1/orgs/{}/linear/query-issues
 GET /v1/orgs/{}/linear/teams
@@ -417,6 +428,10 @@ GET /v1/orgs/{}/projects/{}/files/settings
 POST /v1/orgs/{}/projects/{}/files/settings
 POST /v1/orgs/{}/projects/{}/files/string-context
 POST /v1/orgs/{}/projects/{}/files/translate
+GET /v1/orgs/{}/projects/{}/files/translation-source/destination-file
+GET /v1/orgs/{}/projects/{}/files/translation-source/destinations
+GET /v1/orgs/{}/projects/{}/files/translation-source/received
+GET /v1/orgs/{}/projects/{}/files/translation-source/sent
 POST /v1/orgs/{}/projects/{}/files/translations/builds
 GET /v1/orgs/{}/projects/{}/files/translations/builds/{}
 GET /v1/orgs/{}/projects/{}/files/translations/builds/{}/download
@@ -524,6 +539,7 @@ GET /v1/orgs/{}/saved-views
 POST /v1/orgs/{}/saved-views
 DELETE /v1/orgs/{}/saved-views/{}
 PATCH /v1/orgs/{}/saved-views/{}
+GET /v1/orgs/{}/service-connections
 GET /v1/orgs/{}/sign-in
 POST /v1/orgs/{}/sign-in/portal-link
 GET /v1/orgs/{}/storyblok-connections
@@ -585,8 +601,13 @@ POST /v1/orgs/{}/uploads
 GET /v1/orgs/{}/vendor-team/members
 POST /v1/orgs/{}/vendor-team/members
 DELETE /v1/orgs/{}/vendor-team/members/{}
+GET /v1/orgs/{}/visual-workflow-batches
+GET /v1/orgs/{}/visual-workflow-batches/{}/trigger-data
+POST /v1/orgs/{}/visual-workflow-scope/preview
 GET /v1/orgs/{}/visual-workflows
 POST /v1/orgs/{}/visual-workflows
+GET /v1/orgs/{}/visual-workflows/credentials
+POST /v1/orgs/{}/visual-workflows/credentials
 DELETE /v1/orgs/{}/visual-workflows/{}
 GET /v1/orgs/{}/visual-workflows/{}
 PATCH /v1/orgs/{}/visual-workflows/{}
@@ -594,6 +615,8 @@ POST /v1/orgs/{}/visual-workflows/{}/publish
 GET /v1/orgs/{}/visual-workflows/{}/runs
 POST /v1/orgs/{}/visual-workflows/{}/runs
 GET /v1/orgs/{}/visual-workflows/{}/runs/{}
+POST /v1/orgs/{}/visual-workflows/{}/runs/{}/cancel
+POST /v1/orgs/{}/visual-workflows/{}/runs/{}/retry
 POST /v1/orgs/{}/visual-workflows/{}/test
 GET /v1/orgs/{}/visual-workflows/{}/webhook-url
 GET /v1/orgs/{}/webflow-connections
@@ -608,6 +631,8 @@ PATCH /v1/orgs/{}/webhook-endpoints/{}
 GET /v1/orgs/{}/webhook-endpoints/{}/deliveries
 POST /v1/orgs/{}/webhook-endpoints/{}/deliveries/{}/redeliver
 POST /v1/orgs/{}/webhook-endpoints/{}/rotate-secret
+POST /v1/orgs/{}/webhook-endpoints/{}/test
 GET /v1/orgs/{}/workspace
 PATCH /v1/orgs/{}/workspace
+GET /v1/orgs/{}/zendesk-connections/{}/help-center
 POST /v1/validate/segment

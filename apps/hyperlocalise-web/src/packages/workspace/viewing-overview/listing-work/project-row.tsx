@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LanguageRoute } from "@/components/ui/language";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
@@ -72,14 +73,30 @@ export function OverviewProjectRow({
                 count: project.openCount,
               }),
             };
-  const latestJob = project.latestJobTitle
-    ? [jobNames.title(project.latestJobTitle), project.localeRoute].filter(Boolean).join(" · ")
-    : undefined;
+  const latestJob = project.latestJobTitle ? jobNames.title(project.latestJobTitle) : undefined;
+  const hasLanguages = Boolean(project.sourceLocale) || project.targetLocales.length > 0;
   return (
     <OverviewListRow
       title={project.name}
       description={project.description ?? ""}
-      secondary={latestJob}
+      secondary={
+        latestJob ? (
+          <>
+            {latestJob}
+            {hasLanguages ? (
+              <>
+                {" · "}
+                <LanguageRoute
+                  source={project.sourceLocale}
+                  targets={project.targetLocales}
+                  show="code"
+                  limit={2}
+                />
+              </>
+            ) : null}
+          </>
+        ) : undefined
+      }
       avatar={avatar}
       badge={<StatusBadge status={badge.status}>{badge.label}</StatusBadge>}
       footer={

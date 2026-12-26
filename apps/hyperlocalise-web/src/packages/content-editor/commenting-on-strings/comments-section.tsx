@@ -289,7 +289,7 @@ export const ContentEditorEditorCommentsSection = observer(
             <Text tagName="span" size="inherit" />
           )}
           <Button
-            variant={trimmedCommentDraft ? "default" : "outline"}
+            variant="outline"
             size="sm"
             onClick={() => void handleAddComment()}
             pending={isPostingComment}

@@ -256,6 +256,11 @@
               ]
             },
             {
+              "id": "query.screenshot.list",
+              "title": "See a small screenshot on every row of the list",
+              "who": "Translator"
+            },
+            {
               "id": "query.screenshot.branch",
               "title": "A branch has its own, until the merge",
               "who": "Manager"

@@ -43,7 +43,7 @@ const SUBJECT_TITLE_LENGTH = 80;
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 /** A title for a subject line: one line, and never longer than a mail app shows. */
-function subjectTitle(title: string): string {
+export function oneLineTitle(title: string): string {
   const characters = [...segmenter.segment(title.replaceAll(/\s+/g, " ").trim())];
   if (characters.length <= SUBJECT_TITLE_LENGTH) {
     return characters.map(({ segment }) => segment).join("");
@@ -74,7 +74,19 @@ export function createEmailCopy(reader: EmailReader = DEFAULT_EMAIL_READER) {
     locale: reader.locale,
     /** The subject line and the heading: what happened when it is one thing, else how many. */
     subject: (items: EmailNotificationItem[]) =>
-      items.length === 1 ? oneSubject(intl, items[0]!) : unreadHeading(intl, items.length),
+      items.length === 1
+        ? (items[0]!.ownText?.subject ?? oneSubject(intl, items[0]!))
+        : unreadHeading(intl, items.length),
+    /** Fills in `{{due}}` in a workspace's own words. */
+    due: (item: EmailNotificationItem) =>
+      item.dueAt
+        ? date(item.dueAt)
+        : intl.formatMessage({
+            defaultMessage: "no due date",
+            id: "iFLQZXFzuc",
+            description:
+              "Stands for the due date of a task without one, inside a sentence of a notification email",
+          }),
     summary: (item: EmailNotificationItem) => summaryOf(intl, item, date),
     /** How much a new task is and when it is due, under its summary. Null for the others. */
     detail: (item: EmailNotificationItem) => newTaskDetail(intl, item, date),
@@ -223,8 +235,8 @@ export function emailSubjectLabel(
 
 /** Names the task, string or other thing, so that the email can be told from others in a list. */
 function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
-  const title = subjectTitle(item.issueTitle);
-  const actor = subjectTitle(item.actorName);
+  const title = oneLineTitle(item.issueTitle);
+  const actor = oneLineTitle(item.actorName);
   switch (item.type) {
     case "comment":
       return intl.formatMessage(
@@ -633,8 +645,8 @@ function sentenceOf<T>(
           )
         : intl.formatMessage(
             {
-              defaultMessage: "<name>{actor}</name> <link>commented on</link> the issue",
-              id: "X7roJuEDtJ",
+              defaultMessage: "<name>{actor}</name> <link>commented on</link> the query",
+              id: "QQTwg46N3/",
               description: "Line of a notification email. The words in link open the notification",
             },
             values,
@@ -651,8 +663,8 @@ function sentenceOf<T>(
           )
         : intl.formatMessage(
             {
-              defaultMessage: "<name>{actor}</name> <link>mentioned you in</link> the issue",
-              id: "FHWTKUUO9m",
+              defaultMessage: "<name>{actor}</name> <link>mentioned you in</link> the query",
+              id: "d3WHhLr4Q/",
               description: "Line of a notification email. The words in link open the notification",
             },
             values,
@@ -660,8 +672,8 @@ function sentenceOf<T>(
     case "assigned":
       return intl.formatMessage(
         {
-          defaultMessage: "<name>{actor}</name> <link>assigned the issue to you</link>",
-          id: "e8aiVw9pSa",
+          defaultMessage: "<name>{actor}</name> <link>assigned the query to you</link>",
+          id: "EyVlObOHa0",
           description: "Line of a notification email. The words in link open the notification",
         },
         values,

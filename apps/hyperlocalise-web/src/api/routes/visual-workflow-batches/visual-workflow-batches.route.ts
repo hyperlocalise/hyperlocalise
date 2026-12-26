@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
@@ -19,13 +18,11 @@ import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { createAutumnBooleanFeatureMiddleware } from "@/api/middleware/autumn-boolean-feature";
 import { badRequestResponse, forbiddenResponse, notFoundResponse } from "@/api/response.schema";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
-import { db, schema } from "@/lib/database/client";
+import { isErr } from "@/lib/primitives/result/results";
 import {
-  listRecentSourceUploadBatches,
-  readSourceBatchTriggerData,
-} from "@/lib/visual-workflows/dispatch/source-batch";
-import { getVisualWorkflowTriggerNode } from "@/lib/visual-workflows/dispatch/trigger-matching";
-import { getVisualWorkflowById } from "@/lib/visual-workflows/visual-workflows";
+  listProjectBatches,
+  readBatchTriggerData,
+} from "@/lib/visual-workflows/dispatch/past-batches";
 
 import {
   listVisualWorkflowBatchesQuerySchema,
@@ -67,17 +64,6 @@ const validateTriggerDataQuery = validator("query", (value, c) => {
   return parsed.data;
 });
 
-async function projectExists(organizationId: string, projectId: string): Promise<boolean> {
-  const [project] = await db
-    .select({ id: schema.projects.id })
-    .from(schema.projects)
-    .where(
-      and(eq(schema.projects.organizationId, organizationId), eq(schema.projects.id, projectId)),
-    )
-    .limit(1);
-  return Boolean(project);
-}
-
 /** A project's recent syncs and uploads, for trying a workflow against one of them. */
 export function createVisualWorkflowBatchRoutes() {
   const requireAutomationWorkflow = createAutumnBooleanFeatureMiddleware(
@@ -95,45 +81,22 @@ export function createVisualWorkflowBatchRoutes() {
     })
     .use("*", requireAutomationWorkflow)
     .get("/", validateListQuery, async (c) => {
-      const { projectId } = c.req.valid("query");
-      const organizationId = c.var.auth.organization.localOrganizationId;
-      if (!(await projectExists(organizationId, projectId))) {
-        return notFoundResponse(c, "project_not_found");
-      }
-
-      const batches = await listRecentSourceUploadBatches({ organizationId, projectId });
-      return c.json({ batches }, 200);
+      const batches = await listProjectBatches({
+        organizationId: c.var.auth.organization.localOrganizationId,
+        projectId: c.req.valid("query").projectId,
+      });
+      return isErr(batches)
+        ? notFoundResponse(c, batches.error.code)
+        : c.json({ batches: batches.value }, 200);
     })
     .get("/:batchId/trigger-data", validateBatchParams, validateTriggerDataQuery, async (c) => {
-      const { batchId } = c.req.valid("param");
-      const { projectId, workflowId } = c.req.valid("query");
-      const organizationId = c.var.auth.organization.localOrganizationId;
-
-      let trigger: Parameters<typeof readSourceBatchTriggerData>[0]["trigger"];
-      if (workflowId) {
-        const workflow = await getVisualWorkflowById({
-          organizationId,
-          visualWorkflowId: workflowId,
-        });
-        if (!workflow) {
-          return notFoundResponse(c, "visual_workflow_not_found");
-        }
-        // The workflow as it is being edited, since this is for trying it out.
-        const config = getVisualWorkflowTriggerNode(workflow.definition)?.config;
-        if (config?.kind === "trigger.source_upload") {
-          trigger = config;
-        }
-      }
-
-      const triggerData = await readSourceBatchTriggerData({
-        organizationId,
-        projectId,
-        batchId,
-        trigger,
+      const triggerData = await readBatchTriggerData({
+        organizationId: c.var.auth.organization.localOrganizationId,
+        batchId: c.req.valid("param").batchId,
+        ...c.req.valid("query"),
       });
-      if (!triggerData) {
-        return notFoundResponse(c, "batch_not_found");
-      }
-      return c.json({ triggerData }, 200);
+      return isErr(triggerData)
+        ? notFoundResponse(c, triggerData.error.code)
+        : c.json({ triggerData: triggerData.value }, 200);
     });
 }

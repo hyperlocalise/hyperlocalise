@@ -524,7 +524,7 @@ export function GuidelineList({
               }
         }
         actions={
-          addLink ? (
+          addLink && !firstRunLink ? (
             <Button size="sm" render={addLink}>
               <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...messages.addSources} />

@@ -173,7 +173,7 @@ export function ProjectIconPicker({
             type="button"
             aria-label={label ?? intl.formatMessage(projectIconPickerMessages.triggerLabel)}
             className={cn(
-              "rounded-xl transition-shadow focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring enabled:hover:ring-2 enabled:hover:ring-border disabled:cursor-not-allowed disabled:opacity-60",
+              "relative touch-area rounded-xl transition-shadow focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring enabled:hover:ring-2 enabled:hover:ring-border disabled:cursor-not-allowed disabled:opacity-60",
               className,
             )}
           />

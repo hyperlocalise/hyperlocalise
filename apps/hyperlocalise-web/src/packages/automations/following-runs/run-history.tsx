@@ -289,7 +289,7 @@ function RunRow({ run, defaultOpen }: { run: AutomationRun; defaultOpen: boolean
     <>
       {/* A bigger target for the pointer. The keyboard opens the details with the button inside. */}
       <TableRow onClick={expandable ? toggle : undefined}>
-        <TableCell>
+        <TableCell stackAtStart>
           {expandable ? (
             <Button
               type="button"
@@ -319,8 +319,17 @@ function RunRow({ run, defaultOpen }: { run: AutomationRun; defaultOpen: boolean
         <TableRowHeader>
           <AutomationRunStatusBadge status={run.status} />
         </TableRowHeader>
-        <TableCell>{formatTriggerSource(intl, run.triggerSource)}</TableCell>
-        <TableCell tone="subtle">
+        <TableCell label={<FormattedMessage {...runHistoryMessages.historyTrigger} />}>
+          {formatTriggerSource(intl, run.triggerSource)}
+        </TableCell>
+        <TableCell
+          tone="subtle"
+          label={
+            headline || expandable ? undefined : (
+              <FormattedMessage {...runHistoryMessages.historySummary} />
+            )
+          }
+        >
           <Tooltip whenTruncated disabled={!headline}>
             <TooltipTrigger
               render={
@@ -337,7 +346,10 @@ function RunRow({ run, defaultOpen }: { run: AutomationRun; defaultOpen: boolean
             <TooltipContent>{headline}</TooltipContent>
           </Tooltip>
         </TableCell>
-        <TableCell tone="subtle">
+        <TableCell
+          label={<FormattedMessage {...runHistoryMessages.historyCompleted} />}
+          tone="subtle"
+        >
           {run.completedAt ? (
             intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })
           ) : (
@@ -375,12 +387,12 @@ export function RunHistoryTable({
   }
 
   return (
-    // Narrow screens scroll sideways: the columns need room to stay apart.
     <Table
       frame="card"
       density="comfortable"
       layout="fixed"
       minWidth="large"
+      stackBelow="small"
       rowHover
       aria-label={intl.formatMessage(runHistoryMessages.historyTable)}
     >

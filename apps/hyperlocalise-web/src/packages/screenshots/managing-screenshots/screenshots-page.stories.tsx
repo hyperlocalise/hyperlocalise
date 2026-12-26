@@ -13,6 +13,7 @@
 import { FailureNotice } from "@/components/ui/failure-notice";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { DoneMark } from "@/components/ui/done-mark";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
@@ -84,9 +85,9 @@ const loadTransition: Story["render"] = (args) => {
   const [isLoaded, setIsLoaded] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setIsLoaded(true)}>
+      <Button variant="outline" onClick={() => setIsLoaded(true)}>
         Finish loading
-      </button>
+      </Button>
       <ScreenshotsPage {...args} {...(isLoaded ? {} : LOADING_ARGS)} />
     </>
   );

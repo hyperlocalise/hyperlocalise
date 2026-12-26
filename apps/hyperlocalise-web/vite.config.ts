@@ -196,6 +196,7 @@ export default defineConfig({
         },
       ],
       "hyperlocalise/failure-message-opening": "error",
+      "hyperlocalise/one-name": "error",
       "hyperlocalise/no-em-dash-copy": "error",
       "hyperlocalise/no-name-without-role": "error",
       "hyperlocalise/no-native-title-tooltip": "error",
@@ -222,6 +223,7 @@ export default defineConfig({
       "hyperlocalise/no-nested-cards": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
       "hyperlocalise/no-hand-made-selection-bar": "error",
+      "hyperlocalise/no-hand-made-side-panel": "error",
       "hyperlocalise/no-hover-only": "error",
       "hyperlocalise/no-wide-fixed-width": "error",
       "hyperlocalise/table-phone-layout": "error",
@@ -258,37 +260,33 @@ export default defineConfig({
           "src/components/emails/**",
         ],
         rules: {
+          "hyperlocalise/no-hand-made-side-panel": "off",
           "hyperlocalise/no-hover-only": "off",
           "hyperlocalise/no-wide-fixed-width": "off",
           "hyperlocalise/table-phone-layout": "off",
         },
       },
       {
-        // Lists that are still cut off on phones. Remove a file here when it gets `stackBelow`.
         files: [
-          "src/packages/automations/following-runs/run-history.tsx",
-          "src/packages/ai/setting-default-models/language-models.tsx",
-          "src/packages/domains/researching-keywords/keyword-research.tsx",
-          "src/packages/glossaries/browsing-concepts/provider-concept-table.tsx",
-          "src/packages/glossaries/editing-concepts/listing-terms/language-terms.tsx",
-          "src/packages/glossaries/exchanging-terms/glossary-import-review.tsx",
-          "src/packages/glossaries/exchanging-terms/matching-columns/import-column-table.tsx",
-          "src/packages/glossaries/finding-terms/listing-candidates/candidates-table.tsx",
-          "src/packages/glossaries/reviewing-proposals/glossary-proposals-table.tsx",
-          "src/packages/glossaries/tracking-glossary-changes/glossary-compare-versions-dialog.tsx",
-          "src/packages/releases/browsing-distributions/distribution-list.tsx",
-          "src/packages/releases/comparing-releases/release-history.tsx",
-          "src/packages/releases/delivering-languages/distribution-delivery.tsx",
-          "src/packages/releases/delivering-languages/language-mapping.tsx",
-          "src/packages/reports/pricing-work/manage-rates-sheet.tsx",
-          "src/packages/reports/reporting-on-tasks/task-report.tsx",
+          // These slide over the page by themselves, at a width of their own.
+          "src/packages/automations/asking-the-assistant/assistant-layout.tsx",
+          "src/packages/content-editor/editing-text-files/document-editor-pane.tsx",
+          "src/packages/workflows/editing-workflows/editor-panel.tsx",
+          // It isn't shown on small screens.
+          "src/components/content-editor/visual-editor/content-editor-visual-editor-detail-panel.tsx",
+          // A section of the page, a card in the corner, and pages that are loading.
+          "src/packages/dictionaries/editing-dictionaries/dictionary-projects-panel.tsx",
+          "src/components/app-shell/update-announcer/update-announcer.tsx",
+          "src/packages/queries/answering-queries/issue-detail-skeleton.tsx",
+          "src/app/**/inbox/_components/inbox-page-view.tsx",
         ],
-        rules: { "hyperlocalise/table-phone-layout": "off" },
+        rules: { "hyperlocalise/no-hand-made-side-panel": "off" },
       },
       {
         // The parts that know their own way to fit a phone.
         files: ["src/components/ui/**", "**/*-story-decorators.tsx"],
         rules: {
+          "hyperlocalise/no-hand-made-side-panel": "off",
           "hyperlocalise/no-hover-only": "off",
           "hyperlocalise/no-wide-fixed-width": "off",
           "hyperlocalise/table-phone-layout": "off",

@@ -41,11 +41,6 @@ export const projectTemplatesPageContentMessages = defineMessages({
     id: "RX8E8g1+dN",
     description: "Empty state for members on the project templates page",
   },
-  locales: {
-    defaultMessage: "{source} to {targets}",
-    id: "M4qKuh9AVn",
-    description: "Source and target languages of a project template",
-  },
   memoryBadge: {
     defaultMessage: "TM: {name}",
     id: "XVT8LfR91S",

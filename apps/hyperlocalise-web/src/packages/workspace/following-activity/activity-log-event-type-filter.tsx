@@ -259,6 +259,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
       "webhook_endpoint_updated",
       "webhook_endpoint_deleted",
       "webhook_endpoint_secret_rotated",
+      "notification_email_updated",
       "cdn_destination_created",
       "cdn_destination_updated",
       "cdn_destination_deleted",
@@ -406,6 +407,7 @@ const eventTypeLabels = {
   webhook_endpoint_updated: messages.webhookEndpointUpdatedEventType,
   webhook_endpoint_deleted: messages.webhookEndpointDeletedEventType,
   webhook_endpoint_secret_rotated: messages.webhookEndpointSecretRotatedEventType,
+  notification_email_updated: messages.notificationEmailUpdatedEventType,
   cdn_destination_created: messages.cdnDestinationCreatedEventType,
   cdn_destination_updated: messages.cdnDestinationUpdatedEventType,
   cdn_destination_deleted: messages.cdnDestinationDeletedEventType,
@@ -472,7 +474,7 @@ export function ActivityLogEventTypeFilter({
 
   const formatEventType = (eventType: ImplementedActivityEventType) =>
     intl.formatMessage(eventTypeLabels[eventType]);
-  const selectedPreview = value.slice(0, 2).map(formatEventType).join(", ");
+  const selectedPreview = intl.formatList(value.slice(0, 2).map(formatEventType), { type: "unit" });
   const remainingCount = value.length - 2;
 
   return (

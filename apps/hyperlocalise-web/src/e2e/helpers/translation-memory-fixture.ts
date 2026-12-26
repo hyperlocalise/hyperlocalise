@@ -291,11 +291,11 @@ async function chooseOption(dialog: Locator, label: string, option: string) {
 
 /** Presses one of the buttons that stand side by side for an import option. */
 async function pressOption(scope: Locator, label: string, option: string) {
-  const button = scope
-    .getByRole("group", { name: label, exact: true })
-    .getByRole("button", { name: option, exact: true });
-  await button.click();
-  await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
+  const choice = scope
+    .getByRole("radiogroup", { name: label, exact: true })
+    .getByRole("radio", { name: option, exact: true });
+  await choice.click();
+  await expect.poll(() => choice.getAttribute("aria-checked")).toBe("true");
 }
 
 /** A field of an export dialog that says its name before its value, such as "Include: Keys". */

@@ -311,7 +311,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
       >
         <button
           type="button"
-          className="-mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-start hover:bg-accent-muted"
+          className="relative touch-area -mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-start hover:bg-accent-muted"
           aria-expanded={expanded}
           onClick={() => setExpanded((current) => !current)}
         >
@@ -415,7 +415,7 @@ function MyJobsSectionCard({
     >
       <button
         type="button"
-        className="flex w-full items-center gap-2 bg-muted-faint px-3 py-2.5 text-start transition-colors hover:bg-accent-muted"
+        className="flex w-full items-center gap-2 bg-muted-faint px-3 py-2.5 text-start pointer-coarse:min-h-11 transition-colors hover:bg-accent-muted"
         aria-expanded={!collapsed}
         onClick={() => setCollapsed((current) => !current)}
       >

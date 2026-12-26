@@ -18,11 +18,13 @@ import { verifyGoSvcServiceToken } from "@/lib/go-svc/go-svc-service-token";
 import { runIrisAutomationAction } from "@/lib/automations/iris-automation-actions";
 import { runGoSvcCdnDestinationAction } from "@/lib/ota/go-svc-cdn-destination-actions";
 import { publicOrigin } from "@/lib/projects/content-sync/manage-syncs";
+import { runGoSvcAiEngineAction } from "@/lib/providers/go-svc-ai-engine-actions";
 import {
   runIrisProjectAction,
   type IrisProjectActionDeps,
 } from "@/lib/projects/iris-project-actions";
 import { runGoSvcJobAction, type GoSvcJobActionDeps } from "@/lib/projects/jobs/go-svc-job-actions";
+import { runGoSvcSettingsAction } from "@/lib/settings/go-svc-settings-actions";
 import { serviceUnavailableResponse, unauthorizedResponse } from "@/api/response.schema";
 
 /** Room for base64-encoded project file bytes plus JSON metadata (matches go-svc). */
@@ -107,6 +109,33 @@ export function createIrisProjectActionRoutes(
           );
         }
         const result = await runGoSvcCdnDestinationAction(body.action, body.payload);
+        return c.json(result.body, result.status as 200);
+      })
+      // AI engine settings from go-svc's settings routes, for the same reason.
+      .post("/ai-engine-action", async (c) => {
+        const body = (await c.req.json().catch(() => null)) as {
+          action?: string;
+          payload?: Record<string, unknown>;
+        } | null;
+        if (!body?.action || !body.payload) {
+          return c.json(
+            { error: "invalid_request_body", message: "Invalid AI engine action" },
+            400,
+          );
+        }
+        const result = await runGoSvcAiEngineAction(body.action, body.payload);
+        return c.json(result.body, result.status as 200);
+      })
+      // Webhook tests and Slack channels, which need this app's keys.
+      .post("/settings-action", async (c) => {
+        const body = (await c.req.json().catch(() => null)) as {
+          action?: string;
+          payload?: Record<string, unknown>;
+        } | null;
+        if (!body?.action || !body.payload) {
+          return c.json({ error: "invalid_request_body", message: "Invalid settings action" }, 400);
+        }
+        const result = await runGoSvcSettingsAction(body.action, body.payload);
         return c.json(result.body, result.status as 200);
       })
   );

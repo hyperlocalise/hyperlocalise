@@ -81,6 +81,7 @@ export function TermReviewPanel({
           </Button>
           <Button
             type="button"
+            variant="outline"
             disabled={draft.status === "preferred"}
             onClick={() => onStatusChange("preferred")}
           >

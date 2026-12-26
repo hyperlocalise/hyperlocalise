@@ -83,6 +83,7 @@ export function TextFrames({
         key={id}
         id={frameIds && textFrameId(frameIds, id)}
         type="button"
+        data-slot="media-mark"
         aria-label={
           state === null
             ? name

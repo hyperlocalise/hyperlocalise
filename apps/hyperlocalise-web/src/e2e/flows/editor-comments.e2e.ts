@@ -23,6 +23,8 @@ import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-la
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
+import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
+import { contentEditorViewMenuMessages as viewMenuMessages } from "@/packages/content-editor/using-toolbar/view-menu.messages";
 import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { mentioningMessages } from "@/packages/documents/editing-markdown/mentioning/mentioning.messages";
@@ -544,6 +546,54 @@ describe("comments, mentions and linked issues on a string", () => {
           ).toBeGreaterThan(0),
         SAVED,
       );
+    },
+    TIMEOUT,
+  );
+
+  // @journey query.screenshot.list
+  it(
+    "shows a string's screenshot on its row once the translator turns the column on",
+    async () => {
+      const { page, project, file, manager, translator, switchTo } = await provision();
+      const thumbnails = page.locator('[data-slot="string-screenshot"]');
+      const showColumn = async () => {
+        await button(page, viewMenuMessages.triggerAria).click({ timeout: UI_TIMEOUT });
+        await page
+          .getByRole("switch", { name: uiText(contentEditorRowSizeMessages.screenshotColumn) })
+          .click();
+        await page.keyboard.press("Escape");
+      };
+
+      await switchTo(manager);
+      await openContentEditor(page, project, file.sourcePath);
+      await openRow(editorRow(page, CART));
+      await showColumn();
+      await openTool(page, "visual");
+      await page
+        .locator('input[type="file"][accept*="image/png"]')
+        .first()
+        .setInputFiles({ name: "checkout.png", mimeType: "image/png", buffer: PNG });
+      // The list gets the new screenshot without a reload.
+      await thumbnails.first().waitFor({ timeout: UI_TIMEOUT });
+
+      await switchTo(translator);
+      await openContentEditor(page, project, file.sourcePath);
+      await editorRow(page, CART).waitFor({ timeout: UI_TIMEOUT });
+      expect(await thumbnails.count()).toBe(0);
+      await showColumn();
+      const thumbnail = editorRow(page, CART).locator('[data-slot="string-screenshot"]');
+      await thumbnail.waitFor({ timeout: UI_TIMEOUT });
+      expect(await thumbnails.count()).toBe(1);
+
+      await thumbnail.click();
+      const viewer = page.getByRole("dialog", { name: "checkout", exact: true });
+      await viewer.waitFor({ timeout: UI_TIMEOUT });
+      await page.keyboard.press("Escape");
+      await viewer.waitFor({ state: "detached", timeout: UI_TIMEOUT });
+
+      // The choice stays after a reload.
+      await page.reload();
+      await thumbnail.waitFor({ timeout: UI_TIMEOUT });
     },
     TIMEOUT,
   );

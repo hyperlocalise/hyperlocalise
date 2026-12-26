@@ -258,7 +258,7 @@ export function LanguageMapping({
           </EmptyHeader>
         </Empty>
       ) : (
-        <Table minWidth="medium" frame="outline">
+        <Table minWidth="medium" stackBelow="small" frame="outline">
           <TableHeader background="muted">
             <TableRow>
               <TableHead>
@@ -477,7 +477,7 @@ function MappingRow({
           </TypographyP>
         ) : null}
       </TableCell>
-      <TableCell>{status}</TableCell>
+      <TableCell label={<FormattedMessage {...messages.columnStatus} />}>{status}</TableCell>
       {actions ? <TableCell align="end">{actions}</TableCell> : null}
     </TableRow>
   );

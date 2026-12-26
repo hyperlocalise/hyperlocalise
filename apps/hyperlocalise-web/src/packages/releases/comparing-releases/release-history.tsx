@@ -196,7 +196,7 @@ export function ReleaseHistory({
         <ReleasesNoMatches onClear={() => updateFilters(EMPTY_HISTORY_FILTERS)} />
       ) : (
         <Box display="flex" flexDirection="column" spacing="1.5u" pending={isRefreshing}>
-          <Table density="comfortable" minWidth="large" frame="outline">
+          <Table density="comfortable" minWidth="large" stackBelow="small" frame="outline">
             <TableHeader background="muted">
               <TableRow>
                 <TableHead>
@@ -270,15 +270,15 @@ function ReleaseRow({
       <TableCell>
         <ReleaseName release={release} />
       </TableCell>
-      <TableCell>
+      <TableCell label={<FormattedMessage {...messages.columnPublished} />}>
         <time dateTime={release.releasedAt}>
           {intl.formatDate(release.releasedAt, { dateStyle: "medium", timeStyle: "short" })}
         </time>
       </TableCell>
-      <TableCell>
+      <TableCell label={<FormattedMessage {...messages.columnPublishedBy} />}>
         <ReleasePerson person={release.publishedBy} />
       </TableCell>
-      <TableCell>
+      <TableCell label={<FormattedMessage {...messages.columnTranslations} />}>
         {changes ? (
           <TypographyP size="small">
             {intl.formatNumber(changes.added + changes.updated + changes.removed)}
@@ -287,7 +287,7 @@ function ReleaseRow({
           notRecorded
         )}
       </TableCell>
-      <TableCell>
+      <TableCell label={<FormattedMessage {...messages.columnLocales} />}>
         {changes ? (
           <FormattedMessage
             {...messages.localesChanged}

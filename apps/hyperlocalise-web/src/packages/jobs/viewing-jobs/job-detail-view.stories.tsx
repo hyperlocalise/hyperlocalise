@@ -36,7 +36,7 @@ const meta = {
       { id: "kind", icon: TagIcon, label: "Kind", value: "Translation" },
       { id: "due", icon: CalendarBlankIcon, label: "Due date", value: "Jun 20, 2026" },
     ],
-    headerActions: <Button size="sm">Open Editor</Button>,
+    headerActions: <Button size="sm">Open editor</Button>,
     renderMain: () => <Text>The work itself goes here.</Text>,
   },
 } satisfies Meta<typeof JobDetailView>;

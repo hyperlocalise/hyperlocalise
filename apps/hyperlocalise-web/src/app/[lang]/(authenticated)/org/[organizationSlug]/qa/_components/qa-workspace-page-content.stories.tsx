@@ -91,13 +91,13 @@ export const Default: Story = {
     await expect(
       await canvas.findByText("The translation is missing {count}."),
     ).toBeInTheDocument();
-    await expect(await canvas.findByText("Issue WEB-14")).toBeInTheDocument();
+    await expect(await canvas.findByText("Query WEB-14")).toBeInTheDocument();
     await expect(await canvas.findByText("Needs recheck")).toBeInTheDocument();
     await expect(await canvas.findByText("Showing 4 of 4 findings")).toBeInTheDocument();
     await expect(
       await canvas.findByRole("checkbox", { name: "Select all open (3)" }),
     ).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: /Create issues/ })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: /Create queries/ })).not.toBeInTheDocument();
     await expect(
       (await canvas.findAllByRole("link", { name: "Fix in editor" })).length,
     ).toBeGreaterThan(0);
@@ -140,7 +140,7 @@ export const ReadOnly: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: /Create issues/ })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: /Create queries/ })).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Ignore" })).not.toBeInTheDocument();
     await expect(
       canvas.queryByRole("checkbox", { name: /Select all open/ }),
@@ -377,10 +377,10 @@ export const PromoteFindings: Story = {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await userEvent.click(await canvas.findByRole("checkbox", { name: "Select all open (3)" }));
     await expect(await canvas.findByText("3 selected")).toBeInTheDocument();
-    await userEvent.click(await canvas.findByRole("button", { name: "Create issues (2)" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Create queries (2)" }));
     // Each row names its new issue.
-    await expect(await canvas.findByText("Issue WEB-21")).toBeInTheDocument();
-    await expect(await canvas.findByText("Issue WEB-22")).toBeInTheDocument();
+    await expect(await canvas.findByText("Query WEB-21")).toBeInTheDocument();
+    await expect(await canvas.findByText("Query WEB-22")).toBeInTheDocument();
   },
 };
 

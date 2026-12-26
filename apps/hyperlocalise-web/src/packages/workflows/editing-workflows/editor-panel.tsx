@@ -50,7 +50,7 @@ export function WorkflowEditorPanel({
         />
       ) : (
         <ShortcutHintAnchor shortcut="addNode" className="absolute end-3 bottom-16 z-10 md:hidden">
-          <Button type="button" size="sm" onClick={onOpenPicker}>
+          <Button type="button" variant="outline" size="sm" onClick={onOpenPicker}>
             <PlusIcon className="size-4" />
             <FormattedMessage {...messages.addNode} />
           </Button>

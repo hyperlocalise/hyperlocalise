@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Children, type ReactNode } from "react";
+import { Children, Fragment, type ReactNode } from "react";
 import {
   Body,
   Button,
@@ -79,6 +79,8 @@ export type EmailNotificationItem = {
   previousDueAt?: string | null;
   /** `job_marked_urgent`: its urgent files, when only those are urgent. */
   urgentFiles?: string[];
+  /** The workspace's own words for this email, filled in. Null for what it left as ours. */
+  ownText?: { subject: string | null; message: string | null };
 };
 
 export type IssueInboxNotificationsEmailProps = {
@@ -131,6 +133,44 @@ function groupByIssue(notifications: EmailNotificationItem[]): Array<{
   }
 
   return groups;
+}
+
+/**
+ * The workspace's own messages, by notification. Several updates with the same message, such as
+ * "Read the brief first", say it once.
+ */
+function ownMessages(notifications: EmailNotificationItem[]): Map<string, string> {
+  const messages = new Map<string, string>();
+  const said = new Set<string>();
+  for (const { id, ownText } of notifications) {
+    if (!ownText?.message || said.has(ownText.message)) continue;
+    said.add(ownText.message);
+    messages.set(id, ownText.message);
+  }
+  return messages;
+}
+
+/** Words of a manager. Their line breaks stay. */
+function OwnMessage({ message }: { message: string }) {
+  return (
+    <Text
+      style={{
+        margin: "0 0 16px",
+        fontSize: 14,
+        lineHeight: "20px",
+        color: TEXT,
+        overflowWrap: "anywhere",
+      }}
+    >
+      {message.split("\n").map((line, index) => (
+        // Not `white-space`: Outlook ignores it.
+        <Fragment key={index}>
+          {index > 0 ? <br /> : null}
+          {line}
+        </Fragment>
+      ))}
+    </Text>
+  );
 }
 
 function Avatar({
@@ -257,6 +297,7 @@ export function IssueInboxNotificationsEmail({
   const copy = createEmailCopy(reader);
   const heading = copy.subject(notifications);
   const groups = groupByIssue(notifications);
+  const messages = ownMessages(notifications);
 
   return (
     <Html lang={copy.locale}>
@@ -333,9 +374,15 @@ export function IssueInboxNotificationsEmail({
               >
                 {group.issueLabel} {group.issueTitle}
               </Text>
-              {group.items.map((item) => (
-                <NotificationRow key={item.id} item={item} copy={copy} />
-              ))}
+              {group.items.map((item) => {
+                const message = messages.get(item.id);
+                return (
+                  <Fragment key={item.id}>
+                    {message ? <OwnMessage message={message} /> : null}
+                    <NotificationRow item={item} copy={copy} />
+                  </Fragment>
+                );
+              })}
             </Section>
           ))}
 
@@ -384,10 +431,13 @@ export function IssueInboxNotificationsEmail({
 export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsEmailProps): string {
   const copy = createEmailCopy(props.reader);
   const lines = [copy.subject(props.notifications), ""];
+  const messages = ownMessages(props.notifications);
 
   for (const group of groupByIssue(props.notifications)) {
     lines.push(`${group.issueLabel} ${group.issueTitle}`);
     for (const item of group.items) {
+      const message = messages.get(item.id);
+      if (message) lines.push(message);
       const summary = copy.summary(item);
       if (summary) {
         lines.push(`- ${summary}`);

@@ -594,7 +594,7 @@ describe("ReleaseDistributionsTab", () => {
       await user.click(await screen.findByRole("button", { name: "Settings of Mobile JSON" }));
       const dialog = await screen.findByRole("dialog");
       expect(within(dialog).getByText("This distribution is revoked")).toBeTruthy();
-      expect((within(dialog).getByLabelText("Name") as HTMLInputElement).disabled).toBe(true);
+      expect(within(dialog).queryByRole("textbox", { name: "Name" })).toBeNull();
       expect(within(dialog).queryByRole("button", { name: "Save changes" })).toBeNull();
       expect(within(dialog).getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
     });

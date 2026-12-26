@@ -43,7 +43,7 @@ export function OverviewListRow({
 }: {
   title: string;
   description: string;
-  secondary?: string;
+  secondary?: ReactNode;
   avatar?: ReactNode;
   badge: ReactNode;
   timestamp?: string | null;

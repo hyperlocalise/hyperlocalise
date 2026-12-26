@@ -477,7 +477,10 @@ function importLines(intl: IntlShape, result: IssueImportResult, done: boolean):
       detail:
         result.columnsCreated.length > 0
           ? intl.formatMessage(messages.newColumns, {
-              columns: result.columnsCreated.map((column) => column.label).join(", "),
+              columns: intl.formatList(
+                result.columnsCreated.map((column) => column.label),
+                { type: "unit" },
+              ),
             })
           : null,
     },

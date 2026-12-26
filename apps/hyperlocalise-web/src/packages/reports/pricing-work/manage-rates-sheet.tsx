@@ -316,7 +316,7 @@ export function ManageRatesSheet({
                   <Text size="small" weight="medium">
                     {intl.formatMessage(messages.paidAt)}
                   </Text>
-                  <Table density="compact" rowHover>
+                  <Table density="compact" stackBelow="small" rowHover>
                     <TableHeader>
                       <TableRow>
                         {PAID_BANDS.map((bucket) => (
@@ -329,7 +329,7 @@ export function ManageRatesSheet({
                     <TableBody>
                       <TableRow>
                         {PAID_BANDS.map((bucket) => (
-                          <TableCell key={bucket} numeric>
+                          <TableCell key={bucket} numeric label={bandLabel(intl, bucket)}>
                             {canManage ? (
                               <Box display="flex" alignX="end">
                                 <Input
@@ -382,7 +382,7 @@ export function ManageRatesSheet({
                       {intl.formatMessage(messages.noLines)}
                     </Text>
                   ) : (
-                    <Table density="compact" rowHover minWidth="xlarge">
+                    <Table density="compact" stackBelow="small" rowHover minWidth="xlarge">
                       <TableHeader>
                         <TableRow>
                           <TableHead width="compact">
@@ -422,20 +422,24 @@ export function ManageRatesSheet({
                             />
                           ) : (
                             <TableRow key={line.key}>
-                              <TableCell>
+                              <TableCell label={intl.formatMessage(messages.sourceColumn)}>
                                 <Language locale={line.sourceLocale} show="code" />
                               </TableCell>
-                              <TableCell>
+                              <TableCell label={intl.formatMessage(messages.targetColumn)}>
                                 <Language locale={line.targetLocale} show="code" />
                               </TableCell>
-                              <TableCell>{stepLabel(intl, line.step)}</TableCell>
-                              <TableCell>
+                              <TableCell label={intl.formatMessage(messages.stepColumn)}>
+                                {stepLabel(intl, line.step)}
+                              </TableCell>
+                              <TableCell label={intl.formatMessage(messages.basisColumn)}>
                                 {intl.formatMessage(BASIS_MESSAGES[line.basis])}
                               </TableCell>
-                              <TableCell>
+                              <TableCell label={intl.formatMessage(messages.pricingColumn)}>
                                 {intl.formatMessage(PRICING_MESSAGES[line.pricing])}
                               </TableCell>
-                              <TableCell numeric>{formatRateAmount(intl, line.rate)}</TableCell>
+                              <TableCell label={intl.formatMessage(messages.rateColumn)} numeric>
+                                {formatRateAmount(intl, line.rate)}
+                              </TableCell>
                             </TableRow>
                           ),
                         )}
@@ -513,7 +517,7 @@ function EditableLine({
   const intl = useIntl();
   return (
     <TableRow>
-      <TableCell>
+      <TableCell label={intl.formatMessage(messages.sourceColumn)}>
         <ReportSelect
           width="full"
           hideLabel
@@ -527,7 +531,7 @@ function EditableLine({
           onChange={(sourceLocale) => onChange({ sourceLocale })}
         />
       </TableCell>
-      <TableCell>
+      <TableCell label={intl.formatMessage(messages.targetColumn)}>
         <ReportSelect
           width="full"
           hideLabel
@@ -541,7 +545,7 @@ function EditableLine({
           onChange={(targetLocale) => onChange({ targetLocale })}
         />
       </TableCell>
-      <TableCell>
+      <TableCell label={intl.formatMessage(messages.stepColumn)}>
         <ReportSelect
           width="full"
           hideLabel
@@ -551,7 +555,7 @@ function EditableLine({
           onChange={(step) => onChange({ step: step as ReportStep })}
         />
       </TableCell>
-      <TableCell>
+      <TableCell label={intl.formatMessage(messages.basisColumn)}>
         <ReportSelect
           width="xs"
           hideLabel
@@ -564,7 +568,7 @@ function EditableLine({
           onChange={(basis) => onChange({ basis: basis as RateBasis })}
         />
       </TableCell>
-      <TableCell>
+      <TableCell label={intl.formatMessage(messages.pricingColumn)}>
         <ReportSelect
           width="xs"
           hideLabel
@@ -577,7 +581,7 @@ function EditableLine({
           onChange={(pricing) => onChange({ pricing: pricing as RatePricing })}
         />
       </TableCell>
-      <TableCell align="end">
+      <TableCell label={intl.formatMessage(messages.rateColumn)} align="end">
         <Box display="flex" alignX="end">
           <Input
             aria-label={intl.formatMessage(messages.rateColumn)}

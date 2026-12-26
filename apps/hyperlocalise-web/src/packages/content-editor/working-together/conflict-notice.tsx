@@ -122,7 +122,8 @@ export const ContentEditorRowNotes = observer(function ContentEditorRowNotes({
     <>
       <ContentEditorConflictNotice segmentIds={segmentIds} targetLocale={targetLocale} isFloating />
       {/* Mounted before it has anything to say, so that it is read out. */}
-      <Box role="status">
+      {/* Out of the grid, where even an empty box adds a gap and makes the open row grow. */}
+      <div role="status" className="absolute inset-x-0 top-full">
         {writers.length > 0 ? (
           <FloatingNote>
             <Box border="standard" borderRadius="large" background="canvas">
@@ -144,7 +145,7 @@ export const ContentEditorRowNotes = observer(function ContentEditorRowNotes({
             </Box>
           </FloatingNote>
         ) : null}
-      </Box>
+      </div>
     </>
   );
 });

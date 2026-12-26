@@ -776,6 +776,33 @@ export const userNotificationPreferences = pgTable("user_notification_preference
     .$onUpdateFn(() => new Date()),
 });
 
+/**
+ * A workspace's own words for one of its notification emails. go-svc keeps them
+ * (`settings-notification-emails.go`); this app puts them in the emails it sends.
+ */
+export const notificationEmailTexts = pgTable(
+  "notification_email_texts",
+  {
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    type: text("type").$type<IssueNotificationType>().notNull(),
+    /** The language of the readers it is for, or "all" for those whose language has no text. */
+    locale: text("locale").notNull(),
+    /** Blank for our own subject. A row with both blank stays, so that its revision only grows. */
+    subject: text("subject").notNull().default(""),
+    message: text("message").notNull().default(""),
+    /** Goes up with every save, so that two people editing one email don't undo each other. */
+    revision: integer("revision").notNull().default(1),
+    updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.organizationId, table.type, table.locale] })],
+);
+
 /** Projects someone hears less of, in the Inbox and by email. */
 export const userProjectNotificationLevels = pgTable(
   "user_project_notification_levels",

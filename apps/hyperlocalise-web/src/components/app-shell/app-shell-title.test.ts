@@ -477,6 +477,7 @@ describe("getAppShellBreadcrumbs", () => {
 
   it.each([
     ["job-templates", "Job templates"],
+    ["notification-emails", "Notification emails"],
     ["project-templates", "Project templates"],
     ["sign-in", "Sign-in & user sync"],
     ["webhooks", "Webhooks"],

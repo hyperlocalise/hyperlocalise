@@ -17,14 +17,21 @@ import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { FailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
-import { useId, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { ArrowSquareOutIcon, SidebarSimpleIcon, DotsThreeCircleIcon } from "@phosphor-icons/react";
+import {
+  ArrowSquareOutIcon,
+  ChatCircleIcon,
+  DotsThreeCircleIcon,
+  SidebarSimpleIcon,
+  TranslateIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { PageActions } from "@/components/ui/page-actions";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { useCopy } from "@/components/ui/use-copy";
@@ -34,6 +41,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SidePanel, useRoomBeside } from "@/components/ui/side-panel";
 import {
   StatusPanelProperties,
   StatusPanelProperty,
@@ -46,6 +54,7 @@ import {
   IssueColumnIcon,
   resolveIssueSheetColumnIcon,
 } from "@/packages/queries/customizing-columns/issue-column-icon";
+import { useIsPhone } from "@/components/ui/use-is-phone";
 import { cn } from "@/lib/primitives/cn";
 
 import { IssueCustomColumnField } from "./issue-custom-column-field";
@@ -59,6 +68,7 @@ import {
 } from "./issue-sheet-column-utils";
 import { ownerNoteFromIssue } from "./issue-detail-draft-store";
 import { issueDetailPanelMessages as messages } from "./issue-detail-panel.messages";
+import { issueStatusPanelMessages as statusPanelMessages } from "./issue-status-panel.messages";
 
 import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
@@ -109,6 +119,7 @@ export const IssueDetailView = observer(function IssueDetailView({
   onSaveValue,
   deletion,
   banner,
+  contentEditorHref = null,
   discussion,
   statusPanel,
 }: {
@@ -142,12 +153,27 @@ export const IssueDetailView = observer(function IssueDetailView({
   };
   /** Says that the query is a duplicate: `IssueDuplicateBanner`. */
   banner?: ReactNode;
+  /** Where its string opens in the Content Editor: the main button on a phone. */
+  contentEditorHref?: string | null;
   /** Who follows the query and what they say: `IssueWatchControl` and `IssueCommentThread`. */
   discussion: ReactNode;
   /** The fields every query has: `IssueStatusPanel`. */
   statusPanel: ReactNode;
 }) {
   const intl = useIntl();
+  const isPhone = useIsPhone();
+  const room = useRoomBeside();
+  // Where the panel covers the query, it starts closed, whatever was chosen on a wider screen.
+  const [slidesOver, setSlidesOver] = useState(false);
+  const panelOpen = room ? sidebarOpen : slidesOver;
+  const discussionRef = useRef<HTMLDivElement>(null);
+  const writeComment = () => {
+    const field = discussionRef.current?.querySelector<HTMLElement>(
+      "[data-slot=comment-composer] [contenteditable=true]",
+    );
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: "center" });
+  };
   const { copy } = useCopy();
   const copyIssueId = async (identifier: string) => {
     if (await copy(identifier)) done.show(intl.formatMessage(messages.copiedIssueId), "title");
@@ -159,7 +185,7 @@ export const IssueDetailView = observer(function IssueDetailView({
   const sidebarColumns = columns.filter(isSidebarCustomColumn);
   const failureAt = (field: string) => (failedField === field ? failure : null);
   const sidebarToggleLabel = intl.formatMessage(
-    sidebarOpen ? messages.collapseSidebar : messages.expandSidebar,
+    panelOpen ? messages.collapseSidebar : messages.expandSidebar,
   );
   // The side panel shows a plain web link itself.
   const linkKind = issue.linkKind === "url" ? null : issue.linkKind;
@@ -226,11 +252,67 @@ export const IssueDetailView = observer(function IssueDetailView({
     mainColumns.some(({ key }) => key === failedField);
   const sidebarFailure = failedInMain ? null : failure;
 
+  const facts = (
+    <>
+      {columnsError ? (
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadColumnsError} />}
+          onRetry={columnsError.onRetry}
+          retrying={columnsError.isRetrying}
+        />
+      ) : null}
+
+      {sidebarFailure && !sidebarColumns.some(({ key }) => key === failedField) ? (
+        <Box paddingBottom="1u">{sidebarFailure}</Box>
+      ) : null}
+
+      <Rows spacing="3u">
+        {statusPanel}
+
+        {sidebarColumns.length > 0 ? (
+          <Box>
+            <StatusPanelTitle>
+              <FormattedMessage {...messages.customFields} />
+            </StatusPanelTitle>
+            <StatusPanelProperties>
+              {sidebarColumns.map((column) => (
+                <StatusPanelProperty
+                  inset
+                  key={column.id}
+                  icon={resolveIssueSheetColumnIcon(column.icon)}
+                  label={column.label}
+                >
+                  <WithFailureNotice notice={failureAt(column.key)} done={done.markAt(column.key)}>
+                    <IssueCustomColumnField
+                      column={column}
+                      value={issue.values[column.key]}
+                      draft={customColumnDrafts[column.key] ?? ""}
+                      disabled={isSaving}
+                      readOnly={!canEdit}
+                      variant="sidebar"
+                      members={members}
+                      membersLoading={isLoadingMembers}
+                      images={images}
+                      onDraftChange={(value) => draftStore.setCustomColumnDraft(column.key, value)}
+                      onCommit={() => saveCustomColumnDraft(column.key)}
+                      onChange={(value) => saveCustomColumnValue(column.key, value)}
+                    />
+                  </WithFailureNotice>
+                </StatusPanelProperty>
+              ))}
+            </StatusPanelProperties>
+          </Box>
+        ) : null}
+      </Rows>
+    </>
+  );
+
   return (
     <>
       <div
         className={cn(
-          "grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden lg:grid-rows-none",
+          "grid h-full min-h-0 flex-1 overflow-hidden",
           sidebarOpen ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : "lg:grid-cols-[minmax(0,1fr)]",
         )}
         aria-busy={isSaving}
@@ -250,7 +332,7 @@ export const IssueDetailView = observer(function IssueDetailView({
             <Row spacing="1u" alignY="center" width="auto">
               <button
                 type="button"
-                className="font-mono text-xs text-muted-foreground tabular-nums hover:text-foreground"
+                className="touch-area relative font-mono text-xs text-muted-foreground tabular-nums hover:text-foreground"
                 onClick={() => void copyIssueId(issue.identifier)}
               >
                 {issue.identifier}
@@ -284,24 +366,28 @@ export const IssueDetailView = observer(function IssueDetailView({
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : null}
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={sidebarToggleLabel}
-                      aria-expanded={sidebarOpen}
-                      aria-controls={sidebarId}
-                      onClick={() => onSidebarOpenChange(!sidebarOpen)}
-                    />
-                  }
-                >
-                  <SidebarSimpleIcon className="size-4 -scale-x-100 rtl:scale-x-100" />
-                </TooltipTrigger>
-                <TooltipContent>{sidebarToggleLabel}</TooltipContent>
-              </Tooltip>
+              {isPhone ? null : (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={sidebarToggleLabel}
+                        aria-expanded={panelOpen}
+                        aria-controls={room ? sidebarId : undefined}
+                        onClick={() =>
+                          room ? onSidebarOpenChange(!sidebarOpen) : setSlidesOver(true)
+                        }
+                      />
+                    }
+                  >
+                    <SidebarSimpleIcon className="size-4 -scale-x-100 rtl:scale-x-100" />
+                  </TooltipTrigger>
+                  <TooltipContent>{sidebarToggleLabel}</TooltipContent>
+                </Tooltip>
+              )}
             </Row>
           </Row>
           {canEdit ? (
@@ -319,7 +405,8 @@ export const IssueDetailView = observer(function IssueDetailView({
               {issue.title}
             </Title>
           )}
-          {failureAt("title") ?? (sidebarOpen ? null : sidebarFailure)}
+          {failureAt("title") ?? (panelOpen || isPhone ? null : sidebarFailure)}
+          {isPhone ? <Box>{facts}</Box> : null}
 
           <Box position="relative">
             <IssueMarkdownField
@@ -435,79 +522,48 @@ export const IssueDetailView = observer(function IssueDetailView({
             </Box>
           ) : null}
 
-          {discussion}
+          <Box ref={discussionRef} display="flex" flexDirection="column" spacing="1.5u">
+            {discussion}
+          </Box>
         </Box>
 
-        <aside
-          id={sidebarId}
-          className={cn(
-            // Below the query on small screens, so it must leave the query itself room to scroll.
-            "flex min-h-0 flex-col border-t border-border max-lg:max-h-[50dvh] lg:border-t-0 lg:border-s",
-            !sidebarOpen && "lg:hidden",
-          )}
-        >
-          <ScrollArea>
-            <Box display="flex" flexDirection="column" spacing="0.5u" padding="2u">
-              {columnsError ? (
-                <LoadError
-                  size="compact"
-                  title={<FormattedMessage {...messages.loadColumnsError} />}
-                  onRetry={columnsError.onRetry}
-                  retrying={columnsError.isRetrying}
-                />
-              ) : null}
-
-              {sidebarFailure && !sidebarColumns.some(({ key }) => key === failedField) ? (
-                <Box paddingBottom="1u">{sidebarFailure}</Box>
-              ) : null}
-
-              <Rows spacing="3u">
-                {statusPanel}
-
-                {sidebarColumns.length > 0 ? (
-                  <Box>
-                    <StatusPanelTitle>
-                      <FormattedMessage {...messages.customFields} />
-                    </StatusPanelTitle>
-                    <StatusPanelProperties>
-                      {sidebarColumns.map((column) => (
-                        <StatusPanelProperty
-                          inset
-                          key={column.id}
-                          icon={resolveIssueSheetColumnIcon(column.icon)}
-                          label={column.label}
-                        >
-                          <WithFailureNotice
-                            notice={failureAt(column.key)}
-                            done={done.markAt(column.key)}
-                          >
-                            <IssueCustomColumnField
-                              column={column}
-                              value={issue.values[column.key]}
-                              draft={customColumnDrafts[column.key] ?? ""}
-                              disabled={isSaving}
-                              readOnly={!canEdit}
-                              variant="sidebar"
-                              members={members}
-                              membersLoading={isLoadingMembers}
-                              images={images}
-                              onDraftChange={(value) =>
-                                draftStore.setCustomColumnDraft(column.key, value)
-                              }
-                              onCommit={() => saveCustomColumnDraft(column.key)}
-                              onChange={(value) => saveCustomColumnValue(column.key, value)}
-                            />
-                          </WithFailureNotice>
-                        </StatusPanelProperty>
-                      ))}
-                    </StatusPanelProperties>
-                  </Box>
-                ) : null}
-              </Rows>
-            </Box>
-          </ScrollArea>
-        </aside>
+        {isPhone ? null : (
+          <SidePanel
+            id={sidebarId}
+            label={intl.formatMessage(messages.properties)}
+            open={panelOpen}
+            onClose={() => setSlidesOver(false)}
+          >
+            {room ? (
+              <ScrollArea>
+                <Box display="flex" flexDirection="column" spacing="0.5u" padding="2u">
+                  {facts}
+                </Box>
+              </ScrollArea>
+            ) : (
+              facts
+            )}
+          </SidePanel>
+        )}
       </div>
+      {isPhone ? (
+        <PageActions>
+          <Button type="button" variant="outline" onClick={writeComment}>
+            <ChatCircleIcon />
+            <FormattedMessage {...messages.comment} />
+          </Button>
+          {contentEditorHref ? (
+            <Button
+              render={
+                <a href={contentEditorHref} target="_blank" rel="noopener noreferrer">
+                  <TranslateIcon />
+                  <FormattedMessage {...statusPanelMessages.openInEditor} />
+                </a>
+              }
+            />
+          ) : null}
+        </PageActions>
+      ) : null}
       <DeleteDialog
         open={canDelete && canEdit && isDeleteOpen}
         onOpenChange={(open) => {

@@ -123,7 +123,7 @@ describe("ProjectFileTreeContextMenu", () => {
     expect(screen.getByRole("menu", { name: "Actions for pricing.json" })).toBeInTheDocument();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      "Open EditorDouble-click",
+      "Open editorDouble-click",
       "Translate with agent",
       "Import translations",
       "Download",
@@ -319,13 +319,13 @@ describe("ProjectFileTreeContextMenu", () => {
     const menu = screen.getByRole("menu");
 
     fireEvent.keyDown(menu, { key: "ArrowDown" });
-    expect(screen.getByRole("menuitem", { name: /Open Editor/ })).toHaveFocus();
+    expect(screen.getByRole("menuitem", { name: /Open editor/ })).toHaveFocus();
     fireEvent.keyDown(menu, { key: "ArrowDown" });
     expect(screen.getByRole("menuitem", { name: "Import translations" })).toHaveFocus();
     fireEvent.keyDown(menu, { key: "End" });
     expect(screen.getByRole("menuitem", { name: "Delete file" })).toHaveFocus();
     fireEvent.keyDown(menu, { key: "ArrowDown" });
-    expect(screen.getByRole("menuitem", { name: /Open Editor/ })).toHaveFocus();
+    expect(screen.getByRole("menuitem", { name: /Open editor/ })).toHaveFocus();
   });
 
   it("offers use translation as source only when the file allows it", () => {
@@ -365,7 +365,7 @@ describe("actions that use AI", () => {
     renderMenu({ fileActions: { onTranslateFile: vi.fn(), renderAiAction: () => null } });
 
     expect(screen.queryByRole("menuitem", { name: "Translate with agent" })).toBeNull();
-    expect(screen.getByRole("menuitem", { name: /Open Editor/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Open editor/ })).toBeInTheDocument();
   });
 });
 

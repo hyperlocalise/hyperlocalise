@@ -112,7 +112,7 @@ export function HyperlabAudienceLibrary({
               </Text>
             </div>
           </HyperlabTableCell>
-          <HyperlabTableCell>
+          <HyperlabTableCell label={<FormattedMessage {...messages.columnUsedBy} />}>
             <UsedBy usage={usageOf(audience)} />
           </HyperlabTableCell>
           <UpdatedCell value={audience.updatedAt} />

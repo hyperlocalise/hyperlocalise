@@ -140,7 +140,7 @@ async function showProjectAs(page: Page, projectId: string, view: "row" | "board
   await openPage(page, projectJobsPath(projectId), "page-project-jobs");
   const message =
     view === "row" ? jobsViewSwitchMessages.viewModeRow : jobsViewSwitchMessages.viewModeBoard;
-  await page.getByRole("button", { name: uiText(message), exact: true }).click();
+  await page.getByRole("radio", { name: uiText(message), exact: true }).click();
 }
 
 describe("finding jobs on the jobs list", () => {

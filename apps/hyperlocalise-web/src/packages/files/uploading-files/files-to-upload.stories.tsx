@@ -171,14 +171,14 @@ export const StringCatalog: Story = {
       canvas.getByRole("checkbox", { name: /^Also import translations for German.*French/ }),
     ).toBeChecked();
     await expect(canvas.getByText(/de-DE 98 of 150, fr-FR 120 of 150/)).toBeVisible();
-    await expect(canvas.getByText(/pt-BR isn't a target locale, so it's skipped/)).toBeVisible();
+    await expect(canvas.getByText(/isn't a target locale, so it's skipped/)).toBeVisible();
   },
 };
 
 export const NotATargetLocale: Story = {
   args: { files: [XLIFF], translations: translations([XLIFF, xliffInto("fr-CA")]) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/fr-CA isn't a target locale of this project/)).toBeVisible();
+    await expect(canvas.getByText(/isn't a target locale of this project/)).toBeVisible();
     await expect(canvas.queryByRole("checkbox", { name: /Also import/ })).toBeNull();
   },
 };

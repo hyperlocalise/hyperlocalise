@@ -147,7 +147,8 @@ export const overviewFixture: WorkspaceOverviewSnapshot = {
       source: "native",
       providerKind: null,
       domain: null,
-      localeRoute: "en-US → fr-FR, de-DE +1",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR", "de-DE", "ja-JP"],
       latestJobTitle: {
         kind: "review",
         criteria: "terminology consistency",
@@ -165,7 +166,8 @@ export const overviewFixture: WorkspaceOverviewSnapshot = {
       source: "native",
       providerKind: null,
       domain: null,
-      localeRoute: "en → ja-JP, ko-KR",
+      sourceLocale: "en-US",
+      targetLocales: ["ja-JP", "ko-KR"],
       latestJobTitle: {
         kind: "review",
         criteria: "terminology consistency",
@@ -183,7 +185,8 @@ export const overviewFixture: WorkspaceOverviewSnapshot = {
       source: "native",
       providerKind: "lokalise",
       domain: null,
-      localeRoute: "en-US → fr-FR, de-DE +1",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR", "de-DE", "ja-JP"],
       latestJobTitle: {
         kind: "review",
         criteria: "terminology consistency",

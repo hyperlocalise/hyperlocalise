@@ -15,7 +15,6 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   countOverviewAutomationStatuses,
   fillDailySeries,
-  formatOverviewLocaleRoute,
   mergeOverviewProjectSources,
   mergeOverviewProjectsWithLive,
   overviewJobKindValue,
@@ -124,11 +123,6 @@ describe("overview snapshot helpers", () => {
       jobKind: "asset_management",
       jobType: null,
     });
-    expect(formatOverviewLocaleRoute("en-US", ["fr-FR", "de-DE", "ja-JP"])).toBe(
-      "en-US → fr-FR, de-DE +1",
-    );
-    expect(formatOverviewLocaleRoute(null, [])).toBe("");
-    expect(formatOverviewLocaleRoute(null, ["fr-FR"])).toBe("fr-FR");
   });
 
   it("ranks failed activity first, then newest updates, and keeps four rows", () => {
@@ -189,7 +183,8 @@ describe("overview snapshot helpers", () => {
         providerKind: "crowdin",
         domain: "docs.example",
         icon: { type: "emoji", emoji: "🌐", color: "mint" },
-        localeRoute: "en → fr-FR",
+        sourceLocale: "en",
+        targetLocales: ["fr-FR"],
         latestJobTitle: { kind: "text", text: "Latest" },
         latestJobAt: "2026-03-18T12:15:00.000Z",
         openCount: 2,
@@ -202,7 +197,8 @@ describe("overview snapshot helpers", () => {
         source: "native",
         providerKind: null,
         domain: null,
-        localeRoute: "en",
+        sourceLocale: "en",
+        targetLocales: [],
         latestJobTitle: null,
         latestJobAt: null,
         openCount: 0,
@@ -255,7 +251,8 @@ describe("overview snapshot helpers", () => {
       source: "external_tms",
       providerKind: "crowdin",
       domain: `${id}.example`,
-      localeRoute: "en → fr-FR",
+      sourceLocale: "en",
+      targetLocales: ["fr-FR"],
       latestJobTitle: { kind: "text", text: `${name} job` },
       latestJobAt: "2026-03-18T12:15:00.000Z",
       openCount: 4,

@@ -69,9 +69,9 @@ describe("IssueDuplicateBanner", () => {
       }),
     ]);
 
-    expect(screen.getByText("This issue is a duplicate")).toBeInTheDocument();
+    expect(screen.getByText("This query is a duplicate")).toBeInTheDocument();
     expect(screen.getByText(/Canonical issue/)).toBeInTheDocument();
-    const link = screen.getByRole("link", { name: "View original issue" });
+    const link = screen.getByRole("link", { name: "View original query" });
     expect(link).toHaveAttribute("href", "/queries/issue_canonical");
   });
 });

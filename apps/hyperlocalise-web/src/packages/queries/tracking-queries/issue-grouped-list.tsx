@@ -270,8 +270,12 @@ function IssueListRow({
                       })
                     : null}
                 </RecordLineFacts>
-                <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
-                  {issue.targetLocale ?? <NoValue />}
+                <span className="hidden w-20 shrink-0 truncate sm:inline">
+                  {issue.targetLocale ? (
+                    <Language locale={issue.targetLocale} show="code" />
+                  ) : (
+                    <NoValue />
+                  )}
                 </span>
                 {assignee}
                 <RecordLineTime>

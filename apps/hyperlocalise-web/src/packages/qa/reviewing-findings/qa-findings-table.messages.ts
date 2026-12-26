@@ -83,23 +83,23 @@ export const qaFindingsTableMessages = defineMessages({
   },
   createIssues: {
     defaultMessage:
-      "{count, plural, =0 {Create issues} one {Create # issue} other {Create # issues}}",
-    id: "odbevaPvBa",
+      "{count, plural, =0 {Create queries} one {Create # query} other {Create # queries}}",
+    id: "oTF1gA9P7E",
     description: "Create issues from selected QA findings",
   },
   createIssuesPage: {
-    defaultMessage: "Create issues for this page",
-    id: "a/ZzE1agR3",
+    defaultMessage: "Create queries for this page",
+    id: "wmIV34AB9r",
     description: "Create issues for all findings on the current page",
   },
   promoteSuccess: {
-    defaultMessage: "Created {created, plural, one {# issue} other {# issues}} · linked {linked}",
-    id: "bqq6gG/5A4",
+    defaultMessage: "Created {created, plural, one {# query} other {# queries}} · linked {linked}",
+    id: "oHRZikjyxW",
     description: "Toast after promoting QA findings to issues",
   },
   promoteError: {
-    defaultMessage: "Couldn't create issues from findings.",
-    id: "O4Q436AZFP",
+    defaultMessage: "Couldn't create queries from findings.",
+    id: "Q0q//qjlmJ",
     description: "Error promoting QA findings to issues",
   },
   shown: {

@@ -2193,6 +2193,7 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
   --editor-header-h: 2.375rem;
   --editor-status-w: 6.5rem;
   --editor-match-w: 3.5rem;
+  --editor-screenshot-w: 4.5rem;
   --editor-index-w: 2.75rem;
   --editor-panel-px: 1rem;
   --editor-panel-py: 0.75rem;
@@ -2211,6 +2212,7 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
   --editor-header-h: 2rem;
   --editor-status-w: 1.125rem;
   --editor-match-w: 3rem;
+  --editor-screenshot-w: 3.375rem;
   --editor-index-w: 2.25rem;
   --editor-panel-px: 0.5rem;
   --editor-panel-py: 0.375rem;

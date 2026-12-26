@@ -96,6 +96,7 @@ export function ContentEditorLocaleSelect({
         aria-label={intl.formatMessage(languagePickerMessages.targetLocaleAriaLabel)}
       >
         <Text tagName="span" flexSize="grow" lineClamp={1} alignment="start" size="inherit">
+          {/* oxlint-disable-next-line hyperlocalise/require-language-cue -- Its flag is in `leading`. */}
           {selectedTargetLocale || intl.formatMessage(languagePickerMessages.localePlaceholder)}
         </Text>
       </SelectTrigger>

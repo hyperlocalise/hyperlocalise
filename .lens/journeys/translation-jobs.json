@@ -378,6 +378,7 @@
     "ignoredActions": {
       "assign": "Changes who has the task, not its status.",
       "due": "Changes the due date, not the status.",
+      "edit": "Changes the title and description, not the status.",
       "claim": "Changes who has the task, not its status.",
       "release": "Changes who has the task, not its status."
     },

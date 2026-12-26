@@ -36,6 +36,7 @@ import type {
 } from "@/packages/content-editor/working-together/file-save";
 import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import type { CatStringScreenshotsResponse } from "@/lib/go-svc/go-svc-cat-api";
 import type { QaMqmFormValues } from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
 
 export interface ContentEditorAiRecommendationResult {
@@ -163,6 +164,13 @@ export interface ContentEditorWorkspaceReview {
   onEditKeyTags?: (segmentIds: string[], onSaved: () => void) => void;
 }
 
+export type ContentEditorStringScreenshots = {
+  /** What the answers depend on besides the strings, such as the project and the branch. */
+  scope: readonly (string | null)[];
+  /** Loads up to 50 strings at a time. */
+  load: (segmentIds: string[], signal: AbortSignal) => Promise<CatStringScreenshotsResponse>;
+};
+
 export interface ContentEditorWorkspaceServices {
   validateFormat?: (
     segment: ContentEditorSegment,
@@ -217,6 +225,8 @@ export interface ContentEditorWorkspaceServices {
   lookupSegmentVisualContext?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentVisualContextResult>;
+  /** The first screenshot of each string, for the list's screenshot column. Native projects only. */
+  stringScreenshots?: ContentEditorStringScreenshots;
   /**
    * Downloads the sanitized bundle of a ready HTML capture revision, for the rendered preview.
    * Native projects only.

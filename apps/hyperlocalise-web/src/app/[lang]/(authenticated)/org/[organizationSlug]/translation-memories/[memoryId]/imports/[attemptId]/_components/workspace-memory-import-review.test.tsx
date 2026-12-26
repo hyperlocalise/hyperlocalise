@@ -93,8 +93,8 @@ describe("the steps of an import", () => {
       "English (United States)",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Approved" }));
-    fireEvent.click(screen.getByRole("button", { name: "Overwrite" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Approved" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Overwrite" }));
     fireEvent.click(screen.getByRole("button", { name: "Preview import" }));
 
     await waitFor(() => expect(mocks.queueImport).toHaveBeenCalledTimes(1));
@@ -110,8 +110,8 @@ describe("the steps of an import", () => {
   it("asks nothing about duplicates for an empty memory", async () => {
     renderAttempt(previewedImport(), []);
     await screen.findByRole("button", { name: "Preview import" });
-    expect(screen.queryByRole("button", { name: "Overwrite" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Approved" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Overwrite" })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Approved" })).toBeInTheDocument();
   });
 
   it("shows the counts with reasons, and confirms the preview that was shown", async () => {
@@ -149,10 +149,7 @@ describe("the steps of an import", () => {
     expect(screen.getByRole("combobox", { name: "Save Japanese as" })).toHaveTextContent(
       "Skip this language",
     );
-    expect(screen.getByRole("button", { name: "Approved" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Approved" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("offers no import when nothing in the file would be saved", async () => {
