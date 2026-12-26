@@ -109,14 +109,14 @@ describe("TeamDetailPageView", () => {
 
     const dialog = screen.getByRole("dialog", { name: "Add team member" });
     expect(within(dialog).getByText("Role")).toBeInTheDocument();
-    expect(within(dialog).getByText("Sees only the tasks given to them.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Sees only the jobs given to them.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("checkbox", { name: /sam@example.com/ }));
     await user.click(within(dialog).getByRole("combobox"));
     await user.click(await screen.findByRole("option", { name: /^Manager/ }));
     // The list says it too, until it has closed.
     expect(
       within(dialog).getAllByText(
-        "Sees all of the team's tasks and hands each one to a person in the team.",
+        "Sees all of the team's jobs and hands each one to a person in the team.",
       )[0],
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Add member" }));

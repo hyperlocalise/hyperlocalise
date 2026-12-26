@@ -84,8 +84,8 @@ export const teamDialogMessages = defineMessages({
   },
   vendorWarning: {
     defaultMessage:
-      "People here see only the tasks given to them, and a Manager also sees the team's tasks. They leave their other teams when they join. A vendor team can't be changed back later.",
-    id: "MlfcrbBYG+",
+      "People here see only the jobs given to them, and a Manager also sees the team's jobs. They leave their other teams when they join. A vendor team can't be changed back later.",
+    id: "tC5A+Y2aXq",
     description: "Warning in the dialog that creates a team, once it is a vendor team",
   },
 });

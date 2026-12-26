@@ -80,7 +80,7 @@ export function mcpLocaleForbidden() {
 export function mcpOutsideAssignedTask() {
   return mcpToolError(
     "outside_assigned_task",
-    "This string is not part of an open task of yours in this language",
+    "This string is not part of an open job of yours in this language",
   );
 }
 

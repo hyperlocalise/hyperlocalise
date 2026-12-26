@@ -83,7 +83,7 @@ func (rule editorScopeRule) allowsVendor() bool {
 
 func editorScopeDenied() error {
 	// Also what a person with another open task in the project gets once this one has ended.
-	return editorCatFailure(403, "forbidden", "This is not part of an open task of yours")
+	return editorCatFailure(403, "forbidden", "This is not part of an open job of yours")
 }
 
 // checkEditorTaskScope holds a task-scoped request to the task's file and languages. It also

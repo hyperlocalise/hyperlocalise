@@ -53,14 +53,14 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 	}
 	var audience []taskAudienceEntry
 	if input.Assignment != nil && input.Assignees == nil {
-		return createdJobResult{}, false, jobAssigneesError{"Name the assignees to give the task to"}
+		return createdJobResult{}, false, jobAssigneesError{"Name the assignees to give the job to"}
 	}
 	if input.Assignees != nil {
 		if input.OwnerEmail != "" {
-			return createdJobResult{}, false, jobAssigneesError{"Give the task an owner or assignees, not both"}
+			return createdJobResult{}, false, jobAssigneesError{"Give the job an owner or assignees, not both"}
 		}
 		if input.File == nil || input.File.Step == nil {
-			return createdJobResult{}, false, jobAssigneesError{"Only a file task with a step can be given to several people"}
+			return createdJobResult{}, false, jobAssigneesError{"Only a file job with a step can be given to several people"}
 		}
 		if audience, err = resolveTaskAudience(ctx, s.pool, actor.OrganizationID, input.Assignees); err != nil {
 			return createdJobResult{}, false, err

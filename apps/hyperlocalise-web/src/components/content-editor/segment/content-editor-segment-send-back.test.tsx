@@ -171,7 +171,7 @@ describe("Send back when the translator's task opens again", () => {
 
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        "Sent back to the translator, and their task is open again",
+        "Sent back to the translator, and their job is open again",
         expect.anything(),
       ),
     );

@@ -11,7 +11,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
-const vendorOwnerNotAllowedMessage = "A vendor can only be given a post-edit or proofread task on a file."
+const vendorOwnerNotAllowedMessage = "A vendor can only be given a post-edit or proofread job on a file."
 
 const jobManagementForbiddenMessage = "Only an admin, a localization manager, or the job's creator can change or cancel this job"
 
@@ -23,8 +23,8 @@ var jobErrorResponses = []storeErrorResponse{
 	{errJobOwnerNotFound, http.StatusBadRequest, "owner_not_found", "ownerEmail must belong to a workspace member"},
 	{errJobOwnerUnassigable, http.StatusBadRequest, "assignee_not_assignable", "The owner must be an active member with project access"},
 	{errJobOwnerVendor, http.StatusBadRequest, "vendor_owner_not_allowed", vendorOwnerNotAllowedMessage},
-	{errJobOwnerNotAudience, http.StatusBadRequest, "assignee_not_in_task_audience", "The owner must be one of the people this task was given to"},
-	{errJobOwnerExcluded, http.StatusBadRequest, "assignee_same_as_previous_review", "The owner is left out of the task, or has another step of the same work. Choose someone else."},
+	{errJobOwnerNotAudience, http.StatusBadRequest, "assignee_not_in_task_audience", "The owner must be one of the people this job was given to"},
+	{errJobOwnerExcluded, http.StatusBadRequest, "assignee_same_as_previous_review", "The owner is left out of the job, or has another step of the same work. Choose someone else."},
 }
 
 func writeJobStoreError(w http.ResponseWriter, err error, operation string) {

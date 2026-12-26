@@ -43,8 +43,8 @@ export const checkingWorkflowsMessages = defineMessages({
   },
   triggerProjectRequired: {
     defaultMessage:
-      "Choose the project: Use translation as source would otherwise send finished tasks from every project. To mean that, tick Send tasks from any project on each Use translation as source step.",
-    id: "OuhJgSgMVm",
+      "Choose the project: Use translation as source would otherwise send finished jobs from every project. To mean that, tick Send jobs from any project on each Use translation as source step.",
+    id: "sD3/vIFmnZ",
     description:
       "Validation issue on a Job changed trigger with no project in a workflow that has a Use translation as source step",
   },

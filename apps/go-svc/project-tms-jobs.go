@@ -727,7 +727,7 @@ func (api *projectAPI) liveJobComments(r *http.Request, actor projectActor, id l
 		return nil, 0, err
 	}
 	if !tmscatalog.JobFeaturesFor(conn.ProviderKind).Comments {
-		return nil, 0, projectFailure(http.StatusNotImplemented, "provider_comments_read_unsupported", "Task comments are not available for "+conn.ProviderKind)
+		return nil, 0, projectFailure(http.StatusNotImplemented, "provider_comments_read_unsupported", "Job comments are not available for "+conn.ProviderKind)
 	}
 	comments, err := operator.ListTaskComments(ctx, id.externalProjectID, taskID)
 	if err != nil {
@@ -957,7 +957,7 @@ func liveJob(providerKind, externalProjectID, projectName string, task tmscatalo
 	updatedAt := liveJobTimestamp(task.UpdatedAt, createdAt)
 	title := strings.TrimSpace(task.Title)
 	if title == "" {
-		title = "Untitled task"
+		title = "Untitled job"
 	}
 	targets := task.TargetLocales
 	if targets == nil {

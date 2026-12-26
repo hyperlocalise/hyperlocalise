@@ -27,8 +27,8 @@ export const applyJobTemplateMessages = defineMessages({
   },
   templateNone: {
     defaultMessage:
-      "This workspace has no job templates yet. Make one in Settings, or save a chain of Assign task steps as one.",
-    id: "UVQxUt2FmD",
+      "This workspace has no job templates yet. Make one in Settings, or save a chain of Assign job steps as one.",
+    id: "v67NOxJrfd",
     description: "Shown on the Apply job template step when the workspace has no job templates",
   },
   templateArchived: {
@@ -57,18 +57,18 @@ export const applyJobTemplateMessages = defineMessages({
   },
   stepTranslate: {
     defaultMessage: "Translate",
-    id: "HXC9pTMZL6",
-    description: "A job template step that is a translate task for a person",
+    id: "BVOKyKdFAG",
+    description: "A job template step that is a translate job for a person",
   },
   stepPostEdit: {
     defaultMessage: "Post-edit",
-    id: "FUBLzHzLJA",
-    description: "A job template step that is a post-edit task",
+    id: "/eJ0ZIJN40",
+    description: "A job template step that is a post-edit job",
   },
   stepProofread: {
     defaultMessage: "Proofread",
-    id: "5lushNJDhQ",
-    description: "A job template step that is a proofread task",
+    id: "7hGqFH4hk+",
+    description: "A job template step that is a proofread job",
   },
   stepWhoDirect: {
     defaultMessage: "One person",
@@ -83,9 +83,9 @@ export const applyJobTemplateMessages = defineMessages({
   },
   stepWhoAuto: {
     defaultMessage: "Picked when it opens",
-    id: "/+23lcHBst",
+    id: "HKykSIe9YC",
     description:
-      "How a job template step is assigned: one person picked automatically when the task opens",
+      "How a job template step is assigned: one person picked automatically when the job opens",
   },
   stepWhoUnassigned: {
     defaultMessage: "Given out later",
@@ -99,8 +99,8 @@ export const applyJobTemplateMessages = defineMessages({
   },
   stepDueIn: {
     defaultMessage: "due {hours, plural, one {# hour} other {# hours}} after it opens",
-    id: "dcTytFKy8G",
-    description: "Part of a job template step summary: hours until the task is due",
+    id: "/12pWVMgvx",
+    description: "Part of a job template step summary: hours until the job is due",
   },
   stepDifferentReviewer: {
     defaultMessage: "not an earlier step's owner",
@@ -134,32 +134,32 @@ export const applyJobTemplateMessages = defineMessages({
   },
   expandButton: {
     defaultMessage: "Expand into steps",
-    id: "IrNHAGvf3B",
+    id: "c05//D9KL3",
     description:
-      "Button that replaces the Apply job template step with one Assign task step per template step",
+      "Button that replaces the Apply job template step with one Assign job step per template step",
   },
   expandHint: {
     defaultMessage:
-      "Replaces this step with an Assign task step for each template step, so you can add a step the template does not have.",
-    id: "FJs95T8jHV",
+      "Replaces this step with an Assign job step for each template step, so you can add a step the template does not have.",
+    id: "ptLJQ4sII6",
     description: "Hint under the Expand into steps button",
   },
   saveAsTemplateButton: {
     defaultMessage: "Save as job template",
-    id: "FawfoTz5Nx",
+    id: "OQTSd18G13",
     description:
-      "Button on an Assign task step that saves it and the tasks chained with it as a job template",
+      "Button on an Assign job step that saves it and the jobs chained with it as a job template",
   },
   saveAsTemplateHint: {
     defaultMessage:
-      "Saves this task and the post-edit and proofread tasks chained with it ({count, plural, one {# step} other {# steps}}) as a reusable job template.",
-    id: "tX96RL3Bkt",
+      "Saves this job and the post-edit and proofread jobs chained with it ({count, plural, one {# step} other {# steps}}) as a reusable job template.",
+    id: "phOg1fX7F0",
     description: "Hint under the Save as job template button",
   },
   templateNameLabel: {
     defaultMessage: "Template name",
-    id: "S6eCnpYKoK",
-    description: "Label of the name field when saving tasks as a job template",
+    id: "k6GEXNl2ce",
+    description: "Label of the name field when saving jobs as a job template",
   },
   saveTemplate: {
     defaultMessage: "Save template",
@@ -173,64 +173,64 @@ export const applyJobTemplateMessages = defineMessages({
   },
   savedTemplate: {
     defaultMessage: "Saved “{name}”.",
-    id: "TVFQF2Ij3h",
-    description: "Shown after the tasks were saved as a job template",
+    id: "Oj18G1L8Nx",
+    description: "Shown after the jobs were saved as a job template",
   },
   replaceWithTemplate: {
     defaultMessage: "Replace these steps with Apply job template",
-    id: "NI5ybceBRJ",
+    id: "N1t1uQuMp2",
     description:
-      "Button that replaces the saved chain of Assign task steps with one Apply job template step",
+      "Button that replaces the saved chain of Assign job steps with one Apply job template step",
   },
   saveFailed: {
     defaultMessage: "Couldn't save the template: {reason}",
-    id: "RDjArjK6d+",
+    id: "raxXxyoquv",
     description:
-      "Error when saving tasks as a job template fails; reason is the server's message or code",
+      "Error when saving jobs as a job template fails; reason is the server's message or code",
   },
   chainBlocked: {
-    defaultMessage: "These tasks cannot be saved as a job template: {reason}",
-    id: "U6PgvjkrKa",
-    description: "Shown when the chain of tasks holds something a job template cannot",
+    defaultMessage: "These jobs cannot be saved as a job template: {reason}",
+    id: "B3MFCRKAPC",
+    description: "Shown when the chain of jobs holds something a job template cannot",
   },
   reasonNotATask: {
-    defaultMessage: "a step in the chain is not an Assign task step.",
-    id: "J1tFWVhQHG",
+    defaultMessage: "a step in the chain is not an Assign job step.",
+    id: "ThWw1xVBD2",
     description: "Reason a chain cannot be a job template",
   },
   reasonTranslate: {
-    defaultMessage: "a Translate task cannot be a template step.",
-    id: "AV0Q3fVUY+",
+    defaultMessage: "a Translate job cannot be a template step.",
+    id: "6ru6UtQEZo",
     description: "Reason a chain cannot be a job template",
   },
   reasonRules: {
-    defaultMessage: "a task that picks people by rules cannot be a template step.",
-    id: "vysqWaXnpz",
+    defaultMessage: "a job that picks people by rules cannot be a template step.",
+    id: "A5YETziiZ9",
     description: "Reason a chain cannot be a job template",
   },
   reasonExcluded: {
-    defaultMessage: "a task that leaves out some people cannot be a template step.",
-    id: "eLIOdAfBvs",
+    defaultMessage: "a job that leaves out some people cannot be a template step.",
+    id: "GUronxn5FZ",
     description: "Reason a chain cannot be a job template",
   },
   reasonDueDate: {
-    defaultMessage: "only the last task may have a due date.",
-    id: "MAaC6mjSwg",
+    defaultMessage: "only the last job may have a due date.",
+    id: "qLpyYV9PSQ",
     description: "Reason a chain cannot be a job template",
   },
   reasonDifferentWork: {
-    defaultMessage: "the tasks work on different files or languages.",
-    id: "kvoT7JETUr",
+    defaultMessage: "the jobs work on different files or languages.",
+    id: "doBJWm9XHE",
     description: "Reason a chain cannot be a job template",
   },
   reasonNotStraight: {
-    defaultMessage: "the tasks branch or have another step between them.",
-    id: "0I4S82f3C3",
+    defaultMessage: "the jobs branch or have another step between them.",
+    id: "mX6XMtNb0Q",
     description: "Reason a chain cannot be a job template",
   },
   reasonNotAfter: {
-    defaultMessage: "a task does not come after the one before it.",
-    id: "pXEMEMAIRE",
+    defaultMessage: "a job does not come after the one before it.",
+    id: "rztGXWMJ33",
     description: "Reason a chain cannot be a job template",
   },
   reasonTooMany: {
