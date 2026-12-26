@@ -401,7 +401,7 @@ export const KeywordResearch = observer(function KeywordResearch({
                           serpFailure.clear();
                           void controller.showKeyword(catalog, row);
                         }}
-                        className="min-w-40 text-start font-medium underline-offset-4 hover:underline"
+                        className="relative touch-area min-w-40 text-start font-medium underline-offset-4 hover:underline"
                       >
                         {row.keyword}
                       </button>

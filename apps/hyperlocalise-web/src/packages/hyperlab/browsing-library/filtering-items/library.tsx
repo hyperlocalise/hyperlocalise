@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { PageActions } from "@/components/ui/page-actions";
 import { SearchField } from "@/components/ui/search-field";
 import {
   ViewToolbar,
@@ -234,7 +235,7 @@ export function HyperlabLibrary<T extends LibraryItem>({
               orderDirection={descending ? "desc" : "asc"}
               onOrderDirectionToggle={() => setDescending((value) => !value)}
             />
-            {createAction}
+            {createAction ? <PageActions>{createAction}</PageActions> : null}
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters

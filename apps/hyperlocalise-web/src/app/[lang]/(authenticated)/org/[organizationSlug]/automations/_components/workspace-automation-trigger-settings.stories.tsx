@@ -59,7 +59,7 @@ function TriggerSettingsStory({
         organizationSlug="acme"
         repositories={automationEditorRepositoriesFixture}
       />
-      <pre data-testid="form-state" className="mt-6 text-xs text-muted-foreground">
+      <pre data-testid="form-state" className="mt-6 overflow-x-auto text-xs text-muted-foreground">
         {JSON.stringify(
           {
             triggerMode: form.triggerMode,

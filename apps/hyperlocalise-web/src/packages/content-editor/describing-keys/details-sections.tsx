@@ -173,7 +173,7 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
         {collapsible && sections && sectionId ? (
           <button
             type="button"
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-ring"
+            className="relative touch-area flex min-w-0 flex-1 items-center gap-2 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-ring"
             aria-expanded={!collapsed}
             aria-controls={bodyId}
             aria-label={intl.formatMessage(collapsed ? messages.expand : messages.collapse, {

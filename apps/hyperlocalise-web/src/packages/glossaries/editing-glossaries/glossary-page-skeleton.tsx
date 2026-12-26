@@ -56,9 +56,9 @@ export function GlossaryPageSkeleton() {
         <Skeleton height={4} width="full" maxWidth={168} />
         <Skeleton height={7} width={72} />
       </Rows>
-      <Box tagName="section" display="grid" spacing="2u">
+      <Rows tagName="section" spacing="2u">
         <Row spacing="2u" alignX="spaceBetween" alignY="start" width="auto">
-          <Box display="grid" spacing="1u">
+          <Box display="grid" spacing="1u" minWidth="0" flexSize="grow">
             <Skeleton height={4} width={24} />
             <Skeleton height={3} width={72} maxWidth="full" />
           </Box>
@@ -86,7 +86,7 @@ export function GlossaryPageSkeleton() {
             </div>
           ))}
         </Box>
-      </Box>
+      </Rows>
     </Box>
   );
 }

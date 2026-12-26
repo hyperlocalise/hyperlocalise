@@ -155,7 +155,7 @@ export function VideoTimeline({
         onChange={(event) => onSeek(Number(event.target.value))}
         aria-label={intl.formatMessage(videoWorkspaceMessages.seek)}
         aria-valuetext={videoTimecode(currentTime)}
-        className="h-5 w-full accent-primary"
+        className="h-5 w-full accent-primary pointer-coarse:h-11"
       />
       {duration && moments.length ? (
         // oxlint-disable-next-line hyperlocalise/no-raw-html -- as high as its lines of marks
@@ -178,6 +178,7 @@ export function VideoTimeline({
               <button
                 key={moment.elements[0]!.id}
                 type="button"
+                data-slot="media-mark"
                 aria-label={
                   state === null
                     ? name

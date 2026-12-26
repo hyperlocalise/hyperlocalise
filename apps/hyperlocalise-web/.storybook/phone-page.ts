@@ -32,11 +32,16 @@ const PAGE_PADDING = 16;
 // Fractions of a pixel, and borders that lie over each other.
 const SLACK = 2;
 
-// Customers' own pages, and toasts, which stay on screen from one story to the next.
+// Customers' own pages, toasts, which stay on screen from one story to the next, switches that only
+// the story has, and marks on a picture or timeline whose text also has a row in the list beside it.
 const OTHER_CONTENT =
-  "[data-slot='visual-editor-preview'], [data-sonner-toaster], [aria-hidden='true'], [inert]";
+  "[data-slot='visual-editor-preview'], [data-slot='media-mark'], [aria-label='Story data'], [data-sonner-toaster], [aria-hidden='true'], [inert]";
 const CONTROLS =
   "button, a[href], input:not([type='hidden']), select, textarea, [role='button'], [role='tab'], [role='checkbox'], [role='switch'], [role='combobox']";
+/** Draw the border around a field and focus it, so a finger can touch them instead. */
+const FIELD_FRAMES = "[data-slot='input-group'], [data-slot='combobox-chips']";
+/** The app around a page, which brings the space beside it. */
+const APP_FRAME = "[data-slot='page-actions-bar']";
 const LOADING = "[aria-busy='true'], [data-slot='skeleton']";
 const POLL_MS = 100;
 const QUIET_POLLS = 4;
@@ -90,13 +95,17 @@ function isTooSmall(control: Element) {
   if (control.closest("label") || control.matches(":disabled")) return false;
   const area = touchAreaOf(control);
   if (control.matches("a")) {
-    // A link that is only text is as high as its line.
+    // A link that is only text is as high as its lines.
     const { paddingTop, borderTopWidth } = getComputedStyle(control);
     const frame = (Number.parseFloat(paddingTop) || 0) + (Number.parseFloat(borderTopWidth) || 0);
+    if (frame === 0 && control.childElementCount === 0) return false;
     if (frame === 0 && area.height < 32) return false;
   }
-  const height = control.matches("input, textarea") ? FIELD_HEIGHT : TOUCH_AREA.height;
-  return area.width < TOUCH_AREA.width - SLACK || area.height < height - SLACK;
+  if (control.matches("input, textarea")) {
+    const frame = control.closest(FIELD_FRAMES) ?? control;
+    return frame.getBoundingClientRect().height < FIELD_HEIGHT - SLACK;
+  }
+  return area.width < TOUCH_AREA.width - SLACK || area.height < TOUCH_AREA.height - SLACK;
 }
 
 export function readPhoneProblems(
@@ -105,7 +114,8 @@ export function readPhoneProblems(
 ): PhoneProblems {
   const problems: PhoneProblems = {};
   const screen = document.documentElement;
-  if (screen.scrollWidth > screen.clientWidth + SLACK) {
+  const room = canvas.querySelector(APP_FRAME) ? SLACK : PAGE_PADDING;
+  if (screen.scrollWidth > screen.clientWidth + room) {
     problems.sideways = [`${screen.scrollWidth}px on a screen of ${screen.clientWidth}px`];
   }
 

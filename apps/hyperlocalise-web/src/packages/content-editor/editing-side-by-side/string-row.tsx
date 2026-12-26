@@ -1683,7 +1683,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             ) : (
               <button
                 type="button"
-                className="w-full bg-transparent text-start"
+                className="w-full bg-transparent text-start pointer-coarse:min-h-11"
                 onFocus={() => setOpensWithFocus(true)}
                 onClick={() => {
                   // Safari does not focus a button that is clicked.

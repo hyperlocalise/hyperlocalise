@@ -2443,7 +2443,7 @@ function SuggestionChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border border-border bg-background",
+        "inline-flex max-w-full items-center rounded-2xl border border-border bg-background",
         flash && "animate-suggestion-flash motion-reduce:animate-none",
       )}
     >
@@ -2454,6 +2454,8 @@ function SuggestionChip({
         disabled={disabled || unavailableHint !== null}
         aria-label={unavailableHint ? `${addLabel}, ${unavailableHint}` : addLabel}
         shape="pill"
+        width="shrink"
+        height={unavailableHint ? "content" : undefined}
 
         onClick={() => onAdd(suggestion)}
       >
