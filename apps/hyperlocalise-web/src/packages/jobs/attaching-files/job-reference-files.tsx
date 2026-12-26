@@ -22,6 +22,7 @@ import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice"
 import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FilePickerButton, fileKindAndSize, FileRow } from "@/components/ui/file-drop-area";
+import type { FileProgress } from "@/components/ui/file-progress";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Section } from "@/components/ui/section";
@@ -59,7 +60,14 @@ export function JobReferenceFiles<Item extends JobReferenceFile>({
   files: readonly Item[];
   canAdd: boolean;
   /** How far adding files is, or null when none are being added. */
-  adding: { progress: BulkProgress; isStopping: boolean; onStop: () => void } | null;
+  adding: {
+    /** The files on their way, each with how far it is. */
+    files: readonly { file: File; progress: FileProgress }[];
+    /** Null once all were sent and the job's files are being read again. */
+    progress: BulkProgress | null;
+    isStopping: boolean;
+    onStop: () => void;
+  } | null;
   /** Adds the files one by one, and says which ones failed. */
   onAdd: (files: File[]) => Promise<BulkResult<File>>;
   onDownload: (file: Item) => Promise<unknown>;
@@ -118,12 +126,19 @@ export function JobReferenceFiles<Item extends JobReferenceFile>({
     ) : null;
 
   const progress = adding ? (
-    <OperationProgress
-      label={<FormattedMessage {...messages.adding} />}
-      {...adding.progress}
-      onStop={adding.progress.total > 1 ? adding.onStop : undefined}
-      isStopping={adding.isStopping}
-    />
+    <>
+      {adding.progress && adding.progress.total > 1 ? (
+        <OperationProgress
+          label={<FormattedMessage {...messages.adding} />}
+          {...adding.progress}
+          onStop={adding.onStop}
+          isStopping={adding.isStopping}
+        />
+      ) : null}
+      {adding.files.map(({ file, progress: sent }, index) => (
+        <FileRow key={`${index}:${file.name}`} file={file} progress={sent} />
+      ))}
+    </>
   ) : null;
   if (files.length === 0) {
     return progress || addFailure.notice ? (

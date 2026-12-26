@@ -129,26 +129,6 @@ export const filesToUploadMessages = defineMessages({
     id: "QVI+j0qMnF",
     description: "Label once every byte was sent and the server still has to save the files",
   },
-  fileWaiting: {
-    defaultMessage: "{size} · Waiting",
-    id: "MpNxr5ngqU",
-    description: "Under a file that waits for the files before it to upload",
-  },
-  fileSending: {
-    defaultMessage: "{sent} of {size} · {percent}",
-    id: "HCWk6drc2Q",
-    description: "Under a file while it uploads, such as 7.5 MB of 11 MB · 68%",
-  },
-  fileFinishing: {
-    defaultMessage: "{size} · Finishing",
-    id: "bVf79KeATd",
-    description: "Under a file that was sent in full, while the server saves it",
-  },
-  fileUploaded: {
-    defaultMessage: "{size} · Uploaded",
-    id: "r8OOg2ypY6",
-    description: "Under a file that uploaded, while the files after it still do",
-  },
   fileFailed: {
     defaultMessage: "Couldn't upload",
     id: "AWcgdlLDsp",

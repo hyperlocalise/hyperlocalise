@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { FileProgress } from "@/components/ui/file-progress";
 import { ArrowsOutSimpleIcon, CalendarBlankIcon, PlusIcon } from "@phosphor-icons/react";
 import { type ReactNode, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -114,6 +115,7 @@ export function NewJobDialog({
   madeByTemplate = false,
   model = {},
   plan,
+  sendingReferenceFiles,
   pending,
   progress,
   stoppedNote,
@@ -169,6 +171,8 @@ export function NewJobDialog({
     /** The person picked to proofread also translates. */
     reviewerTranslates: boolean;
   };
+  /** How far each of the reference files is, once they upload. */
+  sendingReferenceFiles?: ReadonlyMap<File, FileProgress>;
   pending: boolean;
   progress: NewJobProgress | null;
   /** What was left when someone pressed Stop. */
@@ -465,6 +469,7 @@ export function NewJobDialog({
         {!forConnectedTms ? (
           <NewJobReferenceFiles
             files={form.referenceFiles}
+            sending={sendingReferenceFiles}
             onFilesChange={(referenceFiles) => onFormChange({ referenceFiles })}
             disabled={pending}
           />

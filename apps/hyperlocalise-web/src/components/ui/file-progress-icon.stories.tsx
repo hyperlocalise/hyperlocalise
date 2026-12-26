@@ -15,7 +15,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
-import { FileProgressIcon, type FileProgress } from "./file-progress-icon";
+import type { FileProgress } from "./file-progress";
+import { FileProgressIcon } from "./file-progress-icon";
 import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
 import { Text } from "./typography";

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { FileProgress } from "@/components/ui/file-progress-icon";
+import type { FileProgress } from "@/components/ui/file-progress";
 
 import { fileKey } from "./picked-files";
 

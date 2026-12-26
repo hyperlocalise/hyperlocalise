@@ -17,7 +17,9 @@ import { UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import * as SDK from "@ui-sdk/react/file-input";
 import { fileKindOf } from "@/components/ui/file-kind";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
-import { FileProgressIcon, type FileProgress } from "@/components/ui/file-progress-icon";
+import type { FileProgress } from "@/components/ui/file-progress";
+import { FileProgressIcon } from "@/components/ui/file-progress-icon";
+import { FileProgressText, isOnItsWay } from "@/components/ui/file-progress-text";
 import { fileKindMessages } from "@/components/ui/file-kind.messages";
 import { useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
@@ -259,7 +261,10 @@ type FileRowProps = {
   path?: string;
   /** Where the file goes, as a `PropertyMenu showCaret` under its name. */
   into?: React.ReactNode;
-  /** How far its upload is, drawn around the icon. Say it in words in `detail` too. */
+  /**
+   * How far its upload is, around the icon and in words in place of the kind and size. With a
+   * `detail` of its own, put a `FileProgressText` in there.
+   */
   progress?: FileProgress;
   /** Replaces the kind and size. */
   detail?: React.ReactNode;
@@ -321,14 +326,25 @@ function FileRow({
         {/* A value has 8px of its own, which this takes back. */}
         {into ? <div className="-ms-2 flex min-w-0">{into}</div> : null}
         <div className="min-w-0 text-xs text-muted-foreground empty:hidden">
-          {detail === undefined ? fileKindAndSize(intl, file) : detail}
+          {detail !== undefined ? (
+            detail
+          ) : isOnItsWay(progress) ? (
+            <FileProgressText size={file.size} progress={progress} />
+          ) : (
+            fileKindAndSize(intl, file)
+          )}
         </div>
         {problem ? <p className="text-xs text-pretty text-destructive">{problem}</p> : null}
       </div>
       {bare && children ? (
-        // On phones it starts where the name does: 20px of icon and a gap of 12px, less the 8px that
-        // a value has of its own.
-        <div className="-my-1 flex min-w-0 max-sm:order-last max-sm:basis-full max-sm:ps-6 sm:max-w-52">
+        // On phones it starts where the name does: 20px of icon, or 40px with progress, and a gap of
+        // 12px, less the 8px that a value has of its own.
+        <div
+          className={cn(
+            "-my-1 flex min-w-0 max-sm:order-last max-sm:basis-full sm:max-w-52",
+            progress ? "max-sm:ps-11" : "max-sm:ps-6",
+          )}
+        >
           {children}
         </div>
       ) : (

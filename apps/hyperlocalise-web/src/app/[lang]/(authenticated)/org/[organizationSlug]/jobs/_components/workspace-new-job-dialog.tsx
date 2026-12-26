@@ -35,6 +35,7 @@ import {
 } from "@/lib/projects/jobs/job-description-limits";
 import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
 import { useBulkRun } from "@/hooks/use-bulk-run";
+import { useFileProgress } from "@/hooks/use-file-progress";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -625,6 +626,7 @@ export function WorkspaceNewJobDialog({
 
   const failure = useFailureNotice();
   const createRun = useBulkRun<"upload" | "create" | "attach">();
+  const sendingFiles = useFileProgress<File>();
   const addReferenceFiles = useAddReferenceFiles(organizationSlug, projectId);
   /** From a toast, because the dialog is closed by then. */
   const addLeftOutFiles = async (files: File[], jobIds: string[]) => {
@@ -982,6 +984,7 @@ export function WorkspaceNewJobDialog({
     onMutate: () => {
       failure.clear();
       setStoppedNote(null);
+      sendingFiles.clear();
     },
     mutationFn: async (): Promise<CreateResult & { notAttached: File[] }> => {
       // Sent first, so that a file that can't be uploaded leaves no job without it.
@@ -992,11 +995,14 @@ export function WorkspaceNewJobDialog({
           run: async ([file]) => {
             uploads.set(
               file,
-              await uploadJobReferenceFile(goSvcClient, intl, {
-                organizationSlug,
-                projectId,
-                file,
-              }),
+              await sendingFiles.track(file, (onSent) =>
+                uploadJobReferenceFile(goSvcClient, intl, {
+                  organizationSlug,
+                  projectId,
+                  file,
+                  onSent,
+                }),
+              ),
             );
           },
         });
@@ -1249,6 +1255,7 @@ export function WorkspaceNewJobDialog({
         nothingToDo,
         reviewerTranslates,
       }}
+      sendingReferenceFiles={sendingFiles.progress}
       pending={createJob.isPending}
       progress={newJobProgress()}
       stoppedNote={stoppedNote}

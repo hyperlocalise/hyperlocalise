@@ -18,15 +18,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { fileKindAndSize, FileRow } from "@/components/ui/file-drop-area";
+import { FileProgressText, isOnItsWay } from "@/components/ui/file-progress-text";
 import { Language, LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import { Text, Title, TypographyP } from "@/components/ui/typography";
-import { formatFileSize } from "@/components/ui/format-file-size";
-import { formatPercentDone, percentOf } from "@/lib/primitives/percent-done";
+import { Title, TypographyP } from "@/components/ui/typography";
 import type {
   TranslationImportProtections,
   TranslationImportStatus,
@@ -178,6 +177,7 @@ export function FilesToUpload({
           {files.map((file) => {
             const translated = translations?.uploads.get(fileKey(file));
             const sent = sending?.get(fileKey(file));
+            const progressOfFile = fileProgress(file, sent, uploading);
             const wrongSourceLocale = wrongSourceLocales?.get(fileKey(file));
             return (
               <ListItem key={fileKey(file)}>
@@ -185,7 +185,7 @@ export function FilesToUpload({
                   file={file}
                   path={sourcePathForFile(file)}
                   frame="none"
-                  progress={fileProgress(file, sent, uploading)}
+                  progress={progressOfFile}
                   problem={
                     sent?.state !== "failed" ? null : sent.reason ? (
                       <FormattedMessage
@@ -206,8 +206,8 @@ export function FilesToUpload({
                       wrap="wrap"
                       constrainChildren={false}
                     >
-                      {uploading && sent?.state !== "failed" ? (
-                        <SendingFile file={file} sending={sent} />
+                      {isOnItsWay(progressOfFile) ? (
+                        <FileProgressText size={file.size} progress={progressOfFile} />
                       ) : (
                         fileKindAndSize(intl, file)
                       )}
@@ -285,39 +285,6 @@ export function FilesToUpload({
       ) : null}
     </Box>
   );
-}
-
-/** The line under a file's name while the upload runs. */
-function SendingFile({
-  file,
-  sending,
-}: {
-  file: File;
-  sending: Exclude<FileSending, { state: "failed" }> | undefined;
-}) {
-  const intl = useIntl();
-  const size = formatFileSize(intl, file.size);
-  switch (sending?.state) {
-    case undefined:
-      return <FormattedMessage {...messages.fileWaiting} values={{ size }} />;
-    case "sending":
-      return (
-        <Text tagName="span" size="inherit" numeric="tabular">
-          <FormattedMessage
-            {...messages.fileSending}
-            values={{
-              sent: formatFileSize(intl, sending.sent),
-              size,
-              percent: formatPercentDone(intl, percentOf(sending.sent, file.size)),
-            }}
-          />
-        </Text>
-      );
-    case "finishing":
-      return <FormattedMessage {...messages.fileFinishing} values={{ size }} />;
-    case "uploaded":
-      return <FormattedMessage {...messages.fileUploaded} values={{ size }} />;
-  }
 }
 
 function UploadOptionCheckbox({

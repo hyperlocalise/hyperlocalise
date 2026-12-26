@@ -15,18 +15,7 @@
 import { cn } from "@/lib/primitives/cn";
 
 import { FileKindIcon } from "./file-kind-icon";
-
-/** Where a file is on its way to the server. */
-export type FileProgress =
-  /** Picked, but not on its way yet. */
-  | { state: "picked" }
-  | { state: "waiting" }
-  /** `sent` is the part of the file that was sent, from 0 to 1. A real number, never a guess. */
-  | { state: "sending"; sent: number }
-  /** All of it was sent, and the server is still at work. */
-  | { state: "finishing" }
-  | { state: "done" }
-  | { state: "failed" };
+import type { FileProgress } from "./file-progress";
 
 /** A rounded square around the 32px tile. It starts at the top, in the middle, and goes clockwise. */
 const OUTLINE =

@@ -74,13 +74,24 @@ export const ReadOnly: Story = {
   args: { files: [{ ...brief, canRemove: false }, layout], canAdd: false },
 };
 
+const picked = (name: string, kilobytes: number) => new File(["x".repeat(kilobytes * 1024)], name);
+
+/** Each file shows how far it is. They stay until the list below has them. */
 export const Adding: Story = {
   args: {
     adding: {
+      files: [
+        { file: picked("glossary.xlsx", 80), progress: { state: "done" } },
+        { file: picked("home-page.png", 400), progress: { state: "sending", sent: 0.62 } },
+        { file: picked("tone-of-voice.pdf", 900), progress: { state: "waiting" } },
+      ],
       progress: { completed: 1, failed: 0, total: 3 },
       isStopping: false,
       onStop: fn(),
     },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("248 KB of 400 KB \u00b7 62%")).toBeVisible();
   },
 };
 
