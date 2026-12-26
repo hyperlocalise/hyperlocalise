@@ -41,6 +41,7 @@ import {
   type NavigationGroup,
 } from "./navigation-config";
 import { AppConnectionSign, ConnectionGate } from "./connection/connection-provider";
+import { AppUploadsSign } from "./uploads/followed-uploads";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
@@ -202,6 +203,7 @@ export function AppShellClient({
               </Box>
               <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
                 <AppConnectionSign />
+                <AppUploadsSign />
                 <AppShellHeaderActions />
                 <CommandMenuTrigger shortcut={commandMenuShortcut} />
                 {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (

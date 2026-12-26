@@ -14,6 +14,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
+import {
+  useFollowUpload,
+  type UploadFollower,
+} from "@/components/app-shell/uploads/followed-uploads";
 import { failureReason, useFailureNotice } from "@/components/ui/failure-notice";
 import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
 import { useBulkRun } from "@/hooks/use-bulk-run";
@@ -37,7 +41,7 @@ import { importTranslationsDialogMessages } from "@/packages/files/importing-tra
 import { allowedTranslationImportProtections } from "@/packages/files/importing-translations/translation-import-options";
 import type { StartedTranslationImport } from "@/packages/files/importing-translations/translation-import-results";
 import type { FilesToUpload } from "@/packages/files/uploading-files/files-to-upload";
-import type { FileSending } from "@/packages/files/uploading-files/file-sending";
+import { fileProgress, type FileSending } from "@/packages/files/uploading-files/file-sending";
 import {
   fileKey,
   filesOverLimit,
@@ -60,6 +64,7 @@ import {
 /** The files picked on the Files page: reads them, uploads them, and starts their imports. */
 export function useProjectFileUploads({
   isProviderProject,
+  projectName,
   branch,
   sourceLocale,
   targetLocales,
@@ -69,6 +74,7 @@ export function useProjectFileUploads({
   onImportsStarted,
 }: {
   isProviderProject: boolean;
+  projectName?: string;
   branch: string | null;
   /** Undefined until the project is loaded. */
   sourceLocale: string | null | undefined;
@@ -170,8 +176,16 @@ export function useProjectFileUploads({
   const uploadFailure = useFailureNotice();
   const uploadRun = useBulkRun<"upload">();
   const [sending, setSending] = useState<ReadonlyMap<string, FileSending>>(() => new Map());
-  const showSending = (file: File, next: FileSending) =>
+  const followUpload = useFollowUpload();
+  const follower = useRef<UploadFollower | null>(null);
+  const showSending = (file: File, next: FileSending) => {
     setSending((current) => new Map(current).set(fileKey(file), next));
+    follower.current?.update(
+      fileKey(file),
+      fileProgress(file, next, true),
+      next.state === "failed" ? next.reason : null,
+    );
+  };
   // Each file shows its own reason in the list. Without the list, the failure has to say it.
   const isListShown = useRef(false);
   useEffect(() => {
@@ -208,6 +222,18 @@ export function useProjectFileUploads({
       // run for the drop. A file on its own is its own batch and needs none.
       const uploadBatchId = files.length > 1 ? `files-page-${crypto.randomUUID()}` : null;
       const started: StartedTranslationImport[] = [];
+      follower.current = followUpload(
+        {
+          page: "files",
+          href: `/org/${organizationSlug}/projects/${projectId}/files${branch ? `?${new URLSearchParams({ branch })}` : ""}`,
+          projectName,
+        },
+        files.map((file) => ({
+          key: fileKey(file),
+          name: sourcePathForFile(file),
+          size: file.size,
+        })),
+      );
       const uploadSource = async (file: File) => {
         const fallbackMessage = intl.formatMessage(messages.uploadFileFailed, {
           sourcePath: sourcePathForFile(file),
@@ -299,6 +325,7 @@ export function useProjectFileUploads({
       });
       return { result, started };
     },
+    onSettled: () => follower.current?.end(),
     onSuccess: async ({ result, started }) => {
       // The checks stay until the files are in the project's list below.
       await refreshUploadedFiles();

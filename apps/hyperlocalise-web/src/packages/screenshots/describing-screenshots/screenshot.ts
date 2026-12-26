@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { progressOfBytes, type FileProgress } from "@/components/ui/file-progress";
 /** Where a screenshot came from. */
 export type ProjectScreenshotSource = "upload" | "figma" | "api" | "capture";
 
@@ -92,6 +93,20 @@ export type ProjectScreenshotUploadRow = {
   /** The server's message for a `failed` upload, when it gave one. */
   message?: string;
 };
+
+/** The upload around a screenshot's icon. */
+export function screenshotUploadProgress(row: ProjectScreenshotUploadRow): FileProgress {
+  switch (row.status) {
+    case "queued":
+      return { state: "waiting" };
+    case "uploading":
+      return progressOfBytes(row.sent ?? 0, row.size);
+    case "done":
+      return { state: "done" };
+    case "failed":
+      return { state: "failed" };
+  }
+}
 
 /** One screenshot and the strings on it, as edit mode shows them. */
 export type ScreenshotDetail = {
