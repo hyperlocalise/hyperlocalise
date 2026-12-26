@@ -37,6 +37,7 @@ import {
   reportEmailContent,
   reportEmailFilters,
 } from "@/lib/reporting/report-email-content";
+import { reportWeekStart } from "@/lib/user-preferences/user-preferences";
 
 const logger = createLogger("report-emails");
 
@@ -77,7 +78,13 @@ async function buildEmail(
   const body = {
     organizationId: due.organizationId,
     userId: due.userId,
-    query: reportEmailQuery(due.organizationSlug, report, state, today),
+    query: reportEmailQuery(
+      due.organizationSlug,
+      report,
+      state,
+      today,
+      reportWeekStart(due.weekStart ?? "auto"),
+    ),
   };
   const answer = await reports.internal(report, body, { signal });
   const file = await reports.internalCsv(report, body, { signal });
