@@ -61,6 +61,7 @@ import {
   readTranslationBuildArchive,
 } from "@/lib/projects/iris-file-actions";
 import { asString, fail, ok, type ActionResult } from "@/lib/projects/iris-action-result";
+import { readRepositories, saveRepositories } from "@/lib/projects/iris-repository-actions";
 import {
   isIrisSyncAction,
   runIrisSyncAction,
@@ -187,6 +188,7 @@ function grantAllowsProjectAction(
     // go-svc lets in only people of the project's own teams, who may be limited to some languages.
     case "content_sync_get":
     case "content_sync_sources":
+    case "repositories_get":
       return grantScopeAllowsAny(scope, "read");
     default:
       return grantScopeAllowsLocales(scope, "manage", []);
@@ -225,6 +227,8 @@ export async function runIrisProjectAction(
     case "translation_build_archive":
     case "delete_file":
     case "move_file":
+    case "repositories_get":
+    case "repositories_save":
       break;
     default:
       if (!isIrisSyncAction(action)) {
@@ -252,6 +256,10 @@ export async function runIrisProjectAction(
     !hasCapability(role, "projects:write")
   ) {
     return fail(403, "forbidden", "Your role cannot change the files of this project.");
+  }
+
+  if (action === "repositories_save" && !hasCapability(role, "projects:write")) {
+    return fail(403, "forbidden", "Your role cannot change the repositories of this project.");
   }
 
   if (action === "editor_suggestion" && !hasCapability(role, "ai_actions:run")) {
@@ -288,6 +296,10 @@ export async function runIrisProjectAction(
       return deleteFile(caller, payload);
     case "move_file":
       return moveFile(caller, payload);
+    case "repositories_get":
+      return readRepositories(project);
+    case "repositories_save":
+      return saveRepositories(caller, payload);
     case "import_bilingual":
       return importBilingual(organizationId, userId, project, payload, {
         role,
