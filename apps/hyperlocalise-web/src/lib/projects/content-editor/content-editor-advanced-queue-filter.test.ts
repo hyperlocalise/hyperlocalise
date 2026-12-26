@@ -22,6 +22,7 @@ import {
   advancedQueueFilterSupportsScreenshots,
   advancedQueueFilterSupportsUnreviewedScreenshots,
   withIncludedTag,
+  advancedQueueFilterScope,
   withoutShownScope,
   compactAdvancedQueueFilter,
   countAdvancedQueueFilterFields,
@@ -247,6 +248,30 @@ describe("quick filters held beside a status", () => {
         }),
       ),
     ).toEqual({ comments: "with" });
+  });
+});
+
+describe("how filters are matched", () => {
+  it("keeps the statuses it knows, and a match only beside a filter", () => {
+    expect(
+      parseAdvancedQueueFilter(
+        JSON.stringify({ statuses: ["reviewed", "skipped", "untranslated"], match: "any" }),
+      ),
+    ).toEqual({ statuses: ["untranslated", "reviewed"], match: "any" });
+    expect(parseAdvancedQueueFilter(JSON.stringify({ match: "any" }))).toBeUndefined();
+    expect(parseAdvancedQueueFilter(JSON.stringify({ match: "none", comments: "with" }))).toEqual({
+      comments: "with",
+    });
+    expect(countAdvancedQueueFilterFields({ statuses: ["reviewed"], match: "any" })).toBe(1);
+  });
+
+  it("keeps whole words in a link without counting them", () => {
+    const filter = parseAdvancedQueueFilter(JSON.stringify({ wholeWord: true, jobId: "job_1" }));
+    expect(filter).toEqual({ wholeWord: true, jobId: "job_1" });
+    expect(countAdvancedQueueFilterFields(filter)).toBe(0);
+    expect(withoutShownScope(filter, false)).toEqual({});
+    expect(advancedQueueFilterScope({ ...filter, comments: "with" })).toEqual(filter);
+    expect(advancedQueueFilterScope({ comments: "with" })).toBeUndefined();
   });
 });
 

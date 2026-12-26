@@ -19,6 +19,7 @@ import type {
   ViewToolbarDisplayProperty,
   ViewToolbarDisplaySelect,
   ViewToolbarFilterCategory,
+  ViewToolbarFilterMatch,
   ViewToolbarLayoutOption,
   ViewToolbarQuickFilter,
   ViewToolbarSelectOption,
@@ -93,6 +94,8 @@ export type ViewToolbarExtension = {
   onClearFilterField?: (field: string) => void;
   /** Clears all of this extension's fields in one change. Without it, the store clears each field. */
   onClearAllFilters?: () => void;
+  /** Whether an item has to match all of the filters or any of them, or null for no choice. */
+  filterMatch?: () => ViewToolbarFilterMatch | null;
   quickFilters?: () => readonly ViewToolbarQuickFilter[];
   /** Names the active filter on the trigger pill instead of a count. */
   activeFilterLabel?: () => string | null;
@@ -326,6 +329,10 @@ export class ViewToolbarStore {
     for (const field of fields) {
       if (!this.filterOwner(field)?.onClearAllFilters) this.clearFilterField(field);
     }
+  }
+
+  get filterMatch(): ViewToolbarFilterMatch | null {
+    return this.firstContribution((extension) => extension.filterMatch?.());
   }
 
   get quickFilters(): readonly ViewToolbarQuickFilter[] {

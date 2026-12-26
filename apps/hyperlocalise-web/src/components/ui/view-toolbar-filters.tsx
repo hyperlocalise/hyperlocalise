@@ -14,6 +14,7 @@
  */
 import {
   ArrowLeftIcon,
+  CaretDownIcon,
   CaretRightIcon,
   CheckIcon,
   FunnelSimpleIcon,
@@ -869,6 +870,59 @@ function FilterChip<TField extends string>({
   );
 }
 
+/** Whether an item has to match all of the filters or any of them. */
+export type ViewToolbarFilterMatch = {
+  value: "all" | "any";
+  onChange: (value: "all" | "any") => void;
+};
+
+/** Before the filters it is about. */
+function FilterMatchButton({ match }: { match: ViewToolbarFilterMatch }) {
+  const intl = useIntl();
+  const [open, setOpen] = useState(false);
+  const labels = {
+    all: intl.formatMessage(viewToolbarMessages.matchAllFilters),
+    any: intl.formatMessage(viewToolbarMessages.matchAnyFilter),
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="compact"
+            shape="pill"
+            weight="regular"
+            aria-label={intl.formatMessage(viewToolbarMessages.changeFilterMatch, {
+              match: labels[match.value],
+            })}
+          />
+        }
+      >
+        {labels[match.value]}
+        <CaretDownIcon data-icon="inline-end" aria-hidden />
+      </PopoverTrigger>
+      <PopoverContent align="start" sideOffset={6} width="auto" padding="0" spacing="0">
+        <div role="menu" className="flex min-w-40 flex-col p-1.5" onKeyDown={moveFocus}>
+          {(["all", "any"] as const).map((value) => (
+            <OptionRow
+              key={value}
+              option={{ value, label: labels[value] }}
+              checked={value === match.value}
+              one
+              onToggle={() => {
+                match.onChange(value);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export type ViewToolbarActiveFiltersProps<TField extends string = string> = {
   filters: readonly ViewToolbarActiveFilter<TField>[];
   onRemove: (field: TField) => void;
@@ -880,6 +934,8 @@ export type ViewToolbarActiveFiltersProps<TField extends string = string> = {
   categories?: readonly ViewToolbarFilterCategory<TField>[];
   selectedValues?: SelectedValues<TField>;
   onToggleValue?: (field: TField, value: string) => void;
+  /** Lets people choose between all and any of the filters. Shown once there are two. */
+  match?: ViewToolbarFilterMatch | null;
   /** At the end of the row, before Clear. Use it for the number of results. */
   trailing?: ReactNode;
   /** Match the `ViewToolbar` above. */
@@ -897,6 +953,7 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
   categories,
   selectedValues,
   onToggleValue,
+  match,
   trailing,
   variant = "bar",
 }: ViewToolbarActiveFiltersProps<TField>) {
@@ -913,6 +970,7 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        {match && filters.length > 1 ? <FilterMatchButton match={match} /> : null}
         {filters.map((filter) => (
           <FilterChip
             key={filter.id}

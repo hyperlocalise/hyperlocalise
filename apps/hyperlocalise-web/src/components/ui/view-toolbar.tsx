@@ -51,6 +51,7 @@ export {
   ViewToolbarActiveFilters,
   ViewToolbarFilterMenu,
   type ViewToolbarActiveFiltersProps,
+  type ViewToolbarFilterMatch,
   type ViewToolbarFilterMenuProps,
 } from "./view-toolbar-filters";
 

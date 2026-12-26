@@ -18,8 +18,11 @@ import { useIntl } from "react-intl";
 
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
-import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import { isCatQueueFilterEmpty } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import {
+  isCatQueueFilterEmpty,
+  queueSearchSupportsWholeWords,
+  type ContentEditorAdvancedQueueFilter,
+} from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import { contentEditorQueueFilterCategoryMessages as messages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import type { ContentEditorQueueFilters } from "@/packages/content-editor/filtering-strings/filter-fields";
@@ -64,7 +67,13 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
   ...toolbar
 }: Omit<
   ComponentProps<typeof ContentEditorStringsToolbar>,
-  "tagSearch" | "filterMenu" | "viewMenu" | "moreMenu" | "onShowAllStrings"
+  | "tagSearch"
+  | "wholeWord"
+  | "onWholeWordChange"
+  | "filterMenu"
+  | "viewMenu"
+  | "moreMenu"
+  | "onShowAllStrings"
 > & {
   queueFilter?: ContentEditorQueueFilter;
   onQueueFilterChange?: (filter: ContentEditorQueueFilter) => void;
@@ -122,10 +131,9 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
   });
   // The strings of one task ride in the advanced filter.
   const showsOneTask = Boolean(queueAdvanced?.jobId && onQueueAdvancedChange);
-  const showAllStrings = () => {
-    const rest = { ...queueAdvanced };
-    delete rest.jobId;
-    onQueueAdvancedChange?.(isCatQueueFilterEmpty(rest) ? undefined : rest);
+  const changeAdvanced = (change: ContentEditorAdvancedQueueFilter) => {
+    const next = { ...queueAdvanced, ...change };
+    onQueueAdvancedChange?.(isCatQueueFilterEmpty(next) ? undefined : next);
   };
 
   return (
@@ -144,7 +152,13 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
       <ContentEditorStringsToolbar
         {...toolbar}
         tagSearch={tagSearch}
-        onShowAllStrings={showsOneTask ? showAllStrings : undefined}
+        onShowAllStrings={showsOneTask ? () => changeAdvanced({ jobId: undefined }) : undefined}
+        wholeWord={queueAdvanced?.wholeWord}
+        onWholeWordChange={
+          onQueueAdvancedChange && queueSearchSupportsWholeWords(providerKind)
+            ? (wholeWord) => changeAdvanced({ wholeWord: wholeWord || undefined })
+            : undefined
+        }
         filterMenu={
           onQueueFilterChange ? <ContentEditorQueueFilterMenu toolbar={viewToolbar} /> : null
         }

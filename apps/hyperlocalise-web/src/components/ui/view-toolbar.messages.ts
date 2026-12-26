@@ -188,6 +188,24 @@ export const viewToolbarMessages = defineMessages({
     id: "gCIRF6cWsu",
     description: "Between a filter's field and several values, as in: Status any of New, Done",
   },
+  matchAllFilters: {
+    defaultMessage: "Match all filters",
+    id: "aC+8jeCC85",
+    description:
+      "Before the active filters of a list, and in the menu it opens: an item has to match every filter",
+  },
+  matchAnyFilter: {
+    defaultMessage: "Match any filter",
+    id: "r6ZDeHIAwt",
+    description:
+      "Before the active filters of a list, and in the menu it opens: an item has to match at least one filter",
+  },
+  changeFilterMatch: {
+    defaultMessage: "{match}. Change",
+    id: "uvvg+MasDR",
+    description:
+      "Accessible label for the button that changes between Match all filters and Match any filter",
+  },
   changeMatch: {
     defaultMessage: "{field}: {match}. Change how it matches",
     id: "XFOqsQTKrI",

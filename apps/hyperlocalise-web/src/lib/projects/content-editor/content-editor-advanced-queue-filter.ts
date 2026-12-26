@@ -54,6 +54,15 @@ export const contentEditorApprovalStatuses = [
   "partially_approved",
 ] as const;
 export const contentEditorPresenceFilters = ["with", "without"] as const;
+/** The statuses that the server can look for, so several can be asked for together. */
+export const contentEditorQueueStatuses = [
+  "untranslated",
+  "needs_review",
+  "reviewed",
+  "source_review",
+  "source_changed",
+  "changed_since_sync",
+] as const;
 export const contentEditorVisibilityFilters = ["visible", "hidden"] as const;
 /**
  * Visual context coverage. `with`: a manual or accepted screenshot binding. `without`: no
@@ -176,6 +185,15 @@ export const contentEditorAdvancedQueueFilterSchema = z
         (qualifier) => qualifier === value,
       ),
     ),
+    /** A string has to have one of these statuses. The quick filter holds a single one. */
+    statuses: z.array(z.enum(contentEditorQueueStatuses)).optional(),
+    /**
+     * `any`: a string has to match at least one of the filters, the quick filter included, instead
+     * of all of them. The search and the key job narrow the list either way.
+     */
+    match: z.literal("any").optional(),
+    /** The search finds whole words only. Not a filter, but it goes where the filters go. */
+    wholeWord: z.boolean().optional(),
     /** Only the strings of this key job. */
     jobId: z.string().trim().min(1).max(128).optional(),
   })
@@ -190,6 +208,7 @@ export type ContentEditorStringType = (typeof contentEditorStringTypes)[number];
 export type ContentEditorTranslationStatus = (typeof contentEditorTranslationStatuses)[number];
 export type ContentEditorApprovalStatus = (typeof contentEditorApprovalStatuses)[number];
 export type ContentEditorPresenceFilter = (typeof contentEditorPresenceFilters)[number];
+export type ContentEditorQueueStatus = (typeof contentEditorQueueStatuses)[number];
 export type ContentEditorVisibilityFilter = (typeof contentEditorVisibilityFilters)[number];
 export type ContentEditorScreenshotFilter = (typeof contentEditorScreenshotFilters)[number];
 export type CrowdinQaIssueQualifier = (typeof crowdinQaIssueQualifiers)[number];
@@ -222,6 +241,11 @@ export function advancedQueueFilterSupportsUnreviewedScreenshots(
 
 /** Only native projects keep their comments here, so only theirs can be searched. */
 export function advancedQueueFilterSupportsCommentText(providerKind: string | null | undefined) {
+  return providerKind == null || providerKind === "native";
+}
+
+/** Only native projects search with our own rule for words. */
+export function queueSearchSupportsWholeWords(providerKind: string | null | undefined) {
   return providerKind == null || providerKind === "native";
 }
 
@@ -282,6 +306,13 @@ export function compactAdvancedQueueFilter(
   if (filter.translatedBy) compacted.translatedBy = filter.translatedBy;
   if (filter.origin) compacted.origin = filter.origin;
   if (filter.machineTranslated) compacted.machineTranslated = filter.machineTranslated;
+  if (filter.statuses?.length) {
+    compacted.statuses = contentEditorQueueStatuses.filter((status) =>
+      filter.statuses?.includes(status),
+    );
+  }
+  if (filter.match && Object.keys(compacted).length > 0) compacted.match = filter.match;
+  if (filter.wholeWord) compacted.wholeWord = true;
   if (filter.jobId) compacted.jobId = filter.jobId;
 
   return compacted;
@@ -357,6 +388,9 @@ function keepValidAdvancedQueueFilterFields(
       fieldValue = capLabelIds(
         fieldValue.filter((id): id is string => typeof id === "string" && isValidLabelId(id)),
       );
+    }
+    if (field === "statuses" && Array.isArray(fieldValue)) {
+      fieldValue = fieldValue.filter((status) => contentEditorQueueStatuses.includes(status));
     }
     const parsed = fieldSchema.safeParse(fieldValue);
     if (parsed.success) {
@@ -443,7 +477,18 @@ export function withIncludedTag(
   });
 }
 
-/** The filter without what the editor shows on its own: a key job's scope, and searched tags. */
+/** What is not a filter, and stays when the filters are cleared: a key job, and how to search. */
+export function advancedQueueFilterScope(
+  filter: ContentEditorAdvancedQueueFilter | undefined,
+): ContentEditorAdvancedQueueFilter | undefined {
+  const scope = compactAdvancedQueueFilter({ jobId: filter?.jobId, wholeWord: filter?.wholeWord });
+  return isCatQueueFilterEmpty(scope) ? undefined : scope;
+}
+
+/**
+ * The filter without what the editor shows on its own: a key job's scope, how the search matches,
+ * and searched tags.
+ */
 export function withoutShownScope(
   filter: ContentEditorAdvancedQueueFilter | undefined,
   tagsShown: boolean,
@@ -453,6 +498,7 @@ export function withoutShownScope(
   }
   const rest = { ...filter };
   delete rest.jobId;
+  delete rest.wholeWord;
   if (tagsShown) {
     delete rest.includeLabelIds;
     delete rest.includeLabelMode;
@@ -488,5 +534,6 @@ export function countAdvancedQueueFilterFields(
     compacted.translatedBy,
     compacted.origin,
     compacted.machineTranslated,
+    compacted.statuses,
   ].filter(Boolean).length;
 }

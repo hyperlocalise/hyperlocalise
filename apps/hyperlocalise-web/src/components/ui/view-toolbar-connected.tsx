@@ -184,6 +184,7 @@ export const ViewToolbarExtensionActiveFilters = observer(
         categories={store.filterCategories}
         selectedValues={store.selectedFilterValues}
         onToggleValue={(field, value) => store.toggleFilterValue(field, value)}
+        match={store.filterMatch}
         trailing={trailing}
         variant={variant}
       />

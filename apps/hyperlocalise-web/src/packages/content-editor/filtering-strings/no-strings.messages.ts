@@ -32,6 +32,18 @@ export const contentEditorQueueEmptyStateMessages = defineMessages({
     id: "Ys2EIOfE0j",
     description: "In the editor's empty string list, quotes the search that is on",
   },
+  activeWholeWordSearch: {
+    defaultMessage: "Whole word: “{search}”",
+    id: "IgohjvSXFf",
+    description:
+      "In the editor's empty string list, quotes the search that is on when it finds whole words only",
+  },
+  activeStatuses: {
+    defaultMessage: "Status: {statuses}",
+    id: "7ERKW4ht/P",
+    description:
+      "In the editor's empty string list, names the statuses the list is filtered by, such as Untranslated or Needs review",
+  },
   activeCommentText: {
     defaultMessage: "Comments: “{text}”",
     id: "ENunqvK/SK",

@@ -182,9 +182,14 @@ type editorCatQueueQuery struct {
 	queueFilterQualifier string
 	queueSort            string
 	advancedFilter       *editorCatAdvancedFilter
-	offset               int
-	limit                int
-	sourcePaths          []string
+	// commentMatches are the keys with a comment that contains the filter's CommentText. queueScope
+	// reads them.
+	commentMatches []pgtype.UUID
+	// wholeWord leaves out a match of search inside a longer word.
+	wholeWord   bool
+	offset      int
+	limit       int
+	sourcePaths []string
 	// grouped collapses identical source strings into one representative segment.
 	grouped bool
 	branch  string
@@ -229,6 +234,12 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 	if err != nil {
 		return editorCatQueueQuery{}, err
 	}
+	wholeWord := false
+	if advancedFilter != nil && advancedFilter.WholeWord {
+		wholeWord = search != ""
+		advancedFilter.WholeWord = false
+		advancedFilter = compactEditorCatAdvancedFilter(*advancedFilter)
+	}
 	if advancedFilter != nil {
 		// Days of the date ranges count in the reader's zone; UTC when it is not sent.
 		advancedFilter.TimeZone, _ = parseEditorCatTimeZone(values.Get("timeZone"))
@@ -253,6 +264,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		sourcePath:           sourcePath,
 		targetLocale:         targetLocale,
 		search:               search,
+		wholeWord:            wholeWord,
 		queueFilter:          queueFilter,
 		queueFilterQualifier: queueFilterQualifier,
 		queueSort:            queueSort,
@@ -299,6 +311,8 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 		"limit", query.limit,
 		"offset", query.offset,
 		"has_search", query.search != "",
+		"whole_word", query.wholeWord,
+		"match_any", query.advancedFilter.matchesAny(),
 		"grouped", query.grouped,
 	)
 	var queue editorCatQueueFile
@@ -814,31 +828,47 @@ func editorCatNFCTextSQL(textExpr string) string {
 // The matches are read first, and not by a subquery of the queue's own statement, so that
 // PostgreSQL plans that statement knowing how many there are. It cannot estimate a search well, and
 // could repeat the whole search for every file, or for every string right after an import.
+//
+// A search for whole words also reads the texts it found, and editorCatContainsWord decides.
 func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, projectID string, query editorCatQueueQuery, sourceFileID *string) ([]pgtype.UUID, error) {
 	// The unit separator joins the parts of the key text, so a match never spans two of them.
-	pattern := "%" + escapeEditorCatIlike(strings.ReplaceAll(query.search, "\x1f", "")) + "%"
+	search := strings.ReplaceAll(query.search, "\x1f", "")
+	pattern := "%" + escapeEditorCatIlike(search) + "%"
+	keyText, translationText, allText := "", "", ""
+	var word *regexp.Regexp
+	if query.wholeWord {
+		keyText, translationText = `, `+editorCatKeySearchTextSQL, `, t.text`
+		allText = `, ` + editorCatKeySearchTextSQL + ` || chr(31) || coalesce((
+            select t.text from project_translations t
+            where t.translation_key_id=s.id and t.project_id=$2 and t.organization_id=$1
+              and t.target_locale=$4), '')`
+		var err error
+		if word, err = regexp.Compile(`(?i)` + regexp.QuoteMeta(search)); err != nil {
+			return nil, err
+		}
+	}
 	if utf8.RuneCountInString(query.search) >= editorCatTrigramSearchMinRunes {
 		// The expressions must match the trigram indexes exactly.
 		limit := strconv.Itoa(editorCatSearchProbeLimit)
 		rows, err := tx.Query(ctx, `
-        (select s.id from project_translation_keys s
+        (select s.id`+keyText+` from project_translation_keys s
         where s.project_id=$2 and s.organization_id=$1
           and normalize(`+editorCatKeySearchTextSQL+`, NFC) ilike $3 escape '\'
         limit `+limit+`)
         union all
-        (select t.translation_key_id from project_translations t
+        (select t.translation_key_id`+translationText+` from project_translations t
         where t.project_id=$2 and t.organization_id=$1
           and t.target_locale=$4 and normalize(t.text, NFC) ilike $3 escape '\'
         limit `+limit+`)`, organizationID, projectID, pattern, query.targetLocale)
 		if err != nil {
 			return nil, err
 		}
-		matches, err := pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+		matches, read, err := collectEditorCatSearchMatches(rows, word)
 		if err != nil {
 			return nil, err
 		}
 		// With fewer rows than the limit, neither side was cut short.
-		if len(matches) < editorCatSearchProbeLimit {
+		if read < editorCatSearchProbeLimit {
 			return matches, nil
 		}
 	}
@@ -851,7 +881,7 @@ func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, project
 		args = append(args, query.branch)
 	}
 	rows, err := tx.Query(ctx, `
-        select s.id from project_translation_keys s
+        select s.id`+allText+` from project_translation_keys s
         where s.project_id=$2 and s.organization_id=$1 and `+scope+`
           and (`+editorCatNFCTextSQL(editorCatKeySearchTextSQL)+` ilike $3 escape '\' or exists (
             select 1 from project_translations t
@@ -861,7 +891,47 @@ func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, project
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+	matches, _, err := collectEditorCatSearchMatches(rows, word)
+	return matches, err
+}
+
+// collectEditorCatSearchMatches returns the ids of a search's rows and how many rows there were.
+// With a word, a row also has the text it matched, and is kept when the word is whole in it.
+func collectEditorCatSearchMatches(rows pgx.Rows, word *regexp.Regexp) ([]pgtype.UUID, int, error) {
+	if word == nil {
+		matches, err := pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
+		return matches, len(matches), err
+	}
+	matches, read := []pgtype.UUID{}, 0
+	var id pgtype.UUID
+	var text string
+	_, err := pgx.ForEachRow(rows, []any{&id, &text}, func() error {
+		read++
+		if editorCatContainsWord(norm.NFC.String(text), word) {
+			matches = append(matches, id)
+		}
+		return nil
+	})
+	return matches, read, err
+}
+
+// editorCatContainsWord reports whether text has a match of word that is not part of a longer word,
+// by the rule that find and replace has for whole words.
+func editorCatContainsWord(text string, word *regexp.Regexp) bool {
+	for from := 0; from < len(text); {
+		match := word.FindStringIndex(text[from:])
+		if match == nil {
+			return false
+		}
+		start, end := from+match[0], from+match[1]
+		if editorCatIsWholeWord(text, start, end) {
+			return true
+		}
+		// The next match can start inside this one.
+		_, size := utf8.DecodeRuneInString(text[start:])
+		from = start + size
+	}
+	return false
 }
 
 func escapeEditorCatIlike(value string) string {
@@ -900,29 +970,24 @@ func editorCatQueueLeavesOutHiddenFiles(query editorCatQueueQuery) bool {
 // queueScope runs the queue's search, if it has one, and returns the SQL its keys are read with in
 // the same transaction.
 func (api *editorCatAPI) queueScope(ctx context.Context, tx pgx.Tx, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) (editorCatQueueScope, error) {
-	var matches editorCatQueueMatches
+	var searchMatches []pgtype.UUID
 	var err error
 	if query.search != "" {
-		if matches.search, err = searchEditorCatKeys(ctx, tx, actor.OrganizationID, project.ID, query, sourceFileID); err != nil {
+		if searchMatches, err = searchEditorCatKeys(ctx, tx, actor.OrganizationID, project.ID, query, sourceFileID); err != nil {
 			return editorCatQueueScope{}, err
 		}
 	}
 	if filter := query.advancedFilter; filter != nil && filter.CommentText != "" {
-		if matches.comments, err = searchEditorCatComments(ctx, tx, actor.OrganizationID, project.ID, query.targetLocale, filter.CommentText); err != nil {
+		if query.commentMatches, err = searchEditorCatComments(ctx, tx, actor.OrganizationID, project.ID, query.targetLocale, filter.CommentText); err != nil {
 			return editorCatQueueScope{}, err
 		}
 	}
-	return editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath, matches), nil
+	return editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath, searchMatches), nil
 }
 
-// editorCatQueueMatches are the keys found by the queue's search and by its comment text. Each is
-// read only when the query has one.
-type editorCatQueueMatches struct {
-	search, comments []pgtype.UUID
-}
-
-// editorCatQueueScopeSQL builds the queue's SQL.
-func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool, matches editorCatQueueMatches) editorCatQueueScope {
+// editorCatQueueScopeSQL builds the queue's SQL. searchMatches are the keys its search found, and
+// are read only when the query has one.
+func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool, searchMatches []pgtype.UUID) editorCatQueueScope {
 	args := []any{actor.OrganizationID, project.ID}
 	where := `k.organization_id=$1 and k.project_id=$2 and ` + editorCatExcludeCalloutFenceSQL("k")
 	if sourceFileID == nil {
@@ -933,6 +998,9 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 		args = append(args, *sourceFileID)
 		where += ` and k.repository_source_file_id=$` + strconv.Itoa(len(args))
 	}
+	// A queue of hidden strings or strings that match another filter leaves the others out of hidden
+	// files, as it does without the Hidden filter.
+	showsOtherStrings := query.advancedFilter.matchesAny() && query.advancedFilter.JobID == ""
 	if includeSourcePath {
 		where += ` and k.repository_source_file_id is not null`
 		if len(query.sourcePaths) > 0 {
@@ -940,6 +1008,8 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 			where += ` and f.source_path = any($` + strconv.Itoa(len(args)) + `::text[])`
 		} else if editorCatQueueLeavesOutHiddenFiles(query) {
 			where += ` and not f.is_hidden`
+		} else if showsOtherStrings {
+			where += ` and (not f.is_hidden or k.is_hidden)`
 		}
 	}
 	// Strings the file no longer has, after a new version or a re-read with other import
@@ -948,6 +1018,8 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 	// strings are asked for. Strings someone hid by hand stay in the queue.
 	if !editorCatQueueShowsHidden(query) {
 		where += ` and k.hidden_by_sync_at is null`
+	} else if showsOtherStrings {
+		where += ` and (k.hidden_by_sync_at is null or k.is_hidden)`
 	}
 	// Occurrences are counted across the whole file scope, independent of search and filter,
 	// because a grouped save writes every occurrence in that scope.
@@ -958,11 +1030,7 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 	args = append(args, query.targetLocale)
 	where += ` and ` + pluralFormAppliesSQL("k", "$"+strconv.Itoa(len(args))+"::text")
 	if query.search != "" {
-		args = append(args, matches.search)
-		where += ` and k.id = any($` + strconv.Itoa(len(args)) + `::uuid[])`
-	}
-	if query.advancedFilter != nil && query.advancedFilter.CommentText != "" {
-		args = append(args, matches.comments)
+		args = append(args, searchMatches)
 		where += ` and k.id = any($` + strconv.Itoa(len(args)) + `::uuid[])`
 	}
 	// pgx rejects unused arguments. Bind targetLocale only in the statements
