@@ -27,6 +27,7 @@ import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import {
   createAutomation,
+  changeToolSettings,
   formButton,
   readAutomation,
   readAutomationRuns,
@@ -109,9 +110,11 @@ async function runDailyTemplate(name: string, skill: string) {
     page.getByRole("combobox", { name: uiText(choosingTriggersMessages.repositoryLabel) }),
     repository.fullName,
   );
-  await page
-    .getByLabel(uiText(slackChannelFieldMessages.channelLabel), { exact: true })
-    .fill(channel.id);
+  await changeToolSettings(page, uiText(formMessages.sendToSlack), async () => {
+    await page
+      .getByLabel(uiText(slackChannelFieldMessages.channelLabel), { exact: true })
+      .fill(channel.id);
+  });
   const id = await createAutomation(page);
   expect(await readAutomation(id)).toMatchObject({
     name,

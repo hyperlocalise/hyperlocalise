@@ -18,17 +18,21 @@
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { automationToolsMessages as toolsMessages } from "@/packages/automations/setting-up-automations/automation-tools.messages";
 import { LOOPS_PIPES_SLUG } from "@/lib/loops/constants";
 import { MAILCHIMP_PIPES_SLUG } from "@/lib/mailchimp/constants";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
   createAutomation,
+  changeToolSettings,
+  chooseToolValue,
   formButton,
   readAutomation,
   startFromTemplate,
@@ -89,7 +93,9 @@ type ImportTemplate = {
   /** With what the item is in, such as its category. */
   imported?: number;
   connect: (setup: Setup) => Promise<unknown>;
-  /** Picks what to import. Without it, the form has nothing that must be picked. */
+  /** The tool in whose settings `choose` picks what to import. */
+  tool?: MessageDescriptor;
+  /** Without it, the form has nothing that must be picked. */
   choose?: (page: Page) => Promise<unknown>;
 };
 
@@ -115,6 +121,7 @@ const TEMPLATES: ImportTemplate[] = [
           contents: { en: { title: TITLE, body_markdown: "Open daily", updated_at: 1 } },
         },
       ]),
+    tool: formMessages.syncIntercomTitle,
     choose: async (page) => {
       await page.locator("#intercom-collections").click(UI);
       await page.getByRole("option").filter({ hasText: "Visits" }).click(UI);
@@ -134,6 +141,7 @@ const TEMPLATES: ImportTemplate[] = [
         ]),
       ),
     // The form ticks every collection of the site.
+    tool: formMessages.syncWebflowTitle,
     choose: async (page) => {
       await checkbox(page, "Authors").click(UI);
       expect(await checkbox(page, "Authors").isChecked()).toBe(false);
@@ -155,6 +163,7 @@ const TEMPLATES: ImportTemplate[] = [
           },
         ]),
       ),
+    tool: formMessages.syncStoryblokTitle,
     choose: (page) => page.getByRole("checkbox", { name: "news" }).click(UI),
   },
   {
@@ -177,6 +186,7 @@ const TEMPLATES: ImportTemplate[] = [
           },
         ]),
       ),
+    tool: formMessages.syncZendeskTitle,
     choose: (page) => page.getByRole("checkbox", { name: "Orders" }).click(UI),
   },
   {
@@ -197,6 +207,7 @@ const TEMPLATES: ImportTemplate[] = [
           },
         ]),
       ),
+    tool: formMessages.syncSanityTitle,
     choose: async (page) => {
       await page.locator("#sanity-dataset").click(UI);
       await page.getByRole("option", { name: SANITY_PROJECT.dataset }).click(UI);
@@ -222,6 +233,7 @@ const TEMPLATES: ImportTemplate[] = [
         canvases: [],
       });
     },
+    tool: formMessages.syncBrazeCampaignsTitle,
     choose: (page) =>
       chooseInList(page, uiText(connectorSettingsMessages.brazeCampaigns), "Launch"),
   },
@@ -244,6 +256,7 @@ const TEMPLATES: ImportTemplate[] = [
         templates: [template(7001, "Ferry welcome"), template(7002, "Old news")],
       });
     },
+    tool: formMessages.syncIterableTitle,
     choose: (page) =>
       chooseInList(page, uiText(connectorSettingsMessages.iterableTemplates), "Ferry welcome"),
   },
@@ -312,6 +325,7 @@ const TEMPLATES: ImportTemplate[] = [
         templates: [],
       });
     },
+    tool: formMessages.syncMailchimpTitle,
     choose: (page) => checkbox(page, "Ferry welcome").click(UI),
   },
 ];
@@ -336,12 +350,14 @@ describe("ready-made automations that translate content", () => {
   // @journey flow.automation.template > flow.automation.templates
   it.each(TEMPLATES)(
     "$card: imports the chosen content every day and has it translated",
-    async ({ card, name, skill, output, imported = 1, connect, choose }) => {
+    async ({ card, name, skill, output, imported = 1, connect, tool, choose }) => {
       const setup = await provision({ sourceLocale: "en" });
       const { page, project } = setup;
       await connect(setup);
       await startFromTemplate(page, project, { card, name });
-      await choose?.(page);
+      if (choose && tool) {
+        await changeToolSettings(page, uiText(tool), () => choose(page));
+      }
       const id = await createAutomation(page);
       expect(await readAutomation(id)).toMatchObject({
         name,
@@ -411,11 +427,7 @@ describe("ready-made automations that translate content", () => {
       const connectionId = await connectContentful(page, project.organizationSlug, space);
       const name = "Translate Contentful article";
       await startFromTemplate(page, project, { card: name, name });
-      await chooseOption(
-        page,
-        page.getByRole("combobox", { name: uiText(formMessages.connectionLabel) }),
-        "Help articles",
-      );
+      await chooseToolValue(page, uiText(toolsMessages.connection), "Help articles");
       // The form has already picked the languages of the project.
       const id = await createAutomation(page);
       expect(await readAutomation(id)).toMatchObject({

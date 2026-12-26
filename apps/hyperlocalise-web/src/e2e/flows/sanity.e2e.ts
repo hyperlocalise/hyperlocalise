@@ -38,6 +38,8 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -220,18 +222,16 @@ describe("Sanity", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the documents.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncSanityTitle),
-      );
-      await page.locator("#sanity-dataset").click({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("option", { name: SANITY_PROJECT.dataset }).click();
-      await page
-        .getByRole("combobox", { name: uiText(connectorSettingsMessages.searchDocumentTypes) })
-        .click({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("option").filter({ hasText: "Page" }).click();
-      await page.keyboard.press("Escape");
+      await addTool(page, uiText(formMessages.syncSanityTitle));
+      await changeToolSettings(page, uiText(formMessages.syncSanityTitle), async () => {
+        await page.locator("#sanity-dataset").click({ timeout: UI_TIMEOUT_MS });
+        await page.getByRole("option", { name: SANITY_PROJECT.dataset }).click();
+        await page
+          .getByRole("combobox", { name: uiText(connectorSettingsMessages.searchDocumentTypes) })
+          .click({ timeout: UI_TIMEOUT_MS });
+        await page.getByRole("option").filter({ hasText: "Page" }).click();
+        await page.keyboard.press("Escape");
+      });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;

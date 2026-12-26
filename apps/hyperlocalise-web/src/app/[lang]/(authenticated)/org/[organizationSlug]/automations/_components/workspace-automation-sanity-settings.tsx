@@ -339,14 +339,7 @@ export function WorkspaceAutomationSanitySettings({
   }
 
   return (
-    <Box
-      display="flex"
-      flexDirection="column"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      padding="2u"
-    >
+    <Rows spacing="2u">
       <Rows spacing="1u">
         <Label htmlFor="sanity-project">
           <FormattedMessage {...connectorSettingsMessages.sanityProject} />
@@ -931,6 +924,6 @@ export function WorkspaceAutomationSanitySettings({
         value={form.sanityExistingTranslationPolicy}
         onChange={(policy) => onChange({ ...form, sanityExistingTranslationPolicy: policy })}
       />
-    </Box>
+    </Rows>
   );
 }

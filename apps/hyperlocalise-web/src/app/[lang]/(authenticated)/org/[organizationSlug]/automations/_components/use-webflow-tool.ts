@@ -19,6 +19,20 @@ import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automa
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { WebflowConnectionSummary } from "@/lib/webflow/types";
 
+export function applyWebflowConnection(
+  form: WorkspaceAutomationFormState,
+  connection: WebflowConnectionSummary,
+  primaryTag: string | null,
+): WorkspaceAutomationFormState {
+  return {
+    ...form,
+    webflowConnectionId: connection.id,
+    webflowSiteId: connection.siteId,
+    webflowCollectionIds: connection.collectionIds.length > 0 ? [...connection.collectionIds] : [],
+    webflowSourceLocale: primaryTag ?? form.webflowSourceLocale,
+  };
+}
+
 /** What the Webflow tool can choose from: the collections and languages of the connected site. */
 export function useWebflowContent({
   organizationSlug,

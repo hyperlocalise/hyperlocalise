@@ -15,7 +15,6 @@
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -157,14 +156,7 @@ export function WorkspaceAutomationIntercomSettings({
   }
 
   return (
-    <Box
-      display="flex"
-      flexDirection="column"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      padding="2u"
-    >
+    <Rows spacing="2u">
       {connectedRestEndpoint ? (
         <Text size="small" tone="subtle">
           <FormattedMessage
@@ -408,6 +400,6 @@ export function WorkspaceAutomationIntercomSettings({
         />
         <FormattedMessage {...connectorSettingsMessages.overwriteIntercomDrafts} />
       </label>
-    </Box>
+    </Rows>
   );
 }

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { AutomationToolSettings } from "@/packages/automations/setting-up-automations/automation-editor";
+import type { AutomationToolSettings } from "@/packages/automations/setting-up-automations/automation-tool";
 
 import type { useAutomationConnections } from "./use-automation-connections";
 import { useIntercomDefaults } from "./use-intercom-tool";

@@ -61,14 +61,7 @@ export function WorkspaceAutomationNotionSettings({
   const sources = form.notionSources;
 
   return (
-    <Box
-      borderRadius="medium"
-      border="standard"
-      padding="2u"
-      display="flex"
-      flexDirection="column"
-      spacing="2u"
-    >
+    <Rows spacing="2u">
       <Rows spacing="1u">
         <Label>
           <FormattedMessage {...messages.sources} />
@@ -166,7 +159,7 @@ export function WorkspaceAutomationNotionSettings({
           }}
         />
       ) : null}
-    </Box>
+    </Rows>
   );
 }
 

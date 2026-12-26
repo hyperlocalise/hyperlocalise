@@ -113,14 +113,7 @@ export function WorkspaceAutomationZendeskSettings({
   }
 
   return (
-    <Box
-      borderRadius="medium"
-      border="standard"
-      padding="2u"
-      display="flex"
-      flexDirection="column"
-      spacing="2u"
-    >
+    <Rows spacing="2u">
       <ConnectionField
         id="zendesk-connection"
         value={form.zendeskConnectionId}
@@ -234,7 +227,7 @@ export function WorkspaceAutomationZendeskSettings({
         checked={form.zendeskOverwriteRemoteChanges}
         onChange={(checked) => onChange({ ...form, zendeskOverwriteRemoteChanges: checked })}
       />
-    </Box>
+    </Rows>
   );
 }
 

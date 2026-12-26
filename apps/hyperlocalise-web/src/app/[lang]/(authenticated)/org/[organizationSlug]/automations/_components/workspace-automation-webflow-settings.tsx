@@ -20,7 +20,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
-import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
@@ -34,22 +33,8 @@ import { resolveWebflowLocaleKey } from "@/lib/webflow/webflow-locale";
 import { ConnectionField } from "@/packages/automations/choosing-content/connection-field";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
 
-import { useWebflowContent } from "./use-webflow-tool";
+import { applyWebflowConnection, useWebflowContent } from "./use-webflow-tool";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
-
-function applyWebflowConnection(
-  form: WorkspaceAutomationFormState,
-  connection: WebflowConnectionSummary,
-  primaryTag: string | null,
-): WorkspaceAutomationFormState {
-  return {
-    ...form,
-    webflowConnectionId: connection.id,
-    webflowSiteId: connection.siteId,
-    webflowCollectionIds: connection.collectionIds.length > 0 ? [...connection.collectionIds] : [],
-    webflowSourceLocale: primaryTag ?? form.webflowSourceLocale,
-  };
-}
 
 export function WorkspaceAutomationWebflowSettings({
   organizationSlug,
@@ -115,14 +100,7 @@ export function WorkspaceAutomationWebflowSettings({
   }
 
   return (
-    <Box
-      borderRadius="medium"
-      border="standard"
-      padding="2u"
-      display="flex"
-      flexDirection="column"
-      spacing="2u"
-    >
+    <Rows spacing="2u">
       <ConnectionField
         id="webflow-connection"
         value={form.webflowConnectionId}
@@ -271,6 +249,6 @@ export function WorkspaceAutomationWebflowSettings({
           <FormattedMessage {...connectorSettingsMessages.publishPushedLocalesHint} />
         </Text>
       </Rows>
-    </Box>
+    </Rows>
   );
 }

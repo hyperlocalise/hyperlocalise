@@ -41,6 +41,7 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
   chooseFormMenuItem,
   createAutomation,
   formButton,
@@ -103,12 +104,7 @@ describe("automations", () => {
       const name = `Weekly questions ${randomUUID().slice(0, 8)}`;
 
       await startNewAutomation(page, project, name);
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.issuesToolsMenu),
-        uiText(formMessages.createIssue),
-      );
+      await addTool(page, uiText(formMessages.createIssue));
       const id = await createAutomation(page);
       expect(await readAutomation(id)).toMatchObject({
         name,

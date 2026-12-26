@@ -31,6 +31,7 @@ import { AutomationOwnerField } from "./automation-owner-field";
 import { useAutomationConnections } from "./use-automation-connections";
 import { WorkspaceAutomationToolDefaults } from "./workspace-automation-tool-defaults";
 import { WorkspaceAutomationToolSettings } from "./workspace-automation-tool-settings";
+import { WorkspaceAutomationToolValues } from "./workspace-automation-tool-values";
 import { TriggerSettings } from "./workspace-automation-trigger-settings";
 
 /** Connects the automation's settings to the workspace, and puts the assistant beside them. */
@@ -57,6 +58,8 @@ export function WorkspaceAutomationEditor({
   | "renderOwner"
   | "renderToolDefaults"
   | "renderToolSettings"
+  | "renderToolValues"
+  | "onConnectService"
   | "renderTriggerSettings"
 > & {
   /** The assistant's calls in place of the server's, for a story. */
@@ -136,6 +139,19 @@ export function WorkspaceAutomationEditor({
             tool={tool}
           />
         )}
+        renderToolValues={(tool, settings) => (
+          <WorkspaceAutomationToolValues
+            automationId={automationId}
+            connections={connections}
+            organizationSlug={organizationSlug}
+            settings={settings}
+            tool={tool}
+          />
+        )}
+        // In a new tab, so that what isn't saved here stays.
+        onConnectService={() =>
+          window.open(buildOrganizationPath(organizationSlug, "integrations"), "_blank", "noopener")
+        }
         renderTriggerSettings={() => (
           <TriggerSettings
             automationId={automationId}

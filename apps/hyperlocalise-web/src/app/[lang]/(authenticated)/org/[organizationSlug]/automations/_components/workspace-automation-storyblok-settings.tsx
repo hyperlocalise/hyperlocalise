@@ -19,7 +19,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
-import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
@@ -79,14 +78,7 @@ export function WorkspaceAutomationStoryblokSettings({
   }
 
   return (
-    <Box
-      borderRadius="medium"
-      border="standard"
-      padding="2u"
-      display="flex"
-      flexDirection="column"
-      spacing="2u"
-    >
+    <Rows spacing="2u">
       <ConnectionField
         id="storyblok-connection"
         value={form.storyblokConnectionId}
@@ -197,6 +189,6 @@ export function WorkspaceAutomationStoryblokSettings({
       <Text size="small" tone="subtle">
         <FormattedMessage {...connectorSettingsMessages.storyblokPushHint} />
       </Text>
-    </Box>
+    </Rows>
   );
 }

@@ -12,6 +12,7 @@
  */
 import type { WorkspaceAutomationSkillConnections } from "@/lib/agents/workspace-automation-skills";
 import type { ContentfulConnectionOption } from "@/packages/automations/choosing-triggers/contentful-content-types";
+import type { AutomationToolId } from "./automation-tool";
 import type { GithubRepositoryOption } from "@/packages/automations/choosing-triggers/github-repository";
 
 export type ProjectOption = {
@@ -100,4 +101,6 @@ export type AutomationConnections = {
   mailchimpConnected: boolean;
   /** Left out while a status is loading or failed to load, so only a known gap greys a skill out. */
   skillConnections: WorkspaceAutomationSkillConnections;
+  /** Other tools whose status is loading or failed to load, so they don't claim to be missing. */
+  unknownTools?: readonly AutomationToolId[];
 };
