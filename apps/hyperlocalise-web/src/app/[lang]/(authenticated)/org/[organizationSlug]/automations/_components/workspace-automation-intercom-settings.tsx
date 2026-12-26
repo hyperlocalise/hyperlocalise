@@ -451,7 +451,7 @@ export function WorkspaceAutomationIntercomSettings({
             >
               <Text tagName="span" lineClamp={1} alignment="start" size="inherit">
                 {selectedCollectionNames.length > 0
-                  ? selectedCollectionNames.join(", ")
+                  ? intl.formatList(selectedCollectionNames, { type: "unit" })
                   : intl.formatMessage(connectorSettingsMessages.allCollections)}
               </Text>
             </PopoverTrigger>

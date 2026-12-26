@@ -196,6 +196,7 @@ export default defineConfig({
         },
       ],
       "hyperlocalise/failure-message-opening": "error",
+      "hyperlocalise/one-name": "error",
       "hyperlocalise/no-em-dash-copy": "error",
       "hyperlocalise/no-name-without-role": "error",
       "hyperlocalise/no-native-title-tooltip": "error",

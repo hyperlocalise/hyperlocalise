@@ -559,6 +559,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   <!-- 2026-12-24: "implement list", after this change to Enter was suggested, approved with "write all" -->
 
 - **A feature has one name everywhere, including its buttons and panel titles: "New query", never "Ask a question".**
+  Lint: `hyperlocalise/one-name`, which knows the words that were replaced.
   Why: two names look like two features.
   <!-- 2026-12-24: "The design is great but the labels don't match our features" and "Ask a question is Query right?", approved with "write all" -->
 

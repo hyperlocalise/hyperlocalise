@@ -54,7 +54,9 @@ export function JobAssignees({ job }: { job: Pick<TrackedJob, "assigneeNames" | 
 
   return (
     <Tooltip>
-      <TooltipTrigger render={<AvatarGroup role="img" aria-label={users.join(", ")} />}>
+      <TooltipTrigger
+        render={<AvatarGroup role="img" aria-label={intl.formatList(users, { type: "unit" })} />}
+      >
         {visible.map((user) => (
           <PersonAvatar key={user} name={user} size="xs" />
         ))}
@@ -64,7 +66,7 @@ export function JobAssignees({ job }: { job: Pick<TrackedJob, "assigneeNames" | 
           </AvatarGroupCount>
         ) : null}
       </TooltipTrigger>
-      <TooltipContent>{users.join(", ")}</TooltipContent>
+      <TooltipContent>{intl.formatList(users, { type: "unit" })}</TooltipContent>
     </Tooltip>
   );
 }

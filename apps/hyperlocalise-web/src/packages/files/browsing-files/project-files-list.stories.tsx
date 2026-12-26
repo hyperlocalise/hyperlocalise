@@ -34,7 +34,7 @@ type Story = StoryObj<typeof meta>;
 export const FileSelected: Story = {
   args: {
     selectedSourcePath: "marketing/pricing.json",
-    openHint: "Double-click a file or use Open Editor to edit fr-FR.",
+    openHint: "Double-click a file or use Open editor to edit fr-FR.",
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("marketing/pricing.json")).toBeVisible();

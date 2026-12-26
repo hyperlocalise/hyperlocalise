@@ -30,6 +30,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async () => {
-    await expect(await screen.findByRole("alertdialog")).toHaveTextContent("ja-JP and ar");
+    await expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      /Japanese \(Japan\).*Arabic/,
+    );
   },
 };

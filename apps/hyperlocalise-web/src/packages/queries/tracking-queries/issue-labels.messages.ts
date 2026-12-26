@@ -71,13 +71,13 @@ export const issueLabelMessages = defineMessages({
     description: "Issue Sheet link kind for a Content Editor segment",
   },
   linkKindNativeIssue: {
-    defaultMessage: "Native issue",
-    id: "QVweQ7BzMt",
+    defaultMessage: "Native query",
+    id: "3bRbz/W+U/",
     description: "Issue Sheet link kind for a native issue",
   },
   linkKindProviderIssue: {
-    defaultMessage: "Provider issue",
-    id: "ienF5sVVz0",
+    defaultMessage: "Provider query",
+    id: "Mr2aS7bd0N",
     description: "Issue Sheet link kind for a provider issue",
   },
   linkKindAgentRun: {

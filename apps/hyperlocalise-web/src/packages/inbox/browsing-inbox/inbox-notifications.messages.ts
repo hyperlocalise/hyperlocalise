@@ -116,8 +116,8 @@ export const inboxNotificationsMessages = defineMessages({
     description: "Fallback actor name when notification actor is missing",
   },
   issueNotification: {
-    defaultMessage: "Issue",
-    id: "Vm1k8EkL8L",
+    defaultMessage: "Query",
+    id: "1B8EjwXb+s",
     description: "Source label for issue notification rows in the inbox list",
   },
   assignedType: {
@@ -330,13 +330,13 @@ export const inboxNotificationsMessages = defineMessages({
     description: "Short label for assignee-change notification type icon in the inbox list",
   },
   issuePanelLoading: {
-    defaultMessage: "Loading issue",
-    id: "EOpyg02xLN",
+    defaultMessage: "Loading query",
+    id: "Z+ozr+L9X+",
     description: "Aria label while issue detail loads in the inbox panel",
   },
   issuePanelNotFound: {
-    defaultMessage: "This issue is unavailable.",
-    id: "7M/8dl8Baw",
+    defaultMessage: "This query is unavailable.",
+    id: "tyqgJhjj36",
     description: "Shown when a selected notification issue cannot be loaded",
   },
   notificationUnavailableTitle: {

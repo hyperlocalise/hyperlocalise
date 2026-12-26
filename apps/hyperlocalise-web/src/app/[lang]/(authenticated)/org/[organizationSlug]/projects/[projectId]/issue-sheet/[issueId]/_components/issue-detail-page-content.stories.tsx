@@ -165,7 +165,7 @@ export const NotFound: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("Issue not found or you do not have access."),
+      await canvas.findByText("Query not found or you do not have access."),
     ).toBeInTheDocument();
   },
 };

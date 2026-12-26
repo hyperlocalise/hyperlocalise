@@ -28,7 +28,7 @@ type Story = StoryObj<typeof meta>;
 /** Someone who only translates the job. */
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "Open Editor" })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { name: "Open editor" })).toHaveAttribute(
       "href",
       "#editor",
     );

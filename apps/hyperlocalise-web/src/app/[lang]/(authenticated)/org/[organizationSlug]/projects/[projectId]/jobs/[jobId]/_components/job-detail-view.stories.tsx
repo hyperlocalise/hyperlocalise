@@ -313,7 +313,7 @@ export const LiveCrowdinTask: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Translate marketing homepage")).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Open Editor" })).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Open editor" })).toBeInTheDocument();
     await expect(canvas.getByText("68% translated · 24% approved")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
     await expect(

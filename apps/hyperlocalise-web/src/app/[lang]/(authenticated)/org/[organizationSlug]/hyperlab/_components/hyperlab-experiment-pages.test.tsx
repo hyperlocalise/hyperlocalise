@@ -302,7 +302,7 @@ describe("HyperlabExperimentDetail", () => {
 
   it("lets someone without write access look and test, but not change", async () => {
     renderDetail(false);
-    expect(await screen.findByText(/You can view this experiment/)).toBeTruthy();
+    expect(await screen.findByText(/^View only/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Test visitor" })).toBeTruthy();
     expect(screen.getAllByText(variants[0].key).length).toBeGreaterThan(0);
     for (const name of ["Rename", "Add flag", "Make control", "Return to draft", "Archive"]) {

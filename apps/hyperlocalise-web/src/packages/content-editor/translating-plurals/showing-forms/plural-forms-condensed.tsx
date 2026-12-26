@@ -242,7 +242,7 @@ export function ContentEditorPluralFormsCondensed({
               tone={line.error ? "critical" : "warn"}
             >
               {intl.formatMessage(messages.formFinding, {
-                form: line.forms.join(", "),
+                form: intl.formatList(line.forms, { type: "unit" }),
                 finding: label,
               })}
             </Text>

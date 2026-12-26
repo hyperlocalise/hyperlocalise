@@ -301,9 +301,9 @@ function TranslatedUploadOption({
 }) {
   const intl = useIntl();
   const skipped =
-    upload.skippedLocales.length > 0
-      ? intl.formatList(upload.skippedLocales, { type: "conjunction" })
-      : null;
+    upload.skippedLocales.length > 0 ? (
+      <LanguageList locales={upload.skippedLocales} show="code" />
+    ) : null;
 
   if (upload.locales.length === 0) {
     return (

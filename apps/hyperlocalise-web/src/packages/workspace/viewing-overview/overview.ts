@@ -55,7 +55,8 @@ export type OverviewProjectItem = {
   source: "native" | "external_tms";
   providerKind: string | null;
   domain: string | null;
-  localeRoute: string;
+  sourceLocale: string | null;
+  targetLocales: readonly string[];
   latestJobTitle: OverviewResolvedTitle | null;
   latestJobAt: string | null;
   openCount: number;

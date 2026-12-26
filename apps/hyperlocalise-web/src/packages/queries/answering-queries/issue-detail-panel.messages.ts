@@ -21,28 +21,28 @@ export const issueDetailPanelMessages = defineMessages({
     description: "Heading over the fields a project added to its queries, in the query side panel",
   },
   sheetTitle: {
-    defaultMessage: "Issue details",
-    id: "l2pq2plLde",
+    defaultMessage: "Query details",
+    id: "VeM5Ba6NHL",
     description: "Title for the issue detail drawer",
   },
   loading: {
-    defaultMessage: "Loading issue…",
-    id: "87YejAyMlf",
+    defaultMessage: "Loading query…",
+    id: "Z35+lIUu0s",
     description: "Loading state while fetching a single issue",
   },
   loadError: {
-    defaultMessage: "Couldn't load this issue.",
-    id: "ao6Mm58zEF",
+    defaultMessage: "Couldn't load this query.",
+    id: "JscLGXbsq/",
     description: "Error state when single issue fetch fails",
   },
   notFound: {
-    defaultMessage: "Couldn't find this issue.",
-    id: "ug+WlyPilz",
+    defaultMessage: "Couldn't find this query.",
+    id: "7se9jzjbK9",
     description: "Error when issue detail returns not found",
   },
   copiedIssueId: {
-    defaultMessage: "Issue ID copied",
-    id: "seugisaDUz",
+    defaultMessage: "Query ID copied",
+    id: "nfG61Mecoy",
     description: "Toast after copying the human-readable issue ID",
   },
   saved: {
@@ -141,8 +141,8 @@ export const issueDetailPanelMessages = defineMessages({
     description: "Label for issue owner note field",
   },
   fieldOwnerNotePlaceholder: {
-    defaultMessage: "Add a note for the issue owner…",
-    id: "ImR4b9kD2P",
+    defaultMessage: "Add a note for the query owner…",
+    id: "18k8aQcH+T",
     description: "Placeholder for the owner note textarea",
   },
   updateFailed: {
@@ -162,8 +162,8 @@ export const issueDetailPanelMessages = defineMessages({
   },
   unsavedChangesDescription: {
     defaultMessage:
-      "You have unsaved edits on this issue. Save them before closing, or discard them.",
-    id: "xy1S5rhKQr",
+      "You have unsaved edits on this query. Save them before closing, or discard them.",
+    id: "34Dh1NFz19",
     description: "Description for unsaved changes confirmation when closing issue details",
   },
   unsavedChangesSave: {

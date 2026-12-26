@@ -402,7 +402,7 @@ describe("ProjectSettingsPageContent", () => {
 
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Remove 1 target locale?");
-    expect(dialog).toHaveTextContent("fr-FR will no longer be translated");
+    expect(dialog).toHaveTextContent("French (France) will no longer be translated");
     expect(updateMock).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
@@ -498,8 +498,8 @@ describe("ProjectSettingsPageContent", () => {
     const view = renderSettings(project);
     const nav = await screen.findByRole("navigation", { name: "Project settings sections" });
     const section = (name: RegExp) => within(nav).queryByRole("button", { name });
-    expect(section(/^Issue columns/)).toBeInTheDocument();
-    expect(section(/^Issue templates/)).toBeInTheDocument();
+    expect(section(/^Query columns/)).toBeInTheDocument();
+    expect(section(/^Query templates/)).toBeInTheDocument();
 
     view.rerender(
       <ProjectSettingsPageContent
@@ -508,8 +508,8 @@ describe("ProjectSettingsPageContent", () => {
         canManageCatBehavior={false}
       />,
     );
-    expect(section(/^Issue columns/)).not.toBeInTheDocument();
-    expect(section(/^Issue templates/)).not.toBeInTheDocument();
+    expect(section(/^Query columns/)).not.toBeInTheDocument();
+    expect(section(/^Query templates/)).not.toBeInTheDocument();
   });
 
   it("keeps dirty general edits when a newer locale snapshot arrives", async () => {
