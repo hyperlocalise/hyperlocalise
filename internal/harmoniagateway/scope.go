@@ -103,6 +103,9 @@ func (g *Gateway) source(scope *harmoniav1.Scope) (ScopeSource, error) {
 			return ScopeSource{}, fmt.Errorf("scope.%s is too long", field.name)
 		}
 	}
+	if scope.GetRecentQueries() && scope.GetKind() != harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_QUERIES {
+		return ScopeSource{}, errors.New("scope.recent_queries does not belong to this kind of scope")
+	}
 	return source, nil
 }
 
@@ -116,6 +119,9 @@ func scopeKey(scope *harmoniav1.Scope) string {
 	}
 	if scope.GetUserId() != "" {
 		key += "/" + scope.GetUserId()
+	}
+	if scope.GetRecentQueries() {
+		key += "/recent"
 	}
 	return key
 }

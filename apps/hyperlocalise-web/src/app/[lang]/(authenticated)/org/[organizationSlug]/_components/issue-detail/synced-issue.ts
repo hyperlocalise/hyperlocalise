@@ -126,21 +126,47 @@ function threadsOf(replies: readonly QueryReply[], toComment: (reply: QueryReply
   }));
 }
 
+/** The discussion as REST gave it, with the replies that it does not have yet. */
+function withAddedReplies(
+  threads: readonly Extract<IssueFeedItem, { kind: "comment_thread" }>[],
+  added: readonly QueryReply[],
+  toComment: (reply: QueryReply) => IssueComment,
+): IssueFeedItem[] {
+  const answered = threads.map((thread) => {
+    const ids = new Set([thread.root.id, ...thread.replies.map(({ id }) => id)]);
+    const answers = added.filter(({ id, parentId }) => ids.has(parentId) && ids.add(id));
+    return answers.length > 0
+      ? { ...thread, replies: [...thread.replies, ...answers.map(toComment)] }
+      : thread;
+  });
+  return [...answered, ...threadsOf(added, toComment)];
+}
+
 /**
- * The feed with its discussion replaced by the synced replies. Activity stays as REST gave it. A
+ * The feed with its discussion replaced by the synced replies, or with them added when they are not
+ * all there are. Activity stays as REST gave it. A
  * reply later than the pages that are loaded waits for its page, as before.
  */
 export function feedWithReplies<PageParam>(
   data: InfiniteData<IssueFeedPage, PageParam>,
   replies: readonly QueryReply[],
   context: SyncedCommentContext,
+  hasAllReplies = true,
 ): InfiniteData<IssueFeedPage, PageParam> {
   const known = new Map<string, IssueComment>();
-  for (const { items } of data.pages)
-    for (const item of items)
-      if (item.kind === "comment_thread")
-        for (const comment of [item.root, ...item.replies]) known.set(comment.id, comment);
-  let rest = threadsOf(replies, (reply) => commentFromReply(reply, known.get(reply.id), context));
+  const threads = data.pages.flatMap(({ items }) =>
+    items.filter((item) => item.kind === "comment_thread"),
+  );
+  for (const { root, replies: answers } of threads)
+    for (const comment of [root, ...answers]) known.set(comment.id, comment);
+  const toComment = (reply: QueryReply) => commentFromReply(reply, known.get(reply.id), context);
+  let rest = hasAllReplies
+    ? threadsOf(replies, toComment)
+    : withAddedReplies(
+        threads,
+        replies.filter(({ id }) => !known.has(id)),
+        toComment,
+      );
   const pages = data.pages.map((page): IssueFeedPage => {
     const last = page.items.at(-1);
     const end = page.nextCursor && last ? itemTime(last) : undefined;

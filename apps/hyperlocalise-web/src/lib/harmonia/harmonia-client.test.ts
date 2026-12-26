@@ -1249,3 +1249,29 @@ it.each([
   for (const { queries, queryReplies, comments } of [last(), stored])
     expect([queries.size, queryReplies.size, comments.size]).toEqual([0, 0, 0]);
 });
+
+it("counts deletes of queries and replies that are too old to be in the rows", async () => {
+  const instance = client();
+  const queries = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    kind: ScopeKind.PROJECT_QUERIES,
+    recentQueries: true,
+  });
+  const { last } = follow(instance, queries);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [{ entity: { case: "query", value: { id: "held" } } }]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  const { subscriptionId } = socket.messages("subscribe")[0];
+  const deleted = (kind: EntityKind, id: string) => ({
+    change: { case: "tombstone" as const, value: { kind, id } },
+  });
+  const changes = [
+    deleted(EntityKind.QUERY, "held"),
+    deleted(EntityKind.QUERY, "old"),
+    deleted(EntityKind.QUERY_REPLY, "old reply"),
+  ];
+  socket.reply({ case: "delta", value: { subscriptionId, cursor: "c2", changes } });
+  await vi.waitFor(() => expect(last().queries.size).toBe(0));
+  expect(last().oldQueryDeletes).toBe(2);
+});
