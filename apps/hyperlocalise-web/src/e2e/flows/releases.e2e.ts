@@ -87,9 +87,7 @@ describe("Releases: publishing", () => {
 
       const first = await openReview(page, "Mobile app", { isFirst: true });
       await first.getByText(uiText(reviewMessages.firstRelease)).waitFor();
-      await first
-        .getByRole("button", { name: `${uiText(reviewMessages.filterAdded)} 2` })
-        .waitFor();
+      await first.getByRole("radio", { name: `${uiText(reviewMessages.filterAdded)} 2` }).waitFor();
       await first
         .getByRole("button", { name: uiText(reviewMessages.publish, { count: 2 }) })
         .click();
@@ -120,7 +118,7 @@ describe("Releases: publishing", () => {
       await second.getByText(uiPattern(reviewMessages.comparedWithLive, { sequence: 1 })).waitFor();
       await second.getByText(uiText(reviewMessages.lostApprovalWarning, { count: 1 })).waitFor();
       await second
-        .getByRole("button", { name: `${uiText(reviewMessages.filterRemoved)} 1` })
+        .getByRole("radio", { name: `${uiText(reviewMessages.filterRemoved)} 1` })
         .click();
       const removed = second.getByRole("listitem").filter({ hasText: "farewell" });
       await removed.getByText("Au revoir").waitFor();

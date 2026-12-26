@@ -41,7 +41,7 @@ import { TRANSLATION_ORIGIN_WRITERS } from "@/packages/strings/describing-string
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import type { SavedVersion } from "./saved-version";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
@@ -368,23 +368,18 @@ export function ContentEditorSegmentActivityList({
       ) : null}
 
       <Box paddingTop="1u">
-        <ToggleGroup<SegmentActivityFilter>
+        <SegmentedControl<SegmentActivityFilter>
           size="xs"
-          value={[filter]}
-          onValueChange={(value) => {
-            const next = value[0];
-            if (next) {
-              onFilterChange(next);
-            }
-          }}
+          value={filter}
+          onValueChange={onFilterChange}
           aria-label={intl.formatMessage(messages.filterLabel)}
         >
           {SEGMENT_ACTIVITY_FILTERS.map((value) => (
-            <ToggleGroupItem key={value} value={value}>
+            <SegmentedControlItem key={value} value={value}>
               {intl.formatMessage(FILTER_LABELS[value])}
-            </ToggleGroupItem>
+            </SegmentedControlItem>
           ))}
-        </ToggleGroup>
+        </SegmentedControl>
       </Box>
 
       {visible.length === 0 ? (

@@ -125,7 +125,7 @@ describe("ContentEditorHtmlPreview", () => {
     );
     renderPreview(loadPreview);
 
-    await user.click(screen.getByRole("button", { name: "1280×720" }));
+    await user.click(screen.getByRole("radio", { name: "1280×720" }));
     expect(screen.getByText("Button / Primary · 1280×720")).toBeInTheDocument();
     await waitFor(() => expect(frame()?.getAttribute("srcdoc")).toContain("rev-desktop"));
 
@@ -149,7 +149,7 @@ describe("ContentEditorHtmlPreview", () => {
     );
     renderPreview(loadPreview);
 
-    await user.click(screen.getByRole("button", { name: "1280×720" }));
+    await user.click(screen.getByRole("radio", { name: "1280×720" }));
     await waitFor(() => expect(frame()?.getAttribute("srcdoc")).toContain("rev-desktop"));
     await act(async () => resolveMobile(ok(bundle(`<b data-hl-node="n1">stale</b>`))));
 

@@ -207,6 +207,7 @@ export default defineConfig({
       "hyperlocalise/file-kind-icon": "error",
       "hyperlocalise/person-avatar": "error",
       "hyperlocalise/view-only-fields": "error",
+      "hyperlocalise/one-choice-control": "error",
       "hyperlocalise/one-icon-per-meaning": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-field-name": "error",

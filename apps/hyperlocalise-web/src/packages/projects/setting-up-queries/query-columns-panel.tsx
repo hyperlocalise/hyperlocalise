@@ -31,7 +31,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -47,7 +47,7 @@ import {
   isIssueSheetProtectedColumnKey,
 } from "@/lib/projects/issue-sheet/issue-sheet-column-guards";
 import {
-  ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS,
+  ISSUE_SHEET_SYSTEM_FIELDS,
   type IssueSheetColumn,
 } from "@/packages/queries/answering-queries/issue-sheet-column-types";
 import { EditColumnDialog } from "@/packages/queries/customizing-columns/edit-column-dialog";
@@ -68,6 +68,15 @@ export type CreateColumnDialogProps = {
   /** The new column shows in the list behind the dialog, before the dialog closes. */
   onCreated: (columnId: string) => Promise<void>;
 };
+
+const SYSTEM_FIELD_MESSAGES = {
+  title: messages.fieldTitle,
+  status: messages.fieldStatus,
+  issue_type: messages.fieldType,
+  target_locale: messages.fieldLanguage,
+  assignee: messages.fieldAssignee,
+  description: messages.fieldDescription,
+} satisfies Record<(typeof ISSUE_SHEET_SYSTEM_FIELDS)[number], MessageDescriptor>;
 
 const columnKey = (column: IssueSheetColumn) => column.id;
 
@@ -333,9 +342,9 @@ export function QueryColumnsPanel({
             description={<FormattedMessage {...messages.systemDescription} />}
           >
             <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-              {ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS.map((field) => (
-                <Badge key={field.key} variant="outline">
-                  {field.label}
+              {ISSUE_SHEET_SYSTEM_FIELDS.map((field) => (
+                <Badge key={field} variant="outline">
+                  <FormattedMessage {...SYSTEM_FIELD_MESSAGES[field]} />
                 </Badge>
               ))}
             </Row>

@@ -43,6 +43,7 @@ import noSparklesIcon from "./rules/no-sparkles-icon.ts";
 import noSuccessToast from "./rules/no-success-toast.ts";
 import noWideFixedWidth from "./rules/no-wide-fixed-width.ts";
 import oneChangedText from "./rules/one-changed-text.ts";
+import oneChoiceControl from "./rules/one-choice-control.ts";
 import oneIconPerMeaning from "./rules/one-icon-per-meaning.ts";
 import oneUnicorn from "./rules/one-unicorn.ts";
 import packageBoundaries from "./rules/package-boundaries.ts";
@@ -92,6 +93,7 @@ export default definePlugin({
     "no-success-toast": noSuccessToast,
     "no-wide-fixed-width": noWideFixedWidth,
     "one-changed-text": oneChangedText,
+    "one-choice-control": oneChoiceControl,
     "one-icon-per-meaning": oneIconPerMeaning,
     "one-unicorn": oneUnicorn,
     "package-boundaries": packageBoundaries,

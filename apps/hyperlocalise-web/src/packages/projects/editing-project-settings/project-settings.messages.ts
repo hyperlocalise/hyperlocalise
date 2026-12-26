@@ -21,9 +21,14 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "Heading for the external TMS source connection section",
   },
   openInProvider: {
-    defaultMessage: "Open in provider",
-    id: "pk2cfeU9zV",
-    description: "Button to open the connected TMS project in the provider",
+    defaultMessage: "Open in {providerName}",
+    id: "T+Syro0aGM",
+    description: "Button to open the project in the TMS it comes from, such as Crowdin",
+  },
+  openProject: {
+    defaultMessage: "Open project",
+    id: "9vZyzaMOrZ",
+    description: "Button to open the project in the TMS it comes from, when its name is unknown",
   },
   saving: {
     defaultMessage: "Saving...",
