@@ -2514,6 +2514,13 @@
       "when": 1798256985473,
       "tag": "0359_giant_nova",
       "breakpoints": true
+    },
+    {
+      "idx": 360,
+      "version": "7",
+      "when": 1798258630367,
+      "tag": "0360_job_manager_notes",
+      "breakpoints": true
     }
   ]
 }

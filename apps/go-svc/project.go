@@ -272,6 +272,9 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/decline", bindActor(api, (*projectAPI).orgJobDeclineHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/audience", bindActor(api, (*projectAPI).orgJobAudienceHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/after", bindActor(api, (*projectAPI).orgJobAfterHandler))
+	// Never open to vendors: only managers may know that a job has this note.
+	route("GET "+orgRoutePrefix+"/jobs/{jobId}/manager-note", bindActor(api, (*projectAPI).jobManagerNoteHandler))
+	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/manager-note", bindActor(api, (*projectAPI).jobManagerNoteSaveHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/urgent", bindActor(api, (*projectAPI).orgJobUrgentHandler))
 	route("GET "+orgRoutePrefix+"/jobs/{jobId}/after-candidates", bindActor(api, (*projectAPI).orgJobAfterCandidatesHandler))
 	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))

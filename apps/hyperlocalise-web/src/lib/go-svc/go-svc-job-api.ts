@@ -121,6 +121,16 @@ export type GoSvcJobReferenceFile = {
   canRemove: boolean;
 };
 
+/** What managers tell each other about a job. Only managers may ask for it. */
+export type GoSvcJobManagerNote = {
+  /** Empty when the job has no note. */
+  text: string;
+  /** What the next save sends as `baseVersion`. */
+  version: number;
+  updatedAt: string | null;
+  updatedBy: { userId: string; name: string; avatarUrl: string | null } | null;
+};
+
 export class GoSvcJobApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -269,6 +279,29 @@ export class GoSvcJobApi {
     await this.request.empty(orgPath(organizationSlug, "jobs", jobId, "reference-files", fileId), {
       method: "DELETE",
     });
+  }
+
+  /** A native job's note for managers. Refused for everyone else. */
+  managerNote(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ note: GoSvcJobManagerNote }>(
+      orgPath(organizationSlug, "jobs", jobId, "manager-note"),
+      options,
+    );
+  }
+
+  /**
+   * Saves the note for managers; an empty text removes it. Refused with `manager_note_changed`
+   * when another manager saved after `baseVersion`.
+   */
+  saveManagerNote(
+    organizationSlug: string,
+    jobId: string,
+    body: { text: string; baseVersion: number },
+  ) {
+    return this.request.json<{ note: GoSvcJobManagerNote }>(
+      orgPath(organizationSlug, "jobs", jobId, "manager-note"),
+      { method: "PUT", body },
+    );
   }
 
   /** Who the job can be given to: any active member for a task on a file (`job-owner.ts`). */

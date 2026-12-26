@@ -28,6 +28,7 @@ import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org
 import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
 import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-failure-notice.messages";
+import { jobManagerNoteMessages } from "@/packages/jobs/editing-jobs/job-manager-note.messages";
 import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
@@ -702,6 +703,85 @@ describe("the job page", () => {
           );
         expect(left).toEqual([{ name: "layout.txt" }]);
       }, SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey manage.note
+  it(
+    "keeps a manager's note from the people who do the job, and shows it to another manager",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Manager note E2E");
+      const manager = await addTeammate(admin, project.organizationId, "localization_manager", {
+        firstName: "Mia",
+        lastName: "Manager",
+      });
+      const translator = await addTeammate(admin, project.organizationId, "translator", {
+        firstName: "Tess",
+        lastName: "Translator",
+      });
+      const keyIds = await seedStrings(project, "note");
+      // The translator made the job and does it. That doesn't make them a manager.
+      const chain = await seedJobChain(project, {
+        createdByUserId: translator.userId,
+        keyIds,
+        steps: [
+          {
+            kind: "task",
+            status: "waiting_for_review",
+            ownerUserId: translator.userId,
+            title: "Launch strings",
+          },
+        ],
+      });
+      const task = chain[0]!;
+      const add = uiText(jobManagerNoteMessages.add);
+      const note = page.getByRole("region", { name: uiText(jobManagerNoteMessages.heading) });
+      const field = page.getByRole("textbox", { name: uiText(jobManagerNoteMessages.heading) });
+
+      await openJobPage(page, project, task);
+      await page.getByRole("button", { name: add }).click({ timeout: UI_TIMEOUT_MS });
+      await field.fill("Budget is 4,000. The real deadline is Friday.");
+      await jobButton(page, jobManagerNoteMessages.save).click();
+      await waitForDone(page, doneMarkMessages.saved);
+
+      // Another manager reads it and adds to it.
+      await switchTo(page, manager);
+      await openJobPage(page, project, task);
+      await note.getByText("The real deadline is Friday.").waitFor({ timeout: UI_TIMEOUT_MS });
+      await jobButton(page, jobManagerNoteMessages.edit).click();
+      await field.fill("Budget is 5,000. The real deadline is Friday.");
+      await jobButton(page, jobManagerNoteMessages.save).click();
+      await note.getByText("Mia Manager").waitFor({ timeout: UI_TIMEOUT_MS });
+
+      // The translator sees no note and no trace of one, and go-svc refuses it too.
+      await switchTo(page, translator);
+      const authorization = await openJobPageWithAuthorization(page, project, task);
+      await page.getByRole("heading", { level: 1 }).waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await note.count()).toBe(0);
+      expect(await page.getByRole("button", { name: add }).count()).toBe(0);
+      const path = `/jobs/${task}/manager-note`;
+      for (const [method, body] of [
+        ["GET", undefined],
+        ["PUT", { text: "Mine", baseVersion: 2 }],
+      ] as const) {
+        const refused = await orgRequest(
+          authorization,
+          project.organizationSlug,
+          method,
+          path,
+          body,
+        );
+        expect([refused.status, refused.body.error], method).toEqual([403, "forbidden"]);
+        expect(JSON.stringify(refused.body)).not.toContain("Budget");
+      }
+      for (const read of [`/jobs/${task}`, `/jobs/${task}/events`]) {
+        const answer = await orgRequest(authorization, project.organizationSlug, "GET", read);
+        expect(answer.status, read).toBe(200);
+        expect(JSON.stringify(answer.body), read).not.toContain("Budget");
+      }
     },
     TEST_TIMEOUT_MS,
   );
