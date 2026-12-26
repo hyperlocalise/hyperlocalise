@@ -35,6 +35,7 @@ import {
   readSlackConnectChannels,
   readSlackReplies,
   slackRow,
+  waitForSlackReactions,
   waitForSlackReplies,
 } from "../helpers/slack-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
@@ -112,6 +113,11 @@ describe("Slack", () => {
       // Someone whose email belongs to no member is told so, and gets no answer.
       const [refusal] = await waitForSlackReplies(member!, channel!.id, refused, 1);
       expect(refusal!.text).toContain("couldn't verify your account");
+      // HL-1762: asking again in that thread gets ❌ only, which the bot needs `reactions:write` for.
+      const again = await postSlackMessage(stranger!, channel!.id, `${mention} please`, refused);
+      await expect(
+        waitForSlackReactions(member!, channel!.id, refused, again),
+      ).resolves.toMatchObject([{ name: "x", users: [slack.botUserId] }]);
 
       // Only the member's question became a conversation, and nobody is answered without a mention.
       await expect(

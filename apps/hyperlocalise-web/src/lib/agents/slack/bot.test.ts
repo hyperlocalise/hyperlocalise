@@ -1458,6 +1458,64 @@ describe("handleNewConversation", () => {
     expect(removedReactions).toEqual([{ messageId: "msg_123", emoji: emoji.eyes }]);
   });
 
+  function mockMemberConversation() {
+    vi.mocked(findSlackConnector).mockResolvedValue({
+      id: "connector-123",
+      organizationId: "org-123",
+      enabled: true,
+    } as never);
+    vi.mocked(lookupMembership).mockResolvedValue({
+      role: "member",
+      localUserId: "user-123",
+    } as never);
+    vi.mocked(findInteractionBySourceThreadId).mockResolvedValue({
+      id: "interaction-123",
+      title: "Existing",
+      projectId: null,
+    } as never);
+    vi.mocked(addInteractionMessage).mockResolvedValue({ id: "msg-123" } as never);
+  }
+
+  function slackApiError(error: string) {
+    return Object.assign(new Error(`An API error occurred: ${error}`), {
+      code: "slack_webapi_platform_error",
+      data: { ok: false, error },
+    });
+  }
+
+  it("still replies when Slack refuses a reaction, and logs why", async () => {
+    const { thread, posts } = createThread();
+    mockMemberConversation();
+    Object.assign(thread.adapter, {
+      addReaction: vi.fn().mockRejectedValue(slackApiError("missing_scope")),
+      removeReaction: vi.fn().mockRejectedValue(slackApiError("missing_scope")),
+    });
+
+    await handleNewConversation(thread, createMessage({ text: "Help me translate" }));
+
+    expect(posts).toEqual([{ markdown: "AI response" }]);
+    for (const action of ["add", "remove"]) {
+      expect(loggerChildMock.warn).toHaveBeenCalledWith(
+        expect.objectContaining({ action, reaction: "eyes", slackError: "missing_scope" }),
+        "slack reaction failed",
+      );
+    }
+  });
+
+  it("does not log a reaction that is already there or already gone", async () => {
+    const { thread, posts } = createThread();
+    mockMemberConversation();
+    Object.assign(thread.adapter, {
+      addReaction: vi.fn().mockRejectedValue(slackApiError("already_reacted")),
+      removeReaction: vi.fn().mockRejectedValue(slackApiError("no_reaction")),
+    });
+
+    await handleNewConversation(thread, createMessage({ text: "Help me translate" }));
+
+    expect(posts).toEqual([{ markdown: "AI response" }]);
+    expect(loggerChildMock.warn).not.toHaveBeenCalled();
+  });
+
   it("warns non-member once and tracks them in thread state", async () => {
     const { thread, posts, getState, removedReactions } = createThread();
     const message = createMessage({ text: "Help me translate" });

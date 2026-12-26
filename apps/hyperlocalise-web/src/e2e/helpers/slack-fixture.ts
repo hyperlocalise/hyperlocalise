@@ -54,6 +54,7 @@ export type SlackMessage = {
   user: string;
   text: string;
   ts: string;
+  reactions?: { name: string; users: string[] }[];
   files?: { name: string; url_private: string }[];
   /** Rich text, such as the updates that the app sends to one person. */
   blocks?: unknown[];
@@ -322,6 +323,21 @@ export async function waitForSlackReplies(
     const replies = await readSlackReplies(person, channelId, threadTs);
     expect(replies).toHaveLength(count);
     return replies;
+  }, BOT_REPLY);
+}
+
+/** Waits until this reply in a thread has reactions, and returns them. */
+export async function waitForSlackReactions(
+  person: SlackPerson,
+  channelId: string,
+  threadTs: string,
+  replyTs: string,
+) {
+  return vi.waitFor(async () => {
+    const replies = await readSlackReplies(person, channelId, threadTs);
+    const reactions = replies.find(({ ts }) => ts === replyTs)?.reactions ?? [];
+    expect(reactions).not.toEqual([]);
+    return reactions;
   }, BOT_REPLY);
 }
 
