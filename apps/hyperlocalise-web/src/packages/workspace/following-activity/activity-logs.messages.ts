@@ -1397,6 +1397,16 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "AUB4iqeq0/",
     description: "Activity log action for webhook endpoint updated",
   },
+  notificationEmailUpdatedEventType: {
+    defaultMessage: "Notification Email Updated",
+    id: "B4ptyDCrL/",
+    description: "Activity log event type label for a changed text of a notification email",
+  },
+  notificationEmailUpdatedAction: {
+    defaultMessage: "changed the words of a notification email",
+    id: "c19NpxrzFK",
+    description: "Activity log action for a changed text of a notification email",
+  },
   webhookEndpointDeletedEventType: {
     defaultMessage: "Webhook Endpoint Deleted",
     id: "/T/7uCXhU3",

@@ -20,6 +20,8 @@ import type { UserNotificationEmailFormat } from "@/lib/database/schema/issue-sh
 import { env } from "@/lib/env";
 import { createLogger } from "@/lib/log";
 import { lastDailyDigestAt, NOTIFICATIONS_SENT_AT_ONCE } from "@/lib/notifications/daily-digest";
+import { emailTextFor } from "@/lib/notifications/notification-email-texts";
+import { loadNotificationEmailTexts } from "@/lib/notifications/load-notification-email-texts";
 import { userNotificationPreferencesService } from "@/lib/notifications/user-notification-preferences-service";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
@@ -36,6 +38,7 @@ import {
   openInboxLabel,
   openMyJobsLabel,
 } from "@/emails/issue-inbox-notifications-copy";
+import { withOwnText } from "@/emails/own-email-text";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { createIssueNotificationEmailQueue } from "@/workflows/adapters";
 
@@ -66,11 +69,11 @@ type EmailEnqueueError = {
   message: string;
 };
 
-function brandLogoUrl(): string {
+export function brandLogoUrl(): string {
   return `${publicAppOrigin()}${brandLogomarkSrc}`;
 }
 
-function unsubscribeUrl(organizationSlug: string): string {
+export function unsubscribeUrl(organizationSlug: string): string {
   return `${publicAppOrigin()}/org/${encodeURIComponent(organizationSlug)}/settings/account#notifications`;
 }
 
@@ -484,7 +487,24 @@ export class IssueNotificationEmailService {
 
     const reader = emailReader(sendable[0]!);
     const intl = getIntlShape(reader.locale);
-    const items = sendable.map((row) => toEmailItem(row, organizationSlug, intl));
+    const copy = createEmailCopy(reader);
+    const ownTexts = await loadNotificationEmailTexts(
+      {
+        organizationId: rows[0]!.organizationId,
+        types: [...new Set(sendable.map((row) => row.type))],
+        locale: reader.locale,
+      },
+      database,
+    );
+    const items = sendable.map((row) =>
+      withOwnText(toEmailItem(row, organizationSlug, intl), {
+        text: emailTextFor(ownTexts, row.type, reader.locale),
+        copy,
+        recipient: row.recipientFirstName?.trim() || row.recipientEmail,
+        project: row.projectName,
+        workspace: row.organizationName,
+      }),
+    );
     const isVendor = sendable[0]!.recipientIsVendor;
     const emailProps = {
       notifications: items,
@@ -505,7 +525,7 @@ export class IssueNotificationEmailService {
         recipientUserId: rows[0]!.recipientUserId,
         emailFormat,
         to: recipientEmail,
-        subject: createEmailCopy(reader).subject(items),
+        subject: copy.subject(items),
         html,
         text,
         notificationIds: sendable.map((row) => row.id),

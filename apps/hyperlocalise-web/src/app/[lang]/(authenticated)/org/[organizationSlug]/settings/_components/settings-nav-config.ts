@@ -54,6 +54,11 @@ export const settingsNavGroups: readonly SettingsNavGroupConfig[] = [
         href: "job-templates",
         requiredCapability: "projects:read",
       },
+      {
+        id: "notification-emails",
+        href: "notification-emails",
+        requiredCapability: "workspace:update",
+      },
       { id: "billing", href: "billing", requiredCapability: "billing:read" },
       { id: "activity-logs", href: "activity-logs", requiredCapability: "activity_logs:read" },
     ],
@@ -169,6 +174,10 @@ export function resolveActiveSettingsNavItem(
 
   if (normalizedPath.startsWith(`${settingsRoot}/job-templates`)) {
     return "job-templates";
+  }
+
+  if (normalizedPath.startsWith(`${settingsRoot}/notification-emails`)) {
+    return "notification-emails";
   }
 
   if (normalizedPath.startsWith(`${settingsRoot}/billing`)) {

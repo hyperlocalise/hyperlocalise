@@ -211,6 +211,52 @@ describe("IssueNotificationEmailService", () => {
     expect(enqueueMock.mock.calls[0]?.[0].html).toContain('lang="vi-VN"');
   });
 
+  it("uses the workspace's own words in the reader's language, else those for every language", async () => {
+    const { notification, assigneeUserId, organization, project } =
+      await createAssignedNotification();
+    await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+      emailEnabled: true,
+      emailFormat: "immediate",
+    });
+    await db.insert(schema.notificationEmailTexts).values([
+      {
+        organizationId: organization.id,
+        type: "assigned",
+        locale: "all",
+        subject: "{{title}} in {{project}}",
+        message: "Reply within a day.",
+      },
+      {
+        organizationId: organization.id,
+        type: "assigned",
+        locale: "vi-VN",
+        subject: "",
+        message: "Vui lòng trả lời trong ngày.",
+      },
+    ]);
+
+    await emailService.deliverImmediate([notification!.id]);
+    expect(enqueueMock.mock.calls[0]?.[0]).toMatchObject({
+      subject: `Email me in ${project!.name}`,
+      text: expect.stringContaining("Reply within a day."),
+    });
+
+    await db.insert(schema.userPreferences).values({
+      userId: assigneeUserId,
+      theme: "light",
+      locale: "vi-VN",
+      timezone: "UTC",
+      hourCycle: "h23",
+    });
+    enqueueMock.mockClear();
+    await emailService.deliverImmediate([notification!.id]);
+    const event = enqueueMock.mock.calls[0]?.[0];
+    expect(event?.text).toContain("Vui lòng trả lời trong ngày.");
+    expect(event?.text).not.toContain("Reply within a day.");
+    expect(event?.subject).toContain("Email me");
+    expect(event?.subject).not.toBe(`Email me in ${project!.name}`);
+  });
+
   it.each([
     ["a group that is off", ["queries" as const], null],
     ["a muted project", [], "muted" as const],

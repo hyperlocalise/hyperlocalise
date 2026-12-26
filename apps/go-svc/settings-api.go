@@ -75,6 +75,7 @@ func (api *settingsAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	api.registerWebActions(route)
 	api.registerSavedViews(route)
 	api.registerSignIn(route)
+	api.registerNotificationEmails(route)
 }
 
 // requireSettingsCapability refuses a member whose role lacks the capability, as the Hono route does.

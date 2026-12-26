@@ -39,6 +39,7 @@ import {
   ArrowUUpLeftIcon,
   CaretRightIcon,
   CheckCircleIcon,
+  EnvelopeIcon,
   EyeSlashIcon,
   GlobeIcon,
   KeyIcon,
@@ -191,6 +192,7 @@ const eventActions = {
   webhook_endpoint_updated: messages.webhookEndpointUpdatedAction,
   webhook_endpoint_deleted: messages.webhookEndpointDeletedAction,
   webhook_endpoint_secret_rotated: messages.webhookEndpointSecretRotatedAction,
+  notification_email_updated: messages.notificationEmailUpdatedAction,
   cdn_destination_created: messages.cdnDestinationCreatedAction,
   cdn_destination_updated: messages.cdnDestinationUpdatedAction,
   cdn_destination_deleted: messages.cdnDestinationDeletedAction,
@@ -322,6 +324,9 @@ function activityVisual(eventType: ImplementedActivityEventType): ActivityVisual
   }
   if (eventType.startsWith("guideline_")) {
     return { icon: GuidelineIcon, tone: "info" };
+  }
+  if (eventType.startsWith("notification_email_")) {
+    return { icon: EnvelopeIcon, tone: "info" };
   }
   if (
     eventType.startsWith("webhook_endpoint_") ||

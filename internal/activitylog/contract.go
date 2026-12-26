@@ -118,6 +118,7 @@ var implementedEventTypes = map[string]string{
 	"webhook_endpoint_updated":               "webhook_endpoint",
 	"webhook_endpoint_deleted":               "webhook_endpoint",
 	"webhook_endpoint_secret_rotated":        "webhook_endpoint",
+	"notification_email_updated":             "notification_email",
 	"cdn_destination_created":                "cdn_destination",
 	"cdn_destination_updated":                "cdn_destination",
 	"cdn_destination_deleted":                "cdn_destination",

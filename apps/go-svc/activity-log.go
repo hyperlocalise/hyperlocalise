@@ -124,6 +124,7 @@ var implementedActivityEventTypes = []string{
 	"webhook_endpoint_updated",
 	"webhook_endpoint_deleted",
 	"webhook_endpoint_secret_rotated",
+	"notification_email_updated",
 	"cdn_destination_created",
 	"cdn_destination_updated",
 	"cdn_destination_deleted",

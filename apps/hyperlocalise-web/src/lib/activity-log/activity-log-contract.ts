@@ -51,6 +51,7 @@ export const ACTIVITY_TARGET_KINDS = [
   "dictionary",
   "linked_domain",
   "webhook_endpoint",
+  "notification_email",
   "cdn_destination",
   "ota_distribution",
   "hyperlab_experiment",
@@ -194,6 +195,7 @@ export const CONFIGURATION_ACTIVITY_EVENT_TYPES = [
   "webhook_endpoint_updated",
   "webhook_endpoint_deleted",
   "webhook_endpoint_secret_rotated",
+  "notification_email_updated",
   "cdn_destination_created",
   "cdn_destination_updated",
   "cdn_destination_deleted",
@@ -310,6 +312,12 @@ type FileActivityPayload = {
 type WebhookEndpointPayload = {
   changedFields?: readonly string[];
   resourceId: string;
+};
+
+type NotificationEmailPayload = {
+  /** Whether the email now has the workspace's own words. */
+  custom: boolean;
+  locale: string;
 };
 
 type CdnDestinationPayload = {
@@ -841,6 +849,7 @@ export type ActivityPayloadByEventType = {
   webhook_endpoint_updated: WebhookEndpointPayload;
   webhook_endpoint_deleted: WebhookEndpointPayload;
   webhook_endpoint_secret_rotated: WebhookEndpointPayload;
+  notification_email_updated: NotificationEmailPayload;
   cdn_destination_created: CdnDestinationPayload;
   cdn_destination_updated: CdnDestinationPayload;
   cdn_destination_deleted: CdnDestinationPayload;
@@ -986,6 +995,7 @@ export type ActivityTargetKindByEventType = {
   webhook_endpoint_updated: "webhook_endpoint";
   webhook_endpoint_deleted: "webhook_endpoint";
   webhook_endpoint_secret_rotated: "webhook_endpoint";
+  notification_email_updated: "notification_email";
   cdn_destination_created: "cdn_destination";
   cdn_destination_updated: "cdn_destination";
   cdn_destination_deleted: "cdn_destination";
