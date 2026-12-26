@@ -647,6 +647,41 @@ func TestPullSnapshot(t *testing.T) {
 	require.Equal(t, cursor(t, testCursorA), last.GetCursor())
 }
 
+// manyKeysStore has a file of 500 strings.
+type manyKeysStore struct{ fakeStore }
+
+func (manyKeysStore) Snapshot(_ context.Context, _ *harmoniav1.Scope, _ int, emit func([]*harmoniav1.Record) error) (string, error) {
+	page := make([]*harmoniav1.Record, 500)
+	for i := range page {
+		page[i] = keyRecord(fmt.Sprintf("screen.%d.title", i), 1)
+	}
+	return testCursorA, emit(page)
+}
+
+func TestPullIsCompressed(t *testing.T) {
+	h := newHarness(t, func(cfg *Config) { cfg.Store = manyKeysStore{} })
+	data, err := harmonia.Marshal(harmonia.FormatBinary, pullRequest(testToken, "", 0))
+	require.NoError(t, err)
+	size := func(acceptEncoding, contentEncoding string) int {
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, h.server.URL+"/v1/harmonia/pull", bytes.NewReader(data))
+		require.NoError(t, err)
+		request.Header.Set("Content-Type", contentTypeProtobuf)
+		// Setting the header also stops Go's client from decompressing the body.
+		request.Header.Set("Accept-Encoding", acceptEncoding)
+		response, err := http.DefaultClient.Do(request)
+		require.NoError(t, err)
+		defer func() { _ = response.Body.Close() }()
+		require.Equal(t, contentEncoding, response.Header.Get("Content-Encoding"))
+		body, err := io.ReadAll(response.Body)
+		require.NoError(t, err)
+		return len(body)
+	}
+	require.Less(t, size("gzip", "gzip"), size("identity", "")/2)
+
+	_, response := pull(t, h, pullRequest(testToken, "", 0))
+	require.Len(t, response.GetMessages()[0].GetSnapshot().GetRecords(), 500)
+}
+
 func TestPullDeltasWaitsForChange(t *testing.T) {
 	h := newHarness(t, nil)
 	go func() {

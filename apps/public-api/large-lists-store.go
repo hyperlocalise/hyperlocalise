@@ -50,32 +50,74 @@ func (s *postgresStore) listStringsWhere(ctx context.Context, where *sqlFilter, 
 		page := pageFromNearerEnd(inFiles, offset+limit-outsideFiles-skipped, skipped)
 		pageWhere := where.clone()
 		pageSQL := pageWhere.page(page.limit, page.offset)
-		// Every string is in a file of its own project, and the files are far fewer to sort.
-		// Only the page's own rows are read whole.
-		rows, err := s.queryStrings(ctx, `SELECT `+stringColumns+`
-			FROM (
-				SELECT k.id
-				FROM (
-					SELECT id, source_path FROM repository_source_files
-					WHERE organization_id = $1 AND project_id = $2
-					ORDER BY source_path`+page.direction+`
-				) f
-				CROSS JOIN LATERAL (
-					SELECT k.id, k.key FROM project_translation_keys k
-					WHERE k.repository_source_file_id = f.id AND `+pageWhere.sql()+`
-					ORDER BY k.key`+page.direction+`, k.id`+page.direction+`
-				) k
-				ORDER BY f.source_path`+page.direction+`, k.key`+page.direction+`, k.id`+page.direction+pageSQL+`
-			) page
-			JOIN project_translation_keys k ON k.id = page.id
-			JOIN repository_source_files f ON f.id = k.repository_source_file_id
-			ORDER BY f.source_path`+page.direction+`, k.key`+page.direction+`, k.id`+page.direction, pageWhere.args)
+		rows, err := s.queryStringsInFiles(ctx, pageWhere, page.direction, pageSQL, "")
 		if err != nil {
 			return nil, 0, err
 		}
 		items = append(items, inListOrder(page, rows)...)
 	}
 	return items, total, nil
+}
+
+// queryStringsInFiles reads a page of the strings in files, in direction. files is another condition
+// on them.
+func (s *postgresStore) queryStringsInFiles(ctx context.Context, where *sqlFilter, direction, pageSQL, files string) ([]translationString, error) {
+	order := `ORDER BY f.source_path` + direction + `, k.key` + direction + `, k.id` + direction
+	// Every string is in a file of its own project, and the files are far fewer to sort.
+	// Only the page's own rows are read whole.
+	return s.queryStrings(ctx, `SELECT `+stringColumns+`
+		FROM (
+			SELECT k.id
+			FROM (
+				SELECT id, source_path FROM repository_source_files
+				WHERE organization_id = $1 AND project_id = $2`+files+`
+				ORDER BY source_path`+direction+`
+			) f
+			CROSS JOIN LATERAL (
+				SELECT k.id, k.key FROM project_translation_keys k
+				WHERE k.repository_source_file_id = f.id AND `+where.sql()+`
+				ORDER BY k.key`+direction+`, k.id`+direction+`
+			) k
+			`+order+pageSQL+`
+		) page
+		JOIN project_translation_keys k ON k.id = page.id
+		JOIN repository_source_files f ON f.id = k.repository_source_file_id
+		`+order, where.args)
+}
+
+// listStringsAfter returns the strings that follow the cursor's in listStringsWhere's order.
+func (s *postgresStore) listStringsAfter(ctx context.Context, where *sqlFilter, limit int, cursor listCursor) ([]translationString, error) {
+	where = where.clone()
+	inFile := len(cursor.After) == 3
+	key, id := where.arg(cursor.After[0]), where.arg(cursor.After[1])
+	afterKey := fmt.Sprintf("(k.key, k.id) > (%s, %s::uuid)", key, id)
+	if cursor.Total < s.largeList() {
+		after := "(f.source_path IS NOT NULL OR " + afterKey + ")"
+		if inFile {
+			after = fmt.Sprintf("(f.source_path, k.key, k.id) > (%s, %s, %s::uuid)", where.arg(cursor.After[2]), key, id)
+		}
+		where.conditions = append(where.conditions, after)
+		pageSQL := where.page(limit, 0)
+		return s.queryStrings(ctx, `SELECT `+stringColumns+stringFrom+` WHERE `+where.sql()+`
+			ORDER BY f.source_path ASC NULLS FIRST, k.key ASC, k.id ASC`+pageSQL, where.args)
+	}
+	if inFile {
+		path := where.arg(cursor.After[2])
+		where.conditions = append(where.conditions, "(f.source_path > "+path+" OR "+afterKey+")")
+		return s.queryStringsInFiles(ctx, where, " ASC", where.page(limit, 0), " AND source_path >= "+path)
+	}
+	outside := where.clone()
+	outside.conditions = append(outside.conditions, "k.repository_source_file_id IS NULL", afterKey)
+	pageSQL := outside.page(limit, 0)
+	items, err := s.queryStrings(ctx, `SELECT `+stringColumns+stringFrom+` WHERE `+outside.sql()+`
+		ORDER BY k.key ASC, k.id ASC`+pageSQL, outside.args)
+	if err != nil || len(items) == limit {
+		return items, err
+	}
+	// The rest of the page is the first strings in files, which need no key.
+	where.args = where.args[:len(where.args)-2]
+	rows, err := s.queryStringsInFiles(ctx, where, " ASC", where.page(limit-len(items), 0), "")
+	return append(items, rows...), err
 }
 
 func (s *postgresStore) queryStrings(ctx context.Context, query string, args []any) ([]translationString, error) {

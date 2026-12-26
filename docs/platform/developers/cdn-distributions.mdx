@@ -30,7 +30,7 @@ https://api.hyperlocalise.com/ota/{hash}/manifest.json
 https://api.hyperlocalise.com/ota/{hash}/content/{locale}/{exportPath}
 ```
 
-`GET` and `HEAD` only. No personal access token. Unknown or revoked hashes return `404` without saying whether the hash ever existed. Responses cache for one hour (`Cache-Control: public, max-age=3600`). Clients should still poll no faster than every 15 minutes.
+`GET` and `HEAD` only. No personal access token. Unknown or revoked hashes return `404` without saying whether the hash ever existed. Responses cache for one hour (`Cache-Control: public, max-age=3600`). They are compressed with gzip when the client accepts it, and carry an `ETag`: send it back in `If-None-Match` to get an empty `304` when nothing changed. Clients should still poll no faster than every 15 minutes.
 
 Create a distribution on a **version branch**. The snapshot is that branch's approved, non-hidden strings. A custom S3 destination uses the **public base URL** you configured instead; the path layout under that origin is the same.
 

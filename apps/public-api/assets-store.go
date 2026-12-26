@@ -95,6 +95,8 @@ type memoryEntryFilters struct {
 	Search       string
 	Limit        int
 	Offset       int
+	// Cursor starts the page after its row instead of at Offset.
+	Cursor *listCursor
 }
 
 // accessibleGlossaryPredicate mirrors go-svc's glossaryAccessPredicate: org glossaries are
@@ -343,16 +345,23 @@ func (s *postgresStore) listMemoryEntries(ctx context.Context, actor principal, 
 	if filters.Search != "" {
 		where.add(`(e.source_text ILIKE ? ESCAPE '\' OR e.target_text ILIKE ? ESCAPE '\')`, escapeLikeContains(filters.Search))
 	}
-	total, err := s.countRows(ctx, `SELECT count(*) FROM memory_entries e WHERE `+where.sql(), where.args)
-	if err != nil {
-		return nil, 0, fmt.Errorf("count memory entries: %w", err)
-	}
-	if filters.Offset >= total {
-		return []memoryEntry{}, total, nil
+	var total int
+	var page listPage
+	if cursor := filters.Cursor; cursor != nil {
+		total, page = cursor.Total, listPage{limit: filters.Limit, direction: " ASC"}
+		where.conditions = append(where.conditions, fmt.Sprintf("(e.updated_at, e.id) < (%s::text::timestamptz, %s::uuid)",
+			where.arg(cursor.After[0]), where.arg(cursor.After[1])))
+	} else {
+		if total, err = s.countRows(ctx, `SELECT count(*) FROM memory_entries e WHERE `+where.sql(), where.args); err != nil {
+			return nil, 0, fmt.Errorf("count memory entries: %w", err)
+		}
+		if filters.Offset >= total {
+			return []memoryEntry{}, total, nil
+		}
+		page = pageFromNearerEnd(total, filters.Limit, filters.Offset)
 	}
 	// updated_at and id go the same way, as in the index on them: an import gives all its entries one
 	// time, so any other order sorts the whole memory for each page.
-	page := pageFromNearerEnd(total, filters.Limit, filters.Offset)
 	direction := " DESC"
 	if page.direction == direction {
 		direction = " ASC"

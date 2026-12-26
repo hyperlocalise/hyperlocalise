@@ -43,6 +43,7 @@ go_test(
     ],
     embed = [":memoryinterchange"],
     deps = [
+        "//internal/i18n/editor-export",
         "//internal/i18n/memoryinterchange/fixtures",
         "@com_github_stretchr_testify//require",
         "@com_github_xuri_excelize_v2//:excelize",

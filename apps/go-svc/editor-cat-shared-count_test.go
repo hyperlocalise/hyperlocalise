@@ -6,12 +6,13 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/stretchr/testify/require"
 )
 
 func TestSharedCountNeverStartedBeforeTheRequest(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		var counts editorCatSharedCounts
+		counts := editorCatSharedCounts{work: background.NewGroup()}
 		reads := 0
 		release := make(chan struct{})
 		read := func(context.Context) (int, error) {
@@ -44,7 +45,7 @@ func TestSharedCountNeverStartedBeforeTheRequest(t *testing.T) {
 
 func TestSharedCountOutlivesTheRequestThatStartedIt(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		var counts editorCatSharedCounts
+		counts := editorCatSharedCounts{work: background.NewGroup()}
 		release := make(chan struct{})
 		read := func(ctx context.Context) (int, error) {
 			<-release
@@ -78,4 +79,36 @@ func TestSharedCountReportsAFailureOnce(t *testing.T) {
 	got, err := counts.start(t.Context(), "list", func(context.Context) (int, error) { return 3, nil })()
 	require.NoError(t, err)
 	require.Equal(t, 3, got)
+}
+
+func TestSharedCountSurvivesAPanic(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		counts := editorCatSharedCounts{work: background.NewGroup()}
+		reads := 0
+		release := make(chan struct{})
+		read := func(context.Context) (int, error) {
+			reads++
+			if reads == 1 {
+				<-release
+				panic("count failed")
+			}
+			return reads, nil
+		}
+		first := counts.start(t.Context(), "list", read)
+		synctest.Wait()
+		// This one waits for the count after the one that panics.
+		second := counts.start(t.Context(), "list", read)
+		close(release)
+
+		_, err := first()
+		require.ErrorIs(t, err, errEditorCatSharedCountStopped)
+		got, err := second()
+		require.NoError(t, err)
+		require.Equal(t, 2, got)
+		synctest.Wait()
+		require.Empty(t, counts.runs)
+		got, err = counts.start(t.Context(), "list", read)()
+		require.NoError(t, err)
+		require.Equal(t, 3, got)
+	})
 }

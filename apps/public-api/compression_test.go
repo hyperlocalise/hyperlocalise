@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -59,12 +60,36 @@ func TestCompressionMiddleware(t *testing.T) {
 	require.Equal(t, large, got)
 
 	for path, acceptEncoding := range map[string]string{
-		"/v1/strings": "identity", "/v1/small": "gzip", "/v1/files/1/download": "gzip", "/ota/manifest": "gzip",
+		"/v1/strings": "identity", "/v1/small": "gzip", "/v1/files/1/download": "gzip",
 	} {
 		encoding, _ = get(path, acceptEncoding)
 		require.Empty(t, encoding, path)
 	}
+	encoding, _ = get("/ota/manifest", "gzip")
+	require.Equal(t, "gzip", encoding)
 	encoding, body = get("/v1/export", "gzip")
-	require.Empty(t, encoding)
+	require.Equal(t, "gzip", encoding)
+	reader, err = gzip.NewReader(bytes.NewReader(body))
+	require.NoError(t, err)
+	body, err = io.ReadAll(reader)
+	require.NoError(t, err)
 	require.Equal(t, csv+csv, string(body))
+}
+
+// An export that fails halfway must not look like a complete file.
+func TestCompressedExportThatFailsIsCutOff(t *testing.T) {
+	server := httptest.NewServer(compressionMiddleware(requestLogMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		writeInterchangeFile(w, r, interchangeFile{
+			ContentType: "text/csv", Filename: "a.csv", Body: []byte(strings.Repeat("en,fr,Home,Accueil\n", 200)),
+			more: func(context.Context) ([]byte, error) { return nil, errors.New("db down") },
+		})
+	}))))
+	defer server.Close()
+	resp, err := server.Client().Get(server.URL + "/v1/export") // Go's client asks for gzip.
+	if err != nil {
+		return // The connection ended before the headers.
+	}
+	defer func() { _ = resp.Body.Close() }()
+	_, err = io.ReadAll(resp.Body)
+	require.Error(t, err)
 }

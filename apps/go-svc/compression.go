@@ -4,25 +4,13 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/klauspost/compress/gzhttp"
+	"github.com/hyperlocalise/hyperlocalise/internal/httpcompress"
 )
 
-// compressionMinBytes is about one network packet. A smaller response arrives no sooner compressed.
-const compressionMinBytes = 1024
-
-// compressionMiddleware compresses JSON for clients that accept gzip. Neither the load balancer nor
-// the DNS name in front of go-svc compresses. It goes outside requestLogMiddleware, which finds its
-// own response writer by type and logs the uncompressed size.
+// compressionMiddleware goes outside requestLogMiddleware, which finds its own response writer by
+// type and logs the uncompressed size.
 func compressionMiddleware(next http.Handler) http.Handler {
-	wrap, err := gzhttp.NewWrapper(
-		gzhttp.MinSize(compressionMinBytes),
-		gzhttp.ContentTypes([]string{"application/json"}),
-		gzhttp.EnableZstd(false),
-	)
-	if err != nil {
-		panic(err) // Only a wrong option above can cause this.
-	}
-	compressed := wrap(next)
+	compressed := httpcompress.Handler(next, httpcompress.Text)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if streamsResponse(r.URL.Path) {
 			next.ServeHTTP(w, r)

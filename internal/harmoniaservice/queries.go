@@ -210,30 +210,43 @@ func (s QueryStore) Changes(ctx context.Context, scope *harmoniav1.Scope, change
 	return out, nil
 }
 
-// oldQueries reads the queries that the records belong to, with all their replies, unless they are
-// too new for a client's snapshot to have left them out.
+// oldQueries reads the queries that the records belong to, with all their replies, when a client's
+// snapshot can have left them out.
+//
+// A query that itself changed may have been closed until now, so its age decides. A reply leaves its
+// query as it was: if that is open or changed recently, every client has it, or gets it with the
+// change that made it so.
 func (s QueryStore) oldQueries(ctx context.Context, scope *harmoniav1.Scope, records []*harmoniav1.Record) ([]*harmoniav1.Record, error) {
-	var ids []string
+	since := time.Now().Add(-recentQueries)
+	var old, changed, replied []string
+	for _, record := range records {
+		if query := record.GetQuery(); query != nil {
+			changed = append(changed, query.GetId())
+			if query.GetCreatedAt().AsTime().Before(since) {
+				old = append(old, query.GetId())
+			}
+		}
+	}
 	for _, record := range records {
 		id := record.GetQueryReply().GetQueryId()
-		if query := record.GetQuery(); query != nil {
-			id = query.GetId()
-		}
-		if !slices.Contains(ids, id) {
-			ids = append(ids, id)
+		if id != "" && !slices.Contains(changed, id) && !slices.Contains(replied, id) {
+			replied = append(replied, id)
 		}
 	}
-	if len(ids) == 0 {
+	if len(replied) > 0 {
+		rows, err := s.Pool.Query(ctx, `select id::text from issue_sheet_issues
+            where id = any($1::uuid[]) and resolved_at is not null and updated_at < $2`, replied, since)
+		if err != nil {
+			return nil, fmt.Errorf("find old queries: %w", err)
+		}
+		closed, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return nil, fmt.Errorf("find old queries: %w", err)
+		}
+		old = append(old, closed...)
+	}
+	if len(old) == 0 {
 		return nil, nil
-	}
-	rows, err := s.Pool.Query(ctx, `select id::text from issue_sheet_issues where id = any($1::uuid[]) and created_at < $2`,
-		ids, time.Now().Add(-recentQueries))
-	if err != nil {
-		return nil, fmt.Errorf("find old queries: %w", err)
-	}
-	old, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil || len(old) == 0 {
-		return nil, err
 	}
 	var whole []*harmoniav1.Record
 	for _, read := range queryReads {

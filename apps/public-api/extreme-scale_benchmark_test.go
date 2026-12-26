@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -171,6 +172,8 @@ type extremeRequest struct {
 	name, method, path, body string
 	// clients also sends the request from this many integrations at once.
 	clients int
+	// next times the page after path's, read with its cursor.
+	next bool
 	// export is for a file that is sent in parts, each with its own time to write it.
 	export bool
 }
@@ -186,6 +189,7 @@ func (w extremeWorkspace) requests() []extremeRequest {
 		{name: "list strings", path: project + "/strings?limit=100", clients: 32},
 		{name: "list strings, last page", path: fmt.Sprintf("%s/strings?limit=100&offset=%d", project, w.strings-100)},
 		{name: "list strings, middle page", path: fmt.Sprintf("%s/strings?limit=100&offset=%d", project, w.strings/2)},
+		{name: "list strings, middle page, next by cursor", path: fmt.Sprintf("%s/strings?limit=100&offset=%d", project, w.strings/2), next: true},
 		{name: "list strings of a file", path: project + "/strings?limit=100&filePath=files/7.json"},
 		{name: "search strings, common word", path: project + "/strings?limit=100&search=settings"},
 		{name: "search strings, rare word", path: fmt.Sprintf("%s/strings?limit=100&search=product+%d", project, w.strings-1)},
@@ -194,6 +198,7 @@ func (w extremeWorkspace) requests() []extremeRequest {
 		{name: "list translations", path: project + "/translations?limit=100&locale=fr", clients: 32},
 		{name: "list translations, last page", path: fmt.Sprintf("%s/translations?limit=100&locale=fr&offset=%d", project, w.strings*9/10-100)},
 		{name: "list translations, middle page", path: fmt.Sprintf("%s/translations?limit=100&locale=fr&offset=%d", project, w.strings*9/20)},
+		{name: "list translations, middle page, next by cursor", path: fmt.Sprintf("%s/translations?limit=100&locale=fr&offset=%d", project, w.strings*9/20), next: true},
 		{name: "list approved translations", path: project + "/translations?limit=100&locale=fr&status=approved"},
 		{name: "list translations changed in the last hour", path: project + "/translations?limit=100&locale=fr&updatedSince=" + recently},
 		{name: "locale progress", path: project + "/locales", clients: 32},
@@ -208,6 +213,7 @@ func (w extremeWorkspace) requests() []extremeRequest {
 		{name: "list queries", path: "/v1/queries?limit=100"},
 		{name: "list memory entries", path: "/v1/translation-memories/" + w.memory + "/entries?limit=100", clients: 32},
 		{name: "list memory entries, last page", path: fmt.Sprintf("/v1/translation-memories/%s/entries?limit=100&offset=%d", w.memory, min(w.memoryEntries-100, 1_000_000))},
+		{name: "list memory entries, offset 1,000,000, next by cursor", path: fmt.Sprintf("/v1/translation-memories/%s/entries?limit=100&offset=%d", w.memory, min(w.memoryEntries-100, 1_000_000)), next: true},
 		{name: "search memory entries", path: "/v1/translation-memories/" + w.memory + "/entries?limit=100&search=cfcd"},
 		{name: "export a memory", path: "/v1/translation-memories/" + w.memory + "/export?format=tmx&reviewStatus=all", export: true},
 		{name: "list glossary terms", path: "/v1/glossaries/" + w.glossary + "/terms?limit=100"},
@@ -224,6 +230,9 @@ func (w extremeWorkspace) benchmark(b *testing.B) {
 	store.pool, store.reads = pool, newSharedReads()
 	handler := newHandlerWithOutbound(authFunc(func(context.Context, string) (principal, error) { return actor, nil }), &store, nil, withAPIPool(pool))
 	for _, request := range w.requests() {
+		if request.next {
+			request.path = nextPagePath(b, handler, request.path)
+		}
 		if request.export {
 			b.Run(request.name, func(b *testing.B) { benchmarkExtremeExport(b, handler, request) })
 			continue
@@ -262,6 +271,26 @@ func (w extremeWorkspace) benchmark(b *testing.B) {
 			})
 		}
 	}
+}
+
+// nextPagePath is the request for the page after path's, which has an offset.
+func nextPagePath(b *testing.B, handler http.Handler, path string) string {
+	b.Helper()
+	r := httptest.NewRequest(http.MethodGet, path, nil)
+	r.Header.Set("X-Api-Key", "hl_test")
+	w := serve(handler, r)
+	var body struct {
+		Pagination pagination `json:"pagination"`
+	}
+	require.NoError(b, json.Unmarshal(w.Body.Bytes(), &body), w.Body.String())
+	require.NotEmpty(b, body.Pagination.NextCursor)
+	target, err := url.Parse(path)
+	require.NoError(b, err)
+	query := target.Query()
+	query.Del("offset")
+	query.Set("cursor", body.Pagination.NextCursor)
+	target.RawQuery = query.Encode()
+	return target.String()
 }
 
 // benchmarkExtremeExport also reports the most memory in use while the file is made: a task that uses
