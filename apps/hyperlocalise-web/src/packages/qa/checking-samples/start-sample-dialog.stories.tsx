@@ -58,7 +58,7 @@ export const Default: Story = {
     await open();
     await userEvent.click(screen.getByRole("button", { name: /Reviewer/ }));
     await userEvent.click(await screen.findByRole("option", { name: /Lena Vogt/ }));
-    await userEvent.click(screen.getByRole("button", { name: /Create task/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Create job/ }));
     await waitFor(() =>
       expect(args.onStart).toHaveBeenCalledWith({
         targetLocale: "de-DE",

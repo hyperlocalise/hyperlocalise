@@ -31,9 +31,9 @@ export const jobStatusDialogsMessages = defineMessages({
   },
   completeTaskAnyway: {
     defaultMessage: "Complete anyway",
-    id: "6Fkq5nyQ7b",
+    id: "kDdNfxgqqW",
     description:
-      "Confirm button that lets a reviewer or manager finish a task although some of its strings are not translated",
+      "Confirm button that lets a reviewer or manager finish a job although some of its strings are not translated",
   },
   keepJob: {
     defaultMessage: "Keep job",
@@ -42,55 +42,55 @@ export const jobStatusDialogsMessages = defineMessages({
   },
   keepTaskOpen: {
     defaultMessage: "Keep open",
-    id: "sTc8os2V6k",
-    description: "Dismiss button in the mark task done confirmation dialog",
+    id: "q64Zh7kvez",
+    description: "Dismiss button in the mark job done confirmation dialog",
   },
   markTaskDone: {
     defaultMessage: "Mark done",
-    id: "pMZzEwjsIu",
-    description: "Button that marks a proofread task for people as done",
+    id: "JDWQ5Z7t1w",
+    description: "Button that marks a proofread job for people as done",
   },
   markTaskDoneAnyway: {
     defaultMessage: "Mark done anyway",
-    id: "c5YeTx9J7G",
-    description: "Confirm button that finishes a task although queries are still open",
+    id: "QqRa1d8oxN",
+    description: "Confirm button that finishes a job although queries are still open",
   },
   markTaskDoneDescription: {
     defaultMessage:
-      "The task moves to done. Unfinished strings stay as they are, and later edits no longer count towards this task until a manager reopens it.",
-    id: "pZyVJpHvta",
-    description: "Body of the confirmation dialog for marking a task for people done",
+      "The job moves to done. Unfinished strings stay as they are, and later edits no longer count towards this job until a manager reopens it.",
+    id: "arK9sv/JPo",
+    description: "Body of the confirmation dialog for marking a job for people done",
   },
   markTaskDoneOpenQueries: {
     defaultMessage:
-      "{count, plural, one {# query is still open on this task's languages. Answer it first, or mark the task done anyway.} other {# queries are still open on this task's languages. Answer them first, or mark the task done anyway.}}",
-    id: "RDRyzJUSs9",
-    description: "Mark task done dialog body when open queries remain on the task's languages",
+      "{count, plural, one {# query is still open on this job's languages. Answer it first, or mark the job done anyway.} other {# queries are still open on this job's languages. Answer them first, or mark the job done anyway.}}",
+    id: "DNfYLMq+5l",
+    description: "Mark job done dialog body when open queries remain on the job's languages",
   },
   markTaskDoneTitle: {
-    defaultMessage: "Mark this task done?",
-    id: "+7oMmGxk5W",
-    description: "Title of the confirmation dialog for marking a task for people done",
+    defaultMessage: "Mark this job done?",
+    id: "anBcr9mUoj",
+    description: "Title of the confirmation dialog for marking a job for people done",
   },
   markTaskDoneUntranslated: {
     defaultMessage:
-      "{count, plural, one {# string of this task is not translated yet. Translate it before marking the task done.} other {# strings of this task are not translated yet. Translate them before marking the task done.}}",
-    id: "grz6L1v1Sb",
+      "{count, plural, one {# string of this job is not translated yet. Translate it before marking the job done.} other {# strings of this job are not translated yet. Translate them before marking the job done.}}",
+    id: "WVdlqCueJv",
     description:
-      "Mark task done dialog body when some of the task's strings have no translation in one of its languages",
+      "Mark job done dialog body when some of the job's strings have no translation in one of its languages",
   },
   markTaskDoneUntranslatedManager: {
     defaultMessage:
-      "{count, plural, one {# string of this task is not translated yet. You can still complete the task, and the activity log will record it.} other {# strings of this task are not translated yet. You can still complete the task, and the activity log will record them.}}",
-    id: "aW+lLzlDy0",
+      "{count, plural, one {# string of this job is not translated yet. You can still complete the job, and the activity log will record it.} other {# strings of this job are not translated yet. You can still complete the job, and the activity log will record them.}}",
+    id: "672t+L6ljy",
     description:
-      "Mark task done dialog body for a reviewer or manager when some of the task's strings have no translation",
+      "Mark job done dialog body for a reviewer or manager when some of the job's strings have no translation",
   },
   showUntranslatedStrings: {
     defaultMessage: "Show untranslated strings",
-    id: "m/CkDFzxZr",
+    id: "m00niaA3f1",
     description:
-      "Link in the Mark task done dialog that opens the editor filtered to the task's untranslated strings",
+      "Link in the Mark job done dialog that opens the editor filtered to the job's untranslated strings",
   },
   becomes: {
     defaultMessage: "becomes",
@@ -99,35 +99,35 @@ export const jobStatusDialogsMessages = defineMessages({
       "Read out between the status a job has now and the one it gets, such as In progress becomes Done",
   },
   staysOpen: {
-    defaultMessage: "The task stays open for now.",
-    id: "LNwxXU/KBH",
+    defaultMessage: "The job stays open for now.",
+    id: "v/u0aYAHo+",
     description:
-      "Body of the dialog for marking a task done, when some strings are not translated and the reader may not finish it anyway",
+      "Body of the dialog for marking a job done, when some strings are not translated and the reader may not finish it anyway",
   },
   cancelAll: {
     defaultMessage: "Cancel all",
-    id: "+2L43/rjR6",
-    description: "Button that cancels a job and every unfinished task that comes after it",
+    id: "o8sVY2Unqk",
+    description: "Button that cancels a job and every unfinished job that comes after it",
   },
   cancelLater: {
     defaultMessage:
-      "{count, plural, one {Also cancel the # task that comes after it} other {Also cancel the # tasks that come after it}}",
-    id: "J6xxTKmZ2L",
-    description: "Checkbox in the dialog that cancels a job which other tasks wait for",
+      "{count, plural, one {Also cancel the # job that comes after it} other {Also cancel the # jobs that come after it}}",
+    id: "+rd1KvOk5I",
+    description: "Checkbox in the dialog that cancels a job which other jobs wait for",
   },
   laterWait: {
     defaultMessage:
       "{count, plural, one {It keeps waiting and doesn't open.} other {They keep waiting and don't open.}}",
-    id: "4pFTt/KYxd",
+    id: "9eO349/VlT",
     description:
-      "Under the checkbox for the tasks after a job, while it is not ticked: what happens to them",
+      "Under the checkbox for the jobs after a job, while it is not ticked: what happens to them",
   },
   laterCancelled: {
     defaultMessage:
       "{count, plural, one {Leave this unticked if it is still needed.} other {Leave this unticked if they are still needed.}}",
-    id: "AU8/dlv4lx",
+    id: "8eEsRosB1T",
     description:
-      "Under the checkbox for the tasks after a job, while it is ticked: when to leave them",
+      "Under the checkbox for the jobs after a job, while it is ticked: when to leave them",
   },
   markFailedTitle: {
     defaultMessage: "Mark job as failed?",
@@ -152,20 +152,20 @@ export const jobStatusDialogsMessages = defineMessages({
   },
   reopenTask: {
     defaultMessage: "Reopen",
-    id: "DDOtrbYfum",
-    description: "Button on a done task's page that puts the task back to open for its assignee",
+    id: "zaY0toJF0n",
+    description: "Button on a done job's page that puts the job back to open for its assignee",
   },
   reopenTaskTitle: {
-    defaultMessage: "Reopen this task?",
-    id: "hxu6oqyRrb",
+    defaultMessage: "Reopen this job?",
+    id: "aEZn4F+obD",
     description:
-      "Title of the confirmation dialog for reopening a task for people that was marked done",
+      "Title of the confirmation dialog for reopening a job for people that was marked done",
   },
   reopenTaskDescription: {
     defaultMessage:
-      "The task opens again for its assignee, who can edit its strings and mark it done again. A step after it that already opened waits until then.",
-    id: "ToxVyT1iUg",
+      "The job opens again for its assignee, who can edit its strings and mark it done again. A step after it that already opened waits until then.",
+    id: "2NOw1arPKA",
     description:
-      "Body of the confirmation dialog for reopening a task for people that was marked done",
+      "Body of the confirmation dialog for reopening a job for people that was marked done",
   },
 });

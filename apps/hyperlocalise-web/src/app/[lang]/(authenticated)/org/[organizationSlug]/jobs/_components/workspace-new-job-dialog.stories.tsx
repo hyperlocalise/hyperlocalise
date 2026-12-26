@@ -58,7 +58,7 @@ export const Default: Story = {
     await expect(await screen.findByLabelText("Title")).toBeInTheDocument();
     await expect(await screen.findByLabelText("Description")).toBeInTheDocument();
     await expect(screen.queryByLabelText("Source language")).not.toBeInTheDocument();
-    await expect(await screen.findByRole("button", { name: /^Task type:/ })).toHaveTextContent(
+    await expect(await screen.findByRole("button", { name: /^Job type:/ })).toHaveTextContent(
       "Translation",
     );
     await expect(

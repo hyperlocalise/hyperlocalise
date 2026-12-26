@@ -123,7 +123,7 @@ export const ActionFailed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Send back" }));
-    await expect(await canvas.findByText("Couldn't send the task back")).toBeVisible();
+    await expect(await canvas.findByText("Couldn't send the job back")).toBeVisible();
   },
 };
 
@@ -151,7 +151,7 @@ export const StartsTheLastLanguage: Story = {
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: /Reviewer/ }));
     await userEvent.click(await screen.findByRole("option", { name: /Lena Vogt/ }));
-    await userEvent.click(within(dialog).getByRole("button", { name: /Create task/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: /Create job/ }));
     await waitFor(() => expect(canvas.getByText("Not started")).toBeInTheDocument());
     await expect(dialog).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

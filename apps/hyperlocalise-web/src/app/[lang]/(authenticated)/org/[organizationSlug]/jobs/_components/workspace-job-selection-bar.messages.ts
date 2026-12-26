@@ -37,10 +37,10 @@ export const workspaceJobSelectionBarMessages = defineMessages({
   },
   cancelledWithLater: {
     defaultMessage:
-      "{count, plural, one {# job cancelled, counting the later tasks} other {# jobs cancelled, counting the later tasks}}",
-    id: "OepRY70QjM",
+      "{count, plural, one {# job cancelled, counting the later jobs} other {# jobs cancelled, counting the later jobs}}",
+    id: "nC1YJQXDcT",
     description:
-      "In the bar for selected jobs, after cancelling selected jobs together with the later tasks the cancel also cancelled; the count includes those tasks",
+      "In the bar for selected jobs, after cancelling selected jobs together with the later jobs the cancel also cancelled; the count includes those jobs",
   },
   notFoundSkipped: {
     defaultMessage:

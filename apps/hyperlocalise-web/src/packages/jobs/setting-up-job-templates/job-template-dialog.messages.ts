@@ -94,13 +94,13 @@ export const jobTemplateDialogMessages = defineMessages({
   },
   presetFirstReviewTitle: {
     defaultMessage: "First review",
-    id: "IQfxvrcyq8",
-    description: "Default task title of the first review in a two-step review job template",
+    id: "SEs755ioMI",
+    description: "Default job title of the first review in a two-step review job template",
   },
   presetSecondReviewTitle: {
     defaultMessage: "Second review",
-    id: "j23mMPE2eR",
-    description: "Default task title of the second review in a two-step review job template",
+    id: "BaFLOdj3gV",
+    description: "Default job title of the second review in a two-step review job template",
   },
   presetBlank: {
     defaultMessage: "Blank",
@@ -185,9 +185,9 @@ export const jobTemplateDialogMessages = defineMessages({
     description: "Heading of one step in the job template editor",
   },
   stepKindLabel: {
-    defaultMessage: "Task",
-    id: "4lvdTb5Yg6",
-    description: "Label of the select for a job template step's task type",
+    defaultMessage: "Job type",
+    id: "PR7XEbto4+",
+    description: "Label of the select for a job template step's job type",
   },
   stepKindTranslate: {
     defaultMessage: "Translate",
@@ -206,18 +206,18 @@ export const jobTemplateDialogMessages = defineMessages({
   },
   stepTitleLabel: {
     defaultMessage: "Title",
-    id: "HBz9wZo4b2",
-    description: "Label of a job template step's optional task title prefix",
+    id: "4yGitbQ7RS",
+    description: "Label of a job template step's optional job title prefix",
   },
   dueInHoursLabel: {
     defaultMessage: "Due in hours",
-    id: "e8FDGgnS15",
-    description: "Label of the field for how many hours after it opens a step's task is due",
+    id: "xWGwPLpqsy",
+    description: "Label of the field for how many hours after it opens a step's job is due",
   },
   dueNever: {
     defaultMessage: "No due date",
-    id: "mDvWN7gHQp",
-    description: "In the empty field for the hours until a job template step's task is due",
+    id: "ALYNclNCRD",
+    description: "In the empty field for the hours until a job template step's job is due",
   },
   hoursInvalid: {
     defaultMessage: "Enter a whole number from 1 to {max}, or leave it empty.",
@@ -233,8 +233,8 @@ export const jobTemplateDialogMessages = defineMessages({
   },
   differentReviewerLabel: {
     defaultMessage: "Different reviewer",
-    id: "TMPKn8iqRM",
-    description: "Label of the select for who may not own a job template step's task",
+    id: "4A+J9cvVMO",
+    description: "Label of the select for who may not own a job template step's job",
   },
   differentReviewerNone: {
     defaultMessage: "Off",
@@ -242,8 +242,8 @@ export const jobTemplateDialogMessages = defineMessages({
     description: "Different reviewer option: nobody is excluded",
   },
   differentReviewerPrevious: {
-    defaultMessage: "Not whoever has the task before",
-    id: "aZI3VKpKL0",
+    defaultMessage: "Not whoever has the job before",
+    id: "S1MfpnIgXd",
     description: "Different reviewer option: the owner of the step right before is excluded",
   },
   differentReviewerAllEarlier: {

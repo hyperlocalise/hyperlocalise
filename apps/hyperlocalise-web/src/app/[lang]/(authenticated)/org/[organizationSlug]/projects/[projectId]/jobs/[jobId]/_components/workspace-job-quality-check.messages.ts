@@ -22,14 +22,14 @@ export const workspaceJobQualityCheckMessages = defineMessages({
   },
   checkTitle: {
     defaultMessage: "Quality check: {job}",
-    id: "iBM8lD9btj",
+    id: "Fm3a1xavtV",
     description:
-      "Name of the task that a reviewer gets to check some strings of a finished job. {job} is the name of that job",
+      "Name of the job that a reviewer gets to check some strings of a finished job. {job} is the name of that job",
   },
   restTitle: {
     defaultMessage: "Proofread the rest: {job}",
-    id: "GUOEegjG2m",
+    id: "gjAlXdfYAN",
     description:
-      "Name of the proofread task on the strings that a quality check did not look at. {job} is the name of the checked job",
+      "Name of the proofread job on the strings that a quality check did not look at. {job} is the name of the checked job",
   },
 });

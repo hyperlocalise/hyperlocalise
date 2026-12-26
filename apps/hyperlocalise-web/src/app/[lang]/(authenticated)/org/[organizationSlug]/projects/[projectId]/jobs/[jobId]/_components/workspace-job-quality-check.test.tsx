@@ -114,7 +114,7 @@ describe("WorkspaceJobQualityCheck", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Reviewer/ }));
     const [reviewer] = sampleReviewers;
     await userEvent.click(await screen.findByRole("option", { name: reviewer!.name }));
-    await userEvent.click(screen.getByRole("button", { name: "Create task" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create job" }));
 
     await waitFor(() =>
       expect(mocks.startQualitySample).toHaveBeenCalledWith(
@@ -192,7 +192,7 @@ describe("QualityCheckPageContent", () => {
     expect(mocks.checkSampleString).toHaveBeenCalledWith("acme", "job_check", "string_1");
     await userEvent.click(await screen.findByRole("button", { name: "Finish check" }));
     expect(mocks.finishQualitySample).toHaveBeenCalledWith("acme", "job_check");
-    expect(await screen.findByRole("link", { name: "Back to the task" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Back to the job" })).toHaveAttribute(
       "href",
       "/org/acme/projects/project_1/jobs/job_1",
     );
