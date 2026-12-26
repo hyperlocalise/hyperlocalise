@@ -24,13 +24,20 @@ func BenchmarkDatabaseEditorList(b *testing.B) {
 		b.Run(fmt.Sprintf("strings=%d", stringCount), func(b *testing.B) {
 			api, scope := editorCatTestAPI(b, "admin")
 			seedLargeProject(b, scope, stringCount)
-			api.Pool, _ = testenv.PoolWithConnections(b, goSvcMaxDBConns)
+			pool, statements := testenv.PoolWithConnections(b, goSvcMaxDBConns)
+			api.Pool = pool
 			for _, list := range editorListRequests {
 				b.Run(list.name, func(b *testing.B) {
+					var count testenv.StatementCount
 					for b.Loop() {
-						rec := editorCatRequestScope(api, scope, http.MethodGet, editorListPath(scope, list.query, stringCount), "")
-						require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+						count = statements.During(func() {
+							rec := editorCatRequestScope(api, scope, http.MethodGet, editorListPath(scope, list.query, stringCount), "")
+							require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+						})
 					}
+					// The database is next to the benchmark, and across a network from go-svc. Each
+					// round trip adds that distance to the time.
+					b.ReportMetric(float64(count.RoundTrips), "round-trips/op")
 				})
 			}
 		})

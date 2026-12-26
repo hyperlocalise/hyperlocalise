@@ -76,9 +76,12 @@ func QaModes(policy []byte, targetLocale string) []string {
 	return modes
 }
 
+// QaPolicySQL reads a project's QA policy by project and organization.
+const QaPolicySQL = `select qa_check_policy from projects where id=$1 and organization_id=$2`
+
 func LoadQaPolicy(ctx context.Context, db DB, organizationID, projectID string) ([]byte, error) {
 	var policy []byte
-	err := db.QueryRow(ctx, `select qa_check_policy from projects where id=$1 and organization_id=$2`, projectID, organizationID).Scan(&policy)
+	err := db.QueryRow(ctx, QaPolicySQL, projectID, organizationID).Scan(&policy)
 	return policy, err
 }
 

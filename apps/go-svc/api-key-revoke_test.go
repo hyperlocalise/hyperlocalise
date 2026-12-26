@@ -163,6 +163,10 @@ func (p *unreachableAPIKeyPool) Begin(context.Context) (pgx.Tx, error) {
 	return nil, errUnexpectedAPIKeyQuery
 }
 
+func (p *unreachableAPIKeyPool) SendBatch(_ context.Context, batch *pgx.Batch) pgx.BatchResults {
+	return pgx.FailedBatchResults(batch, errUnexpectedAPIKeyQuery)
+}
+
 type unreachableAPIKeyRow struct{}
 
 func (unreachableAPIKeyRow) Scan(...any) error { return errUnexpectedAPIKeyQuery }

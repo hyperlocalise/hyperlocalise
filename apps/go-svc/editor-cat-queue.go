@@ -17,6 +17,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/contenteditor"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
@@ -168,6 +169,9 @@ type editorCatQueueFile struct {
 	// Sent only when the request asks with includeTargets=true: the page's translations in the
 	// queue's locale, with QA, so the editor draws a page from one request.
 	Targets []editorCatTargetRow `json:"targets,omitempty"`
+
+	// sourceFileID is the queue's one file, when loading its strings looked it up.
+	sourceFileID string
 }
 
 type editorCatDocumentView struct {
@@ -440,7 +444,10 @@ func editorCatQueueKind(sourcePath string) string {
 }
 
 func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery) (editorCatQueueFile, error) {
-	sourceFileID, err := api.sourceFileID(r, actor, project, query.sourcePath)
+	var messageFormat string
+	var placeholderPatterns []string
+	sourceFileID, err := api.readSourceFile(r, actor, project, query.sourcePath,
+		`, message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("placeholder_patterns", "project_id"), &messageFormat, &placeholderPatterns)
 	if err != nil {
 		return editorCatQueueFile{}, err
 	}
@@ -449,11 +456,6 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		return editorCatQueueFile{}, err
 	}
 	keys = api.rewriteHashedHTMLQueueKeys(r, actor, project, query.sourcePath, keys)
-	var messageFormat string
-	var placeholderPatterns []string
-	if err := api.Pool.QueryRow(r.Context(), `select message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("placeholder_patterns", "project_id")+` from repository_source_files where id=$1`, sourceFileID).Scan(&messageFormat, &placeholderPatterns); err != nil {
-		return editorCatQueueFile{}, err
-	}
 	var lottieSourceURL *string
 	if isEditorCatLottie(query.sourcePath, keys) {
 		lottieSourceURL, err = api.latestSourceAssetURL(r.Context(), actor, project, sourceFileID)
@@ -470,6 +472,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		WordCount:     size.words,
 	}
 	return editorCatQueueFile{
+		sourceFileID:           sourceFileID,
 		LottieSourceURL:        lottieSourceURL,
 		SourcePath:             query.sourcePath,
 		Filename:               filenameFromSourcePath(query.sourcePath),
@@ -787,12 +790,17 @@ func editorCatGeneratedDownloadPath(organizationSlug, projectID, sourcePath, tar
 }
 
 func (api *editorCatAPI) sourceFileID(r *http.Request, actor editorCatActor, project editorCatProject, sourcePath string) (string, error) {
+	return api.readSourceFile(r, actor, project, sourcePath, "")
+}
+
+// readSourceFile returns the ID of a source file, and reads more of its columns into dest.
+func (api *editorCatAPI) readSourceFile(r *http.Request, actor editorCatActor, project editorCatProject, sourcePath, columns string, dest ...any) (string, error) {
 	branch := nativeproject.ResolveBranchName(r.URL.Query().Get("branch"))
 	var id string
 	err := api.Pool.QueryRow(r.Context(), `
-        select id from repository_source_files
+        select id`+columns+` from repository_source_files
         where organization_id=$1 and project_id=$2 and source_path=$3 and branch_name=$4
-        limit 1`, actor.OrganizationID, project.ID, sourcePath, branch).Scan(&id)
+        limit 1`, actor.OrganizationID, project.ID, sourcePath, branch).Scan(append([]any{&id}, dest...)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", editorCatFailure(400, "source_file_not_found", "Source file not found for the given path")
 	}
@@ -1197,12 +1205,15 @@ func editorCatGroupedMatchSQL(scope editorCatQueueScope, order string, localeN i
 // before it has run, and then takes longer than the read itself. And a search passes its matches as
 // an array of a few or of 100,000 keys, so each statement is planned for its own arguments.
 func (api *editorCatAPI) beginQueueRead(ctx context.Context) (pgx.Tx, error) {
-	tx, err := api.Pool.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := tx.Exec(ctx, `select set_config('jit', 'off', true), set_config('plan_cache_mode', 'force_custom_plan', true)`); err != nil {
-		_ = tx.Rollback(ctx)
+	batch := &pgx.Batch{}
+	batch.BeginTx(pgx.TxOptions{})
+	batch.Queue(`select set_config('jit', 'off', true), set_config('plan_cache_mode', 'force_custom_plan', true)`)
+	results := api.Pool.SendBatch(ctx, batch)
+	tx := results.Tx()
+	if err := results.Close(); err != nil {
+		if tx != nil {
+			_ = tx.Rollback(ctx)
+		}
 		return nil, err
 	}
 	return tx, nil
@@ -1210,13 +1221,17 @@ func (api *editorCatAPI) beginQueueRead(ctx context.Context) (pgx.Tx, error) {
 
 // countEditorCatQueueKeys counts the queue's rows: its strings, or its groups when it is grouped.
 func countEditorCatQueueKeys(ctx context.Context, tx pgx.Tx, query editorCatQueueQuery, scope editorCatQueueScope) (int, error) {
+	var total int
+	err := tx.QueryRow(ctx, countEditorCatQueueKeysSQL(query, scope), scope.args...).Scan(&total)
+	return total, err
+}
+
+func countEditorCatQueueKeysSQL(query editorCatQueueQuery, scope editorCatQueueScope) string {
 	countExpr := `count(*)`
 	if query.grouped {
 		countExpr = `count(distinct ` + editorCatGroupIdentitySQL("k") + `)`
 	}
-	var total int
-	err := tx.QueryRow(ctx, `select `+countExpr+` from project_translation_keys k`+scope.join+` where `+scope.where, scope.args...).Scan(&total)
-	return total, err
+	return `select ` + countExpr + ` from project_translation_keys k` + scope.join + ` where ` + scope.where
 }
 
 // editorCatQueueSize is how much a queue holds over all of its pages.
@@ -1380,14 +1395,9 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
         where k.id = any(array(select id from page))
         order by ` + order
 	}
-	rows, err := tx.Query(r.Context(), listSQL, listArgs...)
-	if err != nil {
-		return nil, editorCatQueueSize{}, err
-	}
-	defer rows.Close()
 	segments := make([]editorCatSegment, 0)
-	var total, words, uncounted int
-	for rows.Next() {
+	var total, words, uncounted, countedApart int
+	readRow := func(rows pgx.Rows) error {
 		var segment editorCatSegment
 		var context, keyType *string
 		var maxLength *int
@@ -1405,7 +1415,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 			dest = append(dest, &occurrenceCount)
 		}
 		if err := rows.Scan(dest...); err != nil {
-			return nil, editorCatQueueSize{}, err
+			return err
 		}
 		if query.grouped {
 			segment.OccurrenceCount = &occurrenceCount
@@ -1445,13 +1455,28 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 			segment.PlaceholderPatterns = placeholderPatterns
 		}
 		segments = append(segments, segment)
+		return nil
 	}
-	if err := rows.Err(); err != nil {
+	batch := &pgx.Batch{}
+	batch.Queue(listSQL, listArgs...).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			if err := readRow(rows); err != nil {
+				return err
+			}
+		}
+		return rows.Err()
+	})
+	if countsApart {
+		batch.Queue(countEditorCatQueueKeysSQL(query, scope), countArgs...).QueryRow(func(row pgx.Row) error { return row.Scan(&countedApart) })
+	}
+	if err := tx.SendBatch(r.Context(), batch).Close(); err != nil {
 		return nil, editorCatQueueSize{}, err
 	}
 	// A page past the end has no row to carry the length.
 	isPastEnd := len(segments) == 0 && query.offset > 0
-	if countsApart || isPastEnd {
+	if countsApart {
+		total = countedApart
+	} else if isPastEnd {
 		if total, err = countEditorCatQueueKeys(r.Context(), tx, query, scope); err != nil {
 			return nil, editorCatQueueSize{}, err
 		}
@@ -1471,8 +1496,16 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		// other locales, so a grouped queue reads those too.
 		copiesWhere, copiesArgs = editorCatQueueFiles{where: scopeWhere, args: scopeArgs}.ownStringsSQL(query.targetLocale)
 	}
-	copies, err := readEditorCatCopies(r.Context(), tx, segments, join, copiesWhere, copiesArgs)
-	if err != nil {
+	// The page's other reads need only its rows, so they go together. A grouped queue takes the
+	// status of its rows from their copies, and reads the rest after them.
+	copies := map[string][]editorCatCopy{}
+	pageReads := &pgx.Batch{}
+	queueEditorCatCopies(pageReads, segments, join, copiesWhere, copiesArgs, copies)
+	if !query.grouped {
+		queueTargetStatuses(pageReads, segments, actor.OrganizationID, project.ID, query.targetLocale)
+		queueOtherLocalePluralForms(pageReads, segments, actor.OrganizationID, project.ID, query.targetLocale)
+	}
+	if err := tx.SendBatch(r.Context(), pageReads).Close(); err != nil {
 		return nil, editorCatQueueSize{}, err
 	}
 	if query.grouped {
@@ -1480,6 +1513,12 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 			return nil, editorCatQueueSize{}, err
 		}
 		if err := attachGroupSourceReview(r.Context(), tx, project.ID, segments, copies); err != nil {
+			return nil, editorCatQueueSize{}, err
+		}
+		groupReads := &pgx.Batch{}
+		queueTargetStatuses(groupReads, segments, actor.OrganizationID, project.ID, query.targetLocale)
+		queueOtherLocalePluralForms(groupReads, segments, actor.OrganizationID, project.ID, query.targetLocale)
+		if err := tx.SendBatch(r.Context(), groupReads).Close(); err != nil {
 			return nil, editorCatQueueSize{}, err
 		}
 	} else {
@@ -1494,19 +1533,13 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 			return nil, editorCatQueueSize{}, err
 		}
 	}
-	if err := api.attachTargetStatuses(r, segments, actor.OrganizationID, project.ID, query.targetLocale); err != nil {
-		return nil, editorCatQueueSize{}, err
-	}
-	if err := api.attachOtherLocalePluralForms(r, segments, actor.OrganizationID, project.ID, query.targetLocale); err != nil {
-		return nil, editorCatQueueSize{}, err
-	}
 	return segments, size, nil
 }
 
-// attachOtherLocalePluralForms lists, on each key-per-form plural's `other` form, the
+// queueOtherLocalePluralForms lists, on each key-per-form plural's `other` form, the
 // sibling forms only other target languages use. Every source plural has `other`, and
 // ingest never adds it, so it is the one form every language's queue has.
-func (api *editorCatAPI) attachOtherLocalePluralForms(r *http.Request, segments []editorCatSegment, organizationID, projectID, targetLocale string) error {
+func queueOtherLocalePluralForms(batch *pgx.Batch, segments []editorCatSegment, organizationID, projectID, targetLocale string) {
 	byID := map[string]int{}
 	ids := make([]string, 0)
 	for i, segment := range segments {
@@ -1517,9 +1550,9 @@ func (api *editorCatAPI) attachOtherLocalePluralForms(r *http.Request, segments 
 		ids = append(ids, segment.ExternalStringID)
 	}
 	if len(ids) == 0 {
-		return nil
+		return
 	}
-	rows, err := api.Pool.Query(r.Context(), `
+	batch.Queue(`
         select o.id::text, k.id::text, k.key, k.plural_category
         from project_translation_keys o
         join project_translation_keys k
@@ -1532,22 +1565,19 @@ func (api *editorCatAPI) attachOtherLocalePluralForms(r *http.Request, segments 
         where o.organization_id = $1 and o.project_id = $2
             and o.id = any($4::text[]::uuid[])
         order by o.id, k.key`,
-		organizationID, projectID, targetLocale, ids)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var otherID string
-		var form editorCatPluralFormRef
-		if err := rows.Scan(&otherID, &form.ExternalStringID, &form.Key, &form.PluralCategory); err != nil {
-			return err
+		organizationID, projectID, targetLocale, ids).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			var otherID string
+			var form editorCatPluralFormRef
+			if err := rows.Scan(&otherID, &form.ExternalStringID, &form.Key, &form.PluralCategory); err != nil {
+				return err
+			}
+			if i, ok := byID[strings.ToLower(otherID)]; ok {
+				segments[i].OtherLocalePluralForms = append(segments[i].OtherLocalePluralForms, form)
+			}
 		}
-		if i, ok := byID[strings.ToLower(otherID)]; ok {
-			segments[i].OtherLocalePluralForms = append(segments[i].OtherLocalePluralForms, form)
-		}
-	}
-	return rows.Err()
+		return rows.Err()
+	})
 }
 
 // editorCatCopy is one string in the queue's file scope with the same source as a row's.
@@ -1556,15 +1586,15 @@ type editorCatCopy struct {
 	maxLength int
 }
 
-// readEditorCatCopies returns, by row ID, every string in the queue's file scope that a grouped
+// queueEditorCatCopies reads into copies, by row ID, every string in the queue's file scope that a grouped
 // queue would put in the row's group, the row's own string included.
 //
 // The scope is read once and compared with the page's sources as an array. A join of the two could
 // be planned to go through the scope once for every row while the table's statistics are out of
 // date, as they are right after a large import.
-func readEditorCatCopies(ctx context.Context, tx pgx.Tx, segments []editorCatSegment, join, scopeWhere string, scopeArgs []any) (map[string][]editorCatCopy, error) {
+func queueEditorCatCopies(batch *pgx.Batch, segments []editorCatSegment, join, scopeWhere string, scopeArgs []any, copies map[string][]editorCatCopy) {
 	if len(segments) == 0 {
-		return nil, nil
+		return
 	}
 	ids := make([]string, 0, len(segments))
 	for _, segment := range segments {
@@ -1572,39 +1602,32 @@ func readEditorCatCopies(ctx context.Context, tx pgx.Tx, segments []editorCatSeg
 	}
 	args := append(append([]any(nil), scopeArgs...), ids)
 	identity := editorCatGroupIdentitySQL("k")
-	rows, err := tx.Query(ctx, `
+	batch.Queue(`
         select k.id::text, coalesce(k.max_length, 0), `+identity+`
         from project_translation_keys k`+join+`
         where `+scopeWhere+` and `+identity+` = any(array(
             select `+identity+`
             from project_translation_keys k
             where k.organization_id=$1 and k.project_id=$2 and k.id = any($`+strconv.Itoa(len(args))+`::text[]::uuid[])
-        ))`, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	groups := map[string][]editorCatCopy{}
-	identities := map[string]string{}
-	for rows.Next() {
-		var item editorCatCopy
-		var groupIdentity string
-		if err := rows.Scan(&item.id, &item.maxLength, &groupIdentity); err != nil {
-			return nil, err
+        ))`, args...).Query(func(rows pgx.Rows) error {
+		groups := map[string][]editorCatCopy{}
+		identities := map[string]string{}
+		for rows.Next() {
+			var item editorCatCopy
+			var groupIdentity string
+			if err := rows.Scan(&item.id, &item.maxLength, &groupIdentity); err != nil {
+				return err
+			}
+			groups[groupIdentity] = append(groups[groupIdentity], item)
+			identities[item.id] = groupIdentity
 		}
-		groups[groupIdentity] = append(groups[groupIdentity], item)
-		identities[item.id] = groupIdentity
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	copies := make(map[string][]editorCatCopy, len(ids))
-	for _, id := range ids {
-		if groupIdentity, ok := identities[id]; ok {
-			copies[id] = groups[groupIdentity]
+		for _, id := range ids {
+			if groupIdentity, ok := identities[id]; ok {
+				copies[id] = groups[groupIdentity]
+			}
 		}
-	}
-	return copies, nil
+		return rows.Err()
+	})
 }
 
 // attachRepetitionCounts marks the rows of an individual queue page that repeat elsewhere in
@@ -1617,10 +1640,10 @@ func attachRepetitionCounts(segments []editorCatSegment, copies map[string][]edi
 	}
 }
 
-// attachTargetStatuses reads, for the rows on one queue page, whether each has a translation in
+// queueTargetStatuses reads, for the rows on one queue page, whether each has a translation in
 // the queue language and whether it is approved. Grouped rows that stand for several strings
 // carry groupStatus instead.
-func (api *editorCatAPI) attachTargetStatuses(r *http.Request, segments []editorCatSegment, organizationID, projectID, targetLocale string) error {
+func queueTargetStatuses(batch *pgx.Batch, segments []editorCatSegment, organizationID, projectID, targetLocale string) {
 	byID := map[string]int{}
 	ids := make([]string, 0, len(segments))
 	for i, segment := range segments {
@@ -1631,39 +1654,33 @@ func (api *editorCatAPI) attachTargetStatuses(r *http.Request, segments []editor
 		ids = append(ids, segment.ExternalStringID)
 	}
 	if len(ids) == 0 {
-		return nil
+		return
 	}
-	rows, err := api.Pool.Query(r.Context(), `
+	batch.Queue(`
         select translation_key_id::text, trim(text) != '', status = 'approved'
         from project_translations
         where organization_id = $1 and project_id = $2 and target_locale = $3
             and translation_key_id = any($4::text[]::uuid[])`,
-		organizationID, projectID, targetLocale, ids)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id string
-		var translated, approved bool
-		if err := rows.Scan(&id, &translated, &approved); err != nil {
-			return err
+		organizationID, projectID, targetLocale, ids).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			var id string
+			var translated, approved bool
+			if err := rows.Scan(&id, &translated, &approved); err != nil {
+				return err
+			}
+			if i, ok := byID[strings.ToLower(id)]; ok {
+				status := editorCatTargetStatus(translated, approved)
+				segments[i].TargetStatus = &status
+			}
 		}
-		if i, ok := byID[strings.ToLower(id)]; ok {
-			status := editorCatTargetStatus(translated, approved)
-			segments[i].TargetStatus = &status
+		for _, i := range byID {
+			if segments[i].TargetStatus == nil {
+				status := editorCatTargetStatus(false, false)
+				segments[i].TargetStatus = &status
+			}
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	for _, i := range byID {
-		if segments[i].TargetStatus == nil {
-			status := editorCatTargetStatus(false, false)
-			segments[i].TargetStatus = &status
-		}
-	}
-	return nil
+		return rows.Err()
+	})
 }
 
 // editorCatTargetStatus names a string's translation state for targetStatus. An approved blank
@@ -1858,22 +1875,31 @@ func editorCatMetadataContentKind(raw []byte) string {
 }
 
 func (api *editorCatAPI) withQueueContext(r *http.Request, actor editorCatActor, project editorCatProject, queue editorCatQueueFile) (editorCatQueueFile, error) {
-	if err := api.attachSourceIngest(r, actor, project, &queue); err != nil {
-		return editorCatQueueFile{}, err
-	}
-	if err := api.attachLocks(r, actor, project, &queue); err != nil {
-		return editorCatQueueFile{}, err
+	if queue.sourceFileID == "" && !isEditorCatAllFiles(queue.SourcePath) {
+		sourceFileID, err := api.sourceFileID(r, actor, project, queue.SourcePath)
+		if err != nil {
+			return editorCatQueueFile{}, err
+		}
+		queue.sourceFileID = sourceFileID
 	}
 	if err := api.attachOutsideTask(r, actor, project, &queue); err != nil {
 		return editorCatQueueFile{}, err
 	}
+	batch := &pgx.Batch{}
+	queueSourceIngest(batch, actor, project, &queue)
+	queueLocks(batch, actor, project, &queue)
 	// Teams and their glossaries are not for someone who is here through a task.
+	var policy []byte
 	if actor.TaskScope != nil {
-		var policy []byte
-		if err := api.Pool.QueryRow(r.Context(), `select qa_check_policy from projects where id=$1 and organization_id=$2`,
-			project.ID, actor.OrganizationID).Scan(&policy); err != nil {
-			return editorCatQueueFile{}, err
-		}
+		batch.Queue(contenteditor.QaPolicySQL, project.ID, actor.OrganizationID).QueryRow(func(row pgx.Row) error { return row.Scan(&policy) })
+	} else {
+		queueTeamGlossaries(batch, project.ID, &queue.TeamGlossaries)
+		queueContributorTeams(batch, actor, &queue.ContributorTeams)
+	}
+	if err := api.Pool.SendBatch(r.Context(), batch).Close(); err != nil {
+		return editorCatQueueFile{}, err
+	}
+	if actor.TaskScope != nil {
 		queue.QaChecks = qaChecksFromPolicy(policy)
 		// Guideline checks read the project's guidelines, which stay closed to them.
 		if guideline, ok := queue.QaChecks["guideline"]; ok {
@@ -1882,16 +1908,6 @@ func (api *editorCatAPI) withQueueContext(r *http.Request, actor editorCatActor,
 		}
 		return queue, nil
 	}
-	glossaries, err := api.listTeamGlossaries(r, project.ID)
-	if err != nil {
-		return editorCatQueueFile{}, err
-	}
-	teams, err := api.listContributorTeams(r, actor)
-	if err != nil {
-		return editorCatQueueFile{}, err
-	}
-	queue.TeamGlossaries = glossaries
-	queue.ContributorTeams = teams
 	queue.CanContributeTeamGlossary = actor.CanManageGlossaries() || actor.Role == "translator"
 	queue.ProjectTeamID = project.TeamID
 	queue.TeamName = project.TeamName
@@ -1899,108 +1915,98 @@ func (api *editorCatAPI) withQueueContext(r *http.Request, actor editorCatActor,
 	return queue, nil
 }
 
-func (api *editorCatAPI) attachSourceIngest(r *http.Request, actor editorCatActor, project editorCatProject, queue *editorCatQueueFile) error {
-	if isEditorCatAllFiles(queue.SourcePath) {
-		return nil
+func queueSourceIngest(batch *pgx.Batch, actor editorCatActor, project editorCatProject, queue *editorCatQueueFile) {
+	if queue.sourceFileID == "" {
+		return
 	}
-	sourceFileID, sourceErr := api.sourceFileID(r, actor, project, queue.SourcePath)
-	if sourceErr != nil {
-		return sourceErr
-	}
-	var state string
-	var ingestError *string
-	err := api.Pool.QueryRow(r.Context(), `
+	batch.Queue(`
         select v.ingest_state, v.ingest_error
         from repository_source_file_versions v
         where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
         order by v.created_at desc, v.id desc
-        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&state, &ingestError)
-	if errors.Is(err, pgx.ErrNoRows) {
+        limit 1`, actor.OrganizationID, project.ID, queue.sourceFileID).QueryRow(func(row pgx.Row) error {
+		var state string
+		var ingestError *string
+		err := row.Scan(&state, &ingestError)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		queue.IngestState = &state
+		queue.IngestError = ingestError
 		return nil
-	}
-	if err != nil {
-		return err
-	}
-	queue.IngestState = &state
-	queue.IngestError = ingestError
-	return nil
+	})
 }
 
-func (api *editorCatAPI) attachLocks(r *http.Request, actor editorCatActor, project editorCatProject, queue *editorCatQueueFile) error {
+func queueLocks(batch *pgx.Batch, actor editorCatActor, project editorCatProject, queue *editorCatQueueFile) {
 	if len(queue.Segments) == 0 {
-		return nil
+		return
 	}
 	ids := make([]string, 0, len(queue.Segments))
 	for _, segment := range queue.Segments {
 		ids = append(ids, segment.ExternalStringID)
 	}
-	rows, err := api.Pool.Query(r.Context(), `
+	batch.Queue(`
         select l.external_string_id, l.updated_at, u.first_name, u.last_name, u.email
         from project_cat_segment_locks l
         left join users u on u.id = l.locked_by_user_id
         where l.organization_id=$1 and l.project_id=$2 and l.target_locale=$3 and l.external_string_id = any($4::text[])`,
-		actor.OrganizationID, project.ID, queue.TargetLocale, ids)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	locked := map[string]*editorCatSegmentLockedBy{}
-	for rows.Next() {
-		var id string
-		var lockedAt time.Time
-		var firstName, lastName, email *string
-		if err := rows.Scan(&id, &lockedAt, &firstName, &lastName, &email); err != nil {
-			return err
-		}
-		locked[id] = nil
-		if email != nil {
-			locked[id] = &editorCatSegmentLockedBy{
-				Name: activityLogPersonName(firstName, lastName, email),
-				At:   lockedAt.UTC().Format(time.RFC3339),
+		actor.OrganizationID, project.ID, queue.TargetLocale, ids).Query(func(rows pgx.Rows) error {
+		locked := map[string]*editorCatSegmentLockedBy{}
+		for rows.Next() {
+			var id string
+			var lockedAt time.Time
+			var firstName, lastName, email *string
+			if err := rows.Scan(&id, &lockedAt, &firstName, &lastName, &email); err != nil {
+				return err
+			}
+			locked[id] = nil
+			if email != nil {
+				locked[id] = &editorCatSegmentLockedBy{
+					Name: activityLogPersonName(firstName, lastName, email),
+					At:   lockedAt.UTC().Format(time.RFC3339),
+				}
 			}
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	if len(locked) == 0 {
-		return nil
-	}
-	for i, segment := range queue.Segments {
-		if lockedBy, ok := locked[segment.ExternalStringID]; ok {
-			value := true
-			queue.Segments[i].IsLocked = &value
-			queue.Segments[i].LockedBy = lockedBy
+		if err := rows.Err(); err != nil {
+			return err
 		}
-	}
-	return nil
+		if len(locked) == 0 {
+			return nil
+		}
+		for i, segment := range queue.Segments {
+			if lockedBy, ok := locked[segment.ExternalStringID]; ok {
+				value := true
+				queue.Segments[i].IsLocked = &value
+				queue.Segments[i].LockedBy = lockedBy
+			}
+		}
+		return nil
+	})
 }
 
-func (api *editorCatAPI) listTeamGlossaries(r *http.Request, projectID string) ([]editorCatTeamGlossary, error) {
-	rows, err := api.Pool.Query(r.Context(), `
+func queueTeamGlossaries(batch *pgx.Batch, projectID string, glossaries *[]editorCatTeamGlossary) {
+	batch.Queue(`
         select g.id, g.name, g.team_id
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join projects p on p.id = pg.project_id
         where pg.project_id=$1 and g.status='active' and g.source='native' and g.control_level='team'
           and g.source_locale = p.source_locale and g.team_id is not null
-        order by pg.priority, g.name`, projectID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	result := make([]editorCatTeamGlossary, 0)
-	for rows.Next() {
-		var item editorCatTeamGlossary
-		if err := rows.Scan(&item.ID, &item.Name, &item.TeamID); err != nil {
-			return nil, err
-		}
-		result = append(result, item)
-	}
-	return result, rows.Err()
+        order by pg.priority, g.name`, projectID).Query(func(rows pgx.Rows) error {
+		var err error
+		*glossaries, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (editorCatTeamGlossary, error) {
+			var item editorCatTeamGlossary
+			err := row.Scan(&item.ID, &item.Name, &item.TeamID)
+			return item, err
+		})
+		return err
+	})
 }
 
-func (api *editorCatAPI) listContributorTeams(r *http.Request, actor editorCatActor) ([]editorCatContributorTeam, error) {
+func queueContributorTeams(batch *pgx.Batch, actor editorCatActor, teams *[]editorCatContributorTeam) {
 	sql := `
         select t.id, t.name, t.slug
         from teams t
@@ -2015,20 +2021,15 @@ func (api *editorCatAPI) listContributorTeams(r *http.Request, actor editorCatAc
 		args = append(args, actor.UserID)
 	}
 	sql += ` order by t.name`
-	rows, err := api.Pool.Query(r.Context(), sql, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	result := make([]editorCatContributorTeam, 0)
-	for rows.Next() {
-		var item editorCatContributorTeam
-		if err := rows.Scan(&item.ID, &item.Name, &item.Slug); err != nil {
-			return nil, err
-		}
-		result = append(result, item)
-	}
-	return result, rows.Err()
+	batch.Queue(sql, args...).Query(func(rows pgx.Rows) error {
+		var err error
+		*teams, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (editorCatContributorTeam, error) {
+			var item editorCatContributorTeam
+			err := row.Scan(&item.ID, &item.Name, &item.Slug)
+			return item, err
+		})
+		return err
+	})
 }
 
 func rewriteHashedHTMLSegmentKeys(content []byte, segments []editorCatSegment) {
