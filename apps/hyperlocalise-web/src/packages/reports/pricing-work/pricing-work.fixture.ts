@@ -69,7 +69,7 @@ export const reportsCostEstimate: CostEstimate = {
     uncounted: 0,
     unavailableUnits: 0,
     memorySavings: 0.2,
-    tasks: 3,
+    tasks: 2,
     languages: 2,
     incomplete: true,
   },

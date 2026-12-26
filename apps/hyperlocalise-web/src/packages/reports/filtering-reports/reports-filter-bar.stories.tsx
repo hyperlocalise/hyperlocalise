@@ -69,5 +69,36 @@ export const Filtered: Story = {
 /** Cost estimate has rates instead of dates. */
 export const CostEstimate: Story = { args: { tab: "estimate" } };
 
+/** A long name of the default rate card wraps on a phone. */
+export const LongRateCardOnAPhone: Story = {
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  args: {
+    tab: "estimate",
+    settings: createReportsSettings({
+      rateCardNames: ["Northwind Industries Holdings (Asia Pacific) negotiated rates 2026"],
+    }),
+  },
+};
+
+/** Without a rate card there is no default to name. */
+export const NoRateCards: Story = {
+  args: { tab: "estimate", settings: createReportsSettings({ rateCardNames: [] }) },
+};
+
+/** Several filters wrap on a phone, each with room to remove it. */
+export const FilteredOnAPhone: Story = {
+  globals: LongRateCardOnAPhone.globals,
+  args: {
+    tab: "contributors",
+    state: {
+      ...DEFAULT_REPORTS_STATE,
+      projectId: "project_web",
+      targetLocale: "de-DE",
+      step: "review",
+      person: "user_mina",
+    },
+  },
+};
+
 /** On a project's own page, the project can't be changed. */
 export const OneProject: Story = { args: { fixedProjectId: "project_web" } };
