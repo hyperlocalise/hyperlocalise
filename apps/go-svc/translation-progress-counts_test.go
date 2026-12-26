@@ -4,6 +4,7 @@ import (
 	"context"
 	"math/rand/v2"
 	"net/http"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -180,6 +181,38 @@ func TestStoredProgressWhilePeopleSave(t *testing.T) {
 
 	require.NoError(t, api.recountProgress(t.Context(), scope.OrganizationID, scope.ProjectID))
 	requireExactProgress(t, api, scope, "saves during counts")
+}
+
+// An edit that commits during a read clears the word count of its string. The words of that string
+// must still be in the answer.
+func TestProgressWhileSourceTextChanges(t *testing.T) {
+	api, scope := progressSeed(t)
+	_, err := api.fillNativeSourceWordCounts(t.Context(), scope.OrganizationID, scope.ProjectID, progressScope{all: true})
+	require.NoError(t, err)
+	require.NoError(t, api.recountProgress(t.Context(), scope.OrganizationID, scope.ProjectID))
+	want := readProgressPaths(t, api, scope)
+
+	editing, stop := context.WithCancel(t.Context())
+	var edits sync.WaitGroup
+	for range 2 {
+		edits.Go(func() {
+			for i := 0; editing.Err() == nil; i++ {
+				// Every version of the text has as many words as before.
+				if _, err := scope.Pool.Exec(t.Context(), `
+					update project_translation_keys set source_text = regexp_replace(source_text, '^\w+', 'text' || $2)
+					where id = (select id from project_translation_keys where project_id = $1 and source_text ~ '^\w' order by random() limit 1)`,
+					scope.ProjectID, strconv.Itoa(i)); err != nil {
+					t.Errorf("edit: %v", err)
+					return
+				}
+			}
+		})
+	}
+	defer edits.Wait()
+	defer stop()
+	for range 150 {
+		require.Equal(t, want, readProgressPaths(t, api, scope))
+	}
 }
 
 func TestCompactProgressMarks(t *testing.T) {

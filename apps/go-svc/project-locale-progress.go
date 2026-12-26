@@ -179,16 +179,18 @@ func nativeWordCountJoinSQL(pending []nativeWordCount, branch string, args []any
 // returned, and so are the counts of keys that an import is changing now. The caller answers from
 // them and then calls startProgressSave.
 func (api *projectAPI) fillNativeSourceWordCounts(ctx context.Context, organizationID, projectID string, scope progressScope) ([]nativeWordCount, error) {
-	pending, err := api.countMissingNativeSourceWords(ctx, organizationID, projectID, scope)
+	pending, err := countMissingNativeSourceWords(ctx, api.pool, organizationID, projectID, scope)
 	if err != nil || len(pending) > nativeWordCountFillBatchSize {
 		return pending, err
 	}
 	return api.saveNativeWordCounts(ctx, pending)
 }
 
-func (api *projectAPI) countMissingNativeSourceWords(ctx context.Context, organizationID, projectID string, scope progressScope) ([]nativeWordCount, error) {
+// countMissingNativeSourceWords counts the words of a scope's keys that have no stored count, and
+// stores nothing.
+func countMissingNativeSourceWords(ctx context.Context, q dictionaryDB, organizationID, projectID string, scope progressScope) ([]nativeWordCount, error) {
 	args := &progressArgs{values: []any{organizationID, projectID}}
-	rows, err := api.pool.Query(ctx, `
+	rows, err := q.Query(ctx, `
 		select k.id, k.source_text, k.branch_name
 		from project_translation_keys k
 		where `+nativeProgressKeysSQL+` and k.source_word_count is null`+scope.sourceSQL(args), args.values...)

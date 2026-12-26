@@ -234,64 +234,61 @@ func (api *projectAPI) readProgress(
 	// stored is false on a database without the tables of migration 0372. Everything is counted
 	// there, as before, so this service and the migration can go out in either order.
 	stored := true
-	for filled := false; ; filled = true {
-		done, err := func() (bool, error) {
-			// The marks and the counts must come from one snapshot. A save between them would be in
-			// neither, or in both.
-			tx, err := api.pool.Begin(ctx)
-			if err != nil {
-				return false, fmt.Errorf("begin progress read: %w", err)
+	read := func() error {
+		// The marks, the missing word counts and the counts must come from one snapshot. A save
+		// between them would be in neither, or in both, or would clear a word count unseen.
+		tx, err := api.pool.Begin(ctx)
+		if err != nil {
+			return fmt.Errorf("begin progress read: %w", err)
+		}
+		defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+		if _, err := tx.Exec(ctx, `set transaction isolation level repeatable read read only`); err != nil {
+			return fmt.Errorf("begin progress read: %w", err)
+		}
+		scope = progressScope{all: true}
+		if stored {
+			if scope, err = loadProgressScope(ctx, tx, projectID, branch); err != nil {
+				return err
 			}
-			defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-			if _, err := tx.Exec(ctx, `set transaction isolation level repeatable read read only`); err != nil {
-				return false, fmt.Errorf("begin progress read: %w", err)
+		}
+		// Storing a word count is a write, so startProgressSave does it after the answer.
+		pending = nil
+		if scope.countsSource() {
+			if pending, err = countMissingNativeSourceWords(ctx, tx, organizationID, projectID, scope); err != nil {
+				return err
 			}
-			scope = progressScope{all: true}
-			if stored {
-				if scope, err = loadProgressScope(ctx, tx, projectID, branch); err != nil {
-					return false, err
-				}
-			}
-			if scope.countsSource() && !filled {
-				return false, nil
-			}
-			args := &progressArgs{values: []any{organizationID, projectID}}
-			var parts []string
-			if !scope.all {
-				parts = append(parts, storedProgressSQL(args, scope, branch, locales))
-			}
-			if !scope.empty() {
-				parts = append(parts, countedProgressSQL(args, scope, branch, locales, pending))
-			}
-			rows, err := tx.Query(ctx, query(strings.Join(parts, `
+		}
+		args := &progressArgs{values: []any{organizationID, projectID}}
+		var parts []string
+		if !scope.all {
+			parts = append(parts, storedProgressSQL(args, scope, branch, locales))
+		}
+		if !scope.empty() {
+			parts = append(parts, countedProgressSQL(args, scope, branch, locales, pending))
+		}
+		rows, err := tx.Query(ctx, query(strings.Join(parts, `
 		union all`), args), args.values...)
-			if err != nil {
-				return false, fmt.Errorf("count native progress: %w", err)
-			}
-			defer rows.Close()
-			for rows.Next() {
-				if err := scan(rows); err != nil {
-					return false, fmt.Errorf("scan native progress: %w", err)
-				}
-			}
-			if err := rows.Err(); err != nil {
-				return false, fmt.Errorf("count native progress: %w", err)
-			}
-			return true, nil
-		}()
-		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "42P01" && stored {
-			stored, scope = false, progressScope{all: true}
-		} else if err != nil {
-			return err
+		if err != nil {
+			return fmt.Errorf("count native progress: %w", err)
 		}
-		if done {
-			break
+		defer rows.Close()
+		for rows.Next() {
+			if err := scan(rows); err != nil {
+				return fmt.Errorf("scan native progress: %w", err)
+			}
 		}
-		// Changed strings may have no word count yet. Storing one is a write, so it can't be done in
-		// the read's snapshot.
-		if pending, err = api.fillNativeSourceWordCounts(ctx, organizationID, projectID, scope); err != nil {
-			return err
+		if err := rows.Err(); err != nil {
+			return fmt.Errorf("count native progress: %w", err)
 		}
+		return nil
+	}
+	err := read()
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "42P01" {
+		stored = false
+		err = read()
+	}
+	if err != nil {
+		return err
 	}
 	switch {
 	case !stored:
