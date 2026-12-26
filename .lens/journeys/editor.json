@@ -92,6 +92,11 @@
               "title": "A saved row stays in place until the list is read again",
               "who": "Translator"
             },
+            {
+              "id": "editor.find.words",
+              "title": "See how many words a search or filter leaves",
+              "who": "Translator"
+            },
             { "id": "editor.find.none", "title": "No string matches", "who": "Translator" },
             {
               "id": "editor.find.keep",

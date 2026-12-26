@@ -22,7 +22,11 @@ import {
   useContentEditorQueueStore,
   useContentEditorWorkspace,
 } from "../../content-editor-workspace-context";
-import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-workspace-view-model";
+import {
+  readViewInputs,
+  selectFilteredWordCount,
+  selectToggleSegmentChecked,
+} from "../content-editor-workspace-view-model";
 
 /** The list of strings in the open file. */
 const ContentEditorStringsView = observer(function ContentEditorStringsView() {
@@ -66,6 +70,7 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
         isFetchingPage={inputs.isQueueFetchingPage ?? false}
         isQueueLoading={inputs.isQueueListLoading ?? false}
         pagination={inputs.queuePagination ?? null}
+        filteredWordCount={selectFilteredWordCount(store)}
         hasMoreQueue={inputs.hasMoreQueue ?? false}
         onLoadMoreQueue={inputs.onLoadMoreQueue}
         ingestState={store.fileContext.ingestState}

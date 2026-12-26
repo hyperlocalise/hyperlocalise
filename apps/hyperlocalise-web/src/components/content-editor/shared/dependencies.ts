@@ -293,6 +293,7 @@ export interface ContentEditorWorkspaceViewProps {
     returnedCount: number;
     totalCount: number;
     hasMore: boolean;
+    wordCount?: number;
   } | null;
   hasMoreQueue?: boolean;
   onLoadMoreQueue?: () => boolean | void;
