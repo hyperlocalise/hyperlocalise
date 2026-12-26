@@ -164,7 +164,8 @@ func TestHarmoniaGlossaryTooLargeToSync(t *testing.T) {
 	scope.MustAttachGlossaryToProject(t, scope.ProjectID, glossaryID, 0)
 	_, err = scope.Pool.Exec(t.Context(), `with concepts as (
             insert into glossary_concepts (glossary_id, primary_term) select $1, 'term ' || n from generate_series(1, 5001) n returning id, primary_term
-        ) insert into glossary_terms (glossary_id, concept_id, locale, term) select $1, id, 'en-US', primary_term from concepts`, glossaryID)
+        ) insert into glossary_terms (glossary_id, concept_id, locale, term, source_term, target_term)
+        select $1, id, 'en-US', primary_term, primary_term, primary_term from concepts`, glossaryID)
 	require.NoError(t, err)
 	store := harmoniaservice.LanguageStore{Pool: scope.Pool}
 	french := languageScope(scope, scope.ProjectID, "fr-FR")
