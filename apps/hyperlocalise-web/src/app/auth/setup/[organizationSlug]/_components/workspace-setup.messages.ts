@@ -167,13 +167,8 @@ export const workspaceSetupMessages = defineMessages({
   },
   uploading: {
     defaultMessage: "Uploading…",
-    id: "ciGhVXtgfL",
-    description: "Shown beside a source file and on the button while files upload during setup",
-  },
-  uploaded: {
-    defaultMessage: "Uploaded",
-    id: "IBtoE7y+LH",
-    description: "Shown beside a source file that is in the project",
+    id: "wvOifINuuu",
+    description: "Shown on the button while files upload during setup",
   },
   checkingFile: {
     defaultMessage: "Reading…",

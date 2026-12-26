@@ -29,6 +29,7 @@ import {
   type ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
 import { readApiError, readApiResponseError } from "@/lib/api-error";
+import { fetchReportingSent, type SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { apiClient } from "@/lib/api-client-instance";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -1550,6 +1551,7 @@ export function useContentEditorMutations(input: {
       force?: boolean;
       /** The file the person started from. See `storedFileIdFromAssetSrc`. */
       baseFileId?: string;
+      onSent?: SentBytes;
     }) => {
       const { sourcePath, externalResourceId } = resolveCatMutationFileIdentity(
         input,
@@ -1558,24 +1560,27 @@ export function useContentEditorMutations(input: {
       );
       const response = await apiClient.api.orgs[":organizationSlug"].projects[
         ":projectId"
-      ].files.detail.cat.images.upload.$post({
-        param: {
-          organizationSlug: input.organizationSlug,
-          projectId: input.projectId,
-        },
-        query: catOptions.query ?? {},
-        form: {
-          sourcePath,
-          targetLocale: input.targetLocale,
-          externalStringId: mutationInput.externalStringId,
-          file: mutationInput.file,
-          ...(mutationInput.force ? { force: "true" } : {}),
-          ...(mutationInput.baseFileId !== undefined
-            ? { baseFileId: mutationInput.baseFileId }
-            : {}),
-          ...(externalResourceId ? { externalResourceId } : {}),
-        },
-      } as never);
+      ].files.detail.cat.images.upload.$post(
+        {
+          param: {
+            organizationSlug: input.organizationSlug,
+            projectId: input.projectId,
+          },
+          query: catOptions.query ?? {},
+          form: {
+            sourcePath,
+            targetLocale: input.targetLocale,
+            externalStringId: mutationInput.externalStringId,
+            file: mutationInput.file,
+            ...(mutationInput.force ? { force: "true" } : {}),
+            ...(mutationInput.baseFileId !== undefined
+              ? { baseFileId: mutationInput.baseFileId }
+              : {}),
+            ...(externalResourceId ? { externalResourceId } : {}),
+          },
+        } as never,
+        mutationInput.onSent && { fetch: fetchReportingSent(mutationInput.onSent) },
+      );
 
       if (response.status === 409) {
         const theirsSrc = await readStaleFileSrc(response);

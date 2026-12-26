@@ -125,7 +125,7 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
   );
   const explainGuideline = review.onExplainGuideline
     ? (segmentId: string, check: ContentEditorFormatCheck) => {
-        attemptOnString(segmentId, failureMessages.explain, () =>
+        void attemptOnString(segmentId, failureMessages.explain, () =>
           review.onExplainGuideline?.(segmentId, check),
         );
       }
@@ -242,9 +242,9 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
         }
         onUploadImage={
           editing.onUploadImage
-            ? (segmentId, file) =>
+            ? (segmentId, file, onSent) =>
                 attemptOnString(segmentId, mutationMessages.failedToUploadImage, () =>
-                  editing.onUploadImage?.(segmentId, file),
+                  editing.onUploadImage?.(segmentId, file, { onSent }),
                 )
             : undefined
         }

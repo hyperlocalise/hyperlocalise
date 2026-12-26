@@ -18,14 +18,14 @@ import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 
 import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 
-/** Runs an action on one string, such as an upload or an AI request, and says under it if it fails. */
+/** Runs an action on one string, such as an upload or an AI request, and says under it if it fails. Resolves when it is over. */
 export function useAttemptOnString() {
   const intl = useIntl();
   const failures = useContentEditorFailures();
 
   return useCallback(
     (segmentId: string, title: MessageDescriptor, run: () => unknown) =>
-      void failures.attempt(segmentId, intl.formatMessage(title), async () => {
+      failures.attempt(segmentId, intl.formatMessage(title), async () => {
         try {
           await run();
         } catch (error) {

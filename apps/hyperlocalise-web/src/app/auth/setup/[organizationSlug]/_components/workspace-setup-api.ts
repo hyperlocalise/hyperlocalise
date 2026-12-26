@@ -21,6 +21,7 @@ import {
   contentSyncRoute,
   readContentSyncError,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/sync/_components/content-sync-requests";
+import { fetchReportingSent, type SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import {
@@ -42,12 +43,21 @@ import { workspaceSetupMessages as messages } from "./workspace-setup.messages";
 
 type SignedUpload = { url: string; method: string; headers: Record<string, string[]> };
 
-async function putSignedUpload(upload: SignedUpload, body: BodyInit, failure: string) {
+async function putSignedUpload(
+  upload: SignedUpload,
+  body: BodyInit,
+  failure: string,
+  onSent: SentBytes,
+) {
   const headers = new Headers();
   for (const [name, values] of Object.entries(upload.headers)) {
     headers.set(name, values.join(","));
   }
-  const response = await fetch(upload.url, { method: upload.method, headers, body });
+  const response = await fetchReportingSent(onSent)(upload.url, {
+    method: upload.method,
+    headers,
+    body,
+  });
   if (!response.ok) {
     throw new Error(failure);
   }
@@ -100,7 +110,11 @@ export function createWorkspaceSetupApi({
   const createdResources = new Map<string, { id: string; attached: boolean }>();
   const resourceKey = (kind: "glossary" | "memory", projectId: string) => `${kind}:${projectId}`;
 
-  async function importGlossary(file: File, project: { id: string; sourceLocale: string }) {
+  async function importGlossary(
+    file: File,
+    project: { id: string; sourceLocale: string },
+    onSent: SentBytes,
+  ) {
     const failure = intl.formatMessage(messages.glossaryImportFailed);
     const key = resourceKey("glossary", project.id);
     let glossaryId = createdResources.get(key)?.id;
@@ -130,7 +144,7 @@ export function createWorkspaceSetupApi({
         contentType: file.type || "application/octet-stream",
         byteSize: file.size,
       });
-      await putSignedUpload(upload.upload, file, failure);
+      await putSignedUpload(upload.upload, file, failure, onSent);
       await client.glossary.importFinalize(organizationSlug, glossary.id, {
         reportId: upload.reportId,
         mode: "merge",
@@ -142,7 +156,7 @@ export function createWorkspaceSetupApi({
     createdResources.delete(key);
   }
 
-  async function importMemory(file: File, project: { id: string }) {
+  async function importMemory(file: File, project: { id: string }, onSent: SentBytes) {
     const failure = intl.formatMessage(messages.memoryImportFailed);
     const format = memoryImportFormatFromFilename(file.name);
     if (!format) {
@@ -178,7 +192,7 @@ export function createWorkspaceSetupApi({
         byteSize: bytes.byteLength,
       });
       try {
-        await putSignedUpload(upload.upload, bytes.slice().buffer, failure);
+        await putSignedUpload(upload.upload, bytes.slice().buffer, failure, onSent);
         // Straight from the upload to the memory: there is nothing to compare it with yet.
         await client.memory.entries.queueImport(organizationSlug, memory.id, {
           attemptId: upload.attemptId,
@@ -219,7 +233,7 @@ export function createWorkspaceSetupApi({
       };
     },
 
-    async uploadSourceFile({ file, project, batchId }) {
+    async uploadSourceFile({ file, project, batchId, onSent }) {
       const failure = intl.formatMessage(messages.uploadFailed);
       await withGoSvcMessage(async () => {
         const uploadId = await uploadProjectFile(client, {
@@ -228,6 +242,7 @@ export function createWorkspaceSetupApi({
           purpose: "project_source",
           file,
           fallbackMessage: failure,
+          onSent,
         });
         await client.project.uploadFile(organizationSlug, project.id, {
           uploadId,
@@ -265,11 +280,11 @@ export function createWorkspaceSetupApi({
       }
     },
 
-    async importKnowledge({ kind, file, project }) {
+    async importKnowledge({ kind, file, project, onSent }) {
       if (kind === "glossary") {
-        await importGlossary(file, project);
+        await importGlossary(file, project, onSent);
       } else {
-        await importMemory(file, project);
+        await importMemory(file, project, onSent);
       }
     },
 

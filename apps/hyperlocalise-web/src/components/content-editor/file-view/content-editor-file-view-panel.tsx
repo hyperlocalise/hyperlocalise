@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
+import { useFileProgress } from "@/hooks/use-file-progress";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
@@ -341,10 +343,16 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
     [documentKey, onUpload],
   );
 
+  const uploads = useFileProgress<File>();
+  const [sending, setSending] = useState<{ file: File; documentKey: string } | null>(null);
+
   async function uploadPickedFile(file: File) {
     uploadFailure.clear();
+    setSending({ file, documentKey });
     try {
-      await onUpload?.(file, { shownSrc: targetSrc });
+      await uploads.track(file, async (onSent) =>
+        onUpload?.(file, { shownSrc: targetSrc, onSent }),
+      );
     } catch (error) {
       uploadFailure.show(
         intl.formatMessage(contentEditorStaleFileNoticeMessages.uploadFailed),
@@ -352,6 +360,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           ? intl.formatMessage(contentEditorStaleFileNoticeMessages.uploadRefused)
           : error,
       );
+    } finally {
+      setSending(null);
     }
   }
 
@@ -372,38 +382,21 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   const targetFileActions = (
     <>
       {onUpload && uploadAccept && canEdit ? (
-        <>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled={isImageBusy}
-            onClick={() => uploadInputRef.current?.click()}
-          >
-            <UploadSimpleIcon data-icon="inline-start" aria-hidden />
-            <FormattedMessage
-              {...(viewerId === "image"
-                ? imageViewerMessages.upload
-                : contentEditorFileViewMessages.uploadFile)}
-            />
-          </Button>
-          <input
-            ref={uploadInputRef}
-            type="file"
-            accept={uploadAccept}
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden
-            disabled={isImageBusy}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) {
-                void uploadPickedFile(file);
-              }
-              event.currentTarget.value = "";
-            }}
+        <FilePickerButton
+          size="xs"
+          accept={uploadAccept}
+          disabled={isImageBusy}
+          onFiles={([file]) => {
+            if (file) void uploadPickedFile(file);
+          }}
+        >
+          <UploadSimpleIcon data-icon="inline-start" aria-hidden />
+          <FormattedMessage
+            {...(viewerId === "image"
+              ? imageViewerMessages.upload
+              : contentEditorFileViewMessages.uploadFile)}
           />
-        </>
+        </FilePickerButton>
       ) : null}
     </>
   );
@@ -607,6 +600,11 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           </Column>
         </Box>
       </FileViewHeader>
+      {sending?.documentKey === documentKey ? (
+        <Box paddingX="1.5u" paddingY="1u" flexSize="fixed">
+          <FileRow file={sending.file} progress={uploads.progress.get(sending.file)} />
+        </Box>
+      ) : null}
       {uploadFailure.notice ? (
         <Box paddingX="1.5u" paddingY="1u" flexSize="fixed">
           {uploadFailure.notice}

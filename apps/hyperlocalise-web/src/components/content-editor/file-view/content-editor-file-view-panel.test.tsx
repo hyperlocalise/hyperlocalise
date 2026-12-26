@@ -382,7 +382,7 @@ describe("ContentEditorFileViewPanel", () => {
   });
 
   it("uploads a translated image file", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     const onUpload = vi.fn();
 
     render(
@@ -400,7 +400,10 @@ describe("ContentEditorFileViewPanel", () => {
     expect(input).toBeTruthy();
     await user.upload(input as HTMLInputElement, file);
 
-    expect(onUpload).toHaveBeenCalledWith(file, { shownSrc: null });
+    expect(onUpload).toHaveBeenCalledWith(file, {
+      shownSrc: null,
+      onSent: expect.any(Function),
+    });
   });
 
   it("offers Office file upload from the header menu", async () => {
@@ -427,6 +430,7 @@ describe("ContentEditorFileViewPanel", () => {
 
     expect(onUpload).toHaveBeenCalledWith(file, {
       shownSrc: "https://example.com/target.png",
+      onSent: expect.any(Function),
     });
   });
 

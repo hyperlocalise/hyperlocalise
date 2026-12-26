@@ -16,16 +16,19 @@ import { GlossariesIcon, TranslationMemoriesIcon } from "@/components/ui/app-ico
 import { IconTile } from "@/components/ui/icon-tile";
 import { Box } from "@/components/ui/layout/box";
 import { formatFileSize } from "@/components/ui/format-file-size";
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { CheckCircleIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
+import { UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
+import { FilePickerButton } from "@/components/ui/file-drop-area";
+import type { FileProgress } from "@/components/ui/file-progress";
+import { FileProgressIcon } from "@/components/ui/file-progress-icon";
+import { FileProgressText } from "@/components/ui/file-progress-text";
 import { WorkspaceSetupHeadline } from "@/components/workspace-setup/workspace-setup-layout";
 import { MEMORY_IMPORT_EXTENSIONS } from "@/lib/memory/interchange-formats";
 
@@ -49,6 +52,7 @@ export function KnowledgeFileSlot({
   accept,
   file,
   status,
+  progress,
   error,
   disabled,
   onPick,
@@ -59,12 +63,13 @@ export function KnowledgeFileSlot({
   accept: string;
   file: { name: string; size: number } | null;
   status: KnowledgeImportStatus;
+  /** How far the file is, from when its import starts. */
+  progress?: FileProgress;
   error: string | null;
   disabled: boolean;
   onPick: (file: File | null) => void;
 }) {
   const intl = useIntl();
-  const inputRef = useRef<HTMLInputElement>(null);
   const locked = disabled || status === "importing" || status === "imported";
 
   return (
@@ -80,28 +85,30 @@ export function KnowledgeFileSlot({
         borderStyle={file ? undefined : "dashed"}
         background={file ? "canvas" : "muted"}
       >
-        <IconTile tone="content">{icon}</IconTile>
+        {file ? (
+          <FileProgressIcon path={file.name} progress={progress ?? { state: "picked" }} />
+        ) : (
+          <IconTile tone="content" size="xl">
+            {icon}
+          </IconTile>
+        )}
         <Box display="flex" flexDirection="column" spacing="0.25u" flexSize="fill">
           <Text size="small" weight="medium">
             {label}
           </Text>
           <Text size="small" tone="subtle" lineClamp={1}>
-            {file ? `${file.name} · ${formatFileSize(intl, file.size)}` : hint}
+            {!file ? (
+              hint
+            ) : status === "importing" && progress ? (
+              <FileProgressText size={file.size} progress={progress} />
+            ) : (
+              `${file.name} · ${formatFileSize(intl, file.size)}`
+            )}
           </Text>
         </Box>
-        {status === "importing" ? (
-          <Text tagName="span" size="small" tone="subtle">
-            <Row tagName="span" spacing="1u" alignY="center" width="auto">
-              <Spinner size="sm" />
-              <FormattedMessage {...messages.importing} />
-            </Row>
-          </Text>
-        ) : status === "imported" ? (
+        {status === "importing" ? null : status === "imported" ? (
           <Text tagName="span" size="small" tone="positive">
-            <Row tagName="span" spacing="1u" alignY="center" width="auto">
-              <CheckCircleIcon aria-hidden weight="fill" />
-              <FormattedMessage {...messages.imported} />
-            </Row>
+            <FormattedMessage {...messages.imported} />
           </Text>
         ) : file ? (
           <Button
@@ -115,29 +122,17 @@ export function KnowledgeFileSlot({
             <XIcon aria-hidden />
           </Button>
         ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
+          // The slot itself says what is wrong with a file it can't take.
+          <FilePickerButton
+            accept={accept}
+            includeRefused
             disabled={locked}
-            onClick={() => inputRef.current?.click()}
+            onFiles={([picked]) => onPick(picked ?? null)}
           >
             <UploadSimpleIcon aria-hidden />
             <FormattedMessage {...messages.chooseFile} />
-          </Button>
+          </FilePickerButton>
         )}
-        <input
-          ref={inputRef}
-          type="file"
-          accept={accept}
-          className="sr-only"
-          tabIndex={-1}
-          aria-hidden
-          onChange={(event) => {
-            onPick(event.target.files?.[0] ?? null);
-            event.target.value = "";
-          }}
-        />
       </Box>
       {error ? (
         <Text size="small" tone="critical" role="alert">
@@ -192,6 +187,7 @@ const ConnectedKnowledgeSlot = observer(function ConnectedKnowledgeSlot({
       accept={extensions.map((extension) => `.${extension}`).join(",")}
       file={entry.file}
       status={entry.status}
+      progress={entry.progress}
       error={fileError ? intl.formatMessage(fileErrorMessages[kind][fileError]) : entry.error}
       disabled={store.isImportingKnowledge}
       onPick={(file) => store.setKnowledgeFile(kind, file)}

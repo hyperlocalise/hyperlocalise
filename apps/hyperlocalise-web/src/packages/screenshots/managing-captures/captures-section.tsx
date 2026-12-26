@@ -22,7 +22,6 @@ import {
   UploadSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
-import { DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
@@ -45,10 +44,11 @@ import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
+import { FileRow } from "@/components/ui/file-drop-area";
+import type { FileProgress } from "@/components/ui/file-progress";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
-import { cn } from "@/lib/primitives/cn";
 import {
   captureChoiceOf,
   captureViewportLabel,
@@ -85,7 +85,8 @@ const SOURCE_LABELS: Record<ProjectCaptureSource, MessageDescriptor> = {
 export type ProjectCaptureUploadRow = {
   id: string;
   name: string;
-  status: "queued" | "uploading" | "done" | "failed";
+  size: number;
+  progress: FileProgress;
   /** Message descriptor key for a failed upload. */
   error?:
     | "errorTooLarge"
@@ -626,13 +627,6 @@ function ProblemList({ problems }: { problems: ProjectCaptureProblem[] }) {
   );
 }
 
-const UPLOAD_STATUS: Record<ProjectCaptureUploadRow["status"], MessageDescriptor> = {
-  queued: messages.uploadQueued,
-  uploading: messages.uploadUploading,
-  done: messages.uploadDone,
-  failed: messages.uploadFailed,
-};
-
 function UploadQueue({
   uploads,
   onClear,
@@ -640,9 +634,30 @@ function UploadQueue({
   uploads: ProjectCaptureUploadRow[];
   onClear: () => void;
 }) {
-  const settled = uploads.every((row) => row.status === "done" || row.status === "failed");
+  const intl = useIntl();
+  const settled = uploads.every(
+    ({ progress }) => progress.state === "done" || progress.state === "failed",
+  );
   return (
     <Box borderRadius="panel" border="standard" background="surface">
+      {/* Only the outcome is read out: every step of the progress would be too much. */}
+      <VisuallyHidden aria-live="polite">
+        {uploads.map(({ id, name, progress: { state } }) =>
+          state === "done" || state === "failed" ? (
+            <Text key={id} tagName="span">
+              <FormattedMessage
+                {...messages.uploadsAnnounced}
+                values={{
+                  name,
+                  outcome: intl.formatMessage(
+                    state === "done" ? messages.uploadDone : messages.uploadFailed,
+                  ),
+                }}
+              />
+            </Text>
+          ) : null,
+        )}
+      </VisuallyHidden>
       <Box
         display="flex"
         alignY="center"
@@ -660,57 +675,37 @@ function UploadQueue({
           </Button>
         ) : null}
       </Box>
-      <List variant="divided" density="compact" size="small" aria-live="polite">
+      <List variant="divided" density="compact" size="small">
         {uploads.map((row) => (
           <ListItem key={row.id}>
-            <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="1.5u">
-              <Row spacing="1u" alignY="center">
-                {row.status === "uploading" ? (
-                  <Spinner />
-                ) : row.status === "done" ? (
-                  <DoneIcon
-                    className={cn("size-4", row.unresolvedCount ? "text-warning" : "text-success")}
-                  />
-                ) : row.status === "failed" ? (
-                  <FailedIcon className="size-4 text-destructive" />
-                ) : null}
-                <Text
-                  tagName="span"
-                  minWidth="0"
-                  flexSize="grow"
-                  lineClamp={1}
-                  font="mono"
-                  size="xsmall"
-                >
-                  {row.name}
-                </Text>
-                <Text
-                  tagName="span"
-                  size="xsmall"
-                  tone={
-                    row.status === "failed"
-                      ? "critical"
-                      : row.status === "done" && row.unresolvedCount
-                        ? "warn"
-                        : "subtle"
-                  }
-                >
-                  {row.status === "done" && row.unresolvedCount ? (
-                    <FormattedMessage
-                      {...messages.uploadDoneUnresolved}
-                      values={{ count: row.unresolvedCount }}
-                    />
-                  ) : (
-                    <FormattedMessage {...UPLOAD_STATUS[row.status]} />
-                  )}
-                </Text>
-              </Row>
-              {row.status === "failed" ? (
-                <Text tagName="div" size="xsmall" tone="critical">
-                  {row.message ??
-                    (row.error ? <FormattedMessage {...messages[row.error]} /> : null)}
-                  {row.problems ? <ProblemList problems={row.problems} /> : null}
-                </Text>
+            <Box paddingX="1.5u">
+              <FileRow
+                frame="none"
+                file={row}
+                progress={row.progress}
+                detail={
+                  row.progress.state === "done" && row.unresolvedCount ? (
+                    <Text tagName="span" size="inherit" tone="warn">
+                      <FormattedMessage
+                        {...messages.uploadDoneUnresolved}
+                        values={{ count: row.unresolvedCount }}
+                      />
+                    </Text>
+                  ) : undefined
+                }
+                problem={
+                  row.progress.state === "failed"
+                    ? (row.message ?? (
+                        <FormattedMessage {...messages[row.error ?? "errorGeneric"]} />
+                      ))
+                    : undefined
+                }
+              />
+              {row.problems ? (
+                // In line with the name, which stands after the icon.
+                <Box paddingStart="6u" textSize="xsmall" textTone="critical">
+                  <ProblemList problems={row.problems} />
+                </Box>
               ) : null}
             </Box>
           </ListItem>

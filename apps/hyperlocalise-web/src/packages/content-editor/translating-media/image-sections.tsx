@@ -14,7 +14,7 @@
  */
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { Box } from "@/components/ui/layout/box";
-import { ImageIcon, ArrowClockwiseIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { ImageIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -31,6 +31,7 @@ import { useImageNaturalSize } from "@/packages/content-editor/showing-files/use
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { textHeadingsMessages } from "@/packages/content-editor/writing-translations/text-headings.messages";
 import { translatingMediaMessages } from "./media.messages";
+import { UploadMediaButton, type UploadMediaFile } from "./upload-media-file";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorImagePreview } from "@/packages/content-editor/showing-files/image-preview";
@@ -155,7 +156,7 @@ export const ContentEditorEditorImageTargetSection = observer(
     isBusy?: boolean;
     isGenerating?: boolean;
     isLoading?: boolean;
-    onUpload?: (file: File) => void;
+    onUpload?: UploadMediaFile;
     onRegenerate?: () => void;
   }) {
     const intl = useIntl();
@@ -227,27 +228,15 @@ export const ContentEditorEditorImageTargetSection = observer(
           ) : null}
 
           {onUpload && canEdit ? (
-            <label
-              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent-muted hover:text-accent-foreground ${
-                isBusy ? "pointer-events-none text-muted-foreground" : ""
-              }`}
+            <UploadMediaButton
+              // Another string has uploads of its own.
+              key={segment.id}
+              accept="image/png,image/jpeg,image/webp"
+              disabled={isBusy}
+              onUpload={onUpload}
             >
-              <UploadSimpleIcon className="size-3" aria-hidden />
               <FormattedMessage {...translatingMediaMessages.uploadImage} />
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="sr-only"
-                disabled={isBusy}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) {
-                    onUpload(file);
-                  }
-                  event.currentTarget.value = "";
-                }}
-              />
-            </label>
+            </UploadMediaButton>
           ) : null}
         </Row>
       </Rows>
