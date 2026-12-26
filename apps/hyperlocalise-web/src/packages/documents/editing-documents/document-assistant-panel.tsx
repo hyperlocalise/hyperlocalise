@@ -294,7 +294,7 @@ export function DocumentEditorAssistantPanel({
         paddingY="1u"
       >
         <Row spacing="1u" alignY="center" width="auto">
-          <UnicornIcon className="size-4 text-category-2" weight="fill" />
+          <UnicornIcon className="size-4" />
           <Title tagName="h2" typographyRole="group-title">
             {intl.formatMessage(messages.assistant)}
           </Title>
@@ -379,7 +379,7 @@ export function DocumentEditorAssistantPanel({
                           />
                         }
                       >
-                        <UnicornIcon data-icon="inline-start" className="text-category-2" />
+                        <UnicornIcon data-icon="inline-start" />
                         {intl.formatMessage(messages.translateBlock)}
                       </TooltipTrigger>
                       <TooltipContent>{aiCostHint(cost)}</TooltipContent>

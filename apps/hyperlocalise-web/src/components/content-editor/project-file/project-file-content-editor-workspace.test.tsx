@@ -392,6 +392,7 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
       edit: () => Promise.reject(new Error("Not stored")),
       dismiss: () => Promise.resolve(),
       watchEdits: () => () => {},
+      wake: () => {},
       onSettled: () => () => {},
     };
     const first = renderWithContentEditorProviders(page("a.json"));

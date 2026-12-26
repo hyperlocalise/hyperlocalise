@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { Row } from "@/components/ui/layout/row";
@@ -25,16 +26,36 @@ import { cn } from "@/lib/primitives/cn";
 
 import { workspaceSetupLayoutMessages as messages } from "./workspace-setup-layout.messages";
 
+/** A painted place and the words that name its craft and country, which always go together. */
+export type WorkspaceSetupScene = { src: string; credit: MessageDescriptor };
+
 /** Scenes painted in the styles of crafts from around the world, one per setup step. */
 export const WORKSPACE_SETUP_SCENES = {
-  workspace: "/images/scenes/woodblock-japan.webp",
-  project: "/images/scenes/petrykivka-ukraine.webp",
-  content: "/images/scenes/folk-embroidery-mexico.webp",
-  knowledge: "/images/scenes/minhwa-korea.webp",
-  team: "/images/scenes/iznik-turkiye.webp",
-  done: "/images/scenes/rickshaw-art-bangladesh.webp",
-  join: "/images/scenes/sandstone-relief-cambodia.webp",
-} as const;
+  workspace: {
+    src: "/images/scenes/woodblock-japan.webp",
+    credit: messages.workspaceSceneCredit,
+  },
+  project: {
+    src: "/images/scenes/petrykivka-ukraine.webp",
+    credit: messages.projectSceneCredit,
+  },
+  content: {
+    src: "/images/scenes/folk-embroidery-mexico.webp",
+    credit: messages.contentSceneCredit,
+  },
+  knowledge: {
+    src: "/images/scenes/minhwa-korea.webp",
+    credit: messages.knowledgeSceneCredit,
+  },
+  team: {
+    src: "/images/scenes/iznik-turkiye.webp",
+    credit: messages.teamSceneCredit,
+  },
+  done: {
+    src: "/images/scenes/rickshaw-art-bangladesh.webp",
+    credit: messages.doneSceneCredit,
+  },
+} as const satisfies Record<string, WorkspaceSetupScene>;
 
 /**
  * Steps a new workspace's creator goes through: workspace, project, content, glossary
@@ -122,7 +143,7 @@ export function WorkspaceSetupLayout({
   children,
 }: {
   progress: WorkspaceSetupProgress | null;
-  scene: string;
+  scene: WorkspaceSetupScene;
   /** Drawn over the scene, such as a window showing the workspace so far. */
   preview?: ReactNode;
   signedInAs?: string;
@@ -185,7 +206,7 @@ export function WorkspaceSetupLayout({
         className="relative hidden w-[57%] max-w-[820px] shrink-0 overflow-hidden rounded-2xl bg-primary-solid lg:block"
       >
         <Image
-          src={scene}
+          src={scene.src}
           alt=""
           fill
           priority
@@ -196,10 +217,13 @@ export function WorkspaceSetupLayout({
           className="absolute inset-0 opacity-90 mix-blend-overlay"
           style={{ backgroundImage: `url(${GRAIN_TEXTURE})`, backgroundSize: "512px" }}
         />
-        <div className="absolute start-8 top-7 text-white">
-          <Text size="small" weight="medium" tone="inherit">
+        <div className="absolute inset-x-6 top-6 flex items-start justify-between gap-4">
+          <Badge variant="on-picture">
             <FormattedMessage {...messages.sceneCaption} />
-          </Text>
+          </Badge>
+          <Badge variant="on-picture">
+            <FormattedMessage {...scene.credit} />
+          </Badge>
         </div>
         {preview}
       </div>

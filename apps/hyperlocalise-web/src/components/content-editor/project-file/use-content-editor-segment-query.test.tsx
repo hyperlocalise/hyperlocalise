@@ -633,6 +633,7 @@ describe("useContentEditorSegmentQuery when the list cannot be read again", () =
           edit: () => Promise.reject(new Error("Not stored")),
           dismiss: () => Promise.resolve(),
           watchEdits: () => () => {},
+          wake: () => {},
           onSettled: () => () => {},
         }
       : null;

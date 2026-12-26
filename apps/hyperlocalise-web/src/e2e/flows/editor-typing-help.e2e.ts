@@ -10,11 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-/** Help while typing a translation: the list of keyboard shortcuts, and characters a keyboard lacks. */
+/**
+ * Help while typing a translation: the list of keyboard shortcuts, characters a keyboard lacks, and
+ * speaking instead of typing.
+ */
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { formatUnicodeCodePoint } from "@/packages/content-editor/inserting-characters/unicode-characters";
 import { contentEditorShortcutsDialogMessages } from "../../packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
+import { dictateButtonMessages } from "../../packages/content-editor/dictating-translations/dictate-button.messages";
 import { contentEditorUnicodePanelMessages as characterMessages } from "../../packages/content-editor/inserting-characters/unicode-panel.messages";
 import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
 
@@ -126,6 +130,50 @@ describe("help while typing", () => {
       await vi.waitFor(async () => {
         expect((await readTranslations(project.projectId)).really).toEqual({
           text: "Vraiment\u202f™?",
+          status: "draft",
+        });
+      }, SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey editor.type.dictate
+  it(
+    "writes down a spoken translation where the cursor is, and saves it only when asked",
+    async () => {
+      // A tone for a microphone. It starts to sound with the click that starts the recording.
+      await getE2ePage().addInitScript(() => {
+        Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+          value: async () => {
+            const context = new AudioContext();
+            const output = context.createMediaStreamDestination();
+            const tone = context.createOscillator();
+            tone.connect(output);
+            tone.start();
+            await context.resume();
+            return output.stream;
+          },
+        });
+      });
+      const { page, project, row } = await openString();
+      await rowTextBox(row).click();
+      await page.keyboard.type("Vraiment?");
+      await page.keyboard.press("ArrowLeft");
+
+      await row.getByRole("button", { name: uiText(dictateButtonMessages.dictate) }).click();
+      const stop = row.getByRole("button", { name: uiText(dictateButtonMessages.stop) });
+      await stop.waitFor(UI);
+      await page.waitForTimeout(1_000);
+      await stop.click();
+      // The source is a question, so the model's full stop goes.
+      const dictated = "Vraiment [fr] spoken translation?";
+      await expect.poll(() => rowText(row), SAVED).toBe(dictated);
+      expect((await readTranslations(project.projectId)).really).toBeUndefined();
+
+      expect((await saveRowDraft(page, row)).status()).toBe(200);
+      await vi.waitFor(async () => {
+        expect((await readTranslations(project.projectId)).really).toEqual({
+          text: dictated,
           status: "draft",
         });
       }, SAVED);

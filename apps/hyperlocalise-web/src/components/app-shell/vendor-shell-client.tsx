@@ -63,6 +63,7 @@ import { AppShellShortcuts } from "./app-shell-shortcuts";
 import { SignOutLink } from "./sign-out-link";
 import { navUserMessages } from "./nav-user.messages";
 import { parseContentEditorRoute, type NavigationGroup } from "./navigation-config";
+import { AppConnectionSign, ConnectionGate } from "./connection/connection-provider";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
@@ -215,6 +216,7 @@ export function VendorShellClient({
                   </Link>
                 </Row>
                 <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
+                  <AppConnectionSign />
                   <AppShellHeaderActions />
                   <InboxBell organizationSlug={activeOrganization.slug} audience="vendor" />
                   <DropdownMenu>
@@ -288,7 +290,7 @@ export function VendorShellClient({
               paddingX={{ base: "2u", small: "3u", large: "4u" }}
               paddingY="2u"
             >
-              {isAllowedPage ? children : null}
+              <ConnectionGate>{isAllowedPage ? children : null}</ConnectionGate>
             </Box>
           </SidebarInset>
         </SidebarProvider>

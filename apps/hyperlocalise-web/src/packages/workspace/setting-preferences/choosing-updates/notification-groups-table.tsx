@@ -143,7 +143,7 @@ export function NotificationGroupsTable({
   const channels = CHANNELS.filter(({ channel }) => off[channel]);
   return (
     <Section title={intl.formatMessage(messages.title)}>
-      <Table frame="outline" density="comfortable">
+      <Table stickyFirstColumn frame="outline" density="comfortable">
         <TableHeader>
           <TableRow>
             <TableHead>

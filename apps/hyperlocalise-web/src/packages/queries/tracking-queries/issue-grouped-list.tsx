@@ -24,6 +24,13 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
+import {
+  RecordLine,
+  RecordLineDetails,
+  RecordLineFacts,
+  RecordLineTime,
+} from "@/components/ui/record-line";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
@@ -105,7 +112,7 @@ function StatusGroupHeader({
   return (
     <button
       type="button"
-      className="flex h-8 w-full items-center gap-2 bg-muted-faint px-3 text-start text-xs font-medium text-foreground hover:bg-accent-muted"
+      className="flex h-8 max-sm:h-11 w-full items-center gap-2 bg-muted-faint px-3 text-start text-xs font-medium text-foreground hover:bg-accent-muted"
       aria-expanded={!collapsed}
       onClick={onToggle}
     >
@@ -170,7 +177,9 @@ function IssueListRow({
         data-selected={selected || undefined}
         className={cn(
           "flex border-t border-border-faint px-3 text-sm first:border-t-0",
-          isStacked ? "cursor-pointer flex-col gap-1 py-2" : "h-9 items-center gap-2.5",
+          isStacked
+            ? "cursor-pointer flex-col gap-1 py-2"
+            : "h-9 items-center gap-2.5 max-sm:h-auto max-sm:items-start max-sm:py-2.5",
           selected ? "bg-primary-muted/40" : "hover:bg-accent-muted",
           isNew && "animate-suggestion-flash motion-reduce:animate-none",
         )}
@@ -207,20 +216,22 @@ function IssueListRow({
                 onClick={stopPropagation}
               />
             ) : null}
-            <div
-              {...openOnPress}
-              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch"
-            >
-              <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
+            <RecordLine {...openOnPress}>
+              <IssuePriorityIcon
+                priority={issue.priority}
+                size="sm"
+                className="shrink-0 max-sm:mt-0.5"
+              />
               <Box minWidth="0" flexSize="grow" overflow="hidden">
                 {renderIssueLink({
                   issue,
-                  className: "block truncate text-foreground hover:underline",
+                  className:
+                    "text-foreground hover:underline max-sm:line-clamp-2 max-sm:font-medium sm:block sm:truncate",
                   onClick: stopPropagation,
                   onKeyDown: stopPropagation,
                   children: (
                     <>
-                      <Box tagName="span" paddingEnd="1u">
+                      <Box tagName="span" paddingEnd="1u" hideBelow="small">
                         <Text
                           tagName="span"
                           font="mono"
@@ -236,26 +247,38 @@ function IssueListRow({
                   ),
                 })}
               </Box>
-              <Box display="flex" flexSize="fixed" alignY="center" spacing="1.5u">
-                {issue.projectName
-                  ? renderProjectLink?.({
-                      issue,
-                      className:
-                        "hidden max-w-[7rem] min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline md:inline",
-                      onClick: stopPropagation,
-                      onKeyDown: stopPropagation,
-                      children: issue.projectName,
-                    })
-                  : null}
+              <RecordLineDetails>
+                <RecordLineFacts>
+                  <Box hideAbove="small">
+                    <Text tagName="span" font="mono" size="xsmall" numeric="tabular" tone="subtle">
+                      {issue.identifier}
+                    </Text>
+                  </Box>
+                  {issue.targetLocale ? (
+                    <Box hideAbove="small">
+                      <Language locale={issue.targetLocale} show="code" />
+                    </Box>
+                  ) : null}
+                  {issue.projectName
+                    ? renderProjectLink?.({
+                        issue,
+                        className:
+                          "min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline sm:hidden md:inline md:max-w-[7rem]",
+                        onClick: stopPropagation,
+                        onKeyDown: stopPropagation,
+                        children: issue.projectName,
+                      })
+                    : null}
+                </RecordLineFacts>
                 <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
                   {issue.targetLocale ?? <NoValue />}
                 </span>
                 {assignee}
-                <span className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums">
+                <RecordLineTime>
                   <RelativeTime value={issue.updatedAt} format="compact" />
-                </span>
-              </Box>
-            </div>
+                </RecordLineTime>
+              </RecordLineDetails>
+            </RecordLine>
           </>
         )}
       </div>

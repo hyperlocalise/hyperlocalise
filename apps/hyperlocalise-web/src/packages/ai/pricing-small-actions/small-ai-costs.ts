@@ -16,8 +16,8 @@ import { createContext, use } from "react";
 
 import type { AiCost } from "@/components/ui/ai-cost";
 
-/** AI work so small that its price is a hint: a suggestion, a passage, a lookup in code. */
-export type SmallAiAction = "suggestion" | "passage" | "context";
+/** AI work so small that its price is a hint: a suggestion, a passage, a lookup in code, a dictation. */
+export type SmallAiAction = "suggestion" | "passage" | "context" | "dictation";
 
 /** What each small action costs here. The app fills it in around the screens that have them. */
 export const SmallAiCostsContext = createContext<Partial<Record<SmallAiAction, AiCost | null>>>({});

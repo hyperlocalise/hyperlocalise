@@ -24,6 +24,7 @@ import {
   emailStoryBrandLogoUrl,
   emailStoryInboxUrl,
   emailStoryUnsubscribeUrl,
+  newTaskNotification,
   queryAnsweredNotification,
 } from "./issue-inbox-notifications-email.fixture";
 import {
@@ -156,6 +157,14 @@ export const QueryAnswered: Story = {
       await canvas.findByRole("link", { name: "answered your query" }),
     ).toBeInTheDocument();
     await expect(canvas.queryByText(/the issue/)).not.toBeInTheDocument();
+  },
+};
+
+export const NewTask: Story = {
+  args: { notifications: [newTaskNotification] },
+  play: async ({ canvasElement }) => {
+    const canvas = await emailCanvas(canvasElement);
+    await expect(await canvas.findByText(/^1,240 words, due Dec 28/)).toBeInTheDocument();
   },
 };
 

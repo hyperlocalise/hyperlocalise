@@ -56,6 +56,7 @@ var reportingAiOriginRules = []reportingSourceRule{
 	{exact: "contentful_agent", result: "translation"},
 	{exact: "contentful_field_translation", result: "translation"},
 	{exact: "content_editor_ai_suggestion", result: "translation"},
+	{exact: "content_editor_dictation", result: "translation"},
 	{exact: reportingLaraSource, result: "translation"},
 	{exact: "content_editor_document_regenerate", result: "translation"},
 	{exact: "chat_agent_turn", result: "assistants_and_chat"},

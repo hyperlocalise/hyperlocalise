@@ -1,0 +1,339 @@
+{
+  "App/Automations/Detail": {
+    "Intercom Weekly Import": ["sideways", "offScreen"]
+  },
+  "App/Automations/Editor": {
+    "Create From Contentful Template": ["sideways", "offScreen"],
+    "Create From Intercom Template": ["sideways", "offScreen"],
+    "Create Intercom Autopicks Help Center": ["sideways", "offScreen"],
+    "Detail Intercom Run History": ["sideways", "offScreen"]
+  },
+  "App/Automations/Mailchimp content": {
+    "Connected": ["smallTouch"],
+    "Empty": ["smallTouch"],
+    "Read Only": ["smallTouch"]
+  },
+  "App/Automations/Page": {
+    "Auto Review Saved": ["sideways"],
+    "Default": ["sideways"],
+    "Filter By Project And Type": ["sideways"],
+    "Filter By Status": ["sideways"],
+    "Project Names Loading": ["sideways"],
+    "Project Scoped": ["sideways"],
+    "Saved Views": ["sideways"],
+    "Search By Project Name": ["sideways"],
+    "Unknown Project": ["sideways"]
+  },
+  "App/Automations/Trigger settings": {
+    "Disabled": ["sideways"],
+    "Github Disconnected": ["sideways"],
+    "Github Pull Request": ["sideways"],
+    "Github Push": ["sideways"],
+    "Github Push Or Pull Request": ["sideways"],
+    "Manual": ["sideways"],
+    "Reselecting Current Trigger Keeps Fields": ["sideways"],
+    "Scheduled": ["sideways"],
+    "Scheduled Hourly": ["sideways"],
+    "Switching Push To Pull Request Keeps Fields": ["sideways"]
+  },
+  "App/Domains/Research": {
+    "Japanese Market": ["smallTouch"],
+    "Keywords": ["smallTouch"],
+    "Keywords Saved": ["smallTouch"]
+  },
+  "App/Glossaries/Native detail": {
+    "Activity": ["smallTouch"],
+    "Concept List": ["smallTouch"],
+    "Delete Concepts": ["smallTouch"],
+    "Find Terms": ["smallTouch"],
+    "Manage Projects": ["smallTouch"],
+    "Name Not Saved": ["smallTouch"],
+    "Org Translator Read Only": ["smallTouch"],
+    "Proposals": ["smallTouch"],
+    "Proposals Pending": ["smallTouch"],
+    "Setting Not Saved": ["sideways", "smallTouch"],
+    "Settings": ["sideways", "smallTouch"],
+    "Team Manager Concept List": ["smallTouch"],
+    "Team Translator Concept List": ["smallTouch"],
+    "Term Statuses": ["smallTouch"]
+  },
+  "App/Hyperlab/Audiences": {
+    "Default": ["sideways", "offScreen", "smallTouch"]
+  },
+  "App/Hyperlab/Create Experiment": {
+    "Default": ["smallTouch"]
+  },
+  "App/Hyperlab/Experiments": {
+    "Default": ["smallTouch"],
+    "Read Only": ["smallTouch"]
+  },
+  "App/Hyperlab/Flags": {
+    "Create Dialog": ["sideways", "offScreen", "smallTouch"],
+    "Default": ["sideways", "offScreen", "smallTouch"]
+  },
+  "App/Inbox/Page": {
+    "Issue Notification Selected": ["smallTouch"]
+  },
+  "App/Jobs/Page": {
+    "Delete Selected": ["smallTouch"],
+    "My Jobs": ["smallTouch"],
+    "My Jobs All Done": ["smallTouch"],
+    "Selected Rows": ["smallTouch"],
+    "Selected Rows Not Updated": ["smallTouch"],
+    "Selected Rows Partly Updated": ["smallTouch"],
+    "Workspace Jobs": ["smallTouch"]
+  },
+  "App/Project settings/Page": {
+    "General": ["smallTouch"],
+    "Worst Case General": ["smallTouch"]
+  },
+  "App/Project/Jobs/Detail": {
+    "Agent Context": ["sideways", "offScreen"],
+    "Agent Finished": ["sideways"],
+    "Agent Running": ["sideways", "offScreen"],
+    "Agent Status Menu": ["sideways", "offScreen"],
+    "Agent Timeline": ["sideways", "offScreen"],
+    "Comments Loading": ["sideways"],
+    "Crowdin Assignees Picker": ["sideways"],
+    "Failed Job": ["sideways"],
+    "Live Crowdin Task": ["sideways"],
+    "Many Crowdin Assignees": ["sideways"],
+    "Running File Translation": ["sideways"],
+    "Synced Crowdin Fallback": ["sideways"],
+    "Waiting For Review": ["sideways"]
+  },
+  "App/QA/Project": {
+    "Change Check Setting": ["smallTouch"],
+    "Clean": ["smallTouch"],
+    "Default": ["smallTouch"],
+    "Demo": ["smallTouch"],
+    "Findings Error": ["smallTouch"],
+    "History": ["smallTouch"],
+    "In App": ["smallTouch"],
+    "Mqm Scoring": ["smallTouch"],
+    "Partial Coverage": ["smallTouch"],
+    "Promote Findings": ["smallTouch"],
+    "Read Only": ["smallTouch"],
+    "Run Error": ["smallTouch"],
+    "Run Scan": ["smallTouch"],
+    "Scan Finishes": ["smallTouch"],
+    "Search Findings": ["smallTouch"],
+    "Settings": ["smallTouch"],
+    "Settings Custom Checks": ["smallTouch"],
+    "Settings Discard On Cancel": ["smallTouch"],
+    "Settings Error": ["smallTouch"],
+    "Settings Locked": ["smallTouch"],
+    "Settings Must Fix": ["smallTouch"],
+    "Settings Score And Schedule": ["smallTouch"],
+    "Worst Case": ["smallTouch"]
+  },
+  "App/QA/Workspace": {
+    "Bulk Ignore": ["smallTouch"],
+    "Default": ["smallTouch"],
+    "Demo": ["smallTouch"],
+    "Empty": ["smallTouch"],
+    "Filter By Language": ["smallTouch"],
+    "Findings Error": ["smallTouch"],
+    "Ignore Finding": ["smallTouch"],
+    "Ignore Finding With Custom Reason": ["smallTouch"],
+    "In App": ["smallTouch"],
+    "Load Error": ["smallTouch"],
+    "Load More": ["smallTouch"],
+    "Loading": ["smallTouch"],
+    "Many Findings": ["smallTouch"],
+    "No Completed Scan": ["smallTouch"],
+    "Promote Findings": ["smallTouch"],
+    "Read Only": ["smallTouch"],
+    "Search Findings": ["smallTouch"],
+    "View Project Findings": ["smallTouch"],
+    "Whitespace Mismatch": ["smallTouch"],
+    "Worst Case": ["smallTouch"]
+  },
+  "App/Queries/Detail": {
+    "Columns Error": ["sideways", "offScreen", "smallTouch"],
+    "Default": ["sideways", "offScreen", "smallTouch"],
+    "Loading": ["sideways"],
+    "Many Subscribers": ["sideways", "offScreen", "smallTouch"],
+    "Not Subscribed": ["sideways", "offScreen", "smallTouch"],
+    "With Custom Fields": ["sideways", "offScreen", "smallTouch"],
+    "With External Link": ["sideways", "offScreen", "smallTouch"]
+  },
+  "App/Releases/Delivery": {
+    "Audience Library": ["sideways", "offScreen", "smallTouch"],
+    "Availability": ["sideways", "offScreen"],
+    "Display Name": ["sideways", "offScreen"],
+    "Flag Library": ["sideways", "offScreen", "smallTouch"],
+    "Integration": ["sideways", "offScreen"],
+    "Integration No Access": ["sideways", "offScreen"],
+    "Last Language": ["sideways", "offScreen"],
+    "Mapping": ["sideways", "offScreen"],
+    "Mapping Added": ["sideways", "offScreen"],
+    "Mapping Removed": ["sideways", "offScreen"],
+    "Turn Language Off": ["sideways", "offScreen"],
+    "Turn Off Question": ["sideways", "offScreen"]
+  },
+  "App/Releases/History": {
+    "Activity": ["sideways", "offScreen"],
+    "Comparison": ["sideways", "offScreen"],
+    "History": ["sideways", "offScreen"]
+  },
+  "App/Reports/Page": {
+    "Ai Usage": ["smallTouch"],
+    "Ai Usage With Lara": ["smallTouch"],
+    "Cost Estimate": ["smallTouch"],
+    "Manage Rates": ["smallTouch"],
+    "Quote": ["smallTouch"],
+    "Task Search Failed": ["smallTouch"]
+  },
+  "App/TranslationMemories/Settings": {
+    "Default": ["smallTouch"],
+    "Drafts Never Suggested": ["smallTouch"],
+    "Unfinished Rule": ["smallTouch"]
+  },
+  "CAT/Side by side rows": {
+    "Comfortable": ["smallTouch"],
+    "Compact": ["smallTouch"],
+    "Read Only": ["smallTouch"]
+  },
+  "CAT/Side panels worst case": {
+    "Data Toggle": ["smallTouch"]
+  },
+  "CAT/Translation Intelligence": {
+    "Character Limit": ["smallTouch"],
+    "Loading": ["smallTouch"],
+    "Locked String": ["smallTouch"],
+    "Low Match Confirmation": ["smallTouch"],
+    "Memory Parts And Adapted Match": ["smallTouch"],
+    "Merged Row With Different Notes": ["smallTouch"],
+    "No Screenshot Yet": ["smallTouch"],
+    "Read Only": ["smallTouch"],
+    "Results": ["smallTouch"],
+    "Unicode Table": ["smallTouch"]
+  },
+  "CAT/Translation Intelligence/Key section worst case": {
+    "Data Toggle": ["offScreen", "smallTouch"]
+  },
+  "CAT/Workspace/Worst case": {
+    "Data Toggle": ["smallTouch"]
+  },
+  "Packages/Automations/Asking the assistant": {
+    "Changes": ["sideways"],
+    "Conversation": ["sideways"],
+    "Empty Beside A Workflow": ["sideways"],
+    "No Reply": ["sideways"],
+    "Working": ["sideways"]
+  },
+  "Packages/Content editor/Editing images/Image Workspace": {
+    "Changed Text": ["smallTouch"],
+    "Frames On Translated": ["smallTouch"],
+    "Hold To Compare": ["smallTouch"],
+    "Hundred Texts": ["smallTouch"],
+    "Read Only": ["smallTouch"],
+    "Side By Side": ["smallTouch"],
+    "Translated": ["smallTouch"],
+    "Worst Case": ["smallTouch"]
+  },
+  "Packages/Content editor/Editing videos/Video Workspace": {
+    "Conflict": ["smallTouch"],
+    "Costs More Than Is Left": ["smallTouch"],
+    "Finds Text": ["smallTouch"],
+    "Frames And Marks": ["smallTouch"],
+    "Hold To Compare": ["smallTouch"],
+    "Load Failed": ["smallTouch"],
+    "No Credit Left": ["smallTouch"],
+    "Not Translated": ["smallTouch"],
+    "Read Only": ["smallTouch"],
+    "Remove And Undo": ["smallTouch"],
+    "Save And Generate": ["smallTouch"],
+    "Side By Side": ["smallTouch"],
+    "Sound": ["smallTouch"],
+    "Translated": ["smallTouch"],
+    "Twenty Texts": ["smallTouch"],
+    "With Cost": ["smallTouch"],
+    "Worst Case": ["smallTouch"]
+  },
+  "Packages/Content editor/Opening files/Files sidebar": {
+    "Default": ["smallTouch"],
+    "Narrowest": ["smallTouch"],
+    "No Files": ["smallTouch"],
+    "Search By Folder": ["smallTouch"],
+    "Worst Case": ["smallTouch"]
+  },
+  "Packages/Dictionaries/Browsing dictionaries/Page": {
+    "No Search Matches": ["sideways", "smallTouch"]
+  },
+  "Packages/Glossaries/Browsing glossaries/Page": {
+    "Live All Projects": ["smallTouch"],
+    "Load Error": ["smallTouch"],
+    "Loading": ["smallTouch"],
+    "No Provider Connected": ["smallTouch"],
+    "No Search Matches": ["sideways", "smallTouch"],
+    "Read Only": ["smallTouch"]
+  },
+  "Packages/Glossaries/Editing glossaries/Header": {
+    "Default": ["smallTouch"],
+    "Team": ["smallTouch"]
+  },
+  "Packages/Glossaries/Editing glossaries/Page skeleton": {
+    "Default": ["sideways"]
+  },
+  "Packages/Hyperlab/Browsing experiments/HyperlabExperimentsPage": {
+    "Default": ["smallTouch"]
+  },
+  "Packages/Hyperlab/Creating experiments/HyperlabCreateExperimentPage": {
+    "Could Not Load Flags": ["smallTouch"],
+    "Default": ["smallTouch"],
+    "Problems Shown": ["smallTouch"]
+  },
+  "Packages/Inbox/Following conversations/Conversation panel": {
+    "New Request": ["smallTouch"]
+  },
+  "Packages/Jobs/Viewing jobs/Job Detail Task View": {
+    "Default": ["sideways"],
+    "Tabs": ["sideways"]
+  },
+  "Packages/Jobs/Viewing jobs/Job Detail View": {
+    "Default": ["sideways"],
+    "More Details": ["sideways"]
+  },
+  "Packages/Memories/Browsing memories/Page": {
+    "Default": ["smallTouch"],
+    "Empty": ["smallTouch"],
+    "Empty Read Only": ["smallTouch"],
+    "Filtered": ["sideways", "smallTouch"],
+    "Just Saved And Deleted": ["smallTouch"],
+    "Load Error": ["smallTouch"],
+    "Load More": ["smallTouch"],
+    "Loading": ["smallTouch"],
+    "No Filter Matches": ["sideways", "smallTouch"],
+    "Provider Failed": ["smallTouch"],
+    "Row Menu": ["smallTouch"],
+    "Tms Project Needed": ["smallTouch"]
+  },
+  "Packages/Queries/Answering queries/Issue Detail View": {
+    "Default": ["smallTouch"],
+    "Duplicate": ["smallTouch"],
+    "Fields Not Loaded": ["smallTouch"],
+    "Panel Closed": ["smallTouch"],
+    "Read Only": ["smallTouch"]
+  },
+  "Packages/Screenshots/Managing screenshots/Screenshots Page": {
+    "Load Error": ["sideways"],
+    "Loading": ["sideways"],
+    "Loading To Populated": ["smallTouch"],
+    "Loading To Read Only": ["smallTouch"]
+  },
+  "Packages/Workflows/Editing workflows": {
+    "Header": ["sideways", "offScreen"]
+  },
+  "Packages/Workspace/Organizing teams/Team": {
+    "Add Member Dialog Open": ["sideways"],
+    "Change Role Dialog Open": ["sideways"],
+    "Default": ["sideways", "smallTouch"],
+    "Load Error": ["smallTouch"],
+    "Loading": ["smallTouch"],
+    "Manager Without Admin Access": ["smallTouch"],
+    "Read Only Member": ["smallTouch"],
+    "Remove Member": ["sideways"]
+  }
+}

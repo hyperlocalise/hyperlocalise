@@ -32,15 +32,6 @@ export function AddFilesButton({
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <>
-      <Button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        disabled={disabled}
-        width="full-on-mobile"
-      >
-        <UploadSimpleIcon />
-        <FormattedMessage {...messages.addFiles} />
-      </Button>
       <input
         ref={inputRef}
         type="file"
@@ -54,6 +45,10 @@ export function AddFilesButton({
           event.currentTarget.value = "";
         }}
       />
+      <Button type="button" onClick={() => inputRef.current?.click()} disabled={disabled}>
+        <UploadSimpleIcon />
+        <FormattedMessage {...messages.addFiles} />
+      </Button>
     </>
   );
 }

@@ -155,10 +155,12 @@ describe("ProjectsTable", () => {
     expect(within(row).getByRole("cell", { name: /English Vietnamese French$/ })).toHaveTextContent(
       "2",
     );
-    expect(within(row).getByRole("link", { name: "3 jobs" })).toHaveAttribute(
-      "href",
-      "/org/acme/projects/project_native/jobs",
-    );
+    // One under the name on phones and one in its own column on computers. CSS shows only one.
+    const jobLinks = within(row).getAllByRole("link", { name: "3 jobs" });
+    expect(jobLinks).toHaveLength(2);
+    for (const link of jobLinks) {
+      expect(link).toHaveAttribute("href", "/org/acme/projects/project_native/jobs");
+    }
     await user.click(screen.getByRole("button", { name: "Load more" }));
     expect(onLoadMore).toHaveBeenCalledOnce();
     await user.click(screen.getByRole("link", { name: "Hyperlocalise Web" }));

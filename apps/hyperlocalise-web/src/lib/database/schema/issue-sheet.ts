@@ -554,6 +554,8 @@ export type IssueNotificationPayload = {
   jobKind?: string;
   /** `job_declined`: why, in the words of the person who declined. */
   declineReason?: string;
+  /** A task that is new to the reader: the source words of its strings, each string once. */
+  wordCount?: number;
   dueAt?: string | null;
   /** `job_due_changed`: the due date the reader was last told, null when there was none. */
   previousDueAt?: string | null;

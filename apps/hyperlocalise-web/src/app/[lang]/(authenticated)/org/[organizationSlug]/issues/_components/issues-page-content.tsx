@@ -204,6 +204,7 @@ export function IssuesPageContent({
       hasMore={hasMore}
       activeStatus={state.status}
       isFiltered={isIssueListFiltered(state)}
+      locales={localeOptions}
       canEditIssues={canEditIssues}
       selectionEnabled={canEditIssues}
       isIssueSelected={(issue) => selection.isIssueSelected(issue)}

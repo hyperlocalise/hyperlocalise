@@ -126,6 +126,9 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	taskRoute := func(pattern string, rule editorScopeRule, fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, api.handle(fn, rule))
 	}
+	taskRouteWithLimits := func(pattern string, limit int64, timeout time.Duration, rule editorScopeRule, fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error)) {
+		registerAuthenticated(mux, verifier, pattern, api.handleWithLimits(limit, timeout, fn, rule))
+	}
 	// Routes about the whole project, opened to a member with any open task in it. A vendor is
 	// refused: they may not read guidelines.
 	memberTaskRoute := func(pattern string, fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error)) {
@@ -154,6 +157,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	// string the operation wrote to the task.
 	taskRoute("POST "+cat+"/operations/{operationId}/undo", editorScopeQuery, api.undoOperation)
 	taskRoute("POST "+cat+"/translations", editorScopeBody, api.saveTranslation)
+	taskRouteWithLimits("POST "+cat+"/dictation", editorCatDictationBodyLimit, editorCatDictationTimeout, editorScopeBody, api.dictateTranslation)
 	taskRoute("POST "+cat+"/replace/preview", editorScopeBody, api.previewReplace)
 	taskRoute("POST "+cat+"/replace", editorScopeBody, api.applyReplace)
 	route("POST "+cat+"/document/parse-back", api.parseBackDocument)

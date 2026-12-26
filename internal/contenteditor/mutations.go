@@ -812,6 +812,11 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 	if body.SentBack {
 		return map[string]any{"comment": comment}, 200, nil
 	}
+	mentionedGroups := MentionedGroups{}
+	if !actor.IsVendor() {
+		// Someone in a vendor team can't look up the workspace's people, so they can't call them all.
+		mentionedGroups = GroupsMentionedIn(text)
+	}
 	api.notifyStringComment(r, stringCommentNotification{
 		organizationID:   actor.OrganizationID,
 		projectID:        project.ID,
@@ -823,6 +828,7 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 		targetLocale:     targetLocale,
 		text:             text,
 		mentionedUserIDs: mentionedUserIDs,
+		mentionedGroups:  mentionedGroups,
 	})
 	return map[string]any{"comment": comment}, 200, nil
 }

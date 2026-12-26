@@ -144,7 +144,7 @@ export function ExploreToolActivity({
         <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
           {rollupLabel}
         </Text>
-        <CaretDownIcon className="size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100 group-aria-expanded:rotate-180 group-aria-expanded:opacity-100" />
+        <CaretDownIcon className="size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100 group-aria-expanded:rotate-180 group-aria-expanded:opacity-100" />
       </TaskTrigger>
       <TaskContent>{parts.map((part, index) => renderToolPart(part, index))}</TaskContent>
     </Task>

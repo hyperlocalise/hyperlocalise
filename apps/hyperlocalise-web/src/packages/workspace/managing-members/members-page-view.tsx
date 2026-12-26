@@ -22,8 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { Column } from "@/components/ui/layout/column";
-import { Columns } from "@/components/ui/layout/columns";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import {
@@ -470,25 +468,17 @@ export function MembersPageView({
       <PageHeader
         title={intl.formatMessage(membersPageContentMessages.pageTitle)}
         actions={
-          <Columns spacing="1u" alignY="center" collapseBelow="small">
-            <Column width="containedContent">
-              <Button variant="ghost" render={permissionsLink} width="full-on-mobile">
-                <FormattedMessage {...membersPageContentMessages.rolePermissions} />
-              </Button>
-            </Column>
+          <>
+            <Button variant="ghost" render={permissionsLink}>
+              <FormattedMessage {...membersPageContentMessages.rolePermissions} />
+            </Button>
             {canInvite ? (
-              <Column width="containedContent">
-                <Button
-                  type="button"
-                  onClick={() => onInviteOpenChange(true)}
-                  width="full-on-mobile"
-                >
-                  <PlusIcon />
-                  <FormattedMessage {...membersPageContentMessages.inviteMember} />
-                </Button>
-              </Column>
+              <Button type="button" onClick={() => onInviteOpenChange(true)}>
+                <PlusIcon />
+                <FormattedMessage {...membersPageContentMessages.inviteMember} />
+              </Button>
             ) : null}
-          </Columns>
+          </>
         }
       />
 

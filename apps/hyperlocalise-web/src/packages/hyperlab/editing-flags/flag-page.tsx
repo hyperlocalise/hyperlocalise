@@ -131,37 +131,37 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
       testId="page-hyperlab-flag-detail"
       title={flag?.key ?? intl.formatMessage(messages.flagsTitle)}
       backLink={listLink}
+      controls={
+        <Badge variant="outline">
+          <FormattedMessage {...messages.workspaceBadge} />
+        </Badge>
+      }
       actions={
-        <>
-          <Badge variant="outline">
-            <FormattedMessage {...messages.workspaceBadge} />
-          </Badge>
-          {canWrite && flag ? (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!store.isDirty || saving.isPending}
-                onClick={() => {
-                  store.discard();
-                  saving.clearError();
-                }}
-              >
-                <FormattedMessage {...messages.cancel} />
-              </Button>
-              <Button
-                type="button"
-                pending={saving.isPending}
-                pendingLabel={<FormattedMessage {...messages.saving} />}
-                done={done.labelAt()}
-                disabled={!store.isDirty || isInvalid}
-                onClick={() => saving.start()}
-              >
-                <FormattedMessage {...messages.saveChanges} />
-              </Button>
-            </>
-          ) : null}
-        </>
+        canWrite && flag ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!store.isDirty || saving.isPending}
+              onClick={() => {
+                store.discard();
+                saving.clearError();
+              }}
+            >
+              <FormattedMessage {...messages.cancel} />
+            </Button>
+            <Button
+              type="button"
+              pending={saving.isPending}
+              pendingLabel={<FormattedMessage {...messages.saving} />}
+              done={done.labelAt()}
+              disabled={!store.isDirty || isInvalid}
+              onClick={() => saving.start()}
+            >
+              <FormattedMessage {...messages.saveChanges} />
+            </Button>
+          </>
+        ) : null
       }
     >
       {detail.error ? <HyperlabLoadError error={detail.error} onRetry={detail.onRetry} /> : null}

@@ -87,8 +87,10 @@ export function MatchBandTable<Row extends { bands: BandCounts }>({
   beforeRows?: { label: string; bands: Partial<Record<MatchBucket, ReactNode>> };
 }) {
   const intl = useIntl();
+  // A label that spans these columns would slide away on phones, where only the first one stays.
+  const restOfLeading = leading.length > 1 ? <TableCell colSpan={leading.length - 1} /> : null;
   return (
-    <Table density="compact" rowHover aria-label={label}>
+    <Table stickyFirstColumn density="compact" rowHover aria-label={label}>
       <TableHeader>
         <TableRow>
           {leading.map((column) => (
@@ -109,9 +111,8 @@ export function MatchBandTable<Row extends { bands: BandCounts }>({
       <TableBody>
         {beforeRows ? (
           <TableRow>
-            <TableCell tone="subtle" colSpan={leading.length}>
-              {beforeRows.label}
-            </TableCell>
+            <TableCell tone="subtle">{beforeRows.label}</TableCell>
+            {restOfLeading}
             {bands.map((bucket) => (
               <TableCell key={bucket} numeric tone="subtle">
                 {beforeRows.bands[bucket] ?? <NoValue />}
@@ -151,9 +152,8 @@ export function MatchBandTable<Row extends { bands: BandCounts }>({
         ))}
         {totals ? (
           <TableRow weight="medium">
-            <TableCell colSpan={leading.length}>
-              {intl.formatMessage(reportSectionMessages.total)}
-            </TableCell>
+            <TableCell>{intl.formatMessage(reportSectionMessages.total)}</TableCell>
+            {restOfLeading}
             {bands.map((bucket) => (
               <TableCell key={bucket} numeric>
                 {formatCount(intl, totals.bands[bucket] ?? 0)}

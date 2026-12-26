@@ -91,6 +91,8 @@
 // - `hl check --ai` finds a wrong meaning in a translation with one of the MOCK_AI_MQM_ markers above,
 //   and nothing in any other. `hl eval` gives a translation 1, or the marker's score: 0.8 for minor,
 //   0.4 for major and 0.2 for critical, whether it asks a language model or a decision model
+// - a recording of a dictated translation says "[fr] spoken translation.", with the language that the
+//   app listens for, whatever is in it
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 //
 // It answers at two kinds of address and records which one each request used, and with which key:
@@ -144,6 +146,8 @@ const FORBID_MARKER = /MOCK_AI_FORBID_([\p{L}\p{N}]+)/gu;
 const IMAGE_EDIT_PATH = "/v1/images/edits";
 /** Where the gateway makes videos: `generateVideo` in the web app sends the source video along. */
 const VIDEO_PATH = "/v1/video-model";
+/** Where the gateway turns speech into text: `transcriptionModelURL` in go-svc. */
+const TRANSCRIPTION_PATH = "/v4/ai/transcription-model";
 /** Where AWS Textract reads text: `DetectLines` in textract.go of visual-context-match-lambda. */
 const TEXT_DETECTION_PATH = "/service/Textract/operation/DetectDocumentText";
 /** Where a line of an image's text is, in percent: left, top, width and height. */
@@ -1494,6 +1498,14 @@ async function answer(service, req, res) {
   // aimock does not rank by the words of the request.
   if (service === "gateway" && req.method === "POST" && req.url === RERANK_PATH) {
     sendReply(res, entry, rerank(JSON.parse(entry.body)));
+    return;
+  }
+  if (service === "gateway" && req.method === "POST" && req.url === TRANSCRIPTION_PATH) {
+    entry.model = req.headers["ai-model-id"] ?? null;
+    const { azure, openai } = JSON.parse(entry.body).providerOptions;
+    const language = azure?.locales?.[0] ?? openai?.languages?.[0] ?? "other";
+    entry.status = 200;
+    sendJson(res, 200, { text: `[${language}] spoken translation.`, segments: [], warnings: [] });
     return;
   }
   if (service === "gateway" && req.method === "POST" && req.url === VIDEO_PATH) {

@@ -180,6 +180,85 @@ describe("content_change_events triggers", () => {
     ]);
   });
 
+  it("logs new comments and queries with what they are about", async () => {
+    const seed = await seedProject(1);
+    const scope = { organizationId: seed.organizationId, projectId: seed.projectId };
+    const [stringId] = seed.keyIds;
+    const addQuery = (values: Partial<typeof schema.issueSheetIssues.$inferInsert> = {}) =>
+      db
+        .insert(schema.issueSheetIssues)
+        .values({ ...scope, title: "Which tone?", ...values })
+        .returning({ id: schema.issueSheetIssues.id })
+        .then(([query]) => query!.id);
+    const addComment = (
+      values: { translationKeyId: string } | { repositorySourceFileId: string },
+    ) =>
+      db
+        .insert(schema.projectTranslationComments)
+        .values({ ...scope, ...values, targetLocale: "fr", text: "Too long" })
+        .returning({ id: schema.projectTranslationComments.id })
+        .then(([comment]) => comment!.id);
+
+    await addEndpoint(seed.organizationId, ["string.added"]);
+    await addQuery();
+    expect(await eventsOf(seed.organizationId)).toEqual([]);
+
+    await addEndpoint(seed.organizationId, ["comment.added", "query.added"]);
+    const general = await addQuery();
+    const onString = await addQuery({ translationKeyId: stringId, targetLocale: "fr" });
+    const stringComment = await addComment({ translationKeyId: stringId! });
+    const fileComment = await addComment({ repositorySourceFileId: seed.fileId });
+    const [reply] = await db
+      .insert(schema.issueSheetComments)
+      .values({ ...scope, issueId: general, path: "1", body: "Friendly" })
+      .returning({ id: schema.issueSheetComments.id });
+    // A change of a comment or a query is not a new one.
+    await db
+      .update(schema.issueSheetIssues)
+      .set({ status: "resolved" })
+      .where(eq(schema.issueSheetIssues.id, general));
+
+    const events = await eventsOf(seed.organizationId);
+    const inFrench = {
+      branchName: "main",
+      repositorySourceFileId: seed.fileId,
+      targetLocale: "fr",
+    };
+    const nowhere = { branchName: null, repositorySourceFileId: null, targetLocale: null };
+    expect(events).toMatchObject([
+      { type: "query.added", ...nowhere, entityIds: [general], translationKeyIds: [] },
+      { type: "query.added", ...inFrench, entityIds: [onString], translationKeyIds: [stringId] },
+      {
+        type: "comment.added",
+        ...inFrench,
+        queryId: null,
+        entityIds: [stringComment],
+        translationKeyIds: [stringId],
+      },
+      { type: "comment.added", ...inFrench, entityIds: [fileComment], translationKeyIds: [] },
+      {
+        type: "comment.added",
+        ...nowhere,
+        queryId: general,
+        entityIds: [reply!.id],
+        translationKeyIds: [],
+      },
+    ]);
+    expect(events).toHaveLength(5);
+
+    const sent = await dispatchContentChangeEvents({ organizationId: seed.organizationId });
+    expect(sent).toMatchObject({ dispatched: 5, webhookDeliveries: 5 });
+  });
+
+  it("logs many imported queries in chunks", async () => {
+    const seed = await seedProject(0);
+    await addEndpoint(seed.organizationId, ["query.added"]);
+    await db.execute(sql`INSERT INTO issue_sheet_issues (organization_id, project_id, number, identifier, title)
+      SELECT ${seed.organizationId}, ${seed.projectId}, n, 'Q-' || n, 'Query ' || n FROM generate_series(1, 120) n`);
+    const events = await eventsOf(seed.organizationId);
+    expect(events.map((event) => event.entityIds.length).sort((a, b) => b - a)).toEqual([100, 20]);
+  });
+
   it("logs an ingested source file version", async () => {
     const seed = await seedProject(0);
     await addEndpoint(seed.organizationId, ["source_file.uploaded"]);

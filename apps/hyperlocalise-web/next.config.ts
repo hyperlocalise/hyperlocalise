@@ -47,6 +47,9 @@ const nextConfig: NextConfig = {
     ...(isE2eImage ? ["@vercel/sandbox-mock"] : []),
   ],
   experimental: {
+    // Without it, opening a page offline leaves the app for the browser's own error page, and text
+    // that is not saved is lost. With it, Next.js waits and opens the page once we answer.
+    useOffline: true,
     // Above this size Next.js cuts a request off before our API reads it, and by default that is
     // 10 MB. Our own largest limit is 25 MB (maxProjectFileUploadBytes), so a larger upload still
     // reaches the check that says it is too large.

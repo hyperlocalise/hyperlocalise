@@ -312,7 +312,7 @@ function ChatMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "chat
                   )}
                 >
                   {isAgent ? (
-                    <UnicornIcon weight="fill" className="size-3.5" />
+                    <UnicornIcon className="size-3.5" />
                   ) : (
                     <UserIcon weight="bold" className="size-3.5" />
                   )}
@@ -573,7 +573,7 @@ function PullRequestMock({
               aria-hidden
               className="flex size-5 items-center justify-center rounded-full bg-primary-solid text-primary-foreground"
             >
-              <UnicornIcon weight="fill" className="size-3" />
+              <UnicornIcon className="size-3" />
             </span>
             <Text tagName="span" weight="semibold" size="inherit">
               <FormattedMessage {...sharedMessages.mockAgentName} />

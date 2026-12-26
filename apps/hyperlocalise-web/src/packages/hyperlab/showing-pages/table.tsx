@@ -33,7 +33,7 @@ export function HyperlabTable({
   children: ReactNode;
 }) {
   return (
-    <Table density="comfortable" minWidth="large" frame="outline">
+    <Table stickyFirstColumn density="comfortable" minWidth="large" frame="outline">
       <TableHeader background="muted">
         <TableRow>
           {headers.map((header, index) => (

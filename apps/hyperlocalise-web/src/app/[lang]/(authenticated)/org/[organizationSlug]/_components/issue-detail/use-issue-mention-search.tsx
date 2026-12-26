@@ -15,13 +15,14 @@ import { useIntl } from "react-intl";
 
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import type { MarkdownMentions } from "@/packages/documents/editing-markdown/mention-links";
+import { mentionGroups } from "@/packages/documents/editing-markdown/mention-groups";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
 
 import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 import { issueCommentMessages as messages } from "@/packages/queries/answering-queries/issue-comment.messages";
 
-/** Whom and what a query comment can mention: people, other queries and, where it is on, the agent. */
+/** Whom and what a query comment can mention: people, teams, other queries and, where it is on, the agent. */
 export function useIssueMentionSearch({
   organizationSlug,
   projectId,
@@ -67,6 +68,7 @@ export function useIssueMentionSearch({
             isAgent: false,
           })),
         ],
+        groups: body ? mentionGroups(intl, query, body.mentionSuggestions) : [],
         issues: (body?.mentionSuggestions.issues ?? []).map((issue) => ({
           kind: "issue" as const,
           id: `issue:${issue.issueId}`,

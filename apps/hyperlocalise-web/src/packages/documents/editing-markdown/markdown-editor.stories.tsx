@@ -12,7 +12,7 @@
  */
 import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Box } from "@/components/ui/layout/box";
@@ -332,6 +332,55 @@ export const MentionListKeyboard: Story = {
     await userEvent.click(canvas.getByRole("textbox", { name: "Markdown editor" }));
     await userEvent.keyboard("@");
     await walkMenuWithArrowKeys("[data-markdown-mention-menu]");
+  },
+};
+
+/** Everyone on the project and its teams are one mention each, and say how many people they tell. */
+export const MentionGroups: Story = {
+  tags: ["!autodocs"],
+  args: {
+    value: "",
+    mentions: {
+      search: () => ({
+        users: [
+          {
+            kind: "user",
+            id: "user:grace",
+            userId: "grace",
+            displayName: "Grace Hopper",
+            email: "grace@example.com",
+            avatarUrl: null,
+          },
+        ],
+        groups: [
+          {
+            kind: "group",
+            id: "everyone",
+            href: "mention:everyone",
+            displayName: "Everyone",
+            description: "12 people on this project",
+          },
+          {
+            kind: "group",
+            id: "team:reviewers",
+            href: "mention:team:reviewers",
+            displayName: "French reviewers",
+            description: "4 people on this project",
+          },
+        ],
+        issues: [],
+      }),
+    },
+  },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("textbox", { name: "Markdown editor" }));
+    await userEvent.keyboard("@");
+    const body = within(document.body);
+    await expect(await body.findByRole("option", { name: /Everyone 12 people/ })).toBeVisible();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect(args.onChange).toHaveBeenLastCalledWith(
+      expect.stringContaining("[@Everyone](mention:everyone)"),
+    );
   },
 };
 

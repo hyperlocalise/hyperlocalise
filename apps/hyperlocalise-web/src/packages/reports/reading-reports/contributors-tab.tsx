@@ -135,6 +135,7 @@ export function ContributorsTab({
           ) : (
             <>
               <Table
+                stickyFirstColumn
                 density="compact"
                 rowHover
                 aria-label={intl.formatMessage(messages.tableLabel)}

@@ -175,6 +175,7 @@ export const JobsPageView = observer(function JobsPageView({
   isNativeLoading,
   isProviderProjectScope = false,
   isTmsLoading = false,
+  locales,
   nativeError,
   nativeJobs,
   newJobIds,
@@ -212,6 +213,8 @@ export const JobsPageView = observer(function JobsPageView({
   isNativeLoading: boolean;
   isProviderProjectScope?: boolean;
   isTmsLoading?: boolean;
+  /** The project's languages, for the picture when there are no jobs. */
+  locales?: readonly string[];
   nativeError?: unknown;
   nativeJobs: JobRow[];
   /** Jobs just created here, which flash once. */
@@ -385,6 +388,7 @@ export const JobsPageView = observer(function JobsPageView({
       error={nativeError ? renderError({ error: nativeError, organizationSlug }) : undefined}
       isLoading={isNativeLoading}
       jobs={visibleNativeJobs}
+      locales={locales}
       newJobIds={newJobIds}
       now={now}
       organizationSlug={organizationSlug}
@@ -416,6 +420,7 @@ export const JobsPageView = observer(function JobsPageView({
       error={tmsError ? renderError({ error: tmsError, organizationSlug }) : undefined}
       isLoading={isTmsLoading}
       jobs={visibleTmsJobs}
+      locales={locales}
       newJobIds={newJobIds}
       now={now}
       organizationSlug={organizationSlug}

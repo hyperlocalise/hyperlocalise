@@ -91,7 +91,7 @@ export function DictionaryWordPopover({
         render={
           <button
             type="button"
-            className="-mx-1 max-w-[calc(100%+0.5rem)] cursor-pointer rounded-sm px-1 text-start wrap-break-word outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50"
+            className="touch-area relative -mx-1 max-w-[calc(100%+0.5rem)] cursor-pointer rounded-sm px-1 text-start wrap-break-word outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50"
           />
         }
       >

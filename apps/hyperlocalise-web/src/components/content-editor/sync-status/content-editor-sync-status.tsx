@@ -15,6 +15,7 @@
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
+import { useKeepsStrings } from "@/components/app-shell/connection/connection-provider";
 import { editText } from "@/lib/harmonia/replica";
 
 import { refusedEditMessage } from "../project-file/live-sync/content-editor-rejection-message";
@@ -29,12 +30,13 @@ import {
 } from "@/packages/content-editor/showing-unsent-edits/unsent-edits";
 
 /**
- * Says in the editor's header when edits have not reached the server: that they wait, that the
- * connection is down, or that the server refused them. Shows nothing while all is well.
+ * Lists in the editor's header the text that the server refused, and tells a screen reader when a
+ * save is done. The sign in the app's header says when edits wait for the connection.
  */
 export const ContentEditorSyncStatus = observer(function ContentEditorSyncStatus() {
   const unsentEdits = useContentEditorUnsentEdits();
   const { edits, segments } = useContentEditorWorkspace();
+  useKeepsStrings(Boolean(edits));
   if (edits) return <EditsStatus edits={edits} />;
   return (
     <>
@@ -67,5 +69,5 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
       dismiss: () => edits.conflicts.dismissDeleted(notice),
     })),
   ];
-  return <UnsentEdits isOffline={edits.isOffline} unsynced={edits.unsyncedCount} kept={kept} />;
+  return <UnsentEdits isSaving={edits.unsyncedCount > 0} kept={kept} />;
 });

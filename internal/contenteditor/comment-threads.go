@@ -172,9 +172,10 @@ type stringCommentNotification struct {
 	targetLocale     string
 	text             string
 	mentionedUserIDs []string
+	mentionedGroups  MentionedGroups
 }
 
-// notifyStringComment tells people about a new string comment: whoever it mentions, everyone already
+// notifyStringComment tells people about a new string comment: whoever it mentions by name or in a group, everyone already
 // in the thread, and the person who works on the string (its translator, or else the owner of an open
 // task on it). Best effort: a failure is logged and never fails the comment.
 func (api *Editor) notifyStringComment(r *http.Request, input stringCommentNotification) {
@@ -220,6 +221,28 @@ func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentN
 	mentioned, err := reach(input.mentionedUserIDs)
 	if err != nil {
 		return err
+	}
+	groupMembers, err := input.mentionedGroups.Members(ctx, api.Pool, input.organizationID, input.projectID)
+	if err != nil {
+		return err
+	}
+	for _, userID := range groupMembers {
+		if !told[userID] {
+			told[userID] = true
+			mentioned = append(mentioned, stringCommentRecipient{userID: userID})
+		}
+	}
+	if input.mentionedGroups.Everyone {
+		// Whoever has the string now is part of everyone, also from a vendor team.
+		owners := make([]string, 0, len(tasks))
+		for _, task := range tasks {
+			owners = append(owners, task.ownerUserID)
+		}
+		working, err := reach(owners)
+		if err != nil {
+			return err
+		}
+		mentioned = append(mentioned, working...)
 	}
 	translator, err := stringTranslator(ctx, api.Pool, input)
 	if err != nil {

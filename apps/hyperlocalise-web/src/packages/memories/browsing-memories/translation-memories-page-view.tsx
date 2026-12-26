@@ -192,22 +192,16 @@ export function TranslationMemoriesPageView({
         searchAlwaysOpen
         actions={
           allowCreateMemories && !showFirstRunExplainer ? (
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onImportMemory}
-                width="full-on-mobile"
-              >
+            <>
+              <Button type="button" variant="outline" size="sm" onClick={onImportMemory}>
                 <UploadSimpleIcon />
                 <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
               </Button>
-              <Button type="button" size="sm" onClick={onCreateMemory} width="full-on-mobile">
+              <Button type="button" size="sm" onClick={onCreateMemory}>
                 <PlusIcon />
                 <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
               </Button>
-            </div>
+            </>
           ) : null
         }
         views={[
