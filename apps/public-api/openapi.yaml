@@ -973,6 +973,7 @@ paths:
           schema: { type: boolean, default: false }
         - $ref: "#/components/parameters/Limit50"
         - $ref: "#/components/parameters/Offset"
+        - $ref: "#/components/parameters/Cursor"
       responses:
         "200":
           description: Project strings.
@@ -1143,6 +1144,7 @@ paths:
                 includeHidden: { type: boolean, default: false }
                 limit: { type: integer, minimum: 1, maximum: 1000, default: 100 }
                 offset: { type: integer, minimum: 0, maximum: 1000000, default: 0 }
+                cursor: { type: string, description: "`pagination.nextCursor` of the page before, to read the next one. Send the same filters, and no `offset`." }
       responses:
         "200":
           description: Matching strings.
@@ -1441,6 +1443,7 @@ paths:
           schema: { type: boolean, default: false }
         - $ref: "#/components/parameters/Limit50"
         - $ref: "#/components/parameters/Offset"
+        - $ref: "#/components/parameters/Cursor"
       responses:
         "200":
           description: Project translations.
@@ -4702,6 +4705,7 @@ paths:
           schema: { type: string, maxLength: 200 }
         - $ref: "#/components/parameters/Limit50"
         - $ref: "#/components/parameters/Offset"
+        - $ref: "#/components/parameters/Cursor"
       responses:
         "200":
           description: Entries, most recently updated first.
@@ -4907,6 +4911,15 @@ components:
       name: offset
       in: query
       schema: { type: integer, minimum: 0, maximum: 1000000, default: 0 }
+    Cursor:
+      name: cursor
+      in: query
+      description: >-
+        `pagination.nextCursor` of the page before, to read the next one. Send the same filters, and
+        no `offset`. Use it to read a long list to the end: every page takes about the same time, and
+        there is no highest offset. Rows that are added, deleted or changed meanwhile do not move the
+        others to another page. Returns `invalid_cursor` for a cursor of other filters.
+      schema: { type: string }
     ProjectId:
       name: projectId
       in: path
@@ -5297,7 +5310,12 @@ components:
       properties:
         offset: { type: integer, minimum: 0 }
         limit: { type: integer, minimum: 1, maximum: 100 }
-        total: { type: integer, minimum: 0 }
+        total: { type: integer, minimum: 0, description: "Size of the list. With a `cursor`, its size when the first page was read." }
+        nextCursor:
+          type: string
+          description: >-
+            Send it as `cursor` for the next page. Only on lists that take a `cursor`, and absent on
+            the last page.
     Project:
       type: object
       required: [id, name, identifier, description, source, targetLocales, active, localeCodeMapping, createdAt, updatedAt]
