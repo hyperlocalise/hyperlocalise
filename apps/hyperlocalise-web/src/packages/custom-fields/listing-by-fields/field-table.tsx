@@ -83,7 +83,7 @@ export function FieldTable<T extends FieldTableRow>({
   nameHeading,
   rows,
   columns,
-  data: { fields, view, onViewChange, onChange, onAddOption, columnActions },
+  data: { fields, view, addedFieldId, onViewChange, onChange, onAddOption, columnActions },
   renderName,
   selection,
   highlightedIds,
@@ -123,17 +123,18 @@ export function FieldTable<T extends FieldTableRow>({
     onSelect: (picked, on) => selection?.onSetMany(picked, on),
   });
 
-  // A new column goes last, often past the edge, so the table moves to it.
+  // A new column goes last, often past the edge, so the table moves to it. It stays where it is when
+  // a field that somebody else added arrives, or when people come back to the table.
   const scroller = useRef<HTMLDivElement>(null);
-  const fieldCount = useRef(fields.length);
+  const movedTo = useRef(addedFieldId);
+  const added = fields.some((field) => field.id === addedFieldId) ? addedFieldId : undefined;
   useEffect(() => {
-    if (fieldCount.current > 0 && fields.length > fieldCount.current) {
-      scroller.current
-        ?.querySelector("thead th:last-child")
-        ?.scrollIntoView({ inline: "end", block: "nearest", behavior: preferredScrollBehavior() });
-    }
-    fieldCount.current = fields.length;
-  }, [fields.length]);
+    if (!added || movedTo.current === added) return;
+    movedTo.current = added;
+    scroller.current
+      ?.querySelector("thead th:last-child")
+      ?.scrollIntoView({ inline: "end", block: "nearest", behavior: preferredScrollBehavior() });
+  }, [added]);
 
   const span = 1 + columns.length + shown.length + (selection ? 1 : 0) + (columnActions ? 1 : 0);
 
