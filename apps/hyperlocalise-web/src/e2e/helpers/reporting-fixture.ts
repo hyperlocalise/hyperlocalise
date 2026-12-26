@@ -565,7 +565,7 @@ function csvRows(content: string): Record<string, string>[] {
 }
 
 /** Clicks the open report's Download CSV and returns its rows by column heading. */
-async function downloadRows(page: Page) {
+export async function downloadRows(page: Page) {
   const { body } = await downloadWith(
     page,
     page.getByRole("button", { name: uiText(reportSectionMessages.downloadCsv) }),

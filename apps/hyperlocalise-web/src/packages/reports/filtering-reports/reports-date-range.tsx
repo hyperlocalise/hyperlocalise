@@ -26,6 +26,10 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { REPORT_PRESET_DAYS } from "@/packages/reports/measuring-work/report-period";
+import {
+  REPORT_WEEK_STARTS,
+  type ReportWeekStart,
+} from "@/packages/reports/measuring-work/report-units";
 
 import { reportsFiltersMessages as messages } from "./reports-filters.messages";
 import type { ReportSettings } from "./report-settings";
@@ -77,10 +81,13 @@ function formatRange(intl: Intl, from: string, to: string) {
 export function ReportsDateRange({
   state,
   settings,
+  weekStart = "monday",
   onChange,
 }: {
   state: ReportsUrlState;
   settings: Pick<ReportSettings, "today" | "startedDay">;
+  /** The day the reports' weeks start on. */
+  weekStart?: ReportWeekStart;
   onChange: (change: Partial<ReportsUrlState>) => void;
 }) {
   const intl = useIntl();
@@ -197,8 +204,8 @@ export function ReportsDateRange({
               <Calendar
                 mode="range"
                 months={2}
-                // Monday, as the charts' weeks start.
-                weekStartsOn={1}
+                // As the charts' weeks start, not as the language's do. 0 is Sunday.
+                weekStartsOn={(REPORT_WEEK_STARTS.indexOf(weekStart) + 1) % 7}
                 defaultMonth={leftMonth}
                 today={settings.today}
                 min={first}

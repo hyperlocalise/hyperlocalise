@@ -107,6 +107,16 @@ describe("sendDueReportEmails", () => {
     expect(finished()).toEqual([{ outcome: "sent" }]);
   });
 
+  it("counts weeks from the day its owner chose", async () => {
+    mocks.reports.claimEmails
+      .mockReset()
+      .mockResolvedValueOnce([{ ...due, weekStart: "sunday" }])
+      .mockResolvedValue([]);
+    await run();
+    const [, body] = mocks.reports.internal.mock.calls[0];
+    expect(body.query).toMatchObject({ weekStart: "sunday" });
+  });
+
   it("takes nothing while email is not set up, so nothing due is lost", async () => {
     mocks.env.RESEND_API_KEY = undefined;
     await expect(run()).resolves.toMatchObject({ sent: 0, configured: false });

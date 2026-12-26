@@ -177,6 +177,30 @@ func TestSessionAccountPatchEditorPreferences(t *testing.T) {
 	})
 }
 
+func TestSessionAccountPatchWeekStart(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &sessionAccountAPI{pool: scope.Pool}
+	claims := AuthClaims{UserID: scope.WorkOSUserID}
+	base := `"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12"`
+	save := func(t *testing.T, extra string) string {
+		t.Helper()
+		rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{`+base+extra+`}`)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body sessionAccount
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.NotNil(t, body.Preferences)
+		return body.Preferences.WeekStart
+	}
+
+	require.Equal(t, "auto", save(t, ""), "a first save without the field starts on automatic")
+	require.Equal(t, "saturday", save(t, `,"weekStart":"saturday"`))
+	require.Equal(t, "saturday", save(t, ""), "a client that predates the setting keeps the day")
+	require.Equal(t, "auto", save(t, `,"weekStart":"auto"`))
+
+	bad := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{`+base+`,"weekStart":"funday"}`)
+	require.Equal(t, http.StatusBadRequest, bad.Code)
+}
+
 func TestSessionAccountPatchAppearancePreferencesFromIris(t *testing.T) {
 	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
 	api := &sessionAccountAPI{pool: scope.Pool}
