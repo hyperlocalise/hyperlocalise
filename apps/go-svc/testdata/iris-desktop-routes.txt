@@ -551,6 +551,9 @@ PATCH /v1/orgs/{}/saved-views/{}
 GET /v1/orgs/{}/service-connections
 GET /v1/orgs/{}/sign-in
 POST /v1/orgs/{}/sign-in/portal-link
+DELETE /v1/orgs/{}/slack-direct-messages
+GET /v1/orgs/{}/slack-direct-messages
+POST /v1/orgs/{}/slack-direct-messages
 GET /v1/orgs/{}/storyblok-connections
 POST /v1/orgs/{}/storyblok-connections
 POST /v1/orgs/{}/storyblok-connections/discover
