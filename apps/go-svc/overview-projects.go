@@ -105,18 +105,25 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 
 	items := make([]overviewProjectItem, 0, len(sources))
 	for _, source := range sources {
+		targetLocales := decodeOverviewStringSlice(source.targetLocales)
+		if targetLocales == nil {
+			// The web app reads a list, never null.
+			targetLocales = []string{}
+		}
 		item := overviewProjectItem{
-			ID:           source.id,
-			Name:         source.name,
-			Description:  source.description,
-			Icon:         source.icon,
-			DueAt:        overviewOptionalISO(source.dueAt),
-			Source:       source.source,
-			ProviderKind: source.externalProviderKind,
-			LocaleRoute:  formatOverviewLocaleRoute(source.sourceLocale, decodeOverviewStringSlice(source.targetLocales)),
-			OpenCount:    extras.openCounts[source.id],
-			FailedCount:  extras.failedCounts[source.id],
-			Href:         overviewProjectHref(actor.organizationSlug, source.id),
+			ID:            source.id,
+			Name:          source.name,
+			Description:   source.description,
+			Icon:          source.icon,
+			DueAt:         overviewOptionalISO(source.dueAt),
+			Source:        source.source,
+			ProviderKind:  source.externalProviderKind,
+			SourceLocale:  source.sourceLocale,
+			TargetLocales: targetLocales,
+			LocaleRoute:   formatOverviewLocaleRoute(source.sourceLocale, targetLocales),
+			OpenCount:     extras.openCounts[source.id],
+			FailedCount:   extras.failedCounts[source.id],
+			Href:          overviewProjectHref(actor.organizationSlug, source.id),
 		}
 		if dueAt, ok := extras.nextDueAt[source.id]; ok {
 			item.NextDueAt = overviewOptionalISO(&dueAt)
