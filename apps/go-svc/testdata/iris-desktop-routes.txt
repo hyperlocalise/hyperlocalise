@@ -16,6 +16,10 @@ GET /v1/orgs/{}/activity-logs
 GET /v1/orgs/{}/agent-email
 PATCH /v1/orgs/{}/agent-email
 GET /v1/orgs/{}/agent-slack
+DELETE /v1/orgs/{}/ai-engine/keys/{}
+PUT /v1/orgs/{}/ai-engine/keys/{}
+GET /v1/orgs/{}/ai-engine/models
+PUT /v1/orgs/{}/ai-engine/models
 GET /v1/orgs/{}/api-keys
 POST /v1/orgs/{}/api-keys
 DELETE /v1/orgs/{}/api-keys/{}

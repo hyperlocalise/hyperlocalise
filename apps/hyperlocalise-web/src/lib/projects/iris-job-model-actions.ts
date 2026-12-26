@@ -10,8 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { eq } from "drizzle-orm";
-
 import { jobCostEstimateBodySchema } from "@/api/routes/project/job-cost-estimate.schema";
 import { projectJobCostEstimate } from "@/api/routes/project/job-cost-estimate.shared";
 import {
@@ -19,8 +17,9 @@ import {
   readWorkspaceModels,
 } from "@/api/routes/provider-credential/provider-credential.shared";
 import { hasCapability } from "@/api/auth/policy";
-import { db, schema } from "@/lib/database/client";
+import type { schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
+import { memberFlagAuth } from "@/lib/flags/member-flag-auth";
 import { fail, ok, type ActionResult } from "@/lib/projects/iris-action-result";
 import { modelChoiceSchema } from "@/lib/providers/shared/model-preferences";
 import { isErr } from "@/lib/primitives/result/results";
@@ -32,20 +31,8 @@ type Caller = {
   userId: string;
 };
 
-/** The WorkOS ids that feature flags are checked with. */
-async function flagAuth({ project, userId }: Caller) {
-  const [organization] = await db
-    .select({ workosOrganizationId: schema.organizations.workosOrganizationId })
-    .from(schema.organizations)
-    .where(eq(schema.organizations.id, project.organizationId))
-    .limit(1);
-  const [user] = await db
-    .select({ workosUserId: schema.users.workosUserId })
-    .from(schema.users)
-    .where(eq(schema.users.id, userId))
-    .limit(1);
-  return organization && user ? { organization, user } : null;
-}
+const flagAuth = ({ project, userId }: Caller) =>
+  memberFlagAuth({ organizationId: project.organizationId, userId });
 
 /** The models Iris offers for a new job, as the web app's model picker gets them. */
 export async function readJobModels(caller: Caller): Promise<ActionResult> {
