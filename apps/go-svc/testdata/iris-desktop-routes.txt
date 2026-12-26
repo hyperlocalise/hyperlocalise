@@ -16,6 +16,8 @@ GET /v1/orgs/{}/activity-logs
 GET /v1/orgs/{}/agent-email
 PATCH /v1/orgs/{}/agent-email
 GET /v1/orgs/{}/agent-slack
+GET /v1/orgs/{}/agent-slack/channels
+GET /v1/orgs/{}/agent-slack/channels/verify
 DELETE /v1/orgs/{}/ai-engine/keys/{}
 PUT /v1/orgs/{}/ai-engine/keys/{}
 GET /v1/orgs/{}/ai-engine/models
@@ -616,6 +618,7 @@ PATCH /v1/orgs/{}/webhook-endpoints/{}
 GET /v1/orgs/{}/webhook-endpoints/{}/deliveries
 POST /v1/orgs/{}/webhook-endpoints/{}/deliveries/{}/redeliver
 POST /v1/orgs/{}/webhook-endpoints/{}/rotate-secret
+POST /v1/orgs/{}/webhook-endpoints/{}/test
 GET /v1/orgs/{}/workspace
 PATCH /v1/orgs/{}/workspace
 POST /v1/validate/segment
