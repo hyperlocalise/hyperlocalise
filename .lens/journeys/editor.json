@@ -41,6 +41,12 @@
               "id": "editor.open.large",
               "title": "A file with thousands of strings",
               "who": "Translator"
+            },
+            {
+              "id": "editor.open.first",
+              "title": "Learn on the first real strings, with four steps instead of a tour",
+              "who": "Translator",
+              "missing": "No test yet."
             }
           ]
         },
@@ -70,7 +76,19 @@
             {
               "id": "editor.find.sort",
               "title": "Sort, and combine with filters",
-              "who": "Translator"
+              "who": "Translator",
+              "steps": [
+                {
+                  "id": "editor.find.sort.text",
+                  "title": "Sort by the source or the translation, from A to Z or back",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.find.sort.length",
+                  "title": "Sort by the length of the translation",
+                  "who": "Translator"
+                }
+              ]
             },
             {
               "id": "editor.find.advanced",
@@ -169,7 +187,14 @@
             {
               "id": "editor.type.shortcuts",
               "title": "Look up the keyboard shortcuts",
-              "who": "Translator"
+              "who": "Translator",
+              "steps": [
+                {
+                  "id": "editor.type.shortcuts.hold",
+                  "title": "Hold Ctrl or ⌘, and every button shows its shortcut",
+                  "who": "Translator"
+                }
+              ]
             },
             { "id": "editor.type.leave", "title": "Leave with unsaved text", "who": "Translator" },
             {
@@ -215,7 +240,24 @@
           "title": "Use a suggestion",
           "who": "Translator",
           "steps": [
-            { "id": "editor.suggest.memory", "title": "From the memory", "who": "Translator" },
+            {
+              "id": "editor.suggest.memory",
+              "title": "From the memory",
+              "who": "Translator",
+              "steps": [
+                {
+                  "id": "editor.suggest.memory.related",
+                  "title": "Get a match from a related language when yours has none",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.memory.lookup",
+                  "title": "Look up a word in the memory, glossary, context and project from one box",
+                  "who": "Translator",
+                  "missing": "No test yet."
+                }
+              ]
+            },
             {
               "id": "editor.suggest.parts",
               "title": "From the memory, for a part of the string",
@@ -272,6 +314,12 @@
               "id": "editor.plural.missing",
               "title": "A form is empty, or lost its placeholder",
               "who": "Translator"
+            },
+            {
+              "id": "editor.plural.keep",
+              "title": "A suggestion fills the plural forms it has, and leaves your text in the others",
+              "who": "Translator",
+              "missing": "No test yet."
             }
           ]
         },
@@ -391,15 +439,38 @@
               "id": "editor.replace.roles",
               "title": "Translators can't use it",
               "who": "Translator"
+            },
+            {
+              "id": "editor.replace.preview",
+              "title": "See every change before anything is replaced, also with regular expressions",
+              "who": "Reviewer"
             }
           ]
         },
         {
           "id": "editor.changes",
           "title": "See what changed in a translation since its earlier text",
-          "who": "Reviewer"
+          "who": "Reviewer",
+          "steps": [
+            {
+              "id": "editor.changes.compare",
+              "title": "Compare a translation with the last edit, the approved text or the AI draft",
+              "who": "Translator"
+            }
+          ]
         },
-        { "id": "editor.undo", "title": "Undo, or go back to an older version", "who": "Manager" },
+        {
+          "id": "editor.undo",
+          "title": "Undo, or go back to an older version",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "editor.undo.origin",
+              "title": "See who wrote each translation: a person, AI, both, the memory or an import",
+              "who": "Translator"
+            }
+          ]
+        },
         { "id": "editor.history", "title": "See who changed what in the file", "who": "Reviewer" }
       ]
     },
@@ -546,6 +617,22 @@
               "id": "editor.layout.safe",
               "title": "The translation box is always there",
               "who": "Anyone"
+            },
+            {
+              "id": "editor.layout.familiar",
+              "title": "Start with the layout of the tool you come from",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.layout.keyboard",
+              "title": "Move a panel with the keyboard, and hear each place read out",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.layout.suggest",
+              "title": "Keep switching between two panels, and the editor offers them side by side",
+              "who": "Translator",
+              "missing": "No test yet."
             }
           ]
         }

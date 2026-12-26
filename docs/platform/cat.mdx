@@ -194,6 +194,15 @@ On a native project, administrators and localization managers also find **Hide s
 
 To translate the ticked strings with AI, choose **Add to a task…** in the selection menu on a native project, set **Task type** to **AI translation** on the **New task** tab, pick the languages (the editor's language is ticked first), and choose **Translate**. The strings are translated in the background and their translations update as each one finishes. By default only missing translations are filled, along with Needs review translations that just repeat the source; tick **Also replace translations that are not approved yet** to redo all unapproved ones. Approved translations, locked strings, and hidden strings are never changed, and every result is **Needs review**. An answer that only repeats the source is not saved; it is sent back once like the problems below (one-word strings such as brand names, strings made only of placeholders, and languages that share the source's language, such as English (UK) from English (US), may stay the same). An answer that is empty, over the string's max length, misses a glossary term, or breaks a placeholder or the file's format is sent back to the AI once with what was wrong. If the second answer still breaks a placeholder or the format or is unusable, that language is left untranslated and listed as failed on the job; one that only misses a glossary term is saved for review. The work runs as a job you can follow from the toast's **Open job** or the project's **Jobs** page, and it is charged like a file translation job.
 
+### Sort the list
+
+Open **View** in the editor header and choose an order under **Ordering**. The list starts in the order of the file. On native projects you can also sort by key, by date, by the number of QA issues, and by the text itself:
+
+- **Source (A–Z)** and **Translation (A–Z)** put similar texts beside each other, which helps you translate them the same way. Each follows the alphabet of its language, so *Ä* comes after *Z* in Swedish and beside *A* in German.
+- **Shortest translation first** and **Longest translation first** help you find translations that may not fit. The same two orders exist for the source.
+
+When you sort by translation, strings with no translation come last in both directions.
+
 ### Who wrote a translation
 
 Every translation in a native project records who wrote its text. Use **Filter queue** → **Text from** to narrow the queue to one of them, and see the icon and word for each version in the string's history.

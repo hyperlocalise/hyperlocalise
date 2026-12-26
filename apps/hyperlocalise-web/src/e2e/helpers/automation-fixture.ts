@@ -244,7 +244,13 @@ export async function chooseToolValue(page: Page, value: string, option: string)
 
 /** Ticks something in a list of a tool's settings, such as a folder, and closes the list. */
 export async function tickToolContent(page: Page, list: string, item: string) {
-  await chooseToolValue(page, list, item);
+  // The tool's row behind the settings has a button with the same name.
+  const settings = page.getByRole("dialog");
+  await settings.getByRole("button", { name: new RegExp(`^${list}:`) }).click({ timeout: 30_000 });
+  await page
+    .getByRole("option")
+    .filter({ has: page.getByText(item, { exact: true }) })
+    .click({ timeout: 30_000 });
   await page.keyboard.press("Escape");
 }
 

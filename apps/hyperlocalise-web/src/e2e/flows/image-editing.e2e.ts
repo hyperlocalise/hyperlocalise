@@ -238,6 +238,7 @@ describe("translated images", () => {
   useE2eBrowser();
 
   // @journey document.image
+  // @journey document.image.list
   it(
     "shows an image in every language, and makes a new one with the wording a person writes",
     async () => {
@@ -366,6 +367,7 @@ describe("translated images", () => {
   );
 
   // @journey document.image.reference
+  // @journey document.image.notes
   it(
     "sends the reference images of a note with the edit, and leaves out other files",
     async () => {

@@ -185,6 +185,7 @@ describe("HTML previews", () => {
   useE2eBrowser();
 
   // @journey query.screenshot.html
+  // @journey query.screenshot.html.live
   it(
     "shows an uploaded screen next to its strings, with the translation in place",
     async () => {
@@ -222,6 +223,7 @@ describe("HTML previews", () => {
   );
 
   // @journey query.screenshot.html.fit
+  // @journey query.screenshot.html.live
   it(
     "says while typing whether the translation still fits where the screen shows it",
     async () => {

@@ -411,7 +411,7 @@ describe("automations", () => {
       await expectListed(["Shop uploads", "Old shop uploads", "Old manual uploads"]);
       await toggleFilter(page, uiText(automationListMessages.columnProject), shop.projectName);
       await expectListed(["Shop uploads", "Old shop uploads"]);
-      await page.getByRole("button", { name: /^Paused/ }).click();
+      await page.getByRole("radio", { name: /^Paused/ }).click();
       await expectListed(["Old shop uploads"]);
 
       await saveViewButton(page).click();
