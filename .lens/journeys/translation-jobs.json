@@ -50,13 +50,7 @@
         {
           "id": "start.brief",
           "title": "Tell AI what one job is about",
-          "who": "Manager",
-          "bugs": [
-            {
-              "ticket": "HL-2518",
-              "title": "AI doesn't see a job's description when the file is translated by the queued pipeline"
-            }
-          ]
+          "who": "Manager"
         }
       ]
     },
