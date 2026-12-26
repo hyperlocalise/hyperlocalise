@@ -326,6 +326,8 @@ PATCH /v1/orgs/{}/projects/{}/access-grants/{}
 GET /v1/orgs/{}/projects/{}/access-people
 GET /v1/orgs/{}/projects/{}/assets/{}
 POST /v1/orgs/{}/projects/{}/assets/{}/frame-text
+GET /v1/orgs/{}/projects/{}/assets/{}/refinements
+PUT /v1/orgs/{}/projects/{}/assets/{}/refinements
 GET /v1/orgs/{}/projects/{}/assets/{}/text-layers
 PATCH /v1/orgs/{}/projects/{}/assets/{}/text-layers
 POST /v1/orgs/{}/projects/{}/assets/{}/text-layers
