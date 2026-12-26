@@ -100,7 +100,7 @@ func (g *Gateway) ServePull(w http.ResponseWriter, r *http.Request) {
 
 func (g *Gateway) pullSnapshot(ctx context.Context, id string, source ScopeSource, scope *harmoniav1.Scope) ([]*harmoniav1.ServerMessage, *harmoniav1.Error) {
 	var messages []*harmoniav1.ServerMessage
-	snapshot, err := source.Store.Snapshot(ctx, scope, g.cfg.SnapshotPageSize, func(records []*harmoniav1.Record) error {
+	snapshot, err := g.readSnapshot(ctx, source, scope, func(records []*harmoniav1.Record) error {
 		messages = append(messages, snapshotMessage(0, &harmoniav1.Snapshot{SubscriptionId: id, Records: records}))
 		return nil
 	})
