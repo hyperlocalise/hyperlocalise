@@ -15,21 +15,27 @@ import { isSupportedAppLocale, normalizeAppLocale } from "@/lib/app-i18n/locales
 import {
   DEFAULT_USER_EDITOR_DENSITY,
   DEFAULT_USER_EDITOR_TEXT_SIZE,
+  DEFAULT_USER_WEEK_START,
   USER_APPEARANCE_THEMES,
   USER_EDITOR_DENSITIES,
   USER_EDITOR_TEXT_SIZES,
   USER_HOUR_CYCLES,
+  USER_WEEK_STARTS,
   type UserAppearanceTheme,
   type UserEditorDensity,
   type UserEditorTextSize,
   type UserHourCycle,
+  type UserWeekStart,
 } from "@/lib/database/schema/user-preferences";
+import type { WeekDay } from "@/lib/primitives/week-start/week-start";
 
 export type UserPreferences = {
   theme: UserAppearanceTheme;
   locale: AppLocale;
   timezone: string;
   hourCycle: UserHourCycle;
+  /** The first day of the week in calendars and Reports. */
+  weekStart: UserWeekStart;
   /** Row size of the content editor grid and tool lists. */
   editorDensity: UserEditorDensity;
   /** Clip editor rows to one line, except the active row. */
@@ -68,6 +74,10 @@ export function isUserHourCycle(value: unknown): value is UserHourCycle {
   return typeof value === "string" && USER_HOUR_CYCLES.includes(value as UserHourCycle);
 }
 
+export function isUserWeekStart(value: unknown): value is UserWeekStart {
+  return typeof value === "string" && USER_WEEK_STARTS.includes(value as UserWeekStart);
+}
+
 export function defaultHourCycleForLocale(locale: string): UserHourCycle {
   try {
     const cycle = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle;
@@ -92,6 +102,7 @@ export function buildDefaultUserPreferences(locale: AppLocale): UserPreferences 
     locale,
     timezone: detectBrowserTimezone(),
     hourCycle: defaultHourCycleForLocale(locale),
+    weekStart: DEFAULT_USER_WEEK_START,
     editorDensity: DEFAULT_USER_EDITOR_DENSITY,
     editorOneLine: false,
     editorTextSize: DEFAULT_USER_EDITOR_TEXT_SIZE,
@@ -101,6 +112,29 @@ export function buildDefaultUserPreferences(locale: AppLocale): UserPreferences 
 
 export function formattingLocaleForHourCycle(locale: AppLocale, hourCycle: UserHourCycle): string {
   return `${locale}-u-hc-${hourCycle}`;
+}
+
+/**
+ * The locale dates and times are formatted with. It carries the clock and a chosen first day of
+ * the week, which every calendar reads from it.
+ */
+export function formattingLocaleForPreferences(
+  locale: AppLocale,
+  { hourCycle, weekStart }: Pick<UserPreferences, "hourCycle" | "weekStart">,
+): string {
+  const formattingLocale = formattingLocaleForHourCycle(locale, hourCycle);
+  // Unicode names the days by their first three letters.
+  return weekStart === "auto"
+    ? formattingLocale
+    : `${formattingLocale}-fw-${weekStart.slice(0, 3)}`;
+}
+
+/**
+ * The day the weeks of Reports start on, or undefined for Reports' own Monday. Only a chosen day
+ * counts: with the language's own, figures would change with the language of the app.
+ */
+export function reportWeekStart(weekStart: UserWeekStart): WeekDay | undefined {
+  return weekStart === "auto" ? undefined : weekStart;
 }
 
 export function parseUserPreferences(value: unknown): UserPreferences | null {
@@ -129,6 +163,7 @@ export function parseUserPreferences(value: unknown): UserPreferences | null {
     locale,
     timezone: record.timezone.trim(),
     hourCycle: record.hourCycle,
+    weekStart: isUserWeekStart(record.weekStart) ? record.weekStart : DEFAULT_USER_WEEK_START,
     editorDensity: isUserEditorDensity(record.editorDensity)
       ? record.editorDensity
       : LEGACY_USER_EDITOR_DENSITY,

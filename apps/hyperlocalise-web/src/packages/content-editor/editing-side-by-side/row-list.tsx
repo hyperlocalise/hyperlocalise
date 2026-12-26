@@ -43,6 +43,14 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadingMoreMessages } from "@/packages/content-editor/browsing-strings/loading-more.messages";
 import {
+  NEARBY_STRINGS_ATTRIBUTE,
+  NearbyStringRows,
+} from "@/packages/content-editor/browsing-strings/nearby-string-rows";
+import {
+  arrangeNearbyStrings,
+  type NearbyStrings,
+} from "@/packages/content-editor/browsing-strings/nearby-strings";
+import {
   sideBySideRowEstimate,
   type ContentEditorDensity,
 } from "@/packages/content-editor/browsing-strings/row-density";
@@ -70,7 +78,7 @@ import {
 
 const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 
-const ROW_GESTURE_IGNORE_SELECTOR = `input, textarea, select, button:not([${CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE}]), a, label, [contenteditable="true"], [contenteditable=""], [role="menuitem"]`;
+const ROW_GESTURE_IGNORE_SELECTOR = `input, textarea, select, button:not([${CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE}]), a, label, [contenteditable="true"], [contenteditable=""], [role="menuitem"], [${NEARBY_STRINGS_ATTRIBUTE}]`;
 
 /** Cmd-click (Ctrl-click off Apple) ticks a row; Shift-click ticks a range. */
 function rowSelectGesture(
@@ -303,6 +311,7 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
 export const ContentEditorSideBySideVirtualList = observer(
   function ContentEditorSideBySideVirtualList({
     segments,
+    nearbyStrings,
     focusedSegmentId,
     dirtySegmentIds,
     canEdit,
@@ -361,6 +370,8 @@ export const ContentEditorSideBySideVirtualList = observer(
     renderRow = renderPlainRow,
   }: {
     segments: ContentEditorSegment[];
+    /** The strings of the file around those that the filters keep. */
+    nearbyStrings?: NearbyStrings;
     focusedSegmentId: string;
     dirtySegmentIds?: ReadonlySet<string>;
     canEdit: boolean;
@@ -434,6 +445,10 @@ export const ContentEditorSideBySideVirtualList = observer(
     const parentRef = useRef<HTMLDivElement>(null);
     // Forms of an Android <plurals> (a key per form) share one row (HL-1374).
     const items = useMemo(() => groupSideBySidePluralForms(segments), [segments]);
+    const nearbyOfRows = useMemo(
+      () => arrangeNearbyStrings(items.map(sideBySideListItemSegmentIds), nearbyStrings),
+      [items, nearbyStrings],
+    );
     // Rows are memoised: hand them one stable set of handlers that reads the latest
     // props, so focusing a row or typing in it does not re-render every row.
     const latestActions = useRef<SideBySideRowActionProps>({});
@@ -643,6 +658,19 @@ export const ContentEditorSideBySideVirtualList = observer(
             const segment =
               pluralForms?.find((form) => form.id === focusedSegmentId) ?? item.segment;
             const isFocused = segment.id === focusedSegmentId;
+            const nearby = nearbyOfRows[virtualRow.index];
+            const nearbyProps = {
+              segment,
+              linkTo: nearbyStrings?.linkTo,
+              inTabOrder: isFocused,
+              density,
+              columns: {
+                selection: showSelection && Boolean(onToggleSegmentChecked),
+                index: showSegmentNumbers,
+                match: showTmMatchColumn,
+                screenshot: showScreenshotColumn,
+              },
+            };
 
             return (
               <div
@@ -674,6 +702,9 @@ export const ContentEditorSideBySideVirtualList = observer(
                     : undefined
                 }
               >
+                {nearby ? (
+                  <NearbyStringRows side="before" strings={nearby.before} {...nearbyProps} />
+                ) : null}
                 <RowMenuAreaOrFragment
                   controller={rowMenuSelection ? rowMenu : null}
                   segmentId={segment.id}
@@ -731,6 +762,9 @@ export const ContentEditorSideBySideVirtualList = observer(
                     renderRow={renderRow}
                   />
                 </RowMenuAreaOrFragment>
+                {nearby ? (
+                  <NearbyStringRows side="after" strings={nearby.after} {...nearbyProps} />
+                ) : null}
               </div>
             );
           })}

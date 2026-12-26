@@ -21,6 +21,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { ViewToolbarActiveFilters, ViewToolbarFilterMenu } from "@/components/ui/view-toolbar";
 
+import type { ReportWeekStart } from "@/packages/reports/measuring-work/report-units";
 import { ReportsDateRange } from "./reports-date-range";
 import { reportsFiltersMessages as messages } from "./reports-filters.messages";
 import { TAB_FILTERS, useReportsFilters, type ReportsFilterField } from "./use-reports-filters";
@@ -35,6 +36,7 @@ export function ReportsFilterBar({
   chosenTask,
   people,
   tasksPicker,
+  weekStart,
   onChange,
   onOpenRates,
   leading,
@@ -43,6 +45,8 @@ export function ReportsFilterBar({
   fixedProjectId?: string;
   /** Chooses the tasks an estimate is for (`TasksPicker`), on the reports that take several. */
   tasksPicker: ReactNode;
+  /** The day the reports' weeks start on; Monday when left out. */
+  weekStart?: ReportWeekStart;
   onOpenRates: () => void;
   /** Shown first in the bar: the tab's own reports to switch between. */
   leading?: ReactNode;
@@ -82,7 +86,12 @@ export function ReportsFilterBar({
             />
           ) : null}
           {uses.dates ? (
-            <ReportsDateRange state={state} settings={settings} onChange={onChange} />
+            <ReportsDateRange
+              state={state}
+              settings={settings}
+              weekStart={weekStart}
+              onChange={onChange}
+            />
           ) : null}
           {uses.rateCard ? (
             <Button variant="pill" size="compact" onClick={onOpenRates}>

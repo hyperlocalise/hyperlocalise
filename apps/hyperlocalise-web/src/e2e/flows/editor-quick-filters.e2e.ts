@@ -35,6 +35,8 @@ import { contentEditorExportDialogMessages } from "../../packages/content-editor
 import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
 import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { noMatchingStringsMessages } from "../../packages/content-editor/browsing-strings/no-strings-reason.messages";
+import { nearbyStringsMessages } from "../../packages/content-editor/browsing-strings/nearby-strings.messages";
+import { contentEditorRowSizeMessages } from "../../packages/content-editor/choosing-row-size/row-size.messages";
 import { stringListMessages } from "../../packages/content-editor/browsing-strings/string-list.messages";
 import { listSizeMessages } from "../../packages/content-editor/filtering-strings/list-size.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
@@ -709,6 +711,7 @@ describe("quick filters, search, sort and links in the editor", () => {
 
   // @journey editor.find.combine.statuses
   // @journey editor.find.combine.any
+  // @journey editor.find.combine.clear
   it(
     "shows strings of several statuses, and strings that match any filter instead of all",
     async () => {
@@ -796,6 +799,16 @@ describe("quick filters, search, sort and links in the editor", () => {
         translated.filter((key) => found.has(key)),
       );
       expect(await match(viewToolbarMessages.matchAnyFilter).count()).toBe(0);
+
+      // The shortcut works from inside the search box too, and leaves the search as it is.
+      const cleared = waitForQueue(page, { search: SOURCE_WORD });
+      await searchBox(page).press("Alt+Shift+F");
+      await expectShown(
+        page,
+        await cleared,
+        inFileOrder((key) => found.has(key)),
+      );
+      expect(await searchBox(page).inputValue()).toBe(SOURCE_WORD);
     },
     TIMEOUT,
   );
@@ -1035,6 +1048,77 @@ describe("quick filters, search, sort and links in the editor", () => {
       // Off again, the word is found inside longer ones.
       await toggle.click();
       await expectShownOnPage(page, inside);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.nearby
+  it(
+    "shows the strings around a search result, and opens one of them in a new tab",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+      const target = stringAt(seed, 5);
+      const around = (side: MessageDescriptor) =>
+        page.getByRole("group", { name: uiText(side, { key: target.key }), exact: true });
+      const links = (side: MessageDescriptor) => around(side).getByRole("link");
+      const opens = (position: number) =>
+        uiText(nearbyStringsMessages.open, { key: stringAt(seed, position).key });
+
+      const toggle = async () => {
+        await page
+          .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
+          .click({ timeout: UI_TIMEOUT });
+        await page
+          .getByRole("switch", { name: uiText(contentEditorRowSizeMessages.nearbyStrings) })
+          .click();
+        await page.keyboard.press("Escape");
+      };
+      // The whole file shows every string beside its neighbours already.
+      await toggle();
+      await expectShownOnPage(
+        page,
+        seed.map((string) => string.key),
+      );
+      expect(await around(nearbyStringsMessages.before).count()).toBe(0);
+
+      const found = waitForQueue(page, { search: target.key });
+      await searchBox(page).fill(target.key);
+      await expectShown(page, await found, [target.key]);
+      await around(nearbyStringsMessages.before).waitFor({ timeout: UI_TIMEOUT });
+      for (const [side, positions] of [
+        [nearbyStringsMessages.before, [3, 4]],
+        [nearbyStringsMessages.after, [6, 7]],
+      ] as const) {
+        expect(
+          await links(side).evaluateAll((all) =>
+            all.map((link) => link.getAttribute("aria-label")),
+          ),
+        ).toEqual(positions.map(opens));
+      }
+      // They are context: the list still counts and holds the one string that was found.
+      await page
+        .getByRole("status")
+        .getByText(uiText(listSizeMessages.strings, { count: 1 }))
+        .waitFor({ timeout: UI_TIMEOUT });
+
+      const [opened] = await Promise.all([
+        page.context().waitForEvent("page"),
+        links(nearbyStringsMessages.after).first().click(),
+      ]);
+      await vi.waitFor(
+        async () => expect(await searchBox(opened).inputValue()).toBe(stringAt(seed, 6).key),
+        SAVED,
+      );
+      await editorRow(opened, stringAt(seed, 6).sourceText).waitFor({ timeout: UI_TIMEOUT });
+      await opened.close();
+
+      // The browser remembers the choice.
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await around(nearbyStringsMessages.before).waitFor({ timeout: UI_TIMEOUT });
+      await toggle();
+      await around(nearbyStringsMessages.before).waitFor({ state: "detached" });
     },
     TIMEOUT,
   );

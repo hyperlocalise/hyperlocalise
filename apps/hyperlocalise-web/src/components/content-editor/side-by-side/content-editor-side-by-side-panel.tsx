@@ -40,6 +40,7 @@ import type {
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
 } from "@/packages/strings/describing-strings/string-types";
+import type { NearbyStrings } from "@/packages/content-editor/browsing-strings/nearby-strings";
 import type { StringScreenshot } from "@/packages/content-editor/previewing-strings/string-screenshot-thumbnail";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorWorkspaceNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
@@ -105,6 +106,7 @@ export const ContentEditorSideBySidePanelSkeleton = observer(
 
 export const ContentEditorSideBySidePanel = observer(function ContentEditorSideBySidePanel({
   segments,
+  nearbyStrings,
   focusedSegmentId,
   dirtySegmentIds,
   loadingSegmentIds,
@@ -169,6 +171,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   className,
 }: {
   segments: ContentEditorSegment[];
+  /** The strings of the file around those that the filters keep. */
+  nearbyStrings?: NearbyStrings;
   focusedSegmentId: string;
   dirtySegmentIds?: ReadonlySet<string>;
   loadingSegmentIds?: ReadonlySet<string>;
@@ -323,6 +327,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
           >
             <ContentEditorSideBySideVirtualList
               segments={segments}
+              nearbyStrings={nearbyStrings}
               focusedSegmentId={focusedSegmentId}
               dirtySegmentIds={dirtySegmentIds}
               canEdit={canEditTranslations}

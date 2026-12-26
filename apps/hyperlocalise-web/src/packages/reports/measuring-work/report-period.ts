@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReportWeekStart } from "./report-units";
+
 /**
  * The dates a Reports section covers, and the period of the same length just before them that
  * its headline numbers are compared with. Days are UTC calendar days, as `YYYY-MM-DD`.
@@ -31,6 +33,8 @@ export type ReportPeriod = {
   interval: "day" | "week";
   /** The previous period starts on or after the day Reports started, so it can be compared. */
   hasEarlierData: boolean;
+  /** The day weeks start on, left out for Monday. */
+  weekStart?: ReportWeekStart;
 };
 
 export type ReportChange =

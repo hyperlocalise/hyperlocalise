@@ -125,6 +125,11 @@
                   "id": "editor.find.combine.any",
                   "title": "Show the strings that match any of the filters",
                   "who": "Manager"
+                },
+                {
+                  "id": "editor.find.combine.clear",
+                  "title": "Clear every filter with a shortcut while typing",
+                  "who": "Translator"
                 }
               ]
             },
@@ -146,6 +151,11 @@
             {
               "id": "editor.find.numbers",
               "title": "Show only the strings that are just numbers, or leave them out",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.find.nearby",
+              "title": "See the strings before and after each result",
               "who": "Translator"
             },
             {
@@ -218,6 +228,16 @@
               "who": "Translator"
             },
             {
+              "id": "editor.type.tags",
+              "title": "Insert the next tag, placeholder or number of the source with one key",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.type.tags-all",
+              "title": "Insert or remove all tags of a translation at once",
+              "who": "Translator"
+            },
+            {
               "id": "editor.type.dictate",
               "title": "Speak a translation instead of typing it",
               "who": "Translator"
@@ -284,6 +304,11 @@
                 {
                   "id": "editor.suggest.term.color",
                   "title": "Tell glossaries apart by their icon and color",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.term.edit",
+                  "title": "Change or delete a term beside the string",
                   "who": "Translator"
                 }
               ]

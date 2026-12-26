@@ -12,6 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
+import { expect, screen, within } from "storybook/test";
 
 import { ReportsDateRange } from "./reports-date-range";
 import { createReportsSettings } from "./report-settings.fixture";
@@ -54,5 +55,15 @@ export const CustomDates: Story = {
       from: "2026-10-01",
       to: "2026-10-15",
     },
+  },
+};
+
+/** The calendar's weeks start on the day the person chose, as the reports' weeks do. */
+export const WeeksFromSaturday: Story = {
+  args: { weekStart: "saturday" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^Dates/ }));
+    const [month] = await screen.findAllByRole("grid");
+    await expect(within(month!).getAllByRole("columnheader")[0]).toHaveTextContent(/^Sa/);
   },
 };

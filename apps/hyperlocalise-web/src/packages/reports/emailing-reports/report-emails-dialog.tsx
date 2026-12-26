@@ -31,6 +31,7 @@ import {
   ReportsIcon,
 } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
+import { WEEK_DAYS, weekDayName } from "@/lib/primitives/week-start/week-start";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Language } from "@/components/ui/language";
@@ -84,12 +85,9 @@ const REPORT_NAMES = {
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 
-/** A weekday's name; 1 is Monday, as 5 January 2026 was. */
+/** A weekday's name; 1 is Monday. */
 function weekdayName(intl: IntlShape, weekday: number) {
-  return intl.formatDate(new Date(Date.UTC(2026, 0, 4 + weekday)), {
-    weekday: "long",
-    timeZone: "UTC",
-  });
+  return weekDayName(intl, WEEK_DAYS[weekday - 1] ?? "monday");
 }
 
 function scheduleName(intl: IntlShape, email: ReportEmail) {

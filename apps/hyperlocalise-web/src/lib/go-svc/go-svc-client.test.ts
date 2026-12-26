@@ -1315,6 +1315,7 @@ describe("GoSvcClient", () => {
       locale: "fr-FR",
       timezone: "Europe/Paris",
       hourCycle: "h23",
+      weekStart: "monday",
       editorDensity: "compact",
       editorOneLine: false,
       editorTextSize: 125,

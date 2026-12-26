@@ -1,5 +1,5 @@
 {
-  "id": "3a818774-d318-49fe-98d3-71a365ecbbe2",
+  "id": "2b2d0f8c-cba0-4fc8-8fa4-d50fb5c6c76e",
   "prevId": "f2586ef0-e963-4b6c-ab3f-991009a86d03",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -52692,6 +52685,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "week_start": {
+          "name": "week_start",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'auto'"
         },
         "editor_density": {
           "name": "editor_density",

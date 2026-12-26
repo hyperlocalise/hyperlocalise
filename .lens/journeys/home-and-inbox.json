@@ -290,6 +290,11 @@
           "title": "Choose the time zone and the date format",
           "who": "Anyone"
         },
+        {
+          "id": "home.week",
+          "title": "Choose the day a week starts on",
+          "who": "Anyone"
+        },
         { "id": "home.theme", "title": "Use the dark theme", "who": "Anyone" },
         { "id": "home.rows", "title": "Choose the size of the editor's rows", "who": "Translator" },
         { "id": "home.name", "title": "Change your name", "who": "Anyone" },

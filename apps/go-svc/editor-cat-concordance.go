@@ -32,6 +32,11 @@ type editorCatGlossaryTerm struct {
 	GlossaryID   string       `json:"glossaryId"`
 	GlossaryName string       `json:"glossaryName"`
 	GlossaryIcon *projectIcon `json:"glossaryIcon,omitempty"`
+	// The term's concept, and its translation when it has one. ID is the source term's.
+	ConceptID    string `json:"conceptId,omitempty"`
+	TargetTermID string `json:"targetTermId,omitempty"`
+	// CanEdit says that the person may change or delete the terms, as on the glossary's own page.
+	CanEdit bool `json:"canEdit,omitempty"`
 }
 
 type editorCatTmSegmentRef struct {
@@ -137,7 +142,9 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 	rows, err := api.Pool.Query(r.Context(), `
         select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive, not st.include_word_forms, pg.priority,
                coalesce(c.definition, ''), coalesce(c.note, ''), st.note, coalesce(tt.note, ''),
-               g.id::text, g.name, g.icon
+               g.id::text, g.name, g.icon, coalesce(st.concept_id::text, ''), coalesce(tt.id::text, ''),
+               st.concept_id is not null and ($10::boolean or ($11::boolean and g.control_level='team' and exists (
+                   select 1 from team_memberships m where m.team_id=g.team_id and m.user_id=$8)))
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
@@ -150,7 +157,9 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
           and $5 ilike '%' || replace(replace(replace(st.term, E'\\', E'\\\\'), '%', E'\\%'), '_', E'\\_') || '%' escape '\'
         order by pg.priority, st.term
         limit $6`, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText, editorCatGlossaryCandidateLimit,
-		grantReadsSource(actor, project, sourceLocale), actor.UserID, false)
+		grantReadsSource(actor, project, sourceLocale), actor.UserID, false,
+		// Keep in step with canContributeGlossary.
+		!actor.IsVendor() && actor.CanManageGlossaries(), !actor.IsVendor() && actor.Role == "translator")
 	if err != nil {
 		return nil, err
 	}
@@ -164,7 +173,7 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 		var icon []byte
 		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden, &caseSensitive, &exactFormOnly, &priority,
 			&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote,
-			&term.GlossaryID, &term.GlossaryName, &icon); err != nil {
+			&term.GlossaryID, &term.GlossaryName, &icon, &term.ConceptID, &term.TargetTermID, &term.CanEdit); err != nil {
 			return nil, err
 		}
 		if len(terms) >= editorCatConcordanceGlossaryLimit || !glossarymatch.ContainsSourceTerm(sourceText, term.Source, caseSensitive, exactFormOnly) {
