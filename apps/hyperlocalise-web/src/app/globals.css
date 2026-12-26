@@ -1249,6 +1249,27 @@ html {
   }
 }
 
+/* A short shake of a `FileDropArea` that refused a file. The reason below it stays. */
+@utility drop-refused {
+  &[data-refused] {
+    animation: drop-refused var(--duration-move) var(--ease-out-quint);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &[data-refused] {
+      animation: none;
+    }
+  }
+}
+
+@keyframes drop-refused {
+  25% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+}
+
 @keyframes done-mark-in {
   from {
     opacity: 0;
