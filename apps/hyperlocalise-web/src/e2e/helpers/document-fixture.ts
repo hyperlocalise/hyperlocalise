@@ -16,18 +16,20 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
+import { multilingualMessages } from "@/packages/content-editor/translating-all-languages/all-languages.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
+import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/packages/content-editor/arranging-panels/layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { contentEditorLayoutMessages } from "@/components/content-editor/workspace/content-editor-layout.messages";
-import type { ContentEditorLayoutPresetId } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorLayoutMessages } from "@/packages/content-editor/arranging-panels/layout.messages";
+import type { ContentEditorLayoutPresetId } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { db, schema } from "@/lib/database/client";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { getE2ePage, loginAsAdmin } from "../fixtures/browser";
 import { openContentEditor, SAVED } from "./content-editor-fixture";
-import { provisionNativeProjectFixture } from "./issue-sheet-fixture";
+import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issue-sheet-fixture";
 import { BACKGROUND_WORK, createApiKey, uploadSourceFile } from "./public-api";
 import { uiText } from "./ui-text";
 
@@ -56,6 +58,7 @@ export function readSegments(projectId: string) {
       id: schema.projectTranslationKeys.id,
       key: schema.projectTranslationKeys.key,
       sourceText: schema.projectTranslationKeys.sourceText,
+      position: schema.projectTranslationKeys.position,
     })
     .from(schema.projectTranslationKeys)
     .where(
@@ -67,7 +70,10 @@ export function readSegments(projectId: string) {
     .orderBy(asc(schema.projectTranslationKeys.position));
 }
 
-/** Waits until the file's segments have these source texts, in this order. */
+/**
+ * Waits until the file's segments have these source texts, in this order. Files whose strings have
+ * keys of their own, such as PO and CSV, keep no order.
+ */
 export async function waitForSegments(
   projectId: string,
   sourceTexts: readonly string[],
@@ -75,7 +81,12 @@ export async function waitForSegments(
 ) {
   return vi.waitFor(async () => {
     const segments = await readSegments(projectId);
-    expect(segments.map(({ sourceText }) => sourceText)).toEqual(sourceTexts);
+    const found = segments.map(({ sourceText }) => sourceText);
+    if (segments.some(({ position }) => position === null)) {
+      expect(found.toSorted()).toEqual(sourceTexts.toSorted());
+    } else {
+      expect(found).toEqual(sourceTexts);
+    }
     return segments;
   }, options);
 }
@@ -89,8 +100,10 @@ export async function waitForAnySegments(projectId: string, options = BACKGROUND
   }, options);
 }
 
+export type UploadedSegment = Awaited<ReturnType<typeof readSegments>>[number];
+
 export type UploadedDocumentOptions = {
-  extension: ".md" | ".html" | ".docx" | ".pptx";
+  extension: ".md" | ".html" | ".docx" | ".pptx" | ".xlsx" | ".pdf";
   content: string | Uint8Array<ArrayBuffer>;
   /** The texts the import must write, in order. Left out, any segments will do. */
   segments?: readonly string[];
@@ -98,8 +111,11 @@ export type UploadedDocumentOptions = {
   /** The language the editor opens in. The first target language when left out. */
   locale?: string;
   namePrefix?: string;
-  /** Runs before the editor opens, for routes the page must answer differently. */
-  beforeOpen?: (page: Page) => Promise<void>;
+  /** Runs before the editor opens, to seed translations or answer the page's routes differently. */
+  beforeOpen?: (
+    page: Page,
+    uploaded: { project: NativeProjectFixture; segments: UploadedSegment[] },
+  ) => void | Promise<void>;
 };
 
 /**
@@ -130,7 +146,7 @@ export async function openUploadedDocument(options: UploadedDocumentOptions) {
     ? await waitForSegments(project.projectId, options.segments, BACKGROUND_WORK)
     : await waitForAnySegments(project.projectId);
   const locale = options.locale ?? targetLocales[0]!;
-  await options.beforeOpen?.(page);
+  await options.beforeOpen?.(page, { project, segments });
   await openContentEditor(page, project, sourcePath, undefined, locale);
   return {
     page,
@@ -197,4 +213,19 @@ export async function applyLayoutPreset(page: Page, preset: ContentEditorLayoutP
     .click({ timeout: MENU_TIMEOUT_MS });
   await page.keyboard.press("Escape");
   await displayMenu(page).waitFor({ state: "hidden", timeout: MENU_TIMEOUT_MS });
+}
+
+/** A language's name as the app writes it, such as "French (France)". */
+export function languageName(locale: string) {
+  return formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, locale);
+}
+
+/** The name of a cell of the All languages table, and of the box it opens. */
+export function multilingualLabel(key: string, locale: string) {
+  return uiText(multilingualMessages.open, { key, language: languageName(locale) });
+}
+
+/** A closed cell of the All languages table, whose name ends with its translation. */
+export function multilingualCell(page: Page, key: string, locale: string) {
+  return page.getByRole("button", { name: multilingualLabel(key, locale) });
 }

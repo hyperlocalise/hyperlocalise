@@ -20,7 +20,7 @@ Connect your Linear account in workspace **Integrations**, or from **Send to Lin
 
 The row then shows **Connected**. Each Hyperlocalise user connects their own Linear account. Issues are created as the user whose connection is used.
 
-If access is removed in Linear or expires, the row shows **Reconnect**. Choose it and approve access again.
+If access expires, the row shows **Reconnect**. Choose it and approve access again. If someone removes the access in Linear itself, the row can still show **Connected**. **Send to Linear** then offers **Connect Linear**: choose it to approve access again.
 
 ## File QA findings in Linear
 
@@ -32,11 +32,26 @@ When Linear is connected, reviewers can turn [project QA findings](/platform/hel
 
 Hyperlocalise creates one issue per finding as **you**, the signed-in user whose Linear account is connected. Issues use the check type, locale, and string key in the title, include the finding message plus fenced source and translation text in the description, and link back to the project **QA** page when your workspace URL is known. Error-level findings get **High** priority in Linear; warnings get **Medium**.
 
-If Linear creates only some of the issues, the findings without one stay selected, so you can send them again.
+If Linear creates only some of the issues, the findings without one stay selected, so you can send them again. A finding that someone ignored in the meantime gets no issue.
 
 You need a role that can [approve translations](/platform/workspace/roles) (for example **Reviewer**, **Localization manager**, or **Admin**). Translators can read findings but cannot file Linear issues. If Linear is not connected, access expired, or Linear is temporarily unavailable, the action fails with a short message; connect again from the **Send to Linear** menu or **Integrations**, then try again.
 
 Hyperlocalise does not sync issue status back into QA. Close or reopen findings in the workspace when the work in Linear is done.
+
+A finding with an issue shows its number, such as **Linear ENG-12**, on the QA page. Its details link to the issue. **Send to Linear** leaves out findings that have one, also when a colleague created it, so no finding gets two issues. The number stays with the finding in later scans until a scan no longer finds the problem. If the problem comes back after that, you can send it again.
+
+## Send a query to Linear
+
+Open the query and choose **Send to Linear** under **Links** in its side panel, then pick the Linear team. The issue gets the query's title, description, project, string, language and source text, and a link back to the query. Priority **P0** becomes **Urgent** in Linear, **P1** **High** and **P2** **Medium**.
+
+Afterwards the panel links to the issue, for everyone who can open the query, and it can't be sent a second time. A query created from a QA finding shares one issue with that finding. You need a role that can approve translations, as for findings, and the query must be open or in progress.
+
+## File issues without a person
+
+To create issues automatically, use one of these:
+
+- **A visual workflow.** Add **Create Linear or Jira issue**, for example after **Run QA** and an **If** step, and pick the team. It uses the Linear account you connected here. See [Create Linear or Jira issues](/platform/visual-workflows#create-linear-or-jira-issues). To set fields the step doesn't have, such as labels or an assignee, use an **HTTP Request** step instead. It sends an `issueCreate` mutation to `https://api.linear.app/graphql` with your own Linear API key: save the key as a workflow credential, choose the **API key** authentication, and set the header name to `Authorization`.
+- **An automation.** Connect Linear's MCP server, `https://mcp.linear.app/mcp`, under [MCP server connections](/platform/integrations#mcp-server-connections). An admin ticks the tools it may call, such as the one that creates issues.
 
 ## Disconnect Linear
 

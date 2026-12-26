@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v11"
@@ -377,6 +378,38 @@ func (f teamTaskFixture) join(t *testing.T, teamID, userID, role string) {
 	require.NoError(t, err)
 }
 
+// Whoever hands out work sees who is away before they choose.
+func TestAvailabilityWhereWorkIsHandedOut(t *testing.T) {
+	f := newTeamTaskFixture(t)
+	_, err := f.scope.Pool.Exec(t.Context(), `
+        insert into user_availability_periods (user_id, kind, starts_on, ends_on, timezone)
+        values ($1, 'away', current_date + 2, current_date + 5, 'UTC'), ($1, 'away', current_date + 60, current_date + 61, 'UTC')`, f.teammate)
+	require.NoError(t, err)
+	kinds := func(suffix string) map[string][]string {
+		rec := projectRequest(f.jobs, f.scope, f.scope.OrgPath(suffix))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Members []struct {
+				UserID       string               `json:"userId"`
+				Availability []availabilityPeriod `json:"availability"`
+			} `json:"members"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		byUser := map[string][]string{}
+		for _, member := range body.Members {
+			byUser[member.UserID] = []string{}
+			for _, period := range member.Availability {
+				byUser[member.UserID] = append(byUser[member.UserID], period.Kind)
+			}
+		}
+		return byUser
+	}
+	// Only the holiday within two weeks shows.
+	owners := kinds("/jobs/" + f.task + "/assignable-owners")
+	require.Equal(t, []string{"away"}, owners[f.teammate])
+	require.Empty(t, owners[f.scope.UserID])
+}
+
 // giveToTeam gives the task to the team, first to claim it, held by owner or by no one.
 func (f teamTaskFixture) giveToTeam(t *testing.T, jobID, teamID string, owner *string) {
 	t.Helper()
@@ -628,6 +661,139 @@ func TestVendorRoleDecidesApproving(t *testing.T) {
 			f.scope.OrganizationID, f.scope.ProjectID, translationID, f.keyID).Scan(&revisionID))
 		rec := f.cat(http.MethodPost, "/segments/"+f.keyID+"/revisions/"+revisionID+"/restore", `{"sourcePath":"`+f.path+`","targetLocale":"fr"}`)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	})
+}
+
+// sendBack sends the string back with a reason, as the fixture's person.
+func (f taskFixture) sendBack(sourcePath, locale, keyID string) *httptest.ResponseRecorder {
+	return f.cat(http.MethodPost, "/segments/"+keyID+"/send-back",
+		`{"sourcePath":"`+sourcePath+`","targetLocale":"`+locale+`","reason":"Use the formal greeting."}`)
+}
+
+// mustTranslationBy seeds a French translation whose text the person wrote.
+func (f taskFixture) mustTranslationBy(t *testing.T, keyID, userID string) {
+	t.Helper()
+	translationID := mustEditorCatTranslation(t, f.scope, keyID, "fr", "Salut", "needs_review")
+	_, err := f.scope.Pool.Exec(t.Context(), `
+        insert into project_translation_revisions (organization_id, project_id, translation_id, translation_key_id, target_locale, text, status, provenance, actor_kind, actor_user_id)
+        values ($1, $2, $3, $4, 'fr', 'Salut', 'needs_review', 'manual', 'user', $5)`,
+		f.scope.OrganizationID, f.scope.ProjectID, translationID, keyID, userID)
+	require.NoError(t, err)
+}
+
+func decodeSendBack(t *testing.T, rec *httptest.ResponseRecorder) (notified []string, reopenedJobID *string) {
+	t.Helper()
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		NotifiedUserIDs []string `json:"notifiedUserIds"`
+		ReopenedJobID   *string  `json:"reopenedJobId"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	return body.NotifiedUserIDs, body.ReopenedJobID
+}
+
+// An agency's proofreader sends a string back to its post-editor, who marked their task done and
+// has no other way into the project.
+func TestVendorSendsAStringBackToTheirColleague(t *testing.T) {
+	f := newTaskFixture(t, vendorRole)
+	postEditor := f.mustOtherMember(t)
+	mustVendorTeam(t, f.scope, postEditor)
+	postEdit := f.mustTask(t, taskSeed{step: "edit", status: "succeeded", owner: &postEditor})
+	proofread := f.mustTask(t, taskSeed{step: "proofread", after: &postEdit})
+	f.mustTranslationBy(t, f.keyID, postEditor)
+	f.mustTranslationBy(t, f.otherKey, postEditor)
+
+	t.Run("refused outside the task", func(t *testing.T) {
+		require.Equal(t, http.StatusForbidden, f.sendBack(f.otherPath, "fr", f.otherKey).Code, "another file")
+		require.Equal(t, http.StatusForbidden, f.sendBack(f.path, "de", f.keyID).Code, "another language")
+		require.NotEqual(t, http.StatusOK, f.sendBack(f.path, "fr", f.otherKey).Code, "a string of another file, naming the task's file")
+	})
+
+	notified, reopened := decodeSendBack(t, f.sendBack(f.path, "fr", f.keyID))
+	require.Equal(t, []string{postEditor}, notified)
+	require.Equal(t, &postEdit, reopened)
+
+	var status, owner string
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select status::text, owner_user_id::text from jobs where id = $1`, postEdit).Scan(&status, &owner))
+	require.Equal(t, "waiting_for_review", status)
+	require.Equal(t, postEditor, owner)
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select status::text from jobs where id = $1`, proofread).Scan(&status))
+	require.Equal(t, "waiting_for_review", status, "the proofread task stays open")
+
+	// The notification is about the task, the only kind a vendor may read.
+	count := func(vendor bool) (visible int) {
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+            select count(*) from issue_notifications n left join projects p on p.id = n.project_id
+            where n.organization_id = $1 and n.recipient_user_id = $2 and n.type = 'sent_back'
+                and n.job_id = '`+postEdit+`' and n.payload->>'commentExcerpt' = 'Use the formal greeting.'
+                and `+notificationAccessSQL(vendor, 3, 2, 1), f.scope.OrganizationID, postEditor, false).Scan(&visible))
+		return visible
+	}
+	require.Equal(t, 1, count(true))
+
+	t.Run("a vendor translator cannot", func(t *testing.T) {
+		f.editor.membership = f.scope.Membership("translator")
+		require.Equal(t, http.StatusForbidden, f.sendBack(f.path, "fr", f.keyID).Code)
+	})
+	t.Run("closed again with the task", func(t *testing.T) {
+		f.editor.membership = f.scope.Membership("reviewer")
+		_, err := f.scope.Pool.Exec(t.Context(), `update jobs set status = 'succeeded' where id = $1`, proofread)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusNotFound, f.sendBack(f.path, "fr", f.keyID).Code)
+	})
+}
+
+// The company's own reviewer sends back what someone wrote who opens the project only through
+// their tasks.
+func TestSendBackToSomeoneOutsideTheProject(t *testing.T) {
+	seed := func(t *testing.T) (taskFixture, string) {
+		f := newTaskFixture(t, "admin")
+		vendor := f.mustOtherMember(t)
+		mustVendorTeam(t, f.scope, vendor)
+		f.mustTranslationBy(t, f.keyID, vendor)
+		return f, vendor
+	}
+	t.Run("their done task reopens", func(t *testing.T) {
+		f, vendor := seed(t)
+		task := f.mustTask(t, taskSeed{step: "edit", status: "succeeded", owner: &vendor})
+		notified, reopened := decodeSendBack(t, f.sendBack(f.path, "fr", f.keyID))
+		require.Equal(t, []string{vendor}, notified)
+		require.Equal(t, &task, reopened)
+	})
+	t.Run("a member of no team on the project", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		member := f.mustOtherMember(t)
+		f.mustTranslationBy(t, f.keyID, member)
+		task := f.mustTask(t, taskSeed{step: "edit", status: "succeeded", owner: &member})
+		notified, reopened := decodeSendBack(t, f.sendBack(f.path, "fr", f.keyID))
+		require.Equal(t, []string{member}, notified)
+		require.Equal(t, &task, reopened)
+	})
+	t.Run("their open task already holds it", func(t *testing.T) {
+		f, vendor := seed(t)
+		f.mustTask(t, taskSeed{step: "edit", owner: &vendor})
+		notified, reopened := decodeSendBack(t, f.sendBack(f.path, "fr", f.keyID))
+		require.Equal(t, []string{vendor}, notified)
+		require.Nil(t, reopened)
+	})
+	t.Run("no task of theirs holds it", func(t *testing.T) {
+		f, vendor := seed(t)
+		f.mustTask(t, taskSeed{step: "edit", status: "succeeded", owner: &vendor, storedFileID: f.otherStoredFile})
+		notified, reopened := decodeSendBack(t, f.sendBack(f.path, "fr", f.keyID))
+		require.Empty(t, notified)
+		require.Nil(t, reopened)
+	})
+	t.Run("they left the workspace", func(t *testing.T) {
+		f, vendor := seed(t)
+		task := f.mustTask(t, taskSeed{step: "edit", status: "succeeded", owner: &vendor})
+		_, err := f.scope.Pool.Exec(t.Context(), `delete from organization_memberships where user_id = $1`, vendor)
+		require.NoError(t, err)
+		notified, reopened := decodeSendBack(t, f.sendBack(f.path, "fr", f.keyID))
+		require.Empty(t, notified)
+		require.Nil(t, reopened)
+		var status string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select status::text from jobs where id = $1`, task).Scan(&status))
+		require.Equal(t, "succeeded", status)
 	})
 }
 
@@ -911,7 +1077,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 	files, err := filepath.Glob("*.go")
 	require.NoError(t, err)
 	// The editor's rules and Harmonia live in shared packages, and are held to the same list.
-	for _, shared := range []string{"../../internal/contenteditor/*.go", "../../internal/harmoniaservice/*.go"} {
+	for _, shared := range []string{"../../internal/contenteditor/*.go", "../../internal/harmoniaservice/*.go", "../../internal/queries/*.go"} {
 		found, err := filepath.Glob(shared)
 		require.NoError(t, err)
 		require.NotEmpty(t, found, shared)
@@ -920,7 +1086,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 	callers := map[string]bool{}
 	naming := map[string]bool{}
 	var opened []string
-	openRoute := regexp.MustCompile(`^\s*(?:routeAllowingVendor|taskRoute)\("([A-Z]+) "\+([a-zA-Z]+)(?:\+"([^"]*)")?`)
+	openRoute := regexp.MustCompile(`^\s*(?:routeAllowingVendor|taskRoute|taskRouteWithLimits)\("([A-Z]+) "\+([a-zA-Z]+)(?:\+"([^"]*)")?`)
 	for _, file := range files {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
@@ -965,9 +1131,17 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"../../internal/contenteditor/project-access.go",
 		// Presence: a vendor sees only the people in their own vendor team.
 		"../../internal/harmoniaservice/access.go",
-		"issue-org-bulk.go", "issue-sheet-access.go", "issue-sheet-issues.go",
+		// Task lists: a vendor's own list follows only their tasks and those of a vendor team they
+		// manage. The rule is taskaudience.ManagedTeamEntrySQL, for many people in one query.
+		"../../internal/harmoniaservice/lists.go",
+		// A lost Notion page's notice leaves out localization managers who are vendors.
+		"guideline-document-sources.go",
+		"issue-sheet-issues.go",
 		"member-handlers.go", "project-access-members.go", "project-grants.go",
-		"project-job-create.go", "project-jobs.go", "project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
+		"project-job-create.go", "project-jobs.go",
+		// A declined task's notice leaves out localization managers who are vendors.
+		"project-org-job-answers.go",
+		"project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
 		"vendor-team-members.go",
 	}, keys(naming), "vendor teams are read only where a vendor is refused or held to a task, and by the team rules")
 	// The two helpers above are the only ways a route is opened: nothing else may ask a wrapper
@@ -1012,6 +1186,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// Where the next untranslated string of that queue is.
 		"GET cat/queue/next-untranslated",
 		"GET cat/segments/{externalStringId}/comments",
+		// The person's own questions about a string of the task, and the answers.
+		"GET cat/segments/{externalStringId}/questions",
 		"GET cat/segments/{externalStringId}/revisions",
 		"GET cat/segments/{externalStringId}/target",
 		// The translations of identical strings, only within the task's file.
@@ -1022,22 +1198,31 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"GET orgRoutePrefix/jobs",
 		"GET orgRoutePrefix/jobs/{jobId}",
 		// Who a vendor team's manager can hand a task of the team to.
-		"GET orgRoutePrefix/jobs/{jobId}/assignable-owners",
+		"GET orgRoutePrefix/jobs/{jobId}/assignable-owners", "GET orgRoutePrefix/jobs/{jobId}/reference-files",
+		"GET orgRoutePrefix/jobs/{jobId}/reference-files/{fileId}/download-url",
 		// A vendor team's manager listing their own team's people.
 		"GET vendorTeamMembers",
 		"POST cat/comments",
+		// Speak a translation of the task and get it back as text. Nothing is written.
+		"POST cat/dictation",
 		// Undo of the person's own operation, when every string it wrote is in the task.
 		"POST cat/operations/{operationId}/undo",
 		"POST cat/replace",
 		"POST cat/replace/preview",
+		// Ask a question about a string of the task.
+		"POST cat/segments/{externalStringId}/questions",
 		"POST cat/segments/{externalStringId}/revisions/{revisionId}/restore",
+		// A reviewer returning a string of the task to who translated it.
+		"POST cat/segments/{externalStringId}/send-back",
 		"POST cat/targets",
 		"POST cat/translations",
 		"POST cat/visual-context",
 		"POST m/leave",
 		// Claim a task given to a group the vendor is in, or give back one they claimed
 		// (project-org-job-tasks.go).
+		"POST orgRoutePrefix/jobs/{jobId}/accept",
 		"POST orgRoutePrefix/jobs/{jobId}/claim",
+		"POST orgRoutePrefix/jobs/{jobId}/decline",
 		// A vendor team's manager handing a task of the team to a person in it.
 		"POST orgRoutePrefix/jobs/{jobId}/hand-out",
 		// Finish an open task job the vendor owns (web mark-done parity).
@@ -1418,14 +1603,14 @@ func TestVendorTeamRules(t *testing.T) {
 		require.NoError(t, err)
 		api := &issueSheetAPI{pool: scope.Pool}
 
-		require.Error(t, api.assertAssignableAssignee(t.Context(), scope.OrganizationID, scope.ProjectID, vendorID))
-		require.NoError(t, api.assertAssignableAssignee(t.Context(), scope.OrganizationID, scope.ProjectID, translatorID))
+		require.Error(t, queries.RequireAssignable(t.Context(), api.pool, scope.OrganizationID, scope.ProjectID, vendorID))
+		require.NoError(t, queries.RequireAssignable(t.Context(), api.pool, scope.OrganizationID, scope.ProjectID, translatorID))
 
 		tx, err := scope.Pool.Begin(t.Context())
 		require.NoError(t, err)
 		defer func() { _ = tx.Rollback(context.Background()) }()
-		require.Error(t, api.assertAssignableAssigneeTx(t.Context(), tx, scope.OrganizationID, scope.ProjectID, vendorID))
-		require.NoError(t, api.assertAssignableAssigneeTx(t.Context(), tx, scope.OrganizationID, scope.ProjectID, translatorID))
+		require.Error(t, queries.RequireAssignable(t.Context(), tx, scope.OrganizationID, scope.ProjectID, vendorID))
+		require.NoError(t, queries.RequireAssignable(t.Context(), tx, scope.OrganizationID, scope.ProjectID, translatorID))
 
 		notified, err := userHasIssueProjectAccess(t.Context(), scope.Pool, scope.OrganizationID, scope.ProjectID, vendorID)
 		require.NoError(t, err)
@@ -1455,4 +1640,60 @@ func TestVendorRefusedByEveryActorCheck(t *testing.T) {
 	actor, err := (&activityLogAPI{pool: scope.Pool, membership: lookup}).actor(t.Context(), claims, scope.Slug)
 	require.NoError(t, err)
 	require.Equal(t, "admin", actor.role)
+}
+
+func TestRedactJobForVendorHidesWhatGeneratedTheJob(t *testing.T) {
+	job := jobWithProjectRecord{jobRecord: jobRecord{
+		InputPayload:    json.RawMessage(`{"metadata": {"modelProvider": "lara", "title": "Release"}}`),
+		GenerationModel: json.RawMessage(`{"provider": "lara", "model": "lara", "credentialSource": "gateway"}`),
+	}}
+	redactJobForVendor(&job)
+	require.Nil(t, job.GenerationModel)
+	require.JSONEq(t, `{"metadata": {"title": "Release"}}`, string(job.InputPayload))
+}
+
+// A task a vendor may claim is announced in their Inbox while nobody has it.
+func TestVendorInboxShowsTasksTheyMayClaim(t *testing.T) {
+	f := newTeamTaskFixture(t)
+	elsewhere := f.mustTask(t, taskSeed{})
+	f.giveToTeam(t, elsewhere, mustVendorTeam(t, f.scope), nil)
+	api := &notificationsAPI{pool: f.scope.Pool, membership: vendorLookup(f.scope, "reviewer")}
+	tell := func(jobID, kind string) string {
+		var id string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+            insert into issue_notifications (organization_id, project_id, job_id, recipient_user_id, type, dedupe_key, payload)
+            values ($1, $2, $3, $4, $5, $5 || ':' || $3, '{}'::jsonb) returning id`,
+			f.scope.OrganizationID, f.scope.ProjectID, jobID, f.scope.UserID, kind).Scan(&id))
+		return id
+	}
+	available := tell(f.task, "job_available")
+	// Other news about a task they do not have stays hidden, and so does another team's task.
+	tell(f.task, "job_unclaimed")
+	tell(elsewhere, "job_available")
+	visible := func() []string {
+		rec := notificationsServe(api, f.scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodGet, f.scope.OrgPath("/notifications"), ""))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Notifications []struct {
+				ID string `json:"id"`
+			} `json:"notifications"`
+			Total int `json:"total"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.Len(t, body.Notifications, body.Total)
+		ids := []string{}
+		for _, notification := range body.Notifications {
+			ids = append(ids, notification.ID)
+		}
+		return ids
+	}
+
+	require.Equal(t, []string{available}, visible())
+	rec := notificationsServe(api, f.scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodPost, f.scope.OrgPath("/notifications/"+available+"/read"), ""))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	f.giveToTeam(t, f.task, f.teamID, &f.teammate)
+	require.Empty(t, visible(), "someone else has the task")
+	f.giveToTeam(t, f.task, f.teamID, &f.scope.UserID)
+	require.Len(t, visible(), 2, "every update about a task they own")
 }

@@ -14,13 +14,11 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorLockedStringMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
+import { contentEditorLockedStringMessages } from "../../packages/strings/describing-strings/locked-string.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -118,11 +116,13 @@ async function createProject(page: Page, identity: EmulatorIdentity) {
   await openPage(page, organizationProjectsPath(identity.organizationSlug), "page-projects");
   const dialog = await openDialog(
     page,
-    page.getByRole("button", { name: uiText(projectsPageContentMessages.createProject) }),
-    uiText(projectsPageContentMessages.createProjectTitle),
+    page.getByRole("button", { name: uiText(projectsPageViewMessages.createProject) }),
+    uiText(projectsPageViewMessages.createProjectTitle),
   );
-  await dialog.getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) }).fill(name);
-  await dialog.getByRole("button", { name: uiText(projectDialogMessages.saveProject) }).click();
+  await dialog
+    .getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) })
+    .pressSequentially(name);
+  await dialog.getByRole("button", { name: uiText(projectDialogMessages.createProject) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 
   const [project] = await db
@@ -187,6 +187,7 @@ async function provisionSharedProject(strings: SeededString[]) {
 describe("main flow", () => {
   useE2eBrowser();
 
+  // @journey files.upload > translate.file > review.approve > deliver.file.approved > home.safari > home.firefox
   it(
     "goes from an uploaded file to a download of its approved translations",
     async () => {
@@ -238,6 +239,7 @@ describe("main flow", () => {
     MAIN_FLOW_TIMEOUT_MS,
   );
 
+  // @journey editor.type > review.approve
   it(
     "lets a translator save a draft that a reviewer then approves",
     async () => {
@@ -279,6 +281,7 @@ describe("main flow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role > review.refused
   it(
     "keeps a translator from approving, and from changing approved or locked text",
     async () => {

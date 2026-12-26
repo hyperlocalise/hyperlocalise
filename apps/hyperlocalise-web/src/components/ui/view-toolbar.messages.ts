@@ -25,30 +25,67 @@ export const viewToolbarMessages = defineMessages({
     defaultMessage: "Saved views",
     description: "Accessible group label for user-saved view pills in ViewToolbar",
   },
-  saveCurrentView: {
-    id: "piMGvfdjRz",
-    defaultMessage: "Save current view",
-    description: "Button label to save the current filter and display state as a view",
+  saveView: {
+    id: "4PL259BcQd",
+    defaultMessage: "Save view",
+    description: "Button beside a list's views that saves its current filters, search and sort",
   },
-  saveCustomViewTitle: {
-    id: "ukPdvdqpSK",
-    defaultMessage: "Save custom view",
-    description: "Popover title when naming a new saved view",
+  newView: {
+    defaultMessage: "New view",
+    id: "03ESxunVem",
+    description: "Button beside a list's views that opens a form for a new saved view",
   },
-  viewNamePlaceholder: {
-    id: "FcwQn5lqg4",
-    defaultMessage: "Name this view…",
-    description: "Placeholder for custom saved view name input",
+  saveAsNewView: {
+    defaultMessage: "Save as new view",
+    id: "TgfGGG62kw",
+    description:
+      "Button that saves changed filters as a view of its own, beside one that updates the open view",
   },
-  save: {
-    id: "cwFAFhCI3b",
-    defaultMessage: "Save",
-    description: "Confirm button to save a custom view",
+  editView: {
+    defaultMessage: "Edit view",
+    id: "iGZPvZZWZG",
+    description: "Item in a saved view's menu that changes its name, description, icon and filters",
   },
-  deleteSavedView: {
-    id: "nGa4Z8ZjA5",
-    defaultMessage: "Delete {name}",
-    description: "Accessible label for removing a saved view",
+  updateNamedView: {
+    id: "YBPqlzlyY0",
+    defaultMessage: "Update “{name}”",
+    description: "Button that saves the current filters in the saved view with this name",
+  },
+  updateView: {
+    id: "UKa1jl1FkO",
+    defaultMessage: "Update to current filters",
+    description: "Item in a saved view's menu. The view was opened and its filters changed since",
+  },
+  renameView: {
+    id: "XKGRe9xAmf",
+    defaultMessage: "Rename",
+    description: "Item in a saved view's menu that edits its name",
+  },
+  deleteView: {
+    id: "HbGPb7EMJx",
+    defaultMessage: "Delete",
+    description: "Item in a saved view's menu that deletes the view",
+  },
+  savedViewOptions: {
+    id: "XJN8m7kBHO",
+    defaultMessage: "Options for {name}",
+    description: "Accessible label for the menu button on a saved view",
+  },
+  viewChanged: {
+    id: "KBlHjqKbUf",
+    defaultMessage: ", changed",
+    description:
+      "Read by screen readers after a saved view's name when the filters no longer match it",
+  },
+  moreViews: {
+    id: "y+Gw8TOIdr",
+    defaultMessage: "{count, plural, one {# more} other {# more}}",
+    description: "Button that opens a menu with the saved views that don't fit in the bar",
+  },
+  retrySavedViews: {
+    id: "D2WP9pPCQz",
+    defaultMessage: "Saved views didn't load. Try again",
+    description: "Button in place of a list's saved views that loads them again",
   },
   renameSavedView: {
     id: "AFInH14Ds8",
@@ -125,5 +162,75 @@ export const viewToolbarMessages = defineMessages({
     defaultMessage: "Back to filter fields",
     description:
       "Accessible label for returning from submenu to filter categories on narrow screens",
+  },
+  filterBy: {
+    defaultMessage: "Filter by…",
+    id: "Htjvqn7cLX",
+    description: "Search box at the top of a filter menu. It finds fields and values",
+  },
+  noMatchingFilters: {
+    defaultMessage: "No matching filters",
+    id: "oR2QVE95nZ",
+    description: "Shown when the search in a filter menu finds no field and no value",
+  },
+  addFilter: {
+    defaultMessage: "Filter",
+    id: "2jZO0heriw",
+    description: "Button after the active filters that adds another one",
+  },
+  is: {
+    defaultMessage: "is",
+    id: "5Gt40j2Zfl",
+    description: "Between a filter's field and its one value, as in: Status is Approved",
+  },
+  isAnyOf: {
+    defaultMessage: "any of",
+    id: "gCIRF6cWsu",
+    description: "Between a filter's field and several values, as in: Status any of New, Done",
+  },
+  changeMatch: {
+    defaultMessage: "{field}: {match}. Change how it matches",
+    id: "XFOqsQTKrI",
+    description: "Accessible label for the button that changes any of to all of or none of",
+  },
+  changeFilter: {
+    defaultMessage: "{field}: {value}. Change",
+    id: "dGGcsvyVot",
+    description: "Accessible label for the button that changes the values of an active filter",
+  },
+  today: {
+    defaultMessage: "Today",
+    id: "ewSFTyQEKx",
+    description: "Period of a date filter",
+  },
+  last7Days: {
+    defaultMessage: "Last 7 days",
+    id: "Xsq7F3Rib/",
+    description: "Period of a date filter",
+  },
+  last30Days: {
+    defaultMessage: "Last 30 days",
+    id: "p3xjtqklYC",
+    description: "Period of a date filter",
+  },
+  sinceDate: {
+    defaultMessage: "Since {date}",
+    id: "YTHen+BFSu",
+    description: "Active date filter with a start and no end",
+  },
+  untilDate: {
+    defaultMessage: "Until {date}",
+    id: "fuK+C+AS3q",
+    description: "Active date filter with an end and no start",
+  },
+  dateFrom: {
+    defaultMessage: "From",
+    id: "u6TwHEG8qv",
+    description: "Label of the first day of a date filter",
+  },
+  dateTo: {
+    defaultMessage: "To",
+    id: "EQPRD5VpNO",
+    description: "Label of the last day of a date filter",
   },
 });

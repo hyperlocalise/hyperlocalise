@@ -11,17 +11,22 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 )
 
-var unsafeFilenameChars = regexp.MustCompile(`[^a-zA-Z0-9._-]`)
+var (
+	unsafeFilenameChars = regexp.MustCompile(`[^a-zA-Z0-9._-]`)
+	// reservedFilenameChars are the characters a file name cannot have on some systems.
+	reservedFilenameChars = regexp.MustCompile(`[\x00-\x1f\x7f/\\:*?"<>|]`)
+)
 
 // sanitizeFilename ports sanitizeSandboxFilename: the name the web app gave the file in the
-// sandbox, which its output names follow.
+// sandbox.
 func sanitizeFilename(filename string) string {
 	return unsafeFilenameChars.ReplaceAllString(filename, "_")
 }
 
-// outputFilename ports getSandboxOutputFilename: `messages.json` becomes `messages-fr-FR.json`.
+// outputFilename ports getOutputFilename: `messages.json` becomes `messages-fr-FR.json`. Accents,
+// spaces and other scripts stay, because people see this name.
 func outputFilename(sourceFilename, targetLocale string) string {
-	name := sanitizeFilename(sourceFilename)
+	name := reservedFilenameChars.ReplaceAllString(sourceFilename, "_")
 	dot := strings.LastIndex(name, ".")
 	if dot == -1 {
 		return name + "-" + targetLocale
@@ -44,7 +49,17 @@ func fileExtension(filename string) string {
 func renderLocale(sourceFilename string, source []byte, sourceLocale, targetLocale string, rows []renderRow) ([]byte, int, error) {
 	values := make(map[string]string, len(rows))
 	spans := map[string]string{}
+	approved := []string{}
+	bilingual := translationfileparser.IsBilingualDocumentPath(sourceFilename)
 	for _, row := range rows {
+		if bilingual && row.Held {
+			// The file has a place for an untranslated segment: the source text would pass for
+			// a translation.
+			continue
+		}
+		if row.Approved {
+			approved = append(approved, row.Key)
+		}
 		values[row.Key] = row.Value
 		if _, _, ok := srx.SplitSpanKey(row.Key); ok {
 			spans[row.Key] = row.SourceText
@@ -53,7 +68,7 @@ func renderLocale(sourceFilename string, source []byte, sourceLocale, targetLoca
 	values = segmentedit.ExpandValues(values, spans)
 	return translationfileparser.MarshalTargetFromSourceWithOptions(
 		sanitizeFilename(sourceFilename), source, values, sourceLocale, targetLocale,
-		translationfileparser.TargetFromSourceOptions{},
+		translationfileparser.TargetFromSourceOptions{ApprovedKeys: approved},
 	)
 }
 

@@ -14,12 +14,13 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { selectionResult } from "../helpers/done-mark";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
-import { editTargets, exportXliff, importXliff, toast } from "../helpers/bilingual-files";
+import { editTargets, exportXliff, importResult, importXliff } from "../helpers/bilingual-files";
 import {
   editorRow,
   filterQueue,
@@ -33,6 +34,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 
@@ -69,6 +71,7 @@ async function revisionCounts(keyIds: Record<string, string>) {
 describe("importing a bilingual XLIFF file in the editor", () => {
   useE2eBrowser();
 
+  // @journey offline.xliff
   it(
     "changes only the two targets edited in a filtered XLIFF download, once each",
     async () => {
@@ -76,7 +79,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
       await filterQueue(
         page,
         contentEditorQueueFilterCategoryMessages.status,
-        uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+        uiText(filterNameMessages.filterNeedsReview),
       );
       await editorRow(page, "Thank you").waitFor({ state: "detached" });
       const before = await readTranslations(project.projectId);
@@ -87,7 +90,10 @@ describe("importing a bilingual XLIFF file in the editor", () => {
       expect(xliff).not.toContain(">Merci</target>");
       await importXliff(page, editTargets(xliff, { Bonjour: "Salut", "Au revoir": "A bientot" }));
 
-      await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 2 }))
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 2 }),
+      )
         .first()
         .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       const after = await readTranslations(project.projectId);
@@ -105,6 +111,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.xliff.refused
   it(
     "imports nothing from another file's XLIFF",
     async () => {
@@ -121,14 +128,16 @@ describe("importing a bilingual XLIFF file in the editor", () => {
 
       await importXliff(page, xliff);
 
-      await toast(page, uiPattern(contentEditorImportDialogMessages.noneImported))
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      await importResult(page, uiPattern(contentEditorImportDialogMessages.noneImported)).waitFor({
+        state: "visible",
+        timeout: BACKGROUND_WORK.timeout,
+      });
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.xliff.refused
   it(
     "imports nothing into French from a German XLIFF",
     async () => {
@@ -145,7 +154,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
       await importXliff(page, xliff);
 
       // Either answer is a refusal: none imported, or the file is turned away.
-      await toast(
+      await importResult(
         page,
         new RegExp(
           `${uiPattern(contentEditorImportDialogMessages.noneImported).source}|${uiPattern(contentEditorImportDialogMessages.importFailed).source}`,
@@ -159,6 +168,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.xliff.refused
   it(
     "turns away a truncated file and writes nothing",
     async () => {
@@ -168,11 +178,8 @@ describe("importing a bilingual XLIFF file in the editor", () => {
 
       await importXliff(page, xliff.slice(0, Math.floor(xliff.length / 2)));
 
-      // The toast shows go-svc's reason when it gives one, else "Could not import…".
-      await page
-        .locator('[data-sonner-toast][data-type="error"]')
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      // The page shows go-svc's reason when it gives one, else "Could not import…".
+      await expectFailure(page, undefined, { timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,

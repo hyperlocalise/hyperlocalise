@@ -74,7 +74,7 @@ export const WORKSPACE_ORCHESTRATOR_DURABLE_TOOL_BUDGET_MS = {
 } as const;
 
 export const SUBAGENT_NO_QUESTIONS_RULES = [
-  "You cannot ask follow-up questions — no one will respond in this loop.",
+  "You cannot ask follow-up questions. No one will respond in this loop.",
   "If required information is missing, state what is missing in your final summary.",
 ].join("\n");
 

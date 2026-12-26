@@ -11,9 +11,12 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, screen, waitFor, within } from "storybook/test";
 
-import { hyperlabJapanAudience, hyperlabOrganizationSlug } from "./hyperlab.fixture";
+import {
+  hyperlabJapanAudience,
+  hyperlabOrganizationSlug,
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import { hyperlabPopulatedMswHandlers } from "./hyperlab-msw-handlers";
 import { HyperlabAudienceDetail } from "./hyperlab-audience-detail";
 
@@ -60,3 +63,25 @@ export const Default: Story = {
 };
 
 export const New: Story = { args: { audienceId: null } };
+
+/** What a save changes, and which experiments notice. */
+export const ReviewChanges: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByDisplayValue("Visitors in Japan"), " and Korea");
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Review changes" })).toBeEnabled(),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Review changes" }));
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await expect(dialog.getByText("Running now")).toBeInTheDocument();
+  },
+};
+
+export const StillInUse: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Delete audience" }));
+    await expect(
+      await screen.findByRole("alertdialog", { name: "Visitors in Japan is still in use" }),
+    ).toBeInTheDocument();
+  },
+};

@@ -10,27 +10,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { observer } from "mobx-react-lite";
+import { createPortal } from "react-dom";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
-import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
+import {
+  AppShellStoreProvider,
+  useAppShellStore,
+} from "@/components/app-shell/store/app-shell-store-context";
 import {
   APP_SHELL_STORY_ORGANIZATION_SLUG,
   appShellStoryUser,
 } from "@/components/app-shell/app-shell.stories.fixture";
-import {
-  CAT_ISSUE_GUIDANCE_OPEN_EVENT,
-  EMPTY_CAT_ISSUE_GUIDANCE_STATUS,
-  setCatIssueGuidanceStatus,
-} from "@/components/content-editor/issues/content-editor-issue-guidance-event";
-import {
-  CAT_GLOSSARY_GUIDANCE_OPEN_EVENT,
-  EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS,
-  setCatGlossaryGuidanceStatus,
-  type ContentEditorGlossaryGuidanceStatus,
-} from "@/components/content-editor/intelligence/content-editor-glossary-guidance-event";
+import { FileProgressBar } from "@/packages/content-editor/showing-file-progress/file-progress-bar";
 
 import { AppShellFooter } from "./app-shell-footer";
 
@@ -60,35 +55,30 @@ function FooterStoryFrame({ children }: { children: ReactNode }) {
   );
 }
 
-function GuidanceStatusFrame({ children }: { children: ReactNode }) {
-  setCatIssueGuidanceStatus({ available: true, openIssueCount: 2 });
-  setCatGlossaryGuidanceStatus({ isLoading: false, notRecommendedCount: 1, matchCount: 2 });
-
-  useEffect(() => {
-    return () => {
-      setCatIssueGuidanceStatus(EMPTY_CAT_ISSUE_GUIDANCE_STATUS);
-      setCatGlossaryGuidanceStatus(EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS);
-    };
-  }, []);
-
-  return children;
-}
-
-function GlossaryStatusFrame({
-  status,
-  children,
-}: {
-  status: ContentEditorGlossaryGuidanceStatus;
-  children: ReactNode;
-}) {
-  setCatGlossaryGuidanceStatus(status);
-
-  useEffect(() => {
-    return () => setCatGlossaryGuidanceStatus(EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS);
-  }, []);
-
-  return children;
-}
+/** Stands for the editor, which puts the progress of its file in the footer. */
+const EditorFileProgress = observer(function EditorFileProgress() {
+  const { footerFileSlot } = useAppShellStore();
+  return footerFileSlot
+    ? createPortal(
+        <FileProgressBar
+          locale="vi"
+          counts={{
+            total: 50,
+            untranslated: 10,
+            needsReview: 8,
+            approved: 32,
+            wordsLeft: 148,
+            qaIssues: 7,
+            openQueries: 3,
+          }}
+          activeFilter={null}
+          canFilterBy={() => true}
+          onFilterChange={() => {}}
+        />,
+        footerFileSlot,
+      )
+    : null;
+});
 
 const meta = {
   title: "App Shell/Footer",
@@ -112,118 +102,37 @@ const meta = {
   args: {
     organizationSlug: APP_SHELL_STORY_ORGANIZATION_SLUG,
     showPlan: false,
-    showGlossaryGuidance: false,
-    showIssueGuidance: false,
   },
 } satisfies Meta<typeof AppShellFooter>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const SupportOnly: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "Email support" })).toBeInTheDocument();
+async function expectHelpMenu(canvasElement: HTMLElement) {
+  const page = within(canvasElement.ownerDocument.body);
+  await userEvent.click(page.getByRole("button", { name: /^Help/ }));
+  await expect(await page.findByRole("menuitem", { name: /^What's new/ })).toBeInTheDocument();
+  await expect(page.getByRole("menuitem", { name: "Email support" })).toBeInTheDocument();
+}
+
+export const HelpOnly: Story = {
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvas.queryByRole("button", { name: "New request" })).not.toBeInTheDocument();
-    await expect(canvas.queryByText("Queries")).not.toBeInTheDocument();
+    await expectHelpMenu(canvasElement);
   },
 };
 
-export const GuidanceAvailable: Story = {
-  args: {
-    showGlossaryGuidance: true,
-    showIssueGuidance: true,
-  },
-  decorators: [
-    (Story) => (
-      <GuidanceStatusFrame>
-        <Story />
-      </GuidanceStatusFrame>
-    ),
-  ],
+export const ContentEditor: Story = {
+  args: { currentUser, isContentEditor: true },
+  render: (args) => (
+    <>
+      <EditorFileProgress />
+      <AppShellFooter {...args} />
+    </>
+  ),
   play: async ({ canvas }) => {
-    const glossaryGuidanceOpened = fn();
-    const issueGuidanceOpened = fn();
-    window.addEventListener(CAT_GLOSSARY_GUIDANCE_OPEN_EVENT, glossaryGuidanceOpened);
-    window.addEventListener(CAT_ISSUE_GUIDANCE_OPEN_EVENT, issueGuidanceOpened);
-
-    const glossaryButton = canvas.getByRole("button", {
-      name: "Glossary guidance 2 concept matches 1 term not recommended",
-    });
-    const issuesButton = canvas.getByRole("button", { name: "Open Queries, 2 open" });
-
-    await expect(glossaryButton).toBeInTheDocument();
-    await expect(issuesButton).toBeInTheDocument();
-    await expect(within(glossaryButton).getByText("2")).toBeInTheDocument();
-    await expect(within(glossaryButton).getByText("1")).toBeInTheDocument();
-    await expect(within(issuesButton).getByText("2")).toBeInTheDocument();
-
-    try {
-      await userEvent.click(glossaryButton);
-      await expect(glossaryGuidanceOpened).toHaveBeenCalledTimes(1);
-
-      await userEvent.click(issuesButton);
-      await expect(issueGuidanceOpened).toHaveBeenCalledTimes(1);
-    } finally {
-      window.removeEventListener(CAT_GLOSSARY_GUIDANCE_OPEN_EVENT, glossaryGuidanceOpened);
-      window.removeEventListener(CAT_ISSUE_GUIDANCE_OPEN_EVENT, issueGuidanceOpened);
-    }
-  },
-};
-
-export const GlossaryMatchAvailable: Story = {
-  args: {
-    showGlossaryGuidance: true,
-  },
-  decorators: [
-    (Story) => (
-      <GlossaryStatusFrame status={{ isLoading: false, notRecommendedCount: 0, matchCount: 1 }}>
-        <Story />
-      </GlossaryStatusFrame>
-    ),
-  ],
-  play: async ({ canvas }) => {
-    const glossaryButton = canvas.getByRole("button", {
-      name: "Glossary guidance 1 concept match",
-    });
-
-    await expect(within(glossaryButton).getByText("1")).toBeInTheDocument();
-  },
-};
-
-export const GlossaryLoading: Story = {
-  args: {
-    showGlossaryGuidance: true,
-  },
-  decorators: [
-    (Story) => (
-      <GlossaryStatusFrame status={{ isLoading: true, notRecommendedCount: 0, matchCount: 0 }}>
-        <Story />
-      </GlossaryStatusFrame>
-    ),
-  ],
-  play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole("status", { name: "Checking for glossary matches" }),
-    ).toBeInTheDocument();
-  },
-};
-
-export const GlossaryDefault: Story = {
-  args: {
-    showGlossaryGuidance: true,
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Glossary guidance" })).toBeInTheDocument();
-  },
-};
-
-export const StyleGuide: Story = {
-  args: {
-    showStyleGuide: true,
-    projectId: "project_website",
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Open style guide" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("group", { name: "File progress" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "New request" })).toBeInTheDocument();
   },
 };
 
@@ -237,8 +146,8 @@ export const ChatEnabled: Story = {
 
     await userEvent.click(newRequest);
 
-    await expect(canvas.getByRole("tablist", { name: "Chat conversations" })).toBeInTheDocument();
-    await expect(canvas.getByRole("tab", { name: /New chat/i })).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Email support" })).toBeInTheDocument();
+    await expect(canvas.getByRole("group", { name: "Chat conversations" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /New chat/i })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Help/ })).toBeInTheDocument();
   },
 };

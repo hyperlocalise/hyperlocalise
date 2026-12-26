@@ -100,8 +100,8 @@ func (s *postgresStore) getSourceFile(ctx context.Context, actor principal, proj
 	return item, nil
 }
 
-// projectContentSync is a project's built-in content sync and its latest runs. Sync is nil when
-// the project has none.
+// projectContentSync is one of a project's built-in content syncs and its latest runs. Sync is nil
+// when the project has none.
 type projectContentSync struct {
 	Sync *contentSyncSettings `json:"sync"`
 	Runs []contentSyncRun     `json:"runs"`
@@ -134,42 +134,79 @@ type contentSyncRun struct {
 // contentSyncRunLimit matches the web app's RECENT_RUN_LIMIT.
 const contentSyncRunLimit = 10
 
-func (s *postgresStore) getProjectContentSync(ctx context.Context, actor principal, projectID string) (projectContentSync, error) {
+// listProjectContentSyncs returns a project's content syncs, oldest first, each with its latest runs.
+func (s *postgresStore) listProjectContentSyncs(ctx context.Context, actor principal, projectID string) ([]projectContentSync, error) {
 	if _, err := loadProjectScope(ctx, s.pool, actor, projectID); err != nil {
-		return projectContentSync{}, err
+		return nil, err
 	}
-	result := projectContentSync{Runs: []contentSyncRun{}}
-	var sync contentSyncSettings
-	err := s.pool.QueryRow(ctx, `SELECT id, sync_config->>'provider', sync_config, schedule, next_run_at, updated_at
-		FROM project_content_syncs WHERE organization_id = $1 AND project_id = $2`, actor.OrganizationID, projectID).
-		Scan(&sync.ID, &sync.Provider, &sync.Config, &sync.Schedule, &sync.NextRunAt, &sync.UpdatedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return result, nil
-	}
+	rows, err := s.pool.Query(ctx, `SELECT id, sync_config->>'provider', sync_config, schedule, next_run_at, updated_at
+		FROM project_content_syncs WHERE organization_id = $1 AND project_id = $2
+		ORDER BY created_at, id`, actor.OrganizationID, projectID)
 	if err != nil {
-		return projectContentSync{}, fmt.Errorf("get content sync: %w", err)
+		return nil, fmt.Errorf("list content syncs: %w", err)
 	}
-	result.Sync = &sync
-	// A run records the service it ran with, since the sync can move between services; older runs
-	// follow the sync.
-	rows, err := s.pool.Query(ctx, `SELECT id, coalesce(summary->>'provider', $3), trigger, status,
-			CASE WHEN jsonb_typeof(summary->'pushed') = 'object' THEN summary->'pushed'->>'pullRequestUrl' END,
-			error_code, error_message, started_at, completed_at
-		FROM project_content_sync_runs
-		WHERE organization_id = $1 AND sync_id = $2
-		ORDER BY created_at DESC, id DESC
-		LIMIT $4`, actor.OrganizationID, sync.ID, sync.Provider, contentSyncRunLimit)
-	if err != nil {
-		return projectContentSync{}, fmt.Errorf("list content sync runs: %w", err)
-	}
-	result.Runs, err = collectRows(rows, func(row rowScanner) (contentSyncRun, error) {
-		var run contentSyncRun
-		err := row.Scan(&run.ID, &run.Provider, &run.Trigger, &run.Status, &run.PullRequestURL,
-			&run.ErrorCode, &run.ErrorMessage, &run.StartedAt, &run.CompletedAt)
-		return run, err
+	syncs, err := collectRows(rows, func(row rowScanner) (projectContentSync, error) {
+		var sync contentSyncSettings
+		err := row.Scan(&sync.ID, &sync.Provider, &sync.Config, &sync.Schedule, &sync.NextRunAt, &sync.UpdatedAt)
+		return projectContentSync{Sync: &sync}, err
 	})
 	if err != nil {
-		return projectContentSync{}, err
+		return nil, err
 	}
-	return result, nil
+	ids := make([]string, len(syncs))
+	for i, sync := range syncs {
+		ids[i] = sync.Sync.ID
+	}
+	runs, err := s.latestContentSyncRuns(ctx, actor, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i := range syncs {
+		syncs[i].Runs = []contentSyncRun{}
+		for _, run := range runs[syncs[i].Sync.ID] {
+			// A run records the service it ran with, since the sync can move between services; older
+			// runs follow the sync.
+			if run.Provider == nil {
+				run.Provider = syncs[i].Sync.Provider
+			}
+			syncs[i].Runs = append(syncs[i].Runs, run)
+		}
+	}
+	return syncs, nil
+}
+
+// latestContentSyncRuns returns the latest runs of each sync by its id, newest first.
+func (s *postgresStore) latestContentSyncRuns(ctx context.Context, actor principal, syncIDs []string) (map[string][]contentSyncRun, error) {
+	if len(syncIDs) == 0 {
+		return nil, nil
+	}
+	rows, err := s.pool.Query(ctx, `SELECT sync.id, run.id, run.summary->>'provider', run.trigger, run.status,
+			CASE WHEN jsonb_typeof(run.summary->'pushed') = 'object' THEN run.summary->'pushed'->>'pullRequestUrl' END,
+			run.error_code, run.error_message, run.started_at, run.completed_at
+		FROM unnest($2::uuid[]) AS sync(id)
+		CROSS JOIN LATERAL (
+			SELECT * FROM project_content_sync_runs
+			WHERE organization_id = $1 AND sync_id = sync.id
+			ORDER BY created_at DESC, id DESC
+			LIMIT $3
+		) run
+		ORDER BY run.created_at DESC, run.id DESC`, actor.OrganizationID, syncIDs, contentSyncRunLimit)
+	if err != nil {
+		return nil, fmt.Errorf("list content sync runs: %w", err)
+	}
+	defer rows.Close()
+	runs := make(map[string][]contentSyncRun, len(syncIDs))
+	for rows.Next() {
+		var syncID string
+		var run contentSyncRun
+		if err := rows.Scan(&syncID, &run.ID, &run.Provider, &run.Trigger, &run.Status, &run.PullRequestURL,
+			&run.ErrorCode, &run.ErrorMessage, &run.StartedAt, &run.CompletedAt); err != nil {
+			return nil, fmt.Errorf("list content sync runs: %w", err)
+		}
+		runs[syncID] = append(runs[syncID], run)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list content sync runs: %w", err)
+	}
+	return runs, nil
 }

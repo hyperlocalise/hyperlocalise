@@ -13,14 +13,14 @@
 import type { ModelCapability } from "@/lib/providers/shared/model-preferences";
 import { Autumn } from "autumn-js";
 
+import { AI_DISABLED_CODE, aiDisabledMessage, readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { AI_CREDIT_EXHAUSTED_CODE } from "@/lib/billing/ai-credit-refusal";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import {
   INVALID_TRANSLATION_MODEL,
   INVALID_TRANSLATION_MODEL_MESSAGE,
-  parseTranslationModelChoice,
-  translationModelSource,
+  translationModelGroupsSource,
 } from "@/lib/translation/translation-model-choice";
 
 export const AI_FEATURES_REQUIRED_CODE = "ai_features_required";
@@ -42,15 +42,20 @@ export type AiFeaturesError =
   | {
       code: typeof AI_CREDIT_EXHAUSTED_CODE;
       message: string;
+    }
+  | {
+      /** An admin switched AI off for the workspace, the project's team or the project. */
+      code: typeof AI_DISABLED_CODE;
+      message: string;
     };
 
-const AUTUMN_API_VERSION = "2.2.0";
+export const AUTUMN_API_VERSION = "2.2.0";
 
 /**
  * Smallest AI credit balance (USD) that still allows a call. Without it Autumn
  * asks for a whole unit ($1) and refuses any smaller balance.
  */
-const MIN_AI_CREDIT_BALANCE_USD = 0.01;
+export const MIN_AI_CREDIT_BALANCE_USD = 0.01;
 
 export class AiFeaturesRequiredError extends Error {
   readonly code: AiFeaturesError["code"];
@@ -76,6 +81,7 @@ function formatAiFeaturesCheckError(error: unknown) {
 
 /** Wording for people when the gate refuses; check failures keep the plan wording. */
 export function formatAiFeaturesRefusal(error: AiFeaturesError) {
+  if (error.code === AI_DISABLED_CODE) return error.message;
   return error.code === AI_CREDIT_EXHAUSTED_CODE
     ? AI_CREDIT_EXHAUSTED_MESSAGE
     : AI_FEATURES_REQUIRED_MESSAGE;
@@ -111,19 +117,43 @@ async function hasAiCreditLeft(
   return response.allowed;
 }
 
+/** The part of the gate that asks whether an admin switched AI off, whatever the plan. */
+export async function ensureAiSwitchedOn(input: {
+  organizationId: string;
+  projectId: string | null;
+}): Promise<Result<void, AiFeaturesError>> {
+  try {
+    const disabledBy = await readAiDisabledBy(input);
+    return disabledBy
+      ? err({ code: AI_DISABLED_CODE, message: aiDisabledMessage(disabledBy) })
+      : ok(undefined);
+  } catch {
+    // The database error names the query and the workspace; callers only see that the check failed.
+    return err({
+      code: AI_FEATURES_CHECK_FAILED_CODE,
+      message: "Unable to verify AI feature access.",
+    });
+  }
+}
+
 /**
- * Fail-closed gate before any model call: Autumn `ai_features` must be on the
+ * Fail-closed gate before any model call: AI must not be switched off for the workspace, the
+ * project's team or the project (`projectId` is null for work on no project), Autumn `ai_features` must be on the
  * plan, and the workspace must have AI credit left unless it uses its own key.
  *
- * Tests skip the remote check when `autumnApiKey` is omitted so existing fixtures
+ * Tests skip the Autumn check when `autumnApiKey` is omitted so existing fixtures
  * keep working. Pass `autumnApiKey: ""` to exercise the denied path without mocking.
  */
 export async function ensureAiFeaturesAllowed(input: {
   organizationId: string;
+  projectId: string | null;
   autumnApiKey?: string;
   modelSource?: "byok" | "managed";
   capability?: ModelCapability;
 }): Promise<Result<void, AiFeaturesError>> {
+  const switchedOn = await ensureAiSwitchedOn(input);
+  if (!switchedOn.ok) return switchedOn;
+
   if (process.env.NODE_ENV === "test" && input.autumnApiKey === undefined) {
     return ok(undefined);
   }
@@ -187,22 +217,36 @@ export type TranslationJobAiFeaturesError =
   | { code: typeof INVALID_TRANSLATION_MODEL; message: string };
 
 /**
- * The gate for a translation job: the model pinned in its metadata, or else the workspace's
- * translation preference, decides whether its AI credit is checked.
+ * The gate for a translation job: the models pinned in its metadata, or else the ones the workspace
+ * has set for its languages, decide whether its AI credit is checked. One managed model is enough.
  */
 export async function ensureTranslationAiFeaturesAllowed(input: {
   organizationId: string;
-  metadata?: Record<string, unknown> | null;
+  projectId: string | null;
+  metadata: Record<string, unknown> | null | undefined;
+  targetLocales: readonly string[];
   autumnApiKey?: string;
 }): Promise<Result<void, TranslationJobAiFeaturesError>> {
-  const model = parseTranslationModelChoice(input.metadata);
-  if (!model.ok) {
+  const { resolveTranslationModelGroups } =
+    await import("@/lib/translation/translation-model-groups");
+  let models: Awaited<ReturnType<typeof resolveTranslationModelGroups>>;
+  try {
+    models = await resolveTranslationModelGroups(input);
+  } catch {
+    // The database error names the query and the workspace; callers only see that the check failed.
+    return err({
+      code: AI_FEATURES_CHECK_FAILED_CODE,
+      message: "Unable to verify AI feature access.",
+    });
+  }
+  if (!models.ok) {
     return err({ code: INVALID_TRANSLATION_MODEL, message: INVALID_TRANSLATION_MODEL_MESSAGE });
   }
   return ensureAiFeaturesAllowed({
     organizationId: input.organizationId,
+    projectId: input.projectId,
     autumnApiKey: input.autumnApiKey,
-    modelSource: translationModelSource(model.value),
+    modelSource: translationModelGroupsSource(models.value),
     capability: "translation",
   });
 }

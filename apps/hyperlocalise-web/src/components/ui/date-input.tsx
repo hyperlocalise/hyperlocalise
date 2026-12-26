@@ -31,6 +31,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton } from "./input-group";
 import { inputVariants } from "./input";
 import { useTopLayerContainer } from "./popout-document";
 import { POPUP_MOTION_CLASS_NAME } from "./popup-motion";
+import { useViewOnly, ViewOnlyValue } from "./view-only-fields";
 
 type DateRules = {
   /** The first and the last day allowed, as ISO days. */
@@ -123,7 +124,7 @@ function DatePickerPopup({
       <div className="flex w-full items-center justify-between gap-2">
         <SDK.DatePickerPreset
           value={today ?? calendarDay(new Date(), displayTimeZone(intl))}
-          render={<Button type="button" variant="ghost" size="xs" className="disabled:invisible" />}
+          render={<Button type="button" variant="ghost" size="xs" disabledLook="hidden" />}
         >
           {intl.formatMessage(messages.today)}
         </SDK.DatePickerPreset>
@@ -184,7 +185,7 @@ function TypedDate({
           }
           className={cn(
             inputVariants({ size }),
-            "h-full flex-1 rounded-none border-0 bg-transparent tabular-nums shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0",
+            "h-full min-w-0 flex-1 rounded-none border-0 bg-transparent tabular-nums shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0",
           )}
         />
         {trigger}
@@ -222,6 +223,14 @@ export function DateInput({
   >) {
   const intl = useIntl();
   const { root, onClear } = useDatePicker(date);
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <ViewOnlyValue id={id} label={label}>
+        {date.value ? formatDay(intl, date.value) : null}
+      </ViewOnlyValue>
+    );
+  }
   return (
     <SDK.DatePicker {...root} className="flex w-full min-w-0 flex-col gap-1">
       {({ invalid: wrong }) => (
@@ -367,11 +376,15 @@ export function DateRangeInput({
       <div data-slot="date-range-input" className="@container w-full">
         <div className="grid gap-3 @sm:grid-cols-2">
           <Field>
-            <FieldLabel className="text-xs text-muted-foreground">{fromLabel}</FieldLabel>
+            <FieldLabel size="xsmall" tone="subtle">
+              {fromLabel}
+            </FieldLabel>
             <DateInput {...from} aria-invalid={invalid} />
           </Field>
           <Field>
-            <FieldLabel className="text-xs text-muted-foreground">{toLabel}</FieldLabel>
+            <FieldLabel size="xsmall" tone="subtle">
+              {toLabel}
+            </FieldLabel>
             <DateInput {...to} aria-invalid={invalid} />
           </Field>
         </div>

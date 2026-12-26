@@ -13,15 +13,17 @@
 import type {
   ProjectFileCatTargetRow,
   ProjectFileCatTargetsInput,
-  ProjectFileContentEditorQueueFilter,
-  ProjectFileContentEditorQueueSort,
   ProjectFileContentEditorSegment,
 } from "@/api/routes/project/project.schema";
+import type {
+  ProjectFileContentEditorQueueFilter,
+  ProjectFileContentEditorQueueSort,
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import {
   CAT_TARGET_BATCH_MAX_SEGMENTS,
   maxProjectFileContentEditorPageLimit,
 } from "@/api/routes/project/project.schema";
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import { fetchProjectFileContentEditorQueuePage } from "@/components/content-editor/project-file/project-file-content-editor-api";
 import { projectFileCatApiMessages } from "@/components/content-editor/project-file/project-file-content-editor-api.messages";
 import { fetchProjectFileContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";

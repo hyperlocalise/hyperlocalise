@@ -12,8 +12,8 @@
  */
 import { DEFAULT_PRETRANSLATION_POLICY } from "@/lib/projects/pretranslation-policy";
 import { createLogger } from "@/lib/log";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 import * as schema from "@/lib/database/schema";
 import type {
   ProjectFileProgressRecord,
@@ -584,6 +584,7 @@ function buildLiveProviderProject(input: {
     description: "",
     translationContext: "",
     defaultJobTemplateId: null,
+    dueAt: null,
     source: "external_tms",
     externalProviderKind: input.providerKind,
     externalProviderCredentialId: input.credentialId,
@@ -592,6 +593,8 @@ function buildLiveProviderProject(input: {
     targetLocales: input.targetLocales,
     localeCodeMapping: {},
     owningTeamLocales: [],
+    // A connected TMS's project has no switch of its own; the workspace's applies.
+    aiDisabled: false,
     externalProjectUrl: input.externalProjectUrl ?? null,
     isActive: input.isActive ?? true,
     lastSyncedAt: null,
@@ -603,12 +606,15 @@ function buildLiveProviderProject(input: {
     issueTemplateConfig: {},
     automaticallyGroupIdenticalStrings: false,
     approvedTranslationsOnSourceChange: "stay_approved",
+    deliveryRequirement: "any",
     sourceTextEditable: false,
+    sourceReviewRequired: false,
     pretranslationMemoryThreshold: DEFAULT_PRETRANSLATION_POLICY.memoryThreshold,
     pretranslationConfirmExactMatches: DEFAULT_PRETRANSLATION_POLICY.confirmExactMatches,
     pretranslationLockExactMatches: DEFAULT_PRETRANSLATION_POLICY.lockExactMatches,
     pretranslationAiFill: DEFAULT_PRETRANSLATION_POLICY.aiFill,
     pretranslationStrictTerminology: DEFAULT_PRETRANSLATION_POLICY.strictTerminology,
+    pretranslationMemoryExamples: DEFAULT_PRETRANSLATION_POLICY.memoryExamples,
     contentEditorGroupingRevision: 0,
     qaScanCadence: "off",
     qaCheckPolicy: DEFAULT_QA_POLICY,
@@ -967,6 +973,7 @@ export async function listTmsProviderLiveFileProgress(
       translationProgress: row.translationProgress,
       approvalProgress: row.approvalProgress,
       phrases: row.phrases,
+      words: row.words,
     }));
   } catch (error) {
     // Progress only decorates the file tree; never fail the editor over it.

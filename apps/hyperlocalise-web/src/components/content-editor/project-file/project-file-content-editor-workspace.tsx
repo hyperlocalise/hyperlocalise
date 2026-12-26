@@ -12,8 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ContentEditorCommentThreadsProvider } from "@/components/content-editor/editor/content-editor-comment-threads-context";
-import { toast } from "sonner";
+import { useRecountContentEditorFile } from "@/components/content-editor/file-progress/content-editor-file-counts";
+import { ContentEditorFileProgressBar } from "@/components/content-editor/file-progress/content-editor-file-progress-bar";
+import { ContentEditorCommentThreadsProvider } from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
+import { useStringCommentMentions } from "./use-string-comment-mentions";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
 import { invalidateContentEditorGoogleDrivePushQueries } from "@/components/content-editor/page/content-editor-google-drive-push-queries";
 import { invalidateContentEditorIntercomPushQueries } from "@/components/content-editor/page/content-editor-intercom-push-queries";
@@ -25,21 +27,33 @@ import {
 } from "./content-editor-native-target-context";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { useSyncedLanguage } from "@/lib/harmonia/use-synced-language";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { parseProjectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
+import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
+import { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { ContentEditorKeyTaskDialog } from "./content-editor-key-task-dialog";
+import {
+  ContentEditorFailures,
+  failureReason,
+  type ContentEditorFailure,
+} from "@/packages/content-editor/showing-failures/failures";
+import { toastKeyTranslationJobProblem } from "./key-translation-job-toast";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
 import { ContentEditorKeyTagsDialog } from "./content-editor-key-tags-dialog";
 import {
   ContentEditorKeyDetailsEditingContext,
   ContentEditorKeyTagFilterContext,
   type ContentEditorKeyDetailsEditing,
-} from "@/components/content-editor/intelligence/content-editor-key-details";
+} from "@/packages/content-editor/describing-keys/key-details";
+import { DictationProvider } from "@/components/content-editor/dictation/dictation-provider";
+import { SmallAiCostsProvider } from "@/components/ai-cost/small-ai-costs-provider";
+import { ContentEditorRepositoryMissingContext } from "@/packages/content-editor/describing-keys/find-context-button";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { WarningCircleIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
 import {
@@ -50,33 +64,44 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { useStableValue } from "@/hooks/use-stable-value";
 import { readApiError, readApiResponseError } from "@/lib/api-error";
 import {
   ContentEditorTmSearchContext,
   type ContentEditorTmSearch,
-} from "@/components/content-editor/intelligence/content-editor-tm-search-context";
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+} from "@/packages/content-editor/reusing-translations/tm-search-context";
+import { contentEditorImportDialogMessages } from "@/packages/content-editor/importing-and-exporting/import-dialog.messages";
 import { postCatBilingualImport } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type {
   TranslationImportProtections,
   TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { apiClient } from "@/lib/api-client-instance";
-import {
-  formatLocaleDisplayName,
-  formatLocaleOptionLabel,
-} from "@/lib/i18n/locale-display-names.messages";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { mapCatConcordanceForAiRecommendation } from "@/lib/translation/content-editor-recommendation-mapper";
 import { uploadNativeVisualContextScreenshot } from "@/lib/translation/upload-native-visual-context";
 import { AiFeaturesUpgradeHrefProvider } from "@/lib/billing/ai-features-upgrade-href";
 import {
+  ContentEditorSourceReviewContext,
+  type ContentEditorSourceReview,
+} from "@/packages/strings/describing-strings/source-review";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
+import {
   ContentEditorSourceTextEditingContext,
   type ContentEditorSourceTextEditing,
-} from "@/components/content-editor/segment/content-editor-source-text-editor";
-import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
-import { ContentEditorSegmentEditsProvider } from "@/components/content-editor/segment/content-editor-segment-edits";
-import { ContentEditorSegmentSendBackProvider } from "@/components/content-editor/segment/content-editor-segment-send-back";
+} from "@/packages/content-editor/changing-strings/source-text-editor";
+import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
+import { ContentEditorSegmentEditsProvider } from "@/packages/content-editor/changing-strings/split-and-join";
+import {
+  ContentEditorSavedVersionsContext,
+  type ContentEditorSavedVersions,
+} from "@/components/content-editor/changes/content-editor-saved-versions-context";
+import {
+  ContentEditorStringQuestionsContext,
+  type ContentEditorStringQuestions,
+} from "@/components/content-editor/intelligence/content-editor-string-questions-context";
+import { ContentEditorSegmentSendBackProvider } from "@/packages/content-editor/changing-strings/send-back";
 import { buildAvailablePlansHref } from "@/lib/billing/plan-usage";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
@@ -87,12 +112,12 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { cn } from "@/lib/primitives/cn";
 import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
 import {
-  applyEditorQaPolicy,
   DEFAULT_QA_POLICY,
   qaCheckLevelForLocale,
   qaPolicyForLocale,
   type QaCheckPolicy,
-} from "@/lib/qa/qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
+import { applyEditorQaPolicy } from "@/lib/qa/editor-qa-policy";
 import {
   mergeLiveAndScanFormatChecks,
   withoutAcceptedSpelling,
@@ -106,7 +131,7 @@ import {
   fetchEditorGuidelineExplain,
   qaSaveBlockingChecks,
 } from "@/components/content-editor/project-file/content-editor-guideline-checks";
-import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
+import { contentEditorGuidelineCheckMessages } from "@/packages/content-editor/showing-checks/guideline-checks.messages";
 
 import {
   resolveAvailableCatQueueFilters,
@@ -114,33 +139,37 @@ import {
   isServerQueueFilter,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
-  serializeAdvancedQueueFilter,
+  advancedQueueFilterRequestParam,
   withIncludedTag,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
   buildContentEditorReplaceBody,
   resolveContentEditorFindReplaceScopes,
-  type ContentEditorFindReplaceHandlers,
-  type ContentEditorFindReplaceInput,
+  withFindPatternError,
 } from "@/components/content-editor/queue/content-editor-find-replace";
+import type {
+  ContentEditorFindReplaceHandlers,
+  ContentEditorFindReplaceInput,
+} from "@/packages/content-editor/replacing-text/find-replace";
 import type { MessageFormat } from "@/lib/i18n/message-format";
-import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
-import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
-import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+import { glossaryFormatChecksForSegment } from "@/packages/content-editor/using-glossaries/glossary-checks";
+import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
 import type {
   ContentEditorBulkApproveResult,
   ContentEditorBulkProgressListener,
 } from "@/components/content-editor/shared/dependencies";
 import type {
+  ContentEditorContentKind,
   ContentEditorFormatCheck,
   ContentEditorGlossaryTerm,
   ContentEditorSegment,
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import {
   canUseGoSvcCat,
   isContentEditorGroupingAvailable,
@@ -149,13 +178,11 @@ import {
   type ContentEditorProjectSource,
 } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorGroupingView } from "../groups/content-editor-grouping-view";
-import type {
-  ContentEditorGroupingController,
-  ContentEditorGroupVariantSaveInput,
-} from "../groups/content-editor-grouping-context";
+import type { ContentEditorGroupingController } from "../groups/content-editor-grouping-context";
+import type { ContentEditorGroupVariantSaveInput } from "@/packages/content-editor/translating-identical-strings/group-variants-controller";
 import { useContentEditorGroupingMode } from "../groups/use-content-editor-grouping-mode";
-import { isGroupTranslationDivergent } from "../groups/use-content-editor-group-variants";
-import { strictestMaxLength } from "../groups/content-editor-group-copies";
+import { isGroupTranslationDivergent } from "@/packages/strings/describing-strings/repeat-count";
+import { strictestMaxLength } from "@/packages/content-editor/translating-identical-strings/string-copies";
 import { groupMessages } from "../groups/content-editor-groups.messages";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import { isCatDocumentFileViewSegmentId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
@@ -169,7 +196,7 @@ import { CONTENT_EDITOR_GRID_PAGE_LIMIT } from "@/components/content-editor/work
 import {
   isFileBackedCatSegment,
   resolveCatLinkedIssueTranslationKeyId,
-} from "@/components/content-editor/issues/content-editor-linked-issue-translation-key";
+} from "@/packages/content-editor/linking-queries/linkable-strings";
 import {
   ContentEditorLinkedIssuesDialog,
   type ContentEditorLinkedIssueSegmentContext,
@@ -183,8 +210,17 @@ import {
 } from "./project-file-content-editor-mapper";
 import {
   isParseBackDocumentPath,
-  saveDocumentParseBackDrafts,
+  saveDocumentCopyAndDrafts,
+  type DocumentParseBackResult,
 } from "./content-editor-document-parse-back";
+import type { CatDocumentParseBackResponse } from "@/lib/go-svc/go-svc-cat-document.types";
+import {
+  ContentEditorStaleFileError,
+  storedFileIdFromAssetSrc,
+  type ContentEditorFileSaveOptions,
+  type ContentEditorFileSaveResult,
+} from "@/packages/content-editor/working-together/file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { projectFileCatWorkspaceMessages } from "./project-file-content-editor-workspace.messages";
 import { buildSaveQaReport } from "./content-editor-save-qa-report";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
@@ -193,14 +229,15 @@ import {
   CAT_SEGMENT_SPELLING_MODE,
   fetchCatSegmentValidation,
 } from "./project-file-content-editor-validation";
-import {
-  SpellcheckDictionaryProvider,
-  useProjectSpellcheckDictionary,
-} from "./spellcheck-dictionary-context";
+import { useProjectSpellcheckDictionary } from "./spellcheck-dictionary-context";
+import { SpellcheckDictionaryProvider } from "@/packages/content-editor/showing-checks/spellcheck-dictionary";
 import { useCatScanFindings } from "./use-cat-scan-findings";
-import { contentEditorMqmErrorSectionMessages as mqmErrorSectionMessages } from "@/components/content-editor/editor/content-editor-editor-mqm-error-section.messages";
-import { qaMqmAnnotationBody, type QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
-import { qaMqmMessages } from "@/components/qa/qa-mqm.messages";
+import { contentEditorMqmErrorSectionMessages as mqmErrorSectionMessages } from "@/packages/content-editor/showing-checks/mark-error-section.messages";
+import {
+  qaMqmAnnotationBody,
+  type QaMqmFormValues,
+} from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
+import { qaMqmMessages } from "@/packages/qa/reviewing-findings/qa-mqm.messages";
 import {
   useContentEditorMutations,
   type ContentEditorSegmentFileIdentity,
@@ -209,6 +246,7 @@ import { useContentEditorLinkedSegmentSeek } from "./use-content-editor-linked-s
 import { useContentEditorSegmentQuery } from "./use-content-editor-segment-query";
 import { useContentEditorWorkspaceQuerySync } from "./use-content-editor-workspace-query-sync";
 import { ContentEditorTaskScopeProvider } from "../shared/content-editor-task-scope-context";
+import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
 import { downloadProjectFileContentEditorExport } from "./project-file-content-editor-export";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
@@ -249,6 +287,7 @@ export function ProjectFileContentEditorWorkspace({
   highlightLocale = null,
   repositoryScope = null,
   canLookupFreshContext = true,
+  isRepositoryMissing = false,
   initialSegmentKey = null,
   initialQueueFilter = "all",
   initialQueueSort = "file_order",
@@ -281,6 +320,8 @@ export function ProjectFileContentEditorWorkspace({
   /** Repositories String Context searches; null searches the project's repositories. */
   repositoryScope?: { provider: "github" | "gitlab" | "bitbucket"; fullName: string }[] | null;
   canLookupFreshContext?: boolean;
+  /** The project has no code repository, so the button for lookups says to connect one. */
+  isRepositoryMissing?: boolean;
   initialSegmentKey?: string | null;
   initialQueueFilter?: ContentEditorQueueFilter;
   initialQueueSort?: ContentEditorQueueSort;
@@ -316,6 +357,14 @@ export function ProjectFileContentEditorWorkspace({
     organizationSlug,
     projectId,
     goSvcClient,
+    onJobEnded: (jobId, job) =>
+      toastKeyTranslationJobProblem(intl, jobId, job, () =>
+        attemptCatPageNavigation(resolvedPageNavigationGuardRef, () =>
+          router.push(
+            `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`,
+          ),
+        ),
+      ),
   });
   const isExternalProject = isExternalTmsContentEditorProject({
     projectId,
@@ -366,12 +415,14 @@ export function ProjectFileContentEditorWorkspace({
     staleTime: 30_000,
   });
   const editorBehavior = editorBehaviorQuery.data;
-  const aiFeaturesAccess = useAiFeaturesAccess();
+  const aiFeaturesAccess = useAiFeaturesAccess(editorBehavior?.aiDisabledBy ?? null);
   // Someone here through a task is offered only the AI suggestion, and no plans.
   const aiFeaturesAllowed = aiFeaturesAccess.status === "allowed" && !taskScoped;
   // They cannot read the workspace's plan, so their role decides whether it is offered and the
   // service refuses a suggestion the plan does not include.
-  const aiSuggestionAllowed = taskScoped ? taskAiSuggestionAllowed : aiFeaturesAllowed;
+  const aiSuggestionAllowed = taskScoped
+    ? taskAiSuggestionAllowed && aiFeaturesAccess.status !== "switched_off"
+    : aiFeaturesAllowed;
   const upgradePlanHref =
     aiFeaturesAccess.status === "denied" && !taskScoped
       ? { organizationSlug, href: buildAvailablePlansHref(organizationSlug) }
@@ -408,14 +459,22 @@ export function ProjectFileContentEditorWorkspace({
   }, [highlightLocale, targetLocaleProp, targetLocales]);
 
   const targetLocale = targetLocaleProp ?? targetLocaleState;
+  const syncedLanguage = useSyncedLanguage({
+    projectId,
+    locale: targetLocale.trim(),
+    enabled: !isExternalProject && !taskScoped,
+  });
   const spellcheckDictionary = useProjectSpellcheckDictionary({
     organizationSlug,
     projectId,
     locale: targetLocale,
     canWriteDictionaries,
     enabled: !taskScoped,
+    synced: syncedLanguage,
   });
   const showLocaleSelector = !targetLocaleProp && (targetLocales?.length ?? 0) > 0;
+  const [failures] = useState(() => new ContentEditorFailures());
+  const [refusedSaves] = useState(() => new ContentEditorRefusedSaves());
   // Decided before the queue loads so the grouped flag never flips the queue key mid-load.
   // A task owner groups identical strings within the task's file only: the group scope below
   // is this file, and the service refuses a wider one for them.
@@ -566,18 +625,35 @@ export function ProjectFileContentEditorWorkspace({
   );
   const taskScope = useMemo(() => ({ taskScoped }), [taskScoped]);
 
+  // Another file or language starts without what went wrong in the last one.
+  useEffect(() => () => failures.reset(), [failures, sourcePath, targetLocale]);
+
   // Said once for each list read: it is asked for again until the server answers.
   const keptRowsError = keepsRows ? contentEditorQuery.error : null;
   const keptRowsRead = `${queueIdentity}:${contentEditorQuery.dataUpdatedAt}`;
   const toldKeptRowsRead = useRef<string | null>(null);
+  const keptRowsFailure = useRef<ContentEditorFailure | null>(null);
   useEffect(() => {
-    if (!keptRowsError || toldKeptRowsRead.current === keptRowsRead) return;
+    if (!keptRowsError) {
+      // The list was read after all.
+      if (keptRowsFailure.current && failures.page === keptRowsFailure.current) {
+        failures.clearPage();
+      }
+      keptRowsFailure.current = null;
+      return;
+    }
+    if (toldKeptRowsRead.current === keptRowsRead) return;
     toldKeptRowsRead.current = keptRowsRead;
-    toast.error(keptRowsError.message);
-  }, [keptRowsError, keptRowsRead]);
+    keptRowsFailure.current = {
+      title: intl.formatMessage(projectFileCatWorkspaceMessages.refreshFailed),
+      reason: keptRowsError.message,
+    };
+    failures.showOnPage(keptRowsFailure.current);
+  }, [failures, intl, keptRowsError, keptRowsRead]);
 
   // A link to a string opens it wherever it is in the file, even when its filter hides it.
   const linkSeek = useContentEditorLinkedSegmentSeek({
+    failures,
     linkKey: openedSegmentKey ? null : initialSegmentKey,
     scopeIdentity: `${projectId}\0${sourcePath}\0${targetLocale ?? ""}`,
     segments: contentEditorFile?.segments,
@@ -639,8 +715,9 @@ export function ProjectFileContentEditorWorkspace({
       }
 
       setIsExporting(true);
+      failures.clearPage();
       try {
-        await downloadProjectFileContentEditorExport({
+        const { exported, truncated } = await downloadProjectFileContentEditorExport({
           goSvcClient,
           organizationSlug,
           projectId,
@@ -661,9 +738,20 @@ export function ProjectFileContentEditorWorkspace({
           onlySegment: linkedOnlySegment,
           intl,
         });
+        if (truncated) {
+          failures.showOnPage({
+            title: intl.formatMessage(projectFileCatApiMessages.filteredExportIncomplete),
+            reason: intl.formatMessage(projectFileCatApiMessages.filteredExportTruncated, {
+              count: exported,
+            }),
+          });
+        }
       } catch (error) {
-        // Surface via console; queue UI already has empty/error states for load failures.
-        console.error(error);
+        // The dialog is closed by now, so nothing else says that no file came.
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatApiMessages.failedToExportQueue),
+          reason: failureReason(error),
+        });
       } finally {
         setIsExporting(false);
       }
@@ -672,6 +760,7 @@ export function ProjectFileContentEditorWorkspace({
       goSvcClient,
       debouncedSearch,
       externalResourceId,
+      failures,
       intl,
       isExporting,
       linkedOnlySegment,
@@ -741,8 +830,16 @@ export function ProjectFileContentEditorWorkspace({
     ],
   );
   const availableQueueFilters = useMemo(
-    () => resolveAvailableCatQueueFilters(contentEditorFile?.provider?.kind),
-    [contentEditorFile?.provider?.kind],
+    () =>
+      // Offered only where source text is reviewed. Kept until the setting loads, so that a link
+      // to these strings opens them.
+      resolveAvailableCatQueueFilters(contentEditorFile?.provider?.kind).filter(
+        (filter) =>
+          filter !== "source_review" ||
+          editorBehavior === undefined ||
+          editorBehavior.sourceReviewRequired,
+      ),
+    [contentEditorFile?.provider?.kind, editorBehavior],
   );
   const availableQueueSorts = useMemo(
     () => resolveAvailableCatQueueSorts(contentEditorFile?.provider?.kind),
@@ -782,6 +879,7 @@ export function ProjectFileContentEditorWorkspace({
     setQueueSort("file_order");
   }, [availableQueueSorts, contentEditorFile, queueSort, setQueueSort]);
 
+  const recountFile = useRecountContentEditorFile(organizationSlug, projectId);
   const {
     saveTranslation,
     postComment,
@@ -793,6 +891,9 @@ export function ProjectFileContentEditorWorkspace({
     treatAsVideo,
     setStringsHidden,
     setStringsLocked,
+    approveSourceText,
+    undoSourceApproval,
+    isSavingSourceReview,
     setMaxLength,
     isSavingMaxLength,
     setSourceText,
@@ -826,6 +927,9 @@ export function ProjectFileContentEditorWorkspace({
         }
       : null,
     liveSync,
+    refusedSaves,
+    failures,
+    onTranslationSaved: recountFile,
     onApprovalSynced: () => {
       invalidateContentEditorIntercomPushQueries(queryClient, organizationSlug, projectId);
       invalidateContentEditorSanityPushQueries(queryClient, organizationSlug, projectId);
@@ -996,24 +1100,30 @@ export function ProjectFileContentEditorWorkspace({
     (segmentIds: string[], onSaved: () => void) => {
       const stringIds = keyStringIds(segmentIds);
       if (stringIds.length === 0) {
-        toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.noTaskStrings));
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.noTaskStringsTitle),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.noTaskStrings),
+        });
         return;
       }
       setKeyTask({ stringIds, onSaved });
     },
-    [intl, keyStringIds],
+    [failures, intl, keyStringIds],
   );
   const [keyTags, setKeyTags] = useState<{ stringIds: string[]; onSaved: () => void } | null>(null);
   const openKeyTagsDialog = useCallback(
     (segmentIds: string[], onSaved: () => void) => {
       const stringIds = keyStringIds(segmentIds);
       if (stringIds.length === 0) {
-        toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.noTagStrings));
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.noTagStringsTitle),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.noTagStrings),
+        });
         return;
       }
       setKeyTags({ stringIds, onSaved });
     },
-    [intl, keyStringIds],
+    [failures, intl, keyStringIds],
   );
   const glossaryTermsForQaGate = useCallback(
     async (sourceText: string, targetLocale: string): Promise<ContentEditorGlossaryTerm[]> => {
@@ -1175,6 +1285,55 @@ export function ProjectFileContentEditorWorkspace({
       ),
     [assertQaSaveAllowed, contentEditorFile, liveSync],
   );
+  // A row whose strings came to differ can still be saved as one here: the person has been shown
+  // the other text, and the server refuses to replace any that they have not.
+  useLayoutEffect(
+    () =>
+      refusedSaves.attachSave(
+        async (
+          { sourcePath: cellSourcePath, targetLocale: locale, segmentId },
+          { text, approve, reportedChecks },
+        ) => {
+          const segment = contentEditorFile?.segments.find(
+            (entry) => entry.externalStringId === segmentId,
+          );
+          const qa = segment
+            ? await assertQaSaveAllowed(segment, locale, text, reportedChecks)
+            : undefined;
+          try {
+            await saveTranslation({
+              externalStringId: segmentId,
+              targetLocale: locale,
+              text,
+              approve: isNativeProject ? approve : undefined,
+              qa,
+              ...(segment
+                ? {}
+                : {
+                    fileIdentity: {
+                      sourcePath: cellSourcePath,
+                      externalResourceId: undefined,
+                      resourceType: undefined,
+                    },
+                  }),
+            });
+            return true;
+          } catch (error) {
+            if (error instanceof ContentEditorStaleTranslationError) return false;
+            throw error;
+          }
+        },
+        (segmentId) => void queueSync.refreshRows([segmentId]).catch(() => undefined),
+      ),
+    [
+      assertQaSaveAllowed,
+      contentEditorFile,
+      isNativeProject,
+      queueSync,
+      refusedSaves,
+      saveTranslation,
+    ],
+  );
   const assertSingleTargetSaveAllowed = useCallback(
     (segment: { occurrenceCount?: number; divergentLocales?: string[] }, locale: string) => {
       if (isGrouped && isGroupTranslationDivergent(segment, locale)) {
@@ -1240,8 +1399,11 @@ export function ProjectFileContentEditorWorkspace({
     },
     [acceptsWord, getScanChecks, intl, qaPolicy, taskScoped],
   );
+  // Missing means go-svc did not say: it still refuses what it must.
+  const canManageStrings = contentEditorFile?.canManageStrings !== false;
   const canHideNativeStrings =
     isNativeProject &&
+    canManageStrings &&
     !taskScoped &&
     Boolean(
       contentEditorFile?.segments.some((segment) => !isFileBackedCatSegment(segment.contentKind)),
@@ -1370,19 +1532,25 @@ export function ProjectFileContentEditorWorkspace({
       invalidateContentEditorBrazePushQueries(queryClient, organizationSlug, projectId);
       invalidateContentEditorGoogleDrivePushQueries(queryClient, organizationSlug, projectId);
       if (!result) return;
+      failures.clearPage();
       if (result.stopped) {
-        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveStopped, result));
+        failures.results.tellOnPage(
+          intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveStopped, result),
+        );
         return;
       }
       if (result.untranslated + result.locked + result.failed === 0) {
-        toast.success(intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveDone, result));
+        failures.results.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveDone, result),
+        });
       } else {
-        toast.warning(
-          intl.formatMessage(projectFileCatWorkspaceMessages.bulkApprovePartial, result),
-        );
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.bulkApproveIncomplete),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.bulkApprovePartial, result),
+        });
       }
     },
-    [intl, organizationSlug, projectId, queryClient],
+    [failures, intl, organizationSlug, projectId, queryClient],
   );
 
   const isKeyedDocumentFileView = (segmentId: string) =>
@@ -1391,51 +1559,117 @@ export function ProjectFileContentEditorWorkspace({
     isCatDocumentFileViewSegmentId(segmentId, contentEditorFile?.documentView) &&
     Boolean(contentEditorFile?.segments.some((segment) => segment.contentKind !== "document"));
 
-  const writeDocumentEditsToSegments = async (file: File) => {
-    try {
-      const content = await file.text();
-      const result = await saveDocumentParseBackDrafts({
-        parse: () =>
-          goSvcClient.cat.parseBackDocument(
-            organizationSlug,
-            projectId,
-            {
-              sourcePath,
-              targetLocale,
-              content,
-            },
-            withCatBranch(branch),
-          ),
-        saveDraft: (externalStringId, targetText) =>
-          handleSaveDraft(externalStringId, targetText, { allowQaOverride: false }),
+  const reportDocumentDrafts = (result: DocumentParseBackResult) => {
+    const notSaved = [
+      ...result.unmapped.map((entry) => entry.key),
+      ...result.failed.map((entry) => entry.key),
+    ];
+    if (notSaved.length > 0) {
+      failures.showOnPage({
+        title: intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsNotSaved, {
+          count: notSaved.length,
+        }),
+        reason: intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsNotSavedDetail, {
+          keys: notSaved.slice(0, DOCUMENT_PARSE_BACK_LISTED_KEYS).join(", "),
+        }),
       });
-      const notSaved = [
-        ...result.unmapped.map((entry) => entry.key),
-        ...result.failed.map((entry) => entry.key),
-      ];
-      if (notSaved.length > 0) {
-        toast.warning(
-          intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsNotSaved, {
-            count: notSaved.length,
-          }),
-          {
-            description: intl.formatMessage(
-              projectFileCatWorkspaceMessages.documentDraftsNotSavedDetail,
-              { keys: notSaved.slice(0, DOCUMENT_PARSE_BACK_LISTED_KEYS).join(", ") },
-            ),
-          },
-        );
-      }
-      if (result.saved > 0) {
-        toast.success(
-          intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsSaved, {
-            count: result.saved,
-          }),
-        );
-      }
-    } catch {
-      toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.documentParseBackFailed));
     }
+    if (result.saved > 0) {
+      failures.results.showOnPage({
+        title: intl.formatMessage(projectFileCatWorkspaceMessages.documentDraftsSaved, {
+          count: result.saved,
+        }),
+      });
+    }
+  };
+
+  /** Saves the file, and for a document written from its strings, the strings it changes. */
+  const saveTranslatedFile = async (
+    segmentId: string,
+    file: File,
+    options: ContentEditorFileSaveOptions = {},
+  ): Promise<ContentEditorFileSaveResult> => {
+    if (!isKeyedDocumentFileView(segmentId)) {
+      const saved = await uploadImage({
+        externalStringId: segmentId,
+        file,
+        baseFileId: storedFileIdFromAssetSrc(options.shownSrc),
+      });
+      return { targetAssetUrl: saved.imageVariant?.targetAssetUrl };
+    }
+
+    failures.clearPage();
+    // No base: the strings are compared one by one, so two people can save different paragraphs.
+    const text = await file.text();
+    const uploadCopy = (copy: string) =>
+      uploadImage({
+        externalStringId: segmentId,
+        file: new File([copy], file.name, { type: file.type }),
+      });
+    const compare = (keepMine?: boolean) =>
+      goSvcClient.cat.parseBackDocument(
+        organizationSlug,
+        projectId,
+        {
+          sourcePath,
+          targetLocale,
+          content: text,
+          baseContent: options.baseContent,
+          openedContent: options.openedContent,
+          keepMine,
+        },
+        withCatBranch(branch),
+      );
+    let parsed: CatDocumentParseBackResponse;
+    try {
+      parsed = await compare(options.keepMine);
+    } catch (error) {
+      const isUnreadable =
+        error instanceof GoSvcClientError && error.code === "document_parse_failed";
+      if (options.baseContent !== undefined && !isUnreadable) {
+        // Nothing was compared, so saving the copy could put back text someone else changed.
+        throw error;
+      }
+      await uploadCopy(text);
+      failures.showOnPage({
+        title: intl.formatMessage(projectFileCatWorkspaceMessages.documentSegmentsNotUpdated),
+        reason: intl.formatMessage(projectFileCatWorkspaceMessages.documentParseBackFailed),
+      });
+      return { hasUnsavedParagraphs: true };
+    }
+
+    const result = await saveDocumentCopyAndDrafts({
+      text,
+      parsed,
+      compareAgain: options.baseContent === undefined ? undefined : () => compare(),
+      uploadCopy,
+      saveDraft: (externalStringId, targetText, baseVersion) => {
+        options.onStringSave?.(externalStringId, targetText);
+        return handleSaveDraft(externalStringId, targetText, {
+          allowQaOverride: false,
+          baseVersion,
+          requireAnswer: true,
+        });
+      },
+    });
+    reportDocumentDrafts(result);
+    if (result.conflicts > 0) {
+      throw new ContentEditorStaleFileError(
+        intl.formatMessage(contentEditorStaleFileNoticeMessages.paragraphsChanged, {
+          count: result.conflicts,
+        }),
+        {
+          theirsSrc: contentEditorFile?.documentView?.targetAssetUrl ?? null,
+          paragraphCount: result.conflicts,
+        },
+      );
+    }
+    const [failed] = result.failed;
+    if (options.keepMine && failed) {
+      // The copy now has the other person's text, so the draft is the only place with this one.
+      throw new Error(failed.message);
+    }
+    return { hasUnsavedParagraphs: failed !== undefined };
   };
 
   const handleSaveDraft = useCallback(
@@ -1445,6 +1679,8 @@ export function ProjectFileContentEditorWorkspace({
       options?: {
         formatChecks?: readonly ContentEditorFormatCheck[];
         allowQaOverride?: boolean;
+        baseVersion?: number;
+        requireAnswer?: boolean;
       },
     ) => {
       if (!contentEditorFile?.canEditTranslations) {
@@ -1468,6 +1704,8 @@ export function ProjectFileContentEditorWorkspace({
         text: targetText,
         approve: false,
         qa,
+        baseVersion: options?.baseVersion,
+        requireAnswer: options?.requireAnswer,
       });
       return "needs_review" as const;
     },
@@ -1531,19 +1769,19 @@ export function ProjectFileContentEditorWorkspace({
     [resolveComment],
   );
 
+  const commentMentions = useStringCommentMentions(organizationSlug, projectId);
   const commentThreads = useMemo(
     () =>
       isNativeProject
         ? {
-            organizationSlug,
-            projectId,
+            mentions: commentMentions,
             onReopenComment: handleReopenComment,
             // A go-svc that does not send the flag yet still refuses what it must.
             canResolve: (comment: { canResolve?: boolean }) =>
               !taskScoped && (comment.canResolve ?? canEditFile),
           }
         : null,
-    [canEditFile, handleReopenComment, isNativeProject, organizationSlug, projectId, taskScoped],
+    [canEditFile, commentMentions, handleReopenComment, isNativeProject, taskScoped],
   );
 
   const handleSetStringsHidden = useCallback(
@@ -1616,14 +1854,46 @@ export function ProjectFileContentEditorWorkspace({
     [contentEditorFile?.canEditTranslations, intl, setStringsLocked],
   );
 
-  const reportBulkFailure = async (saving: Promise<void>) => {
+  /** Runs a bulk hide or lock, then says how many of the ticked strings it changed. */
+  const reportBulkChange = async (
+    segmentIds: readonly string[],
+    isChanged: (segment: {
+      isHidden?: boolean;
+      isLocked?: boolean;
+      contentKind?: ContentEditorContentKind;
+    }) => boolean,
+    doneMessage: MessageDescriptor,
+    save: (onProgress: ContentEditorBulkProgressListener) => Promise<void>,
+    onProgress?: ContentEditorBulkProgressListener,
+  ) => {
+    failures.clearPage();
+    let saved = { completed: 0, total: segmentIds.length };
+    // Counted before saving, because the save shows the new state on the rows at once.
+    const ticked = new Set(segmentIds);
+    const count =
+      contentEditorFile?.segments.filter(
+        (segment) => ticked.has(segment.externalStringId) && isChanged(segment),
+      ).length ?? 0;
     try {
-      await saving;
+      await save((completed, total) => {
+        saved = { completed, total };
+        onProgress?.(completed, total);
+      });
+      failures.results.showOnPage({ title: intl.formatMessage(doneMessage, { count }) });
     } catch (error) {
-      toast.error(
-        error instanceof Error && error.message
-          ? error.message
-          : intl.formatMessage(projectFileCatWorkspaceMessages.bulkChangeFailed),
+      const title = intl.formatMessage(projectFileCatWorkspaceMessages.bulkChangeFailed);
+      const reason = failureReason(error);
+      failures.showOnPage(
+        saved.completed > 0
+          ? {
+              title: reason || title,
+              // Saved in batches: the ones before the failure are kept.
+              reason: intl.formatMessage(
+                projectFileCatWorkspaceMessages.bulkChangePartlySaved,
+                saved,
+              ),
+            }
+          : { title, reason },
       );
       throw error;
     }
@@ -1645,6 +1915,93 @@ export function ProjectFileContentEditorWorkspace({
     [contentEditorFile?.canEditTranslations, intl, isNativeProject, setMaxLength],
   );
 
+  /** Approves source text, then says how many strings it changed, with a way back. */
+  const approveSource = useCallback(
+    async (segmentIds: string[], onProgress?: ContentEditorBulkProgressListener) => {
+      const [onlyId] = segmentIds;
+      const show = (failure: ContentEditorFailure) =>
+        segmentIds.length === 1 && onlyId
+          ? failures.showOnString(onlyId, failure)
+          : failures.showOnPage(failure);
+      const failed = (error: unknown) =>
+        show({
+          title: intl.formatMessage(contentEditorSourceReviewMessages.failed),
+          reason: failureReason(error),
+        });
+      failures.clearPage();
+      if (onlyId) failures.clearString(onlyId);
+      try {
+        const { approvals, changedIds } = await approveSourceText({
+          externalStringIds: segmentIds,
+          onProgress,
+        });
+        const count = approvals.reduce(
+          (total, approval) => total + approval.externalStringIds.length,
+          0,
+        );
+        const undo =
+          approvals.length > 0
+            ? {
+                action: {
+                  label: intl.formatMessage(contentEditorSourceReviewMessages.undo),
+                  onClick: () =>
+                    void undoSourceApproval({ rowIds: segmentIds, approvals }).catch(failed),
+                },
+              }
+            : undefined;
+        if (changedIds.length > 0) {
+          const approved = intl.formatMessage(contentEditorSourceReviewMessages.approved, {
+            count,
+          });
+          const changed = intl.formatMessage(contentEditorSourceReviewMessages.changedMeanwhile, {
+            count: changedIds.length,
+          });
+          show({
+            title: intl.formatMessage(contentEditorSourceReviewMessages.incomplete),
+            reason: count > 0 ? `${changed} ${approved}` : changed,
+            ...undo,
+          });
+          return;
+        }
+        failures.results.showOnStrings(segmentIds, {
+          title: intl.formatMessage(contentEditorSourceReviewMessages.approved, { count }),
+          ...undo,
+        });
+      } catch (error) {
+        failed(error);
+        throw error;
+      }
+    },
+    [approveSourceText, failures, intl, undoSourceApproval],
+  );
+  // Someone turned the review on while this editor was open: its strings say so before the setting.
+  const reviewStartedMeanwhile =
+    editorBehavior?.sourceReviewRequired === false &&
+    Boolean(contentEditorFile?.segments.some((segment) => segment.sourceReviewPending));
+  useEffect(() => {
+    if (!reviewStartedMeanwhile) return;
+    void queryClient.invalidateQueries({
+      queryKey: ["project-content-editor-behavior", organizationSlug, projectId],
+    });
+  }, [organizationSlug, projectId, queryClient, reviewStartedMeanwhile]);
+  const canReviewSource = Boolean(
+    editorBehavior?.sourceReviewRequired &&
+    editorBehavior.canReviewSource &&
+    isNativeProject &&
+    catGoSvcClient,
+  );
+  const sourceReview = useMemo<ContentEditorSourceReview | null>(
+    () =>
+      canReviewSource
+        ? {
+            isPending: isSavingSourceReview,
+            // The person has been told when it fails.
+            approve: (segmentIds) => approveSource(segmentIds).catch(() => undefined),
+          }
+        : null,
+    [approveSource, canReviewSource, isSavingSourceReview],
+  );
+
   const sourceTextEditing = useMemo<ContentEditorSourceTextEditing | null>(
     () =>
       // A merged row stands for several strings, and an edit would change only one of them.
@@ -1655,11 +2012,13 @@ export function ProjectFileContentEditorWorkspace({
             isSaving: isSavingSourceText,
             onSave: async ({ segmentId, sourceText, keepApproved }) => {
               await setSourceText({ externalStringId: segmentId, sourceText, keepApproved });
-              toast.success(intl.formatMessage(contentEditorSourceTextEditorMessages.saved));
+              failures.results.showOnString(segmentId, {
+                title: intl.formatMessage(contentEditorSourceTextEditorMessages.saved),
+              });
             },
           }
         : null,
-    [editorBehavior, intl, isGrouped, isNativeProject, isSavingSourceText, setSourceText],
+    [editorBehavior, failures, intl, isGrouped, isNativeProject, isSavingSourceText, setSourceText],
   );
 
   // Split and join change the file's strings in every language, so they need edit rights on all
@@ -1729,8 +2088,7 @@ export function ProjectFileContentEditorWorkspace({
           })
         : null;
       if (!translationKeyId) {
-        toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.segmentNotFound));
-        throw new Error("segment_not_found");
+        throw new Error(intl.formatMessage(projectFileCatWorkspaceMessages.segmentNotFound));
       }
       try {
         await goSvcClient.qaReport.project.annotateTranslation(organizationSlug, projectId, {
@@ -1739,10 +2097,11 @@ export function ProjectFileContentEditorWorkspace({
           ...qaMqmAnnotationBody(values),
         });
       } catch (error) {
-        toast.error(intl.formatMessage(mqmErrorFailureMessage(error)));
-        throw error;
+        throw new Error(intl.formatMessage(mqmErrorFailureMessage(error)), { cause: error });
       }
-      toast.success(intl.formatMessage(qaMqmMessages.errorAdded));
+      failures.results.showOnString(segmentId, {
+        title: intl.formatMessage(qaMqmMessages.errorAdded),
+      });
       await Promise.all(
         [
           "project-qa-reports",
@@ -1754,6 +2113,7 @@ export function ProjectFileContentEditorWorkspace({
     },
     [
       contentEditorFile?.segments,
+      failures,
       goSvcClient,
       intl,
       isNativeProject,
@@ -1765,7 +2125,7 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const handleAddToIssueSheet = useCallback(
-    async (segmentId: string) => {
+    async (segmentId: string, options?: { onQueryCreated?: () => void }) => {
       const segment = contentEditorFile?.segments.find(
         (item) => item.externalStringId === segmentId,
       );
@@ -1785,6 +2145,7 @@ export function ProjectFileContentEditorWorkspace({
         translationKeyId,
         targetLocale,
         sourcePath,
+        onQueryCreated: options?.onQueryCreated,
       });
       setLinkedIssuesOpen(true);
     },
@@ -1891,7 +2252,7 @@ export function ProjectFileContentEditorWorkspace({
       });
 
       if (response.status !== 200) {
-        throw new Error(await readApiError(response, concordanceFallback));
+        throw await readApiResponseError(response, concordanceFallback);
       }
 
       const body = await response.json();
@@ -1907,6 +2268,8 @@ export function ProjectFileContentEditorWorkspace({
       taskScoped || !targetLocale || !isNativeProject || !catGoSvcClient
         ? null
         : {
+            sourceLocale,
+            targetLocale,
             search: async ({ query, scope, signal }) => {
               return catGoSvcClient.cat.concordanceSearch(
                 organizationSlug,
@@ -2025,6 +2388,7 @@ export function ProjectFileContentEditorWorkspace({
       segment: ContentEditorSegment,
       targetText: string,
       intelligence?: ContentEditorSegmentIntelligence,
+      options?: { acceptsMachineTranslation?: boolean },
     ) => {
       const concordancePayload =
         intelligence &&
@@ -2057,6 +2421,7 @@ export function ProjectFileContentEditorWorkspace({
           context: segment.contextLabel ?? intelligence?.productMeaning ?? null,
           agentContext: intelligence?.agentContext ?? null,
           maxLength: segment.maxLength,
+          acceptsMachineTranslation: options?.acceptsMachineTranslation,
           ...concordancePayload,
         },
       });
@@ -2226,6 +2591,7 @@ export function ProjectFileContentEditorWorkspace({
       occurrences,
       text,
       approve,
+      seenTexts,
       formatChecks,
     }: ContentEditorGroupVariantSaveInput) => {
       if (!contentEditorFile?.canEditTranslations) {
@@ -2262,6 +2628,8 @@ export function ProjectFileContentEditorWorkspace({
         variant: {
           sourcePath: representative.sourcePath,
           occurrenceIds: occurrences.map((occurrence) => occurrence.id),
+          seenTexts,
+          rowId: segment.id,
         },
       });
     },
@@ -2278,6 +2646,57 @@ export function ProjectFileContentEditorWorkspace({
   // Send back is a review decision on one string in go-svc: a merged row stands for several.
   const canSendBack = Boolean(
     contentEditorFile?.canApproveTranslations && isNativeProject && !isGrouped && catGoSvcClient,
+  );
+  // Queries is closed to someone here through a task, so they ask, and read the answers, in Key
+  // details. Everyone else keeps the Queries panel.
+  const stringQuestions = useMemo<ContentEditorStringQuestions | null>(() => {
+    if (!taskScoped || !isNativeProject || !catGoSvcClient || !targetLocale) {
+      return null;
+    }
+    const options = withCatBranch(branch);
+    return {
+      scope: [organizationSlug, projectId, branch, sourcePath, targetLocale],
+      load: (segmentId, signal) =>
+        catGoSvcClient.cat.segmentQuestions(
+          organizationSlug,
+          projectId,
+          segmentId,
+          { sourcePath, targetLocale },
+          { ...options, signal },
+        ),
+      ask: async (segmentId, text) => {
+        const { question } = await catGoSvcClient.cat.askQuestion(
+          organizationSlug,
+          projectId,
+          segmentId,
+          { sourcePath, targetLocale, text },
+          options,
+        );
+        return question;
+      },
+    };
+  }, [
+    branch,
+    catGoSvcClient,
+    isNativeProject,
+    organizationSlug,
+    projectId,
+    sourcePath,
+    targetLocale,
+    taskScoped,
+  ]);
+  const savedVersions = useMemo<ContentEditorSavedVersions | null>(
+    () =>
+      isNativeProject && catGoSvcClient
+        ? {
+            client: catGoSvcClient,
+            organizationSlug,
+            projectId,
+            sourcePath,
+            branch,
+          }
+        : null,
+    [branch, catGoSvcClient, isNativeProject, organizationSlug, projectId, sourcePath],
   );
   const refreshAfterReplace = useCallback(
     () =>
@@ -2309,19 +2728,23 @@ export function ProjectFileContentEditorWorkspace({
         search: debouncedSearch,
         queueFilter: toServerQueueFilterForExport(queueFilter),
         queueFilterQualifier,
-        queueAdvanced: serializeAdvancedQueueFilter(queueAdvanced) ?? undefined,
+        queueAdvanced: advancedQueueFilterRequestParam(queueAdvanced) ?? undefined,
       });
     const options = withCatBranch(branch);
     return {
       scopes: resolveContentEditorFindReplaceScopes({ sourcePath, taskScoped }),
       preview: (input) =>
-        client.cat.previewReplace(organizationSlug, projectId, body(input), options),
+        withFindPatternError(
+          client.cat.previewReplace(organizationSlug, projectId, body(input), options),
+        ),
       apply: async (input, externalStringIds) => {
-        const result = await client.cat.applyReplace(
-          organizationSlug,
-          projectId,
-          { ...body(input), externalStringIds },
-          options,
+        const result = await withFindPatternError(
+          client.cat.applyReplace(
+            organizationSlug,
+            projectId,
+            { ...body(input), externalStringIds },
+            options,
+          ),
         );
         await refreshAfterReplace();
         return result;
@@ -2451,399 +2874,514 @@ export function ProjectFileContentEditorWorkspace({
         <NativeTargetProvider
           loader={isNativeProject ? nativeTargetBatcher : null}
           liveSync={liveSync}
+          refusedSaves={refusedSaves}
+          failures={failures}
         >
           <SpellcheckDictionaryProvider value={spellcheckDictionary}>
-            <div
-              className={cn(
-                isFullscreen ? "flex h-full min-h-0 flex-1 flex-col gap-3" : "space-y-3",
-                className,
-              )}
-            >
-              {showLocaleSelector ? (
-                <div className="flex w-full flex-col gap-1.5 sm:max-w-44">
-                  <TypographyP
-                    size="xxsmall"
-                    weight="medium"
-                    tone="subtle"
-                    capitalization="uppercase"
-                  >
-                    <FormattedMessage {...projectFileCatWorkspaceMessages.targetLocaleLabel} />
-                  </TypographyP>
-                  <Select
-                    value={targetLocale}
-                    onValueChange={(value) => {
-                      if (!value || value === targetLocale) {
-                        return;
-                      }
-
-                      attemptCatPageNavigation(resolvedPageNavigationGuardRef, () => {
-                        setTargetLocaleState(value);
-                      });
-                    }}
-                  >
-                    <SelectTrigger width="full" className="text-xs">
-                      <SelectValue
-                        placeholder={intl.formatMessage(
-                          projectFileCatWorkspaceMessages.selectLocalePlaceholder,
-                        )}
-                      />
-                    </SelectTrigger>
-                    <SelectContent align="start" alignItemWithTrigger={false} width="content">
-                      {(targetLocales ?? []).map((locale) => (
-                        <SelectItem
-                          key={locale}
-                          value={locale}
-                          label={formatLocaleOptionLabel(intl, locale)}
-                        >
-                          <Text tagName="span" lineClamp={1} size="inherit">
-                            {formatLocaleDisplayName(intl, locale)}
-                          </Text>
-                          <Text tagName="span" font="mono" tone="subtle" size="inherit">
-                            <FormattedMessage
-                              {...projectFileCatWorkspaceMessages.localeCodeInParens}
-                              values={{ locale }}
-                            />
-                          </Text>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              ) : null}
-
-              <ContentEditorGroupingView
-                grouping={grouping}
-                historyWithoutGrouping={taskHistory}
-                targetLocale={targetLocale}
-              >
-                <ContentEditorTmSearchContext.Provider value={tmSearch}>
-                  <ContentEditorSegmentEditsProvider
-                    enabled={canEditSegments}
-                    fileSourcePath={sourcePath}
-                    isPending={isEditingSegments}
-                    onEdit={editSegments}
-                  >
-                    <ContentEditorSegmentSendBackProvider
-                      enabled={canSendBack}
-                      isPending={isSendingBack}
-                      onSendBack={sendBack}
-                    >
-                      <ContentEditorSourceTextEditingContext.Provider value={sourceTextEditing}>
-                        <ContentEditorKeyDetailsEditingContext.Provider value={keyDetailsEditing}>
-                          <ContentEditorKeyTagFilterContext.Provider
-                            value={isNativeProject ? filterByKeyTag : null}
-                          >
-                            <AiFeaturesUpgradeHrefProvider value={upgradePlanHref}>
-                              <ContentEditorWorkspaceContainer
-                                multilingual={multilingual}
-                                initialState={workspaceForRender}
-                                queueSnapshot={workspaceState}
-                                fileScopeKey={`${sourcePath}:${externalResourceId ?? "source-path"}:${targetLocale}`}
-                                pageNavigationGuardRef={resolvedPageNavigationGuardRef}
-                                lazySegment={{
-                                  organizationSlug,
-                                  projectId,
-                                  sourcePath,
-                                  targetLocale,
-                                  externalResourceId,
-                                  resourceType,
-                                  contentEditorFile,
-                                  retainedSegmentIdentityRef,
-                                  enabled: Boolean(contentEditorFile),
-                                }}
-                                className={cn(
-                                  "min-h-0 flex-1",
-                                  isFullscreen && "rounded-lg border border-border",
-                                )}
-                                navigation={{}}
-                                editing={
-                                  taskScoped
-                                    ? {}
-                                    : {
-                                        onTreatAsImage: async (segmentId, nextTreatAsImage) => {
-                                          await treatAsImage({
-                                            externalStringId: segmentId,
-                                            treatAsImage: nextTreatAsImage,
-                                          });
-                                        },
-                                        ...(isNativeProject
-                                          ? {
-                                              onTreatAsVideo: async (
-                                                segmentId: string,
-                                                nextTreatAsVideo: boolean,
-                                              ) => {
-                                                await treatAsVideo({
-                                                  externalStringId: segmentId,
-                                                  treatAsVideo: nextTreatAsVideo,
-                                                });
-                                              },
-                                              ...(aiFeaturesAllowed
-                                                ? {
-                                                    onRegenerateImage: async (
-                                                      segmentId,
-                                                      options,
-                                                    ) => {
-                                                      await regenerateImage({
-                                                        externalStringId: segmentId,
-                                                        instructions: options?.instructions,
-                                                        force: options?.force,
-                                                      });
-                                                    },
-                                                    onEditImage: async (segmentId, edit) => {
-                                                      await editImage({
-                                                        externalStringId: segmentId,
-                                                        targetLocale,
-                                                        ...edit,
-                                                      });
-                                                    },
-                                                  }
-                                                : {}),
-                                              onSetMaxLength: handleSetMaxLength,
-                                            }
-                                          : {}),
-                                        onUploadImage: async (segmentId, file) => {
-                                          await uploadImage({ externalStringId: segmentId, file });
-                                          if (isKeyedDocumentFileView(segmentId)) {
-                                            await writeDocumentEditsToSegments(file);
-                                          }
-                                        },
-                                        ...(!contentEditorFile?.provider?.kind ||
-                                        contentEditorFile.provider.kind === "native"
-                                          ? {
-                                              onUploadVisualContext: async (
-                                                segmentId: string,
-                                                file: File,
-                                              ) => {
-                                                const visualContext =
-                                                  await uploadNativeVisualContextScreenshot({
-                                                    client: goSvcClient,
-                                                    organizationSlug,
-                                                    projectId,
-                                                    sourcePath,
-                                                    externalStringId: segmentId,
-                                                    file,
-                                                    ...(branch ? { branch } : {}),
-                                                  });
-                                                return visualContext;
-                                              },
-                                            }
-                                          : {}),
-                                      }
-                                }
-                                services={{
-                                  validateFormat,
-                                  resolveServerTargetQaChecks,
-                                  runQaChecks: taskScoped ? undefined : runQaChecks,
-                                  runGuidelineCheck:
-                                    isNativeProject &&
-                                    qaCheckLevelForLocale(qaPolicy.guideline, targetLocale)
-                                      .enabled &&
-                                    !taskScoped
-                                      ? runGuidelineCheck
-                                      : undefined,
-                                  runGuidelineExplain:
-                                    isNativeProject &&
-                                    qaCheckLevelForLocale(qaPolicy.guideline, targetLocale)
-                                      .enabled &&
-                                    !taskScoped
-                                      ? runGuidelineExplain
-                                      : undefined,
-                                  lookupSegmentConcordance,
-                                  lookupSegmentContext: taskScoped
-                                    ? undefined
-                                    : lookupSegmentContext,
-                                  lookupSegmentVisualContext,
-                                  loadVisualContextPreview:
-                                    isNativeProject && !taskScoped
-                                      ? loadVisualContextPreview
-                                      : undefined,
-                                  loadVisualContextVideo:
-                                    isNativeProject && !taskScoped
-                                      ? loadVisualContextVideo
-                                      : undefined,
-                                  generateAiRecommendation: aiSuggestionAllowed
-                                    ? generateAiRecommendation
-                                    : undefined,
-                                }}
-                                review={{
-                                  onApprove: handleApprove,
-                                  onBulkApproveComplete: handleBulkApproveComplete,
-                                  onSaveDraft: isNativeProject ? handleSaveDraft : undefined,
-                                  onAddComment: handleAddComment,
-                                  onAddToIssueSheet: taskScoped ? undefined : handleAddToIssueSheet,
-                                  onMarkMqmError: canMarkMqmErrors ? handleMarkMqmError : undefined,
-                                  onResolveComment:
-                                    isNativeProject ||
-                                    contentEditorFile?.provider?.kind === "crowdin"
-                                      ? handleResolveComment
-                                      : undefined,
-                                  ...(canHideNativeStrings ||
-                                  contentEditorFile?.provider?.kind === "crowdin"
-                                    ? {
-                                        onBulkHide: (segmentIds, options) =>
-                                          reportBulkFailure(
-                                            handleSetStringsHidden(
-                                              segmentIds,
-                                              true,
-                                              options?.onProgress,
-                                            ),
-                                          ),
-                                        onBulkUnhide: (segmentIds, options) =>
-                                          reportBulkFailure(
-                                            handleSetStringsHidden(
-                                              segmentIds,
-                                              false,
-                                              options?.onProgress,
-                                            ),
-                                          ),
-                                      }
-                                    : {}),
-                                  ...(taskScoped
-                                    ? {}
-                                    : {
-                                        onSetLocked: handleSetStringsLocked,
-                                        onBulkLock: (segmentIds, options) =>
-                                          reportBulkFailure(
-                                            handleSetStringsLocked(
-                                              segmentIds,
-                                              true,
-                                              options?.onProgress,
-                                            ),
-                                          ),
-                                        onBulkUnlock: (segmentIds, options) =>
-                                          reportBulkFailure(
-                                            handleSetStringsLocked(
-                                              segmentIds,
-                                              false,
-                                              options?.onProgress,
-                                            ),
-                                          ),
-                                      }),
-                                  ...(isNativeProject &&
-                                  contentEditorFile?.canEditTranslations &&
-                                  !taskScoped
-                                    ? {
-                                        onCreateKeyTask: openKeyTaskDialog,
-                                      }
-                                    : {}),
-                                  ...(canEditKeyDetails
-                                    ? { onEditKeyTags: openKeyTagsDialog }
-                                    : {}),
-                                }}
-                                initialSegmentKeyOrId={openedSegmentKey ?? initialSegmentKey}
-                                buildSegmentShareUrl={buildSegmentShareUrl}
-                                queueSearch={search}
-                                onQueueSearchChange={setSearch}
-                                queueFilter={queueFilter}
-                                onQueueFilterChange={setQueueFilter}
-                                availableQueueFilters={availableQueueFilters}
-                                queueSort={queueSort}
-                                onQueueSortChange={setQueueSort}
-                                availableQueueSorts={availableQueueSorts}
-                                queueFilterQualifier={queueFilterQualifier}
-                                onQueueFilterQualifierChange={setQueueFilterQualifier}
-                                queueAdvanced={queueAdvanced}
-                                onQueueAdvancedChange={setQueueAdvanced}
-                                isQueueSearchPending={
-                                  isSearchPending || contentEditorQuery.isFetching
-                                }
-                                isQueueFetchingPage={isFetchingPage}
-                                isQueueListLoading={isQueueListLoading}
-                                isQueueDataPending={isQueueDataPending}
-                                isTranslationViewLoading={isTranslationViewLoading}
-                                isImageBusy={isImageBusy}
-                                isImageGenerating={isImageGenerating}
-                                generatingImageSegmentId={generatingImageSegmentId}
-                                isMaxLengthSaving={isSavingMaxLength}
-                                queuePagination={queuePagination}
-                                onLoadMoreQueue={loadNextPage}
-                                queueIdentity={queueIdentity}
-                                findNextUntranslated={findNextUntranslated}
-                                hasMoreQueue={queuePagination?.hasMore ?? false}
-                                canLookupFreshContext={aiFeaturesAllowed && canLookupFreshContext}
-                                onPageLimitChange={setPageLimit}
-                                nativeIssuesEnabled={isNativeProject && !taskScoped}
-                                onDownloadFilteredView={handleDownloadFilteredView}
-                                isDownloadingFilteredView={isExporting}
-                                onImportBilingualFile={
-                                  isNativeProject &&
-                                  canEditTranslations &&
-                                  canImportTranslations &&
-                                  !taskScoped
-                                    ? handleImportBilingualFile
-                                    : undefined
-                                }
-                                isImportingBilingualFile={isImportingBilingualFile}
-                                findReplace={findReplace}
-                              />
-                            </AiFeaturesUpgradeHrefProvider>
-                          </ContentEditorKeyTagFilterContext.Provider>
-                        </ContentEditorKeyDetailsEditingContext.Provider>
-                      </ContentEditorSourceTextEditingContext.Provider>
-                    </ContentEditorSegmentSendBackProvider>
-                  </ContentEditorSegmentEditsProvider>
-                </ContentEditorTmSearchContext.Provider>
-              </ContentEditorGroupingView>
-              <ContentEditorLinkedIssuesDialog
-                open={linkedIssuesOpen}
-                onOpenChange={setLinkedIssuesOpen}
+            <ContentEditorRepositoryMissingContext value={isRepositoryMissing}>
+              <SmallAiCostsProvider
                 organizationSlug={organizationSlug}
-                projectId={projectId}
-                segment={linkedIssuesSegment}
-              />
-              {canEditKeyDetails ? (
-                <ContentEditorKeyTagsDialog
-                  open={keyTags != null}
-                  onOpenChange={(open) => {
-                    if (!open) {
-                      setKeyTags(null);
-                    }
-                  }}
-                  stringCount={keyTags?.stringIds.length ?? 0}
-                  onSave={async ({ addTags, removeTags }, onProgress) => {
-                    if (!keyTags) {
-                      return;
-                    }
-                    const { updatedCount } = await setTags({
-                      externalStringIds: keyTags.stringIds,
-                      addTags,
-                      removeTags,
-                      onProgress,
-                    });
-                    keyTags.onSaved();
-                    toast.success(
-                      intl.formatMessage(projectFileCatWorkspaceMessages.tagsSaved, {
-                        count: updatedCount,
-                      }),
-                    );
-                  }}
-                />
-              ) : null}
-              {isNativeProject ? (
-                <ContentEditorKeyTaskDialog
-                  open={keyTask != null}
-                  onOpenChange={(open) => {
-                    if (!open) {
-                      setKeyTask(null);
-                    }
-                  }}
+                enabled={aiSuggestionAllowed && !taskScoped}
+                locale={targetLocale}
+              >
+                <DictationProvider
+                  client={aiSuggestionAllowed && isNativeProject ? catGoSvcClient : null}
                   organizationSlug={organizationSlug}
                   projectId={projectId}
-                  sourceLocale={sourceLocale}
-                  targetLocales={targetLocales ?? []}
-                  defaultLocale={targetLocale}
-                  stringIds={keyTask?.stringIds ?? []}
-                  onSaved={keyTask?.onSaved}
-                  onAiTranslationStarted={followKeyTranslationJob}
-                  onOpenTask={(href) =>
-                    attemptCatPageNavigation(resolvedPageNavigationGuardRef, () =>
-                      router.push(href),
-                    )
-                  }
-                />
-              ) : null}
-              {qaSaveOverrideDialog}
-            </div>
+                  sourcePath={sourcePath}
+                >
+                  <div
+                    className={cn(
+                      isFullscreen ? "flex h-full min-h-0 flex-1 flex-col gap-3" : "space-y-3",
+                      className,
+                    )}
+                  >
+                    {showLocaleSelector ? (
+                      <div className="flex w-full flex-col gap-1.5 sm:max-w-44">
+                        <TypographyP
+                          size="xxsmall"
+                          weight="medium"
+                          tone="subtle"
+                          capitalization="uppercase"
+                        >
+                          <FormattedMessage
+                            {...projectFileCatWorkspaceMessages.targetLocaleLabel}
+                          />
+                        </TypographyP>
+                        <Select
+                          value={targetLocale}
+                          onValueChange={(value) => {
+                            if (!value || value === targetLocale) {
+                              return;
+                            }
+
+                            attemptCatPageNavigation(resolvedPageNavigationGuardRef, () => {
+                              setTargetLocaleState(value);
+                            });
+                          }}
+                        >
+                          <SelectTrigger
+                            aria-label={intl.formatMessage(
+                              projectFileCatWorkspaceMessages.targetLocaleLabel,
+                            )}
+                            width="full"
+                            textSize="xsmall"
+                          >
+                            <SelectValue
+                              placeholder={intl.formatMessage(
+                                projectFileCatWorkspaceMessages.selectLocalePlaceholder,
+                              )}
+                            />
+                          </SelectTrigger>
+                          <SelectContent align="start" alignItemWithTrigger={false} width="content">
+                            {(targetLocales ?? []).map((locale) => (
+                              <SelectItem
+                                key={locale}
+                                value={locale}
+                                label={formatLocaleOptionLabel(intl, locale)}
+                              >
+                                <Text tagName="span" lineClamp={1} size="inherit">
+                                  <Language locale={locale} show="name" />
+                                </Text>
+                                <Text tagName="span" font="mono" tone="subtle" size="inherit">
+                                  <FormattedMessage
+                                    {...projectFileCatWorkspaceMessages.localeCodeInParens}
+                                    values={{ locale: <Language locale={locale} show="code" /> }}
+                                  />
+                                </Text>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : null}
+
+                    <ContentEditorGroupingView
+                      grouping={grouping}
+                      historyWithoutGrouping={taskHistory}
+                      targetLocale={targetLocale}
+                    >
+                      <ContentEditorSavedVersionsContext.Provider value={savedVersions}>
+                        <ContentEditorTmSearchContext.Provider value={tmSearch}>
+                          <ContentEditorSegmentEditsProvider
+                            enabled={canEditSegments}
+                            fileSourcePath={sourcePath}
+                            isPending={isEditingSegments}
+                            onEdit={editSegments}
+                          >
+                            <ContentEditorSegmentSendBackProvider
+                              enabled={canSendBack}
+                              isPending={isSendingBack}
+                              onSendBack={sendBack}
+                            >
+                              <ContentEditorSourceReviewContext.Provider value={sourceReview}>
+                                <ContentEditorSourceTextEditingContext.Provider
+                                  value={sourceTextEditing}
+                                >
+                                  <ContentEditorKeyDetailsEditingContext.Provider
+                                    value={keyDetailsEditing}
+                                  >
+                                    <ContentEditorStringQuestionsContext.Provider
+                                      value={stringQuestions}
+                                    >
+                                      <ContentEditorKeyTagFilterContext.Provider
+                                        value={isNativeProject ? filterByKeyTag : null}
+                                      >
+                                        <AiFeaturesUpgradeHrefProvider value={upgradePlanHref}>
+                                          <ContentEditorWorkspaceContainer
+                                            multilingual={multilingual}
+                                            initialState={workspaceForRender}
+                                            queueSnapshot={workspaceState}
+                                            fileScopeKey={`${sourcePath}:${externalResourceId ?? "source-path"}:${targetLocale}`}
+                                            pageNavigationGuardRef={resolvedPageNavigationGuardRef}
+                                            lazySegment={{
+                                              organizationSlug,
+                                              projectId,
+                                              sourcePath,
+                                              targetLocale,
+                                              externalResourceId,
+                                              resourceType,
+                                              contentEditorFile,
+                                              retainedSegmentIdentityRef,
+                                              enabled: Boolean(contentEditorFile),
+                                            }}
+                                            className={cn(
+                                              "min-h-0 flex-1",
+                                              isFullscreen && "rounded-lg border border-border",
+                                            )}
+                                            navigation={{}}
+                                            editing={
+                                              taskScoped
+                                                ? {}
+                                                : {
+                                                    onTreatAsImage: async (
+                                                      segmentId,
+                                                      nextTreatAsImage,
+                                                    ) => {
+                                                      await treatAsImage({
+                                                        externalStringId: segmentId,
+                                                        treatAsImage: nextTreatAsImage,
+                                                      });
+                                                    },
+                                                    ...(isNativeProject
+                                                      ? {
+                                                          onTreatAsVideo: async (
+                                                            segmentId: string,
+                                                            nextTreatAsVideo: boolean,
+                                                          ) => {
+                                                            await treatAsVideo({
+                                                              externalStringId: segmentId,
+                                                              treatAsVideo: nextTreatAsVideo,
+                                                            });
+                                                          },
+                                                          ...(aiFeaturesAllowed
+                                                            ? {
+                                                                onRegenerateImage: async (
+                                                                  segmentId,
+                                                                  options,
+                                                                ) => {
+                                                                  await regenerateImage({
+                                                                    externalStringId: segmentId,
+                                                                    instructions:
+                                                                      options?.instructions,
+                                                                    force: options?.force,
+                                                                  });
+                                                                },
+                                                                onEditImage: async (
+                                                                  segmentId,
+                                                                  edit,
+                                                                ) => {
+                                                                  await editImage({
+                                                                    externalStringId: segmentId,
+                                                                    targetLocale,
+                                                                    ...edit,
+                                                                  });
+                                                                },
+                                                              }
+                                                            : {}),
+                                                          ...(canManageStrings
+                                                            ? { onSetMaxLength: handleSetMaxLength }
+                                                            : {}),
+                                                        }
+                                                      : {}),
+                                                    onUploadImage: saveTranslatedFile,
+                                                    ...(!contentEditorFile?.provider?.kind ||
+                                                    contentEditorFile.provider.kind === "native"
+                                                      ? {
+                                                          onUploadVisualContext: async (
+                                                            segmentId: string,
+                                                            file: File,
+                                                          ) => {
+                                                            const visualContext =
+                                                              await uploadNativeVisualContextScreenshot(
+                                                                {
+                                                                  client: goSvcClient,
+                                                                  organizationSlug,
+                                                                  projectId,
+                                                                  sourcePath,
+                                                                  externalStringId: segmentId,
+                                                                  file,
+                                                                  ...(branch ? { branch } : {}),
+                                                                },
+                                                              );
+                                                            return visualContext;
+                                                          },
+                                                        }
+                                                      : {}),
+                                                  }
+                                            }
+                                            services={{
+                                              validateFormat,
+                                              resolveServerTargetQaChecks,
+                                              runQaChecks: taskScoped ? undefined : runQaChecks,
+                                              runGuidelineCheck:
+                                                isNativeProject &&
+                                                qaCheckLevelForLocale(
+                                                  qaPolicy.guideline,
+                                                  targetLocale,
+                                                ).enabled &&
+                                                !taskScoped
+                                                  ? runGuidelineCheck
+                                                  : undefined,
+                                              runGuidelineExplain:
+                                                isNativeProject &&
+                                                qaCheckLevelForLocale(
+                                                  qaPolicy.guideline,
+                                                  targetLocale,
+                                                ).enabled &&
+                                                !taskScoped
+                                                  ? runGuidelineExplain
+                                                  : undefined,
+                                              lookupSegmentConcordance,
+                                              lookupSyncedGlossaryTerms:
+                                                syncedLanguage?.lookupTerms,
+                                              lookupSegmentContext: taskScoped
+                                                ? undefined
+                                                : lookupSegmentContext,
+                                              lookupSegmentVisualContext,
+                                              loadVisualContextPreview:
+                                                isNativeProject && !taskScoped
+                                                  ? loadVisualContextPreview
+                                                  : undefined,
+                                              loadVisualContextVideo:
+                                                isNativeProject && !taskScoped
+                                                  ? loadVisualContextVideo
+                                                  : undefined,
+                                              generateAiRecommendation: aiSuggestionAllowed
+                                                ? generateAiRecommendation
+                                                : undefined,
+                                            }}
+                                            review={{
+                                              onApprove: handleApprove,
+                                              onBulkApproveComplete: handleBulkApproveComplete,
+                                              onSaveDraft: isNativeProject
+                                                ? handleSaveDraft
+                                                : undefined,
+                                              onAddComment: handleAddComment,
+                                              onAddToIssueSheet: taskScoped
+                                                ? undefined
+                                                : handleAddToIssueSheet,
+                                              onMarkMqmError: canMarkMqmErrors
+                                                ? handleMarkMqmError
+                                                : undefined,
+                                              onResolveComment:
+                                                isNativeProject ||
+                                                contentEditorFile?.provider?.kind === "crowdin"
+                                                  ? handleResolveComment
+                                                  : undefined,
+                                              ...(canHideNativeStrings ||
+                                              contentEditorFile?.provider?.kind === "crowdin"
+                                                ? {
+                                                    onBulkHide: (segmentIds, options) =>
+                                                      reportBulkChange(
+                                                        segmentIds,
+                                                        (segment) =>
+                                                          !segment.isHidden &&
+                                                          !isFileBackedCatSegment(
+                                                            segment.contentKind,
+                                                          ),
+                                                        projectFileCatWorkspaceMessages.stringsHidden,
+                                                        (onProgress) =>
+                                                          handleSetStringsHidden(
+                                                            segmentIds,
+                                                            true,
+                                                            onProgress,
+                                                          ),
+                                                        options?.onProgress,
+                                                      ),
+                                                    onBulkUnhide: (segmentIds, options) =>
+                                                      reportBulkChange(
+                                                        segmentIds,
+                                                        (segment) => Boolean(segment.isHidden),
+                                                        projectFileCatWorkspaceMessages.stringsUnhidden,
+                                                        (onProgress) =>
+                                                          handleSetStringsHidden(
+                                                            segmentIds,
+                                                            false,
+                                                            onProgress,
+                                                          ),
+                                                        options?.onProgress,
+                                                      ),
+                                                  }
+                                                : {}),
+                                              ...(taskScoped || !canManageStrings
+                                                ? {}
+                                                : {
+                                                    onSetLocked: handleSetStringsLocked,
+                                                    onBulkLock: (segmentIds, options) =>
+                                                      reportBulkChange(
+                                                        segmentIds,
+                                                        (segment) => !segment.isLocked,
+                                                        projectFileCatWorkspaceMessages.stringsLocked,
+                                                        (onProgress) =>
+                                                          handleSetStringsLocked(
+                                                            segmentIds,
+                                                            true,
+                                                            onProgress,
+                                                          ),
+                                                        options?.onProgress,
+                                                      ),
+                                                    onBulkUnlock: (segmentIds, options) =>
+                                                      reportBulkChange(
+                                                        segmentIds,
+                                                        (segment) => Boolean(segment.isLocked),
+                                                        projectFileCatWorkspaceMessages.stringsUnlocked,
+                                                        (onProgress) =>
+                                                          handleSetStringsLocked(
+                                                            segmentIds,
+                                                            false,
+                                                            onProgress,
+                                                          ),
+                                                        options?.onProgress,
+                                                      ),
+                                                  }),
+                                              ...(isNativeProject &&
+                                              contentEditorFile?.canEditTranslations &&
+                                              !taskScoped
+                                                ? {
+                                                    onCreateKeyTask: openKeyTaskDialog,
+                                                  }
+                                                : {}),
+                                              ...(canReviewSource
+                                                ? {
+                                                    onBulkApproveSource: (segmentIds, options) =>
+                                                      approveSource(
+                                                        segmentIds,
+                                                        options?.onProgress,
+                                                      ),
+                                                  }
+                                                : {}),
+                                              ...(canEditKeyDetails
+                                                ? { onEditKeyTags: openKeyTagsDialog }
+                                                : {}),
+                                            }}
+                                            initialSegmentKeyOrId={
+                                              openedSegmentKey ?? initialSegmentKey
+                                            }
+                                            buildSegmentShareUrl={buildSegmentShareUrl}
+                                            queueSearch={search}
+                                            onQueueSearchChange={setSearch}
+                                            queueFilter={queueFilter}
+                                            onQueueFilterChange={setQueueFilter}
+                                            availableQueueFilters={availableQueueFilters}
+                                            queueSort={queueSort}
+                                            onQueueSortChange={setQueueSort}
+                                            availableQueueSorts={availableQueueSorts}
+                                            queueFilterQualifier={queueFilterQualifier}
+                                            onQueueFilterQualifierChange={setQueueFilterQualifier}
+                                            queueAdvanced={queueAdvanced}
+                                            onQueueAdvancedChange={setQueueAdvanced}
+                                            isQueueSearchPending={
+                                              isSearchPending || contentEditorQuery.isFetching
+                                            }
+                                            isQueueFetchingPage={isFetchingPage}
+                                            isQueueListLoading={isQueueListLoading}
+                                            isQueueDataPending={isQueueDataPending}
+                                            isTranslationViewLoading={isTranslationViewLoading}
+                                            isImageBusy={isImageBusy}
+                                            isImageGenerating={isImageGenerating}
+                                            generatingImageSegmentId={generatingImageSegmentId}
+                                            isMaxLengthSaving={isSavingMaxLength}
+                                            queuePagination={queuePagination}
+                                            onLoadMoreQueue={loadNextPage}
+                                            queueIdentity={queueIdentity}
+                                            findNextUntranslated={findNextUntranslated}
+                                            hasMoreQueue={queuePagination?.hasMore ?? false}
+                                            canLookupFreshContext={
+                                              aiFeaturesAllowed && canLookupFreshContext
+                                            }
+                                            onPageLimitChange={setPageLimit}
+                                            nativeIssuesEnabled={isNativeProject && !taskScoped}
+                                            onDownloadFilteredView={handleDownloadFilteredView}
+                                            isDownloadingFilteredView={isExporting}
+                                            onImportBilingualFile={
+                                              isNativeProject &&
+                                              canEditTranslations &&
+                                              canImportTranslations &&
+                                              !taskScoped
+                                                ? handleImportBilingualFile
+                                                : undefined
+                                            }
+                                            isImportingBilingualFile={isImportingBilingualFile}
+                                            findReplace={findReplace}
+                                          />
+                                        </AiFeaturesUpgradeHrefProvider>
+                                      </ContentEditorKeyTagFilterContext.Provider>
+                                    </ContentEditorStringQuestionsContext.Provider>
+                                  </ContentEditorKeyDetailsEditingContext.Provider>
+                                </ContentEditorSourceTextEditingContext.Provider>
+                              </ContentEditorSourceReviewContext.Provider>
+                            </ContentEditorSegmentSendBackProvider>
+                          </ContentEditorSegmentEditsProvider>
+                        </ContentEditorTmSearchContext.Provider>
+                      </ContentEditorSavedVersionsContext.Provider>
+                    </ContentEditorGroupingView>
+                    <ContentEditorFileProgressBar
+                      scope={{
+                        organizationSlug,
+                        projectId,
+                        sourcePath,
+                        externalResourceId,
+                        resourceType,
+                        targetLocale,
+                        sourcePaths: sourcePathsFilter,
+                        branch,
+                        jobId: queueAdvanced?.jobId,
+                        taskScoped,
+                        isNativeProject,
+                        catGoSvcClient,
+                      }}
+                      queueFilter={queueFilter}
+                      hasQualifier={queueFilterQualifier !== undefined}
+                      availableQueueFilters={availableQueueFilters}
+                      onQueueFilterChange={(filter) => {
+                        setQueueFilter(filter);
+                        setQueueFilterQualifier(undefined);
+                      }}
+                    />
+                    <ContentEditorLinkedIssuesDialog
+                      open={linkedIssuesOpen}
+                      onOpenChange={setLinkedIssuesOpen}
+                      organizationSlug={organizationSlug}
+                      projectId={projectId}
+                      segment={linkedIssuesSegment}
+                    />
+                    {canEditKeyDetails ? (
+                      <ContentEditorKeyTagsDialog
+                        open={keyTags != null}
+                        onOpenChange={(open) => {
+                          if (!open) {
+                            setKeyTags(null);
+                          }
+                        }}
+                        stringCount={keyTags?.stringIds.length ?? 0}
+                        onSave={async ({ addTags, removeTags }, onProgress) => {
+                          if (!keyTags) {
+                            return;
+                          }
+                          const { updatedCount } = await setTags({
+                            externalStringIds: keyTags.stringIds,
+                            addTags,
+                            removeTags,
+                            onProgress,
+                          });
+                          keyTags.onSaved();
+                          failures.results.showOnStrings(keyTags.stringIds, {
+                            title: intl.formatMessage(projectFileCatWorkspaceMessages.tagsSaved, {
+                              count: updatedCount,
+                            }),
+                          });
+                        }}
+                      />
+                    ) : null}
+                    {isNativeProject ? (
+                      <ContentEditorKeyTaskDialog
+                        open={keyTask != null}
+                        onOpenChange={(open) => {
+                          if (!open) {
+                            setKeyTask(null);
+                          }
+                        }}
+                        organizationSlug={organizationSlug}
+                        projectId={projectId}
+                        sourceLocale={sourceLocale}
+                        targetLocales={targetLocales ?? []}
+                        defaultLocale={targetLocale}
+                        stringIds={keyTask?.stringIds ?? []}
+                        onSaved={keyTask?.onSaved}
+                        onAiTranslationStarted={followKeyTranslationJob}
+                        onOpenTask={(href) =>
+                          attemptCatPageNavigation(resolvedPageNavigationGuardRef, () =>
+                            router.push(href),
+                          )
+                        }
+                      />
+                    ) : null}
+                    {qaSaveOverrideDialog}
+                  </div>
+                </DictationProvider>
+              </SmallAiCostsProvider>
+            </ContentEditorRepositoryMissingContext>
           </SpellcheckDictionaryProvider>
         </NativeTargetProvider>
       </ContentEditorCommentThreadsProvider>

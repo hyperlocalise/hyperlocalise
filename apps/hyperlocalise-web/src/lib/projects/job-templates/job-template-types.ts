@@ -227,6 +227,8 @@ export type JobTemplateChain = {
 /** The HTTP status for each error the job template services return. */
 export function jobTemplateErrorStatus(code: string): 400 | 404 | 409 | 429 {
   switch (code) {
+    case "source_review_pending":
+      return 409;
     case "job_template_not_found":
     case "project_not_found":
     case "source_file_not_found":
@@ -235,6 +237,7 @@ export function jobTemplateErrorStatus(code: string): 400 | 404 | 409 | 429 {
     case "job_template_name_taken":
     case "job_template_revision_conflict":
     case "job_template_archived":
+    case "project_archived":
     case "idempotency_key_conflict":
     case "strings_in_active_task":
       return 409;

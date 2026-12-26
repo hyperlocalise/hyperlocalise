@@ -18,6 +18,8 @@ import type { ComponentProps } from "react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+
 import { HubspotResourceTree } from "./hubspot-resource-tree";
 
 const mocks = vi.hoisted(() => ({ load: vi.fn(), tokenLoading: false }));
@@ -114,7 +116,21 @@ describe("HubspotResourceTree", () => {
   it("says when the content cannot be loaded", async () => {
     mocks.load.mockRejectedValue(new Error("down"));
     renderTree();
-    expect(await screen.findByText("Could not load HubSpot content.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load HubSpot content.")).toBeInTheDocument();
+  });
+
+  it("asks to reconnect when HubSpot refuses the connection", async () => {
+    mocks.load.mockRejectedValue(
+      new GoSvcClientError({
+        code: "hubspot_pipes_needs_reauthorization",
+        message: "Reconnect HubSpot in Integrations, then try again.",
+        status: 400,
+      }),
+    );
+    renderTree();
+    expect(
+      await screen.findByText("HubSpot refused the connection. Reconnect HubSpot in Integrations."),
+    ).toBeInTheDocument();
   });
 
   it("shows neither content nor an error while loading", async () => {
@@ -123,13 +139,13 @@ describe("HubspotResourceTree", () => {
     await waitFor(() => {
       expect(mocks.load).toHaveBeenCalledTimes(1);
     });
-    expect(screen.queryByText("Could not load HubSpot content.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load HubSpot content.")).not.toBeInTheDocument();
     unmount();
 
     // The access token is not there yet.
     mocks.tokenLoading = true;
     renderTree();
-    expect(screen.queryByText("Could not load HubSpot content.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load HubSpot content.")).not.toBeInTheDocument();
     expect(mocks.load).toHaveBeenCalledTimes(1);
   });
 

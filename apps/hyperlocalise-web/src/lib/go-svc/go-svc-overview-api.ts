@@ -20,7 +20,7 @@ import type {
   OverviewSummary,
   OverviewWorkload,
   WorkspaceOverviewSnapshot,
-} from "@/lib/workspace/overview-snapshot-model";
+} from "@/packages/workspace/viewing-overview/overview";
 
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import { orgPath, type GoSvcJsonRequest, type GoSvcRequest } from "./go-svc-request";

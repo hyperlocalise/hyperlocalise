@@ -247,8 +247,8 @@ export function getStartupsFaqItems(locale: string): HomepageFaqItem[] {
       }),
       answer: intl.formatMessage({
         defaultMessage:
-          "The program is designed for new Hyperlocalise customers that are early-stage — typically under 50 employees or pre-Series B — and looking at the Growth plan. If you are unsure, apply for a demo and we will confirm fit.",
-        id: "pOCBt3fv7m",
+          "The program is designed for new Hyperlocalise customers that are early-stage (typically under 50 employees or pre-Series B) and looking at the Growth plan. If you are unsure, apply for a demo and we will confirm fit.",
+        id: "bviVvnMs7M",
         description: "Startups FAQ answer about eligibility",
       }),
     },
@@ -286,8 +286,8 @@ export function getStartupsFaqItems(locale: string): HomepageFaqItem[] {
       }),
       answer: intl.formatMessage({
         defaultMessage:
-          "The maximum discount is 80% off Growth list pricing. The final amount depends on stage, scope, and fit. We share a clear number on the demo — nothing is charged until you agree.",
-        id: "79OV0Q8xnc",
+          "The maximum discount is 80% off Growth list pricing. The final amount depends on stage, scope, and fit. We share a clear number on the demo, and nothing is charged until you agree.",
+        id: "mnWGvaxTMb",
         description: "Startups FAQ answer about the discount amount",
       }),
     },
@@ -299,8 +299,8 @@ export function getStartupsFaqItems(locale: string): HomepageFaqItem[] {
       }),
       answer: intl.formatMessage({
         defaultMessage:
-          "The Startup Program is aimed at early-stage teams. Larger companies should still request a demo — we can discuss Growth or Enterprise options that fit your organisation.",
-        id: "8akRFF2klx",
+          "The Startup Program is aimed at early-stage teams. Larger companies should still request a demo. We can discuss Growth or Enterprise options that fit your organisation.",
+        id: "m9JPvT5e+3",
         description: "Startups FAQ answer for larger companies",
       }),
     },

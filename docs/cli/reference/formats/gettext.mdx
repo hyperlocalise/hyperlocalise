@@ -103,6 +103,14 @@ Converts at most 1000 Unreal tags in one entry. Further tags stay plain text and
 round-trip unchanged. Do not nest Unreal tags. The engine renders nested markup
 as literal text.
 
+### Plurals in Unreal text
+
+Unreal writes plurals as `{Count}|plural(one=item,other=items)`. A translation
+must keep `{Count}` and the names of the forms. The Content Editor and QA report a
+translation that lost its plural, or that lacks a form its language needs, such as
+`few` and `many` in Polish. Japanese and other languages with one form can leave
+the plural out.
+
 ## Keys, context, and comments
 
 A singular entry's key is its `msgid`. When `msgctxt` is set, the key is `msgctxt||msgid`, the same join Phrase Strings uses. Identical `msgid` values in different contexts stay separate entries.

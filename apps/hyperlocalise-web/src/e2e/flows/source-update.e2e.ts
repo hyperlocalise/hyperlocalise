@@ -14,10 +14,8 @@ import { and, eq } from "drizzle-orm";
 import type { Locator } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import {
-  contentEditorSegmentStatusMessages,
-  contentEditorSourceChangedMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSourceChangedMessages } from "../../packages/strings/describing-strings/source-changed-badge.messages";
+import { contentEditorSegmentStatusMessages } from "../../packages/strings/describing-strings/string-status.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -103,6 +101,7 @@ async function expectStatusTooltip(row: Locator, status: string, tooltip: string
 describe("uploading a changed source file", () => {
   useE2eBrowser();
 
+  // @journey files.version.strings
   it(
     "hides a removed string, sends a changed one back to review, and brings a restored one back",
     async () => {

@@ -10,9 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useIntl } from "react-intl";
 import * as SDK from "@ui-sdk/react/meter";
 
 import { cn } from "@/lib/primitives/cn";
+import { formatPercentDone, percentOf } from "@/lib/primitives/percent-done";
 
 export type MeterTone = "primary" | "positive" | "warning" | "critical" | "neutral";
 
@@ -25,6 +27,9 @@ const TONES: Record<MeterTone, string> = {
 };
 
 const SIZES = { small: "h-1", medium: "h-1.5", large: "h-2" } as const;
+
+/** Parts that make a whole can add up to a hair under 100. */
+const ROUNDING = 1e-9;
 
 export type MeterSegment = { value: number; tone: MeterTone };
 
@@ -60,7 +65,7 @@ function segmentShares(segments: readonly MeterSegment[], max: number) {
 
 /**
  * A bar that shows how much of something is used or done, in one colour or in parts. It fills its
- * container, so give the container the width.
+ * container, so give the container the width. For a task that is running now, use `Progress`.
  */
 export function Meter({
   label,
@@ -71,19 +76,26 @@ export function Meter({
   tone = "primary",
   segments,
 }: MeterProps) {
+  const intl = useIntl();
   const parts = segments ?? [{ value: value ?? 0, tone }];
   const track = cn("flex w-full overflow-hidden rounded-full bg-muted", SIZES[size]);
-  const fill = segmentShares(parts, max).map((part, index) => (
+  const shares = segmentShares(parts, max);
+  const total = shares.reduce((sum, part) => sum + part.width, 0);
+  const fill = shares.map((part, index) => (
     <span
       key={index}
       data-tone={part.tone}
       className={cn(
         "h-full transition-[width] duration-progress ease-out-quint motion-reduce:transition-none",
         TONES[part.tone],
+        // A little that is done still shows.
+        part.width > 0 && "min-w-0.75",
       )}
       style={{ width: `${part.width}%` }}
     />
   ));
+  // The parts shrink to leave this gap, so that the bar looks full only when it is.
+  if (total < 100 - ROUNDING) fill.push(<span key="gap" className="min-w-1 flex-1" />);
 
   // Spans, so that it can sit in a button or a line of text.
   if (label === undefined) {
@@ -93,12 +105,13 @@ export function Meter({
       </span>
     );
   }
+  const current = value ?? parts.reduce((sum, part) => sum + part.value, 0);
   return (
     <SDK.Meter
-      value={value ?? parts.reduce((sum, part) => sum + part.value, 0)}
+      value={current}
       max={max}
       aria-label={label}
-      getValueLabel={valueLabel === undefined ? undefined : () => valueLabel}
+      getValueLabel={() => valueLabel ?? formatPercentDone(intl, percentOf(current, max))}
       className="w-full"
     >
       <SDK.MeterTrack className={track}>{fill}</SDK.MeterTrack>

@@ -17,7 +17,10 @@ go_library(
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/editor-export",
     visibility = ["//:__subpackages__"],
-    deps = ["@com_github_xuri_excelize_v2//:excelize"],
+    deps = [
+        "//internal/csvsafe",
+        "@com_github_xuri_excelize_v2//:excelize",
+    ],
 )
 
 go_test(
@@ -38,6 +41,7 @@ go_test(
     ],
     embed = [":editor-export"],
     deps = [
+        "//internal/csvsafe",
         "@com_github_stretchr_testify//require",
         "@com_github_xuri_excelize_v2//:excelize",
     ],

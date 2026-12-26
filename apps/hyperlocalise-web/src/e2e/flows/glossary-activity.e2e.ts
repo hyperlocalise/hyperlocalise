@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
 
 import { desc, eq } from "drizzle-orm";
@@ -18,10 +20,12 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { unsavedChangesLeaveGuardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
-import { glossaryConceptStatusTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
-import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryActivityMessages as activityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-activity.messages";
+import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
+import { glossaryConceptEditorMessages as detailMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
+import { glossaryActivityMessages as activityMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-changes.messages";
 import { glossaryHistoryPageMessages as historyMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-history-page.messages";
+import { glossaryActivityFeedMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-activity-feed.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { db, schema } from "@/lib/database/client";
@@ -40,7 +44,7 @@ import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity"
 import { readTermIds } from "../helpers/glossary-bulk-fixture";
 import { importCsvInApp } from "../helpers/glossary-interchange-fixture";
 import { localIds, seedGlossary, waitForPathId } from "../helpers/library-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -208,9 +212,7 @@ async function waitForEventCount(page: Page, count: number) {
 /** Opens a glossary's Activity tab by its link. */
 async function openFromActivityTab(page: Page, identity: EmulatorIdentity, glossaryId: string) {
   await openPage(page, glossaryPath(identity, glossaryId), "page-glossary");
-  await page
-    .getByRole("link", { name: uiText(glossaryConceptStatusTableMessages.activityTab) })
-    .click();
+  await page.getByRole("link", { name: uiText(glossaryHeaderMessages.activityTab) }).click();
   await page.waitForURL((url) => url.searchParams.get("tab") === "activity", {
     timeout: UI_TIMEOUT_MS,
   });
@@ -242,7 +244,7 @@ async function filterByEventType(page: Page, type: MessageDescriptor) {
 }
 
 function searchBox(page: Page) {
-  return page.getByLabel(uiText(historyMessages.searchLabel));
+  return page.getByLabel(uiText(glossaryActivityFeedMessages.searchLabel));
 }
 
 function emptyHistory(page: Page) {
@@ -285,7 +287,12 @@ function acceptDialogs(page: Page) {
 
 /** Imports a CSV with Merge from the glossary page, and waits for the import to end. */
 async function importWithMerge(page: Page, rows: readonly string[]) {
-  const { run } = await importCsvInApp(page, detailMessages.importModeMerge, rows, "activity.csv");
+  const { run } = await importCsvInApp(
+    page,
+    glossaryImportMessages.importModeMerge,
+    rows,
+    "activity.csv",
+  );
   return run;
 }
 
@@ -303,6 +310,7 @@ async function seedOtherGlossary(manager: Manager & { organizationId: string }, 
 describe("glossary activity", () => {
   useE2eBrowser();
 
+  // @journey term.history
   it(
     "HL-1398: shows who created, changed and deleted a concept, with the changed fields, after it is gone",
     async () => {
@@ -329,10 +337,6 @@ describe("glossary activity", () => {
       await term.fill(sourceTerm);
       await clickWhenEnabled(page, uiText(detailMessages.saveTerm));
       const conceptId = await waitForPathId(page, UUID_PATH);
-      await page
-        .getByText(uiText(detailMessages.conceptAdded))
-        .first()
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       // The second manager changes its definition, deletes it and imports a file.
       const editor = await signIn(page, editorAccount);
@@ -340,10 +344,7 @@ describe("glossary activity", () => {
       await openConcept(page, conceptPath, "");
       await definitionField(page).fill(definition);
       await clickWhenEnabled(page, uiText(detailMessages.saveChanges));
-      await page
-        .getByText(uiText(detailMessages.conceptSaved))
-        .first()
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => expect(await readDefinition(conceptId)).toBe(definition), {
         timeout: UI_TIMEOUT_MS,
       });
@@ -354,7 +355,7 @@ describe("glossary activity", () => {
           .getByRole("button", { name: uiText(detailMessages.deleteConcept), exact: true })
           .click();
         await page
-          .getByRole("alertdialog", { name: uiText(detailMessages.confirmDeleteConceptTitle) })
+          .getByRole("alertdialog", { name: uiPattern(detailMessages.confirmDeleteConceptTitle) })
           .getByRole("button", { name: uiText(detailMessages.deleteConcept), exact: true })
           .click();
         await page.waitForURL((url) => url.pathname.endsWith(`/glossaries/${glossary.id}`), {
@@ -447,6 +448,7 @@ describe("glossary activity", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.history
   it(
     "HL-1398: filters by event type, finds an event by its detail, and loads more past the first page",
     async () => {
@@ -474,7 +476,9 @@ describe("glossary activity", () => {
       try {
         await openActivity(page, owner, glossary.id);
         await waitForEventCount(page, HISTORY_PAGE_SIZE);
-        const loadMore = page.getByRole("button", { name: uiText(historyMessages.loadMore) });
+        const loadMore = page.getByRole("button", {
+          name: uiText(glossaryActivityFeedMessages.loadMore),
+        });
         await loadMore.waitFor({ state: "visible" });
         await waitForSettledPage(page);
 
@@ -519,6 +523,7 @@ describe("glossary activity", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.history.none
   it(
     "HL-1398: records no update for a cancelled edit or a save the server rejects",
     async () => {
@@ -583,7 +588,7 @@ describe("glossary activity", () => {
           ]);
           expect(response.status()).toBe(500);
           await page
-            .getByText(uiText(detailMessages.conceptSaved))
+            .getByRole("button", { name: uiText(doneMarkMessages.saved), exact: true })
             .waitFor({ state: "hidden", timeout: 5_000 });
           // The draft stays so the person can try again.
           expect(await definitionField(page).inputValue()).toBe(rejected);
@@ -607,6 +612,7 @@ describe("glossary activity", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.history
   it(
     "HL-1398: shows nothing for a search with no match, and recovers with Retry after a failed load",
     async () => {
@@ -651,7 +657,7 @@ describe("glossary activity", () => {
       try {
         await openActivity(page, owner, glossary.id);
         await page
-          .getByText(uiText(historyMessages.errorTitle), { exact: true })
+          .getByText(uiText(glossaryActivityFeedMessages.errorTitle), { exact: true })
           .waitFor({ state: "visible", timeout: 60_000 });
         expect(await historyEvents(page).count()).toBe(0);
         failing = false;

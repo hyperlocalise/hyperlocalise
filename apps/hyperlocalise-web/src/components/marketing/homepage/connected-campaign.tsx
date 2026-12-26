@@ -41,8 +41,6 @@ type JourneyCardData = {
   surface: string;
 };
 
-const CARD_BASIS = "basis-[min(20.5rem,calc(100%-1.5rem))] sm:basis-[22.5rem] lg:basis-[24.5rem]";
-
 function DisplayMark({ children }: { children: ReactNode }) {
   return (
     <p className="font-heading whitespace-nowrap text-[2.5rem] leading-none sm:text-[2.75rem]">
@@ -157,30 +155,27 @@ function JourneyCarousel() {
     };
   }, [api]);
 
-  const controlClassName =
-    "static top-auto start-auto size-10 translate-none border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white disabled:opacity-35";
-
   return (
     <Carousel
       opts={{ align: "start", containScroll: "trimSnaps" }}
       setApi={setApi}
       scrollOnWheel
-      className="w-full min-w-0"
       aria-label={intl.formatMessage(m.journeyTitle)}
     >
-      <CarouselContent className="cursor-grab active:cursor-grabbing">
+      <CarouselContent>
         {CARDS.map((card) => (
-          <CarouselItem key={card.id} className={CARD_BASIS}>
+          <CarouselItem key={card.id} width="card">
             <JourneyCard card={card} />
           </CarouselItem>
         ))}
       </CarouselContent>
-      <div className="mt-8 flex items-center justify-end gap-3">
+      {/* Always over the dark picture, in light mode too. */}
+      <div className="dark mt-8 flex items-center justify-end gap-3">
         <p className="tabular-nums text-sm text-white/70">
           <FormattedMessage {...m.journeyCarouselPage} values={{ current, count }} />
         </p>
-        <CarouselPrevious className={controlClassName} />
-        <CarouselNext className={controlClassName} />
+        <CarouselPrevious placement="inline" size="icon-lg" />
+        <CarouselNext placement="inline" size="icon-lg" />
       </div>
     </Carousel>
   );

@@ -62,7 +62,7 @@ export function useDomainSearchConsole({
             locale: localeId,
           });
         } catch (error) {
-          throw new Error(goSvcErrorMessage(error, "Failed to load Search Console."));
+          throw new Error(goSvcErrorMessage(error, "Couldn't load Search Console."));
         }
       },
     }),

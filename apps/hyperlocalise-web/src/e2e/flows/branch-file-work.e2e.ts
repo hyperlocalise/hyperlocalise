@@ -14,14 +14,16 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { projectOverviewHeaderMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-header.messages";
 import { projectOverviewLanguagesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-languages.messages";
-import { importTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
-import { projectFileDeleteDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-delete-dialog.messages";
-import { projectFileMoveDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-move-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { importTranslationsDialogMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
+import { fileDeleteDialogMessages } from "@/packages/files/changing-files/file-delete-dialog.messages";
+import { fileMoveDialogMessages } from "@/packages/files/changing-files/file-move-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
+import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
+import { branchNotFoundMessages } from "@/packages/projects/managing-branches/branch-not-found.messages";
 import { contentEditorPageHeaderMessages } from "@/components/content-editor/page/content-editor-page-header.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -40,7 +42,6 @@ import {
   saveDraft,
   SAVED,
   seedTranslations,
-  skipEditorIntroduction,
 } from "../helpers/content-editor-fixture";
 import {
   provisionNativeProjectFixture,
@@ -155,7 +156,7 @@ async function importTranslations(page: Page, entries: Record<string, string>) {
   await chooseFileAction(page, SOURCE_PATH, projectFileTreeContextMenuMessages.importTranslations);
   const dialog = page.getByRole("dialog", { name: uiText(importTranslationsDialogMessages.title) });
   const file = jsonFile(`${TARGET_LOCALE}.json`, entries);
-  await dialog.locator('input[type="file"]').setInputFiles({
+  await dialog.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
     name: file.name,
     mimeType: file.mimeType,
     buffer: Buffer.from(file.content),
@@ -196,6 +197,7 @@ async function expectOverviewProgress(
 describe("everyday file work on a version branch", () => {
   useE2eBrowser();
 
+  // @journey branch.file
   it(
     "uploads a new version and translates it with AI on the branch only",
     async () => {
@@ -221,6 +223,7 @@ describe("everyday file work on a version branch", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.file.translate
   it(
     "imports, edits, approves and downloads translations of the branch only",
     async () => {
@@ -276,6 +279,7 @@ describe("everyday file work on a version branch", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.file
   it(
     "moves, translates and deletes the branch's file, and leaves main's file in place",
     async () => {
@@ -286,11 +290,13 @@ describe("everyday file work on a version branch", () => {
       await openFilesPage(page, project, SOURCE_PATH, BRANCH);
       await chooseFileAction(page, SOURCE_PATH, projectFileTreeContextMenuMessages.moveFile);
       const moveDialog = page.getByRole("dialog", {
-        name: uiPattern(projectFileMoveDialogMessages.title),
+        name: uiPattern(fileMoveDialogMessages.title),
       });
-      await moveDialog.getByLabel(uiText(projectFileMoveDialogMessages.pathLabel)).fill(movedPath);
       await moveDialog
-        .getByRole("button", { name: uiText(projectFileMoveDialogMessages.confirm) })
+        .getByRole("textbox", { name: uiText(fileMoveDialogMessages.pathLabel) })
+        .fill(movedPath);
+      await moveDialog
+        .getByRole("button", { name: uiText(fileMoveDialogMessages.confirm) })
         .click();
       await moveDialog.waitFor({ state: "hidden", timeout: 30_000 });
       await fileRow(page, movedPath).waitFor({ state: "visible", timeout: 30_000 });
@@ -306,9 +312,7 @@ describe("everyday file work on a version branch", () => {
       await openFilesPage(page, project, movedPath, BRANCH);
       await chooseFileAction(page, movedPath, projectFileTreeContextMenuMessages.deleteFile);
       const confirm = page.getByRole("alertdialog");
-      await confirm
-        .getByRole("button", { name: uiText(projectFileDeleteDialogMessages.confirm) })
-        .click();
+      await confirm.getByRole("button", { name: uiText(fileDeleteDialogMessages.confirm) }).click();
       await confirm.waitFor({ state: "hidden", timeout: 30_000 });
       await fileRow(page, movedPath).waitFor({ state: "hidden", timeout: 30_000 });
       expect(await readBranchFilePaths(projectId, BRANCH)).toEqual([]);
@@ -319,6 +323,7 @@ describe("everyday file work on a version branch", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.file.stay
   it(
     "stays on the branch after a reload and a visit to the editor, and keeps its new file off main",
     async () => {
@@ -349,10 +354,9 @@ describe("everyday file work on a version branch", () => {
           url.pathname.endsWith("/content-editor") && url.searchParams.get("branch") === BRANCH,
         { timeout: PAGE_TIMEOUT_MS },
       );
-      await skipEditorIntroduction(page);
       await page
         .getByRole("link", {
-          name: uiText(contentEditorPageHeaderMessages.backToFilesLabel),
+          name: uiText(contentEditorPageHeaderMessages.backToFiles),
           exact: true,
         })
         .click();
@@ -366,6 +370,7 @@ describe("everyday file work on a version branch", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.file.stay
   it(
     "creates a job for the branch the overview shows, and shows each branch's own progress",
     async () => {
@@ -408,6 +413,7 @@ describe("everyday file work on a version branch", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.file.gone
   it(
     "says a branch does not exist, offers no upload there, and leads back to main",
     async () => {
@@ -416,15 +422,13 @@ describe("everyday file work on a version branch", () => {
 
       await gotoFilesPage(page, project, missing);
       await page
-        .getByText(uiText(projectFilesPageContentMessages.branchNotFoundTitle), { exact: true })
+        .getByText(uiText(branchNotFoundMessages.branchNotFoundTitle), { exact: true })
         .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
       await page
-        .getByText(
-          uiText(projectFilesPageContentMessages.branchNotFoundDescription, { branch: missing }),
-        )
+        .getByText(uiText(branchNotFoundMessages.branchNotFoundDescription, { branch: missing }))
         .waitFor({ state: "visible" });
       for (const action of [
-        projectFilesPageContentMessages.addFiles,
+        addFilesButtonMessages.addFiles,
         projectFilesPageContentMessages.importTranslations,
       ]) {
         expect(await page.getByRole("button", { name: uiText(action), exact: true }).count()).toBe(
@@ -436,7 +440,7 @@ describe("everyday file work on a version branch", () => {
 
       await page
         .getByRole("button", {
-          name: uiText(projectFilesPageContentMessages.viewDefaultBranch, { branch: MAIN }),
+          name: uiText(branchNotFoundMessages.viewDefaultBranch, { branch: MAIN }),
           exact: true,
         })
         .click();

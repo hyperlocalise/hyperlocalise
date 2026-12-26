@@ -12,14 +12,26 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { protectIterableHandlebars, restoreIterableHandlebars } from "./handlebars";
+import {
+  ITERABLE_HANDLEBARS_PATTERN,
+  protectIterableHandlebars,
+  restoreIterableHandlebars,
+} from "./handlebars";
 
 describe("iterable handlebars", () => {
-  it("protects Handlebars as HTML comments and restores it", () => {
-    const source = "Hello {{${first_name}}} {% if x %}yes{% endif %}";
-    const protectedText = protectIterableHandlebars(source);
-    expect(protectedText.text).toContain("<!--HL_ITERABLE_HANDLEBARS_0-->");
-    expect(protectedText.text).not.toContain("{{");
-    expect(restoreIterableHandlebars(protectedText.text, protectedText.tokens)).toBe(source);
+  it("leaves variables in sentences, and takes out the tags that stand alone", () => {
+    const source =
+      "<title>{{subject}}</title><p>Hello {{firstName}}</p>{{#if vip}}<p>Lounge</p>{{/if}}";
+    const { text, tokens } = protectIterableHandlebars(source);
+    expect(text).toContain("<p>Hello {{firstName}}</p>");
+    expect(tokens).toEqual(["<title>{{subject}}</title>", "{{#if vip}}", "{{/if}}"]);
+    expect(restoreIterableHandlebars(text, tokens)).toBe(source);
+  });
+
+  it("finds each kind of variable", () => {
+    const found = "{{firstName}} {{{html}}} {{#if vip}} {% if x %}".match(
+      new RegExp(ITERABLE_HANDLEBARS_PATTERN, "g"),
+    );
+    expect(found).toEqual(["{{firstName}}", "{{{html}}}", "{{#if vip}}"]);
   });
 });

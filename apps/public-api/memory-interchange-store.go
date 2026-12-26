@@ -95,6 +95,7 @@ func (s *postgresStore) exportMemoryEntries(ctx context.Context, actor principal
 	}
 	sqlQuery, args := memoryinterchange.ExportQuery(memory.ID, memoryinterchange.ExportFilter{
 		SourceLocale: query.SourceLocale, TargetLocale: query.TargetLocale, ReviewStatus: query.ReviewStatus,
+		TargetLocales: memory.readLocales,
 	})
 	rows, err := s.pool.Query(ctx, sqlQuery, args...)
 	if err != nil {
@@ -242,7 +243,10 @@ func recordMemoryImportAttempt(ctx context.Context, tx pgx.Tx, actor principal, 
 	}
 	issues := make([]memoryinterchange.Issue, 0, len(result.Issues))
 	for _, issue := range result.Issues {
-		issues = append(issues, memoryinterchange.Issue(issue))
+		issues = append(issues, memoryinterchange.Issue{
+			Severity: issue.Severity, Code: issue.Code, Message: issue.Message,
+			UnitIndex: issue.UnitIndex, Tuid: issue.Tuid,
+		})
 	}
 	if err := memoryimport.RecordIssues(ctx, tx, attemptID, issues); err != nil {
 		return "", fmt.Errorf("record import diagnostics: %w", err)

@@ -12,14 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { mergePluralSuggestion } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { useContentEditorEditorHotkeys } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
-import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
+import { useContentEditorEditorHotkeys } from "@/packages/content-editor/editing-one-string/use-editing-shortcuts";
+import type { ContentEditorSegmentStatus } from "@/packages/strings/describing-strings/string-types";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 
@@ -403,39 +404,39 @@ export function ContentEditorVisualEditorWorkspace({
         textSize="xsmall"
         textTone="subtle"
       >
-        <p>
+        <Text size="inherit">
           <FormattedMessage
             {...contentEditorVisualEditorMessages.footerCopyright}
             values={{ year: 2026 }}
           />
-        </p>
+        </Text>
         <Row spacing="1.5u" alignY="center" width="auto">
-          <span>
+          <Text tagName="span" size="inherit">
             <FormattedMessage
               {...contentEditorVisualEditorMessages.statusBarProgress}
               values={{ done: reviewedCount, total: segments.length }}
             />
-          </span>
-          <span>
+          </Text>
+          <Text tagName="span" size="inherit">
             <FormattedMessage
               {...contentEditorVisualEditorMessages.statusBarRemaining}
               values={{ count: remainingCount }}
             />
-          </span>
+          </Text>
         </Row>
         <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+          <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
             <KbdGroup>
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
             </KbdGroup>
             <FormattedMessage {...contentEditorVisualEditorMessages.navigateHint} />
           </Box>
-          <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+          <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
             <Kbd>tab</Kbd>
             <FormattedMessage {...contentEditorVisualEditorMessages.nextOpenHint} />
           </Box>
-          <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+          <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
             <Kbd>esc</Kbd>
             <FormattedMessage {...contentEditorVisualEditorMessages.deselectHint} />
           </Box>

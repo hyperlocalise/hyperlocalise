@@ -81,8 +81,8 @@ function sameDocument(indexedId: string, documentId: string) {
 
 /**
  * Uploads the world's guideline as the upload page does, with no project and not for all projects
- * unless `isGlobal`, or a new file for the guideline `documentId`. Returns before the worker reads
- * the file.
+ * unless `isGlobal`, for every language unless `locales`, or a new file for the guideline
+ * `documentId`. Returns before the worker reads the file.
  */
 export async function uploadGuideline(
   auth: GoSvcAuth,
@@ -91,13 +91,17 @@ export async function uploadGuideline(
     content = world.content,
     documentId,
     isGlobal,
-  }: { content?: string; documentId?: string; isGlobal?: boolean } = {},
+    locales = [],
+  }: { content?: string; documentId?: string; isGlobal?: boolean; locales?: string[] } = {},
 ) {
   const form = new FormData();
   form.set("title", world.title);
   form.set("file", new Blob([content], { type: "text/plain" }), world.title);
   if (isGlobal !== undefined) {
     form.set("is_global", String(isGlobal));
+  }
+  for (const locale of locales) {
+    form.append("locale", locale);
   }
   const path = ["guidelines", "documents", ...(documentId ? [documentId] : [])];
   const response = await fetch(goSvcOrgUrl(auth, world.slug, ...path), {
@@ -216,14 +220,8 @@ async function translateString(
   return finished.id;
 }
 
-/** What a translation of the world's string in the project used of the guideline, if anything. */
-export async function guidelineUse(
-  world: GuidelineWorld,
-  project: NativeProjectFixture,
-  documentId: string,
-  targetLocale = "fr-FR",
-) {
-  const jobId = await translateString(world, project, targetLocale);
+/** What a translation job used of the guideline, if anything. */
+export async function jobGuidelineUse(jobId: string, documentId: string) {
   const [job] = await db
     .select({ provenance: schema.jobs.generationProvenance })
     .from(schema.jobs)
@@ -233,6 +231,16 @@ export async function guidelineUse(
   return provenance!.guidelines.documents.find((document) =>
     sameDocument(document.documentId, documentId),
   );
+}
+
+/** What a translation of the world's string in the project used of the guideline, if anything. */
+export async function guidelineUse(
+  world: GuidelineWorld,
+  project: NativeProjectFixture,
+  documentId: string,
+  targetLocale = "fr-FR",
+) {
+  return jobGuidelineUse(await translateString(world, project, targetLocale), documentId);
 }
 
 /** Whether a translation of the world's string in the project used the guideline. */

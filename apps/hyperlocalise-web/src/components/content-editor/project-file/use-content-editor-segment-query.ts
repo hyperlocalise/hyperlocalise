@@ -37,14 +37,14 @@ import {
 import { useIntl } from "react-intl";
 
 import type { ProjectFileCatTargetRow } from "@/api/routes/project/project.schema";
-import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
+import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
 import type { ProjectFileContentEditorResponse } from "@/api/routes/project/project.schema";
 
 import {
   isServerQueueFilter,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { NextUntranslatedLookup } from "@/components/content-editor/workspace/controllers/content-editor-navigation-controller";
 import { mergeContentEditorQueuePages } from "@/components/content-editor/queue/merge-content-editor-queue-pages";
 import {
@@ -57,7 +57,7 @@ import {
 } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
 import {
   advancedQueueTimeZoneParam,
-  serializeAdvancedQueueFilter,
+  advancedQueueFilterRequestParam,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
@@ -70,6 +70,7 @@ import {
   type ProjectFileContentEditorQueuePage,
   type ProjectFileContentEditorQueuePageParam,
 } from "./project-file-content-editor-api";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import {
   isSourceFileIngestInProgress,
   sourceFileIngestPollIntervalMs,
@@ -238,7 +239,7 @@ export function useContentEditorSegmentQuery(input: {
     return input.externalResourceId ?? discoveredExternalResourceIdRef.current;
   }, [input.externalResourceId]);
 
-  const serializedQueueAdvanced = serializeAdvancedQueueFilter(queueAdvanced);
+  const serializedQueueAdvanced = advancedQueueFilterRequestParam(queueAdvanced);
   const baseQueryKey = useMemo(
     () =>
       projectFileCatBaseQueryKey({
@@ -443,6 +444,7 @@ export function useContentEditorSegmentQuery(input: {
     liveSync,
   });
 
+  const [isImportLive, setIsImportLive] = useState(false);
   // The offset of the next page when it is read to find a linked string, not to be shown.
   const seekPageOffsetRef = useRef<number | null>(null);
   const contentEditorQuery = useInfiniteQuery<
@@ -474,7 +476,7 @@ export function useContentEditorSegmentQuery(input: {
         return KEPT_ROWS_RETRY_MS;
       }
       return isSourceFileIngestInProgress(page.ingestState)
-        ? sourceFileIngestPollIntervalMs
+        ? livePollInterval(isImportLive, query, sourceFileIngestPollIntervalMs)
         : false;
     },
     // Infinite scroll keeps every page it has loaded: scrolling back up never
@@ -504,6 +506,15 @@ export function useContentEditorSegmentQuery(input: {
       prepared.commit();
       return page;
     },
+  });
+
+  useProjectStatusChanges({
+    projectId: input.projectId,
+    kind: "imports",
+    enabled: isSourceFileIngestInProgress(contentEditorQuery.data?.pages[0]?.ingestState),
+    onChange: () => void queryClient.invalidateQueries({ queryKey: baseQueryKey }),
+    onLive: setIsImportLive,
+    minIntervalMs: sourceFileIngestPollIntervalMs,
   });
 
   // Edits waiting on the server are shown on top of the rows the server last sent.

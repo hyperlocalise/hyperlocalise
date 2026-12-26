@@ -14,25 +14,24 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorActivityFiltersMessages } from "@/components/content-editor/activity-log/content-editor-activity-filters.messages";
+import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { contentEditorActivityFiltersMessages } from "@/packages/content-editor/viewing-activity/activity-filters.messages";
 import { contentEditorActivityLogMessages } from "@/components/content-editor/activity-log/content-editor-activity-log.messages";
-import { contentEditorSegmentActivityListMessages } from "@/components/content-editor/activity-log/content-editor-segment-activity-list.messages";
-import { contentEditorCommentThreadsMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
+import { contentEditorSegmentActivityListMessages } from "@/packages/content-editor/viewing-activity/activity-list.messages";
+import { contentEditorCommentThreadsMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import {
-  contentEditorBulkBarMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorQueuePanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -110,7 +109,7 @@ function translationBox(row: Locator) {
 }
 
 async function approveSelected(page: Page) {
-  await button(page, uiText(contentEditorQueuePanelMessages.bulkApprove)).click();
+  await button(page, uiText(bulkActionMessages.bulkApprove)).click();
 }
 
 /** Waits for a toast or other message with exactly this text. */
@@ -152,6 +151,7 @@ async function readSegmentEvents(keyId: string) {
 describe("reviewer in the editor", () => {
   useE2eBrowser();
 
+  // @journey review.approve
   it(
     "approves each string that is not approved with the keyboard",
     async () => {
@@ -162,7 +162,7 @@ describe("reviewer in the editor", () => {
       await filterQueue(
         page,
         contentEditorQueueFilterCategoryMessages.status,
-        uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+        uiText(filterNameMessages.filterNeedsReview),
       );
       await editorRow(page, "Pay now").waitFor({ state: "detached" });
 
@@ -193,6 +193,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.approve.edit
   it(
     "edits a draft and approves it in one step, keeping both authors in its history",
     async () => {
@@ -239,8 +240,8 @@ describe("reviewer in the editor", () => {
         .filter({ has: page.locator("ins") });
       await edit.first().waitFor();
       await approval.first().waitFor();
-      expect(await approval.first().locator("del").allTextContents()).toContain("Votre");
-      expect(await approval.first().locator("ins").allTextContents()).toContain("Mon");
+      expect(await approval.first().locator("del").innerText()).toContain("Votre");
+      expect(await approval.first().locator("ins").innerText()).toContain("Mon");
       expect(await approval.first().locator("time").count()).toBe(1);
       expect(await edit.first().locator("time").count()).toBe(1);
 
@@ -257,6 +258,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.comment > edit.work
   it(
     "sends a draft back with a comment that the translator finds and fixes",
     async () => {
@@ -276,7 +278,7 @@ describe("reviewer in the editor", () => {
       await page.keyboard.type(note);
       // The approve shortcut does nothing while typing a comment.
       await page.keyboard.press("ControlOrMeta+Enter");
-      await button(page, uiText(contentEditorEditorPanelMessages.addComment)).click();
+      await button(page, uiText(commentsMessages.addComment)).click();
       const comments = schema.projectTranslationComments;
       await vi.waitFor(async () => {
         const saved = await db
@@ -292,8 +294,8 @@ describe("reviewer in the editor", () => {
       await openContentEditor(page, project, file.sourcePath);
       await filterQueue(
         page,
-        contentEditorQueueFilterCategoryMessages.other,
-        uiText(contentEditorQueuePanelMessages.filterWithComments),
+        contentEditorAdvancedFilterMessages.comments,
+        uiText(contentEditorQueueFilterCategoryMessages.withComments),
       );
       await editorRow(page, "Pay now").waitFor({ state: "detached" });
       await editorRow(page, "Cancel order").waitFor({ state: "detached" });
@@ -316,6 +318,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.bulk
   it(
     "bulk approves exactly the three ticked strings",
     async () => {
@@ -351,6 +354,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.approve.source
   it(
     "approves a string whose source changed and clears its badge",
     async () => {
@@ -438,6 +442,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.history
   it(
     "lists each change in the file activity with its author and time, and filters it",
     async () => {
@@ -494,6 +499,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.bulk > after.download
   it(
     "approves every string with Select all loaded, and the approved download has them all",
     async () => {
@@ -552,6 +558,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.bulk.skips
   it(
     "skips untranslated and Must fix strings in a bulk approve and counts them",
     async () => {
@@ -577,7 +584,7 @@ describe("reviewer in the editor", () => {
 
       const reviewerId = await signInAs("reviewer", REVIEWER);
       const { base, headers } = await openContentEditorWithAuth(page, project, file.sourcePath);
-      await tickRows(page, ["Welcome, {name}", "Hello, {name}", "Goodbye"]);
+      await tickRows(page, ["Welcome,", "Hello,", "Goodbye"]);
       await approveSelected(page);
       await expectMessage(
         page,
@@ -619,6 +626,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.bulk.skips
   it(
     "leaves locked strings alone in a bulk approve",
     async () => {
@@ -655,6 +663,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.approve.stale
   it(
     "refuses to approve over text the reviewer never saw, then shows it",
     async () => {
@@ -719,6 +728,7 @@ describe("reviewer in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey review.refused
   it.each(["member", "developer"] as const)(
     "gives a %s no way to approve, and the API refuses",
     async (role) => {
@@ -727,10 +737,8 @@ describe("reviewer in the editor", () => {
       await signInAs(role);
       const { base, headers } = await openContentEditorWithAuth(page, project, file.sourcePath);
       await editorRow(page, "Your cart").waitFor();
-      expect(await button(page, uiText(contentEditorEditorPanelMessages.approve)).count()).toBe(0);
-      expect(await button(page, uiText(contentEditorQueuePanelMessages.bulkApprove)).count()).toBe(
-        0,
-      );
+      expect(await button(page, uiText(translationActionsMessages.approve)).count()).toBe(0);
+      expect(await button(page, uiText(bulkActionMessages.bulkApprove)).count()).toBe(0);
 
       const string = { sourcePath: file.sourcePath, targetLocale: FRENCH };
       const save = await page.request.post(base + "/files/detail/cat/translations", {

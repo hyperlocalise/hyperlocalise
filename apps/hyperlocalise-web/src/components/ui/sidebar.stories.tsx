@@ -10,11 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FolderSimpleIcon } from "@phosphor-icons/react";
+import { InboxIcon } from "@/components/ui/app-icons";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { inboxUnreadBadgeClassName } from "@/components/app-shell/inbox-unread-badge";
-
+import { Input } from "./input";
+import { Box } from "./layout/box";
+import { Text } from "./typography";
 import {
   Sidebar,
   SidebarContent,
@@ -23,7 +26,6 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
-  SidebarInput,
   SidebarInset,
   SidebarMenu,
   SidebarMenuBadge,
@@ -41,17 +43,24 @@ import {
 const meta = {
   title: "UI/Sidebar",
   component: Sidebar,
+  subcomponents: { SidebarMenuButton, SidebarMenuSubButton, SidebarTrigger },
+  tags: ["autodocs"],
+  // The panel is fixed to the screen, so on the documentation page it needs a frame of its own.
+  parameters: { docs: { story: { inline: false, height: "480px" } } },
+  args: { side: "start", variant: "sidebar", collapsible: "icon" },
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof Sidebar>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <SidebarProvider className="min-h-[28rem] rounded-2xl border">
-      <Sidebar collapsible="icon">
+/** The page goes in `SidebarInset`. `SidebarTrigger` folds the sidebar to icons, or hides it. */
+export const Default: Story = {
+  render: (args) => (
+    <SidebarProvider>
+      <Sidebar {...args}>
         <SidebarHeader>
-          <SidebarInput placeholder="Search projects" />
+          <Input aria-label="Search projects" size="sm" placeholder="Search projects" />
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>
@@ -60,15 +69,13 @@ export const Overview: Story = {
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton isActive>Inbox</SidebarMenuButton>
-                  <SidebarMenuBadge className={inboxUnreadBadgeClassName}>9+</SidebarMenuBadge>
+                  <SidebarMenuBadge>9+</SidebarMenuBadge>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton>Projects</SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton variant="outline" size="sm">
-                    Marketing site
-                  </SidebarMenuButton>
+                  <SidebarMenuButton>Marketing site</SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuSkeleton showIcon />
@@ -87,11 +94,13 @@ export const Overview: Story = {
         <SidebarSeparator />
         <SidebarFooter>Signed in</SidebarFooter>
       </Sidebar>
-      <SidebarInset className="p-6">
-        <SidebarTrigger />
-        <p className="mt-4 text-sm text-muted-foreground">
-          Inset content shows alongside the sidebar.
-        </p>
+      <SidebarInset>
+        <Box padding="3u">
+          <SidebarTrigger />
+          <Text size="small" tone="subtle">
+            Inset content shows alongside the sidebar.
+          </Text>
+        </Box>
       </SidebarInset>
     </SidebarProvider>
   ),
@@ -103,7 +112,8 @@ export const Overview: Story = {
 
 /** The panel, its reserved space and its border all move to the right edge. */
 export const RightToLeft: Story = {
-  ...Overview,
+  tags: ["!autodocs"],
+  render: Default.render,
   globals: { direction: "rtl" },
   play: async ({ canvasElement }) => {
     const box = (slot: string) =>
@@ -116,5 +126,45 @@ export const RightToLeft: Story = {
     await expect(box("sidebar-inset").right).toBeLessThanOrEqual(
       box("sidebar-container").left + 17,
     );
+  },
+};
+
+/** Folded to icons, each item is named by its tooltip, and a count sits on the icon. */
+export const Narrow: Story = {
+  render: () => (
+    <SidebarProvider defaultOpen={false}>
+      <Sidebar collapsible="icon">
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton isActive tooltip="Inbox">
+                  <InboxIcon weight="fill" />
+                  <span>Inbox</span>
+                </SidebarMenuButton>
+                <SidebarMenuBadge appearance="dot" />
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton tooltip="Projects">
+                  <FolderSimpleIcon />
+                  <span>Projects</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <Box padding="3u">
+          <SidebarTrigger />
+        </Box>
+      </SidebarInset>
+    </SidebarProvider>
+  ),
+  play: async ({ canvas }) => {
+    const item = canvas.getByRole("button", { name: "Inbox" }).getBoundingClientRect();
+    await expect([item.width, item.height]).toEqual([36, 36]);
+    await expect(canvas.queryByText("Workspace")).not.toBeVisible();
   },
 };

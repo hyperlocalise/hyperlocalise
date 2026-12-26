@@ -146,12 +146,12 @@ describe("computed layout in Chromium", () => {
     await mount(
       <Box>
         <Row spacing="1u" width="content" wrap="wrap" alignX="start" alignY="center">
-          <Badge className="h-auto min-h-5">{longLabel}</Badge>
-          <Badge className="h-auto min-h-5">Demnächst verfügbar</Badge>
+          <Badge multiline>{longLabel}</Badge>
+          <Badge multiline>Demnächst verfügbar</Badge>
         </Row>
         <Row spacing="1u" width="content" wrap="wrap" alignX="start" alignY="center">
-          <Button className="h-auto min-h-8">{longLabel}</Button>
-          <Button className="h-auto min-h-8">Alle Integrationen</Button>
+          <Button height="content">{longLabel}</Button>
+          <Button height="content">Alle Integrationen</Button>
         </Row>
         <Row spacing="1u" width="content">
           <span>Short</span>

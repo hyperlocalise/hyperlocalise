@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { hasCapability } from "@/api/auth/policy";
+import { decodeMemoryRouteId } from "@/lib/memory/translation-memory-query";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { TranslationMemoryDetailPageContent } from "./_components/translation-memory-detail-page-content";
@@ -32,9 +34,13 @@ async function TranslationMemoryDetailPageLoader({
   params: Promise<{ organizationSlug: string; memoryId: string }>;
 }) {
   const { organizationSlug, memoryId } = await params;
-  await requireAppAuthContext({ organizationSlug });
+  const auth = await requireAppAuthContext({ organizationSlug });
 
   return (
-    <TranslationMemoryDetailPageContent organizationSlug={organizationSlug} memoryId={memoryId} />
+    <TranslationMemoryDetailPageContent
+      organizationSlug={organizationSlug}
+      memoryId={decodeMemoryRouteId(memoryId)}
+      canManageIntegrations={hasCapability(auth.membership.role, "integrations:write")}
+    />
   );
 }

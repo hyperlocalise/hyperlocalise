@@ -3,7 +3,6 @@ package tmscatalog
 import (
 	"context"
 	"errors"
-	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -148,7 +147,7 @@ func (l *lokalise) GetTask(ctx context.Context, projectID, taskID string) (*Task
 func (l *lokalise) task(ctx context.Context, projectID, taskID string) (*lokaliseTask, error) {
 	id, err := strconv.ParseInt(strings.TrimSpace(taskID), 10, 64)
 	if projectID == "" || err != nil || id <= 0 {
-		return nil, nil
+		return nil, nil //nolint:nilerr // an ID Lokalise never gives out is a task that does not exist
 	}
 	var body struct {
 		Task *lokaliseTask `json:"task"`
@@ -284,11 +283,12 @@ func (l *lokalise) LocaleReadiness(ctx context.Context, projectID, languageID st
 	return out, nil
 }
 
+// percentOf rounds down: 100 means that nothing is left.
 func percentOf(part, total int) int {
 	if total <= 0 {
 		return 0
 	}
-	return int(math.Round(float64(part) * 100 / float64(total)))
+	return part * 100 / total
 }
 
 func mapLokaliseTask(projectID string, task lokaliseTask) Task {

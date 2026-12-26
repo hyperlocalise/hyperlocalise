@@ -16,8 +16,10 @@ import { createHash } from "node:crypto";
 import { db, schema } from "@/lib/database/client";
 import {
   ensureDefaultNativeProjectMemoryForProject,
+  listAttachedProjectMemories,
   listAttachedProjectMemoryIds,
   listWritableProjectMemoryIds,
+  type AttachedProjectMemories,
 } from "@/lib/memory/ensure-default-native-project-memory";
 import { incrementMemoryEntryVersionSql } from "@/lib/memory/memory-entry-lifecycle";
 import {
@@ -31,8 +33,9 @@ import {
 } from "@/lib/providers/contracts/translation-memory-match";
 import { listHiddenProjectTranslationKeysForSourcePath } from "@/lib/projects/translations/project-translation-service";
 import { isSameAsSourceMemoryPrefill } from "@/lib/projects/translations/should-retry-same-as-source-prefill";
-import type { MemoryMatch } from "@/lib/reporting/memory-match-index";
+import { memoryMatchScore, type MemoryMatch } from "@/lib/reporting/memory-match-index";
 import { findBestMemoryMatches } from "@/lib/reporting/memory-matches";
+import { adaptMemoryTranslation } from "@/lib/translation/adapt-memory-translation";
 import {
   memoryEntryContextKey,
   type MemoryUnitContext,
@@ -40,6 +43,7 @@ import {
 import {
   EXACT_MEMORY_MATCH_SCORE,
   IN_CONTEXT_MEMORY_MATCH_SCORE,
+  penalizedMemoryMatchScore,
 } from "@/lib/translation/memory-match-score";
 import {
   isMemoryLookupSized,
@@ -52,7 +56,8 @@ export type FileTranslationMemoryReuseResult = {
   /**
    * The match score of each prefilled key on the scale Reports uses (`memoryMatchScore`): 100
    * only when the memory holds exactly this source text, and 101 when that unit was also
-   * translated under the key's own string key and context note (in context).
+   * translated under the key's own string key and context note (in context). A match from a memory
+   * with a match penalty scores that much less.
    */
   scoresByKey: Record<string, number>;
 };
@@ -185,10 +190,12 @@ export class FileTranslationMemoryStore {
       return emptyFileTranslationMemoryReuseResult();
     }
 
-    const memoryIds = await this.searchableMemoryIds(input.projectId);
+    const { memoryIds, penalties } = await this.searchableMemories(input.projectId);
     if (memoryIds.length === 0) {
       return emptyFileTranslationMemoryReuseResult();
     }
+    const penaltyOf = (memoryId: string) => penalties[memoryId] ?? 0;
+    const threshold = input.memoryThreshold ?? EXACT_MEMORY_MATCH_SCORE;
 
     const lookup = {
       memoryIds,
@@ -221,30 +228,40 @@ export class FileTranslationMemoryStore {
     const result = emptyFileTranslationMemoryReuseResult();
     for (const unit of units) {
       const contextKey = memoryEntryContextKey(input.sourceContexts?.[unit.key]);
-      const exactKeys = memoryIds.map((memoryId) =>
-        [memoryId, unit.sourceText, input.targetLocale].join("\0"),
-      );
-      const inContext = contextKey
-        ? exactKeys
-            .map((unitKey) => inContextByUnit.get([unitKey, contextKey].join("\0")))
-            .find((row) => row !== undefined)
-        : undefined;
-      const row =
-        inContext ?? exactKeys.map((unitKey) => reusableByUnit.get(unitKey)).find(Boolean);
-      if (!row) {
+      // The first memory with the highest score wins, and with equal penalties a unit in context
+      // wins over one that is not.
+      let best: { row: MemoryLookupRow; score: number; inContext: boolean } | undefined;
+      for (const memoryId of memoryIds) {
+        const unitKey = [memoryId, unit.sourceText, input.targetLocale].join("\0");
+        const contextRow = contextKey
+          ? inContextByUnit.get([unitKey, contextKey].join("\0"))
+          : undefined;
+        const row = contextRow ?? reusableByUnit.get(unitKey);
+        if (!row) continue;
+        const inContext = contextRow !== undefined;
+        const score = penalizedMemoryMatchScore(
+          inContext ? IN_CONTEXT_MEMORY_MATCH_SCORE : EXACT_MEMORY_MATCH_SCORE,
+          penaltyOf(memoryId),
+        );
+        if (!best || score > best.score || (score === best.score && inContext && !best.inContext)) {
+          best = { row, score, inContext };
+        }
+      }
+      if (!best || best.score < threshold) {
         continue;
       }
-      const score = inContext ? IN_CONTEXT_MEMORY_MATCH_SCORE : EXACT_MEMORY_MATCH_SCORE;
-      result.prefilled[unit.key] = row.targetText;
-      result.matchesByKey[unit.key] = [toMatchUsage(row, score)];
-      result.scoresByKey[unit.key] = score;
+      result.prefilled[unit.key] = best.row.targetText;
+      result.matchesByKey[unit.key] = [toMatchUsage(best.row, best.score)];
+      result.scoresByKey[unit.key] = best.score;
     }
 
-    const threshold = input.memoryThreshold ?? EXACT_MEMORY_MATCH_SCORE;
     if (threshold >= EXACT_MEMORY_MATCH_SCORE) {
       return result;
     }
-    const remaining = units.filter((unit) => !(unit.key in result.prefilled));
+    // An exact match lowered by a penalty can lose to a closer fuzzy one of another memory.
+    const remaining = units.filter(
+      (unit) => (result.scoresByKey[unit.key] ?? 0) < EXACT_MEMORY_MATCH_SCORE,
+    );
     if (remaining.length === 0) {
       return result;
     }
@@ -253,6 +270,7 @@ export class FileTranslationMemoryStore {
       (await findBestMemoryMatches(
         {
           ...lookup,
+          penalties,
           organizationId: input.organizationId,
           projectId: input.projectId,
           jobId: input.jobId,
@@ -295,21 +313,33 @@ export class FileTranslationMemoryStore {
       if (!match?.normalizedText || match.score < threshold) continue;
       const candidates = rowsByNormalized.get(match.normalizedText);
       if (!candidates?.length) continue;
-      const row = [...candidates]
-        .sort(newestUnitFirst)
-        .reduce((winner, candidate) =>
-          (memoryRank.get(candidate.memoryId) ?? 0) < (memoryRank.get(winner.memoryId) ?? 0)
-            ? candidate
-            : winner,
-        );
-      if (
-        isSameAsSourceMemoryPrefill({ sourceText: unit.sourceText, targetText: row.targetText })
-      ) {
+      const row = [...candidates].sort(newestUnitFirst).reduce((winner, candidate) => {
+        const penalty = penaltyOf(candidate.memoryId) - penaltyOf(winner.memoryId);
+        const rank =
+          (memoryRank.get(candidate.memoryId) ?? 0) - (memoryRank.get(winner.memoryId) ?? 0);
+        return (penalty || rank) < 0 ? candidate : winner;
+      });
+      // The unit may sit in a memory with another penalty than the one the match came from.
+      const penalty = penaltyOf(row.memoryId);
+      const score =
+        penalty > 0
+          ? penalizedMemoryMatchScore(memoryMatchScore(unit.sourceText, row.sourceText), penalty)
+          : match.score;
+      if (score < threshold || score <= (result.scoresByKey[unit.key] ?? 0)) continue;
+      // The entry's numbers, tags and placeholders become the string's own where that is certain.
+      // The score stays that of the entry, so a person still checks it.
+      const targetText =
+        adaptMemoryTranslation({
+          source: unit.sourceText,
+          entrySource: row.sourceText,
+          entryTarget: row.targetText,
+        }) ?? row.targetText;
+      if (isSameAsSourceMemoryPrefill({ sourceText: unit.sourceText, targetText })) {
         continue;
       }
-      result.prefilled[unit.key] = row.targetText;
-      result.matchesByKey[unit.key] = [toMatchUsage(row, match.score)];
-      result.scoresByKey[unit.key] = match.score;
+      result.prefilled[unit.key] = targetText;
+      result.matchesByKey[unit.key] = [toMatchUsage(row, score)];
+      result.scoresByKey[unit.key] = score;
     }
     return result;
   }
@@ -345,13 +375,14 @@ export class FileTranslationMemoryStore {
     if (sourceTexts.length === 0) {
       return matches;
     }
-    const memoryIds = await this.searchableMemoryIds(input.projectId);
+    const { memoryIds, penalties } = await this.searchableMemories(input.projectId);
     if (memoryIds.length === 0) {
       return matches;
     }
     const best = await findBestMemoryMatches(
       {
         memoryIds,
+        penalties,
         sourceLocale: input.sourceLocale,
         targetLocale: input.targetLocale,
         organizationId: input.organizationId,
@@ -366,11 +397,14 @@ export class FileTranslationMemoryStore {
     return matches;
   }
 
-  /** The project's attached memories it may search, in attachment order: the first match wins. */
-  async searchableMemoryIds(projectId: string): Promise<string[]> {
-    const attachedMemoryIds = await listAttachedProjectMemoryIds(projectId);
+  /**
+   * The project's attached memories it may search, in attachment order, with their match penalties.
+   */
+  async searchableMemories(projectId: string): Promise<AttachedProjectMemories> {
+    const { memoryIds: attachedMemoryIds, penalties } =
+      await listAttachedProjectMemories(projectId);
     if (attachedMemoryIds.length === 0) {
-      return [];
+      return { memoryIds: [], penalties: {} };
     }
     const searchableMemories = await db
       .select({
@@ -387,7 +421,7 @@ export class FileTranslationMemoryStore {
     const searchableIds = new Set(
       searchableMemories.filter(isMemorySearchableForExecution).map((memory) => memory.id),
     );
-    return attachedMemoryIds.filter((id) => searchableIds.has(id));
+    return { memoryIds: attachedMemoryIds.filter((id) => searchableIds.has(id)), penalties };
   }
 
   private async loadEntriesByNormalizedSource(
@@ -575,7 +609,7 @@ export async function findFileTranslationMemoryFuzzyMatches(
 }
 
 export async function listSearchableFileTranslationMemoryIds(projectId: string) {
-  return defaultFileMemoryStore.searchableMemoryIds(projectId);
+  return (await defaultFileMemoryStore.searchableMemories(projectId)).memoryIds;
 }
 
 export async function persistFileTranslationMemoryEntries(

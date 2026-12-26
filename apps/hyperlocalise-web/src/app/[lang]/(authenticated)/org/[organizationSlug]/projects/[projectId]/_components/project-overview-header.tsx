@@ -12,18 +12,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LockedNote } from "@/components/ui/locked";
+import { NoValue } from "@/components/ui/no-value";
+import { Language } from "@/components/ui/language";
+import {
+  BranchesIcon,
+  ContentEditorIcon,
+  ProjectFilesIcon,
+  SettingsIcon,
+} from "@/components/ui/app-icons";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRightIcon,
   CaretDownIcon,
   CheckIcon,
   DatabaseIcon,
-  EyeIcon,
-  FileTextIcon,
-  GearSixIcon,
   GitBranchIcon,
-  NotePencilIcon,
   PlusCircleIcon,
   PlusIcon,
   SidebarSimpleIcon,
@@ -38,6 +43,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -51,15 +57,19 @@ import {
   type PopoverController,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Text, TypographyH1 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
-import { RelativeTime } from "@/components/ui/relative-time";
 import { SearchField } from "@/components/ui/search-field";
 
-import type { ProjectListRow } from "../../_components/project-list";
+import {
+  ProjectDueDateButton,
+  ProjectDueDate,
+} from "@/packages/projects/tracking-projects/project-due-date";
+import { ConnectionState } from "@/packages/integrations/browsing-integrations/connection-state";
+import type { ContentSource } from "@/packages/projects/tracking-syncs/content-source";
+import { SourceState } from "@/packages/projects/tracking-syncs/source-state";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
 
@@ -126,15 +136,17 @@ function BranchSwitcher({
       }}
     >
       <PopoverTrigger
-        className="inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-open:bg-muted data-open:text-foreground"
+        render={<Button type="button" variant="quiet" size="sm" flushStart />}
         aria-label={intl.formatMessage(messages.switchBranchLabel, { branch: currentBranch })}
       >
-        <GitBranchIcon className="size-3.5" />
-        <span className="max-w-40 truncate">{currentBranch}</span>
+        <GitBranchIcon className="size-3.5" data-icon="inline-start" />
+        <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
+          {currentBranch}
+        </Text>
         <CaretDownIcon className="size-3" />
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} padding="1u" spacing="0">
-        <div className="mb-1">
+        <Box paddingBottom="0.5u">
           <SearchField
             autoFocus
             value={query}
@@ -143,13 +155,13 @@ function BranchSwitcher({
             label={intl.formatMessage(messages.searchBranches)}
             size="sm"
           />
-        </div>
+        </Box>
         <ScrollArea maxHeight="medium">
-          <ul className="flex flex-col" role="list">
+          <List spacing="0">
             {visible.map((branch) => {
               const isCurrent = branch.name === currentBranch;
               return (
-                <li key={branch.name}>
+                <Box tagName="li" key={branch.name}>
                   <button
                     type="button"
                     aria-current={isCurrent ? "true" : undefined}
@@ -164,48 +176,45 @@ function BranchSwitcher({
                       {branch.title ?? branch.name}
                     </Text>
                     {isCurrent ? (
-                      <Text
-                        tagName="span"
-                        size="xsmall"
-                        weight="medium"
-                        tone="info"
-                        className="inline-flex items-center gap-1"
-                      >
-                        <FormattedMessage {...messages.currentBranch} />
-                        <CheckIcon className="size-3.5" />
+                      <Text tagName="span" size="xsmall" weight="medium" tone="info">
+                        <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+                          <FormattedMessage {...messages.currentBranch} />
+                          <CheckIcon className="size-3.5" />
+                        </Row>
                       </Text>
                     ) : (
-                      <Text
-                        tagName="span"
-                        size="xsmall"
-                        weight="medium"
-                        tone="info"
-                        className="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-                      >
-                        <FormattedMessage {...messages.switchBranch} />
-                        <ArrowRightIcon className="size-3" />
-                      </Text>
+                      // oxlint-disable-next-line hyperlocalise/no-raw-html -- shows on the row under the pointer
+                      <span className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100">
+                        <Text tagName="span" size="xsmall" weight="medium" tone="info">
+                          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+                            <FormattedMessage {...messages.switchBranch} />
+                            <ArrowRightIcon className="size-3" />
+                          </Row>
+                        </Text>
+                      </span>
                     )}
                   </button>
-                </li>
+                </Box>
               );
             })}
             {visible.length === 0 ? (
-              <li className="px-2.5 py-2 text-sm text-muted-foreground">
+              <Box tagName="li" paddingX="1.5u" paddingY="1u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.noBranches} />
-              </li>
+              </Box>
             ) : null}
-          </ul>
+          </List>
         </ScrollArea>
-        <div className="mt-1 border-t border-border-faint pt-1">
-          <Link
-            href={buildProjectPath(organizationSlug, projectId, "branches")}
-            className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
-          >
-            <FormattedMessage {...messages.manageBranches} />
-            <ArrowRightIcon className="size-3.5" />
-          </Link>
-        </div>
+        <Box paddingTop="0.5u">
+          <Box border="top" borderTone="faint" paddingTop="0.5u">
+            <Link
+              href={buildProjectPath(organizationSlug, projectId, "branches")}
+              className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
+            >
+              <FormattedMessage {...messages.manageBranches} />
+              <ArrowRightIcon className="size-3.5" />
+            </Link>
+          </Box>
+        </Box>
       </PopoverContent>
     </Popover>
   );
@@ -235,6 +244,17 @@ export type ProjectOverviewHeaderProps = {
   linkBranch?: string | null;
   onBranchChange: (branch: string) => void;
   onCreateJob: () => void;
+  /** Beside the New job button, after it made jobs. */
+  jobsCreated?: ReactNode;
+  /** Saves when the whole project is due. Left out for people who can't change the project. */
+  onDueDateChange?: (dueAt: string | null) => void;
+  isSavingDueDate?: boolean;
+  /** Shown under the due date. */
+  dueDateFailure?: ReactNode;
+  /** The sync that speaks for all syncs of the project. Null when it has none. */
+  sync?: ContentSource | null;
+  /** "Saved" beside the due date. */
+  dueDateMark?: ReactNode;
 };
 
 export function ProjectOverviewHeader({
@@ -252,6 +272,12 @@ export function ProjectOverviewHeader({
   linkBranch = null,
   onBranchChange,
   onCreateJob,
+  jobsCreated,
+  onDueDateChange,
+  isSavingDueDate = false,
+  dueDateFailure,
+  dueDateMark,
+  sync = null,
 }: ProjectOverviewHeaderProps) {
   const intl = useIntl();
   const [branchController] = useState(() => createPopoverController());
@@ -267,9 +293,11 @@ export function ProjectOverviewHeader({
   const title = isError
     ? intl.formatMessage(messages.fallbackTitle)
     : (project?.name ?? intl.formatMessage(messages.fallbackName));
-  const sourceLabel = project?.sourceLocale
-    ? formatLocaleDisplayName(intl, project.sourceLocale)
-    : null;
+  const source = project?.sourceLocale ? (
+    <Language locale={project.sourceLocale} show="name" />
+  ) : (
+    <NoValue label={intl.formatMessage(messages.noSourceLanguage)} />
+  );
   const providerLabel =
     project?.externalProviderKind &&
     (project.externalProviderKind === "crowdin" ||
@@ -282,16 +310,20 @@ export function ProjectOverviewHeader({
   const showBranch = !isTms && currentBranch !== null && branches.length > 0;
 
   const meta = project ? (
-    <Text
-      tagName="div"
-      size="small"
-      tone="subtle"
-      className="flex flex-wrap items-center gap-x-2 gap-y-1"
+    <Row
+      spacing="1u"
+      spacingY="0.5u"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      textSize="small"
+      textTone="subtle"
     >
       {isTms ? (
-        <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+        <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
           <DatabaseIcon className="size-3.5" />
           {providerLabel}
+          <ConnectionState state={mode === "tms-disconnected" ? "sign-in-expired" : "connected"} />
         </Box>
       ) : showBranch ? (
         <BranchSwitcher
@@ -306,43 +338,60 @@ export function ProjectOverviewHeader({
       {isTms || showBranch ? <Dot /> : null}
       {mode === "setup" ? (
         <>
-          <span>
-            <FormattedMessage {...messages.sourceOnly} values={{ source: sourceLabel ?? "—" }} />
-          </span>
+          <Text tagName="span" size="inherit">
+            <FormattedMessage {...messages.sourceOnly} values={{ source }} />
+          </Text>
           <Dot />
-          <span>
+          <Text tagName="span" size="inherit">
             <FormattedMessage {...messages.noFilesYet} />
-          </span>
+          </Text>
         </>
       ) : (
         <>
-          <span>
+          <Text tagName="span" size="inherit">
             <FormattedMessage
               {...messages.localeRoute}
-              values={{ source: sourceLabel ?? "—", count: project.targetLocales.length }}
+              values={{ source, count: project.targetLocales.length }}
             />
-          </span>
-          {project.lastSyncedAt ? (
-            <>
-              <Dot />
-              <span>
-                <FormattedMessage
-                  {...(isTms && project.lastSyncErrorAt ? messages.lastSynced : messages.synced)}
-                  values={{ when: <RelativeTime value={project.lastSyncedAt} /> }}
-                />
-              </span>
-            </>
-          ) : null}
+          </Text>
         </>
       )}
-    </Text>
+      {sync ? (
+        <>
+          <Dot />
+          <SourceState source={sync} layout="inline" />
+        </>
+      ) : null}
+      {!isTms && (onDueDateChange || project.dueAt) ? (
+        <>
+          <Dot />
+          {onDueDateChange ? (
+            <ProjectDueDateButton
+              project={project}
+              disabled={isSavingDueDate}
+              onChange={onDueDateChange}
+            />
+          ) : (
+            <ProjectDueDate project={project} />
+          )}
+          {dueDateMark}
+        </>
+      ) : null}
+    </Row>
   ) : null;
 
   const desktopActions = project ? (
-    <div className="hidden shrink-0 flex-wrap items-center gap-2 sm:flex">
+    <Box
+      flexSize="fixed"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="1u"
+      hideBelow="small"
+      display="flex"
+    >
       {mode === "setup" ? (
         <Button render={<Link href={settingsHref} />} variant="outline">
-          <GearSixIcon data-icon="inline-start" />
+          <SettingsIcon data-icon="inline-start" />
           <FormattedMessage {...messages.projectSettings} />
         </Button>
       ) : (
@@ -356,45 +405,38 @@ export function ProjectOverviewHeader({
               <FormattedMessage {...messages.viewFiles} />
             </Button>
           )}
+          {jobsCreated}
           {canCreateJob ? (
             <Button type="button" variant="outline" onClick={onCreateJob}>
               <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...messages.createJob} />
             </Button>
           ) : null}
-          {mode === "view-only" ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <span
-                    tabIndex={0}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-muted px-3 text-sm font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                }
-              >
-                <EyeIcon className="size-4" />
-                <FormattedMessage {...messages.viewOnly} />
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                <FormattedMessage {...messages.viewOnlyHint} />
-              </TooltipContent>
-            </Tooltip>
-          ) : null}
         </>
       )}
-    </div>
+    </Box>
   ) : null;
 
   return (
     <Rows spacing="1.5u" tagName="header">
       {/* Narrow screens: a compact bar with every project action in one sheet. */}
-      <div className="flex items-center justify-between gap-2 border-b border-border-faint pb-3 sm:hidden">
+      <Box
+        display="flex"
+        alignY="center"
+        alignX="spaceBetween"
+        spacing="1u"
+        border="bottom"
+        borderTone="faint"
+        paddingBottom="1.5u"
+        hideAbove="small"
+      >
         <Row spacing="1u" alignY="center" width="content">
           <SidebarSimpleIcon className="size-4 text-muted-foreground" aria-hidden />
           <Text tagName="span" size="small" weight="medium">
             <FormattedMessage {...messages.mobileTitle} />
           </Text>
         </Row>
+        {jobsCreated ? <Box pushToEnd>{jobsCreated}</Box> : null}
         {project ? (
           <DropdownMenu presentation="auto">
             <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
@@ -406,9 +448,11 @@ export function ProjectOverviewHeader({
               sideOffset={6}
               aria-label={intl.formatMessage(messages.projectActions)}
             >
-              <Text weight="bold" className="px-3 pt-2 pb-1">
-                <FormattedMessage {...messages.projectActions} />
-              </Text>
+              <Box paddingX="1.5u" paddingTop="1u" paddingBottom="0.5u">
+                <Text weight="bold">
+                  <FormattedMessage {...messages.projectActions} />
+                </Text>
+              </Box>
               {canCreateJob ? (
                 <DropdownMenuItem onSelect={onCreateJob}>
                   <PlusCircleIcon />
@@ -417,14 +461,14 @@ export function ProjectOverviewHeader({
               ) : null}
               {showOpenEditor && !isTms ? (
                 <DropdownMenuItem render={<Link href={editorHref} />}>
-                  <NotePencilIcon />
+                  <ContentEditorIcon />
                   <FormattedMessage
                     {...(mode === "view-only" ? messages.viewStrings : messages.openEditor)}
                   />
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuItem render={<Link href={filesHref} />}>
-                <FileTextIcon />
+                <ProjectFilesIcon />
                 <FormattedMessage {...messages.viewFiles} />
               </DropdownMenuItem>
               {showBranch ? (
@@ -434,28 +478,38 @@ export function ProjectOverviewHeader({
                     window.setTimeout(() => void branchController.open(), 0);
                   }}
                 >
-                  <GitBranchIcon />
+                  <BranchesIcon />
                   <FormattedMessage {...messages.switchBranchItem} />
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuItem render={<Link href={settingsHref} />}>
-                <GearSixIcon />
+                <SettingsIcon />
                 <FormattedMessage {...messages.projectSettings} />
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null}
-      </div>
+      </Box>
 
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <Rows spacing="0.75u" minWidth="0">
-          <TypographyH1 lineClamp={1}>{title}</TypographyH1>
+      <Row
+        spacing="3u"
+        spacingY="1.5u"
+        alignX="spaceBetween"
+        alignY="start"
+        wrap="wrap"
+        constrainChildren={false}
+      >
+        <Rows spacing="0.5u" minWidth="0">
+          <Title tagName="h1" typographyRole="page-title" lineClamp={1}>
+            {title}
+          </Title>
           {isLoading ? (
             <Text tagName="span" size="small" tone="subtle" role="status">
               <FormattedMessage {...messages.loadingProject} />
             </Text>
           ) : null}
           {meta}
+          {dueDateFailure}
           {isError ? (
             <Row spacing="1u" wrap="wrap" alignY="center">
               <Text tagName="span" size="small" tone="subtle">
@@ -474,7 +528,12 @@ export function ProjectOverviewHeader({
           ) : null}
         </Rows>
         {isLoading ? <Skeleton height={9} width={56} hideBelow="small" /> : desktopActions}
-      </div>
+      </Row>
+      {mode === "view-only" ? (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.viewOnlyHint} />
+        </LockedNote>
+      ) : null}
     </Rows>
   );
 }

@@ -13,8 +13,15 @@
 import type { IntlShape } from "react-intl";
 
 import { isMarkableTask } from "@/lib/projects/jobs/person-task";
-import type { JobProviderActionId } from "@/lib/providers/jobs/job-provider-actions";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+
+export type JobFile = {
+  id: string;
+  path: string;
+  branch: string;
+  stringCount: number;
+  urgent: boolean;
+};
 
 export type JobDetailRecord = {
   id: string;
@@ -22,6 +29,8 @@ export type JobDetailRecord = {
   projectName: string | null;
   createdByUserId: string | null;
   ownerUserId: string | null;
+  /** On a job's own page, for people on its project: who has it, a person or a vendor team. */
+  ownerName?: string | null;
   /** The vendor team the task was given to, if any; its managers hand it on. */
   ownerTeamId?: string | null;
   assigneeType?: "user" | "agent" | null;
@@ -53,12 +62,17 @@ export type JobDetailRecord = {
   externalTitle: string | null;
   externalDueDate: string | null;
   dueAt?: string | null;
+  /** A manager marked the whole job, or this many of its files, as urgent. */
+  urgent?: boolean;
+  urgentFileCount?: number;
   externalTargetLocales: string[] | null;
   externalAssignedUsers: string[] | null;
   externalUrl: string | null;
   externalSyncState: string | null;
   externalProviderPayload: Record<string, unknown> | null;
   linkedJobId: string | null;
+  /** What generated the translations, once the job has run. Not set for a vendor reader. */
+  generationModel?: { provider: string; model: string; credentialSource: string } | null;
   /** The job a task comes after; while that job is unfinished the task waits as queued. */
   afterJobId?: string | null;
   /** On a job's own page: how many unfinished jobs come right after it. */
@@ -81,6 +95,12 @@ export type JobDetailRecord = {
   }> | null;
   /** On a task's own page: whether the reader may claim it now. */
   claimableByMe?: boolean;
+  /** When the owner accepted the task; null while they have not answered. */
+  ownerAcceptedAt?: string | null;
+  /** On a task's own page, for people on its project: who declined it, latest first. */
+  declinedBy?: Array<{ userId: string; name: string; reason: string | null; declinedAt: string }>;
+  /** On the page of a job on chosen strings: the files they are in, urgent ones first. */
+  files?: JobFile[];
   /** On a job's own page: the file the job is on, as the editor names it, on its branch. */
   taskFile?: { sourcePath: string; branch: string } | null;
   providerSourceFiles?: Array<{
@@ -89,14 +109,6 @@ export type JobDetailRecord = {
     sourcePath: string | null;
     resourceType: string | null;
     externalUrl: string | null;
-  }>;
-  providerActions?: Array<{
-    id: JobProviderActionId;
-    label: string;
-    agentRunKind: string;
-    visible: boolean;
-    enabled: boolean;
-    disabledReason?: string;
   }>;
   createdAt: string;
   updatedAt: string;
@@ -111,15 +123,6 @@ export type ProviderSourceFile = {
   sourcePath: string | null;
   resourceType: string | null;
   externalUrl: string | null;
-};
-
-export type ProviderActionAvailability = {
-  id: JobProviderActionId;
-  label: string;
-  agentRunKind: string;
-  visible: boolean;
-  enabled: boolean;
-  disabledReason?: string;
 };
 
 export type ProviderBackedJobFields = {
@@ -137,39 +140,12 @@ export type ProviderBackedJobFields = {
   lastError: string | null;
   updatedAt: string;
   providerSourceFiles?: ProviderSourceFile[];
-  providerActions?: ProviderActionAvailability[];
-};
-
-export type AgentRunRecord = {
-  id: string;
-  kind: string;
-  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
-  inputSnapshot: Record<string, unknown>;
-  outputSummary: Record<string, unknown>;
-  changedItems: Record<string, unknown>[];
-  warnings: string[];
-  createdAt: string;
-  completedAt: string | null;
 };
 
 export function isProviderBackedJob(
   job: JobDetailRecord,
 ): job is JobDetailRecord & { externalProviderKind: string } {
   return Boolean(job.externalProviderKind);
-}
-
-export function jobDetailStatusTone(status: JobDetailRecord["status"]) {
-  switch (status) {
-    case "succeeded":
-      return "safe";
-    case "failed":
-      return "risk";
-    case "queued":
-    case "waiting_for_review":
-      return "watch";
-    default:
-      return "info";
-  }
 }
 
 export function formatJobDetailKind(job: Pick<JobDetailRecord, "kind" | "type">) {
@@ -183,11 +159,8 @@ export function formatJobDetailKind(job: Pick<JobDetailRecord, "kind" | "type">)
   return job.kind.replace("_", " ");
 }
 
-export function formatJobDetailDate(
-  value: string | null | undefined,
-  intl: Pick<IntlShape, "formatDate">,
-) {
-  return value ? formatTimestamp(value, intl) : "—";
+export function formatJobDetailDate(value: string, intl: Pick<IntlShape, "formatDate">) {
+  return formatTimestamp(value, intl);
 }
 
 export function canRunAgentOnNativeFileJob(job: JobDetailRecord) {

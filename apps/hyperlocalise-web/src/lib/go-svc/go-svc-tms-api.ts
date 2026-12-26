@@ -82,6 +82,8 @@ export type TmsStringActionRequest = {
   resourceType?: "file" | "key";
   sourcePath?: string;
   text?: string;
+  /** The translation the person saw. `save-translation` is refused if the TMS has another now. */
+  baseText?: string;
   commentType?: "comment" | "issue";
   issueType?: string;
   externalCommentId?: string;
@@ -95,42 +97,13 @@ export type TmsStringActionRequest = {
 };
 
 /** What the server does with one TMS job. */
-export type TmsJobAction = "detail" | "files" | "content" | "save" | "review" | "comment";
-
-export type TmsJobTranslation = {
-  externalStringId: string;
-  /** Smartling saves by file. */
-  fileId?: string;
-  locale: string;
-  text: string;
-};
-
-/** A problem an agent found in a translation. */
-export type TmsJobFinding = {
-  findingId: string;
-  externalStringId: string;
-  locale?: string;
-  severity: "error" | "warning" | "info";
-  text: string;
-};
-
-/** `skipped` when the TMS already has a comment on the finding. */
-export type TmsJobFindingResult = {
-  findingId: string;
-  status: "posted" | "skipped" | "failed";
-  externalCommentId: string | null;
-  message: string | null;
-};
+export type TmsJobAction = "detail" | "files";
 
 export type TmsJobActionRequest = {
   organizationId: string;
   actorUserId?: string;
   /** `ext:{provider}:{project}:{job}` */
   jobId: string;
-  /** Required by `save`. */
-  translations?: TmsJobTranslation[];
-  /** Required by `comment`. */
-  findings?: TmsJobFinding[];
 };
 
 /** Where to look a source text up in a TMS. */
@@ -186,6 +159,14 @@ export type TmsMemoryMatch = {
   targetText: string;
   /** From 0 to 100. */
   matchScore: number | null;
+};
+
+export type TmsAccountMemory = {
+  externalId: string;
+  name: string;
+  sourceLocale: string | null;
+  targetLocales: string[];
+  segmentCount?: number;
 };
 
 export class GoSvcTmsApi {
@@ -318,6 +299,14 @@ export class GoSvcTmsApi {
       glossaries: T[];
       pagination: { offset: number; limit: number; hasMore: boolean };
     }>(orgPath(organizationSlug, "tms", "live-glossaries"), { query, ...options });
+  }
+
+  /** Every translation memory of the connected TMS account, whatever project uses it. */
+  listAccountTranslationMemories(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ memories: TmsAccountMemory[] }>(
+      orgPath(organizationSlug, "tms", "translation-memories"),
+      options,
+    );
   }
 
   /** The translation memories one TMS project uses, read in place. */

@@ -10,18 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type {
-  ContentEditorFormatCheck,
-  ContentEditorSegmentIntelligence,
-  ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
-
-export function withoutSaveFailureChecks(checks: ContentEditorFormatCheck[]) {
-  return checks.filter((check) => !check.id.startsWith("save-failed-"));
-}
+import {
+  isSaveFailureCheck,
+  withoutSaveFailureChecks,
+  type ContentEditorFormatCheck,
+  type ContentEditorSegmentIntelligence,
+  type ContentEditorWorkspaceState,
+} from "@/packages/strings/describing-strings/string-types";
 
 export function hasSaveFailureCheck(checks: ContentEditorFormatCheck[]) {
-  return checks.some((check) => check.id.startsWith("save-failed-"));
+  return checks.some(isSaveFailureCheck);
 }
 
 export function addSaveFailureFormatCheck(
@@ -67,7 +65,10 @@ export function resolveSegmentIntelligenceForDisplay(
   return {
     ...segmentIntelligence,
     aiSuggestion: getAiSuggestionForSegment(state, segmentId),
-    aiReasoning: segmentIntelligence.aiReasoning ?? state.intelligence.aiReasoning,
+    // The file's reason explains the file's suggestion, never the segment's own.
+    aiReasoning: segmentIntelligence.aiSuggestion
+      ? segmentIntelligence.aiReasoning
+      : (segmentIntelligence.aiReasoning ?? state.intelligence.aiReasoning),
   };
 }
 
@@ -117,11 +118,13 @@ export function mergeSegmentIntelligenceOnHydrate(input: {
   const hasCurrentConcordance =
     (currentConcordance?.glossaryTerms.length ?? 0) > 0 ||
     (currentConcordance?.glossaryConcepts?.length ?? 0) > 0 ||
-    (currentConcordance?.translationMemoryMatches?.length ?? 0) > 0;
+    (currentConcordance?.translationMemoryMatches?.length ?? 0) > 0 ||
+    (currentConcordance?.translationMemoryFragments?.length ?? 0) > 0;
   const hasNextConcordance =
     (nextConcordance?.glossaryTerms.length ?? 0) > 0 ||
     (nextConcordance?.glossaryConcepts?.length ?? 0) > 0 ||
-    (nextConcordance?.translationMemoryMatches?.length ?? 0) > 0;
+    (nextConcordance?.translationMemoryMatches?.length ?? 0) > 0 ||
+    (nextConcordance?.translationMemoryFragments?.length ?? 0) > 0;
 
   if (hasCurrentConcordance && !hasNextConcordance) {
     merged = {
@@ -130,6 +133,7 @@ export function mergeSegmentIntelligenceOnHydrate(input: {
       glossaryTerms: currentConcordance?.glossaryTerms ?? [],
       glossaryConcepts: currentConcordance?.glossaryConcepts,
       translationMemoryMatches: currentConcordance?.translationMemoryMatches,
+      translationMemoryFragments: currentConcordance?.translationMemoryFragments,
     };
   }
 

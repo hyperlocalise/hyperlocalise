@@ -13,10 +13,10 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
-import { vendorTeamPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/my-team/_components/vendor-team-page-content.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
+import { myTeamMessages } from "@/packages/workspace/managing-team/my-team.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -31,8 +31,10 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import { openSecondBrowser } from "../helpers/access-fixture";
+import { sayAvailability } from "../helpers/availability";
 import { SAVED } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
+import { displayNameOfEmail } from "../helpers/job-page-fixture";
 import {
   acceptInvitation,
   openWorkspacePicker,
@@ -61,24 +63,24 @@ function taskPath(organizationSlug: string, task: TeamTaskFixture) {
 async function inviteToTeam(page: Page, email: string) {
   const dialog = await openDialog(
     page,
-    page.getByRole("button", { name: uiText(vendorTeamPageContentMessages.invite) }),
-    uiText(vendorTeamPageContentMessages.inviteTitle),
+    page.getByRole("button", { name: uiText(myTeamMessages.invite) }),
+    uiText(myTeamMessages.inviteTitle),
   );
   // Translator is the role the dialog starts on.
   await dialog.getByRole("textbox").fill(email);
-  await dialog.getByRole("button", { name: uiText(vendorTeamPageContentMessages.send) }).click();
+  await dialog.getByRole("button", { name: uiText(myTeamMessages.send) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 }
 
 /**
  * Opens a team task's page as its team's manager and picks an owner in its owner field: the person
- * with this email, or no one.
+ * with this email, or no one. A person who is away is shown as `Away until` a day.
  */
 async function handTaskTo(
   page: Page,
   organizationSlug: string,
   task: TeamTaskFixture,
-  owner: { email: string } | null,
+  owner: { email: string; isAway?: boolean } | null,
 ) {
   await page.goto(e2eUrl(taskPath(organizationSlug, task)), {
     waitUntil: "domcontentloaded",
@@ -88,8 +90,11 @@ async function handTaskTo(
     .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })
     .click({ timeout: 30_000 });
   const option = owner
-    ? page.getByRole("option").filter({ hasText: owner.email })
+    ? page.getByRole("option").filter({ hasText: await displayNameOfEmail(owner.email) })
     : page.getByRole("option", { name: uiText(jobDetailAssigneeFieldMessages.notHandedOut) });
+  if (owner?.isAway) {
+    await option.getByText(/^Away until /).waitFor({ state: "visible", timeout: 30_000 });
+  }
   await option.click({ timeout: 30_000 });
 }
 
@@ -114,8 +119,11 @@ async function myJobsLists(page: Page, organizationSlug: string, task: TeamTaskF
 describe("a vendor team's manager", () => {
   useE2eBrowser();
 
+  // @journey assign.agency
+  // @journey people.agency.invite
+  // @journey assign.away.agency
   it(
-    "invites a freelancer, hands them a task, and takes it back",
+    "invites a freelancer, sees when they are away, hands them a task, and takes it back",
     async () => {
       const page = getE2ePage();
       await page.context().clearCookies();
@@ -137,7 +145,7 @@ describe("a vendor team's manager", () => {
       await inviteToTeam(page, freelancer.email);
       const row = page.getByRole("listitem").filter({ hasText: freelancer.email });
       await row
-        .getByText(uiText(vendorTeamPageContentMessages.invited), { exact: true })
+        .getByText(uiText(myTeamMessages.invited), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       const invited = await readMembership(slug, freelancer.email);
       expect(invited).toMatchObject({ role: "translator", accepted: false });
@@ -164,8 +172,11 @@ describe("a vendor team's manager", () => {
         expect(await myJobsLists(freelancerPage, slug, task)).toBe(false);
         await expectSentBack(freelancerPage, slug, task);
 
-        // Handed to the freelancer, it is theirs to work on.
-        await handTaskTo(page, slug, task, freelancer);
+        // The manager sees that the freelancer is away, and can still hand it to them.
+        await sayAvailability(freelancerPage, slug, member!, "away");
+        await openPage(page, organizationPath(slug, "/my-team"), "page-my-team");
+        await row.getByText(/^Away until /).waitFor({ state: "visible", timeout: 30_000 });
+        await handTaskTo(page, slug, task, { email: freelancer.email, isAway: true });
         await vi.waitFor(async () => {
           expect(await readTaskOwner(task.taskId)).toBe(member!.userId);
         }, SAVED);
@@ -175,7 +186,7 @@ describe("a vendor team's manager", () => {
           timeout: 60_000,
         });
         await freelancerPage
-          .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+          .getByRole("button", { name: uiText(jobStatusDialogsMessages.markTaskDone) })
           .waitFor({ state: "visible", timeout: 30_000 });
 
         // Taken back, it is no one's, and the freelancer can no longer open it.

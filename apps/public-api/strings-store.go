@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
@@ -30,6 +31,7 @@ var (
 	errStringKeyConflict     = errors.New("string key already exists")
 	errLocaleNotInProject    = errors.New("locale is not a project target locale")
 	errSegmentLocked         = errors.New("segment is locked")
+	errSourceReviewPending   = errors.New("source text waits for review")
 	errSourceTextNotEditable = errors.New("source text is not editable in this project")
 	errSourceTextInvalid     = errors.New("source text holds a control character")
 	errSourceTextForbidden   = errors.New("source text of strings in files is edited by admins, localization managers and developers")
@@ -200,6 +202,15 @@ func loadProjectScope(ctx context.Context, db queryRower, actor principal, proje
 		scope.LanguageLimit = buildProjectGrantScope(actor.Role, append(entries, access.teamEntry()))
 	}
 	return scope, nil
+}
+
+// requireAllLanguages fails unless the person may do action in every language of a project loaded by
+// loadProjectScope. A change that names no language, such as to a screenshot, needs that.
+func (scope projectScope) requireAllLanguages(action projectGrantAction) error {
+	if scope.LanguageLimit != nil && !scope.LanguageLimit.allowsAllLocales(action) {
+		return errLocaleForbidden
+	}
+	return nil
 }
 
 // requireLanguage fails unless the person may do action in locale on a project loaded by
@@ -795,6 +806,13 @@ func (s *postgresStore) putTranslation(ctx context.Context, actor principal, pro
 		}
 		if err := rejectIfStringLocked(ctx, tx, actor, scope, stringID, locale); err != nil {
 			return err
+		}
+		waiting, err := sourcereview.Awaiting(ctx, tx, scope.ID, []string{stringID})
+		if err != nil {
+			return err
+		}
+		if len(waiting) > 0 {
+			return errSourceReviewPending
 		}
 		var before *translationSnapshot
 		var snapshot translationSnapshot

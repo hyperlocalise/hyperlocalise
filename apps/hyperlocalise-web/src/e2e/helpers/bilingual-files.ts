@@ -15,14 +15,11 @@ import type { MessageDescriptor } from "react-intl";
 import { expect } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import {
-  contentEditorExportDialogMessages,
-  contentEditorImportDialogMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
+import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
 
-import { translationImportProtectionOptionsMessages } from "@/components/translation-import/translation-import-protection-options.messages";
-import { translationImportStatusToggleMessages } from "@/components/translation-import/translation-import-status-toggle.messages";
+import { translationImportOptionsMessages } from "@/packages/files/importing-translations/translation-import-options.messages";
 
 import { readPlaywrightDownload, type UploadFile } from "./project-files";
 import { uiText } from "./ui-text";
@@ -41,15 +38,22 @@ async function openOverflowAction(page: Page, label: MessageDescriptor) {
 }
 
 /** Downloads the rows of the open editor, as the queue shows them now. */
-export async function exportBilingualFile(page: Page, format: "XLIFF" | "XLSX") {
+export async function exportBilingualFile(
+  page: Page,
+  format: "CSV" | "DOCX" | "TMX" | "XLIFF" | "XLSX",
+  { timeout = DOWNLOAD_TIMEOUT_MS }: { timeout?: number } = {},
+) {
   await openOverflowAction(page, contentEditorOverflowMenuMessages.downloadFilteredView);
   const dialog = page.getByRole("dialog", {
     name: uiText(contentEditorExportDialogMessages.title),
   });
   await dialog.waitFor({ state: "visible" });
-  // The format buttons show the format's name, which has no message.
-  await dialog.getByRole("radio", { name: format, exact: true }).click();
-  const download = page.waitForEvent("download", { timeout: DOWNLOAD_TIMEOUT_MS });
+  await dialog
+    .getByRole("combobox", { name: uiText(contentEditorExportDialogMessages.formatLabel) })
+    .click();
+  // An option starts with the format's name, which has no message.
+  await page.getByRole("option", { name: new RegExp(`^${format}\\b`) }).click();
+  const download = page.waitForEvent("download", { timeout });
   await dialog
     .getByRole("button", { name: uiText(contentEditorExportDialogMessages.download), exact: true })
     .click();
@@ -142,6 +146,42 @@ export function fillWorkbookTargets(workbook: Buffer, texts: Record<string, stri
   return XLSX.write(book, { type: "buffer", bookType: "xlsx" }) as Buffer;
 }
 
+type ImportOption = keyof typeof translationImportOptionsMessages;
+
+/** One row of what an import does, such as Approve. People who can't approve only have the last. */
+export function importOption(
+  scope: Page | Locator,
+  row: Extract<ImportOption, "approve" | "approvedText" | "sameAsSource">,
+) {
+  // Exact, as "Approved text" starts with "Approve".
+  return scope.getByRole("combobox", {
+    name: uiText(translationImportOptionsMessages[row]),
+    exact: true,
+  });
+}
+
+/** Picks what an import does, in a dialog or beside files that are ready to upload. */
+export async function chooseImportOption(
+  scope: Page | Locator,
+  row: Parameters<typeof importOption>[1],
+  choice: ImportOption,
+) {
+  const trigger = importOption(scope, row);
+  await trigger.click();
+  const option = trigger
+    .page()
+    .getByRole("option", { name: uiText(translationImportOptionsMessages[choice]), exact: true });
+  await option.click();
+  await option.waitFor({ state: "hidden" });
+}
+
+/** What the import dialog of the editor says after an import that left something out. */
+export function importResult(page: Page, text: RegExp) {
+  return page
+    .getByRole("dialog", { name: uiText(contentEditorImportDialogMessages.title) })
+    .getByText(text);
+}
+
 /**
  * Opens the bilingual import dialog of the open editor, adds this file and starts the import. Rows
  * go to review, and rows equal to their source are left out, unless the options say otherwise.
@@ -162,16 +202,10 @@ export async function importBilingualFile(
     buffer: typeof content === "string" ? Buffer.from(content, "utf8") : content,
   });
   if (options.approveChanged) {
-    await dialog
-      .getByRole("button", { name: uiText(translationImportStatusToggleMessages.approveChanged) })
-      .click();
+    await chooseImportOption(dialog, "approve", "approveChanged");
   }
   if (options.allowEqualToSource) {
-    await dialog
-      .getByRole("checkbox", {
-        name: uiText(translationImportProtectionOptionsMessages.allowEqualToSource),
-      })
-      .click();
+    await chooseImportOption(dialog, "sameAsSource", "importSame");
   }
   await dialog
     .getByRole("button", { name: uiText(contentEditorImportDialogMessages.import), exact: true })

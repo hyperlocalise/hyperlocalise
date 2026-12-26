@@ -10,10 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import path from "node:path";
+
 import { and, eq, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { normalizeSourcePath } from "@/lib/file-storage/records";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { inferSupportedSourceUploadFormat } from "@/lib/translation/file-formats";
@@ -44,11 +47,11 @@ class SourcePathTakenError extends Error {}
  * public API's sourceFileConnectorSynced checks the same tables.
  */
 function connectorSyncedPath(input: { organizationId: string; projectId: string; path: string }) {
-  const { organizationId, projectId, path } = input;
+  const { organizationId, projectId, path: sourcePath } = input;
   const mapped = (table: string) =>
     sql`select 1 from ${sql.identifier(table)} m
       where m.organization_id = ${organizationId} and m.project_id = ${projectId}
-        and m.source_path = ${path}`;
+        and m.source_path = ${sourcePath}`;
   return sql<boolean>`select exists (
     ${sql.join(
       [
@@ -61,6 +64,7 @@ function connectorSyncedPath(input: { organizationId: string; projectId: string;
         "iterable_template_sync_states",
         "loops_email_sync_states",
         "sanity_document_sync_states",
+        "project_content_sync_entries",
       ].map(mapped),
       sql` union all `,
     )}
@@ -68,14 +72,29 @@ function connectorSyncedPath(input: { organizationId: string; projectId: string;
     select 1 from storyblok_story_sync_states m
       join workspace_automations a on a.id = m.automation_id
       where m.organization_id = ${organizationId} and a.project_id = ${projectId}
-        and m.source_path = ${path}
+        and m.source_path = ${sourcePath}
+    union all
+    select 1 from zendesk_item_sync_states m
+      join workspace_automations a on a.id = m.automation_id
+      where m.organization_id = ${organizationId} and a.project_id = ${projectId}
+        and m.source_path = ${sourcePath}
+    union all
+    select 1 from notion_page_sync_states m
+      join workspace_automations a on a.id = m.automation_id
+      where m.organization_id = ${organizationId} and a.project_id = ${projectId}
+        and m.source_path = ${sourcePath}
+    union all
+    select 1 from webflow_item_sync_states m
+      join workspace_automations a on a.id = m.automation_id
+      where m.organization_id = ${organizationId} and a.project_id = ${projectId}
+        and 'webflow/' || m.site_id || '/' || m.collection_id || '/' || m.slug || '.json' = ${sourcePath}
   ) as synced`;
 }
 
 /**
  * Renames or moves a native project file on its branch. The file keeps its id, versions,
- * strings, translations, comments and image or video variants; only the path they are found at
- * changes, so later uploads at the new path are new versions of the same file. A file a content
+ * strings, translations, comments, jobs and image or video variants; only the path they are found
+ * at changes, so later uploads at the new path are new versions of the same file. A file a content
  * sync keeps in step with a connected app is refused. The public API's moveSourceFile does the
  * same.
  */
@@ -152,6 +171,42 @@ export async function moveRepositorySourceFile(input: {
         if (isUniqueViolation(error)) throw new SourcePathTakenError();
         throw error;
       }
+
+      // New jobs read the path from the stored file. Branches share stored files, so one that
+      // another branch still has at the old path keeps it.
+      await tx.execute(sql`
+        update stored_files f set metadata = f.metadata || jsonb_build_object('sourcePath', ${to}::text)
+        where f.organization_id = ${input.organizationId} and f.metadata ->> 'sourcePath' = ${from}
+          and exists (
+            select 1 from repository_source_file_versions v
+            where v.stored_file_id = f.id and v.repository_source_file_id = ${file.id}
+          )
+          and not exists (
+            select 1 from repository_source_file_versions v
+            where v.stored_file_id = f.id and v.source_path <> ${to}
+          )`);
+      // A job names its file by the path it was made with: job lists, job search and the job page
+      // show that one, so it moves too.
+      const inputPayload = schema.jobs.inputPayload;
+      const [fromName, toName] = [path.posix.basename(from), path.posix.basename(to)];
+      await updateJobs(tx, {
+        set: {
+          inputPayload: sql`jsonb_set(${inputPayload}, '{metadata}', ${inputPayload} -> 'metadata'
+            || jsonb_build_object('sourcePath', ${to}::text)
+            || case when ${inputPayload} -> 'metadata' ->> 'sourceFilename' = ${fromName}::text
+              then jsonb_build_object('sourceFilename', ${toName}::text) else '{}'::jsonb end)`,
+        },
+        where: and(
+          eq(schema.jobs.organizationId, input.organizationId),
+          eq(schema.jobs.projectId, input.projectId),
+          sql`${inputPayload} -> 'metadata' ->> 'sourcePath' = ${from}::text`,
+          sql`exists (
+            select 1 from translation_job_details d
+            join repository_source_file_versions v on v.id = d.source_file_version_id
+            where d.job_id = "jobs"."id" and v.repository_source_file_id = ${file.id}
+          )`,
+        ),
+      });
 
       const contexts = schema.projectFileStringRepositoryContexts;
       const onBranch = and(

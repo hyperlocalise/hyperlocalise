@@ -10,16 +10,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Page, Request } from "playwright";
+import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { sideBySideMessages } from "../../packages/content-editor/editing-side-by-side/side-by-side.messages";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { selectionResult } from "../helpers/done-mark";
 import {
   editorRow,
   openContentEditor,
+  scrollUntilNextPage,
   seedLargeSourceFile,
 } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -32,71 +34,22 @@ const OPEN_BUDGET_MS = 10_000;
 const STRING_COUNT = 5_000;
 /** The editor's page of strings. */
 const PAGE_SIZE = 50;
-const QUEUE_PATH = "/files/detail/cat/queue";
 /** How long scrolling may take to show the next page. */
 const NEXT_PAGE_MS = 30_000;
 /** The one untranslated string, near the end of the file. */
 const NEAR_END = 4_990;
 
-/** Whether this is the editor asking for a page of strings after the first. */
-function isLaterPage(request: Request) {
-  const url = new URL(request.url());
-  return (
-    request.method() === "GET" &&
-    url.pathname.endsWith(QUEUE_PATH) &&
-    Number(url.searchParams.get("offset") ?? "0") > 0
-  );
-}
-
-/** Scrolls the grid of strings to its bottom, as far as the rows loaded so far go. */
-async function scrollGridToBottom(page: Page) {
-  await page
-    .locator("[data-segment-row]")
-    .first()
-    .evaluate((row) => {
-      let element: HTMLElement | null = row.parentElement;
-      while (element) {
-        const { overflowY } = getComputedStyle(element);
-        if (
-          (overflowY === "auto" || overflowY === "scroll") &&
-          element.scrollHeight > element.clientHeight
-        ) {
-          element.scrollTop = element.scrollHeight;
-          return;
-        }
-        element = element.parentElement;
-      }
-      throw new Error("The grid of strings has no scrolling container");
-    });
-}
-
-/**
- * Scrolls the grid to its bottom until the editor asks for the next page, and stops there: more
- * scrolling once that page is in would carry its first rows out of view again.
- */
-async function scrollUntilNextPage(page: Page) {
-  let asked = false;
-  const nextPage = page
-    .waitForRequest(isLaterPage, { timeout: NEXT_PAGE_MS })
-    .finally(() => (asked = true));
-  while (!asked) {
-    await scrollGridToBottom(page);
-    await Promise.race([nextPage.catch(() => undefined), page.waitForTimeout(250)]);
-  }
-  return nextPage;
-}
-
 /** The counter beside the file name: `1 / 5000`. */
 function counter(page: Page, position: number, total: number) {
-  return page.getByText(
-    uiText(contentEditorSideBySidePanelMessages.segmentPosition, { position, total }),
-    { exact: true },
-  );
+  return page.getByText(uiText(sideBySideMessages.segmentPosition, { position, total }), {
+    exact: true,
+  });
 }
 
 describe("the content editor on a large file", () => {
   useE2eBrowser();
 
+  // @journey editor.open.large
   it(
     "opens 5,000 strings in budget, loads pages on scroll, and finds a string near the end with Mod+Shift+Down",
     async () => {
@@ -117,10 +70,7 @@ describe("the content editor on a large file", () => {
       expect(Date.now() - started).toBeLessThan(OPEN_BUDGET_MS);
       await counter(page, 1, STRING_COUNT).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await page
-        .getByText(
-          uiText(contentEditorSideBySidePanelMessages.stringCount, { count: STRING_COUNT }),
-          { exact: true },
-        )
+        .getByText(uiText(sideBySideMessages.stringCount, { count: STRING_COUNT }), { exact: true })
         .first()
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
@@ -138,11 +88,13 @@ describe("the content editor on a large file", () => {
       // offers to list the untranslated strings instead.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await page.keyboard.press("ControlOrMeta+Shift+ArrowDown");
-      const notice = page.locator("[data-sonner-toast]").filter({
-        hasText: uiText(contentEditorWorkspaceViewMessages.nextUntranslatedTooFar, {
-          count: NEAR_END - 2 * PAGE_SIZE,
+      // How far depends on how many pages scrolling has loaded by now.
+      const pages = [2, 3, 4].map((loaded) =>
+        uiText(contentEditorWorkspaceViewMessages.nextUntranslatedTooFar, {
+          count: NEAR_END - loaded * PAGE_SIZE,
         }),
-      });
+      );
+      const notice = selectionResult(page, new RegExp(pages.join("|")));
       await notice
         .getByRole("button", {
           name: uiText(contentEditorWorkspaceViewMessages.nextUntranslatedShowAll),

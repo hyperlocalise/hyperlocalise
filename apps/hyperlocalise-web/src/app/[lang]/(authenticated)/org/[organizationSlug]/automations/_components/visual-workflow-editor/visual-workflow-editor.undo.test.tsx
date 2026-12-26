@@ -30,8 +30,8 @@ const toastMocks = vi.hoisted(() => ({
 
 vi.mock("sonner", () => ({ toast: toastMocks }));
 
-vi.mock("./visual-workflow-canvas", () => ({
-  VisualWorkflowCanvas: ({
+vi.mock("@/packages/workflows/arranging-steps/canvas", () => ({
+  WorkflowCanvas: ({
     onSelectionChange,
     onLoadSample,
   }: {

@@ -10,6 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
+import { exportGlossaryDialogMessages } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog.messages";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -21,7 +24,7 @@ import {
   countDownloads,
   downloadExport,
   exportInApp,
-  exportScopeButton,
+  exportScopeField,
   exportStartButton,
   failGoSvcRequests,
   fixtureTermSets,
@@ -160,6 +163,7 @@ async function expectExportOf(
 describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", () => {
   useE2eBrowser();
 
+  // @journey term.export
   it(
     "HL-1396: downloads the complete glossary in CSV, XLSX and TBX with every concept, locale and term",
     async () => {
@@ -182,6 +186,7 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.export.filter
   it(
     "HL-1396: exports only the searched concept with Current filters, and both with Complete glossary while filters are on",
     async () => {
@@ -219,6 +224,7 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.export
   it(
     "HL-1396: imports each complete export into a fresh glossary with the same text and locales",
     async () => {
@@ -234,7 +240,7 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
           localeCoverage: LOCALE_COVERAGE,
         });
         await openPage(page, glossaryPath(glossary.organizationSlug, fresh.id), "page-glossary");
-        const { run } = await importFileInApp(page, messages.importModeCreate, {
+        const { run } = await importFileInApp(page, glossaryImportMessages.importModeCreate, {
           name: file.filename,
           mimeType: glossaryMimeType(format),
           buffer: file.body,
@@ -258,6 +264,7 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.export
   it(
     "HL-1396: disables Current filters when no search or filter is on",
     async () => {
@@ -266,19 +273,27 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
       await openGlossary(page, glossary);
 
       const dialog = await openExportDialog(page);
-      expect(await exportScopeButton(dialog, "filtered").isDisabled()).toBe(true);
-      expect(await exportScopeButton(dialog, "complete").isEnabled()).toBe(true);
+      expect(await exportScopeField(dialog).isDisabled()).toBe(true);
+      expect(await exportScopeField(dialog).innerText()).toContain(
+        uiText(exportGlossaryDialogMessages.exportScopeComplete),
+      );
       await dialog
-        .getByText(uiText(messages.exportFilteredHint), { exact: true })
+        .getByText(uiText(exportGlossaryDialogMessages.exportFilteredHint), { exact: true })
         .waitFor({ state: "visible", ...UI_WAIT });
 
-      await dialog.getByRole("button", { name: uiText(messages.cancelEdit), exact: true }).click();
+      await dialog
+        .getByRole("button", {
+          name: uiText(formDialogMessages.cancel),
+          exact: true,
+        })
+        .click();
       await dialog.waitFor({ state: "hidden", ...UI_WAIT });
       expect(await readInterchangeRuns(glossary.glossaryId)).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.export.failed
   it(
     "HL-1396: shows an error and downloads nothing when an export request fails once, then the retry downloads this glossary",
     async () => {

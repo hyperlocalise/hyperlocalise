@@ -14,10 +14,11 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { leaveWorkspaceDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/leave-workspace-dialog.messages";
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
-import { membersSettingsViewModelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { leaveWorkspaceDialogMessages } from "@/packages/workspace/managing-members/leave-dialog.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
+import { inviteMemberDialogMessages } from "@/packages/workspace/managing-members/invite-member-dialog.messages";
+import { membersSettingsViewModelMessages } from "@/packages/workspace/managing-members/members.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -96,6 +97,7 @@ async function keyPermissions(secret: string) {
 describe("members", () => {
   useE2eBrowser();
 
+  // @journey people.invite
   it(
     "invites a person with a role and team, who accepts and is active",
     async () => {
@@ -149,6 +151,65 @@ describe("members", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.invite.many
+  it(
+    "invites several people at once, and keeps only the ones it could not invite",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const [first, second] = [await provisionPerson(), await provisionPerson()];
+      await openMembersPage(page, admin);
+      const dialog = await openInviteDialog(page);
+      const emails = dialog.getByRole("textbox", {
+        name: uiText(inviteMemberDialogMessages.emails),
+        exact: true,
+      });
+      const send = (count: number) =>
+        dialog.getByRole("button", {
+          name: uiText(inviteMemberDialogMessages.send, { count }),
+          exact: true,
+        });
+
+      // Pasted from a list, with one twice. Nobody is invited while an address is wrong.
+      await emails.fill(`${first.email}, ${second.email}\n${first.email}; nobody.example`);
+      await send(2).click();
+      await dialog
+        .getByText(uiText(inviteMemberDialogMessages.emailInvalid, { emails: "nobody.example" }))
+        .waitFor({ state: "visible", timeout: 30_000 });
+      expect(await readMembership(admin.organizationSlug, first.email)).toBeUndefined();
+
+      // The admin is in the workspace already, so that invitation fails.
+      await emails.fill(`${first.email}, ${admin.email}\n${second.email}`);
+      await dialog.getByRole("combobox").first().click();
+      const role = roleOption(page, "translator");
+      await role.click();
+      await role.waitFor({ state: "hidden" });
+      await send(3).click();
+      await dialog
+        .getByText(uiText(inviteMemberDialogMessages.failed, { count: 1 }), { exact: true })
+        .waitFor({ state: "visible", timeout: 30_000 });
+      expect(await emails.inputValue()).toBe(admin.email);
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+
+      for (const { email } of [first, second]) {
+        await memberRow(page, email).waitFor({ state: "visible", timeout: 30_000 });
+        expect(await readMembership(admin.organizationSlug, email)).toMatchObject({
+          role: "translator",
+          accepted: false,
+        });
+        expect(await readInvitationStates(admin.workosOrganizationId, email)).toEqual(["pending"]);
+      }
+      expect(await readMembership(admin.organizationSlug, admin.email)).toMatchObject({
+        role: "admin",
+        accepted: true,
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey people.invite.others
   it(
     "keeps an invitation from another person, and a revoked invitation from anyone",
     async () => {
@@ -189,6 +250,7 @@ describe("members", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.invite.refused
   it(
     "refuses an admin invitation from a localization manager",
     async () => {
@@ -219,6 +281,7 @@ describe("members", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role.change
   it(
     "takes settings, approval and API key permissions away with a lower role",
     async () => {
@@ -307,6 +370,7 @@ describe("members", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role.last
   it(
     "keeps the last admin from leaving, being removed or being demoted",
     async () => {
@@ -328,7 +392,7 @@ describe("members", () => {
       await menu
         .getByRole("menuitem", { name: uiText(membersPageContentMessages.leaveWorkspaceMenu) })
         .click();
-      const leaveDialog = page.getByRole("dialog", {
+      const leaveDialog = page.getByRole("alertdialog", {
         name: uiText(leaveWorkspaceDialogMessages.title, { name: admin.organizationName }),
       });
       await leaveDialog

@@ -275,7 +275,7 @@ func TestReportingAiUsagePagesGroupsKeepingEachGroupsRowsWithIt(t *testing.T) {
 	// The 42 rows' own credit, 42 × 0.000000005, rounded once.
 	require.Equal(t, "0.00000021", other["chargeUsd"])
 	lines := reportingReadCSV(t, f.scope, "admin", "/reports/ai-usage?"+reportingTestWeek+"&groupBy=model&thenBy=task&format=csv")
-	require.Equal(t, `"model","jobId","jobTitle","calls","inputTokens","outputTokens","cacheAndReasoningTokens","images","videos","chargeUsd","unrecordedCharges","ownKeyCalls"`, lines[0])
+	require.Equal(t, `"model","jobId","jobTitle","calls","inputTokens","outputTokens","cacheAndReasoningTokens","images","videos","chargeUsd","unrecordedCharges","ownKeyCalls","characters"`, lines[0])
 	require.Len(t, lines, 1+2*len(jobs))
 }
 
@@ -387,6 +387,7 @@ func TestReportingAiUsagePlacesEachSourceInItsAreaAndChannel(t *testing.T) {
 		{"github_pull_request_review", "", "review_and_qa"},
 		{"github_repository_commit_review", "", "review_and_qa"},
 		{"content_editor_ai_suggestion", "", "translation"},
+		{"content_editor_dictation", "", "translation"},
 		{"content_editor_document_regenerate", "", "translation"},
 		{"contentful_field_translation", "", "translation"},
 		{"contentful_agent", "", "translation"},
@@ -476,4 +477,112 @@ func TestReportingAiUsageGroupsIrisChargesByThreadAndMember(t *testing.T) {
 		{"assistants_and_chat", "1.25000000"},
 		{"images_and_video", "0.03000000"},
 	}, aiRows(byArea, "key", "chargeUsd"))
+}
+
+// lara inserts the usage_outbox row the web app's recordLaraUsage writes for one language.
+func (f reportingMoneyFixture) lara(work, locale string, characters int, amount any, references, createdAt string) {
+	f.t.Helper()
+	f.laraEngine("lara", "mt.lara.characters", work, locale, characters, amount, references, createdAt)
+}
+
+// laraEngine is lara for one of Lara's engines, such as Lara Think.
+func (f reportingMoneyFixture) laraEngine(engine, lineItem, work, locale string, characters int, amount any, references, createdAt string) {
+	f.t.Helper()
+	f.exec(`insert into usage_outbox (operation_key, organization_id, payload, status, amount_usd, created_at)
+        values ($1, $2, jsonb_build_object('lineItemId', $7::text, 'quantity', $3::text, 'unit', 'character',
+            'modelId', 'lara/' || $8::text, 'credentialSource', 'CREDENTIAL_SOURCE_GATEWAY') || $4::jsonb, 'sent', $5::numeric, $6::timestamptz)`,
+		work+":"+engine+":"+locale, f.scope.OrganizationID, fmt.Sprint(characters), references, amount, createdAt, lineItem, engine)
+}
+
+func TestReportingAiUsageKeepsLaraThinkApart(t *testing.T) {
+	f := seedReportingMoney(t)
+	job := f.job("job_think", f.scope.ProjectID, "succeeded", false, "Release")
+	onJob := fmt.Sprintf(`{"jobId": "%s", "projectId": "%s"}`, job, f.scope.ProjectID)
+	at := "2026-06-10T12:00:00Z"
+	// One job that ran on both, as when the workspace's default changes while it runs.
+	work := "job:" + job + ":run:" + uuid.NewString()
+	f.lara(work, "fr-FR", 1000, "0.02", onJob, at)
+	f.laraEngine("lara-think-low", "mt.lara_think.low.characters", work, "de-DE", 500, "0.05", onJob, at)
+	f.laraEngine("lara-think-low", "mt.lara_think.low.characters", work, "ja-JP", 500, "0.05", onJob, at)
+
+	laraOnly := "&provider=lara&projectId=" + f.scope.ProjectID
+	require.ElementsMatch(t, [][]any{
+		{"lara/lara", float64(1), float64(1000), "0.02000000"},
+		{"lara/lara-think-low", float64(1), float64(1000), "0.10000000"},
+	}, aiRows(aiUsage(t, f, "groupBy=model"+laraOnly), "key", "calls", "characters", "chargeUsd"))
+	require.Equal(t, [][]any{{job, float64(2000)}}, aiRows(aiUsage(t, f, "groupBy=task"+laraOnly), "key", "characters"))
+}
+
+func TestReportingAiUsageAndCostsCountLaraByCharacters(t *testing.T) {
+	f := seedReportingMoney(t)
+	job := f.job("job_lara", f.scope.ProjectID, "succeeded", false, "Release")
+	onJob := fmt.Sprintf(`{"jobId": "%s", "projectId": "%s"}`, job, f.scope.ProjectID)
+	inProject := fmt.Sprintf(`{"projectId": "%s", "actorUserId": "%s"}`, f.scope.ProjectID, f.scope.UserID)
+	at, before := "2026-06-10T12:00:00Z", "2026-06-03T12:00:00Z"
+	call, earlierCall := uuid.NewString(), uuid.NewString()
+	// One job in two languages is one run; billing has charged both.
+	work := "job:" + job + ":run:" + uuid.NewString()
+	f.lara(work, "fr-FR", 1000, "0.02", onJob, at)
+	f.lara(work, "de-DE", 1000, "0.02", onJob, at)
+	// Outside a task, with one language not charged yet.
+	f.lara(call, "fr-FR", 300, "0.01", inProject, at)
+	f.lara(call, "de-DE", 300, nil, inProject, at)
+	f.lara(earlierCall, "fr-FR", 50, "0.01", inProject, before)
+	// Another line item in the outbox is not Lara.
+	f.exec(`insert into usage_outbox (operation_key, organization_id, payload, created_at)
+        values ($1, $2, '{"lineItemId": "media.image", "quantity": "7"}', $3::timestamptz)`, "image:"+uuid.NewString(), f.scope.OrganizationID, at)
+	// The job's AI review ran on an LLM.
+	f.usage("ai_tokens", "translation_job_create", "", map[string]any{
+		"jobId": job, "modelId": "anthropic/claude-opus", "credentialSource": "gateway", "amountUsd": "0.5", "quantity": 120,
+		"dimensions": `{"input_tokens": 100, "output_tokens": 20}`,
+	})
+
+	byModel := aiUsage(t, f, "groupBy=model&rankBy=characters&projectId="+f.scope.ProjectID)
+	require.Equal(t, [][]any{
+		{"lara/lara", float64(2), float64(2600), float64(0), float64(0), "0.04000000", float64(1)},
+		{"anthropic/claude-opus", float64(1), float64(0), float64(100), float64(0), "0.50000000", float64(0)},
+	}, aiRows(byModel, "key", "calls", "characters", "inputTokens", "cacheAndReasoningTokens", "chargeUsd", "unrecordedCharges"))
+	require.Equal(t, float64(2600), byModel["totals"].(map[string]any)["characters"])
+	require.Equal(t, float64(50), byModel["previous"].(map[string]any)["characters"])
+	var charted float64
+	for _, point := range byModel["series"].(map[string]any)["points"].([]any) {
+		charted += point.(map[string]any)["characters"].([]any)[0].(float64)
+	}
+	require.Equal(t, float64(2600), charted)
+
+	require.Equal(t, [][]any{{"translation", float64(3)}}, aiRows(aiUsage(t, f, "groupBy=area&projectId="+f.scope.ProjectID), "key", "calls"))
+	laraOnly := "&provider=lara&projectId=" + f.scope.ProjectID
+	require.ElementsMatch(t, [][]any{{"translation_job_create", float64(2000)}, {"lara_translation", float64(600)}},
+		aiRows(aiUsage(t, f, "groupBy=feature"+laraOnly), "key", "characters"))
+	require.ElementsMatch(t, [][]any{{job, "Release", float64(2000)}, {nil, nil, float64(600)}},
+		aiRows(aiUsage(t, f, "groupBy=task"+laraOnly), "key", "label", "characters"))
+	require.ElementsMatch(t, [][]any{{f.scope.UserID, float64(600)}, {nil, float64(2000)}},
+		aiRows(aiUsage(t, f, "groupBy=member"+laraOnly), "key", "characters"))
+	require.Equal(t, [][]any{{"our_ai", float64(2600)}}, aiRows(aiUsage(t, f, "groupBy=key"+laraOnly), "key", "characters"))
+
+	costs := reportingReadJSON(t, f.scope, "admin", "/reports/costs?"+reportingTestWeek+"&projectId="+f.scope.ProjectID)["costs"].(map[string]any)
+	require.Equal(t, "0.54000000", costs["totals"].(map[string]any)["aiOnTasksUsd"])
+	require.Equal(t, float64(1), costs["pendingAi"])
+}
+
+func TestReportingAiUsagePlacesLaraWorkOutsideJobsByWhereItRan(t *testing.T) {
+	f := seedReportingMoney(t)
+	at, inProject := "2026-06-10T12:00:00Z", fmt.Sprintf(`{"projectId": "%s"}`, f.scope.ProjectID)
+	job := f.job("job_tms", f.scope.ProjectID, "succeeded", false, "Crowdin")
+	var run string
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `insert into agent_runs (organization_id, provider_kind, external_job_id, kind, hyperlocalise_job_id)
+        values ($1, 'crowdin', '42', 'translate', $2) returning id`, f.scope.OrganizationID, job).Scan(&run))
+	f.usage("agent_runs", "agent_run_create", "agent-run:"+run+":agent_runs", nil)
+	f.lara("agent-run:"+run, "fr-FR", 40, "0.01", `{}`, at)
+	f.lara("translate_string:"+f.scope.OrganizationID+":call_1", "fr-FR", 30, "0.01", inProject, at)
+	f.lara("contentful-run:"+uuid.NewString()+":entry:title", "fr-FR", 20, "0.01", inProject, at)
+	f.lara("editor-suggestion:"+uuid.NewString(), "fr-FR", 5, "0.01", inProject, at)
+
+	usage := func(groupBy string) [][]any {
+		return aiRows(aiUsage(t, f, "groupBy="+groupBy+"&rankBy=characters&projectId="+f.scope.ProjectID), "key", "characters")
+	}
+	require.Equal(t, [][]any{{"agent_run_create", float64(40)}, {"chat_translate_string", float64(30)}, {"contentful_field_translation", float64(20)}, {"content_editor_ai_suggestion", float64(5)}}, usage("feature"))
+	require.Equal(t, [][]any{{"connected_tms", float64(40)}, {"app", float64(35)}, {"contentful", float64(20)}}, usage("channel"))
+	require.Equal(t, [][]any{{"translation", float64(65)}, {"assistants_and_chat", float64(30)}}, usage("area"))
+	require.Contains(t, usage("task"), []any{job, float64(40)})
 }

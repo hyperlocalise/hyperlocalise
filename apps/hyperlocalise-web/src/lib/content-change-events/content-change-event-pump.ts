@@ -59,6 +59,7 @@ export function toContentChangeEventRecord(row: ContentChangeEventRow): ContentC
     fileId: row.repositorySourceFileId,
     fileVersionId: row.sourceFileVersionId,
     locale: row.targetLocale,
+    queryId: row.queryId,
     entityIds: row.entityIds,
     stringIds: row.translationKeyIds,
     occurredAt: row.occurredAt,

@@ -20,12 +20,15 @@
 import type { BrowserContext, Page } from "playwright";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { tmsProviderTitle } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/tms-resource-groups";
+import { providerLabel } from "@/packages/glossaries/browsing-glossaries/glossary-list";
 import { tmsLiveProjectPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/tms-live-project-picker.messages";
-import { workspaceGroupedTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-grouped-table.messages";
+import { groupedTableMessages } from "@/components/ui/grouped-table.messages";
 import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
-import { glossariesTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-table.messages";
+import { glossaryConceptEditorMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
+import { glossaryConceptListMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
+import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
+import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
+import { glossariesTableMessages } from "@/packages/glossaries/browsing-glossaries/listing-glossaries/glossaries-table.messages";
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
@@ -64,7 +67,7 @@ import { uiText } from "../helpers/ui-text";
 const TEST_TIMEOUT_MS = 240_000;
 /** A failed Crowdin read shows after the page's own retries, about seven seconds. */
 const UI_TIMEOUT_MS = 45_000;
-const CROWDIN = tmsProviderTitle("crowdin");
+const CROWDIN = providerLabel("crowdin");
 
 type Session = { context: BrowserContext; page: Page };
 
@@ -160,7 +163,7 @@ async function expectNotListed(page: Page, name: string) {
 }
 
 function groupLoadError(page: Page) {
-  return page.getByText(uiText(workspaceGroupedTableMessages.loadFailed), { exact: true });
+  return page.getByText(uiText(groupedTableMessages.loadFailed), { exact: true });
 }
 
 /**
@@ -219,7 +222,7 @@ async function expectConcepts(page: Page, sources: readonly string[]) {
  */
 async function expectNoGlossaryControls(page: Page) {
   await waitForSettledPage(page);
-  for (const name of [detailMessages.editName, detailMessages.moreActions]) {
+  for (const name of [glossaryHeaderMessages.editName, glossaryHeaderMessages.moreActions]) {
     expect(
       await page.getByRole("textbox", { name: uiText(name), exact: true, disabled: false }).count(),
     ).toBe(0);
@@ -228,11 +231,11 @@ async function expectNoGlossaryControls(page: Page) {
     ).toBe(0);
   }
   for (const name of [
-    detailMessages.addTermAction,
-    detailMessages.importGlossary,
-    detailMessages.exportGlossary,
-    detailMessages.deleteGlossary,
-    detailMessages.saveChanges,
+    glossaryHeaderMessages.addTermAction,
+    glossaryConceptListMessages.importGlossary,
+    glossaryHeaderMessages.exportGlossary,
+    glossaryHeaderMessages.deleteGlossary,
+    glossaryConceptEditorMessages.saveChanges,
   ]) {
     expect(
       await page.getByRole("button", { name: uiText(name), exact: true, disabled: false }).count(),
@@ -315,6 +318,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
     }
   });
 
+  // @journey term.crowdin
   it(
     "a manager finds the Crowdin glossary by name and project, reads its terms, and the native glossary stays manageable",
     async () => {
@@ -332,9 +336,10 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
         new RegExp(`/glossaries/${liveGlossaryId(glossary)}$`),
       );
       const row = libraryRow(page, glossary.name);
-      await expect
-        .poll(async () => row.innerText(), { timeout: UI_TIMEOUT_MS })
-        .toContain(`${CROWDIN} · ${uiText(glossariesTableMessages.sourceReadOnly)}`);
+      await expect.poll(async () => row.innerText(), { timeout: UI_TIMEOUT_MS }).toContain(CROWDIN);
+      await row
+        .getByRole("img", { name: uiText(glossariesTableMessages.sourceViewOnly), exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await row.innerText()).toContain(storefront.name);
 
       // Each project shows only the Crowdin glossaries linked to it.
@@ -393,18 +398,18 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
       // Back on the native glossary, the manager can still rename, import, export, delete and add.
       await openPage(page, glossaryPath(workspace, workspace.native.id), "page-glossary");
       await page
-        .getByRole("textbox", { name: uiText(detailMessages.editName), exact: true })
+        .getByRole("textbox", { name: uiText(glossaryHeaderMessages.editName), exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await page
-        .getByRole("button", { name: uiText(detailMessages.addTermAction), exact: true })
+        .getByRole("button", { name: uiText(glossaryHeaderMessages.addTermAction), exact: true })
         .waitFor({ state: "visible" });
       await page
-        .getByRole("button", { name: uiText(detailMessages.moreActions), exact: true })
+        .getByRole("button", { name: uiText(glossaryHeaderMessages.moreActions), exact: true })
         .click();
       for (const item of [
-        detailMessages.importGlossary,
-        detailMessages.exportGlossary,
-        detailMessages.deleteGlossary,
+        glossaryConceptListMessages.importGlossary,
+        glossaryHeaderMessages.exportGlossary,
+        glossaryHeaderMessages.deleteGlossary,
       ]) {
         await page
           .getByRole("menuitem", { name: uiText(item), exact: true })
@@ -415,6 +420,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.crowdin.roles
   it(
     "a view-only member cannot edit, import or delete a Crowdin glossary, and nothing reaches Crowdin or makes a local copy",
     async () => {
@@ -465,6 +471,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.crowdin.down
   it(
     "an empty Crowdin account reads as empty, a failing one as a load error, and native glossaries stay usable in both",
     async () => {
@@ -490,7 +497,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
       await openGlossaries(page, workspace);
       await groupLoadError(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await page
-        .getByRole("button", { name: uiText(workspaceGroupedTableMessages.retry), exact: true })
+        .getByRole("button", { name: uiText(groupedTableMessages.retry), exact: true })
         .waitFor({ state: "visible" });
       // A failure is not shown as an empty account, and the native glossary still opens.
       expect(await page.getByText(emptyTitle, { exact: true }).count()).toBe(0);
@@ -508,6 +515,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.crowdin.down
   it(
     "when Crowdin comes back, retry and reload show the Crowdin glossary once with its terms",
     async () => {
@@ -549,7 +557,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
       await expectNotListed(page, glossary.name);
       await setCrowdinMode(workspace.token, "normal");
       await page
-        .getByRole("button", { name: uiText(workspaceGroupedTableMessages.retry), exact: true })
+        .getByRole("button", { name: uiText(groupedTableMessages.retry), exact: true })
         .click();
       await expectListedOnce(page, glossary.name);
       await vi.waitFor(async () => expect(await groupLoadError(page).count()).toBe(0), {

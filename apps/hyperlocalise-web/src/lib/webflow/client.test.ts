@@ -68,14 +68,18 @@ describe("WebflowDataClient", () => {
     expect(site.value.locales.secondary[0]?.tag).toBe("fr-FR");
   });
 
-  it("patches collection items with cmsLocaleId query", async () => {
+  it("patches one language of an item, named in the body", async () => {
     const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.includes("/items/item-1") && init?.method === "PATCH") {
-        expect(url).toContain("cmsLocaleId=cms-fr");
+        expect(url).not.toContain("cmsLocaleId");
         if (typeof init.body !== "string") {
           throw new Error("expected a JSON string request body");
         }
-        const body = JSON.parse(init.body) as { fieldData: Record<string, string> };
+        const body = JSON.parse(init.body) as {
+          cmsLocaleId: string;
+          fieldData: Record<string, string>;
+        };
+        expect(body.cmsLocaleId).toBe("cms-fr");
         expect(body.fieldData.title).toBe("Bonjour");
         return Response.json({
           id: "item-1",
@@ -100,6 +104,53 @@ describe("WebflowDataClient", () => {
       throw new Error("expected patch");
     }
     expect(patched.value.fieldData.title).toBe("Bonjour");
+  });
+
+  it("waits as long as Webflow asks for while it is busy", async () => {
+    const busy = () => new Response("{}", { status: 429, headers: { "retry-after": "60" } });
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(busy())
+      .mockResolvedValueOnce(Response.json({ sites: [] }));
+    const sleep = vi.fn(async () => undefined);
+    const client = new WebflowDataClient({ accessToken: "token", fetchImpl, sleep });
+    expect(isErr(await client.listSites())).toBe(false);
+    expect(sleep).toHaveBeenCalledExactlyOnceWith(60_000);
+
+    // It gives up after three waits, and at once when the wait is too long.
+    fetchImpl.mockReset().mockImplementation(async () => busy());
+    const result = await client.listSites();
+    expect(isErr(result) && result.error).toMatchObject({ status: 429 });
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+    fetchImpl
+      .mockReset()
+      .mockResolvedValue(new Response("{}", { status: 429, headers: { "retry-after": "61" } }));
+    expect(isErr(await client.listSites())).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledOnce();
+  });
+
+  it("publishes languages of an item, and reports what Webflow could not publish", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ publishedItemIds: ["item-1"], errors: [] }, { status: 202 }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ publishedItemIds: [], errors: ["Slug is taken"] }, { status: 202 }),
+      );
+    const client = new WebflowDataClient({ accessToken: "token", fetchImpl });
+    const publish = () =>
+      client.publishCollectionItem({
+        collectionId: "col-1",
+        itemId: "item-1",
+        cmsLocaleIds: ["cms-fr"],
+      });
+    expect(isErr(await publish())).toBe(false);
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toMatch(/\/v2\/collections\/col-1\/items\/publish$/);
+    expect(JSON.parse(init.body)).toEqual({ items: [{ id: "item-1", cmsLocaleIds: ["cms-fr"] }] });
+    const refused = await publish();
+    expect(isErr(refused) && refused.error.message).toBe("Slug is taken");
   });
 
   it("lists collection items with sortBy/sortOrder and lastUpdated filter", async () => {

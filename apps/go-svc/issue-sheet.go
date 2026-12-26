@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/contenteditor"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/workos/workos-go/v11"
 )
 
@@ -40,6 +42,9 @@ type issueSheetAPI struct {
 	membership  func(context.Context, string) (*workos.UserOrganizationMembership, error)
 	autumn      autumnChecker
 	activityLog activityLogPublisher
+	flags       workspaceFlagChecker
+	// checkAIAllowed refuses a workspace whose plan or credits do not cover AI work.
+	checkAIAllowed func(ctx context.Context, organizationID, projectID string) error
 
 	testForceBulkActionError func() error
 	testAfterBulkCommit      func()
@@ -49,23 +54,9 @@ type issueSheetActor struct {
 	userID, organizationID, organizationSlug, role string
 }
 
-func (a issueSheetActor) canRead() bool {
-	switch a.role {
-	case "admin", "localization_manager", "member", "developer", "translator", "reviewer":
-		return true
-	default:
-		return false
-	}
-}
+func (a issueSheetActor) canRead() bool { return a.shared().CanRead() }
 
-func (a issueSheetActor) canMutateIssues() bool {
-	switch a.role {
-	case "admin", "localization_manager", "developer", "translator", "reviewer":
-		return true
-	default:
-		return false
-	}
-}
+func (a issueSheetActor) canMutateIssues() bool { return a.shared().CanMutate() }
 
 func (a issueSheetActor) canManageColumns() bool {
 	switch a.role {
@@ -85,23 +76,32 @@ func (a issueSheetActor) canWriteProjectTeam() bool {
 	}
 }
 
-type issueSheetError struct {
-	status        int
-	code, message string
+type (
+	issueSheetError        = contenteditor.Error
+	optionalNullableString = queries.Nullable
+)
+
+var issueSheetFailure = contenteditor.Failure
+
+// shared is the person as the shared query rules know them.
+func (a issueSheetActor) shared() queries.Actor {
+	return queries.Actor{UserID: a.userID, OrganizationID: a.organizationID, Role: a.role}
 }
 
-func (e *issueSheetError) Error() string { return e.code }
-
-func issueSheetFailure(status int, code, message string) error {
-	return &issueSheetError{status: status, code: code, message: message}
-}
-
-func missingIssueSheetProject() error {
-	return issueSheetFailure(404, "project_not_found", "Project not found")
+// rules are the shared query rules. Give it the request when the change tells people, for the log
+// line if that fails.
+func (api *issueSheetAPI) rules(r *http.Request) queries.Rules {
+	rules := queries.Rules{Pool: api.pool}
+	if r != nil {
+		rules.NotifyFailed = func(_ context.Context, label string, err error) {
+			logRequestFailure(r, "issue_org_bulk_notify_failed", label, err)
+		}
+	}
+	return rules
 }
 
 func missingIssueSheetIssue() error {
-	return issueSheetFailure(404, "issue_not_found", "Issue not found")
+	return queries.Missing()
 }
 
 var errIssueSheetUnmatched = errors.New("issue_sheet_unmatched")
@@ -118,11 +118,11 @@ func writeIssueSheetError(w http.ResponseWriter, r *http.Request, phase string, 
 	var failure *issueSheetError
 	if !errors.As(err, &failure) {
 		logRequestFailure(r, "issue_sheet_request_failed", phase, err)
-		failure = &issueSheetError{500, "internal_error", "Internal server error"}
+		failure = &issueSheetError{Status: 500, Code: "internal_error", Message: "Internal server error"}
 	} else {
-		logRequestFailure(r, "issue_sheet_request_failed", phase, err, "status", failure.status, "code", failure.code)
+		logRequestFailure(r, "issue_sheet_request_failed", phase, err, "status", failure.Status, "code", failure.Code)
 	}
-	issueSheetJSON(r.Context(), w, failure.status, map[string]string{"error": failure.code, "message": failure.message})
+	issueSheetJSON(r.Context(), w, failure.Status, map[string]string{"error": failure.Code, "message": failure.Message})
 }
 
 func formatIssueSheetTime(t time.Time) string {
@@ -160,6 +160,7 @@ func (api *issueSheetAPI) register(mux *http.ServeMux, verifier SessionVerifier)
 	route("DELETE "+s+"/{first}/{second}", api.deleteTwoSegmentHandler)
 	route("PATCH "+s+"/{issueId}/comments/{commentId}", api.updateCommentHandler)
 	route("DELETE "+s+"/{issueId}/comments/{commentId}", api.deleteCommentHandler)
+	route("POST "+s+"/{issueId}/comments/{commentId}/agent-reply/retry", api.retryAgentReplyHandler)
 	route("GET "+s+"/{issueId}/relationships", api.listRelationshipsHandler)
 	route("POST "+s+"/{issueId}/relationships", api.createRelationshipHandler)
 	route("DELETE "+s+"/{issueId}/relationships/{relationshipId}", api.deleteRelationshipHandler)

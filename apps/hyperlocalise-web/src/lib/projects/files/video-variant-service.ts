@@ -32,6 +32,12 @@ import {
   withPublicHttpFetch,
 } from "@/lib/security/public-http-fetch";
 import { assertMp4DurationSupported } from "@/lib/translation/mp4-duration";
+import {
+  fileVariantStillAt,
+  isFileVariantStale,
+  type FileVariantBase,
+  type StaleFileVariantError,
+} from "./file-variant-base";
 
 export type ProjectVideoVariantStatus =
   (typeof schema.projectTranslationStatusEnum.enumValues)[number];
@@ -44,6 +50,7 @@ export type VideoVariantError =
   | { code: "source_bytes_missing" }
   | { code: "approved_locked" }
   | { code: "variant_branch_conflict" }
+  | StaleFileVariantError
   | { code: "video_fetch_failed"; message: string }
   | { code: "video_ssrf_blocked" }
   | { code: "unsupported_video_format" }
@@ -373,6 +380,7 @@ export async function localizeAndStoreVideoVariant(input: {
       prompt,
       {
         organizationId: input.organizationId,
+        projectId: input.projectId,
         operationKey: mediaLocalizationOperationKey(
           `video-localization:variant:${input.projectId}:${input.sourcePath}:${input.targetLocale}`,
         ),
@@ -463,6 +471,7 @@ export async function replaceVideoVariantBytes(input: {
   externalTmsFileId?: string | null;
   createdByUserId?: string | null;
   force?: boolean;
+  baseStoredFileId?: FileVariantBase;
 }): Promise<Result<typeof schema.projectVideoVariants.$inferSelect, VideoVariantError>> {
   const existing = await getVideoVariant(input);
   if (
@@ -472,6 +481,16 @@ export async function replaceVideoVariantBytes(input: {
   }
   if (existing?.status === "approved" && !input.force) {
     return err({ code: "approved_locked" });
+  }
+  const currentStoredFileId = existing?.storedFileId ?? null;
+  const isStale = await isFileVariantStale({
+    organizationId: input.organizationId,
+    base: input.baseStoredFileId,
+    currentStoredFileId,
+    content: input.content,
+  });
+  if (isStale) {
+    return err({ code: "stale_base", currentStoredFileId });
   }
 
   const duration = assertMp4DurationSupported(input.content);
@@ -528,11 +547,20 @@ export async function replaceVideoVariantBytes(input: {
         eq(schema.projectVideoVariants.projectId, input.projectId),
         eq(schema.projectVideoVariants.sourcePath, input.sourcePath),
         eq(schema.projectVideoVariants.targetLocale, input.targetLocale),
+        fileVariantStillAt(
+          schema.projectVideoVariants.storedFileId,
+          input.baseStoredFileId === undefined ? undefined : currentStoredFileId,
+        ),
       ),
     )
     .returning();
 
   if (!updated) {
+    const latest = input.baseStoredFileId === undefined ? null : await getVideoVariant(input);
+    if (latest && latest.storedFileId !== currentStoredFileId) {
+      // Someone else's save landed after this one was checked.
+      return err({ code: "stale_base", currentStoredFileId: latest.storedFileId });
+    }
     return err({ code: "variant_not_found" });
   }
 

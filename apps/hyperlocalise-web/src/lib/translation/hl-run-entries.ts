@@ -93,6 +93,8 @@ const SRX_SPAN_SUFFIX = /#srx\.\d+$/;
 export type HlRunWrittenEntries = {
   /** Keys whose translation is in the written file. */
   writtenKeysByLocale: Record<string, string[]>;
+  /** Of those, the keys this run sent to the model or engine. The others were reused or copied. */
+  translatedKeysByLocale: Record<string, string[]>;
   /** Why each failed key has no translation. */
   failureCausesByLocale: Record<string, Record<string, FailureCause>>;
   /** Locales the workbook has no column for. */
@@ -116,6 +118,7 @@ export function hlRunWrittenEntries(document: HlRunEntries): HlRunWrittenEntries
   const failureCausesByLocale: HlRunWrittenEntries["failureCausesByLocale"] = {};
   const targetColumnMissingLocales = new Set<string>();
   const spansByLocale = new Map<string, Map<string, boolean>>();
+  const translatedByLocale = new Map<string, Set<string>>();
   for (const file of document.files) {
     let spans = spansByLocale.get(file.locale);
     if (!spans) {
@@ -136,17 +139,27 @@ export function hlRunWrittenEntries(document: HlRunEntries): HlRunWrittenEntries
         causes[key] ??= entry.error ? entryFailureCause(entry.error) : "model_error";
       }
       const written = WRITTEN_STATUSES.has(entry.status);
+      if (entry.status === "translated") {
+        const translated = translatedByLocale.get(file.locale) ?? new Set();
+        translatedByLocale.set(file.locale, translated.add(key));
+      }
       spans.set(key, (spans.get(key) ?? true) && written);
     }
   }
   const writtenKeysByLocale: Record<string, string[]> = {};
+  const translatedKeysByLocale: Record<string, string[]> = {};
   for (const [locale, spans] of spansByLocale) {
-    writtenKeysByLocale[locale] = [...spans].filter(([, written]) => written).map(([key]) => key);
+    const writtenKeys = [...spans].filter(([, written]) => written).map(([key]) => key);
+    writtenKeysByLocale[locale] = writtenKeys;
+    translatedKeysByLocale[locale] = writtenKeys.filter((key) =>
+      translatedByLocale.get(locale)?.has(key),
+    );
   }
   const countKeys = (lists: HlRunEntries["unusedPrefills"]) =>
     (lists ?? []).reduce((sum, list) => sum + list.keys.length, 0);
   return {
     writtenKeysByLocale,
+    translatedKeysByLocale,
     failureCausesByLocale,
     targetColumnMissingLocales: [...targetColumnMissingLocales],
     summary: {
@@ -156,6 +169,17 @@ export function hlRunWrittenEntries(document: HlRunEntries): HlRunWrittenEntries
       rejectedPrefillCount: countKeys(document.rejectedPrefills),
     },
   };
+}
+
+/** What a run of several files wrote for one of them. Files may use the same keys. */
+export function hlRunWrittenEntriesOfSource(
+  document: HlRunEntries,
+  source: string,
+): HlRunWrittenEntries {
+  return hlRunWrittenEntries({
+    ...document,
+    files: document.files.filter((file) => file.source === source),
+  });
 }
 
 /** Parses the `--output-entries` file; null when it is missing, empty or not schema version 1. */
@@ -175,7 +199,7 @@ export function parseHlRunEntries(raw: string): HlRunEntries | null {
 }
 
 export type ReadHlRunWrittenEntriesResult =
-  | { ok: true; written: HlRunWrittenEntries }
+  | { ok: true; written: HlRunWrittenEntries; document: HlRunEntries }
   | { ok: false; reason: "missing" | "unreadable" };
 
 /**
@@ -197,5 +221,5 @@ export async function readSandboxHlRunWrittenEntries(
   if (!document) {
     return { ok: false, reason: "unreadable" };
   }
-  return { ok: true, written: hlRunWrittenEntries(document) };
+  return { ok: true, written: hlRunWrittenEntries(document), document };
 }

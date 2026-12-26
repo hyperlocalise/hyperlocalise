@@ -16,7 +16,11 @@ import { RetryableError } from "workflow";
 import { db, schema } from "@/lib/database/client";
 import type { MemoryMatchCheckpointMatch } from "@/lib/database/schema";
 import { env } from "@/lib/env";
-import { listAttachedProjectMemoryIds } from "@/lib/memory/ensure-default-native-project-memory";
+import {
+  listAttachedProjectMemories,
+  listAttachedProjectMemoryIds,
+  type AttachedProjectMemories,
+} from "@/lib/memory/ensure-default-native-project-memory";
 import { captureAnalysis, MemoryScoreCache, rememberMemoryScores } from "@/lib/reporting/capture";
 import type { MemoryMatch } from "@/lib/reporting/memory-match-index";
 import {
@@ -108,10 +112,10 @@ export async function matchFileLocaleMemoryChunk(input: {
   let status: "matched" | "unavailable" = "matched";
   let matches: MemoryMatchCheckpointMatch[] = [];
   try {
-    const memoryIds = await listAttachedProjectMemoryIds(input.projectId);
+    const attached = await listAttachedProjectMemories(input.projectId);
     const best = await findBestMemoryMatches(
       {
-        memoryIds,
+        ...attached,
         sourceLocale: input.sourceLocale,
         targetLocale: input.targetLocale,
         organizationId: input.organizationId,
@@ -229,6 +233,11 @@ type PrepareFileLocaleMemoryInput = {
   retryMatchFailures?: boolean;
   /** The parts the language's matching ran in, when it ran in parts before this step. */
   matchedChunks?: number;
+  /**
+   * Strings the project already has a translation of. Reports counted them when they were saved, so
+   * they are not recorded as work for this job.
+   */
+  savedKeys?: readonly string[];
 };
 
 async function prepareLocale(
@@ -240,12 +249,12 @@ async function prepareLocale(
     Object.keys(input.sourceEntries).map((key) => [key, { segmentKey: key }]),
   );
   const sourceTexts = [...new Set(Object.values(input.sourceEntries))];
-  let attachedIds: string[] = [];
+  let attached: AttachedProjectMemories = { memoryIds: [], penalties: {} };
   let matches: Map<string, MemoryMatch> | null = null;
   let matchingUnavailable = false;
   const signal = AbortSignal.timeout(FILE_LOCALE_MATCH_BUDGET_MS);
   try {
-    attachedIds = await listAttachedProjectMemoryIds(input.projectId);
+    attached = await listAttachedProjectMemories(input.projectId);
     const kept = input.matchedChunks
       ? await readMemoryMatchCheckpoints(input, input.matchedChunks, sourceTexts)
       : null;
@@ -261,7 +270,7 @@ async function prepareLocale(
       matches = await findBestMemoryMatches(
         {
           ...scope,
-          memoryIds: attachedIds,
+          ...attached,
           organizationId: input.organizationId,
           projectId: input.projectId,
           jobId: input.jobId,
@@ -288,10 +297,11 @@ async function prepareLocale(
   if (matches) {
     rememberMemoryScores(
       memoryCache,
-      { ...scope, memoryIds: attachedIds },
+      { ...scope, ...attached },
       new Map([...matches].map(([text, match]) => [text, match.score])),
     );
   }
+  const savedKeys = new Set(input.savedKeys ?? []);
   await captureAnalysis(
     {
       organizationId: input.organizationId,
@@ -299,8 +309,14 @@ async function prepareLocale(
       jobId: input.jobId,
       sourceLocale: input.sourceLocale,
       targetLocale: input.targetLocale,
-      sourceEntries: input.sourceEntries,
+      // A blank string is never translated, so it is no work either.
+      sourceEntries: Object.fromEntries(
+        Object.entries(input.sourceEntries).filter(
+          ([key, sourceText]) => sourceText.trim() && !savedKeys.has(key),
+        ),
+      ),
       segmentContexts,
+      savedSegmentIds: input.savedKeys,
     },
     // Matching again would fail the same way.
     { memoryCache, withoutMemory: matchingUnavailable },
@@ -315,7 +331,7 @@ async function prepareLocale(
     const searchableIds = await listSearchableFileTranslationMemoryIds(input.projectId);
     // Reuse may search fewer memories than the analysis scores (an inactive one, say); then the
     // shared matches could point at an entry it must not use, so it matches on its own.
-    if (sameMemories(searchableIds, attachedIds)) {
+    if (sameMemories(searchableIds, attached.memoryIds)) {
       fuzzyMatches = new Map(
         [...matches].filter(([, match]) => match.normalizedText && match.score >= threshold),
       );

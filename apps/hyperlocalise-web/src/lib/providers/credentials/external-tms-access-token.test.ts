@@ -170,6 +170,33 @@ describe("mintExternalTmsAccessToken", () => {
     expect(JSON.stringify(token)).not.toContain("smartling-refresh");
   });
 
+  it.each([
+    ["refused credentials", 401, { code: "smartling_auth_invalid", status: 400 }],
+    ["an outage", 503, { status: 502 }],
+  ])("tells %s at Smartling apart", async (_name, answer, expected) => {
+    const auth = await adminAuth();
+    await upsertOrganizationExternalTmsProviderCredential({
+      organizationId: auth.organization.localOrganizationId,
+      userId: auth.user.localUserId,
+      role: "admin",
+      providerKind: "smartling",
+      displayName: "Smartling",
+      secretMaterial: JSON.stringify({ userIdentifier: "user-1", userSecret: "secret-1" }),
+    });
+
+    await expect(
+      mintExternalTmsAccessToken({
+        organizationId: auth.organization.localOrganizationId,
+        providerKind: "smartling",
+        fetchFn: (async () =>
+          Response.json(
+            { response: { code: "AUTHENTICATION_ERROR", errors: [] } },
+            { status: answer },
+          )) as unknown as typeof fetch,
+      }),
+    ).rejects.toMatchObject(expected);
+  });
+
   it("requires a Crowdin user connection for OAuth credentials", async () => {
     const auth = await adminAuth();
     await upsertCrowdinOAuthProviderCredential({
@@ -204,7 +231,7 @@ describe("mintExternalTmsAccessToken", () => {
       userId: auth.user.localUserId,
       role: "admin",
       displayName: "Crowdin",
-      baseUrl: "https://api.crowdin.com/api/v2",
+      baseUrl: "https://crowdin.test/api/v2",
     });
     const upsert = await crowdinAuth.upsertUserPatConnection({
       organizationId: auth.organization.localOrganizationId,
@@ -228,7 +255,7 @@ describe("mintExternalTmsAccessToken", () => {
       headerName: "Authorization",
       headerValue: "Bearer crowdin-pat",
       expiresAt: null,
-      probeUrl: "https://api.crowdin.com/api/v2/user",
+      probeUrl: "https://crowdin.test/api/v2/user",
     });
   });
 });

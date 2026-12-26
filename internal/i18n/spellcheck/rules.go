@@ -216,7 +216,7 @@ func (r *wordRules) partsCorrect(word string, sourceParts uint64) bool {
 		if hasApostrophe && i > 0 && isTurkishSuffix(r.locale, parts[0], part) {
 			correct = true
 		}
-		if hasApostrophe && i == 0 && isItalianArticle(r.locale, part) {
+		if hasApostrophe && i == 0 && isShortenedWord(r.locale, part) {
 			correct = true
 		}
 		allCorrect = allCorrect && correct
@@ -285,6 +285,8 @@ func languageVariants(locale, word string) []string {
 		return greekCapitals(word)
 	case "ro":
 		return []string{romanianCommas.Replace(word)}
+	case "ca":
+		return []string{catalanDots.Replace(word)}
 	case "hi":
 		return hindiVariants(locale, word)
 	default:
@@ -355,28 +357,37 @@ func isTurkishSuffix(locale, name, part string) bool {
 		part == strings.ToLower(part)
 }
 
-// italianArticles are the shortened words Italian joins to the next one with an
-// apostrophe. The dictionary has them only as part of the words it knows
-// ("dell'area"), so "dell'app" needs them on their own.
-var italianArticles = map[string]struct{}{
-	"all": {}, "coll": {}, "d": {}, "dall": {}, "dell": {}, "l": {}, "nell": {},
-	"quell": {}, "quest": {}, "sull": {}, "un": {},
+// shortenedWords are the words that Italian and Catalan join to the next one
+// with an apostrophe. The dictionaries have them only as part of the words they
+// know ("dell'area"), so "dell'app" needs them on their own.
+var shortenedWords = map[string]map[string]struct{}{
+	"ca": {"d": {}, "l": {}, "m": {}, "n": {}, "s": {}, "t": {}},
+	"it": {
+		"all": {}, "coll": {}, "d": {}, "dall": {}, "dell": {}, "l": {}, "nell": {},
+		"quell": {}, "quest": {}, "sull": {}, "un": {},
+	},
 }
 
-func isItalianArticle(locale, part string) bool {
-	if languageOf(locale) != "it" {
-		return false
-	}
-	_, ok := italianArticles[strings.ToLower(part)]
+func isShortenedWord(locale, part string) bool {
+	_, ok := shortenedWords[languageOf(locale)][strings.ToLower(part)]
 	return ok
 }
 
-// Siblings returns the other supported locales of the same language, sorted.
+// Siblings returns the other locales of the same language and script that have a
+// dictionary of their own, sorted. For a locale that borrows one, that leaves out
+// its owner. Serbian in Latin letters is no sibling of Serbian in Cyrillic: a word
+// of one cannot be a spelling of the other.
 func (r *Registry) Siblings(locale string) []string {
-	language := languageOf(locale)
+	if owner, ok := r.borrowed[locale]; ok {
+		locale = owner
+	}
+	language, script := languageOf(locale), scriptOf(locale)
 	var siblings []string
 	for other := range r.dictionaries {
-		if other != locale && languageOf(other) == language {
+		if _, borrows := r.borrowed[other]; borrows {
+			continue
+		}
+		if other != locale && languageOf(other) == language && scriptOf(other) == script {
 			siblings = append(siblings, other)
 		}
 	}

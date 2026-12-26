@@ -64,6 +64,15 @@ describe("ImageGenerationLoadingCard", () => {
     expect(Number(progressbar.getAttribute("aria-valuenow"))).toBeLessThan(100);
   });
 
+  it("takes a shape and no styling", () => {
+    // @ts-expect-error The card takes no className
+    show({ shape: "control", className: "p-9" });
+
+    const card = screen.getByRole("progressbar");
+    expect(card).toHaveClass("rounded-lg");
+    expect(card).not.toHaveClass("p-9");
+  });
+
   it("omits the dimension pill when the size is unknown", () => {
     show({ progress: 10 });
 

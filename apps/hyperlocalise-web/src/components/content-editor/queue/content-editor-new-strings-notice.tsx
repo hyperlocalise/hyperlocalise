@@ -11,39 +11,21 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
-import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
+import { ContentEditorNewStringsNotice } from "@/packages/content-editor/browsing-strings/new-strings-notice";
 
 import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
-import { contentEditorNewStringsMessages as messages } from "./content-editor-new-strings.messages";
 
-/**
- * Offers the strings a filtered or grouped list has gained. The list does not take them in by
- * itself, because its rows would move while someone works in them.
- */
-export const ContentEditorNewStringsNotice = observer(function ContentEditorNewStringsNotice() {
-  const intl = useIntl();
-  const liveSync = useContentEditorLiveSync();
-  if (!liveSync) return null;
-  const isWaiting = liveSync.newStrings.isWaiting;
-  return (
-    // Always there, so that the notice is read out when it appears.
-    <Box role="status" flexSize="fixed">
-      {isWaiting ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted-faint px-4 py-1.5 text-sm text-pretty text-muted-foreground">
-          {intl.formatMessage(messages.added)}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void liveSync.showNewStrings()}
-          >
-            {intl.formatMessage(messages.show)}
-          </Button>
-        </div>
-      ) : null}
-    </Box>
-  );
-});
+/** The notice of new strings, for the file that is open. */
+export const ContentEditorWorkspaceNewStringsNotice = observer(
+  function ContentEditorWorkspaceNewStringsNotice() {
+    const liveSync = useContentEditorLiveSync();
+    if (!liveSync) return null;
+    return (
+      <ContentEditorNewStringsNotice
+        isWaiting={liveSync.newStrings.isWaiting}
+        onShow={() => void liveSync.showNewStrings()}
+      />
+    );
+  },
+);

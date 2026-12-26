@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildWebflowLocalePatch } from "./webflow-locale-patch";
+import { buildWebflowLocalePatch, toWebflowSlug } from "./webflow-locale-patch";
 
 const componentSource =
   '<p>Hi</p><wf-component component-id="abc" data-w-id="inst-1" prop-title="Heads up"></wf-component>';
@@ -71,5 +71,29 @@ describe("buildWebflowLocalePatch", () => {
     });
 
     expect(patch).toEqual({ ok: true, fieldData: { name: brokenComponentTranslation } });
+  });
+});
+
+describe("toWebflowSlug", () => {
+  it.each([
+    ["Le port ouvre : été", "le-port-ouvre-ete"],
+    ["Đường phố & chợ", "duong-pho-cho"],
+    ["Größe_1", "grosse_1"],
+    ["港が開く", ""],
+  ])("turns %s into %s", (text, slug) => {
+    expect(toWebflowSlug(text)).toBe(slug);
+  });
+
+  it("leaves the slug as it is when nothing of the translation is left", () => {
+    expect(
+      buildWebflowLocalePatch({
+        fields: [
+          { slug: "name", type: "PlainText" },
+          { slug: "slug", type: "PlainText" },
+        ],
+        sourceMap: { name: "Harbour", slug: "harbour" },
+        approvedMap: { name: "港", slug: "港" },
+      }),
+    ).toEqual({ ok: true, fieldData: { name: "港" } });
   });
 });

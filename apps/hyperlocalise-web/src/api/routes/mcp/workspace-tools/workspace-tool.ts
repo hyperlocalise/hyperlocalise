@@ -44,12 +44,51 @@ export const CHANGE_ONCE_TOOL = {
   idempotentHint: false,
 } as const satisfies ToolAnnotations;
 
+/** The IDs of what AI is switched off for, read when a tool asks. */
+export type HiddenFromAi = Record<
+  "projects" | "glossaries" | "memories" | "dictionaries" | "guidelines",
+  () => Promise<ReadonlySet<string>>
+>;
+
 export type WorkspaceToolContext = {
   /** The workspace's slug, which every go-svc path starts with. */
   org: string;
   /** Acts as the signed-in person: go-svc applies their role, team, project and language access. */
   client: GoSvcClient;
+  hiddenFromAi: HiddenFromAi;
   signal: AbortSignal;
+};
+
+/** Looks a string up in the project's repositories, for what go-svc has no stored summary of. */
+export type FindFreshStringContext = (input: {
+  projectId: string;
+  sourcePath: string;
+  key: string;
+  text: string;
+  context?: string | null;
+}) => Promise<{ summary: string; cached: boolean }>;
+
+/** What an identical call made before, or the result of making it now. */
+type MadeOnce<T> = { repeatedId: string; created?: undefined } | { created: T };
+
+/** Keeps a call that an agent sends twice from making two of the same thing. */
+export type RepeatedCalls = {
+  createProject: <T>(
+    input: {
+      name: string;
+      sourceLocale?: string;
+      targetLocales?: string[];
+      description?: string;
+      translationContext?: string;
+      teamId?: string;
+      templateId?: string;
+    },
+    create: () => Promise<T>,
+  ) => Promise<MadeOnce<T>>;
+  translateFile: <T>(
+    input: { projectId: string; sourcePath: string; locales: string[]; forceEmpty?: boolean },
+    create: () => Promise<T>,
+  ) => Promise<MadeOnce<T>>;
 };
 
 export type WorkspaceToolRegistry = {
@@ -58,6 +97,9 @@ export type WorkspaceToolRegistry = {
   organizationSlug: string | null;
   /** Called only when a tool runs, so listing tools never needs go-svc to be configured. */
   createClient: (organizationSlug: string) => GoSvcClient;
+  hiddenFromAi: HiddenFromAi;
+  findFreshStringContext: FindFreshStringContext;
+  repeatedCalls: RepeatedCalls;
 };
 
 /** A refusal this server makes itself, before or after asking go-svc. */
@@ -114,6 +156,7 @@ export function registerWorkspaceTool<Shape extends z.ZodRawShape>(
         const output = await handler(args as z.output<z.ZodObject<Shape>>, {
           org,
           client,
+          hiddenFromAi: registry.hiddenFromAi,
           signal: extra.signal,
         });
         return mcpToolJson(output);

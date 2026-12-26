@@ -12,34 +12,32 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { SidebarIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
-import {
-  ContentEditorFileTreePicker,
-  ContentEditorLocaleSelect,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers";
-import { resolveVisibleContentEditorFiles } from "@/components/content-editor/files/content-editor-visible-files";
+import { ContentEditorFileTreePicker } from "@/packages/content-editor/opening-files/file-picker";
+import { ContentEditorLocaleSelect } from "@/packages/content-editor/opening-files/language-picker";
+import { resolveVisibleContentEditorFiles } from "@/packages/content-editor/opening-files/visible-files";
 import { ContentEditorActivityLogButton } from "@/components/content-editor/activity-log/content-editor-activity-log-dialog";
 import {
   getCatShortcutAriaKeys,
   getCatShortcutLabel,
   type ContentEditorShortcutId,
-} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { ContentEditorPresenceHeaderAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
+} from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { ContentEditorPresenceHeaderAvatars } from "@/packages/content-editor/working-together/presence-avatars";
 import { ContentEditorSyncStatus } from "@/components/content-editor/sync-status/content-editor-sync-status";
 import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue/content-editor-queue-toolbar-host";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Box } from "@/components/ui/layout/box";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/primitives/cn";
 import { useIsMac } from "@/hooks/use-is-mac";
 
 import { contentEditorPageHeaderMessages as messages } from "./content-editor-page-header.messages";
@@ -64,22 +62,32 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
   // preview is on screen, which hides the queue toolbar.
   const showChromeShortcuts = workspace.showsFileViewOnly;
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2 sm:px-4 lg:px-6">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="1u"
+      border="bottom"
+      paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+      paddingY="1u"
+    >
       <div className="flex min-h-8 min-w-0 basis-full items-center gap-2 lg:basis-auto">
         {page.showFileSidebar ? (
-          <ContentEditorPanelToggle
-            className="hidden lg:inline-flex"
-            pressed={!ui.filesPanelCollapsed}
-            label={intl.formatMessage(
-              ui.filesPanelCollapsed
-                ? contentEditorWorkspaceViewMessages.showFilesPanel
-                : contentEditorWorkspaceViewMessages.hideFilesPanel,
-            )}
-            shortcut="toggleFilesPanel"
-            isMac={isMac}
-            icon={<SidebarIcon className="size-4 text-foreground" />}
-            onToggle={() => ui.toggleFilesPanel()}
-          />
+          <Box hideBelow="large">
+            <ContentEditorPanelToggle
+              pressed={!ui.filesPanelCollapsed}
+              label={intl.formatMessage(
+                ui.filesPanelCollapsed
+                  ? contentEditorWorkspaceViewMessages.showFilesPanel
+                  : contentEditorWorkspaceViewMessages.hideFilesPanel,
+              )}
+              shortcut="toggleFilesPanel"
+              isMac={isMac}
+              icon={<SidebarSimpleIcon className="size-4 text-foreground" />}
+              onToggle={() => ui.toggleFilesPanel()}
+            />
+          </Box>
         ) : null}
 
         <Box
@@ -94,7 +102,6 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
           <Link
             href={backHref}
             className="rounded-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-            aria-label={intl.formatMessage(messages.backToFilesLabel)}
           >
             {intl.formatMessage(messages.backToFiles)}
           </Link>
@@ -104,7 +111,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         </Box>
 
         {showFilePicker ? (
-          <div className="min-w-0 lg:hidden">
+          <Box minWidth="0" hideAbove="large">
             <ContentEditorFileTreePicker
               files={resolveVisibleContentEditorFiles(
                 page.files,
@@ -120,10 +127,12 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
               selectedRepositoryFullName={page.selectedRepositoryFullName}
               onRepositoryChange={actions.onRepositoryChange}
             />
-          </div>
+          </Box>
         ) : page.selectedSourcePath ? (
           <TypographyP
-            className={cn("max-w-44 font-mono", page.showFileSidebar && "lg:hidden")}
+            maxWidth="11rem"
+            font="mono"
+            hideBelow={page.showFileSidebar ? "large" : undefined}
             lineClamp={1}
             size="xsmall"
             tone="subtle"
@@ -155,14 +164,26 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         ) : null}
       </div>
 
-      <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+      <Box
+        display="flex"
+        minHeight="control"
+        minWidth="0"
+        flexSize="grow"
+        flexWrap="wrap"
+        alignX="end"
+        alignY="center"
+        spacing="1u"
+      >
         <ContentEditorSyncStatus />
-        <ContentEditorPresenceHeaderAvatars />
+        <ContentEditorPresenceHeaderAvatars
+          presence={workspace.presence}
+          targetLocale={workspace.page.targetLocale}
+        />
         {headerTrailing}
         {/* On phones the search field and actions occupy separate rows once the portal mounts. */}
         <ContentEditorQueueToolbarHost className="max-sm:empty:min-h-18" />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 });
 
@@ -173,7 +194,6 @@ function ContentEditorPanelToggle({
   shortcut,
   isMac,
   icon,
-  className,
   onToggle,
 }: {
   pressed: boolean;
@@ -181,7 +201,6 @@ function ContentEditorPanelToggle({
   shortcut: ContentEditorShortcutId;
   isMac: boolean;
   icon: ReactNode;
-  className?: string;
   onToggle: () => void;
 }) {
   return (
@@ -192,7 +211,7 @@ function ContentEditorPanelToggle({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className={cn("size-8 shrink-0", className)}
+
             aria-pressed={pressed}
             aria-label={label}
             aria-keyshortcuts={getCatShortcutAriaKeys(isMac, shortcut)}
@@ -202,9 +221,11 @@ function ContentEditorPanelToggle({
       >
         {icon}
       </TooltipTrigger>
-      <TooltipContent side="bottom" className="flex items-center gap-2">
-        <span>{label}</span>
-        <kbd className="font-sans text-2xs opacity-70">{getCatShortcutLabel(isMac, shortcut)}</kbd>
+      <TooltipContent side="bottom">
+        <Text tagName="span" size="inherit">
+          {label}
+        </Text>
+        <Kbd>{getCatShortcutLabel(isMac, shortcut)}</Kbd>
       </TooltipContent>
     </Tooltip>
   );

@@ -16,6 +16,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import {
   FOCUS_INTERVAL_MS,
   HarmoniaClient,
+  STABLE_AFTER_MS,
   type EditsState,
   type ScopeView,
 } from "./harmonia-client";
@@ -32,7 +33,7 @@ import {
   TranslationStatus,
 } from "./gen/harmonia/v1/entities_pb";
 import { ErrorCode } from "./gen/harmonia/v1/error_pb";
-import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
+import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { RejectReason } from "./gen/harmonia/v1/mutation_pb";
 import {
   PullRequestSchema,
@@ -40,6 +41,7 @@ import {
   PushRequestSchema,
   PushResponseSchema,
 } from "./gen/harmonia/v1/http_pb";
+import type { DeltaSchema } from "./gen/harmonia/v1/delta_pb";
 import { HARMONIA_PROTOCOL_VERSION } from "./codec";
 
 const owner = { userId: "alice", organizationId: "org" };
@@ -145,6 +147,7 @@ afterEach(() => {
   sockets.length = 0;
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 async function connect(instance: HarmoniaClient) {
@@ -602,6 +605,45 @@ it("keeps the old rows on screen while a reset scope is read again", async () =>
   expect([last().rows.size, [...last().keys.keys()]]).toEqual([0, ["b"]]);
 });
 
+it("reads the terms again once they are few enough to sync", async () => {
+  const language = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    locale: "fr",
+    kind: ScopeKind.LANGUAGE_RESOURCES,
+  });
+  const resources = (glossaryTooLarge: boolean) =>
+    entity({ case: "languageResources", value: { id: "fr", glossaryTooLarge } });
+  const instance = client();
+  const { last } = follow(instance, language);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [resources(true)]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  const sendResources = (cursor: string, glossaryTooLarge: boolean) =>
+    socket.reply({
+      case: "delta",
+      value: {
+        subscriptionId: socket.messages("subscribe").at(-1)!.subscriptionId,
+        cursor,
+        changes: [{ change: { case: "upsert", value: resources(glossaryTooLarge) } }],
+      },
+    });
+
+  sendResources("c2", true);
+  sendResources("c3", false);
+  await vi.waitFor(() => expect(socket.messages("subscribe")).toHaveLength(2));
+  expect(socket.messages("subscribe")[1].cursor).toBe("");
+  sendSnapshot(socket, [
+    resources(false),
+    entity({ case: "glossaryConcept", value: { id: "cart" } }),
+  ]);
+  await vi.waitFor(() => expect([...last().concepts.keys()]).toEqual(["cart"]));
+
+  sendResources("c4", false);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  expect(socket.messages("subscribe")).toHaveLength(2);
+});
+
 it("forgets a scope the person may not read and leaves the others live", async () => {
   const instance = client();
   const kept = follow(instance);
@@ -895,4 +937,315 @@ it("says when the connection is down, and tries again as soon as the network is 
   await vi.waitFor(() => expect(sockets).toHaveLength(3));
   sockets[2].welcome();
   await vi.waitFor(() => expect(edits.mock.lastCall![0].connection).toBe("online"));
+});
+
+it("settles an edit and stays connected when the browser cannot store the rows", async () => {
+  const full = new DOMException("Full", "QuotaExceededError");
+  vi.spyOn(IndexedDbReplica.prototype, "store").mockRejectedValue(full);
+  const instance = client();
+  const { last } = follow(instance);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [keyRecord("a"), record("a", "A", 1)]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  await instance.saveTranslation(scope, "a", "mine", BigInt(1));
+  answer(socket, { case: "applied", value: { version: BigInt(2) } });
+  await vi.waitFor(() => expect(applied).toHaveBeenCalledTimes(1));
+  expect(last().rows.get("a")).toMatchObject({ text: "mine", version: BigInt(2) });
+  expect(edits.mock.lastCall![0]).toMatchObject({ pending: [], connection: "online" });
+  expect((await new IndexedDbReplica().queue(owner)).edits).toEqual([]);
+  expect(errors).toHaveBeenCalledWith(full);
+  expect(sockets).toHaveLength(1);
+});
+
+it("goes on with the next edit when the browser cannot take a confirmed one off the queue", async () => {
+  const instance = client();
+  const { last } = follow(instance);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [keyRecord("a"), record("a", "A", 1)]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  await instance.saveTranslation(scope, "a", "one", BigInt(1));
+  await instance.saveTranslation(scope, "a", "two", BigInt(1));
+  vi.spyOn(IndexedDbReplica.prototype, "settle").mockRejectedValue(
+    new DOMException("Full", "QuotaExceededError"),
+  );
+  answer(socket, { case: "applied", value: { version: BigInt(2) } });
+  await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(2));
+  expect(socket.messages("push")[1].mutations[0]).toMatchObject({
+    baseVersion: BigInt(2),
+    intent: { value: { text: "two" } },
+  });
+  answer(socket, { case: "applied", value: { version: BigInt(3) } });
+  await vi.waitFor(() => expect(edits.mock.lastCall![0].pending).toEqual([]));
+  expect(sockets).toHaveLength(1);
+});
+
+it("waits longer each time a connection is lost right after it opened", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.spyOn(Math, "random").mockReturnValue(1);
+  const instance = client();
+  follow(instance);
+  (await connect(instance)).close();
+  await vi.advanceTimersByTimeAsync(500);
+  await vi.waitFor(() => expect(sockets).toHaveLength(2));
+  await vi.waitFor(() => expect(sockets[1].messages("hello")).toHaveLength(1));
+  sockets[1].welcome();
+  await vi.waitFor(() => expect(sockets[1].messages("subscribe")).toHaveLength(1));
+  sockets[1].close();
+  expect(edits.mock.lastCall![0].connection).toBe("offline");
+
+  // One that lasted starts from the shortest wait again.
+  instance.wake();
+  await vi.waitFor(() => expect(sockets).toHaveLength(3));
+  await vi.waitFor(() => expect(sockets[2].messages("hello")).toHaveLength(1));
+  sockets[2].welcome();
+  await vi.waitFor(() => expect(sockets[2].messages("subscribe")).toHaveLength(1));
+  await vi.advanceTimersByTimeAsync(STABLE_AFTER_MS);
+  sockets[2].close();
+  expect(edits.mock.lastCall![0].connection).toBe("connecting");
+});
+
+it("follows a project's status, and leaves nothing of it in the browser", async () => {
+  const status = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    kind: ScopeKind.PROJECT_STATUS,
+  });
+  const job = (value: string) =>
+    entity({ case: "jobStatus", value: { id: "job_1", status: value } });
+  const instance = client();
+  const { last } = follow(instance, status);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [
+    job("running"),
+    entity({ case: "qaScanStatus", value: { id: "scan", status: "running" } }),
+    entity({ case: "sourceImportStatus", value: { id: "version", state: "pending" } }),
+  ]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  expect(last().scans.get("scan")?.status).toBe("running");
+  expect(last().imports.get("version")?.state).toBe("pending");
+
+  const { subscriptionId } = socket.messages("subscribe").at(-1)!;
+  const send = (cursor: string, change: MessageInitShape<typeof DeltaSchema>["changes"]) =>
+    socket.reply({ case: "delta", value: { subscriptionId, cursor, changes: change } });
+  // It has no version, so the last one received wins.
+  send("c2", [{ change: { case: "upsert", value: job("succeeded") } }]);
+  await vi.waitFor(() => expect(last().jobs.get("job_1")?.status).toBe("succeeded"));
+  send("c3", [
+    { change: { case: "tombstone", value: { kind: EntityKind.JOB_STATUS, id: "job_1" } } },
+    { change: { case: "tombstone", value: { kind: EntityKind.QA_SCAN_STATUS, id: "scan" } } },
+    {
+      change: {
+        case: "tombstone",
+        value: { kind: EntityKind.SOURCE_IMPORT_STATUS, id: "version" },
+      },
+    },
+  ]);
+  await vi.waitFor(() => expect(last().jobs.size).toBe(0));
+  expect(last().scans.size).toBe(0);
+  expect(last().imports.size).toBe(0);
+  expect((await new IndexedDbReplica().load(owner, status)).cursor).toBe("");
+});
+
+it("leaves a project's status to the page's own polling over HTTP", async () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  const instance = client();
+  const { last } = follow(
+    instance,
+    create(ScopeSchema, {
+      organizationId: "org",
+      projectId: "project",
+      kind: ScopeKind.PROJECT_STATUS,
+    }),
+  );
+  for (let i = 0; i < 2; i++) {
+    await instance.start();
+    sockets[i].close();
+  }
+  await instance.start();
+  expect(sockets).toHaveLength(2);
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(last().status).not.toBe("live");
+});
+
+it("sends replies and a status that were written offline, in order, and shows them meanwhile", async () => {
+  const instance = client();
+  const queries = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    kind: ScopeKind.PROJECT_QUERIES,
+  });
+  let view: ScopeView;
+  instance.subscribe(queries, (next) => {
+    view = next;
+  });
+  expect(instance.canEdit(queries)).toBe(false);
+  const socket = await connect(instance);
+  const { subscriptionId } = socket.messages("subscribe")[0];
+  const query = { id: "query", status: "open", version: BigInt(1) };
+  socket.reply({
+    case: "snapshot",
+    value: {
+      subscriptionId,
+      cursor: "c1",
+      complete: true,
+      records: [
+        { entity: { case: "query", value: query } },
+        { entity: { case: "queryReply", value: { id: "first", queryId: "query", path: "1" } } },
+      ],
+    },
+  });
+  await vi.waitFor(() => expect(view.status).toBe("live"));
+  expect(instance.canEdit(queries)).toBe(true);
+
+  socket.close();
+  await vi.waitFor(() => expect(view.status).not.toBe("live"));
+  // REST may still work while only the feed is down.
+  vi.stubGlobal("navigator", { onLine: true });
+  expect(instance.canEdit(queries)).toBe(false);
+  vi.stubGlobal("navigator", { onLine: false });
+  expect(instance.canEdit(queries)).toBe(true);
+  const value = { queryId: "query", replyId: "mine", parentId: "first", body: "Written offline" };
+  await instance.edit(queries, { case: "addQueryReply", value });
+  await instance.edit(queries, {
+    case: "setQueryStatus",
+    value: { queryId: "query", status: "resolved" },
+  });
+  await vi.waitFor(() => expect(view.pending).toHaveLength(2));
+  expect(view!.queries.get("query")).toMatchObject({ status: "resolved" });
+  expect(view!.queries.get("query")?.resolvedAt).toBeDefined();
+  expect(view!.queryReplies.get("mine")).toMatchObject({
+    authorUserId: "alice",
+    body: "Written offline",
+    depth: 1,
+    path: "",
+  });
+
+  vi.stubGlobal("navigator", { onLine: true });
+  instance.wake();
+  await vi.waitFor(() => expect(sockets).toHaveLength(2));
+  const again = sockets[1];
+  await vi.waitFor(() => expect(again.sent[0]?.case).toBe("hello"));
+  again.welcome();
+  const answer = async (index: number, version: number) => {
+    await vi.waitFor(() => expect(again.messages("push")).toHaveLength(index + 1));
+    const [mutation] = again.messages("push")[index].mutations;
+    again.reply({
+      case: "pushResult",
+      value: {
+        results: [
+          {
+            mutationId: mutation.mutationId,
+            outcome: { case: "applied", value: { version: BigInt(version) } },
+          },
+        ],
+      },
+    });
+    return mutation.intent.case;
+  };
+  expect(await answer(0, 5)).toBe("addQueryReply");
+  expect(await answer(1, 6)).toBe("setQueryStatus");
+  await vi.waitFor(() => expect(view.pending).toHaveLength(0));
+  expect(view!.queries.get("query")).toMatchObject({ status: "resolved", version: BigInt(6) });
+  expect(view!.queryReplies.get("mine")?.version).toBe(BigInt(5));
+
+  // A deleted query takes its replies with it.
+  again.reply({
+    case: "delta",
+    value: {
+      subscriptionId: again.messages("subscribe")[0].subscriptionId,
+      cursor: "c2",
+      changes: [{ change: { case: "tombstone", value: { kind: EntityKind.QUERY, id: "query" } } }],
+    },
+  });
+  await vi.waitFor(() => expect(view.queries.size).toBe(0));
+  expect(view!.queryReplies.size).toBe(0);
+});
+
+it("follows a project's progress over HTTP, and leaves nothing of it in the browser", async () => {
+  const progress = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    kind: ScopeKind.PROJECT_PROGRESS,
+  });
+  const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
+    const { subscribe } = fromBinary(PullRequestSchema, init.body as Uint8Array);
+    const value = {
+      subscriptionId: subscribe?.subscriptionId,
+      cursor: "c1",
+      complete: true,
+      records: [entity({ case: "listStatus", value: { id: "progress", mark: "1" } })],
+    };
+    const answer = create(PullResponseSchema, {
+      messages: [{ body: { case: "snapshot", value } }],
+    });
+    return new Response(new Uint8Array(toBinary(PullResponseSchema, answer)));
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const instance = client();
+  const { last } = follow(instance, progress);
+  for (let i = 0; i < 2; i++) {
+    await instance.start();
+    sockets[i].close();
+  }
+  await instance.start();
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  expect(last().lists.get("progress")?.mark).toBe("1");
+  expect((await new IndexedDbReplica().load(owner, progress)).cursor).toBe("");
+});
+
+it.each([
+  {
+    name: "a query",
+    intent: { case: "createQuery", value: { queryId: "new", projectId: "project", title: "New" } },
+    deleted: { kind: EntityKind.QUERY, id: "new" },
+  },
+  {
+    name: "a reply",
+    intent: { case: "addQueryReply", value: { replyId: "new", queryId: "query", body: "New" } },
+    deleted: { kind: EntityKind.QUERY_REPLY, id: "new" },
+  },
+  {
+    name: "a reply to a deleted query",
+    intent: { case: "addQueryReply", value: { replyId: "new", queryId: "query", body: "New" } },
+    deleted: { kind: EntityKind.QUERY, id: "query" },
+  },
+  {
+    name: "a comment",
+    intent: { case: "addComment", value: { commentId: "new", keyId: "a", text: "New" } },
+    deleted: { kind: EntityKind.COMMENT, id: "new" },
+  },
+] as const)("does not bring $name back when its lost answer comes again", async (added) => {
+  const instance = client();
+  const queries = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    kind: ScopeKind.PROJECT_QUERIES,
+  });
+  const { last } = follow(instance, queries);
+  const socket = await connect(instance);
+  sendSnapshot(socket, []);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  await instance.edit(queries, added.intent);
+  await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(1));
+
+  // The server saved it, but the answer never arrived. Someone deletes it before the reconnect.
+  socket.close();
+  await vi.waitFor(() => expect(sockets).toHaveLength(2), { timeout: 2000 });
+  const again = sockets[1];
+  await vi.waitFor(() => expect(again.sent[0]?.case).toBe("hello"));
+  again.welcome();
+  await vi.waitFor(() => expect(again.messages("push")).toHaveLength(1));
+  const { subscriptionId } = again.messages("subscribe")[0];
+  const changes = [{ change: { case: "tombstone" as const, value: added.deleted } }];
+  again.reply({ case: "delta", value: { subscriptionId, cursor: "c2", changes } });
+  const { mutationId } = again.messages("push")[0].mutations[0];
+  const outcome = { case: "applied" as const, value: { version: BigInt(5) } };
+  again.reply({ case: "pushResult", value: { results: [{ mutationId, outcome }] } });
+  await vi.waitFor(() => expect(last().pending).toHaveLength(0));
+
+  const stored = await new IndexedDbReplica().load(owner, queries);
+  expect(stored.cursor).toBe("c2");
+  for (const { queries, queryReplies, comments } of [last(), stored])
+    expect([queries.size, queryReplies.size, comments.size]).toEqual([0, 0, 0]);
 });

@@ -155,6 +155,17 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Importing" })).toBeInTheDocument();
   });
 
+  it("says what just worked without changing its name", () => {
+    render(
+      <Button disabled done="Saved">
+        Save changes
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Save changes" });
+    expect(button).toHaveTextContent("Saved");
+    expect(button).toHaveClass("disabled:opacity-100");
+  });
+
   it("puts the spinner in the place of a leading icon and keeps the label in view", () => {
     render(
       <IntlProvider locale="en">
@@ -220,6 +231,14 @@ describe("Button", () => {
       await user.click(button);
       expect(onClick).not.toHaveBeenCalled();
       expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("keeps the button's own look", () => {
+      render(<Button disabledReason={REASON}>Connect</Button>);
+      expect(screen.getByRole("button", { name: "Connect" })).toHaveClass(
+        "bg-primary-solid",
+        "h-9",
+      );
     });
 
     it("shows the reason on hover, without hover looks", async () => {

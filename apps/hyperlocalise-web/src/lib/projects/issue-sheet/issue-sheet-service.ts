@@ -31,6 +31,7 @@ import { allocateNextIssueIdentifier } from "@/lib/projects/issue-identifier/all
 import { isLegacyIssueUuid } from "@/lib/projects/issue-identifier/project-issue-identifier";
 
 import { isErr } from "@/lib/primitives/result/results";
+import { recordQueryChanges, recordQueryReset } from "@/lib/sync/query-changes";
 
 function issueIdOrIdentifierMatch(issueId: string) {
   return isLegacyIssueUuid(issueId)
@@ -678,9 +679,15 @@ export class IssueSheetService {
       throw new Error("issue_sheet_column_not_deletable");
     }
 
-    await this.database
-      .delete(schema.issueSheetColumns)
-      .where(eq(schema.issueSheetColumns.id, existing.id));
+    await this.database.transaction(async (tx) => {
+      await tx.delete(schema.issueSheetColumns).where(eq(schema.issueSheetColumns.id, existing.id));
+      // Every query loses its value in the column.
+      await recordQueryReset(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        actor: { actorKind: "system" },
+      });
+    });
 
     return { deleted: true };
   }
@@ -1429,6 +1436,14 @@ export class IssueSheetService {
         }
       }
 
+      await recordQueryChanges(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        actor: { actorKind: "user", actorUserId: input.actorUserId },
+        kind: "query",
+        ids: [issue.id],
+      });
+
       return issue;
     });
 
@@ -1736,6 +1751,16 @@ export class IssueSheetService {
           });
           priorityActuallyChanged = true;
         }
+      }
+
+      if (coreActuallyChanged || priorityActuallyChanged) {
+        await recordQueryChanges(tx, {
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          actor: { actorKind: "user", actorUserId: input.actorUserId },
+          kind: "query",
+          ids: [current.id],
+        });
       }
 
       return {
@@ -2123,6 +2148,13 @@ export class IssueSheetService {
         actorUserId: input.actorUserId,
         previousPriority,
         nextPriority: input.priority,
+      });
+      await recordQueryChanges(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        actor: { actorKind: "user", actorUserId: input.actorUserId },
+        kind: "query",
+        ids: [current.id],
       });
 
       return { outcome: "updated" as const };

@@ -27,6 +27,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { GlossaryResponse } from "@/lib/glossary/glossary-api.schema";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
@@ -34,7 +35,6 @@ import {
   fetchTranslationMemory,
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
-import { cn } from "@/lib/primitives/cn";
 import { useProjectPageQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell";
 
 import {
@@ -182,26 +182,20 @@ function BreadcrumbCrumbContent({
 
   if (isLast || !crumb.href) {
     return (
-      <BreadcrumbPage
-        className={cn(
-          "block truncate font-semibold text-foreground",
-          isLast ? "text-base" : "text-sm",
-        )}
-        title={tooltip}
-      >
-        {crumb.label}
-      </BreadcrumbPage>
+      <Tooltip whenTruncated>
+        <TooltipTrigger render={<BreadcrumbPage current={isLast} />}>{crumb.label}</TooltipTrigger>
+        <TooltipContent>{tooltip}</TooltipContent>
+      </Tooltip>
     );
   }
 
   return (
-    <BreadcrumbLink
-      render={<OrgNavLink href={crumb.href} />}
-      className="block truncate font-medium text-muted-foreground hover:text-foreground"
-      title={crumb.label}
-    >
-      {crumb.label}
-    </BreadcrumbLink>
+    <Tooltip whenTruncated>
+      <TooltipTrigger render={<BreadcrumbLink render={<OrgNavLink href={crumb.href} />} />}>
+        {crumb.label}
+      </TooltipTrigger>
+      <TooltipContent>{crumb.label}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -367,7 +361,7 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
         organizationSlug: resolvedOrganizationSlug,
         memoryId: translationMemoryRoute!.memoryId,
         signal,
-        fallbackMessage: "Failed to load translation memory",
+        fallbackMessage: "Couldn't load the translation memory",
       }),
   });
 
@@ -400,16 +394,12 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
       return <Skeleton aria-hidden shape="tile" height={5} width={28} />;
     }
 
-    return (
-      <BreadcrumbPage className="truncate text-base font-semibold text-foreground">
-        {crumb.label}
-      </BreadcrumbPage>
-    );
+    return <BreadcrumbPage>{crumb.label}</BreadcrumbPage>;
   }
 
   return (
-    <Breadcrumb className="min-w-0">
-      <BreadcrumbList className="flex-nowrap gap-1.5 text-sm sm:gap-2">
+    <Breadcrumb>
+      <BreadcrumbList>
         {breadcrumbs.map((crumb, index) => {
           const isLast = index === breadcrumbs.length - 1;
           const selectorKind = resolveSelectorCrumbKind(
@@ -425,14 +415,7 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
           return (
             <Fragment key={`${crumb.href ?? crumb.label}-${index}`}>
               {index > 0 ? <BreadcrumbSeparator /> : null}
-              <BreadcrumbItem
-                className={cn(
-                  "min-w-0",
-                  isLast
-                    ? "max-w-[min(100%,14rem)] sm:max-w-xs md:max-w-sm"
-                    : "max-w-[7rem] shrink-0 sm:max-w-[9rem]",
-                )}
-              >
+              <BreadcrumbItem>
                 {selectorKind ? (
                   <SelectorBreadcrumbCrumbContent
                     crumb={crumb}

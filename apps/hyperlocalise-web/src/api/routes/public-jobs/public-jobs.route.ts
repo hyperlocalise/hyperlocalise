@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import {
   differentReviewerColumns,
   earlierOwnerUserIds,
@@ -39,7 +40,12 @@ import { badRequestResponse, conflictResponse } from "@/api/response.schema";
 import { forwardPublicRequestToGoSvc } from "@/api/go-svc-public-forward";
 import { invalidPublicBodyResponse } from "@/api/unknown-fields";
 import { targetLocaleLimitMessage } from "@/api/routes/project/job.schema";
-import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
+import { rejectIfTranslationUnavailable } from "@/api/billing/ai-features-response";
+import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
 import { withoutCallerTranslationModel } from "@/lib/translation/translation-model-choice";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
@@ -49,6 +55,8 @@ import {
   usageFeatureIds,
 } from "@/lib/billing/usage-control";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { overrideApprovesExactMatches } from "@/lib/projects/pretranslation-policy";
 import { pretranslationApprovalForbiddenResponse } from "@/api/routes/project/project.shared";
@@ -113,6 +121,8 @@ import {
   idempotencyKeyReusedResponse,
   publicJobQueueUnavailableError,
 } from "./public-jobs.shared";
+
+const logger = createLogger("public-jobs");
 
 const validateCreateJobBody = validator("json", (value, c) => {
   const parsed = createPublicJobBodySchema.safeParse(value);
@@ -345,7 +355,11 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
         type: input.type,
       });
       return true;
-    } catch {
+    } catch (error) {
+      logger.error(
+        { jobId: input.jobId, projectId: input.projectId, ...safeErrorLogFields(error) },
+        "public API job could not be queued",
+      );
       await updateJobs(db, {
         set: {
           status: "failed",
@@ -472,6 +486,10 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
             }
           }
 
+          if (await projectIsArchived(project.id)) {
+            return conflictResponse(c, PROJECT_ARCHIVED_ERROR.code, PROJECT_ARCHIVED_ERROR.message);
+          }
+
           // Callers cannot pin a model through metadata: the workspace preference decides it.
           const baseInputPayload = withoutCallerTranslationModel(
             payload.type === "string"
@@ -523,7 +541,11 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
 
           const aiFeaturesDenied = isPersonTask
             ? null
-            : await rejectIfAiFeaturesUnavailable(c, organizationId, undefined, "translation");
+            : await rejectIfTranslationUnavailable(c, {
+                organizationId,
+                projectId: project.id,
+                targetLocales: inputPayload.targetLocales,
+              });
           if (aiFeaturesDenied) {
             return aiFeaturesDenied;
           }
@@ -622,6 +644,21 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
 
             if (inferredFileFormat !== payload.fileInput.fileFormat) {
               return sourceFileFormatMismatchResponse(c, inferredFileFormat);
+            }
+
+            if (
+              !isPersonTask &&
+              (await isFileAwaitingSourceReview({
+                projectId: payload.projectId,
+                storedFileId: payload.fileInput.sourceFileId,
+                branchName: payload.fileInput.branch,
+              }))
+            ) {
+              return conflictResponse(
+                c,
+                SOURCE_REVIEW_PENDING_CODE,
+                SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+              );
             }
 
             if (taskStep && !title) {
@@ -745,6 +782,7 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
                   jobId,
                   selection: payload.keysInput,
                   refuseUnknownKeys: true,
+                  translatesByAi: !isPersonTask,
                 });
                 if (isErr(linked)) {
                   throw new KeyJobSelectionFailure(linked.error);

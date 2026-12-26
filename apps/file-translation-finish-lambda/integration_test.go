@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -19,9 +19,13 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/reportcapture"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/hyperlocalise/hyperlocalise/internal/storedfile"
+	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -29,14 +33,7 @@ import (
 // These tests run against a migrated database: set DATABASE_URL to one created for tests.
 func integrationPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run file translation finish database tests")
-	}
-	pool, err := pgxpool.New(context.Background(), url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
-	return pool
+	return testenv.NewPool(t)
 }
 
 // trackingAutumn counts the usage Autumn is asked to track.
@@ -180,8 +177,10 @@ func seedFinish(t *testing.T, segments map[string][][3]string) *finishFixture {
 	f.jobs = &flakyJobs{lifecycleJobs: lifecycleJobs{Store: &joblifecycle.Store{Pool: pool, Autumn: f.autumn.client(t), Logger: logger}}}
 	f.queue = &fakeQueue{}
 	f.handler = &finishHandler{
-		logger:      logger,
-		store:       &postgresStore{pool: pool},
+		logger: logger,
+		// The lock keeps its connection while the job finishes, so it has a pool of its own, as in
+		// production behind PgBouncer.
+		store:       &postgresStore{pool: pool, lockPool: testenv.NewPool(t)},
 		results:     &postgresResults{pool: pool},
 		files:       &storedFiles{service: &storedfile.Service{DB: pool, Objects: objects}},
 		jobs:        f.jobs,
@@ -340,8 +339,8 @@ func TestFinishDropsAnotherRunsMessage(t *testing.T) {
 
 func TestFinishLockKeepsASecondDeliveryOut(t *testing.T) {
 	f := seedFinish(t, bothTranslated)
-	store := f.handler.store.(*postgresStore)
-	unlock, acquired, err := store.Lock(context.Background(), f.jobID)
+	otherLambda := &postgresStore{pool: testenv.NewPool(t)}
+	unlock, acquired, err := otherLambda.Lock(context.Background(), f.jobID)
 	require.NoError(t, err)
 	require.True(t, acquired)
 	require.False(t, f.message("1"), "a delivery that finds the job in progress is dropped")
@@ -351,4 +350,225 @@ func TestFinishLockKeepsASecondDeliveryOut(t *testing.T) {
 	require.False(t, f.message("1"))
 	jobStatus, _, _ = f.state(t)
 	require.Equal(t, "succeeded", jobStatus)
+}
+
+// analyse records the work prepare leaves the job in Reports: both strings but the saved keys.
+func (f *finishFixture) analyse(t *testing.T, saved ...string) {
+	t.Helper()
+	entries := []reportcapture.Entry{}
+	for _, entry := range []reportcapture.Entry{{Key: "a", SourceText: "Hello"}, {Key: "b", SourceText: "Goodbye"}} {
+		if !slices.Contains(saved, entry.Key) {
+			entries = append(entries, entry)
+		}
+	}
+	for _, locale := range []string{"fr-FR", "de-DE"} {
+		_, err := reportcapture.CaptureAnalysis(context.Background(), f.pool, reportcapture.AnalysisInput{
+			OrganizationID: f.orgID, ProjectID: f.projectID, JobID: f.jobID, SourceLocale: "en-US", TargetLocale: locale,
+			Entries: entries, SavedKeys: saved,
+		})
+		require.NoError(t, err)
+	}
+}
+
+// projectFile makes the job's file a project file with the given keys, and returns their ids.
+func (f *finishFixture) projectFile(t *testing.T, keys ...string) map[string]string {
+	t.Helper()
+	ctx := context.Background()
+	sources := map[string]string{"a": "Hello", "b": "Goodbye"}
+	ids := map[string]string{}
+	var fileID string
+	require.NoError(t, f.pool.QueryRow(ctx, `insert into repository_source_files (organization_id, project_id, source_path)
+        values ($1, $2, 'messages.json') returning id::text`, f.orgID, f.projectID).Scan(&fileID))
+	for _, key := range keys {
+		var id string
+		require.NoError(t, f.pool.QueryRow(ctx, `insert into project_translation_keys
+            (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text)
+            values ($1, $2, $3, $4, $5, $5) returning id::text`, f.orgID, f.projectID, fileID, key, sources[key]).Scan(&id))
+		ids[key] = id
+	}
+	_, err := f.pool.Exec(ctx, `update file_translation_runs set plan = plan || '{"repositorySourcePath": "messages.json"}' where job_id = $1`, f.jobID)
+	require.NoError(t, err)
+	return ids
+}
+
+// change writes to the project as the editor does.
+func (f *finishFixture) change(t *testing.T, sql string, args ...any) {
+	t.Helper()
+	ctx := context.Background()
+	require.NoError(t, synctag.InTx(ctx, f.pool, synctag.Tags{ActorKind: synctag.System}, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, sql, args...)
+		return err
+	}))
+}
+
+// reported is the job's work in Reports: "locale key source" for each string, with "-" for one not
+// finished.
+func (f *finishFixture) reported(t *testing.T) []string {
+	t.Helper()
+	rows, err := f.pool.Query(context.Background(), `
+select concat_ws(' ', a.target_locale, a.segment_id, coalesce(c.source, '-'))
+from reporting_analyses a
+left join reporting_activity c on c.analysis_id = a.id and c.kind = 'completion'
+where a.job_id = $1 and a.is_current order by 1`, f.jobID)
+	require.NoError(t, err)
+	work, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	require.NoError(t, err)
+	return work
+}
+
+func TestFinishCountsOnlyWhatTheProjectTookFromTheJob(t *testing.T) {
+	allAccepted := map[string][][3]string{
+		"fr-FR": {{"a", "accepted", "Bonjour"}, {"b", "accepted", "Au revoir"}},
+		"de-DE": {{"a", "accepted", "Hallo"}, {"b", "accepted", "Tschüss"}},
+	}
+	german := []string{"de-DE a ai", "de-DE b ai"}
+	const insertTranslation = `insert into project_translations
+        (organization_id, project_id, translation_key_id, target_locale, text, status, provenance, updated_at)
+        values ($1, $2, $3, 'fr-FR', $4, $5::project_translation_status, 'manual', now() + $6::interval)`
+	for name, tc := range map[string]struct {
+		// meanwhile is what people do in French before the job finishes.
+		meanwhile func(t *testing.T, f *finishFixture, ids map[string]string)
+		want      []string
+	}{
+		"nothing changed": {
+			func(*testing.T, *finishFixture, map[string]string) {},
+			[]string{"fr-FR a ai", "fr-FR b ai"},
+		},
+		"a person translated one": {
+			func(t *testing.T, f *finishFixture, ids map[string]string) {
+				f.change(t, insertTranslation, f.orgID, f.projectID, ids["a"], "Salut", "needs_review", "1 second")
+			},
+			[]string{"fr-FR a -", "fr-FR b ai"},
+		},
+		"a person typed the same text": {
+			func(t *testing.T, f *finishFixture, ids map[string]string) {
+				f.change(t, insertTranslation, f.orgID, f.projectID, ids["a"], "Bonjour", "needs_review", "1 second")
+			},
+			[]string{"fr-FR a -", "fr-FR b ai"},
+		},
+		"one was approved before the job": {
+			func(t *testing.T, f *finishFixture, ids map[string]string) {
+				f.change(t, insertTranslation, f.orgID, f.projectID, ids["a"], "Salut", "approved", "-1 hour")
+			},
+			[]string{"fr-FR a -", "fr-FR b ai"},
+		},
+		"an old draft is replaced": {
+			func(t *testing.T, f *finishFixture, ids map[string]string) {
+				f.change(t, insertTranslation, f.orgID, f.projectID, ids["a"], "Hello", "needs_review", "-1 hour")
+			},
+			[]string{"fr-FR a ai", "fr-FR b ai"},
+		},
+		"one was locked": {
+			func(t *testing.T, f *finishFixture, ids map[string]string) {
+				f.change(t, `insert into project_cat_segment_locks (organization_id, project_id, target_locale, external_string_id)
+                    values ($1, $2, 'fr-FR', $3)`, f.orgID, f.projectID, ids["b"])
+			},
+			[]string{"fr-FR a ai", "fr-FR b -"},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := seedFinish(t, allAccepted)
+			f.analyse(t)
+			tc.meanwhile(t, f, f.projectFile(t, "a", "b"))
+			require.False(t, f.message("1"))
+			jobStatus, _, _ := f.state(t)
+			require.Equal(t, "succeeded", jobStatus)
+			require.Equal(t, append(slices.Clone(german), tc.want...), f.reported(t))
+		})
+	}
+
+	t.Run("hidden in every language", func(t *testing.T) {
+		f := seedFinish(t, allAccepted)
+		f.analyse(t)
+		f.change(t, `update project_translation_keys set is_hidden = true where id = $1`, f.projectFile(t, "a", "b")["b"])
+		require.False(t, f.message("1"))
+		require.Equal(t, []string{"de-DE a ai", "de-DE b -", "fr-FR a ai", "fr-FR b -"}, f.reported(t))
+	})
+	t.Run("not in the project file", func(t *testing.T) {
+		f := seedFinish(t, allAccepted)
+		f.analyse(t)
+		f.projectFile(t, "a")
+		require.False(t, f.message("1"))
+		require.Equal(t, []string{"de-DE a ai", "de-DE b -", "fr-FR a ai", "fr-FR b -"}, f.reported(t))
+	})
+	t.Run("a file outside the project", func(t *testing.T) {
+		f := seedFinish(t, allAccepted)
+		f.analyse(t)
+		require.False(t, f.message("1"))
+		require.Equal(t, append(slices.Clone(german), "fr-FR a ai", "fr-FR b ai"), f.reported(t))
+	})
+}
+
+// The first delivery saves the strings and dies before it records them. People work on them before
+// the second one, which must still count what the job did, once.
+func TestFinishCountsItsOwnSavesOnALaterDelivery(t *testing.T) {
+	f := seedFinish(t, map[string][][3]string{
+		"fr-FR": {{"a", "accepted", "Bonjour"}, {"b", "prefilled", "Au revoir"}},
+		"de-DE": {{"a", "accepted", "Hallo"}, {"b", "review", "Tschüss"}},
+	})
+	ctx := context.Background()
+	// The memory's exact match is approved and locked by the job.
+	_, err := f.pool.Exec(ctx, `update file_translation_segments set origin = 'memory', approved = true, locked = true
+        where job_id = $1 and locale = 'fr-FR' and key = 'b'`, f.jobID)
+	require.NoError(t, err)
+	f.analyse(t)
+	ids := f.projectFile(t, "a", "b")
+	f.jobs.failNextComplete = true
+	require.True(t, f.message("1"))
+	_, err = f.pool.Exec(ctx, `delete from reporting_activity where job_id = $1`, f.jobID)
+	require.NoError(t, err)
+	// Approved as it is, and rewritten.
+	f.change(t, `update project_translations set status = 'approved', updated_at = now() + interval '1 second'
+        where translation_key_id = $1 and target_locale = 'fr-FR'`, ids["a"])
+	f.change(t, `update project_translations set text = 'Servus', provenance = 'manual', updated_at = now() + interval '1 second'
+        where translation_key_id = $1 and target_locale = 'de-DE'`, ids["a"])
+
+	want := []string{"de-DE a -", "de-DE b ai", "fr-FR a ai", "fr-FR b memory"}
+	require.False(t, f.message("2"))
+	require.Equal(t, want, f.reported(t))
+	_, err = f.pool.Exec(ctx, `update file_translation_runs set status = 'finishing' where job_id = $1`, f.jobID)
+	require.NoError(t, err)
+	require.False(t, f.message("3"))
+	require.Equal(t, want, f.reported(t))
+	require.Equal(t, 3, f.count(t, `select count(*) from reporting_activity where job_id = $1 and kind = 'completion'`, f.jobID))
+}
+
+func TestFinishLeavesSavedTranslationsOutOfItsWork(t *testing.T) {
+	f := seedFinish(t, map[string][][3]string{
+		"fr-FR": {{"a", "accepted", "Bonjour"}, {"b", "prefilled", "Au revoir"}},
+		"de-DE": {{"a", "accepted", "Hallo"}, {"b", "prefilled", "Tschüss"}},
+	})
+	ctx := context.Background()
+	// The project has both. The memory holds the German one too, so it comes from the memory.
+	_, err := f.pool.Exec(ctx, `update file_translation_segments
+        set origin = case locale when 'de-DE' then 'memory' else 'project' end where job_id = $1 and key = 'b'`, f.jobID)
+	require.NoError(t, err)
+	ids := f.projectFile(t, "a", "b")
+	f.change(t, `insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, provenance, updated_at)
+        values ($1, $2, $3, 'fr-FR', 'Au revoir', 'approved', 'manual', now() - interval '1 day'),
+               ($1, $2, $3, 'de-DE', 'Tschüss', 'needs_review', 'manual', now() - interval '1 day')`, f.orgID, f.projectID, ids["b"])
+	f.analyse(t, "b")
+	require.False(t, f.message("1"))
+	require.Equal(t, []string{"de-DE a ai", "fr-FR a ai"}, f.reported(t))
+	require.Equal(t, 2, f.count(t, `select count(*) from reporting_activity where job_id = $1 and kind = 'completion'`, f.jobID))
+}
+
+func TestFinishSaysHowManyStringsAreLeftForPeople(t *testing.T) {
+	f := seedFinish(t, map[string][][3]string{
+		"fr-FR": {{"a", "accepted", "Bonjour"}, {"b", "held", "Goodbye"}},
+		"de-DE": {{"a", "failed", ""}, {"b", "held", "Goodbye"}},
+	})
+	f.analyse(t)
+	require.False(t, f.message("1"))
+	event := func(eventType, locale string) (payload map[string]any) {
+		t.Helper()
+		var raw []byte
+		require.NoError(t, f.pool.QueryRow(context.Background(), `select payload from job_events where job_id = $1 and type = $2 and locale = $3`,
+			f.jobID, eventType, locale).Scan(&raw))
+		require.NoError(t, json.Unmarshal(raw, &payload))
+		return payload
+	}
+	require.Equal(t, 1.0, event("locale_completed", "fr-FR")["heldCount"])
+	require.Equal(t, map[string]any{"translatedCount": 0.0, "heldCount": 1.0, "totalCount": 2.0}, event("locale_progress", "de-DE"))
+	require.Equal(t, []string{"de-DE a -", "de-DE b -", "fr-FR a ai", "fr-FR b -"}, f.reported(t))
 }

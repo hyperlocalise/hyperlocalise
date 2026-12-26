@@ -35,33 +35,31 @@ const liveDocumentsRoute = () =>
 export function useContentEditorGuidance({
   organizationSlug,
   projectId,
-  open,
   withDocuments,
   client: clientProp,
 }: {
   organizationSlug: string;
   projectId: string;
-  open: boolean;
   /** False on a plan without guidelines, where only the style guide is shown. */
   withDocuments: boolean;
   client?: GoSvcClient;
 }) {
   const { client: hookClient, loading: clientLoading } = useGoSvcClient();
   const client = clientProp ?? hookClient;
-  const enabled = open && (clientProp != null || !clientLoading);
+  const enabled = clientProp != null || !clientLoading;
   const isLiveTmsProject = parseProviderProjectId(projectId) !== null;
 
   const guidanceQuery = useQuery({
     queryKey: ["content-editor-guidance", organizationSlug, projectId],
     enabled: enabled && !isLiveTmsProject,
-    // Reopening the sheet after an edit in settings must show the edit.
+    // Opening the panel again after an edit in settings must show the edit.
     staleTime: 0,
     queryFn: ({ signal }) =>
       client.guidelines.getEditorGuidance(organizationSlug, projectId, { signal }),
   });
 
   const projectQuery = useProjectPageQuery(organizationSlug, projectId, {
-    enabled: open && isLiveTmsProject,
+    enabled: isLiveTmsProject,
   });
   const liveDocumentsQuery = useQuery({
     queryKey: ["guideline-sheet-live-documents", organizationSlug, projectId],
@@ -72,7 +70,7 @@ export function useContentEditorGuidance({
         { init: { signal } },
       );
       if (response.status !== 200) {
-        throw new Error(`Failed to load guidelines (${response.status})`);
+        throw new Error(`Couldn't load guidelines (${response.status})`);
       }
       return (await response.json()).guidelineDocuments;
     },
@@ -93,7 +91,7 @@ export function useContentEditorGuidance({
       { init: { signal } },
     );
     if (response.status !== 200) {
-      throw new Error(`Failed to load guideline (${response.status})`);
+      throw new Error(`Couldn't load guideline (${response.status})`);
     }
     return (await response.json()).guidelineDocument.content ?? "";
   };
@@ -108,13 +106,13 @@ export function useContentEditorGuidance({
         content: projectQuery.data?.translationContextValue ?? "",
         isNative: projectQuery.data?.source === "native",
         isPending: projectQuery.isPending,
-        isError: projectQuery.isError,
+        isError: projectQuery.isLoadingError,
         refetch: () => void projectQuery.refetch(),
       },
       documents: {
         items: liveDocumentsQuery.data ?? NO_DOCUMENTS,
         isPending: liveDocumentsQuery.isPending,
-        isError: liveDocumentsQuery.isError,
+        isError: liveDocumentsQuery.isLoadingError,
         refetch: () => void liveDocumentsQuery.refetch(),
       },
     };
@@ -129,13 +127,13 @@ export function useContentEditorGuidance({
       content: guidanceQuery.data?.styleGuide ?? "",
       isNative: guidanceQuery.data?.projectSource === "native",
       isPending: guidanceQuery.isPending,
-      isError: guidanceQuery.isError,
+      isError: guidanceQuery.isLoadingError,
       refetch: () => void guidanceQuery.refetch(),
     },
     documents: {
       items: guidanceQuery.data?.guidelineDocuments ?? NO_DOCUMENTS,
       isPending: guidanceQuery.isPending,
-      isError: guidanceQuery.isError,
+      isError: guidanceQuery.isLoadingError,
       refetch: () => void guidanceQuery.refetch(),
     },
   };

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorTmSegmentRef } from "@/components/content-editor/shared/types";
+import type { ContentEditorTmSegmentRef } from "@/packages/strings/describing-strings/string-types";
 import type { NormalizedTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -75,16 +75,3 @@ export function catTranslationMemorySegmentAccess(
 
   return { canEdit: false, canDelete: false };
 }
-
-export type ContentEditorTmSegmentRecord = {
-  id: string;
-  locale: string;
-  text: string;
-  isSource: boolean;
-  version?: number;
-};
-
-export type ContentEditorTmSegment = {
-  source: ContentEditorTmSegmentRecord;
-  records: ContentEditorTmSegmentRecord[];
-};

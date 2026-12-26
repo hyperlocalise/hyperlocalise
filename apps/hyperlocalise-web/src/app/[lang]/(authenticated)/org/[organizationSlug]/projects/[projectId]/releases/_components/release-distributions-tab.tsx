@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,85 +10,54 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useSearchParams } from "next/navigation";
+"use client";
+
 import { useState } from "react";
-import { BroadcastIcon, GearSixIcon, PlusIcon } from "@phosphor-icons/react";
+import { useSearchParams } from "next/navigation";
+import { PlusIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
+import { ReleasesIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
-import { CopyButton } from "@/components/ui/copy-button";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Text, Title, TypographyP } from "@/components/ui/typography";
-import {
-  ViewToolbar,
-  ViewToolbarActiveFilters,
-  ViewToolbarControls,
-  ViewToolbarFilterMenu,
-  type ViewToolbarActiveFilter,
-  type ViewToolbarFilterCategory,
-} from "@/components/ui/view-toolbar";
-import { SearchField } from "@/components/ui/search-field";
-
-import {
-  HyperlabTable,
-  HyperlabTableCell,
-  HyperlabTableRow,
-} from "../../../../hyperlab/_components/hyperlab-ui";
-import { CreateDistributionDialog } from "./create-distribution-dialog";
-import { DistributionDetail } from "./distribution-detail";
-import {
-  DISTRIBUTION_FORMAT_MESSAGES,
-  DistributionSettingsDialog,
-} from "./distribution-settings-dialog";
-import { distributionSettingsDialogMessages as settingsMessages } from "./distribution-settings-dialog.messages";
-import { DISTRIBUTION_STATUS_MESSAGES, DistributionStatusBadge } from "./distribution-status-badge";
-import {
-  distributionsApi,
-  isReleasesAccessDenied,
-  requireOk,
-  useOtaDistributionsQuery,
-} from "./distributions-api";
-import { releaseDistributionsTabMessages as messages } from "./release-distributions-tab.messages";
-import { invalidateReleaseData } from "./release-history-api";
-import { ReleaseReviewDialog, releaseReviewQueryKey } from "./release-review-dialog";
-import { releaseReviewDialogMessages as reviewMessages } from "./release-review-dialog.messages";
-import {
-  EMPTY_REVIEW_FILTERS,
-  readReviewState,
-  writeReviewState,
-  type ReviewFilters,
-} from "./release-review-model";
-import {
-  EMPTY_DISTRIBUTION_FILTERS,
-  distributionLocationSearch,
-  distributionStatus,
-  filterDistributions,
-  paginate,
-  readDistributionLocation,
-  truncateHash,
-  writeDistributionLocation,
-  type DistributionFilters,
-  type DistributionLocation,
-  type DistributionStatus,
-  type OtaDistributionFormat,
-} from "./releases-overview-model";
+import { Title, TypographyP } from "@/components/ui/typography";
+import { DistributionList } from "@/packages/releases/browsing-distributions/distribution-list";
+import { distributionsMessages as messages } from "@/packages/releases/browsing-distributions/distributions.messages";
 import {
   ReleasesAccessDenied,
   ReleasesEmpty,
   ReleasesFirstUse,
   ReleasesLoadError,
   ReleasesLoadingRows,
-  ReleasesNoMatches,
-  ReleasesPagination,
-} from "./releases-states";
+} from "@/packages/releases/browsing-distributions/releases-states";
+import {
+  EMPTY_REVIEW_FILTERS,
+  type ReviewFilters,
+} from "@/packages/releases/reviewing-releases/release-review";
+import { DistributionSettingsDialog } from "@/packages/releases/setting-up-distributions/distribution-settings-dialog";
 
-type DistributionFilterField = "status" | "format";
+import {
+  distributionsApi,
+  isReleasesAccessDenied,
+  requireOk,
+  useOtaDistributionsQuery,
+} from "./distributions-api";
+import { invalidateReleaseData } from "./release-history-api";
+import { readReviewState, writeReviewState } from "./release-review-location";
+import {
+  type DistributionLocation,
+  distributionLocationSearch,
+  readDistributionLocation,
+  writeDistributionLocation,
+} from "./releases-overview-model";
+import { releaseReviewQueryKey } from "./use-release-publishing";
+import { WorkspaceCreateDistributionDialog } from "./workspace-create-distribution-dialog";
+import { WorkspaceDistributionDetail } from "./workspace-distribution-detail";
+import { WorkspaceReleaseReviewDialog } from "./workspace-release-review-dialog";
 
 export function ReleaseDistributionsTab({
   organizationSlug,
@@ -121,11 +88,11 @@ export function ReleaseDistributionsTab({
     distributionId: string | null;
     filters: ReviewFilters;
   }>(() => readReviewState(new URLSearchParams(searchParams.toString())));
-  const [filters, setFilters] = useState<DistributionFilters>(EMPTY_DISTRIBUTION_FILTERS);
-  const [page, setPage] = useState(1);
   const api = distributionsApi();
   const param = { organizationSlug, projectId };
   const listQuery = useOtaDistributionsQuery(organizationSlug, projectId);
+
+  const done = useDoneMark();
 
   const invalidate = () => invalidateReleaseData(queryClient, param);
 
@@ -147,80 +114,6 @@ export function ReleaseDistributionsTab({
     openLocation({ distributionId, view: "overview", releaseId: null });
   }
 
-  function updateFilters(next: Partial<DistributionFilters>) {
-    setFilters((current) => ({ ...current, ...next }));
-    setPage(1);
-  }
-
-  function toggleFilter(field: DistributionFilterField, value: string) {
-    if (field === "status") {
-      updateFilters({
-        status: filters.status === value ? "all" : (value as DistributionStatus),
-      });
-    } else {
-      updateFilters({
-        format: filters.format === value ? "all" : (value as OtaDistributionFormat),
-      });
-    }
-  }
-
-  const statusLabel = intl.formatMessage(messages.columnStatus);
-  const formatLabel = intl.formatMessage(messages.columnFormat);
-  const filterCategories: ViewToolbarFilterCategory<DistributionFilterField>[] = [
-    {
-      id: "status",
-      label: statusLabel,
-      options: (Object.keys(DISTRIBUTION_STATUS_MESSAGES) as DistributionStatus[]).map(
-        (status) => ({
-          value: status,
-          label: intl.formatMessage(DISTRIBUTION_STATUS_MESSAGES[status]),
-        }),
-      ),
-    },
-    {
-      id: "format",
-      label: formatLabel,
-      options: (Object.keys(DISTRIBUTION_FORMAT_MESSAGES) as OtaDistributionFormat[]).map(
-        (format) => ({
-          value: format,
-          label: intl.formatMessage(DISTRIBUTION_FORMAT_MESSAGES[format]),
-        }),
-      ),
-    },
-  ];
-  const activeFilters: ViewToolbarActiveFilter<DistributionFilterField | "query">[] = [
-    ...(filters.query.trim() !== ""
-      ? [
-          {
-            id: "query",
-            field: "query" as const,
-            fieldLabel: intl.formatMessage(messages.searchChipLabel),
-            valueLabel: filters.query.trim(),
-          },
-        ]
-      : []),
-    ...(filters.status !== "all"
-      ? [
-          {
-            id: "status",
-            field: "status" as const,
-            fieldLabel: statusLabel,
-            valueLabel: intl.formatMessage(DISTRIBUTION_STATUS_MESSAGES[filters.status]),
-          },
-        ]
-      : []),
-    ...(filters.format !== "all"
-      ? [
-          {
-            id: "format",
-            field: "format" as const,
-            fieldLabel: formatLabel,
-            valueLabel: intl.formatMessage(DISTRIBUTION_FORMAT_MESSAGES[filters.format]),
-          },
-        ]
-      : []),
-  ];
-
   const distributions = listQuery.data?.distributions ?? [];
   const reviewDistribution =
     reviewState.distributionId === null
@@ -237,9 +130,6 @@ export function ReleaseDistributionsTab({
     detailId === null
       ? undefined
       : distributions.find((distribution) => distribution.id === detailId);
-  const filtered = filterDistributions(distributions, filters);
-  const current = paginate(filtered, page);
-
   const createButton = canManage ? (
     <Button type="button" size="sm" onClick={() => setIsCreateOpen(true)}>
       <PlusIcon data-icon="inline-start" />
@@ -258,7 +148,7 @@ export function ReleaseDistributionsTab({
     );
   } else if (detail) {
     body = (
-      <DistributionDetail
+      <WorkspaceDistributionDetail
         key={detail.id}
         scope={param}
         distribution={detail}
@@ -269,6 +159,7 @@ export function ReleaseDistributionsTab({
         onNavigate={(to) => openLocation({ ...to, distributionId: detail.id })}
         onBack={() => openDetail(null)}
         onOpenSettings={() => setSettingsId(detail.id)}
+        settingsMark={done.markAt(detail.id)}
         onReview={() => updateReview(detail.id, EMPTY_REVIEW_FILTERS)}
         onChanged={invalidate}
       />
@@ -276,7 +167,7 @@ export function ReleaseDistributionsTab({
   } else if (detailId !== null) {
     body = (
       <ReleasesEmpty
-        icon={BroadcastIcon}
+        icon={ReleasesIcon}
         title={<FormattedMessage {...messages.notFoundTitle} />}
         description={<FormattedMessage {...messages.notFoundDescription} />}
         action={
@@ -302,167 +193,14 @@ export function ReleaseDistributionsTab({
     );
   } else {
     body = (
-      <Rows spacing="1.5u">
-        <Rows spacing="0">
-          <ViewToolbar className="bg-transparent px-0">
-            <SearchField
-              pageSearch
-              size="compact"
-              width="medium"
-              value={filters.query}
-              onValueChange={(query) => updateFilters({ query })}
-              label={intl.formatMessage(messages.searchLabel)}
-              placeholder={intl.formatMessage(messages.searchPlaceholder)}
-            />
-            <ViewToolbarControls>
-              <ViewToolbarFilterMenu
-                categories={filterCategories}
-                selectedValues={{
-                  ...(filters.status !== "all" ? { status: [filters.status] } : {}),
-                  ...(filters.format !== "all" ? { format: [filters.format] } : {}),
-                }}
-                onToggleValue={toggleFilter}
-                activeCount={
-                  (filters.status !== "all" ? 1 : 0) + (filters.format !== "all" ? 1 : 0)
-                }
-                ariaLabel={intl.formatMessage(messages.filterMenuLabel)}
-              />
-            </ViewToolbarControls>
-          </ViewToolbar>
-          <ViewToolbarActiveFilters
-            className="px-0"
-            filters={activeFilters}
-            onRemove={(field) =>
-              updateFilters(field === "query" ? { query: "" } : { [field]: "all" })
-            }
-            onClearAll={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)}
-          />
-        </Rows>
-
-        {filtered.length === 0 ? (
-          <ReleasesNoMatches onClear={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)} />
-        ) : (
-          <>
-            <HyperlabTable
-              headers={[
-                <FormattedMessage key="name" {...messages.columnName} />,
-                <FormattedMessage key="hash" {...messages.columnHash} />,
-                <FormattedMessage key="format" {...messages.columnFormat} />,
-                <FormattedMessage key="branch" {...messages.columnBranch} />,
-                <FormattedMessage key="destination" {...messages.columnDestination} />,
-                <FormattedMessage key="release" {...messages.columnLastRelease} />,
-                <FormattedMessage key="status" {...messages.columnStatus} />,
-                <VisuallyHidden key="actions">
-                  <FormattedMessage {...messages.columnActions} />
-                </VisuallyHidden>,
-              ]}
-            >
-              {current.items.map((distribution) => {
-                const status = distributionStatus(distribution);
-                return (
-                  <HyperlabTableRow key={distribution.id}>
-                    <HyperlabTableCell>
-                      <button
-                        type="button"
-                        className="text-start font-medium break-words underline-offset-4 hover:underline focus-visible:underline"
-                        onClick={() => openDetail(distribution.id)}
-                      >
-                        {distribution.name}
-                      </button>
-                    </HyperlabTableCell>
-                    <HyperlabTableCell>
-                      <CopyButton
-                        value={distribution.publicHash}
-                        label={intl.formatMessage(messages.copyHash, { name: distribution.name })}
-                        title={distribution.publicHash}
-                        variant="ghost"
-                      >
-                        <Text font="mono" size="xsmall">
-                          {truncateHash(distribution.publicHash)}
-                        </Text>
-                      </CopyButton>
-                    </HyperlabTableCell>
-                    <HyperlabTableCell>
-                      <FormattedMessage {...DISTRIBUTION_FORMAT_MESSAGES[distribution.format]} />
-                    </HyperlabTableCell>
-                    <HyperlabTableCell>
-                      <Badge variant="outline">{distribution.branchName}</Badge>
-                    </HyperlabTableCell>
-                    <HyperlabTableCell>
-                      {distribution.destinationName ?? intl.formatMessage(messages.hostedCdn)}
-                    </HyperlabTableCell>
-                    <HyperlabTableCell>
-                      {distribution.latestRelease ? (
-                        <time dateTime={distribution.latestRelease.releasedAt}>
-                          {intl.formatDate(distribution.latestRelease.releasedAt, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          })}
-                        </time>
-                      ) : (
-                        intl.formatMessage(messages.neverReleased)
-                      )}
-                    </HyperlabTableCell>
-                    <HyperlabTableCell>
-                      <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
-                        <DistributionStatusBadge status={status} />
-                        {status !== "revoked" &&
-                        (distribution.unreleasedChanges?.length ?? 0) > 0 ? (
-                          <Badge variant="outline">
-                            <FormattedMessage {...settingsMessages.unreleasedBadge} />
-                          </Badge>
-                        ) : null}
-                      </Row>
-                    </HyperlabTableCell>
-                    <HyperlabTableCell align="end">
-                      <Row
-                        spacing="1u"
-                        alignX="end"
-                        wrap="wrap"
-                        constrainChildren={false}
-                        width="auto"
-                      >
-                        {distribution.manifestUrl ? (
-                          <CopyButton value={distribution.manifestUrl}>
-                            <FormattedMessage {...messages.copyUrl} />
-                          </CopyButton>
-                        ) : null}
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          aria-label={intl.formatMessage(settingsMessages.openSettingsLabel, {
-                            name: distribution.name,
-                          })}
-                          onClick={() => setSettingsId(distribution.id)}
-                        >
-                          <GearSixIcon data-icon="inline-start" />
-                          <FormattedMessage {...settingsMessages.openSettings} />
-                        </Button>
-                        {status !== "revoked" ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={canManage ? "default" : "outline"}
-                            onClick={() => updateReview(distribution.id, EMPTY_REVIEW_FILTERS)}
-                          >
-                            <FormattedMessage
-                              {...(canManage
-                                ? reviewMessages.openReview
-                                : reviewMessages.openReviewReadOnly)}
-                            />
-                          </Button>
-                        ) : null}
-                      </Row>
-                    </HyperlabTableCell>
-                  </HyperlabTableRow>
-                );
-              })}
-            </HyperlabTable>
-            <ReleasesPagination page={current} onPageChange={setPage} />
-          </>
-        )}
-      </Rows>
+      <DistributionList
+        distributions={distributions}
+        canManage={canManage}
+        renderMark={(distribution) => done.markAt(distribution.id)}
+        onOpen={(distribution) => openDetail(distribution.id)}
+        onOpenSettings={(distribution) => setSettingsId(distribution.id)}
+        onReview={(distribution) => updateReview(distribution.id, EMPTY_REVIEW_FILTERS)}
+      />
     );
   }
 
@@ -471,7 +209,7 @@ export function ReleaseDistributionsTab({
       {/* The detail has its own heading and actions. */}
       <div className={detail ? "sr-only" : "flex flex-wrap items-start justify-between gap-3"}>
         <Box display="grid" spacing="0.5u">
-          <Title tagName="h2" id="releases-distributions-heading" size="xxsmall" weight="medium">
+          <Title tagName="h2" id="releases-distributions-heading" typographyRole="group-title">
             <FormattedMessage {...messages.title} />
           </Title>
           <TypographyP size="small" tone="subtle">
@@ -487,15 +225,14 @@ export function ReleaseDistributionsTab({
       ) : null}
       {body}
 
+      {/* The detail above is a sibling with this id as its key, so the dialogs' keys must differ. */}
       {reviewDistribution ? (
-        <ReleaseReviewDialog
-          key={reviewDistribution.id}
-          organizationSlug={organizationSlug}
-          projectId={projectId}
+        <WorkspaceReleaseReviewDialog
+          key={`review-${reviewDistribution.id}`}
+          scope={param}
           distribution={reviewDistribution}
           filters={reviewState.filters}
           canPublish={canManage}
-          fallbackErrorMessage={intl.formatMessage(messages.actionFailed)}
           onFiltersChange={(next) => updateReview(reviewDistribution.id, next)}
           onClose={() => updateReview(null, EMPTY_REVIEW_FILTERS)}
           onPublished={invalidate}
@@ -504,7 +241,7 @@ export function ReleaseDistributionsTab({
 
       {settingsDistribution ? (
         <DistributionSettingsDialog
-          key={settingsDistribution.id}
+          key={`settings-${settingsDistribution.id}`}
           open
           distribution={settingsDistribution}
           files={listQuery.data?.files ?? []}
@@ -524,31 +261,21 @@ export function ReleaseDistributionsTab({
               }),
               intl.formatMessage(messages.actionFailed),
             );
-            toast.success(
-              intl.formatMessage(
-                settingsDistribution.latestRelease?.status === "success"
-                  ? settingsMessages.savedPendingToast
-                  : settingsMessages.savedToast,
-              ),
-            );
             setSettingsId(null);
             await Promise.all([
               invalidate(),
               // A new locale or file changes what a first release still needs.
               queryClient.invalidateQueries({
-                queryKey: releaseReviewQueryKey(
-                  organizationSlug,
-                  projectId,
-                  settingsDistribution.id,
-                ),
+                queryKey: releaseReviewQueryKey(param, settingsDistribution.id),
               }),
             ]);
+            done.show(intl.formatMessage(doneMarkMessages.saved), settingsDistribution.id);
           }}
         />
       ) : null}
 
       {canManage && isCreateOpen && listQuery.data ? (
-        <CreateDistributionDialog
+        <WorkspaceCreateDistributionDialog
           canConnectStorage={canManage}
           scope={param}
           data={listQuery.data}

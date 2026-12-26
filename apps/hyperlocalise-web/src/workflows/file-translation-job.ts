@@ -19,8 +19,13 @@ import {
   type FailureCause,
   type FailureCounts,
 } from "@/lib/job-events/failure-cause";
+import {
+  addLaraCharacters,
+  keepLaraLocales,
+  type LaraCharacters,
+} from "@/lib/billing/lara-characters";
 import type { CliImportSettings } from "@/lib/projects/files/import-settings-cli";
-import { getWorkflowMetadata } from "workflow";
+import { getWorkflowMetadata, sleep } from "workflow";
 
 import {
   glossaryFailureFeedback,
@@ -29,13 +34,14 @@ import {
 } from "@/lib/glossary/validate-glossary-terms-in-translation";
 import { planFilePretranslation } from "@/lib/projects/translations/plan-file-pretranslation";
 import { fileTranslationAnswerOutcome } from "@/workflows/file-translation-answer-outcome";
-import { hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
+import { isScannedPdfCliOutput, scannedPdfEntries } from "@/lib/projects/files/scanned-pdf-entries";
+import { fileKeysByStoredKey, hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
 import { htmlCopySourcePrefills } from "@/lib/projects/files/html-copy-source";
 import {
   excelTargetColumnMissingMessage,
   providerKeyRejectedMessage,
 } from "@/lib/projects/jobs/job-failure-details";
-import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
+import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
 import {
   inferSupportedFileTranslationFileFormat,
   inferSupportedTranslationFileFormat,
@@ -48,16 +54,17 @@ import {
   type SupportedTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 import type { SandboxTranslationContext } from "@/lib/translation/domain";
-import type { SandboxByokProvider } from "@/lib/translation/sandbox-llm";
 import {
   isSandboxFileTranslationFormat,
   sandboxEntriesLocaleOptions,
 } from "@/lib/translation/sandbox-cli-release";
 import {
-  addCliTokenUsage,
+  addModelTokenUsage,
   withCliBillingMetadata,
-  type CliTokenUsage,
+  type CliBilledTokenUsage,
 } from "@/lib/translation/cli-token-usage";
+import { isBilingualDocumentFilename } from "@/lib/projects/files/bilingual-file-inspection";
+import { jobOutputFilename, withLocaleSuffix } from "@/lib/translation/job-output-filename";
 import { fileLocaleMemoryChunks } from "@/lib/translation/file-locale-memory-chunks";
 import {
   customPlaceholderFeedback,
@@ -67,17 +74,21 @@ import {
   partitionPrefillsByCustomPlaceholders,
 } from "@/lib/translation/custom-placeholder-protection";
 import { isSourceEditableSourcePath } from "@/lib/projects/files/source-text-editable-paths";
+import { isWordPressPluginSourcePath } from "@/lib/projects/files/plugin-document-source-path";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
 import { guidelineContextEvents } from "@/lib/job-events/guideline-context-events";
 import { imageGlossaryRetryFeedback } from "@/lib/projects/files/image-translation-context";
 import { hyperlocaliseImageModelId } from "@/lib/providers/managed-model-ids";
 import type { JobEventInput, JobFailureCause } from "@/lib/job-events/job-events-contract";
 import {
+  captureFileAnalysisStep,
   captureFileCompletionsStep,
   claimTranslationJobStep,
   completeFileTranslationJobStep,
   convertXlsSourceForSandboxStep,
   ensureAiFeaturesAllowedStep,
+  holdLaraCreditStep,
+  releaseLaraCreditStep,
   failTranslationJobStep,
   getProjectOrganizationStep,
   getStoredFileContentStep,
@@ -94,11 +105,13 @@ import {
   persistDocumentVariantBytesStep,
   recordJobEventsStep,
   resolveFilePretranslationPolicyStep,
+  resolveTranslationModelGroupsStep,
   matchFileLocaleMemoryChunkStep,
   planFileLocaleMemoryStep,
   prepareFileLocaleMemoryStep,
   storeOutputFileStep,
 } from "./steps/translation-job";
+import { getSourceIngestReadinessStep } from "./steps/translation-file-import";
 import { enqueueFileTranslationFollowUpStep } from "./steps/file-translation-follow-up";
 import {
   FileTranslationWorkflowError,
@@ -112,14 +125,19 @@ import {
   FILE_TRANSLATION_MAX_TRANSLATIONS_PER_SESSION,
   calculateFileTranslationMaxPages,
   calculateFileTranslationSandboxTimeoutMs,
+  countPendingFileCharacters,
   countPendingFileTranslations,
   nextFileTranslationPageDecision,
 } from "./file-translation-pagination";
-import { resolveFileTranslationSourceTexts } from "./file-translation-source-texts";
+import {
+  fileTranslationJobContext,
+  resolveFileTranslationSourceTexts,
+} from "./file-translation-source-texts";
 import {
   excelTargetColumnMissingLocales,
   redactedCliErrorTail,
   rejectedKeyProvider,
+  type OwnKeyProvider,
 } from "./file-translation-cli-output";
 
 import {
@@ -133,12 +151,19 @@ import {
   renderPdfTranslationStep,
 } from "./file-translation-pdf";
 import {
+  convertBilingualDocumentStep,
+  renderBilingualDocumentStep,
+} from "./file-translation-bilingual";
+import { readScannedPdf } from "./steps/scanned-pdf";
+import type { GenerationModel } from "@/lib/translation/generation-provenance";
+import {
   INVALID_TRANSLATION_MODEL_MESSAGE,
-  parseTranslationModelChoice,
-  readTranslationModelChoice,
-  translationModelSource,
+  MACHINE_TRANSLATION_NOT_SUPPORTED,
+  MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE,
+  translationModelGroupsSource,
   TRANSLATION_MODEL_KEY_MISSING,
   type TranslationModelChoice,
+  type TranslationModelGroup,
 } from "@/lib/translation/translation-model-choice";
 
 const PDF_SCRIPT_UNSUPPORTED_MESSAGE = "pdf script unsupported";
@@ -175,15 +200,7 @@ function getSandboxInputFilename(attachmentFilename: string): string {
 }
 
 function getSandboxOutputFilename(attachmentFilename: string, targetLocale: string): string {
-  const inputFilename = sanitizeSandboxFilename(attachmentFilename);
-  const lastDot = inputFilename.lastIndexOf(".");
-  if (lastDot === -1) {
-    return `${inputFilename}-${targetLocale}`;
-  }
-
-  const name = inputFilename.slice(0, lastDot);
-  const ext = inputFilename.slice(lastDot);
-  return `${name}-${targetLocale}${ext}`;
+  return withLocaleSuffix(sanitizeSandboxFilename(attachmentFilename), targetLocale);
 }
 
 function getSandboxOutputFilenamePattern(attachmentFilename: string): string {
@@ -333,7 +350,7 @@ function userFacingTranslationFailureReason(
   }
 
   if (supportedFormat && label) {
-    return `translating the ${label} file failed. This is usually temporary — try again.`;
+    return `translating the ${label} file failed. This is usually temporary. Try again.`;
   }
   if (label) {
     return `the detected file format (${label}) may not be supported, or the content didn't match what the translator expected.`;
@@ -364,13 +381,23 @@ function isSandboxTimeoutError(error: unknown): boolean {
 
 type FileTranslationStage = "prepare" | "extract" | "translate" | "build_output" | "save_output";
 
+/** The job did not start, because the credit for it could not be held. */
+const CREDIT_REFUSALS: ReadonlySet<string> = new Set<FileTranslationWorkflowErrorCode>([
+  "ai_credit_too_low",
+  "ai_features_check_failed",
+]);
+
 /** Failures with a message of their own that says more than why their strings failed. */
 const SELF_EXPLAINED_FAILURES: ReadonlySet<string> = new Set<FileTranslationWorkflowErrorCode>([
   "excel_target_column_missing",
   "pdf_render_failed",
   "pdf_script_unsupported",
+  "scanned_pdf_unreadable",
   "provider_key_rejected",
   "translation_model_key_missing",
+  "machine_translation_not_supported",
+  "ai_credit_too_low",
+  "ai_features_check_failed",
 ]);
 
 /** Why one language failed: its strings without a translation, by reason. */
@@ -406,6 +433,14 @@ function jobFailureDetails(counts: FailureCounts, error: unknown) {
   };
 }
 
+/**
+ * Why an image or a video failed. The message of a failed step names its function, so the job page
+ * shows the cause's own text in its place.
+ */
+function mediaFailureCause(code: string, message: string): string {
+  return message.includes("ai_credit_insufficient") ? "ai_credit_exhausted" : code;
+}
+
 /** The recorded reason of a cause, or null when the error's own message is better. */
 function jobFailureCauseMessage(cause: FailureCause | "parse_failed" | undefined): string | null {
   return cause && cause !== "parse_failed" ? failureCauseMessage(cause) : null;
@@ -431,7 +466,7 @@ function leftoverFileTranslationDetails(
   return {
     ...failure,
     message:
-      "the translation could not finish every locale. This is usually temporary — a retry was started.",
+      "the translation could not finish every locale. This is usually temporary. A retry was started.",
     code: "leftover_locales",
   };
 }
@@ -448,7 +483,10 @@ function userFacingFailureReason(
 
   if (
     isFileTranslationWorkflowError(error) &&
-    (error.code === "excel_target_column_missing" || error.code === "provider_key_rejected")
+    (error.code === "scanned_pdf_unreadable" ||
+      error.code === "excel_target_column_missing" ||
+      error.code === "provider_key_rejected" ||
+      CREDIT_REFUSALS.has(error.code))
   ) {
     return message;
   }
@@ -461,8 +499,12 @@ function userFacingFailureReason(
     return "the model this job asks for belongs to a provider whose key was removed. Add the key back in AI engine, or pick another model.";
   }
 
+  if (message.includes(MACHINE_TRANSLATION_NOT_SUPPORTED)) {
+    return MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE;
+  }
+
   if (isSandboxDisconnectMessage(message)) {
-    return "the translation environment disconnected mid-run. This is usually temporary — try again.";
+    return "the translation environment disconnected mid-run. This is usually temporary. Try again.";
   }
 
   if (
@@ -499,16 +541,21 @@ function userFacingFailureReason(
   return "the translation failed before it could finish. This is usually temporary.";
 }
 
+function heldCountPayload(heldCount: number) {
+  return heldCount > 0 ? { heldCount } : {};
+}
+
 function localeOutcomeEvents(
   outputFiles: ReadonlyArray<{ fileId: string; locale: string }>,
   failedLocales: readonly string[],
   failureOf: (locale: string) => JobFailureCause,
+  heldCountOf: (locale: string) => number,
 ): JobEventInput[] {
   return [
     ...outputFiles.map((file): JobEventInput => ({
       type: "locale_completed",
       locale: file.locale,
-      payload: { fileId: file.fileId },
+      payload: { fileId: file.fileId, ...heldCountPayload(heldCountOf(file.locale)) },
     })),
     ...failedLocales.map((locale): JobEventInput => ({
       type: "locale_failed",
@@ -539,10 +586,14 @@ async function prepareSandboxStep(sandboxId: string) {
 async function writeSourceFileStep(sandboxId: string, filename: string, content: Buffer | string) {
   "use step";
   const { writeFileToSandbox } = await import("@/lib/translation/sandbox");
+  const { withoutGettextByteOrderMark } = await import("@/lib/projects/files/text-file-encoding");
   return writeFileToSandbox(
     sandboxId,
     filename,
-    typeof content === "string" ? Buffer.from(content, "utf8") : content,
+    withoutGettextByteOrderMark(
+      filename,
+      typeof content === "string" ? Buffer.from(content, "utf8") : content,
+    ),
   );
 }
 
@@ -559,6 +610,7 @@ async function recreateSandboxWithSourceStep(input: {
     disposeTranslationSandbox,
     writeFileToSandbox,
   } = await import("@/lib/translation/sandbox");
+  const { withoutGettextByteOrderMark } = await import("@/lib/projects/files/text-file-encoding");
 
   if (input.previousSandboxId) {
     try {
@@ -573,7 +625,10 @@ async function recreateSandboxWithSourceStep(input: {
   await writeFileToSandbox(
     sandboxId,
     input.filename,
-    typeof input.content === "string" ? Buffer.from(input.content, "utf8") : input.content,
+    withoutGettextByteOrderMark(
+      input.filename,
+      typeof input.content === "string" ? Buffer.from(input.content, "utf8") : input.content,
+    ),
   );
   return { sandboxId };
 }
@@ -614,6 +669,8 @@ async function runTranslationStep(
   } = await import("@/lib/translation/sandbox");
   const { appendHlRunReportOutput } = await import("@/lib/translation/cli-token-usage");
   const { loadSandboxByokCredential } = await import("@/lib/translation/sandbox-byok");
+  const { isSandboxMachineTranslation, sandboxLaraEngineId } =
+    await import("@/lib/translation/sandbox-llm");
   let byok: Awaited<ReturnType<typeof loadSandboxByokCredential>> = null;
   if (options?.organizationId) {
     try {
@@ -621,6 +678,9 @@ async function runTranslationStep(
     } catch (error) {
       if (error instanceof Error && error.message === TRANSLATION_MODEL_KEY_MISSING) {
         return { ok: false as const, reason: TRANSLATION_MODEL_KEY_MISSING };
+      }
+      if (error instanceof Error && error.message === MACHINE_TRANSLATION_NOT_SUPPORTED) {
+        return { ok: false as const, reason: MACHINE_TRANSLATION_NOT_SUPPORTED };
       }
       throw error;
     }
@@ -708,7 +768,12 @@ async function runTranslationStep(
       ...result,
       progress,
       tokenUsage,
+      /** Whether a machine translation engine translated, not an LLM. */
+      machineTranslation: isSandboxMachineTranslation(byok),
+      /** The Lara engine that translated, whose characters we bill. */
+      laraEngineId: sandboxLaraEngineId(byok),
       writtenKeysByLocale: writtenEntries.writtenKeysByLocale,
+      translatedKeysByLocale: writtenEntries.translatedKeysByLocale,
       failureCausesByLocale: failures.causesByLocale,
       keyRefusedBy: failures.keyRefusedBy,
       // CLIs before `error.reason` only print it.
@@ -745,7 +810,7 @@ runTranslationStep.maxRetries = 0;
 function workspaceKeyFailures(input: {
   causesByLocale: Record<string, Record<string, FailureCause>>;
   /** The provider of the workspace's own key; null on the managed gateway. */
-  provider: SandboxByokProvider | null;
+  provider: OwnKeyProvider | null;
   output: string;
 }) {
   // CLIs before `error.reason` report every model failure as `model_error` and only print why.
@@ -856,6 +921,7 @@ async function extractEntriesStep(
   if (!result.ok) {
     return {
       ok: false as const,
+      isScannedPdf: isScannedPdfCliOutput(result.output),
       exitCode: result.exitCode,
       kind: classifyCliFailureKind(result.output),
     };
@@ -900,10 +966,12 @@ async function assembleFileTranslationContextStep(input: {
   projectId: string;
   sourceLocale: string;
   targetLocales: string[];
-  sourceContent?: Buffer;
+  sourceContent?: Uint8Array;
   /** Text to match glossary terms against when the file bytes are not text. */
   sourceText?: string;
   metadata?: Record<string, string>;
+  /** The models the job translates on, with the languages of each. */
+  modelGroups: TranslationModelGroup[];
   /**
    * Gateway model that generates the output when it is not the sandbox text model,
    * such as the image model. Recorded as the job's generation model.
@@ -938,20 +1006,51 @@ async function assembleFileTranslationContextStep(input: {
   const { resolveWorkspaceKnowledgeFlag } = await import("@/lib/flags/workspace-flags");
   const { loadTranslationGuidelines } = await import("@/lib/translation/context");
   const { loadSandboxByokCredential } = await import("@/lib/translation/sandbox-byok");
-  const { resolveSandboxLlmProfile } = await import("@/lib/translation/sandbox-llm");
+  const { isSandboxMachineTranslation, resolveSandboxLlmProfile, sandboxMachineTranslationModel } =
+    await import("@/lib/translation/sandbox-llm");
   const { env } = await import("@/lib/env");
-  const { generationModelFromGatewayId, glossaryUses } =
+  const { generationModelFromGatewayId, generationModelsOf, glossaryUses, NO_GUIDELINES_USED } =
     await import("@/lib/translation/generation-provenance");
   const { recordJobGenerationProvenance } =
     await import("@/lib/translation/generation-provenance-store");
 
   const { glossarySourceText, guidelineSourceText } = resolveFileTranslationSourceTexts(
-    input.sourceText ?? input.sourceContent?.toString("utf8") ?? "",
+    input.sourceText ?? input.sourceContent ?? "",
   );
+  const jobContext = fileTranslationJobContext(input.metadata);
   const knowledgeMemoryEnabled = await resolveWorkspaceKnowledgeFlag({
     organizationId: project.organizationId,
   }).catch(() => false);
-  const [attachedTerms, guidelines, byok] = await Promise.all([
+  const modelGroups: Array<{
+    byok: Awaited<ReturnType<typeof loadSandboxByokCredential>>;
+    locales: string[];
+  }> = [];
+  for (const { model, locales } of input.generationModelId
+    ? [{ model: null, locales: input.targetLocales }]
+    : input.modelGroups) {
+    try {
+      modelGroups.push({
+        byok: input.generationModelId
+          ? null
+          : await loadSandboxByokCredential(project.organizationId, model),
+        locales,
+      });
+    } catch (error) {
+      // The languages of the other models still translate. The run of this one says what is wrong.
+      const canGoOnWithoutIt =
+        input.modelGroups.length > 1 &&
+        error instanceof Error &&
+        (error.message === TRANSLATION_MODEL_KEY_MISSING ||
+          error.message === MACHINE_TRANSLATION_NOT_SUPPORTED);
+      if (!canGoOnWithoutIt) throw error;
+    }
+  }
+  // An engine takes no guidelines, glossary or instructions. Glossary terms still check its answers.
+  const promptedLocales = modelGroups.flatMap(({ byok, locales }) =>
+    isSandboxMachineTranslation(byok) ? [] : locales,
+  );
+  const machineTranslation = promptedLocales.length === 0;
+  const [attachedTerms, guidelines] = await Promise.all([
     listGlossaryTermsForProject({
       organizationId: project.organizationId,
       projectId: input.projectId,
@@ -959,23 +1058,24 @@ async function assembleFileTranslationContextStep(input: {
       targetLocales: input.targetLocales,
       maxPairs: FILE_TRANSLATION_GLOSSARY_PAIR_LIMIT,
     }),
-    knowledgeMemoryEnabled
+    knowledgeMemoryEnabled && !machineTranslation
       ? loadTranslationGuidelines({
           project,
           sourceLocale: input.sourceLocale,
-          targetLocales: input.targetLocales,
+          targetLocales: promptedLocales,
           sourceText: guidelineSourceText,
-          context: input.metadata?.context,
+          context: jobContext,
           metadata: input.metadata,
         })
       : null,
-    input.generationModelId
-      ? null
-      : loadSandboxByokCredential(
-          project.organizationId,
-          readTranslationModelChoice(input.metadata),
-        ),
   ]);
+
+  const { unsupportedEngineLocales } = await import("@/lib/translation/lara-file-translation");
+  const unsupportedLocales: string[] = [];
+  for (const { byok, locales } of modelGroups) {
+    if (!isSandboxMachineTranslation(byok)) continue;
+    unsupportedLocales.push(...(await unsupportedEngineLocales(byok, input.sourceLocale, locales)));
+  }
 
   const matchedTerms = attachedTerms
     .filter((term) => sourceContainsTerm(glossarySourceText, term))
@@ -1007,24 +1107,36 @@ async function assembleFileTranslationContextStep(input: {
   const context = {
     projectName: project.name,
     projectTranslationContext: project.translationContext,
-    jobContext: input.metadata?.context ?? null,
+    jobContext,
     knowledgeMemory: guidelines?.text || null,
     glossaryTerms,
   } satisfies SandboxTranslationContext;
 
-  const llmProfile = resolveSandboxLlmProfile(env, byok);
+  const generationModel = (
+    byok: Awaited<ReturnType<typeof loadSandboxByokCredential>>,
+  ): GenerationModel => {
+    if (input.generationModelId) {
+      return generationModelFromGatewayId(input.generationModelId, "gateway");
+    }
+    if (isSandboxMachineTranslation(byok)) {
+      const { modelId, credentialSource } = sandboxMachineTranslationModel(byok);
+      return generationModelFromGatewayId(modelId, credentialSource);
+    }
+    const { provider, model } = resolveSandboxLlmProfile(env, byok);
+    if (byok && !byok.managed) return { provider, model, credentialSource: "byok" };
+    return provider === "ai_gateway"
+      ? generationModelFromGatewayId(model, "gateway")
+      : { provider, model, credentialSource: "gateway" };
+  };
   await recordJobGenerationProvenance(input.jobId, {
-    model: input.generationModelId
-      ? generationModelFromGatewayId(input.generationModelId, "gateway")
-      : byok && !byok.managed
-        ? { provider: llmProfile.provider, model: llmProfile.model, credentialSource: "byok" }
-        : llmProfile.provider === "ai_gateway"
-          ? generationModelFromGatewayId(llmProfile.model, "gateway")
-          : { provider: llmProfile.provider, model: llmProfile.model, credentialSource: "gateway" },
-    guidelines: guidelines?.used ?? { documents: [] },
-    glossaries: glossaryUses(matchedTerms),
+    guidelines: guidelines?.used ?? NO_GUIDELINES_USED,
+    // Only a prompt is given terms and instructions.
+    glossaries: machineTranslation ? [] : glossaryUses(matchedTerms),
     translationMemories: [],
-    customInstructions: Boolean(input.metadata?.instructions?.trim()),
+    customInstructions: !machineTranslation && Boolean(input.metadata?.instructions?.trim()),
+    ...generationModelsOf(
+      modelGroups.map(({ byok, locales }) => ({ model: generationModel(byok), locales })),
+    ),
   });
 
   await updateJobs(db, {
@@ -1045,9 +1157,22 @@ async function assembleFileTranslationContextStep(input: {
 
   return {
     context,
-    knowledgeMemoryEnabled,
+    unsupportedLocales,
+    knowledgeMemoryEnabled: knowledgeMemoryEnabled && !machineTranslation,
     guidelineTrace: guidelines?.trace ?? null,
   };
+}
+
+/** How often a job checks whether its source file is read, and how many times: two minutes. */
+const SOURCE_INGEST_POLL_INTERVAL_MS = 2_000;
+const SOURCE_INGEST_MAX_POLLS = 60;
+
+/** Goes on after the last check, so a file that cannot be read does not hold the job for good. */
+async function waitForSourceIngest(scope: Parameters<typeof getSourceIngestReadinessStep>[0]) {
+  for (let poll = 0; poll < SOURCE_INGEST_MAX_POLLS; poll += 1) {
+    if ((await getSourceIngestReadinessStep(scope)) !== "waiting") return;
+    await sleep(SOURCE_INGEST_POLL_INTERVAL_MS);
+  }
 }
 
 export async function fileTranslationJobWorkflow(event: TranslationJobEventData) {
@@ -1120,20 +1245,33 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
   }
 
   // A pinned model that no longer validates fails the job here, before any step reads it.
-  const jobModel = parseTranslationModelChoice(parsedInput.metadata);
-  if (!jobModel.ok) {
+  const jobModels = await resolveTranslationModelGroupsStep({
+    organizationId,
+    metadata: parsedInput.metadata,
+    targetLocales: parsedInput.targetLocales,
+  });
+  if (!jobModels.ok) {
     await failTranslationJobStep({
       jobId: claim.job.id,
       projectId: claim.job.projectId,
       workflowRunId: claim.job.workflowRunId,
-      code: jobModel.error.code,
+      code: jobModels.code,
       message: INVALID_TRANSLATION_MODEL_MESSAGE,
     });
-    return { status: "failed" as const, reason: jobModel.error.code };
+    return { status: "failed" as const, reason: jobModels.code };
   }
+  const modelGroups = jobModels.groups;
+  const modelGroupOf = (locale: string) =>
+    modelGroups.find(({ locales }) => locales.includes(locale))!;
+  /** The languages split by model, because one `hl run` uses one model. */
+  const byModel = (locales: readonly string[]) =>
+    modelGroups
+      .map((group) => group.locales.filter((locale) => locales.includes(locale)))
+      .filter((group) => group.length > 0);
   const aiFeatures = await ensureAiFeaturesAllowedStep({
     organizationId,
-    modelSource: translationModelSource(jobModel.value),
+    projectId: claim.job.projectId,
+    modelSource: translationModelGroupsSource(modelGroups),
   });
   if (!aiFeatures.ok) {
     await failTranslationJobStep({
@@ -1152,6 +1290,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
   const sourceIsPdf = isPdfTranslationFileFormat(
     parsedInput.fileFormat as SupportedTranslationFileFormat,
   );
+  /** The text read from the source, when it is a scanned PDF. */
+  let scanText: Record<string, string> | undefined;
   if (sourceIsOffice && !isSandboxFileTranslationFormat(parsedInput.fileFormat)) {
     await failTranslationJobStep({
       jobId: claim.job.id,
@@ -1204,6 +1344,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         targetLocales: parsedInput.targetLocales,
         sourceText: imageSourceText,
         metadata: parsedInput.metadata,
+        modelGroups,
         generationModelId: hyperlocaliseImageModelId,
       });
       await recordEvents([
@@ -1274,6 +1415,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         projectId: claim.job.projectId,
         workflowRunId: claim.job.workflowRunId,
         code: "image_translation_failed",
+        cause: mediaFailureCause("image_translation_failed", message),
         message,
       });
       throw error;
@@ -1345,6 +1487,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         projectId: claim.job.projectId,
         workflowRunId: claim.job.workflowRunId,
         code,
+        cause: mediaFailureCause(code, message),
         message,
       });
       throw error;
@@ -1370,6 +1513,17 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     organizationId,
     parsedInput.branch,
   );
+
+  // The WordPress plugin asks for a job right after it sends the post. Until the post is read, the
+  // project still has the translations of its earlier text at the same keys.
+  if (repositorySourcePath && isWordPressPluginSourcePath(repositorySourcePath)) {
+    await waitForSourceIngest({
+      organizationId,
+      projectId: claim.job.projectId,
+      sourcePath: repositorySourcePath,
+      branchName: parsedInput.branch,
+    });
+  }
 
   let sourceContent: Buffer;
   try {
@@ -1410,10 +1564,14 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
   let sandboxId = "";
   const outputFiles: Array<{ fileId: string; locale: string; filename: string }> = [];
   let followUpJobId: string | null = null;
-  let cliTokenUsage: CliTokenUsage | null = null;
-  // Set once the provider refuses the workspace's own key. Every later request would be refused
-  // too, so nothing more is sent to the model, in this job or in a follow-up.
-  let providerKeyRejected = false;
+  let cliTokenUsage: CliBilledTokenUsage[] = [];
+  // The models whose provider refused the workspace's own key, or ours for Lara. Every later
+  // request would be refused too, so nothing more is sent to them, in this job or in a follow-up.
+  const rejectedModels = new Set<TranslationModelGroup>();
+  const isModelRejected = (locale: string) => rejectedModels.has(modelGroupOf(locale));
+  // Set when the workspace's credit does not cover the job. A follow-up would be refused too.
+  let creditRefused = false;
+  const creditHoldIds: string[] = [];
   // Named on the job when something nobody expected stops the run.
   let stage: FileTranslationStage = "prepare";
   // Failures kept while the other languages finish, with the stage each one happened in.
@@ -1424,10 +1582,30 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
   };
   // How many of a language's strings failed for each reason. Set once the strings are known.
   let localeFailureCounts = (_locale: string): FailureCounts => ({});
+  let localeHeldCount = (_locale: string): number => 0;
   const failureCountsOf = (locales: readonly string[]) =>
     sumFailureCounts(locales.map((locale) => localeFailureCounts(locale)));
-  const enqueueFollowUpForLocales = async (locales: string[]) => {
-    if (providerKeyRejected || followUpJobId || locales.length === 0) {
+  // Source characters of the Lara translations kept, by engine and language.
+  let laraCharacters: LaraCharacters = {};
+  const keptLaraCharacters = (): LaraCharacters | undefined => {
+    // Without a project file, strings are kept only in the language's output file.
+    const delivered = new Set(outputFiles.map((file) => file.locale));
+    return keepLaraLocales(
+      laraCharacters,
+      (locale) => Boolean(repositorySourcePath) || delivered.has(locale),
+    );
+  };
+  // Languages where all that is missing are strings Lara got wrong. The same request would give
+  // the same answer, so no follow-up asks again. Set once the strings are known.
+  let onlyRejectedStringsLeft = (_locale: string) => false;
+  const enqueueFollowUpForLocales = async (leftoverLocales: string[]) => {
+    const locales = leftoverLocales.filter(
+      (locale) =>
+        !onlyRejectedStringsLeft(locale) &&
+        !unsupportedLocales.includes(locale) &&
+        !isModelRejected(locale),
+    );
+    if (creditRefused || followUpJobId || locales.length === 0) {
       return;
     }
     try {
@@ -1472,8 +1650,33 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     sandboxSourceFilename = xlsxFilename(sourceFile.filename);
     sandboxContentType = converted.contentType;
   }
+  // The sandbox's CLI does not know Trados and memoQ files. It translates their source text as a
+  // plain XLIFF file, and the finished text is written into the file people uploaded.
+  let bilingualDocument: { template: Buffer; sourceTexts: Record<string, string> } | null = null;
+  if (isBilingualDocumentFilename(sourceFile.filename)) {
+    const converted = await convertBilingualDocumentStep({
+      filename: sourceFile.filename,
+      content: sourceContent,
+      sourceLocale: parsedInput.sourceLocale,
+    });
+    if (!converted.ok) {
+      await failTranslationJobStep({
+        jobId: claim.job.id,
+        projectId: claim.job.projectId,
+        workflowRunId: claim.job.workflowRunId,
+        code: "invalid_source_file",
+        message: converted.message,
+      });
+      return { status: "failed" as const, reason: "invalid_source_file" };
+    }
+    bilingualDocument = { template: sourceContent, sourceTexts: converted.sourceTexts };
+    sourceContent = converted.xliff;
+    sandboxSourceFilename = `${sourceFile.filename}.xliff`;
+  }
   const inputFilename = getSandboxInputFilename(sandboxSourceFilename);
   const instructions = parsedInput.metadata?.instructions ?? null;
+  // Languages Lara does not translate. Asking again cannot help, so they get no follow-up.
+  let unsupportedLocales: string[] = [];
   const assembleContext = async (sourceText?: string) => {
     const assembled = await assembleFileTranslationContextStep({
       jobId: claim.job.id,
@@ -1483,6 +1686,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       sourceContent,
       sourceText,
       metadata: parsedInput.metadata,
+      modelGroups,
     });
     await recordEvents([
       {
@@ -1494,6 +1698,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         trace: assembled.guidelineTrace,
       }),
     ]);
+    unsupportedLocales = assembled.unsupportedLocales;
     return assembled.context;
   };
   try {
@@ -1565,13 +1770,21 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       for (const targetLocale of parsedInput.targetLocales) {
         if (failedLocales.includes(targetLocale)) continue;
         try {
-          const outputFilename = getSandboxOutputFilename(sandboxSourceFilename, targetLocale);
+          const sandboxOutputFilename = getSandboxOutputFilename(
+            sandboxSourceFilename,
+            targetLocale,
+          );
+          const outputFilename = jobOutputFilename(
+            bilingualDocument ? sourceFile.filename : sandboxSourceFilename,
+            targetLocale,
+          );
           let translatedContent: Buffer;
           if (sourceIsPdf) {
             const rendered = await renderPdfTranslationStep({
               sandboxId,
               valuesFilename: getSandboxOutputFilename(hlOutputBaseFilename, targetLocale),
               template: sourceContent,
+              scanText,
               targetLocale,
             });
             if (!rendered.ok) {
@@ -1591,8 +1804,21 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               });
             }
             translatedContent = rendered.content;
+          } else if (bilingualDocument) {
+            translatedContent = await renderBilingualDocumentStep({
+              sandboxId,
+              translatedFilename: sandboxOutputFilename,
+              filename: sourceFile.filename,
+              ...bilingualDocument,
+              sourceLocale: parsedInput.sourceLocale,
+              targetLocale,
+              approvedKeys: [
+                ...Object.keys(approvedByLocale[targetLocale] ?? {}),
+                ...(approvedKeysByLocale[targetLocale] ?? []),
+              ],
+            });
           } else {
-            translatedContent = await readOutputStep(sandboxId, outputFilename, 2);
+            translatedContent = await readOutputStep(sandboxId, sandboxOutputFilename, 2);
           }
           await logDiagnosticsStep(
             claim.job.id,
@@ -1644,10 +1870,26 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         }
       }
 
-      const leftoverLocales = uniqueFileTranslationLocales(failedLocales);
+      // A delivered file that still has source text for the strings Lara got wrong is unfinished.
+      const incompleteLocales = outputFiles
+        .map((file) => file.locale)
+        .filter((locale) => onlyRejectedStringsLeft(locale));
+      if (incompleteLocales.length > 0) {
+        leftoverFailure ??= new FileTranslationWorkflowError(
+          "locale_translation_failed",
+          "machine translation answers were rejected",
+        );
+      }
+      const leftoverLocales = uniqueFileTranslationLocales([
+        ...failedLocales,
+        ...incompleteLocales,
+      ]);
       await recordEvents(
-        localeOutcomeEvents(outputFiles, leftoverLocales, (locale) =>
-          localeFailureDetails(localeFailureCounts(locale), leftoverFailure),
+        localeOutcomeEvents(
+          outputFiles,
+          leftoverLocales,
+          (locale) => localeFailureDetails(localeFailureCounts(locale), leftoverFailure),
+          localeHeldCount,
         ),
       );
       await enqueueFollowUpForLocales(leftoverLocales);
@@ -1696,6 +1938,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         workflowRunId: claim.job.workflowRunId,
         outputFiles,
         tokenUsage: cliTokenUsage,
+        laraCharacters: keptLaraCharacters(),
         failedLocales: leftoverLocales,
         followUpJobId,
         ...leftoverDetails,
@@ -1705,12 +1948,25 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     };
 
     stage = "extract";
-    const extracted = await extractEntriesStep(
+    let extracted: Awaited<ReturnType<typeof extractEntriesStep>> = await extractEntriesStep(
       sandboxId,
       inputFilename,
       sandboxEntriesLocaleOptions(inputFilename, parsedInput.sourceLocale),
       importSettings,
     );
+    if (!extracted.ok && extracted.isScannedPdf) {
+      // Usually read when the file was uploaded, so this finds the saved text.
+      const scan = await readScannedPdf({
+        organizationId,
+        projectId: claim.job.projectId,
+        storedFileId: parsedInput.sourceFileId,
+      });
+      if (!scan.ok) {
+        throw new FileTranslationWorkflowError("scanned_pdf_unreadable", `${scan.reason}.`);
+      }
+      scanText = hlEntriesPayloadToStringMap(scannedPdfEntries(scan.pages));
+      extracted = { ok: true, entries: scanText };
+    }
     if (!extracted.ok) {
       throw new FileTranslationWorkflowError(
         "source_entries_failed",
@@ -1718,6 +1974,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       );
     }
     const sourceEntries = extracted.entries;
+    // The project stores keys trimmed; the job keeps the file's spelling, which `hl run` needs.
+    const fileKeyByStoredKey = fileKeysByStoredKey(sourceEntries);
+    const toFileKey = (storedKey: string) =>
+      Object.hasOwn(fileKeyByStoredKey, storedKey) ? fileKeyByStoredKey[storedKey]! : storedKey;
     stage = "prepare";
     // PDF block keys are layout positions that a rewritten PDF renumbers, so hl
     // translates a JSON copy and the PDF is rendered from its output.
@@ -1754,12 +2014,24 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     // Strings filled from the project's saved translations. Reports counted them when they were
     // saved, so the job does not record them again as AI work.
     const projectKeysByLocale: Record<string, Set<string>> = {};
-    // Of those, the exact (100%) matches the job confirms, and the ones it also locks.
+    // Of those, the ones whose text failed a check since the last page, so they are work for the
+    // job after all.
+    const reopenedKeysByLocale: Record<string, Set<string>> = {};
+    const reopenProjectString = (locale: string, key: string) => {
+      if (projectKeysByLocale[locale]?.delete(key)) {
+        (reopenedKeysByLocale[locale] ??= new Set()).add(key);
+      }
+    };
+    // Of the memory's, the exact (100%) matches the job confirms, and the ones it also locks.
     const approvedKeysByLocale: Record<string, Set<string>> = {};
     const lockKeysByLocale: Record<string, Set<string>> = {};
     // With AI fill off, the strings left for people: the output file keeps their source text,
     // and the project, memory and Reports get nothing for them.
     const heldKeysByLocale: Record<string, Set<string>> = {};
+    // Of those, the ones held because Lara's answer failed our checks. They count as failed.
+    const rejectedKeysByLocale: Record<string, Set<string>> = {};
+    // Whether an output file may have an answer that was not kept, so it is written again.
+    let outputsOutdated = false;
     // Strings whose answer already broke a glossary term once, so the next answer is their retry.
     const glossaryRetriedKeysByLocale: Record<string, Set<string>> = {};
     // Strings saved for review although their retry still breaks a glossary term; they stay out
@@ -1772,18 +2044,42 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     // Why a string's latest attempt gave no translation to keep.
     const failureCausesByLocale: Record<string, Record<string, FailureCause>> = {};
     const lastReportedProgressByLocale: Record<string, number> = {};
+    const lastReportedHeldByLocale: Record<string, number> = {};
     const hasTranslation = (locale: string, key: string) =>
       key in (confirmedByLocale[locale] ?? {}) || key in (prefilledByLocale[locale] ?? {});
     const countTranslated = (locale: string) =>
       translatableKeys.filter(
         (key) => !heldKeysByLocale[locale]?.has(key) && hasTranslation(locale, key),
       ).length;
+    localeHeldCount = (locale) =>
+      translatableKeys.filter((key) => heldKeysByLocale[locale]?.has(key)).length;
     localeFailureCounts = (locale) =>
       sumFailureCounts(
         translatableKeys
-          .filter((key) => !heldKeysByLocale[locale]?.has(key) && !hasTranslation(locale, key))
+          .filter(
+            (key) =>
+              rejectedKeysByLocale[locale]?.has(key) ||
+              (!heldKeysByLocale[locale]?.has(key) && !hasTranslation(locale, key)),
+          )
           .map((key) => ({ [failureCausesByLocale[locale]?.[key] ?? "no_answer"]: 1 })),
       );
+    onlyRejectedStringsLeft = (locale) =>
+      (rejectedKeysByLocale[locale]?.size ?? 0) > 0 &&
+      translatableKeys.every((key) => hasTranslation(locale, key));
+    // Leaves a string for people: the output keeps its source text and nothing is saved.
+    const holdString = (locale: string, key: string) => {
+      for (const keys of [approvedKeysByLocale, lockKeysByLocale, memoryKeysByLocale]) {
+        keys[locale]?.delete(key);
+      }
+      reopenProjectString(locale, key);
+      (heldKeysByLocale[locale] ??= new Set()).add(key);
+      prefilledByLocale[locale] = { ...prefilledByLocale[locale], [key]: sourceEntries[key]! };
+    };
+    const rejectString = (locale: string, key: string) => {
+      holdString(locale, key);
+      (rejectedKeysByLocale[locale] ??= new Set()).add(key);
+      (failureCausesByLocale[locale] ??= {})[key] = "validation_failed";
+    };
     const pretranslation = await resolveFilePretranslationPolicyStep({
       organizationId,
       projectId: claim.job.projectId,
@@ -1817,6 +2113,63 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         parsedInput.targetLocales
           .slice(offset, offset + preparationConcurrency)
           .map(async (targetLocale) => {
+            let existingPrefilled: Record<string, string> = {};
+            let retryKeys: string[] = [];
+            let waitingKeys: string[] = [];
+            if (repositorySourcePath) {
+              const projectPrefill = await loadProjectTranslationsAsPrefilledEntriesStep({
+                organizationId,
+                projectId: claim.job.projectId,
+                sourcePath: repositorySourcePath,
+                targetLocale,
+                jobId: claim.job.id,
+              });
+              existingPrefilled = Object.fromEntries(
+                Object.entries(projectPrefill.prefilled).map(([key, text]) => [
+                  toFileKey(key),
+                  text,
+                ]),
+              );
+              retryKeys = projectPrefill.retryKeys.map(toFileKey);
+              // A run started before the deploy replays a result without them.
+              waitingKeys = (projectPrefill.waitingKeys ?? []).map(toFileKey);
+              const approved: Record<string, string> = {};
+              for (const key of (projectPrefill.approvedKeys ?? []).map(toFileKey)) {
+                const text = existingPrefilled[key];
+                if (text !== undefined) approved[key] = text;
+              }
+              approvedByLocale[targetLocale] = approved;
+              if (projectPrefill.truncated) {
+                console.warn("[file-translation-workflow] project translation prefill truncated", {
+                  jobId: claim.job.id,
+                  projectId: claim.job.projectId,
+                  targetLocale,
+                  loadedKeyCount: projectPrefill.loadedKeyCount,
+                  maxKeyCount: projectPrefill.maxKeyCount,
+                });
+              }
+              if (Object.keys(existingPrefilled).length > 0) {
+                console.info("[file-translation-workflow] loaded existing project translations", {
+                  jobId: claim.job.id,
+                  projectId: claim.job.projectId,
+                  targetLocale,
+                  prefilledEntryCount: Object.keys(existingPrefilled).length,
+                });
+              }
+              if (retryKeys.length > 0) {
+                console.info("[file-translation-workflow] omitted same-as-source review prefills", {
+                  jobId: claim.job.id,
+                  projectId: claim.job.projectId,
+                  targetLocale,
+                  omittedKeyCount: retryKeys.length,
+                });
+              }
+            }
+
+            const retried = new Set(retryKeys);
+            const savedKeys = Object.keys(existingPrefilled).filter(
+              (key) => key in sourceEntries && !retried.has(key),
+            );
             let tmPrefilled: Record<string, string> = {};
             let tmScores: Record<string, number> = {};
             if (sourceEntries) {
@@ -1855,6 +2208,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
                 reuseMemory: !parsedInput.ignoreTranslationMemory,
                 memoryThreshold: pretranslation.memoryThreshold,
                 matchedChunks,
+                savedKeys,
               });
               if (!parsedInput.ignoreTranslationMemory) {
                 const tmChecked = partitionPrefillsByCustomPlaceholders({
@@ -1897,51 +2251,6 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               }
             }
 
-            let existingPrefilled: Record<string, string> = {};
-            let retryKeys: string[] = [];
-            if (repositorySourcePath) {
-              const projectPrefill = await loadProjectTranslationsAsPrefilledEntriesStep({
-                organizationId,
-                projectId: claim.job.projectId,
-                sourcePath: repositorySourcePath,
-                targetLocale,
-                jobId: claim.job.id,
-              });
-              existingPrefilled = projectPrefill.prefilled;
-              retryKeys = projectPrefill.retryKeys;
-              const approved: Record<string, string> = {};
-              for (const key of projectPrefill.approvedKeys ?? []) {
-                const text = existingPrefilled[key];
-                if (text !== undefined) approved[key] = text;
-              }
-              approvedByLocale[targetLocale] = approved;
-              if (projectPrefill.truncated) {
-                console.warn("[file-translation-workflow] project translation prefill truncated", {
-                  jobId: claim.job.id,
-                  projectId: claim.job.projectId,
-                  targetLocale,
-                  loadedKeyCount: projectPrefill.loadedKeyCount,
-                  maxKeyCount: projectPrefill.maxKeyCount,
-                });
-              }
-              if (Object.keys(existingPrefilled).length > 0) {
-                console.info("[file-translation-workflow] loaded existing project translations", {
-                  jobId: claim.job.id,
-                  projectId: claim.job.projectId,
-                  targetLocale,
-                  prefilledEntryCount: Object.keys(existingPrefilled).length,
-                });
-              }
-              if (retryKeys.length > 0) {
-                console.info("[file-translation-workflow] omitted same-as-source review prefills", {
-                  jobId: claim.job.id,
-                  projectId: claim.job.projectId,
-                  targetLocale,
-                  omittedKeyCount: retryKeys.length,
-                });
-              }
-            }
-
             // HTML cells with nothing to translate (`2026`, `©`, `${name}`) keep their
             // source, so the model never sees them. Saved translations still win.
             const copySourcePrefilled =
@@ -1957,6 +2266,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               tmScores,
               projectPrefilled: existingPrefilled,
               retryKeys,
+              waitingKeys,
             });
             const merged = plan.prefilled;
             memoryKeysByLocale[targetLocale] = new Set(plan.memoryKeys);
@@ -1991,6 +2301,27 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         translationSandboxTimeoutMs,
         sandboxId,
       });
+    }
+
+    for (const [index, { model, locales }] of modelGroups.entries()) {
+      const credit = await holdLaraCreditStep({
+        organizationId,
+        jobId: claim.job.id,
+        workflowRunId: claim.job.workflowRunId,
+        // One hold for each model.
+        part: index,
+        model,
+        characters: countPendingFileCharacters(
+          sourceEntries,
+          locales.filter((locale) => !unsupportedLocales.includes(locale)),
+          prefilledByLocale,
+        ),
+      });
+      if (!credit.ok) {
+        creditRefused = true;
+        throw new FileTranslationWorkflowError(credit.error.code, credit.error.message);
+      }
+      if (credit.holdId) creditHoldIds.push(credit.holdId);
     }
 
     const reusedEvents: JobEventInput[] = [];
@@ -2028,6 +2359,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
 
     stage = "translate";
     const retryFeedbackByLocale: Record<string, string> = {};
+    /** Runs languages of one model. See `byModel`. */
     const runHlForLocales = async (
       locales: string[],
       attempt: 1 | 2,
@@ -2067,7 +2399,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             maxTranslations,
             organizationId,
             jobId: claim.job.id,
-            model: readTranslationModelChoice(parsedInput.metadata),
+            model: modelGroupOf(locales[0]!).model,
             importSettings,
           },
         );
@@ -2117,6 +2449,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             timeoutMs: translationSandboxTimeoutMs,
           });
           sandboxId = recreated.sandboxId;
+          // The files of the other models' languages went with the old sandbox.
+          if (modelGroups.length > 1) outputsOutdated = true;
           // Fresh sandbox has no lockfile — force is irrelevant; keep caller's intent.
           translation = await runOnce(force);
         }
@@ -2178,7 +2512,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           keyRefusedBy,
           failureCausesByLocale: runFailureCauses,
           tokenUsage: translation.tokenUsage,
+          machineTranslation: translation.machineTranslation,
+          laraEngineId: translation.laraEngineId,
           writtenKeysByLocale: translation.writtenKeysByLocale,
+          translatedKeysByLocale: translation.translatedKeysByLocale,
         };
       }
 
@@ -2218,7 +2555,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         keyRefusedBy,
         failureCausesByLocale: runFailureCauses,
         tokenUsage: translation.tokenUsage,
+        machineTranslation: translation.machineTranslation,
+        laraEngineId: translation.laraEngineId,
         writtenKeysByLocale: translation.writtenKeysByLocale,
+        translatedKeysByLocale: translation.translatedKeysByLocale,
       };
     };
 
@@ -2229,7 +2569,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           force: page === 0,
           retryFeedback: locales.length === 1 ? retryFeedbackByLocale[locales[0]!] : undefined,
         });
-        cliTokenUsage = addCliTokenUsage(cliTokenUsage, result.tokenUsage);
+        cliTokenUsage = addModelTokenUsage(cliTokenUsage, result.tokenUsage);
         for (const [locale, causes] of Object.entries(result.failureCausesByLocale)) {
           failureCausesByLocale[locale] = { ...failureCausesByLocale[locale], ...causes };
         }
@@ -2251,7 +2591,24 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         });
         let acceptedCount = 0;
         let invalidCount = 0;
+        if (result.machineTranslation) {
+          // The CLI refused these answers. An engine takes no feedback, so it is not asked again.
+          for (const [locale, causes] of Object.entries(result.failureCausesByLocale)) {
+            const rejected = Object.keys(causes).filter(
+              (key) => causes[key] === "validation_failed" && sourceEntries[key]?.trim(),
+            );
+            for (const key of rejected) rejectString(locale, key);
+            confirmedByLocale[locale] = {
+              ...confirmedByLocale[locale],
+              ...Object.fromEntries(rejected.map((key) => [key, sourceEntries[key]!])),
+            };
+            acceptedCount += rejected.length;
+          }
+        }
         for (const [targetLocale, entries] of Object.entries(delta)) {
+          const engineKeys = new Set(
+            result.machineTranslation ? result.translatedKeysByLocale[targetLocale] : [],
+          );
           const accepted: Record<string, string> = {};
           const feedback: string[] = [];
           const terms = glossaryTermsForTargetLocale(context.glossaryTerms ?? [], targetLocale);
@@ -2279,6 +2636,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               placeholderMismatch: Boolean(placeholderMismatch),
               glossaryRetried: retried.has(key),
               strictTerminology: pretranslation.strictTerminology,
+              finalAnswer: engineKeys.has(key),
             });
             if (failures.length > 0) retried.add(key);
             if (outcome === "accept") {
@@ -2288,18 +2646,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               lockKeysByLocale[targetLocale]?.delete(key);
               (glossaryReviewKeysByLocale[targetLocale] ??= new Set()).add(key);
               accepted[key] = translatedText;
-            } else if (outcome === "hold") {
-              // Left for people like AI fill's held strings: the output keeps the source text.
-              approvedKeysByLocale[targetLocale]?.delete(key);
-              lockKeysByLocale[targetLocale]?.delete(key);
-              memoryKeysByLocale[targetLocale]?.delete(key);
-              projectKeysByLocale[targetLocale]?.delete(key);
-              (heldKeysByLocale[targetLocale] ??= new Set()).add(key);
-              prefilledByLocale[targetLocale] = {
-                ...prefilledByLocale[targetLocale],
-                [key]: sourceEntries[key]!,
-              };
+            } else if (outcome === "hold" || outcome === "reject") {
+              if (outcome === "reject") rejectString(targetLocale, key);
+              else holdString(targetLocale, key);
               heldDone[key] = sourceEntries[key]!;
+              outputsOutdated = true;
             } else {
               invalidCount += 1;
               (failureCausesByLocale[targetLocale] ??= {})[key] = placeholderMismatch
@@ -2308,7 +2659,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               delete prefilledByLocale[targetLocale]?.[key];
               // The model translates it again, so it is no longer the memory's or project's text.
               memoryKeysByLocale[targetLocale]?.delete(key);
-              projectKeysByLocale[targetLocale]?.delete(key);
+              reopenProjectString(targetLocale, key);
               approvedKeysByLocale[targetLocale]?.delete(key);
               lockKeysByLocale[targetLocale]?.delete(key);
               feedback.push(...failures.map(glossaryFailureFeedback));
@@ -2329,6 +2680,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           const deltaSource = Object.fromEntries(
             Object.keys(accepted).map((key) => [key, sourceEntries[key]!]),
           );
+          const unsavedKeys = new Set<string>();
           if (repositorySourcePath) {
             const persisted = await persistFileProjectTranslationsStep({
               organizationId,
@@ -2342,10 +2694,12 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               approvedKeys: acceptedKeysIn(approvedKeysByLocale[targetLocale]),
               lockKeys: acceptedKeysIn(lockKeysByLocale[targetLocale]),
               memoryKeys: acceptedKeysIn(memoryKeysByLocale[targetLocale]),
+              ...(Object.keys(fileKeyByStoredKey).length > 0 ? { fileKeyByStoredKey } : {}),
             });
             if (persisted) {
               projectAcceptedCount += Object.keys(accepted).length;
               projectMatchedKeyCount += persisted.matchedKeyCount;
+              for (const key of persisted.unsavedKeys) unsavedKeys.add(key);
             }
             // Strings the project file does not have (keys read differently from the
             // editor) stay out of translation memory.
@@ -2371,10 +2725,14 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               });
             }
           }
-          // The project's saved translations were counted when they were saved.
+          // Reports counts only what the job did: not the project's own translations, which were
+          // counted when they were saved, and not an answer the project did not take because a
+          // person had locked, approved or changed the string.
           const projectKeys = projectKeysByLocale[targetLocale];
           const capturedEntries = Object.fromEntries(
-            Object.entries(accepted).filter(([key]) => !projectKeys?.has(key)),
+            Object.entries(accepted).filter(
+              ([key]) => !projectKeys?.has(key) && !unsavedKeys.has(key),
+            ),
           );
           if (Object.keys(capturedEntries).length > 0) {
             await captureFileCompletionsStep({
@@ -2393,16 +2751,47 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           confirmedByLocale[targetLocale] = { ...confirmedByLocale[targetLocale], ...accepted };
           prefilledByLocale[targetLocale] = { ...prefilledByLocale[targetLocale], ...accepted };
           acceptedCount += Object.keys(accepted).length;
+          for (const key of Object.keys(accepted)) {
+            if (!result.laraEngineId || !engineKeys.has(key)) continue;
+            laraCharacters = addLaraCharacters(
+              laraCharacters,
+              result.laraEngineId,
+              targetLocale,
+              sourceEntries[key]!,
+            );
+          }
+        }
+        for (const [targetLocale, keys] of Object.entries(reopenedKeysByLocale)) {
+          delete reopenedKeysByLocale[targetLocale];
+          await captureFileAnalysisStep({
+            organizationId,
+            projectId: claim.job.projectId,
+            jobId: claim.job.id,
+            sourceLocale: parsedInput.sourceLocale,
+            targetLocale,
+            sourceEntries: Object.fromEntries([...keys].map((key) => [key, sourceEntries[key]!])),
+          });
         }
         const progressEvents: JobEventInput[] = [];
         for (const locale of locales) {
           const translatedCount = countTranslated(locale);
-          if (lastReportedProgressByLocale[locale] === translatedCount) continue;
+          const heldCount = localeHeldCount(locale);
+          if (
+            lastReportedProgressByLocale[locale] === translatedCount &&
+            (lastReportedHeldByLocale[locale] ?? 0) === heldCount
+          ) {
+            continue;
+          }
           lastReportedProgressByLocale[locale] = translatedCount;
+          lastReportedHeldByLocale[locale] = heldCount;
           progressEvents.push({
             type: "locale_progress",
             locale,
-            payload: { translatedCount, totalCount: sourceEntryCount },
+            payload: {
+              translatedCount,
+              totalCount: sourceEntryCount,
+              ...heldCountPayload(heldCount),
+            },
           });
         }
         await recordEvents(progressEvents);
@@ -2426,10 +2815,28 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           confirmedByLocale,
         );
         if (result.keyRefusedBy && pendingCount > 0) {
-          providerKeyRejected = true;
+          rejectedModels.add(modelGroupOf(locales[0]!));
           throw new FileTranslationWorkflowError(
             "provider_key_rejected",
-            providerKeyRejectedMessage(llmProviderContentEditoralog[result.keyRefusedBy].label),
+            providerKeyRejectedMessage(choiceProviderLabel(result.keyRefusedBy)),
+          );
+        }
+        if (
+          result.laraEngineId &&
+          pendingCount > 0 &&
+          Object.values(result.failureCausesByLocale).some((causes) =>
+            Object.values(causes).includes("model_auth_failed"),
+          )
+        ) {
+          rejectedModels.add(modelGroupOf(locales[0]!));
+          // Every Lara job fails until someone fixes our key, so this line is one to alert on.
+          console.error("file_translation.lara_key_rejected", {
+            jobId: claim.job.id,
+            projectId: claim.job.projectId,
+          });
+          throw new FileTranslationWorkflowError(
+            "locale_translation_failed",
+            "the managed Lara key was rejected",
           );
         }
         const pageDecision = nextFileTranslationPageDecision({
@@ -2455,29 +2862,51 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     };
 
     let leftoverFailure: unknown = null;
-    let batchSucceeded = false;
-    try {
-      batchSucceeded = await runPages(parsedInput.targetLocales, 1);
-    } catch (error) {
-      leftoverFailure = holdFailure(error);
-      console.warn(
-        "[file-translation-workflow] batch translation interrupted; continuing per locale",
-        {
-          jobId: claim.job.id,
-          projectId: claim.job.projectId,
-          targetLocaleCount: parsedInput.targetLocales.length,
-          sandboxId,
-          errorKind: fileTranslationWorkflowErrorKind(error),
-        },
+    // An unsupported language still finishes when the memory and the project fill all of it.
+    const failedLocales = unsupportedLocales.filter(
+      (locale) => countPendingFileTranslations(sourceEntries, [locale], prefilledByLocale) > 0,
+    );
+    if (failedLocales.length > 0) {
+      leftoverFailure = new FileTranslationWorkflowError(
+        "locale_translation_failed",
+        "target languages are not supported",
       );
     }
+    for (const locale of failedLocales) {
+      failureCausesByLocale[locale] = Object.fromEntries(
+        translatableKeys.map((key) => [key, "model_language_unsupported" as const]),
+      );
+    }
+    const runLocales = parsedInput.targetLocales.filter(
+      (locale) => !failedLocales.includes(locale),
+    );
+    /** Languages whose model did not finish them together, tried again one by one. */
+    const retryLocales: string[] = [];
+    for (const locales of byModel(runLocales)) {
+      try {
+        if (await runPages(locales, 1)) continue;
+      } catch (error) {
+        leftoverFailure = holdFailure(error);
+        console.warn(
+          "[file-translation-workflow] batch translation interrupted; continuing per locale",
+          {
+            jobId: claim.job.id,
+            projectId: claim.job.projectId,
+            targetLocaleCount: locales.length,
+            sandboxId,
+            errorKind: fileTranslationWorkflowErrorKind(error),
+          },
+        );
+      }
+      retryLocales.push(...locales);
+    }
+    const batchSucceeded = retryLocales.length === 0;
 
-    const failedLocales: string[] = [];
     if (!batchSucceeded) {
-      for (const targetLocale of parsedInput.targetLocales) {
+      for (const targetLocale of retryLocales) {
         // A language with no string left for the model can still finish without the key.
         if (
-          providerKeyRejected &&
+          isModelRejected(targetLocale) &&
           countPendingFileTranslations(sourceEntries, [targetLocale], prefilledByLocale) > 0
         ) {
           failedLocales.push(targetLocale);
@@ -2508,25 +2937,36 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       }
     }
 
+    // A language where every string was rejected has nothing to deliver.
+    for (const targetLocale of parsedInput.targetLocales) {
+      if (failedLocales.includes(targetLocale)) continue;
+      if (!onlyRejectedStringsLeft(targetLocale) || countTranslated(targetLocale) > 0) continue;
+      leftoverFailure ??= new FileTranslationWorkflowError(
+        "locale_translation_failed",
+        "machine translation answers were rejected",
+      );
+      failedLocales.push(targetLocale);
+    }
+
     // A recreated sandbox may have lost outputs for locales completed earlier.
     // Reassemble them from validated prefills without asking AI to translate again.
-    if (!batchSucceeded) {
+    if (!batchSucceeded || outputsOutdated) {
       const successfulLocales = parsedInput.targetLocales.filter(
         (locale) => !failedLocales.includes(locale),
       );
-      if (successfulLocales.length > 0) {
+      for (const modelLocales of byModel(successfulLocales)) {
         stage = "build_output";
         let assembledOk = false;
         try {
-          const assembled = await runHlForLocales(successfulLocales, 2, { force: true });
-          cliTokenUsage = addCliTokenUsage(cliTokenUsage, assembled.tokenUsage);
+          const assembled = await runHlForLocales(modelLocales, 2, { force: true });
+          cliTokenUsage = addModelTokenUsage(cliTokenUsage, assembled.tokenUsage);
           assembledOk = assembled.ok && assembled.deferredByLimit === 0;
         } catch (error) {
           leftoverFailure = holdFailure(error);
           console.warn("[file-translation-workflow] translation output assembly interrupted", {
             jobId: claim.job.id,
             projectId: claim.job.projectId,
-            targetLocaleCount: successfulLocales.length,
+            targetLocaleCount: modelLocales.length,
             sandboxId,
             errorKind: fileTranslationWorkflowErrorKind(error),
           });
@@ -2536,10 +2976,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             "output_assembly_failed",
             "translation output assembly failed",
           );
-          for (const targetLocale of successfulLocales) {
+          for (const targetLocale of modelLocales) {
             try {
               const assembled = await runHlForLocales([targetLocale], 2, { force: true });
-              cliTokenUsage = addCliTokenUsage(cliTokenUsage, assembled.tokenUsage);
+              cliTokenUsage = addModelTokenUsage(cliTokenUsage, assembled.tokenUsage);
               if (!assembled.ok || assembled.deferredByLimit !== 0) {
                 leftoverFailure ??= new FileTranslationWorkflowError(
                   "output_assembly_failed",
@@ -2570,8 +3010,9 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       localeCount: parsedInput.targetLocales.length,
       failedLocaleCount: uniqueFileTranslationLocales(failedLocales).length,
       stringCount: sourceEntryCount,
-      inputTokens: cliTokenUsage?.inputTokens ?? 0,
-      outputTokens: cliTokenUsage?.outputTokens ?? 0,
+      inputTokens: cliTokenUsage.reduce((total, usage) => total + usage.inputTokens, 0),
+      outputTokens: cliTokenUsage.reduce((total, usage) => total + usage.outputTokens, 0),
+      laraCharacters,
     });
     return await finishFileTranslation({
       failedLocales,
@@ -2587,8 +3028,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         completedLocales: outputFiles.map((file) => file.locale),
       });
       await recordEvents(
-        localeOutcomeEvents(outputFiles, leftoverLocales, (locale) =>
-          localeFailureDetails(localeFailureCounts(locale), error),
+        localeOutcomeEvents(
+          outputFiles,
+          leftoverLocales,
+          (locale) => localeFailureDetails(localeFailureCounts(locale), error),
+          localeHeldCount,
         ),
       );
       await enqueueFollowUpForLocales(leftoverLocales);
@@ -2606,6 +3050,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         workflowRunId: claim.job.workflowRunId,
         outputFiles,
         tokenUsage: cliTokenUsage,
+        laraCharacters: keptLaraCharacters(),
         failedLocales: leftoverLocales,
         followUpJobId,
         ...leftoverFileTranslationDetails(
@@ -2662,10 +3107,12 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       projectId: claim.job.projectId,
       workflowRunId: claim.job.workflowRunId,
       code:
-        fileTranslationWorkflowErrorKind(error) === "provider_key_rejected"
-          ? "provider_key_rejected"
+        fileTranslationWorkflowErrorKind(error) === "provider_key_rejected" ||
+        CREDIT_REFUSALS.has(fileTranslationWorkflowErrorKind(error))
+          ? fileTranslationWorkflowErrorKind(error)
           : "file_translation_failed",
       message: reason,
+      laraCharacters: keptLaraCharacters(),
       failedLocales: leftoverLocales,
       followUpJobId,
       ...failure,
@@ -2678,5 +3125,6 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     } catch {
       console.warn("[file-translation-workflow] sandbox cleanup failed", { jobId: claim.job.id });
     }
+    for (const holdId of creditHoldIds) await releaseLaraCreditStep({ organizationId, holdId });
   }
 }

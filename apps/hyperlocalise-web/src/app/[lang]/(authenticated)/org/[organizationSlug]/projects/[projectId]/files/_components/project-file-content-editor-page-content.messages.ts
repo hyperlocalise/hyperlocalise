@@ -32,8 +32,8 @@ export const projectFileCatPageContentMessages = defineMessages({
     description: "Loading state while the project file CAT page prepares",
   },
   unableToLoad: {
-    defaultMessage: "Unable to load project files.",
-    id: "F7I6G7lNye",
+    defaultMessage: "Couldn't load project files.",
+    id: "ofEPRkEQvQ",
     description: "Fallback error when the project file CAT page fails to load data",
   },
   sourceFileMissing: {
@@ -57,9 +57,8 @@ export const projectFileCatPageContentMessages = defineMessages({
     description: "Error when the project has no configured source locale for CAT",
   },
   repositoriesLoadFailed: {
-    defaultMessage:
-      "GitHub repositories could not be loaded. Repository context lookup is unavailable.",
-    id: "vVZw2DPBm7",
+    defaultMessage: "Couldn't load GitHub repositories. Repository context lookup is unavailable.",
+    id: "n/FW8Z45RK",
     description: "Banner when GitHub repositories fail to load on the project file CAT page",
   },
   localeFallback: {
@@ -79,8 +78,8 @@ export const projectFileCatPageContentMessages = defineMessages({
     description: "Fallback format label when a provider file has no format metadata",
   },
   loadRepositoriesFailed: {
-    defaultMessage: "Failed to load GitHub repositories",
-    id: "P83ZEtDAlo",
+    defaultMessage: "Couldn't load GitHub repositories",
+    id: "fNeC2InQ1z",
     description: "Fallback error when GitHub repositories fail to load for CAT context",
   },
   setFileHiddenFailed: {
@@ -88,17 +87,5 @@ export const projectFileCatPageContentMessages = defineMessages({
     id: "tCxEIGcf+E",
     description:
       "Error toast when hiding or unhiding a file in the Content Editor's files panel fails",
-  },
-  fileHidden: {
-    defaultMessage: "Hid {filename} for everyone on this project",
-    id: "/8YTohqUPT",
-    description:
-      "Toast after a manager hides a file from the Content Editor's files panel. View → Show hidden files brings it back",
-  },
-  fileUnhidden: {
-    defaultMessage: "{filename} is no longer hidden",
-    id: "nvRHvxv4jF",
-    description:
-      "Toast after a manager brings back a file they hid from the Content Editor's files panel",
   },
 });

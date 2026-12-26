@@ -15,20 +15,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { ViewToolbarFilterMenuUiStore, ViewToolbarViewsUiStore } from "./view-toolbar-ui-store";
 
 describe("ViewToolbarViewsUiStore", () => {
-  it("submits a trimmed new view name and closes the popover", () => {
-    const ui = new ViewToolbarViewsUiStore();
-    ui.setSaveOpen(true);
-    ui.setNewViewName("   ");
-    expect(ui.canSubmitNewView).toBe(false);
-    expect(ui.submitNewView()).toBeNull();
-    expect(ui.saveOpen).toBe(true);
-
-    ui.setNewViewName("  QA pass ");
-    expect(ui.submitNewView()).toBe("QA pass");
-    expect(ui.saveOpen).toBe(false);
-    expect(ui.newViewName).toBe("");
-  });
-
   it("returns a rename only when the name changed", () => {
     const ui = new ViewToolbarViewsUiStore();
     ui.startRename("mine", "Mine");
@@ -53,24 +39,21 @@ describe("ViewToolbarFilterMenuUiStore", () => {
     expect(ui.open).toBe(true);
     expect(ui.openedByShortcut).toBe(true);
 
-    ui.focusCategory("status");
-    ui.setOptionQuery("rev");
+    ui.setQuery("rev");
+    ui.openCategory("status", 40);
     ui.toggleFromShortcut();
 
     expect(ui.open).toBe(false);
     expect(ui.openedByShortcut).toBe(false);
     expect(ui.activeCategory).toBeNull();
-    expect(ui.optionQuery).toBe("");
+    expect(ui.query).toBe("");
   });
 
-  it("focuses categories on hover only where the flyout is used", () => {
+  it("closes the open field when the search changes", () => {
     const ui = new ViewToolbarFilterMenuUiStore();
-    ui.hoverCategory("status");
-    expect(ui.activeCategory).toBe("status");
-
-    ui.leaveCategory();
-    ui.setNarrow(true);
-    ui.hoverCategory("status");
+    ui.openCategory("status", 40);
+    expect(ui.flyoutTop).toBe(40);
+    ui.setQuery("rev");
     expect(ui.activeCategory).toBeNull();
   });
 });

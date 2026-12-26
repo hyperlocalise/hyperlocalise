@@ -21,8 +21,8 @@ export function getPricingRouteMetadata(intl: IntlShape) {
     }),
     description: intl.formatMessage({
       defaultMessage:
-        "Compare Free, Starter, Growth, and Enterprise plans for Hyperlocalise — agentic localisation for teams shipping global product content.",
-      id: "hMhzJOyOF3",
+        "Compare Free, Starter, Growth, and Enterprise plans for Hyperlocalise, agentic localisation for teams shipping global product content.",
+      id: "ZDKeBe2prR",
       description: "Meta description for the marketing pricing page",
     }),
   };

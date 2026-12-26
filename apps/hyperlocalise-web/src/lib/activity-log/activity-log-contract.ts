@@ -117,6 +117,8 @@ export const LATER_ACTIVITY_EVENT_TYPES = [
   "job_reopened",
   "job_claimed",
   "job_released",
+  "job_accepted",
+  "job_declined",
   "automation_created",
   "automation_deleted",
   "automation_run_started",
@@ -174,6 +176,8 @@ export const FILE_SEGMENT_ACTIVITY_EVENT_TYPES = [
   "string_segment_status_changed",
   "string_segment_hidden",
   "string_segment_unhidden",
+  "string_segment_source_approved",
+  "string_segment_source_review_requested",
   "string_segment_locked",
   "string_segment_unlocked",
   "string_segment_commented",
@@ -217,6 +221,10 @@ export const CONFIGURATION_ACTIVITY_EVENT_TYPES = [
   "guideline_document_uploaded",
   "guideline_document_updated",
   "guideline_document_deleted",
+  "guideline_document_linked",
+  "guideline_document_unlinked",
+  "guideline_document_source_changed",
+  "guideline_document_source_failed",
   "guideline_document_project_attached",
   "guideline_document_project_detached",
   "project_branch_created",
@@ -333,6 +341,7 @@ type TmsAgentAutomationPayload = {
 };
 
 type TeamPayload = {
+  aiDisabled?: boolean;
   changedFields?: readonly string[];
   name?: string;
   teamId: string;
@@ -422,6 +431,7 @@ export type ActivityPayloadByEventType = {
     membershipId: string;
   };
   workspace_updated: {
+    aiDisabled?: boolean;
     changedFields: readonly string[];
     previousName?: string;
     nextName?: string;
@@ -470,6 +480,7 @@ export type ActivityPayloadByEventType = {
   project_created: SafeResourcePayload;
   project_deleted: SafeResourcePayload;
   project_settings_changed: {
+    aiDisabled?: boolean;
     changedFields: readonly string[];
     nextProviderKind?: string;
     nextVisibility?: string;
@@ -608,6 +619,20 @@ export type ActivityPayloadByEventType = {
     projectId?: string;
     taskStep?: ActivityTaskStep;
   };
+  /** The owner of a task said they will do it (go-svc `project-org-job-answers.go`). */
+  job_accepted: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    taskStep?: ActivityTaskStep;
+  };
+  /** Someone declined a task given or offered to them. Their reason is not logged. */
+  job_declined: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    taskStep?: ActivityTaskStep;
+  };
   automation_created: {
     automationId: string;
     name: string;
@@ -691,7 +716,7 @@ export type ActivityPayloadByEventType = {
     name: string;
     projectId: string;
     queryId: string;
-    source: "manual" | "mcp" | "qa_promote";
+    source: "manual" | "mcp" | "qa_promote" | "slack";
   };
   query_deleted: {
     identifier: string;
@@ -742,6 +767,8 @@ export type ActivityPayloadByEventType = {
   string_segment_hidden: StringSegmentActivityPayload;
   string_segment_unhidden: StringSegmentActivityPayload;
   string_segment_locked: StringSegmentActivityPayload;
+  string_segment_source_approved: StringSegmentActivityPayload;
+  string_segment_source_review_requested: StringSegmentActivityPayload;
   string_segment_unlocked: StringSegmentActivityPayload;
   string_segment_commented: StringSegmentActivityPayload;
   string_segment_qa_finding_ignored: StringSegmentQaActivityPayload;
@@ -841,6 +868,10 @@ export type ActivityPayloadByEventType = {
   guideline_document_uploaded: SafeResourcePayload;
   guideline_document_updated: SafeResourcePayload;
   guideline_document_deleted: SafeResourcePayload;
+  guideline_document_linked: SafeResourcePayload;
+  guideline_document_unlinked: SafeResourcePayload;
+  guideline_document_source_changed: SafeResourcePayload;
+  guideline_document_source_failed: SafeResourcePayload;
   guideline_document_project_attached: AttachmentPayload;
   guideline_document_project_detached: AttachmentPayload;
   project_branch_created: ProjectBranchPayload;
@@ -902,6 +933,8 @@ export type ActivityTargetKindByEventType = {
   job_reopened: "job";
   job_claimed: "job";
   job_released: "job";
+  job_accepted: "job";
+  job_declined: "job";
   automation_created: "automation";
   automation_deleted: "automation";
   automation_run_started: "automation";
@@ -926,6 +959,8 @@ export type ActivityTargetKindByEventType = {
   string_segment_hidden: "string_segment";
   string_segment_unhidden: "string_segment";
   string_segment_locked: "string_segment";
+  string_segment_source_approved: "string_segment";
+  string_segment_source_review_requested: "string_segment";
   string_segment_unlocked: "string_segment";
   string_segment_commented: "string_segment";
   string_segment_qa_finding_ignored: "string_segment";
@@ -978,6 +1013,10 @@ export type ActivityTargetKindByEventType = {
   guideline_document_uploaded: "guideline_document";
   guideline_document_updated: "guideline_document";
   guideline_document_deleted: "guideline_document";
+  guideline_document_linked: "guideline_document";
+  guideline_document_unlinked: "guideline_document";
+  guideline_document_source_changed: "guideline_document";
+  guideline_document_source_failed: "guideline_document";
   guideline_document_project_attached: "project";
   guideline_document_project_detached: "project";
   project_branch_created: "project";

@@ -1,0 +1,1 @@
+ALTER TABLE "jobs" ADD COLUMN "estimated_ai_cost_usd" numeric(20, 9);

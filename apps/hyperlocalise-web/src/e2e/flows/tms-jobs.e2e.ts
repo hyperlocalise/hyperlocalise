@@ -17,17 +17,19 @@
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
-import { jobsKanbanBoardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-kanban-board.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
-import { jobDetailAssigneeFieldMessages as assigneeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
-import { jobDetailTaskViewMessages as taskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
-import { nativeJobDueDateFieldMessages as dueDateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
-import { providerLiveJobDetailViewMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/provider-live-job-detail-view.messages";
+import { jobsSectionMessages } from "@/packages/jobs/tracking-jobs/jobs-section.messages";
+import { jobAssigneesFieldMessages as assigneeMessages } from "@/packages/jobs/editing-jobs/job-assignees-field.messages";
+import { jobDetailTaskViewMessages as taskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
+import { jobDueDateInputMessages as dueDateMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
+import { jobTmsActionsMessages as jobMessages } from "@/packages/jobs/viewing-jobs/job-tms-actions.messages";
 import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
+import { jobStatusMessages } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   dismissUpdateAnnouncer,
@@ -41,7 +43,6 @@ import {
   isSave,
   openRow,
   rowText,
-  skipEditorIntroduction,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
 import { setCrowdinMode } from "../helpers/crowdin-glossary-fixture";
@@ -53,8 +54,8 @@ import {
   type CrowdinJobsWorkspace,
 } from "../helpers/crowdin-jobs-fixture";
 import { openPanel } from "../helpers/editor-actions";
-import { expectToast } from "../helpers/job-page-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 180_000;
 /** A failed Crowdin read shows after the page's own retries, about seven seconds. */
@@ -75,7 +76,7 @@ async function openJobsPage(page: Page, workspace: CrowdinJobsWorkspace) {
 }
 
 async function openTab(page: Page, source: "native" | "tms") {
-  const tab = page.getByRole("tab", { name: uiText(jobsGroupedListMessages[source]), exact: true });
+  const tab = page.getByRole("tab", { name: uiText(jobsPageViewMessages[source]), exact: true });
   await tab.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   // A click before the page hydrates does nothing, so click until the tab is selected.
   await vi.waitFor(async () => {
@@ -93,7 +94,7 @@ function jobRow(page: Page, title: string, status: string) {
   return page
     .locator("div")
     .filter({ has: page.getByText(title, { exact: true }) })
-    .filter({ has: page.getByTitle(status, { exact: true }) })
+    .filter({ has: page.getByText(status, { exact: true }) })
     .last();
 }
 
@@ -133,18 +134,17 @@ async function openJobEditor(
     .locator("a")
     .filter({ hasText: uiText(jobMessages.openEditor) })
     .click();
-  await skipEditorIntroduction(page);
 }
 
 function commentBox(page: Page) {
-  return page.getByPlaceholder(uiText(contentEditorEditorPanelMessages.commentPlaceholder), {
+  return page.getByPlaceholder(uiText(commentsMessages.commentPlaceholder), {
     exact: true,
   });
 }
 
 function addCommentButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(contentEditorEditorPanelMessages.addComment),
+    name: uiText(commentsMessages.addComment),
     exact: true,
   });
 }
@@ -175,6 +175,7 @@ type TaskPatch = { op: string; path: string; value: unknown }[];
 describe("TMS jobs", () => {
   useE2eBrowser();
 
+  // @journey connect.crowdin.jobs
   it(
     "lists Crowdin's jobs in the TMS tab only",
     async () => {
@@ -183,25 +184,27 @@ describe("TMS jobs", () => {
       await openJobsPage(page, workspace);
 
       await openTab(page, "tms");
-      const running = jobRow(page, translate.title, uiText(jobsPageViewMessages.statusRunning));
+      const running = jobRow(page, translate.title, uiText(jobStatusMessages.statusRunning));
       await shows(running);
-      expect(await running.getByTitle(workspace.members.ana.username).count()).toBe(1);
       expect(
-        await running.getByTitle(uiPattern(jobsKanbanBoardMessages.dueMeta)).count(),
-        "due date",
+        await running
+          .getByRole("img", { name: workspace.members.ana.username, exact: true })
+          .count(),
       ).toBe(1);
+      expect(await running.locator('[data-slot="due-date"]').count(), "due date").toBe(1);
 
       const reviewing = jobRow(
         page,
         inReview.title,
-        uiText(jobsPageViewMessages.statusWaitingForReview),
+        uiText(jobStatusMessages.statusWaitingForReview),
       );
       await shows(reviewing);
-      expect(await reviewing.getByTitle(workspace.members.ben.username).count()).toBe(1);
       expect(
-        await reviewing.getByTitle(uiPattern(jobsKanbanBoardMessages.dueMeta)).count(),
-        "no due date",
-      ).toBe(0);
+        await reviewing
+          .getByRole("img", { name: workspace.members.ben.username, exact: true })
+          .count(),
+      ).toBe(1);
+      expect(await reviewing.locator('[data-slot="due-date"]').count(), "no due date").toBe(0);
       expect(await page.getByText(workspace.nativeJobTitle, { exact: true }).count()).toBe(0);
 
       await openTab(page, "native");
@@ -213,6 +216,27 @@ describe("TMS jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.crowdin.jobs
+  it(
+    "lists a Crowdin project's jobs on its Overview and its Jobs page",
+    async () => {
+      const { page, workspace } = await openWorkspace();
+      const { tasks } = workspace;
+      const projectPath = crowdinJobPath(workspace, tasks.translate).replace(/\/jobs\/.*$/, "");
+      for (const [path, testId] of [
+        [projectPath, "page-project-overview"],
+        [`${projectPath}/jobs`, "page-project-jobs"],
+      ] as const) {
+        await openPage(page, path, testId);
+        for (const { title } of Object.values(tasks)) {
+          await shows(page.getByText(title, { exact: true }));
+        }
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.crowdin.jobs
   it(
     "shows a Crowdin job's details and links to it in Crowdin",
     async () => {
@@ -238,6 +262,7 @@ describe("TMS jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.crowdin.jobs
   it(
     "saves a new due date and assignee in Crowdin",
     async () => {
@@ -256,7 +281,7 @@ describe("TMS jobs", () => {
       });
       await typedDate.fill("2027-03-15");
       await typedDate.press("Enter");
-      await expectToast(page, uiText(dueDateMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       expect(await patches()).toEqual([
         [{ op: "replace", path: "/deadline", value: expect.any(String) }],
       ]);
@@ -266,7 +291,7 @@ describe("TMS jobs", () => {
       await openJobPage(page, workspace, translate);
       await assigneesButton(page, [ana.fullName]).click();
       await page.getByRole("option").filter({ hasText: ben.fullName }).click();
-      await expectToast(page, uiText(assigneeMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       expect((await patches()).slice(1)).toEqual([
         [{ op: "replace", path: "/assignees", value: [{ id: ana.id }, { id: ben.id }] }],
       ]);
@@ -280,6 +305,7 @@ describe("TMS jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.crowdin
   it(
     "saves a translation and a comment from the editor in Crowdin",
     async () => {
@@ -319,6 +345,7 @@ describe("TMS jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.crowdin.down
   it(
     "says TMS jobs failed to load when Crowdin is down, and still lists native jobs",
     async () => {
@@ -327,7 +354,7 @@ describe("TMS jobs", () => {
       await openJobsPage(page, workspace);
 
       await openTab(page, "tms");
-      await shows(page.getByText(uiText(jobsPageViewMessages.loadErrorTitle)));
+      await shows(page.getByText(uiText(jobsSectionMessages.loadErrorTitle)));
       // go-svc writes this text, from Crowdin's answer.
       await shows(page.getByText(/^Crowdin: /));
 
@@ -337,6 +364,7 @@ describe("TMS jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.crowdin.down
   it(
     "keeps unsaved text in the editor when Crowdin goes down, and saves it once it is back",
     async () => {
@@ -356,7 +384,7 @@ describe("TMS jobs", () => {
       expect(refused.status()).toBe(503);
       const { error, message } = (await refused.json()) as { error: string; message: string };
       expect(error).toBe("tms_provider_unavailable");
-      await expectToast(page, message);
+      await expectFailure(page, message);
       expect(await rowText(row)).toBe(translation);
 
       await commentBox(page).fill(comment);
@@ -384,6 +412,7 @@ describe("TMS jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.crowdin.jobs
   it(
     "shows an assignee who is no longer a member as unmatched",
     async () => {

@@ -64,15 +64,19 @@ function isHttpsClientId(clientId: string): boolean {
 
 const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+/** Whether the URL is plain `http` to the person's own machine, over IPv4 or IPv6. */
+export function isHttpLoopbackUrl(url: URL): boolean {
+  return url.protocol === "http:" && LOOPBACK_HOSTNAMES.has(url.hostname);
+}
+
 function parseLoopbackRedirectUri(redirectUri: string): URL | null {
   if (!URL.canParse(redirectUri)) {
     return null;
   }
 
   const url = new URL(redirectUri);
-  const isLoopback = url.protocol === "http:" && LOOPBACK_HOSTNAMES.has(url.hostname);
 
-  return isLoopback && !url.username && !url.password && !url.hash ? url : null;
+  return isHttpLoopbackUrl(url) && !url.username && !url.password && !url.hash ? url : null;
 }
 
 /**

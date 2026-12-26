@@ -2,26 +2,17 @@ package pipeline
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // These tests run against a migrated database: set DATABASE_URL to one created for tests.
 func integrationPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run file translation pipeline database tests")
-	}
-	pool, err := pgxpool.New(context.Background(), url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	return pool
+	return testenv.NewPool(t)
 }
 
 func mustExec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {

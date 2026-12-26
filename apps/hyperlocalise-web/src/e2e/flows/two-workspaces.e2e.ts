@@ -24,7 +24,9 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
+import { onboardingWizardMessages } from "@/app/auth/onboarding/_components/onboarding-wizard.messages";
+import { organizationSwitcherMessages } from "@/components/app-shell/organization-switcher.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -37,6 +39,7 @@ import {
   provisionPerson,
   provisionWorkspaceIdentity,
   submitEmulatorLogin,
+  trackIdentity,
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
@@ -241,9 +244,105 @@ async function signInMcpClientTo(page: Page, member: EmulatorIdentity) {
   }
 }
 
+/** Opens the workspace menu at the top of the sidebar. */
+async function openWorkspaceMenu(page: Page, organizationName: string) {
+  await waitForSettledPage(page);
+  await page
+    .getByRole("button", {
+      name: uiText(organizationSwitcherMessages.openMenu, { name: organizationName }),
+    })
+    .click();
+  const menu = page.getByRole("menu");
+  await menu.waitFor({ state: "visible", timeout: 30_000 });
+  return menu;
+}
+
+/** The names of the projects the Projects page lists. */
+async function listedProjects(page: Page, organizationSlug: string) {
+  const projectsPath = `/v1/orgs/${organizationSlug}/projects`;
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (candidate) =>
+        candidate.request().method() === "GET" &&
+        new URL(candidate.url()).pathname === projectsPath,
+      { timeout: 60_000 },
+    ),
+    openPage(page, organizationPath(organizationSlug, "/projects"), "page-projects"),
+  ]);
+  const { projects } = (await response.json()) as { projects: Array<{ id: string }> };
+  return projects.map(({ id }) => id);
+}
+
 describe("a person in two workspaces", () => {
   useE2eBrowser();
 
+  // @journey people.workspaces.create > people.workspaces.apart
+  it(
+    "makes a second workspace from the menu, and each keeps its own projects",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const first = await provisionWorkspaceIdentity();
+      await loginAsIdentity(page, first);
+      const firstProject = await provisionNativeProjectFixture(first, "First workspace E2E");
+
+      let menu = await openWorkspaceMenu(page, first.organizationName);
+      await menu
+        .getByRole("menuitem", { name: uiText(organizationSwitcherMessages.createWorkspace) })
+        .click();
+      await page
+        .getByRole("heading", { name: uiText(onboardingWizardMessages.anotherWorkspaceTitle) })
+        .waitFor({ state: "visible", timeout: 60_000 });
+      const name = `E2E Second ${randomUUID().slice(0, 8)}`;
+      await page.getByLabel(uiText(onboardingWizardMessages.workspaceNameLabel)).fill(name);
+      await page
+        .getByRole("button", { name: uiText(onboardingWizardMessages.createWorkspace) })
+        .click();
+      await page.waitForURL((url) => url.pathname.startsWith("/auth/setup/"), { timeout: 60_000 });
+
+      const [created] = await db
+        .select()
+        .from(schema.organizations)
+        .where(eq(schema.organizations.name, name));
+      expect(new URL(page.url()).pathname).toBe(`/auth/setup/${created!.slug}`);
+      expect(await readMembership(created!.slug!, first.email)).toMatchObject({ role: "admin" });
+      expect(await readMembership(first.organizationSlug, first.email)).toMatchObject({
+        role: "admin",
+      });
+
+      // The new workspace starts empty, and gets a project of its own.
+      expect(await listedProjects(page, created!.slug!)).toEqual([]);
+      const second = {
+        ...first,
+        organizationName: name,
+        organizationSlug: created!.slug!,
+        workosOrganizationId: created!.workosOrganizationId!,
+      } satisfies EmulatorIdentity;
+      trackIdentity(second);
+      const secondProject = await provisionNativeProjectFixture(second, "Second workspace E2E");
+      expect(await listedProjects(page, second.organizationSlug)).toEqual([
+        secondProject.projectId,
+      ]);
+
+      menu = await openWorkspaceMenu(page, name);
+      await menu.getByRole("menuitem", { name: first.organizationName }).click();
+      await page.waitForURL((url) => url.pathname.includes(`/org/${first.organizationSlug}/`), {
+        timeout: 60_000,
+      });
+      expect(await listedProjects(page, first.organizationSlug)).toEqual([firstProject.projectId]);
+      menu = await openWorkspaceMenu(page, first.organizationName);
+      await menu.getByRole("menuitem", { name }).click();
+      await page.waitForURL((url) => url.pathname.includes(`/org/${second.organizationSlug}/`), {
+        timeout: 60_000,
+      });
+      expect(await listedProjects(page, second.organizationSlug)).toEqual([
+        secondProject.projectId,
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey people.workspaces
   it(
     "keeps the translator workspace's admin pages and routes closed, after a switch and beside a tab of the admin workspace",
     async () => {
@@ -294,6 +393,7 @@ describe("a person in two workspaces", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.workspaces.apart
   it(
     "binds each API key to the workspace it was made in, with that workspace's role",
     async () => {
@@ -363,6 +463,7 @@ describe("a person in two workspaces", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.workspaces.apart
   it(
     "gives an MCP session the projects of the workspace it signed in to only",
     async () => {
@@ -390,6 +491,7 @@ describe("a person in two workspaces", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.workspaces.removed
   it(
     "keeps membership, key and MCP session in one workspace when removed from the other",
     async () => {

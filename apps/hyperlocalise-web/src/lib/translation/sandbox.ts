@@ -16,8 +16,8 @@ import { Sandbox, StreamError, type Command } from "@vercel/sandbox";
 
 import { env } from "@/lib/env";
 import {
-  resolveSandboxLlmProfile,
   resolveSandboxTranslationEnv,
+  sandboxTranslationConfigLines,
   type SandboxByokCredential,
 } from "@/lib/translation/sandbox-llm";
 import { createConfiguredVercelSandbox, disposeVercelSandbox } from "@/lib/vercel-sandbox-config";
@@ -233,7 +233,7 @@ export class SandboxErrorMapper {
           : "the file couldn't be parsed for translation.";
       }
       if (supportedFormat && detected) {
-        return `translating the ${detected} file failed. This is usually temporary — try again.`;
+        return `translating the ${detected} file failed. This is usually temporary. Try again.`;
       }
       if (detected) {
         return `the detected file format (${detected}) may not be supported, or the content didn't match what the translator expected.`;
@@ -246,7 +246,7 @@ export class SandboxErrorMapper {
     }
 
     if (isSandboxDisconnectError(error)) {
-      return "the translation environment disconnected mid-run. This is usually temporary — try again.";
+      return "the translation environment disconnected mid-run. This is usually temporary. Try again.";
     }
 
     if (isSandboxTimeoutError(error)) {
@@ -583,7 +583,6 @@ export class HyperlocaliseCliConfigBuilder {
         ? [`        import_settings: ${yamlString(file.importSettings.trim())}`]
         : []),
     ]);
-    const llmProfile = resolveSandboxLlmProfile(env, byok);
 
     return [
       "locales:",
@@ -596,13 +595,7 @@ export class HyperlocaliseCliConfigBuilder {
       "    files:",
       ...fileLines,
       "",
-      "llm:",
-      "  profiles:",
-      "    default:",
-      `      provider: ${llmProfile.provider}`,
-      `      model: ${llmProfile.model}`,
-      `      system_prompt: ${yamlString(systemPrompt)}`,
-      `      user_prompt: ${yamlString(userPrompt)}`,
+      ...sandboxTranslationConfigLines(env, byok, { system: systemPrompt, user: userPrompt }),
     ].join("\n");
   }
 }

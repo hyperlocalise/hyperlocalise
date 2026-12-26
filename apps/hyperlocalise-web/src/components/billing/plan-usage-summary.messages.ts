@@ -20,12 +20,6 @@ export const planUsageSummaryMessages = defineMessages({
     id: "irXfth6Sy9",
     description: "Label on the app footer button that shows AI credit usage for the billing cycle",
   },
-  openAiCreditAriaLabel: {
-    defaultMessage: "Open AI credit usage: {usage}",
-    id: "uOuNhrow7e",
-    description:
-      "Accessible name for the footer AI credit button; usage is the credit used against the allowance",
-  },
   creditUsedOfGranted: {
     defaultMessage: "{used} / {granted}",
     id: "1KJbsUnbXE",
@@ -94,8 +88,8 @@ export const planUsageSummaryMessages = defineMessages({
     description: "Plan name shown on the footer control when no plan is active",
   },
   loadError: {
-    defaultMessage: "Couldn’t load plan usage. Open billing to try again.",
-    id: "FCCakqtYG4",
+    defaultMessage: "Couldn't load plan usage. Open billing to try again.",
+    id: "6k05M3GGoc",
     description: "Error message when plan usage data fails to load",
   },
   seeAllPlans: {

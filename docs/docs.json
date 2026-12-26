@@ -257,6 +257,7 @@
                       "platform/connections/contentful",
                       "integrations/google-drive",
                       "platform/connections/intercom",
+                      "platform/connections/zendesk",
                       "platform/connections/sanity",
                       "platform/connections/sanity-studio-plugin",
                       "platform/connections/webflow",
@@ -268,6 +269,9 @@
                       "platform/connections/hubspot",
                       "platform/connections/mailchimp",
                       "platform/connections/linear",
+                      "platform/connections/jira",
+                      "platform/connections/notion",
+                      "platform/connections/notion-pages",
                       "platform/connections/canva",
                       "platform/connections/figma",
                       "platform/connections/design-tools",
@@ -287,6 +291,7 @@
                       "platform/developers/strings-and-key-jobs",
                       "platform/developers/html-preview-bundles",
                       "platform/developers/storybook-addon",
+                      "platform/developers/unity-plugin",
                       "platform/mcp",
                       "platform/developers/mcp-tools",
                       "platform/developers/webhooks",
@@ -334,6 +339,7 @@
                       "platform/workspace/teams",
                       "platform/workspace/roles",
                       "platform/workspace/ai-engine",
+                      "platform/workspace/turn-off-ai",
                       "platform/workspace/notifications",
                       "platform/workspace/activity-logs",
                       "platform/workspace/reports",
@@ -645,7 +651,11 @@
                           "cli/storage/lokalise",
                           "cli/storage/phrase",
                           "cli/storage/poeditor",
-                          "cli/storage/smartling"
+                          "cli/storage/pontoon",
+                          "cli/storage/smartling",
+                          "cli/storage/tolgee",
+                          "cli/storage/transifex",
+                          "cli/storage/weblate"
                         ],
                         "root": "cli/storage/overview",
                         "directory": "accordion",
@@ -668,7 +678,8 @@
                               "cli/commands/init",
                               "cli/commands/run",
                               "cli/commands/extract",
-                              "cli/commands/pack"
+                              "cli/commands/pack",
+                              "cli/commands/pseudo"
                             ]
                           },
                           {
@@ -727,6 +738,7 @@
                         "root": "changelog",
                         "directory": "accordion",
                         "pages": [
+                          "changelog/v1-21-0",
                           "changelog/v1-20-0",
                           "changelog/v1-19-1",
                           "changelog/v1-19-0",
@@ -768,6 +780,7 @@
                       "contributing/canva-app-oauth",
                       "contributing/figma-plugin-oauth",
                       "contributing/google-drive-oauth",
+                      "contributing/notion-oauth",
                       "contributing/sanity-studio-plugin",
                       "contributing/lambda-deploy",
                       "contributing/protobuf",

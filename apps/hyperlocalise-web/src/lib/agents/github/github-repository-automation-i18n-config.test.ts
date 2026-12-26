@@ -127,15 +127,34 @@ describe("reading the config in the sandbox", () => {
 
     expect(discovered).toEqual({
       configPath: "i18n.yml",
-      patterns: expect.objectContaining({
-        targetPatterns: expect.arrayContaining(["locales/[locale].json"]),
-      }),
+      patterns: { sourcePatterns: ["locales/en.json"], targetPatterns: ["locales/*.json"] },
     });
     expect(await loadI18nConfigJsonFromSandbox("sandbox-1", "i18n.yml")).toMatchObject({
       locales: { source: "en", targets: ["fr"] },
     });
     const commands = mocks.runSandboxCommand.mock.calls.map((call) => [call[1], call[2]].join(" "));
     expect(commands.some((command) => command.includes("yq"))).toBe(false);
+  });
+
+  it("reads which files are source files and which are translations", async () => {
+    sandboxWithFiles({
+      "i18n.yml": [
+        "locales:",
+        "  source: en-US",
+        "buckets:",
+        "  app:",
+        "    files:",
+        '      - from: "app/{{source}}/*.json"',
+        '        to: "app/{{target}}/{{twoLetterCode}}/*.json"',
+        "      - from: docs/index.json",
+        '        to: "docs/{{localeDir}}/index.json"',
+      ].join("\n"),
+    });
+
+    expect((await discoverI18nConfigInSandbox("sandbox-1"))?.patterns).toEqual({
+      sourcePatterns: ["app/en-US/*.json", "docs/index.json"],
+      targetPatterns: ["app/*/*/*.json", "docs/*/index.json"],
+    });
   });
 
   it("falls back to i18n.jsonc when i18n.yml cannot be read", async () => {

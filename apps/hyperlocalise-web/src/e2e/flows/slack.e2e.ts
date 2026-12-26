@@ -17,14 +17,15 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { slackConnectInviteBannerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/slack-connect-invite-banner.messages";
-import { slackIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/slack-integration-row.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { slackInviteCardMessages } from "@/packages/workspace/connecting-slack/slack-invite-card.messages";
+import { slackIntegrationRowMessages } from "@/packages/integrations/connecting-conversations/slack-integration-row.messages";
 import { slackConnectChannelName } from "@/lib/agents/slack/connect-channel-name";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationDashboardPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
-import { toast } from "../helpers/bilingual-files";
+import { waitForDone } from "../helpers/done-mark";
 import { localIds } from "../helpers/library-fixture";
 import {
   connectSlack,
@@ -37,6 +38,7 @@ import {
   waitForSlackReplies,
 } from "../helpers/slack-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 const TEST_TIMEOUT_MS = 180_000;
@@ -44,6 +46,7 @@ const TEST_TIMEOUT_MS = 180_000;
 describe("Slack", () => {
   useE2eBrowser();
 
+  // @journey connect.slack
   it(
     "answers a member who mentions the bot, in the message's thread",
     async () => {
@@ -63,9 +66,11 @@ describe("Slack", () => {
 
       await connectSlack(page, admin, slack, member!);
 
-      // Coming back from Slack opens the row, which names the Slack workspace.
+      // Coming back from Slack opens the settings, which name the Slack workspace.
       await slackRow(page)
-        .row.getByText(uiText(slackIntegrationRowMessages.workspaceId, { teamId: slack.teamId }))
+        .settings.getByText(
+          uiText(slackIntegrationRowMessages.workspaceId, { teamId: slack.teamId }),
+        )
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       const connectors = await db
         .select({ enabled: schema.connectors.enabled, config: schema.connectors.config })
@@ -122,6 +127,7 @@ describe("Slack", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.slack.channel
   it(
     "makes a shared Slack channel for a new workspace and invites the person who asked",
     async () => {
@@ -133,16 +139,13 @@ describe("Slack", () => {
       await openPage(page, organizationDashboardPath(admin.organizationSlug), "page-dashboard");
       const overview = page.getByTestId("page-dashboard");
       const requestInvite = overview.getByRole("button", {
-        name: uiText(slackConnectInviteBannerMessages.requestInvite),
+        name: uiText(slackInviteCardMessages.requestInvite),
         exact: true,
       });
       await requestInvite.click({ timeout: UI_TIMEOUT_MS });
-      await toast(page, uiPattern(slackConnectInviteBannerMessages.requestSuccess)).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await waitForDone(page, doneMarkMessages.sent);
       await overview
-        .getByText(uiText(slackConnectInviteBannerMessages.invitedTitle), { exact: true })
+        .getByText(uiText(slackInviteCardMessages.invitedTitle), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const [channel, ...others] = await readSlackConnectChannels(organizationId);
@@ -175,10 +178,7 @@ describe("Slack", () => {
 
       // Asking again at once sends nothing more.
       await requestInvite.click({ timeout: UI_TIMEOUT_MS });
-      await toast(page, uiPattern(slackConnectInviteBannerMessages.rateLimited)).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await expectFailure(page, uiPattern(slackInviteCardMessages.rateLimited));
       const [unchanged] = await readSlackConnectChannels(organizationId);
       expect(unchanged!.connectInvites).toHaveLength(1);
     },

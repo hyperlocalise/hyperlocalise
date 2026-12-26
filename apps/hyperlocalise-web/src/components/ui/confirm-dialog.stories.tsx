@@ -21,8 +21,9 @@ import { ConfirmDialog } from "./confirm-dialog";
 const meta = {
   title: "UI/Confirm Dialog",
   component: ConfirmDialog,
+  tags: ["autodocs"],
   args: {
-    open: true,
+    trigger: <Button variant="outline">Delete</Button>,
     title: "Delete this glossary?",
     description: "This deletes “Brand terms” and its 240 concepts. You can’t undo this.",
     confirmLabel: "Delete glossary",
@@ -31,16 +32,39 @@ const meta = {
     destructive: true,
     onConfirm: fn(),
     onOpenChange: fn(),
+    pending: false,
+    confirmDisabled: false,
+  },
+  argTypes: {
+    title: { control: "text" },
+    description: { control: "text" },
+    confirmLabel: { control: "text" },
+    cancelLabel: { control: "text" },
+    error: { control: "text" },
+    icon: { control: false },
+    open: { control: false },
+    trigger: { control: false },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button"));
+    const dialog = await screen.findByRole("alertdialog");
+    await waitFor(() => expect(dialog).toBeVisible());
   },
 } satisfies Meta<typeof ConfirmDialog>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Destructive: Story = {};
+/**
+ * For something that can't be undone. Name what is lost in `description`, and repeat the verb and
+ * the thing in `confirmLabel`.
+ */
+export const Default: Story = {};
 
+/** Without `destructive`, for a step that is safe but affects other people. */
 export const Neutral: Story = {
   args: {
+    trigger: <Button variant="outline">Reopen</Button>,
     title: "Reopen this task?",
     description: "The people assigned to it can edit it again.",
     confirmLabel: "Reopen task",
@@ -49,10 +73,25 @@ export const Neutral: Story = {
   },
 };
 
-export const Pending: Story = { args: { pending: true } };
+/** While `pending`, the dialog can't be closed, so on the documentation page it would stay open. */
+/** Something is unfinished, and the action is still possible. */
+export const Warning: Story = {
+  args: { warning: "3 queries are still open. Answer them first, or go on anyway." },
+};
 
-export const PendingWithoutIcon: Story = { args: { pending: true, icon: undefined } };
+export const Pending: Story = {
+  tags: ["!autodocs"],
+  args: { open: true, pending: true },
+  play: () => {},
+};
 
+export const PendingWithoutIcon: Story = {
+  tags: ["!autodocs"],
+  args: { open: true, pending: true, icon: undefined },
+  play: () => {},
+};
+
+/** Keep the dialog open when the action fails, and say so in `error`. */
 export const Failed: Story = {
   args: { error: "The glossary couldn’t be deleted. Try again." },
 };
@@ -85,6 +124,7 @@ function FailsOnce() {
   );
 }
 
+/** Set `pending` while the action runs. Here it fails once, and the next try closes the dialog. */
 export const FailsThenWorks: Story = {
   render: () => <FailsOnce />,
   play: async () => {

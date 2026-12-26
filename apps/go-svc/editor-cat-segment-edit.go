@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
+	"github.com/hyperlocalise/hyperlocalise/internal/querylog"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
@@ -586,6 +587,23 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
 		tagPool[name] = tag
 	}
 
+	// Pieces of approved source text stay approved, and a join is approved when both parts are.
+	var approved bool
+	var approvedBy *string
+	affectedIDs := make([]string, len(affected))
+	for i := range affected {
+		affectedIDs[i] = affected[i].id
+	}
+	if err := tx.QueryRow(ctx, `
+        select coalesce(bool_and(source_approved_at is not null), false),
+            max(source_approved_by_user_id::text) filter (where id = $2)
+        from project_translation_keys where id = any($1::uuid[])`, affectedIDs, plan.kept.id).Scan(&approved, &approvedBy); err != nil {
+		return nil, err
+	}
+	if !approved {
+		approvedBy = nil
+	}
+
 	// An upload hides the keys it no longer has instead of deleting them, and they keep their
 	// key, so a split or join can need the key of one: such as the #srx.n of an old split, or
 	// a paragraph whose sentences an upload brought back together. Their strings are gone
@@ -636,9 +654,11 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
             -- source edited here and refuse the next split or join. A row that was edited never
             -- reaches this: the edit is refused first.
             imported_source_text=case when imported_source_text is null then null else $3 end,
+            source_approved_at=case when $7::boolean then clock_timestamp() end, source_approved_by_user_id=$8::uuid,
             updated_at=now()
         where id=$1`,
 		plan.kept.id, keptAdded.key, keptAdded.text, foldProjectKeySourceText(keptAdded.text), firstPosition, keptTagsJSON,
+		approved, approvedBy,
 	); err != nil {
 		return nil, err
 	}
@@ -690,12 +710,12 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
             insert into project_translation_keys (
                 organization_id, project_id, repository_source_file_id, branch_name, key,
                 source_text, normalized_source_text, context, type, position, inline_tags,
-                source_file_version_id
-            ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)
+                source_file_version_id, source_approved_at, source_approved_by_user_id
+            ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, case when $13::boolean then now() end, $14::uuid)
             returning id`,
 			actor.OrganizationID, project.ID, file.id, first.branch, added.key,
 			added.text, foldProjectKeySourceText(added.text), first.context, first.keyType, position, tagsJSON,
-			first.sourceFileVersionID,
+			first.sourceFileVersionID, approved, approvedBy,
 		).Scan(&id); err != nil {
 			return nil, err
 		}
@@ -997,10 +1017,21 @@ func mergeJoinedSegmentData(ctx context.Context, tx pgx.Tx, actor editorCatActor
 	if _, err := tx.Exec(ctx, `update project_translation_comments set translation_key_id=$1 where translation_key_id=$2`, keptID, absorbedID); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `update issue_sheet_issues set translation_key_id=$1 where translation_key_id=$2`, keptID, absorbedID); err != nil {
+	rows, err := tx.Query(ctx, `update issue_sheet_issues set translation_key_id=$1 where translation_key_id=$2
+        returning id::text, organization_id::text, project_id`, keptID, absorbedID)
+	if err != nil {
 		return err
 	}
-	return nil
+	log := querylog.Project{UserID: actor.UserID}
+	var moved []string
+	var queryID string
+	if _, err := pgx.ForEachRow(rows, []any{&queryID, &log.OrganizationID, &log.ID}, func() error {
+		moved = append(moved, queryID)
+		return nil
+	}); err != nil {
+		return err
+	}
+	return log.Changed(ctx, tx, querylog.Query, moved...)
 }
 
 // preserveSplitSegmentData updates kept's translations after a split. When un-joining at a ¶

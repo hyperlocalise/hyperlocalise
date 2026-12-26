@@ -24,9 +24,9 @@ import {
 } from "@/components/app-shell/store/app-shell-store-context";
 
 import { ChatDockBridge, ChatDockPanelHost } from "./chat-dock";
-import { clearChatDockState } from "./chat-dock-persistence";
-import type { ChatDockPageContext, ChatDockStore } from "./chat-dock-store";
-import { disposeChatStreamManager, getChatStreamManager } from "./chat-stream-manager";
+import { clearChatDockState } from "./store/chat-dock-persistence";
+import type { ChatDockPageContext, ChatDockStore } from "./store/chat-dock-store";
+import { disposeChatStreamController, getChatStreamController } from "./chat-stream-controllers";
 
 const { inboxApiMock, readUIMessageStreamMock, sendMessagesMock } = vi.hoisted(() => ({
   inboxApiMock: {
@@ -58,13 +58,19 @@ vi.mock("@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/i
   createInboxApi: () => inboxApiMock,
 }));
 vi.mock(
-  "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-message-list",
-  () => ({ ConversationMessageList: () => null }),
+  "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-conversation-message-list",
+  () => ({
+    WorkspaceConversationMessageList: () => null,
+  }),
 );
 vi.mock(
-  "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer",
+  "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-reply-composer",
   () => ({
-    ReplyComposer: ({ onSend }: { onSend: (text: string, files: File[]) => Promise<void> }) => (
+    WorkspaceReplyComposer: ({
+      onSend,
+    }: {
+      onSend: (text: string, files: File[]) => Promise<void>;
+    }) => (
       <button type="button" onClick={() => void onSend("Is this formal?", [])}>
         send
       </button>
@@ -88,7 +94,7 @@ function CaptureStore() {
 
 afterEach(() => {
   clearChatDockState("acme");
-  disposeChatStreamManager("acme");
+  disposeChatStreamController("acme");
 });
 
 it("sends a queued message with the string focused when it was typed", async () => {
@@ -125,7 +131,7 @@ it("sends a queued message with the string focused when it was typed", async () 
       </IntlProvider>
     </QueryClientProvider>,
   );
-  const manager = getChatStreamManager("acme", chatDock);
+  const manager = getChatStreamController("acme", chatDock);
   act(() => {
     chatDock.openTab({ id: "conv_1" });
     chatDock.setPageContext(focusedString("a"));
@@ -144,4 +150,36 @@ it("sends a queued message with the string focused when it was typed", async () 
     messages: [{ id: "msg_2" }],
     body: { pageContext: focusedString("a") },
   });
+});
+
+it("keeps saying that a reply failed until the next message", async () => {
+  sendMessagesMock.mockRejectedValueOnce(new Error("The provider failed"));
+  readUIMessageStreamMock.mockReturnValueOnce(
+    (async function* () {
+      yield reply("stream-msg_2");
+    })(),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <IntlProvider locale="en" messages={{}}>
+        <AppShellStoreProvider defaultNavigationGroups={[]}>
+          <CaptureStore />
+          <ChatDockBridge organizationSlug="acme" />
+        </AppShellStoreProvider>
+      </IntlProvider>
+    </QueryClientProvider>,
+  );
+  const manager = getChatStreamController("acme", chatDock);
+  vi.spyOn(manager["runApi"], "getRun").mockResolvedValue(null);
+
+  await act(() =>
+    manager.start({ conversationId: "conv_1", responseToMessageId: "msg_1", text: "Hi" }),
+  );
+  expect(chatDock.getStreamSnapshot("conv_1")?.status).toBe("error");
+
+  sendMessagesMock.mockResolvedValueOnce(new ReadableStream());
+  await act(() =>
+    manager.start({ conversationId: "conv_1", responseToMessageId: "msg_2", text: "Again" }),
+  );
+  expect(chatDock.getStreamSnapshot("conv_1")).toBeNull();
 });

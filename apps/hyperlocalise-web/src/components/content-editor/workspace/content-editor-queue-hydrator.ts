@@ -12,7 +12,7 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import { findSegmentIdByKeyOrIdInQueue } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { findSegmentIdByKeyOrIdInQueue } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type {
   ContentEditorFileContext,
   ContentEditorFormatCheck,
@@ -21,7 +21,7 @@ import type {
   ContentEditorSegmentIntelligence,
   ContentEditorWorkspaceShell,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import type { ContentEditorIntelligenceStore } from "./store/content-editor-intelligence-store";
 import type { ContentEditorQueueStore } from "./store/content-editor-queue-store";
@@ -251,6 +251,11 @@ export class ContentEditorQueueHydrator {
       visibleSegmentIds.add(retainedSelectedSegmentId);
     }
     queue.reconcileVisibleIds(visibleSegmentIds);
+    // The open row can stay open after a search leaves it out of the list. Its tick cannot:
+    // a bulk action must not change a string the person no longer sees.
+    if (retainedSelectedSegmentId && !nextSegmentIds.has(retainedSelectedSegmentId)) {
+      queue.toggleChecked(retainedSelectedSegmentId, false);
+    }
 
     const matchedSegmentId = initialSegmentKeyOrId
       ? findSegmentIdByKeyOrIdInQueue(queue.segments, initialSegmentKeyOrId)

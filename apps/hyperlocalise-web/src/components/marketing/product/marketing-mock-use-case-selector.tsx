@@ -86,12 +86,7 @@ export function MarketingMockUseCaseSelector({
                 >
                   {useCase.title}
                 </p>
-                <p
-                  className={cn(
-                    "mt-0.5 text-xs leading-relaxed transition-colors",
-                    useCase.id === activeId ? "text-muted-foreground" : "text-muted-foreground/50",
-                  )}
-                >
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                   {useCase.description}
                 </p>
               </Box>

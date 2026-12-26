@@ -18,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
 	"github.com/hyperlocalise/hyperlocalise/internal/glossaryimport"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5"
@@ -183,7 +184,7 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 	var organizationID, glossaryID, userID string
 	var options []byte
 	err := pool.QueryRow(ctx, `update glossary_import_runs set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, format, mode, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, glossary_id::text, coalesce(created_by_user_id::text,'')`, message.RunID, message.Operation).Scan(&operation, &format, &mode, &sourceLocation, &sourceKey, &options, &organizationID, &glossaryID, &userID)
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return unclaimedOutcome(ctx, pool, message.RunID)
 	}
 	if err != nil {
@@ -205,7 +206,7 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 	}
 	if ctx.Err() != nil {
 		// The run stays claimed until the stale-claim window, so SQS must redeliver.
-		return runDone, fmt.Errorf("glossary interchange run interrupted: %w (%v)", ctx.Err(), runErr)
+		return runDone, fmt.Errorf("glossary interchange run interrupted: %w (%v)", ctx.Err(), runErr) //nolint:errorlint // only the interruption decides what happens next
 	}
 	failureCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -700,23 +701,23 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 	// Only match on an explicitly supplied primary term. Decode may derive
 	// PrimaryTerm from the first term when the cell is blank; using that for
 	// identity would merge unrelated concepts because primary_term is not unique.
-	if lookupErr == pgx.ErrNoRows && shouldLookupConceptByPrimaryTerm(c) {
+	if errors.Is(lookupErr, pgx.ErrNoRows) && shouldLookupConceptByPrimaryTerm(c) {
 		lookupErr = tx.QueryRow(ctx, `select id from glossary_concepts where glossary_id=$1 and primary_term=$2 and archived_at is null order by created_at, id limit 1`, glossaryID, c.PrimaryTerm).Scan(&conceptID)
 	}
-	if lookupErr == pgx.ErrNoRows && options.deduplicate {
+	if errors.Is(lookupErr, pgx.ErrNoRows) && options.deduplicate {
 		if sourceTerm := conceptSourceTerm(c, options.sourceLocale); sourceTerm != "" {
 			lookupErr = tx.QueryRow(ctx, findConceptBySourceTermSQL, glossaryID, options.sourceLocale, sourceTerm).Scan(&conceptID)
 			matchedByDedupe = lookupErr == nil
 		}
 	}
-	if lookupErr != nil && lookupErr != pgx.ErrNoRows {
+	if lookupErr != nil && !errors.Is(lookupErr, pgx.ErrNoRows) {
 		return counts, lookupErr
 	}
 	if mode == "create" && lookupErr == nil {
 		counts.SkipCode = skipConceptExists
 		return counts, nil
 	}
-	if mode == "update" && lookupErr == pgx.ErrNoRows {
+	if mode == "update" && errors.Is(lookupErr, pgx.ErrNoRows) {
 		counts.SkipCode = skipConceptNotFound
 		return counts, nil
 	}
@@ -777,7 +778,7 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 					updated()
 					continue
 				}
-				if err != pgx.ErrNoRows {
+				if !errors.Is(err, pgx.ErrNoRows) {
 					return counts, err
 				}
 			}
@@ -795,7 +796,7 @@ func saveConcept(ctx context.Context, tx pgx.Tx, glossaryID string, c interchang
 				updated()
 				continue
 			}
-			if err != pgx.ErrNoRows {
+			if !errors.Is(err, pgx.ErrNoRows) {
 				return counts, err
 			}
 		}
@@ -1358,7 +1359,7 @@ func recordGlossaryImportedActivity(ctx context.Context, tx pgx.Tx, runID, gloss
 }
 
 // recordGlossaryImportedHistory adds the import's one entry to the glossary's history, in the
-// import's transaction. The counts are of concepts.
+// import's transaction, and logs the glossary for open editors. The counts are of concepts.
 func recordGlossaryImportedHistory(ctx context.Context, tx pgx.Tx, runID string, counts conceptChangeCounts, actor *interchangeImportActor) error {
 	attributes, err := json.Marshal(map[string]any{
 		"resourceKind": "glossary", "runId": runID,
@@ -1371,10 +1372,14 @@ func recordGlossaryImportedHistory(ctx context.Context, tx pgx.Tx, runID string,
 	if actor != nil && actor.Kind == "api_key" && actor.CredentialID != "" {
 		actorKind, credentialID = "api_key", actor.CredentialID
 	}
-	if _, err := tx.Exec(ctx, `insert into glossary_history_events (organization_id, glossary_id, event_type, actor_kind, actor_user_id, actor_credential_id, version, attributes)
+	var log languagelog.Log
+	var glossaryID string
+	if err := tx.QueryRow(ctx, `insert into glossary_history_events (organization_id, glossary_id, event_type, actor_kind, actor_user_id, actor_credential_id, version, attributes)
 		select organization_id, glossary_id, 'imported', $2, created_by_user_id, nullif($3, ''), 1, $4::jsonb || jsonb_build_object('filename', source_filename)
-		from glossary_import_runs where id=$1`, runID, actorKind, credentialID, string(attributes)); err != nil {
+		from glossary_import_runs where id=$1
+		returning organization_id::text, glossary_id::text, coalesce(actor_user_id::text, '')`,
+		runID, actorKind, credentialID, string(attributes)).Scan(&log.OrganizationID, &glossaryID, &log.UserID); err != nil {
 		return fmt.Errorf("record glossary import history: %w", err)
 	}
-	return nil
+	return log.Glossary(ctx, tx, glossaryID)
 }

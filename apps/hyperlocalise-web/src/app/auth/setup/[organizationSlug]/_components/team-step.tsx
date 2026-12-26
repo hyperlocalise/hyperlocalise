@@ -12,12 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { useId } from "react";
 import { observer } from "mobx-react-lite";
 import { ArrowLeftIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
+import { getRoleLabel } from "@/packages/workspace/managing-members/members";
 import { Button } from "@/components/ui/button";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
@@ -60,14 +61,14 @@ export function InviteRow({
           aria-hidden
           className={cn("size-6 shrink-0 rounded-full", identityTintClass(invite.email))}
         />
-        <Text tagName="span" size="small" lineClamp={1} minWidth="0" className="grow">
+        <Text tagName="span" size="small" lineClamp={1} minWidth="0">
           {invite.email}
         </Text>
         <Text tagName="span" size="small" tone="subtle" flexSize="fixed">
           {getRoleLabel(invite.role, intl)}
         </Text>
         {invite.status === "sending" ? (
-          <Spinner className="size-3.5 text-muted-foreground" />
+          <Spinner size="sm" tone="subtle" />
         ) : invite.status === "sent" ? (
           <Text tagName="span" size="small" tone="positive">
             <FormattedMessage {...messages.inviteSent} />
@@ -87,9 +88,11 @@ export function InviteRow({
         )}
       </Row>
       {invite.error ? (
-        <Text size="small" tone="critical" role="alert" className="ps-9">
-          {invite.error}
-        </Text>
+        <Box paddingStart="4u">
+          <Text size="small" tone="critical" role="alert">
+            {invite.error}
+          </Text>
+        </Box>
       ) : null}
     </li>
   );
@@ -109,7 +112,7 @@ export const TeamStep = observer(function TeamStep() {
         title={<FormattedMessage {...messages.teamTitle} />}
         detail={<FormattedMessage {...messages.teamDetail} />}
       />
-      <div className="flex w-full max-w-[460px] flex-col gap-4">
+      <Box width="full" maxWidth="step" display="flex" flexDirection="column" spacing="2u">
         <form
           className="flex flex-col gap-2"
           onSubmit={(event) => {
@@ -118,7 +121,7 @@ export const TeamStep = observer(function TeamStep() {
           }}
         >
           <Field>
-            <FieldContent className="gap-2">
+            <FieldContent>
               <FieldLabel htmlFor={emailId}>
                 <FormattedMessage {...messages.inviteEmailLabel} />
               </FieldLabel>
@@ -127,7 +130,6 @@ export const TeamStep = observer(function TeamStep() {
                   id={emailId}
                   type="email"
                   autoComplete="off"
-                  className="grow"
                   value={store.inviteEmail}
                   placeholder={intl.formatMessage(messages.inviteEmailPlaceholder)}
                   onChange={(event) => store.setInviteEmail(event.target.value)}
@@ -135,7 +137,7 @@ export const TeamStep = observer(function TeamStep() {
                   disabled={busy}
                   autoFocus
                 />
-                <Field className="w-40 shrink-0">
+                <Field width="xs">
                   <Select
                     value={store.inviteRole}
                     onValueChange={(value) =>
@@ -186,7 +188,7 @@ export const TeamStep = observer(function TeamStep() {
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.languagesHint} />
         </Text>
-      </div>
+      </Box>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {store.canGoBack ? (
           <Button

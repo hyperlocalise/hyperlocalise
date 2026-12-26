@@ -243,6 +243,7 @@ type sourceStringKey struct {
 type sourceStringMeta struct {
 	key     string
 	context string
+	plural  bool
 }
 
 type translationLookupKey struct {
@@ -267,7 +268,7 @@ func indexSourceString(byID map[int]sourceStringMeta, byKey map[sourceStringKey]
 		return
 	}
 	context := strings.TrimSpace(src.Context)
-	byID[src.ID] = sourceStringMeta{key: key, context: context}
+	byID[src.ID] = sourceStringMeta{key: key, context: context, plural: src.HasPlurals}
 	indexKey := sourceStringKey{key: key, context: context}
 	if existingID, exists := byKey[indexKey]; exists && existingID != src.ID {
 		// Ambiguous mapping across multiple source strings.
@@ -309,7 +310,26 @@ func (c *HTTPClient) listSourceStrings(
 		offset += pageLimit
 	}
 
+	dropUnneededContexts(byID, byKey)
 	return byID, byKey, nil
+}
+
+// dropUnneededContexts leaves a context only on strings that share their
+// identifier. Crowdin's context is a note for translators that local files don't
+// have, so it can't be part of the identity of a string that has its own key.
+func dropUnneededContexts(byID map[int]sourceStringMeta, byKey map[sourceStringKey]int) {
+	count := make(map[string]int, len(byID))
+	for _, meta := range byID {
+		count[meta.key]++
+	}
+	for id, meta := range byID {
+		if count[meta.key] > 1 || meta.context == "" {
+			continue
+		}
+		byKey[sourceStringKey{key: meta.key}] = id
+		meta.context = ""
+		byID[id] = meta
+	}
 }
 
 func (c *HTTPClient) listTranslationTexts(
@@ -914,8 +934,8 @@ func (c *HTTPClient) ListStrings(ctx context.Context, in ListStringsInput) ([]St
 				if tr == nil || tr.StringID <= 0 || tr.Text == nil {
 					continue
 				}
-				value := strings.TrimSpace(*tr.Text)
-				if value == "" {
+				value := *tr.Text
+				if strings.TrimSpace(value) == "" {
 					continue
 				}
 				source, exists := sourceByID[tr.StringID]
@@ -948,7 +968,7 @@ func (c *HTTPClient) UpsertTranslations(ctx context.Context, in UpsertTranslatio
 	if err != nil {
 		return UpsertTranslationsResult{}, err
 	}
-	_, sourceByKey, err := c.listSourceStrings(ctx, projectID)
+	sourceByID, sourceByKey, err := c.listSourceStrings(ctx, projectID)
 	if err != nil {
 		return UpsertTranslationsResult{}, err
 	}
@@ -961,7 +981,7 @@ func (c *HTTPClient) UpsertTranslations(ctx context.Context, in UpsertTranslatio
 	}
 
 	for idx, entry := range in.Entries {
-		outcome, upsertErr := c.upsertTranslationEntry(ctx, projectID, entry, sourceByKey, &languageIDByLocale, translationsByTarget)
+		outcome, upsertErr := c.upsertTranslationEntry(ctx, projectID, entry, sourceByID, sourceByKey, &languageIDByLocale, translationsByTarget)
 		if upsertErr != nil {
 			return result, &partialUpsertError{sentIndexes: result.Applied, cause: upsertErr}
 		}
@@ -996,6 +1016,7 @@ func (c *HTTPClient) upsertTranslationEntry(
 	ctx context.Context,
 	projectID int,
 	entry StringTranslation,
+	sourceByID map[int]sourceStringMeta,
 	sourceByKey map[sourceStringKey]int,
 	languageIDByLocale *map[string]string,
 	translationsByTarget map[translationLookupKey]map[string]struct{},
@@ -1008,6 +1029,14 @@ func (c *HTTPClient) upsertTranslationEntry(
 	stringID, err := resolveSourceStringID(sourceByKey, key, entry.Context)
 	if err != nil {
 		return upsertTranslationOutcome{conflict: classifySourceStringConflict(err)}, nil
+	}
+	if sourceByID[stringID].plural {
+		// Crowdin wants one translation for each plural form, which a flat text
+		// doesn't have. Without this, its refusal would end the whole push.
+		return upsertTranslationOutcome{conflict: &upsertConflict{
+			reason:  "plural_source_string",
+			message: fmt.Sprintf("%q is a plural string in Crowdin; use file mode for it", key),
+		}}, nil
 	}
 
 	languageID, err := c.resolveCrowdinLanguageID(ctx, projectID, locale, languageIDByLocale)

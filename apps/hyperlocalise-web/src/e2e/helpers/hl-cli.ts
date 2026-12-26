@@ -12,11 +12,23 @@
  */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { access, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+
+import { expect } from "vite-plus/test";
 
 import { isReleaseVersionAtLeast } from "@/lib/translation/sandbox-cli-version";
 
@@ -32,17 +44,26 @@ const CACHE_DIR = join(WEB_DIR, ".cache/hl-e2e");
 const RELEASES_URL = "https://github.com/hyperlocalise/hyperlocalise/releases/download";
 /** The first release that knows `public_api_base_url`. Earlier ones refuse a config that has it. */
 const PUBLIC_API_BASE_URL_RELEASE = "1.16.0";
+const CONFIG_PATH = "i18n.yml";
 const CLI_TIMEOUT_MS = 60_000;
 
 /** Stands for the CLI built from this checkout, where a released version such as "1.15.1" can go. */
 export const CHECKOUT = "checkout";
 export type HlVersion = typeof CHECKOUT | `${number}.${number}.${number}`;
 
+/** The last release that uploads to the web app's older `/api/v1` routes, not to public-api. */
+export const OLDER_API_RELEASE = "1.15.1";
+/** The first release that writes a pulled file as the API sends it, in the source file's format. */
+export const SOURCE_FORMAT_RELEASE = "1.18.0";
+
+/** Where a source file is in the workspace, and where its translation goes. */
+export type SyncedFile = { from: string; to: string };
+
 /** Time for the first build or download of a CLI on a machine. Later ones use a cache. */
 export const CLI_INSTALL_TIMEOUT_MS = 5 * 60_000;
 
 /** Each version has its own folder, because the CLI prints the name it was started with. */
-function cliPath(version: HlVersion) {
+export function cliPath(version: HlVersion) {
   return join(CACHE_DIR, version, "hl");
 }
 
@@ -98,61 +119,66 @@ async function downloadRelease(version: Exclude<HlVersion, typeof CHECKOUT>) {
 
 export type HlResult = { exitCode: number; stdout: string; stderr: string };
 
-export type HlWorkspace = {
-  /** Runs `hl` in the workspace folder and returns its result, whether or not it succeeds. */
-  run: (apiKey: string, args: string[]) => Promise<HlResult>;
-  /** The bytes of a file in the workspace folder. */
+/** A temporary folder to run `hl` in, as on a person's computer. */
+export type HlFolder = {
+  /** Where the folder is, for a program other than `hl`. */
+  path: string;
+  /** Runs `hl` in the folder and returns its result, whether or not it succeeds. */
+  run: (
+    args: string[],
+    options?: { env?: Record<string, string>; stdin?: string },
+  ) => Promise<HlResult>;
+  /** The bytes of a file in the folder. */
   read: (path: string) => Promise<Buffer>;
+  /** Writes a file in the folder, or replaces it. */
+  write: (path: string, content: string | Uint8Array) => Promise<void>;
+  /** The text of every file in the folder except `i18n.yml`, by path. */
+  readAll: () => Promise<Record<string, string>>;
   remove: () => Promise<void>;
 };
 
+export type HlWorkspace = Omit<HlFolder, "path" | "run"> & {
+  /** Runs `hl` in the workspace folder and returns its result, whether or not it succeeds. */
+  run: (apiKey: string, args: string[]) => Promise<HlResult>;
+};
+
 /**
- * Makes a temporary folder with these files and an `i18n.yml` that syncs `locales/en-US.json` with
- * the project on the e2e stack, for this version of `hl`. Call `installHl` first, and `remove` when
- * done.
+ * Makes a temporary folder with these files. `hl` gets `env`, and nothing else from this machine,
+ * such as GITHUB_SHA, which `sync push` would send. Call `installHl` first, and `remove` when done.
  */
-export async function createHlWorkspace(
+export async function createHlFolder(
   version: HlVersion,
-  project: NativeProjectFixture,
   files: Record<string, string>,
-): Promise<HlWorkspace> {
+  env: Record<string, string> = {},
+): Promise<HlFolder> {
   const root = await mkdtemp(join(tmpdir(), "hl-cli-e2e-"));
-  const hasPublicApiBaseUrl =
-    version === CHECKOUT || isReleaseVersionAtLeast(version, PUBLIC_API_BASE_URL_RELEASE);
-  const config = {
-    locales: { source: "en-US", targets: ["fr-FR"] },
-    buckets: {
-      app: { files: [{ from: "locales/en-US.json", to: "locales/{{target}}.json" }] },
-    },
-    // The CLI requires a profile. Sync commands do not call it.
-    llm: { profiles: { default: { provider: "openai", model: "unused", prompt: "unused" } } },
-    hyperlocalise: {
-      project_id: project.projectId,
-      api_base_url: e2eUrl("/api"),
-      ...(hasPublicApiBaseUrl ? { public_api_base_url: PUBLIC_API_URL } : {}),
-    },
+  const home = join(root, "home");
+  // Real, because macOS has a link in the way, and `hl` prints the path behind it.
+  const folder = join(await realpath(root), "project");
+  await Promise.all([mkdir(home), mkdir(folder)]);
+  const write = async (path: string, content: string | Uint8Array) => {
+    await mkdir(dirname(join(folder, path)), { recursive: true });
+    await writeFile(join(folder, path), content);
   };
-  // JSON is valid YAML.
-  const contents = { "i18n.yml": JSON.stringify(config, null, 2), ...files };
-  for (const [path, content] of Object.entries(contents)) {
-    await mkdir(dirname(join(root, path)), { recursive: true });
-    await writeFile(join(root, path), content);
+  for (const [path, content] of Object.entries(files)) {
+    await write(path, content);
   }
 
   return {
-    run: (apiKey, args) =>
+    path: folder,
+    run: (args, options = {}) =>
       new Promise((resolveResult, reject) => {
-        execFile(
+        const child = execFile(
           cliPath(version),
           args,
           {
-            cwd: root,
-            // Nothing else from this machine, such as GITHUB_SHA, which `sync push` would send.
+            cwd: folder,
             env: {
               PATH: process.env.PATH,
-              HOME: root,
-              HYPERLOCALISE_API_KEY: apiKey,
+              HOME: home,
               NODE_ENV: "production",
+              ...env,
+              ...options.env,
             },
             timeout: CLI_TIMEOUT_MS,
           },
@@ -165,8 +191,76 @@ export async function createHlWorkspace(
             resolveResult({ exitCode: Number(error?.code ?? 0), stdout, stderr });
           },
         );
+        // `hl` may stop before it has read everything.
+        child.stdin?.on("error", () => {});
+        child.stdin?.end(options.stdin);
       }),
-    read: (path) => readFile(join(root, path)),
+    read: (path) => readFile(join(folder, path)),
+    write,
+    readAll: async () => {
+      const entries = await readdir(folder, { recursive: true, withFileTypes: true });
+      const paths = entries
+        .filter((entry) => entry.isFile())
+        .map((entry) => relative(folder, join(entry.parentPath, entry.name)))
+        .filter((path) => path !== CONFIG_PATH)
+        .toSorted();
+      return Object.fromEntries(
+        await Promise.all(
+          paths.map(async (path) => [path, await readFile(join(folder, path), "utf8")] as const),
+        ),
+      );
+    },
     remove: () => rm(root, { recursive: true, force: true }),
   };
+}
+
+const DEFAULT_SYNCED_FILES: SyncedFile[] = [
+  { from: "locales/en-US.json", to: "locales/{{target}}.json" },
+];
+
+/**
+ * Makes a temporary folder with these files and an `i18n.yml` that syncs `locales/en-US.json`, or
+ * the files in `syncedFiles`, with the project on the e2e stack, for this version of `hl`. It asks
+ * for French, or for `targetLocales`. Call `installHl` first, and `remove` when done.
+ */
+export async function createHlWorkspace(
+  version: HlVersion,
+  project: NativeProjectFixture,
+  files: Record<string, string>,
+  syncedFiles: SyncedFile[] = DEFAULT_SYNCED_FILES,
+  targetLocales: readonly string[] = ["fr-FR"],
+): Promise<HlWorkspace> {
+  const hasPublicApiBaseUrl =
+    version === CHECKOUT || isReleaseVersionAtLeast(version, PUBLIC_API_BASE_URL_RELEASE);
+  const config = {
+    locales: { source: "en-US", targets: targetLocales },
+    buckets: { app: { files: syncedFiles } },
+    // The CLI requires a profile. Sync commands do not call it.
+    llm: { profiles: { default: { provider: "openai", model: "unused", prompt: "unused" } } },
+    hyperlocalise: {
+      project_id: project.projectId,
+      api_base_url: e2eUrl("/api"),
+      ...(hasPublicApiBaseUrl ? { public_api_base_url: PUBLIC_API_URL } : {}),
+    },
+  };
+  const { run, read, write, readAll, remove } = await createHlFolder(version, {
+    // JSON is valid YAML.
+    [CONFIG_PATH]: JSON.stringify(config, null, 2),
+    ...files,
+  });
+  return {
+    run: (apiKey, args) => run(args, { env: { HYPERLOCALISE_API_KEY: apiKey } }),
+    read,
+    write,
+    readAll,
+    remove,
+  };
+}
+
+/** Runs a command with `--output json` that must work, and returns its report. */
+export async function runHlReport(workspace: HlWorkspace, apiKey: string, args: string[]) {
+  const result = await workspace.run(apiKey, args);
+  // Compared with stderr, so a failed run shows its reason.
+  expect(result).toMatchObject({ exitCode: 0, stderr: "" });
+  return JSON.parse(result.stdout) as Record<string, unknown>;
 }

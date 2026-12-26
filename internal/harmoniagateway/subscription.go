@@ -31,7 +31,8 @@ type subscription struct {
 	c           *connection
 	id          string
 	scope       *harmoniav1.Scope
-	presenceKey string
+	source      ScopeSource
+	presenceKey string // the scope's key; only a file's is used for presence
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -72,12 +73,13 @@ func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) 
 		invalid("subscription_id is required and at most 128 bytes")
 		return
 	}
-	if err := validateScope(request.GetScope()); err != nil {
+	scope := request.GetScope()
+	source, err := c.g.source(scope)
+	if err != nil {
 		invalid(err.Error())
 		return
 	}
-	scope := request.GetScope()
-	key := presenceScope(scope)
+	key := scopeKey(scope)
 	identifyScope(subCtx, id, scope)
 
 	taken, sameScope, full, identity, ok := c.admitSubscription(id, key)
@@ -98,7 +100,7 @@ func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) 
 
 	ctx, cancel := context.WithTimeout(subCtx, authTimeout)
 	ctx, finish := c.g.cfg.StartSpan(ctx, "harmonia.subscribe")
-	err := c.g.cfg.Authorizer.Authorize(ctx, identity, scope)
+	err = source.Authorizer.Authorize(ctx, identity, scope)
 	finish(err)
 	cancel()
 	if err != nil {
@@ -118,6 +120,7 @@ func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) 
 		c:           c,
 		id:          id,
 		scope:       scope,
+		source:      source,
 		presenceKey: key,
 		ctx:         subCtx,
 		cancel:      subCancel,
@@ -206,16 +209,27 @@ func (s *subscription) run(requestID uint64, cursor string) {
 	defer s.finish()
 	defer s.c.recoverPanic(s.ctx)
 
+	var feed FeedSubscription
+	var err error
+	if s.source.Watch != nil {
+		if feed, err = s.source.Watch(s.ctx, s.scope); err != nil {
+			s.failFeed(requestID, err)
+			return
+		}
+		defer feed.Close()
+		cursor = ""
+	}
 	snapshot, ok := s.start(requestID, cursor)
 	if !ok {
 		return
 	}
-	feed, err := g.cfg.Feed.Subscribe(s.ctx, s.scope.GetOrganizationId(), s.scope.GetProjectId(), snapshot)
-	if err != nil {
-		s.failFeed(requestID, err)
-		return
+	if feed == nil {
+		if feed, err = g.follow(s.ctx, s.source, s.scope, snapshot); err != nil {
+			s.failFeed(requestID, err)
+			return
+		}
+		defer feed.Close()
 	}
-	defer feed.Close()
 	s.joinPresence()
 
 	first := true
@@ -280,7 +294,7 @@ func (s *subscription) start(requestID uint64, cursor string) (string, bool) {
 	}
 	var pending *harmoniav1.Snapshot
 	ctx, finish := g.cfg.StartSpan(s.ctx, "harmonia.snapshot")
-	snapshot, err := g.cfg.Store.Snapshot(ctx, s.scope, g.cfg.SnapshotPageSize, func(records []*harmoniav1.Record) error {
+	snapshot, err := s.source.Store.Snapshot(ctx, s.scope, g.cfg.SnapshotPageSize, func(records []*harmoniav1.Record) error {
 		if pending != nil && !s.send(snapshotMessage(requestID, pending)) {
 			return context.Canceled
 		}
@@ -385,18 +399,18 @@ func (s *subscription) send(message *harmoniav1.ServerMessage) bool {
 
 func (s *subscription) delta(batch harmoniafeed.Batch) (*harmoniav1.ServerMessage, bool, error) {
 	if len(batch.Changes) == 0 { // reads nothing
-		return s.c.g.delta(s.ctx, s.id, s.scope, batch)
+		return s.c.g.delta(s.ctx, s.id, s.source, s.scope, batch)
 	}
 	ctx, finish := s.c.g.cfg.StartSpan(s.ctx, "harmonia.delta")
-	message, reset, err := s.c.g.delta(ctx, s.id, s.scope, batch)
+	message, reset, err := s.c.g.delta(ctx, s.id, s.source, s.scope, batch)
 	finish(err)
 	return message, reset, err
 }
 
 // delta turns a feed batch into the Delta for a scope. reset reports a reset marker that covers
 // the scope; the client must then re-snapshot.
-func (g *Gateway) delta(ctx context.Context, subscriptionID string, scope *harmoniav1.Scope, batch harmoniafeed.Batch) (*harmoniav1.ServerMessage, bool, error) {
-	changes, reset := splitBatch(scope, batch.Changes)
+func (g *Gateway) delta(ctx context.Context, subscriptionID string, source ScopeSource, scope *harmoniav1.Scope, batch harmoniafeed.Batch) (*harmoniav1.ServerMessage, bool, error) {
+	changes, reset := splitBatch(source, scope, batch.Changes)
 	if reset {
 		return nil, true, nil
 	}
@@ -406,7 +420,7 @@ func (g *Gateway) delta(ctx context.Context, subscriptionID string, scope *harmo
 	}
 	var out []*harmoniav1.Change
 	if len(changes) > 0 {
-		if out, err = g.cfg.Store.Changes(ctx, scope, changes); err != nil {
+		if out, err = source.Store.Changes(ctx, scope, changes); err != nil {
 			return nil, false, err
 		}
 	}
@@ -434,10 +448,11 @@ func subscriptionError(code harmoniav1.ErrorCode, message string, retryable bool
 	return failure
 }
 
-// joinPresence lists the connection in its scope and sends the scope's peers.
+// joinPresence lists the connection in its scope and sends the scope's peers. Only a file has
+// presence: it says who is on which string.
 func (s *subscription) joinPresence() {
 	g := s.c.g
-	if g.cfg.Presence == nil {
+	if g.cfg.Presence == nil || s.scope.GetKind() != kindFile {
 		return
 	}
 	person, err := s.person()

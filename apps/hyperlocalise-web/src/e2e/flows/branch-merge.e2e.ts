@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { editorRow, openContentEditor, seedTranslations } from "../helpers/content-editor-fixture";
@@ -78,15 +78,16 @@ const MERGED_WITHOUT_CONFLICTS = {
 describe("merging a version branch with conflicts", () => {
   useE2eBrowser();
 
+  // @journey branch.merge.clash
   it.each([
     {
       kept: "the parent",
-      choice: projectBranchesPageContentMessages.mergeUseBase,
+      choice: branchesPageMessages.mergeUseBase,
       conflicts: { pay: MAIN_CHANGED.pay, total: MAIN_CHANGED.total },
     },
     {
       kept: "the branch",
-      choice: projectBranchesPageContentMessages.mergeUseBranch,
+      choice: branchesPageMessages.mergeUseBranch,
       conflicts: { pay: BRANCH_CHANGED.pay, total: BRANCH_CHANGED.total },
     },
   ])(
@@ -128,7 +129,7 @@ describe("merging a version branch with conflicts", () => {
 
       // The branch stays in the list as merged. Its strings are gone and it cannot merge again.
       await branchRow(branchesPage, BRANCH)
-        .getByText(uiText(projectBranchesPageContentMessages.mergedBadge), { exact: true })
+        .getByText(uiText(branchesPageMessages.mergedBadge), { exact: true })
         .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
       expect(await mergeButton(branchesPage, BRANCH).count()).toBe(0);
       expect(await readStrings(projectId, BRANCH)).toEqual({});
@@ -144,6 +145,7 @@ describe("merging a version branch with conflicts", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.clash
   it(
     "does not give the parent a translation of source text it did not take",
     async () => {
@@ -176,7 +178,7 @@ describe("merging a version branch with conflicts", () => {
         changed: 0,
         conflicted: 1,
       });
-      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
 
       // "Montant dû" translates the branch's "Amount due", which main did not take.
       expect(await readStrings(projectId, "main")).toEqual(onMain);

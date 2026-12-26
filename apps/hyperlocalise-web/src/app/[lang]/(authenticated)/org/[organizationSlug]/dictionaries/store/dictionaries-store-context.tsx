@@ -12,20 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 import { DictionariesPageStore } from "./dictionaries-page-store";
 
 const DictionariesPageStoreContext = createContext<DictionariesPageStore | null>(null);
 
 export function DictionariesPageStoreProvider({
-  organizationSlug,
+  store: givenStore,
   children,
 }: {
-  organizationSlug: string;
+  /** Stories and tests can pass a store that is already in the state they show. */
+  store?: DictionariesPageStore;
   children: ReactNode;
 }) {
-  const store = useMemo(() => new DictionariesPageStore(organizationSlug), [organizationSlug]);
+  const [store] = useState(() => givenStore ?? new DictionariesPageStore());
   return (
     <DictionariesPageStoreContext.Provider value={store}>
       {children}

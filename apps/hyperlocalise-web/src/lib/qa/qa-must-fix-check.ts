@@ -23,8 +23,14 @@ import type { ValidateSegmentBody } from "@/lib/go-svc/go-svc-client.types";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
-import { isQaCheckMustFix, type QaCheckPolicy, resolveQaPolicy } from "./qa-policy";
-import type { TranslationQaCheckType } from "./types";
+import {
+  isQaCheckMustFix,
+  QA_CUSTOM_CHECK_ID_PREFIX,
+  type QaCheckPolicy,
+  type QaCustomCheck,
+  resolveQaPolicy,
+} from "@/packages/qa/setting-checks/qa-policy";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 
 const MUST_FIX_CHECK_TIMEOUT_MS = 10_000;
 const MUST_FIX_CHECK_CONCURRENCY = 8;
@@ -48,6 +54,7 @@ const SERVER_CHECK_TYPES = new Set<string>([
   "whitespace_mismatch",
   "placeholder_mismatch",
   "length",
+  "custom_check",
 ]);
 
 /** Policy check type for a go-svc check, as `qavalidate.CheckType` maps it. */
@@ -67,6 +74,9 @@ const CHECK_TYPE_BY_ID: Record<string, TranslationQaCheckType> = {
 function checkTypeOf(check: { id?: unknown; category?: unknown }): string {
   const byId = typeof check.id === "string" ? CHECK_TYPE_BY_ID[check.id] : undefined;
   if (byId) return byId;
+  if (typeof check.id === "string" && check.id.startsWith(QA_CUSTOM_CHECK_ID_PREFIX)) {
+    return "custom_check";
+  }
   return check.category === "placeholder" ? "placeholder_mismatch" : "format";
 }
 
@@ -82,6 +92,7 @@ export function serverMustFixCheckTypes(
   const types = new Set<string>();
   for (const [checkType, setting] of Object.entries(resolveQaPolicy(policy))) {
     if (!setting || !SERVER_CHECK_TYPES.has(checkType)) continue;
+    if (checkType === "custom_check" && !setting.rules?.length) continue;
     if (isQaCheckMustFix(setting, targetLocale)) types.add(checkType);
   }
   return types;
@@ -119,6 +130,8 @@ const validateWithGoSvc: ValidateMustFixSegment = (body, options) =>
 export async function findMustFixViolations(
   input: {
     mustFixTypes: ReadonlySet<string>;
+    /** The project's own rules, run when `custom_check` is must fix. */
+    customChecks?: readonly QaCustomCheck[];
     targetLocale: string;
     rows: readonly MustFixCheckRow[];
     signal?: AbortSignal;
@@ -127,6 +140,7 @@ export async function findMustFixViolations(
 ): Promise<Map<number, MustFixViolation>> {
   const violations = new Map<number, MustFixViolation>();
   if (input.mustFixTypes.size === 0 || input.rows.length === 0) return violations;
+  const customChecks = input.mustFixTypes.has("custom_check") ? (input.customChecks ?? []) : [];
   const modes = SEGMENT_QA_MODES.filter((mode) => input.mustFixTypes.has(mode));
   // The character limit is must fix in most projects, but only strings with a limit can fail it.
   const lengthOnly = onlyCharacterLimit(input.mustFixTypes);
@@ -147,6 +161,7 @@ export async function findMustFixViolations(
         ...(row.placeholderPatterns?.length
           ? { placeholderPatterns: [...row.placeholderPatterns] }
           : {}),
+        ...(customChecks.length > 0 ? { customChecks } : {}),
         modes,
         targetLocale: input.targetLocale,
         acceptedWords: [],

@@ -30,17 +30,12 @@ import {
 } from "@/api/response.schema";
 import { isTranslationImportAllowed } from "@/api/auth/capability-guards";
 import { resolveCallerProjectAccessLevel } from "@/api/auth/team-access";
-import type { ApiAuthContext } from "@/api/auth/workos";
 import {
   maxProjectFileUploadBytes,
   projectFileTranslationImportBodySchema,
 } from "@/api/routes/project/project.schema";
 import { createStoredFile, discardStoredFile } from "@/lib/file-storage/records";
 import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
-import {
-  grantScopeAllowsLocales,
-  type ProjectGrantAction,
-} from "@/lib/projects/access/project-grant-policy";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import { isTranslationFileCompatible } from "@/lib/projects/files/bilingual-file-inspection";
 import { getTranslationFileImport } from "@/lib/projects/files/translation-file-import-state";
@@ -76,15 +71,19 @@ import {
 } from "./public-translations.schema";
 import {
   branchNotFoundResponse,
+  callerAllowsBuild,
+  callerAllowsLocales,
   invalidTranslationPayloadResponse,
   localeForbiddenResponse,
   localeNotInProjectResponse,
   projectNotFoundResponse,
+  publicTranslationImportProgress,
   createTranslationBuildErrorResponse,
   resolveExportBranch,
   sourceFileNotFoundResponse,
   translationBuildArchiveErrorResponse,
   translationFileDownloadErrorResponse,
+  translationFileDownloadResponse,
 } from "./public-translations.shared";
 
 const validateProjectParams = validator("param", (value, c) => {
@@ -110,20 +109,6 @@ const validateDownloadQuery = validator("query", (value, c) => {
   }
   return parsed.data;
 });
-
-/**
- * Whether the key's owner may take the action in every one of these languages. A project can limit
- * its owning team to some languages, which the project gate alone does not check.
- */
-async function callerAllowsLocales(
-  access: ApiAuthContext,
-  projectId: string,
-  action: ProjectGrantAction,
-  locales: readonly string[],
-) {
-  const level = await resolveCallerProjectAccessLevel(access, projectId);
-  return level.kind === "full" || grantScopeAllowsLocales(level.scope, action, locales);
-}
 
 export function createPublicTranslationRoutes(
   options: {
@@ -186,11 +171,7 @@ export function createPublicTranslationRoutes(
         if (isErr(download)) {
           return translationFileDownloadErrorResponse(c, download.error);
         }
-        return c.body(download.value.content, 200, {
-          ...download.value.headers,
-          "Content-Type": download.value.contentType,
-          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(download.value.filename)}`,
-        });
+        return translationFileDownloadResponse(c, download.value);
       },
     )
     .post(
@@ -218,7 +199,7 @@ export function createPublicTranslationRoutes(
 
         const locales: string[] = [];
         for (const requested of body.locales ?? []) {
-          const locale = resolveProjectTargetLocale(project, requested);
+          const locale = body.pseudo ? requested : resolveProjectTargetLocale(project, requested);
           if (!locale) {
             return localeNotInProjectResponse(c);
           }
@@ -226,7 +207,11 @@ export function createPublicTranslationRoutes(
         }
         // Without locales the build writes every language, so it needs access to each of them.
         const builtLocales = locales.length > 0 ? locales : project.targetLocales;
-        if (!(await callerAllowsLocales(c.var.auth.teamAccess, project.id, "read", builtLocales))) {
+        const allowed = await callerAllowsBuild(c.var.auth.teamAccess, project.id, {
+          locales: builtLocales,
+          pseudo: body.pseudo,
+        });
+        if (!allowed) {
           return localeForbiddenResponse(c);
         }
         const branchName = await resolveExportBranch(project.id, body.branch);
@@ -237,6 +222,7 @@ export function createPublicTranslationRoutes(
         const created = await createProjectTranslationBuild({
           organizationId,
           projectId: project.id,
+          projectSourceLocale: project.sourceLocale,
           projectTargetLocales: project.targetLocales,
           createdByUserId: c.var.auth.teamAccess.user.localUserId,
           locales,
@@ -245,6 +231,7 @@ export function createPublicTranslationRoutes(
           approvedOnly: body.approvedOnly,
           skipUntranslatedStrings: body.skipUntranslatedStrings,
           skipUntranslatedFiles: body.skipUntranslatedFiles,
+          pseudo: body.pseudo,
           pathTemplate: body.pathTemplate,
         });
         if (isErr(created)) {
@@ -284,9 +271,7 @@ export function createPublicTranslationRoutes(
         if (!build) {
           return notFoundResponse(c, "build_not_found", "Build not found.");
         }
-        if (
-          !(await callerAllowsLocales(c.var.auth.teamAccess, project.id, "read", build.locales))
-        ) {
+        if (!(await callerAllowsBuild(c.var.auth.teamAccess, project.id, build))) {
           return localeForbiddenResponse(c);
         }
         return c.json({ build }, 200);
@@ -312,10 +297,7 @@ export function createPublicTranslationRoutes(
         };
         // The zip may be a colleague's, with languages this person may not read.
         const build = await getProjectTranslationBuild(buildRef);
-        if (
-          build &&
-          !(await callerAllowsLocales(c.var.auth.teamAccess, project.id, "read", build.locales))
-        ) {
+        if (build && !(await callerAllowsBuild(c.var.auth.teamAccess, project.id, build))) {
           return localeForbiddenResponse(c);
         }
         const archive = await loadProjectTranslationBuildArchive({
@@ -518,7 +500,10 @@ export function createPublicTranslationRoutes(
         if (!record) {
           return notFoundResponse(c, "translation_import_not_found", "Import not found.");
         }
-        return c.json({ import: record }, 200);
+        return c.json(
+          { import: { ...record, ...publicTranslationImportProgress(record.state) } },
+          200,
+        );
       },
     );
 }

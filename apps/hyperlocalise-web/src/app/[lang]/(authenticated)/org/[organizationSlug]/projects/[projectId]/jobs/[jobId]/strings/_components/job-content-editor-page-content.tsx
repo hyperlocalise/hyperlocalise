@@ -61,6 +61,10 @@ import { ContentEditorWebflowIngestButton } from "@/components/content-editor/pa
 import { ContentEditorWebflowPushButton } from "@/components/content-editor/page/content-editor-webflow-push-button";
 import { ContentEditorStoryblokIngestButton } from "@/components/content-editor/page/content-editor-storyblok-ingest-button";
 import { ContentEditorStoryblokPushButton } from "@/components/content-editor/page/content-editor-storyblok-push-button";
+import { ContentEditorZendeskIngestButton } from "@/components/content-editor/page/content-editor-zendesk-ingest-button";
+import { ContentEditorZendeskPushButton } from "@/components/content-editor/page/content-editor-zendesk-push-button";
+import { ContentEditorNotionIngestButton } from "@/components/content-editor/page/content-editor-notion-ingest-button";
+import { ContentEditorNotionPushButton } from "@/components/content-editor/page/content-editor-notion-push-button";
 import { ContentEditorPageRoot } from "@/components/content-editor/page/content-editor-page-root";
 import { createContentEditorLoadingWorkspaceState } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { ProjectFileContentEditorWorkspace } from "@/components/content-editor/project-file/project-file-content-editor-workspace";
@@ -72,7 +76,7 @@ import {
   isServerQueueFilter,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
   jobContentEditorQueueFilterParam,
@@ -290,6 +294,34 @@ export function JobContentEditorPageContent({
         sourcePath={sourcePath}
         pageNavigationGuardRef={pageNavigationGuardRef}
       />
+      <ContentEditorZendeskIngestButton
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        canManageAutomations={canManageAutomations}
+        sourcePath={sourcePath}
+        pageNavigationGuardRef={pageNavigationGuardRef}
+      />
+      <ContentEditorZendeskPushButton
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        canManageAutomations={canManageAutomations}
+        sourcePath={sourcePath}
+        pageNavigationGuardRef={pageNavigationGuardRef}
+      />
+      <ContentEditorNotionIngestButton
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        canManageAutomations={canManageAutomations}
+        sourcePath={sourcePath}
+        pageNavigationGuardRef={pageNavigationGuardRef}
+      />
+      <ContentEditorNotionPushButton
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        canManageAutomations={canManageAutomations}
+        sourcePath={sourcePath}
+        pageNavigationGuardRef={pageNavigationGuardRef}
+      />
       <ContentEditorBrazeIngestButton
         organizationSlug={organizationSlug}
         projectId={projectId}
@@ -500,11 +532,16 @@ export function JobContentEditorPageContent({
   };
 
   const repositoryBanner = repositoryScope.isError ? (
-    <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
+    <Box
+      flexSize="fixed"
+      border="bottom"
+      paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+      paddingY="0.5u"
+    >
       <TypographyP size="xsmall" tone="subtle">
         <FormattedMessage {...jobCatPageContentMessages.repositoriesLoadFailed} />
       </TypographyP>
-    </div>
+    </Box>
   ) : null;
 
   const jobTargetLocales = jobLocalesQuery.data ?? [];
@@ -608,12 +645,22 @@ export function JobContentEditorPageContent({
     if (defaultFileQuery.isLoading) {
       return (
         <ProjectPageShell>
-          <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+          <Box
+            display="flex"
+            minHeight="section"
+            alignY="center"
+            alignX="center"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            background="surface"
+            padding="2u"
+          >
             <Spinner />
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
             </TypographyP>
-          </div>
+          </Box>
         </ProjectPageShell>
       );
     }
@@ -621,7 +668,7 @@ export function JobContentEditorPageContent({
     if (defaultFileQuery.isError) {
       return (
         <ProjectPageShell>
-          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2u">
             <TypographyP tone="critical" size="small">
               {defaultFileQuery.error instanceof Error
                 ? defaultFileQuery.error.message
@@ -641,7 +688,7 @@ export function JobContentEditorPageContent({
 
       return (
         <ProjectPageShell>
-          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2u">
             <TypographyP size="small" tone="subtle">
               {emptyStateMessage}
             </TypographyP>
@@ -652,12 +699,22 @@ export function JobContentEditorPageContent({
 
     return (
       <ProjectPageShell>
-        <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+        <Box
+          display="flex"
+          minHeight="section"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="surface"
+          padding="2u"
+        >
           <Spinner />
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.openingWorkspace} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -686,12 +743,22 @@ export function JobContentEditorPageContent({
     ) {
       return (
         <ProjectPageShell>
-          <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+          <Box
+            display="flex"
+            minHeight="section"
+            alignY="center"
+            alignX="center"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            background="surface"
+            padding="2u"
+          >
             <Spinner />
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
             </TypographyP>
-          </div>
+          </Box>
         </ProjectPageShell>
       );
     }
@@ -700,7 +767,7 @@ export function JobContentEditorPageContent({
     if (projectQuery.isSuccess && !sourceLocale) {
       return (
         <ProjectPageShell>
-          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2u">
             <TypographyP tone="critical" size="small">
               <FormattedMessage {...jobCatPageContentMessages.projectMissingSourceLocale} />
             </TypographyP>
@@ -712,7 +779,7 @@ export function JobContentEditorPageContent({
     if (!sourceLocale || !selectedTargetLocale) {
       return (
         <ProjectPageShell>
-          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2u">
             <TypographyP size="small" tone="subtle">
               {!sourceLocale ? (
                 <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
@@ -808,6 +875,7 @@ export function JobContentEditorPageContent({
           highlightLocale={selectedTargetLocale}
           repositoryScope={repositoryScope.lookupScope}
           canLookupFreshContext={repositoryScope.canLookupFreshContext}
+          isRepositoryMissing={repositoryScope.isRepositoryMissing}
           initialSegmentKey={initialSegmentKey}
           initialQueueFilter={initialQueueFilter}
           initialQueueSort={initialQueueSort}
@@ -828,22 +896,32 @@ export function JobContentEditorPageContent({
   if (targetFileQuery.isLoading || projectQuery.isLoading) {
     return (
       <ProjectPageShell>
-        <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+        <Box
+          display="flex"
+          minHeight="section"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="surface"
+          padding="2u"
+        >
           <Spinner />
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
 
-  if (targetFileQuery.isError || projectQuery.isError) {
+  if (targetFileQuery.isError || projectQuery.isLoadingError) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP tone="critical" size="small">
-            {projectQuery.error instanceof Error
+            {projectQuery.isLoadingError && projectQuery.error instanceof Error
               ? projectQuery.error.message
               : targetFileQuery.error instanceof Error
                 ? targetFileQuery.error.message
@@ -857,7 +935,7 @@ export function JobContentEditorPageContent({
   if (targetFileQuery.data?.status === "list_truncated") {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage
               {...jobCatPageContentMessages.listTruncated}
@@ -878,11 +956,13 @@ export function JobContentEditorPageContent({
     );
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           {missingFileName ? (
-            <TypographyP breakBehavior="all" className="mb-2" size="small" tone="content">
-              {missingFileName}
-            </TypographyP>
+            <Box paddingBottom="1u">
+              <TypographyP breakBehavior="anywhere" size="small" tone="content">
+                {missingFileName}
+              </TypographyP>
+            </Box>
           ) : null}
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.sourceFileNoLongerLinked} />
@@ -897,7 +977,7 @@ export function JobContentEditorPageContent({
   if (projectQuery.isSuccess && !sourceLocale) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP tone="critical" size="small">
             <FormattedMessage {...jobCatPageContentMessages.projectMissingSourceLocale} />
           </TypographyP>
@@ -909,12 +989,22 @@ export function JobContentEditorPageContent({
   if (!sourceLocale) {
     return (
       <ProjectPageShell>
-        <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+        <Box
+          display="flex"
+          minHeight="section"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="surface"
+          padding="2u"
+        >
           <Spinner />
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -923,7 +1013,7 @@ export function JobContentEditorPageContent({
     if (!activeTargetLocale) {
       return (
         <ProjectPageShell>
-          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2u">
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForTaskFile} />
             </TypographyP>
@@ -976,6 +1066,7 @@ export function JobContentEditorPageContent({
           highlightLocale={activeTargetLocale}
           repositoryScope={repositoryScope.lookupScope}
           canLookupFreshContext={repositoryScope.canLookupFreshContext}
+          isRepositoryMissing={repositoryScope.isRepositoryMissing}
           initialSegmentKey={initialSegmentKey}
           initialQueueFilter={initialQueueFilter}
           initialQueueSort={initialQueueSort}
@@ -995,7 +1086,7 @@ export function JobContentEditorPageContent({
   if (!supportsProviderContentEditorFile(selectedFile) || !selectedFile.provider) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.stringEditingUnsupported} />
           </TypographyP>
@@ -1009,7 +1100,7 @@ export function JobContentEditorPageContent({
   if (!selectedTargetLocale) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForProviderFile} />
           </TypographyP>
@@ -1103,6 +1194,7 @@ export function JobContentEditorPageContent({
         targetLocale={selectedTargetLocale}
         repositoryScope={repositoryScope.lookupScope}
         canLookupFreshContext={repositoryScope.canLookupFreshContext}
+        isRepositoryMissing={repositoryScope.isRepositoryMissing}
         initialSegmentKey={initialSegmentKey}
         initialQueueFilter={initialQueueFilter}
         initialQueueSort={initialQueueSort}
@@ -1129,8 +1221,10 @@ function readableJobFileName(name: string | null | undefined) {
 
 function BackToJobButton({ href }: { href: string }) {
   return (
-    <Button className="mt-4" variant="outline" size="sm" render={<Link href={href} />}>
-      <FormattedMessage {...jobCatPageContentMessages.backToJob} />
-    </Button>
+    <Box paddingTop="2u">
+      <Button variant="outline" size="sm" render={<Link href={href} />}>
+        <FormattedMessage {...jobCatPageContentMessages.backToJob} />
+      </Button>
+    </Box>
   );
 }

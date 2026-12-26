@@ -13,56 +13,11 @@
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 import type { GoSvcInboxApi } from "@/lib/go-svc/go-svc-inbox-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
-import type { IssuePriority } from "@/lib/projects/issue-sheet/issue-list-constants";
 
-export type InboxIssueNotification = {
-  id: string;
-  organizationId: string;
-  /** Empty for a glossary notification, which belongs to no project. */
-  projectId: string;
-  issueId: string | null;
-  qaRunId?: string | null;
-  jobId?: string | null;
-  translationCommentId?: string | null;
-  glossaryId?: string | null;
-  priority: IssuePriority | null;
-  type: IssueNotificationType;
-  payload: {
-    issueTitle: string;
-    projectId?: string;
-    errorCount?: number;
-    errorsChange?: number;
-    errorCode?: string | null;
-    commentId?: string;
-    commentExcerpt?: string;
-    previousStatus?: string;
-    nextStatus?: string;
-    previousAssigneeUserId?: string | null;
-    nextAssigneeUserId?: string | null;
-    jobKind?: string;
-    dueAt?: string | null;
-    targetLocale?: string | null;
-    targetLocales?: string[];
-    translationKeyId?: string;
-    externalStringId?: string;
-    sourcePath?: string;
-    threadCommentId?: string;
-    glossaryId?: string;
-    glossaryName?: string;
-    conceptId?: string;
-    proposalCount?: number;
-    reasonCode?: string;
-    reviewNote?: string;
-  };
-  actor: {
-    userId: string;
-    displayName: string;
-    email: string | null;
-    avatarUrl: string | null;
-  } | null;
-  readAt: string | null;
-  createdAt: string;
-};
+import type { InboxIssueNotification } from "@/packages/inbox/browsing-inbox/inbox-notification";
+
+/** As go-svc sends it. A kind the Inbox doesn't know yet fails the type check below. */
+type StoredNotification = Omit<InboxIssueNotification, "type"> & { type: IssueNotificationType };
 
 export type InboxNotificationsApi = {
   list(
@@ -82,7 +37,7 @@ export type InboxNotificationsApi = {
 export function createInboxNotificationsApi(client: GoSvcInboxApi): InboxNotificationsApi {
   return {
     async list(organizationSlug, options = {}) {
-      return client.listNotifications<InboxIssueNotification>(organizationSlug, {
+      return client.listNotifications<StoredNotification>(organizationSlug, {
         limit: options.limit ?? 50,
         offset: options.offset ?? 0,
         ...(options.unreadOnly ? { unreadOnly: true } : {}),
@@ -109,7 +64,7 @@ export function createInboxNotificationsApi(client: GoSvcInboxApi): InboxNotific
 
     async getById(organizationSlug, notificationId) {
       try {
-        const body = await client.getNotification<InboxIssueNotification>(
+        const body = await client.getNotification<StoredNotification>(
           organizationSlug,
           notificationId,
         );
@@ -125,10 +80,7 @@ export function createInboxNotificationsApi(client: GoSvcInboxApi): InboxNotific
   };
 }
 
-export function notificationsQueryKey(organizationSlug: string) {
-  return ["issue-notifications", organizationSlug] as const;
-}
-
-export function notificationsUnreadCountQueryKey(organizationSlug: string) {
-  return ["issue-notifications-unread-count", organizationSlug] as const;
-}
+export {
+  notificationsQueryKey,
+  notificationsUnreadCountQueryKey,
+} from "@/lib/notifications/inbox-query-keys";

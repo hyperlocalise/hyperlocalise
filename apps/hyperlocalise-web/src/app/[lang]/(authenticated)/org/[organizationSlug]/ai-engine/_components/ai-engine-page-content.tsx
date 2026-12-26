@@ -12,210 +12,213 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useIntl } from "react-intl";
-import { CaretDownIcon } from "@phosphor-icons/react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
-import { LoadError } from "@/components/ui/load-error";
-import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SettingsItem } from "@/components/settings/settings-item";
-import { SettingsSection } from "@/components/settings/settings-section";
-import { ModelPicker, useModelSettings } from "@/components/model-picker/model-picker";
-import { ProviderDialog, visibleProviders } from "@/components/model-picker/provider-dialog";
-import { ProviderLogo } from "@/components/model-picker/provider-logo";
+import { engineNote } from "@/components/model-picker/engine-note";
 import { modelMessages as m } from "@/components/model-picker/model-picker.messages";
+import { ModelName } from "@/components/model-picker/model-name";
+import { useModelSettings } from "@/components/model-picker/use-model-settings";
+import { WorkspaceModelPicker } from "@/components/model-picker/workspace-model-picker";
+import {
+  engineProviders,
+  visibleProviders,
+  WorkspaceProviderDialog,
+  type KeyProvider,
+} from "@/components/model-picker/workspace-provider-dialog";
+import { SettingsItem } from "@/components/settings/settings-item";
+import { Button } from "@/components/ui/button";
+import { LoadError } from "@/components/ui/load-error";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Text } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
-import type { LlmProvider } from "@/lib/database/types";
-import { llmProviderContentEditoralog as catalog } from "@/lib/providers/shared/catalog";
+import {
+  hyperlocaliseImageModelId,
+  hyperlocaliseTranscribeModelId,
+  hyperlocaliseTtsModelId,
+  hyperlocaliseVideoModelId,
+} from "@/lib/providers/managed-model-ids";
 import {
   capabilities,
-  type ModelChoice,
+  choiceProviderLabel,
+  isMachineTranslationChoice,
+  translationModelFor,
   type ModelCapability,
+  type ModelChoice,
+  type ModelPreferenceUpdate,
 } from "@/lib/providers/shared/model-preferences";
+import { DefaultModels } from "@/packages/ai/setting-default-models/default-models";
 import {
-  includedAgentCapabilityIds,
-  getIncludedAgentCapabilityModel,
-} from "./ai-engine-agent-capabilities";
-import { aiEnginePageContentMessages as legacy } from "./ai-engine-page-content.messages";
+  IncludedModels,
+  type IncludedModel,
+} from "@/packages/ai/setting-default-models/included-models";
+import { LanguageModels } from "@/packages/ai/setting-default-models/language-models";
+import { ModelProviders } from "@/packages/ai/setting-default-models/model-providers";
 
-const includedNames = {
-  tts: legacy.capabilityTtsName,
-  transcribe: legacy.capabilityTranscribeName,
-  image: legacy.capabilityImageName,
-  video: legacy.capabilityVideoName,
-};
+import { aiEnginePageMessages as messages } from "./ai-engine-page-content.messages";
+
+const INCLUDED_MODELS: IncludedModel[] = [
+  { task: "tts", model: hyperlocaliseTtsModelId },
+  { task: "transcribe", model: hyperlocaliseTranscribeModelId },
+  { task: "image", model: hyperlocaliseImageModelId },
+  { task: "video", model: hyperlocaliseVideoModelId },
+];
+
+/** The picker that is open: one of a task, or of a language with its own model. */
+type PickerId = ModelCapability | `language:${string}`;
+
+/** Only translation can use a machine translation engine. */
+function toUpdate(capability: ModelCapability, choice: ModelChoice): ModelPreferenceUpdate | null {
+  if (capability === "translation") return { capability, choice };
+  return isMachineTranslationChoice(choice) ? null : { capability, choice };
+}
 
 export function AiEnginePageContent({
   organizationSlug,
   canManageAiEngine,
+  canRunEvals = false,
 }: {
   organizationSlug: string;
   canManageAiEngine: boolean;
+  /** Admins and localization managers, once the workspace has evals. */
+  canRunEvals?: boolean;
 }) {
-  const { formatMessage: t, formatDate } = useIntl();
+  const { formatMessage: t } = useIntl();
   const client = useQueryClient();
-  const [provider, setProvider] = useState<LlmProvider>();
-  const [included, setIncluded] = useState(false);
-  const [openPicker, setOpenPicker] = useState<ModelCapability>();
+  const [provider, setProvider] = useState<KeyProvider>();
+  const [openPicker, setOpenPicker] = useState<PickerId>();
   const query = useModelSettings(organizationSlug, canManageAiEngine);
   const settings = query.data;
-  const save = useMutation({
-    mutationFn: async (json: { capability: ModelCapability; choice: ModelChoice }) => {
+
+  async function savePreference(update: ModelPreferenceUpdate) {
+    try {
       const res = await apiClient.api.orgs[":organizationSlug"]["provider-credential"].models.$put({
         param: { organizationSlug },
-        json,
+        json: update,
       });
       if (!res.ok) throw new Error("model_save_failed");
-      return (await res.json()).preferences;
-    },
-    onSuccess: (preferences) => {
+      const { preferences } = await res.json();
       client.setQueryData(["provider-credential", organizationSlug, "models"], {
         ...settings,
         preferences,
       });
-      toast.success(t(m.saved));
-    },
-    onError: () => toast.error(t(m.saveFailed)),
-    onSettled: () =>
-      client.invalidateQueries({ queryKey: ["provider-credential", organizationSlug] }),
-  });
+    } finally {
+      void client.invalidateQueries({ queryKey: ["provider-credential", organizationSlug] });
+    }
+  }
+
+  function describe(capability: ModelCapability) {
+    const translation = settings?.preferences.translation;
+    return capability === "translation" && translation && isMachineTranslationChoice(translation)
+      ? `${t(m.translationHint)} ${engineNote(t, [translation])} ${t(m.laraEditorSuggestions)}`
+      : t(m[`${capability}Hint`]);
+  }
+
   const providers = Array.from(
-    new Set([...visibleProviders, ...(settings?.connections.map((k) => k.provider) ?? [])]),
+    new Set<KeyProvider>([
+      ...visibleProviders,
+      ...(settings?.connections.map((k) => k.provider) ?? []),
+      ...engineProviders,
+    ]),
   );
+  const connections = [...(settings?.connections ?? []), ...(settings?.engineConnections ?? [])];
+
   return (
     <main
-      className="mx-auto flex w-full max-w-[860px] flex-col gap-7"
+      className="mx-auto flex w-full max-w-[860px] flex-col gap-8"
       data-testid={settings || !canManageAiEngine ? "page-ai-engine" : undefined}
     >
       <PageHeader titleVisibility="visible" title={t(m.title)} description={t(m.intro)} />
       {!canManageAiEngine ? (
-        <p>{t(m.noAccess)}</p>
+        <Text size="inherit">{t(m.noAccess)}</Text>
       ) : query.isLoading ? (
         <Skeleton height={72} width="full" />
       ) : !settings ? (
         <LoadError title={t(m.loadFailed)} onRetry={() => void query.refetch()} />
       ) : (
         <>
-          <SettingsSection title={t(m.preferences)}>
-            {capabilities.map((capability) => (
-              <SettingsItem
-                key={capability}
-                label={t(m[capability])}
-                description={t(m[`${capability}Hint`])}
-                className="max-sm:flex-col max-sm:items-stretch max-sm:gap-3"
-              >
-                <ModelPicker
-                  organizationSlug={organizationSlug}
-                  settings={settings}
-                  label={t(m[capability])}
-                  value={settings.preferences[capability]}
-                  disabled={!settings.canManage || save.isPending}
-                  open={openPicker === capability}
-                  onOpenChange={(open) => setOpenPicker(open ? capability : undefined)}
-                  onChange={(choice) => {
-                    if (choice) save.mutate({ capability, choice });
-                  }}
-                />
-              </SettingsItem>
-            ))}
-          </SettingsSection>
-          <SettingsSection title={t(m.providers)} description={t(m.providersHint)}>
-            <div className="divide-y overflow-hidden rounded-xl border bg-card">
-              {providers.map((p) => {
-                const connection = settings.connections.find((k) => k.provider === p);
-                const name = catalog[p].label;
-                return (
-                  <Box
-                    key={p}
-                    display="flex"
-                    alignY="center"
-                    spacing="1.5u"
-                    paddingX="2u"
-                    paddingY="1.5u"
-                    data-testid={`ai-provider-${p}`}
-                  >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
-                      <ProviderLogo provider={p} large />
-                    </span>
-                    <Text tagName="div" minWidth="0" flexSize="grow" size="small">
-                      <Text tagName="div" weight="medium" size="inherit">
-                        {name}
-                      </Text>
-                      <Text tone="subtle" size="inherit">
-                        {connection
-                          ? [
-                              connection.maskedApiKeySuffix,
-                              connection.lastValidatedAt
-                                ? t(m.verified, { date: formatDate(connection.lastValidatedAt) })
-                                : t(m.connected),
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")
-                          : t(m.keyHint, { provider: name })}
-                      </Text>
-                    </Text>
-                    <span
-                      className={
-                        connection
-                          ? "hidden rounded-full bg-success-muted px-2 py-1 text-xs text-success sm:block"
-                          : "hidden rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground sm:block"
-                      }
-                    >
-                      {t(connection ? m.connected : m.notConnected)}
-                    </span>
-                    {settings.canManage && (
-                      <Button
-                        variant="outline"
-                        className="min-w-24"
-                        aria-label={t(connection ? m.manageTitle : m.connectTitle, {
-                          provider: name,
-                        })}
-                        onClick={() => setProvider(p)}
-                      >
-                        {t(connection ? m.manage : m.connect)}
-                      </Button>
-                    )}
-                  </Box>
-                );
-              })}
-            </div>
-          </SettingsSection>
-          <section>
-            <SettingsItem
-              label={t(m.included)}
-              description={t(m.includedHint)}
-              className="max-sm:flex-col max-sm:items-start max-sm:gap-1"
-            >
-              <Button
-                variant="ghost"
-                aria-expanded={included}
-                onClick={() => setIncluded(!included)}
-              >
-                {t(included ? m.hide : m.view)}
-                <CaretDownIcon className={included ? "rotate-180" : ""} />
+          <DefaultModels
+            tasks={capabilities.map((id) => ({
+              id,
+              label: t(m[id]),
+              description: describe(id),
+            }))}
+            onChange={(_capability, update: ModelPreferenceUpdate) => savePreference(update)}
+            renderPicker={({ id, label }, { isSaving, onChange }) => (
+              <WorkspaceModelPicker
+                organizationSlug={organizationSlug}
+                settings={settings}
+                machineTranslation={id === "translation"}
+                label={label}
+                value={settings.preferences[id]}
+                disabled={!settings.canManage || isSaving}
+                open={openPicker === id}
+                onOpenChange={(open) => setOpenPicker(open ? id : undefined)}
+                onChange={(choice) => {
+                  const update = choice && toUpdate(id, choice);
+                  if (update) onChange(update);
+                }}
+              />
+            )}
+          />
+          <LanguageModels
+            locales={Object.keys(settings.preferences.translationByLocale)}
+            defaultModel={<ModelName model={settings.preferences.translation} />}
+            canManage={settings.canManage}
+            onAdd={async (locale) => {
+              const choice = translationModelFor(settings.preferences, locale);
+              await savePreference({ capability: "translationByLocale", locale, choice });
+              setOpenPicker(`language:${locale}`);
+            }}
+            onChange={(locale, choice: ModelChoice) =>
+              savePreference({ capability: "translationByLocale", locale, choice })
+            }
+            onRemove={(locale) =>
+              savePreference({ capability: "translationByLocale", locale, choice: null })
+            }
+            renderPicker={({ locale, label }, { isSaving, onChange }) => (
+              <WorkspaceModelPicker
+                organizationSlug={organizationSlug}
+                settings={settings}
+                machineTranslation
+                variant="pill"
+                showCaret
+                label={label}
+                value={translationModelFor(settings.preferences, locale)}
+                disabled={!settings.canManage || isSaving}
+                open={openPicker === `language:${locale}`}
+                onOpenChange={(open) => setOpenPicker(open ? `language:${locale}` : undefined)}
+                onChange={(choice) => choice && onChange(choice)}
+              />
+            )}
+          />
+          <ModelProviders
+            providers={providers.map((id) => {
+              const connection = connections.find((item) => item.provider === id);
+              return {
+                id,
+                name: choiceProviderLabel(id),
+                connection: connection && {
+                  keyHint: connection.maskedApiKeySuffix,
+                  checkedAt: connection.lastValidatedAt,
+                },
+              };
+            })}
+            onOpen={settings.canManage ? setProvider : undefined}
+          />
+          {canRunEvals ? (
+            <SettingsItem label={t(messages.evals)} description={t(messages.evalsHint)}>
+              <Button variant="outline" render={<Link href={`/org/${organizationSlug}/evals`} />}>
+                {t(messages.openEvals)}
               </Button>
             </SettingsItem>
-            {included &&
-              includedAgentCapabilityIds.map((id) => (
-                <SettingsItem
-                  key={id}
-                  label={t(includedNames[id])}
-                  className="max-sm:flex-col max-sm:items-start max-sm:gap-2"
-                >
-                  <Text tagName="span" size="small" tone="subtle">
-                    {getIncludedAgentCapabilityModel(id)}
-                  </Text>
-                </SettingsItem>
-              ))}
-          </section>
+          ) : null}
+          <IncludedModels models={INCLUDED_MODELS} />
           {provider && (
-            <ProviderDialog
+            <WorkspaceProviderDialog
               initialProvider={provider}
               organizationSlug={organizationSlug}
               settings={settings}

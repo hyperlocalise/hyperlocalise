@@ -12,23 +12,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
-
 import { cn } from "@/lib/primitives/cn";
 
-export type SparklineTone = "primary" | "neutral" | "positive" | "critical";
+import { pointCenter, useChartReader } from "./use-chart-reader";
+
+/** `critical` and `warning` only for a figure that is itself bad news, such as open errors. */
+export type SparklineTone = "primary" | "critical" | "warning";
 
 const TONES: Record<SparklineTone, string> = {
-  primary: "text-primary",
-  neutral: "text-muted-foreground",
-  positive: "text-success",
+  primary: "text-chart-1",
   critical: "text-destructive",
+  warning: "text-warning-solid",
 };
 
-const HEIGHTS = { small: "h-8", medium: "h-10", large: "h-16" } as const;
+const HEIGHTS = { small: "h-8", medium: "h-10", large: "h-14" } as const;
 
-/** Bars keep this share of the height, so a day with nothing in it still shows as a day. */
-const MIN_BAR = 0.25;
+/** The widest a bar and its gap get, in pixels, so that two bars are not two blocks. */
+const BAR_SLOT = 32;
 
 /** Where each value sits between the bottom (0) and the top (1). */
 function toRatios(values: readonly number[], baseline: "zero" | "fit") {
@@ -46,12 +46,17 @@ function toRatios(values: readonly number[], baseline: "zero" | "fit") {
 type SparklineProps = {
   /** Oldest first. Draws nothing with fewer than two. */
   values: readonly number[];
-  /** `bars` for a few separate counts, such as one for each day of a week. */
-  shape?: "area" | "bars";
-  /** `fit` zooms in on the range the values cover, for a figure that is never near zero. */
+  /**
+   * `bars` for a few separate counts, such as one for each day of a week: they start at 0, a 0 has no
+   * bar, and the newest is strongest.
+   */
+  shape?: "line" | "bars";
+  /** `fit` zooms a line in on the range its values cover, for a figure that is never near zero. */
   baseline?: "zero" | "fit";
   tone?: SparklineTone;
   size?: keyof typeof HEIGHTS;
+  /** The first and the last date, below the chart: ["Dec 12", "Dec 23"]. */
+  ends?: readonly [string, string];
 } & (
   | {
       /** What the chart shows. With `pointLabels`, the reader can move through the points. */
@@ -64,118 +69,93 @@ type SparklineProps = {
 );
 
 /**
- * A small chart without axes, for the course of one figure. Time always runs left to right, in
- * right-to-left languages too, like the larger charts.
+ * A small chart without a scale, for the course of one figure beside its number. Time always runs
+ * left to right, in right-to-left languages too, like the larger charts. Whether a change is good
+ * news is said by the change itself (`Stat`), not by the color of the chart.
  */
 export function Sparkline({
   values,
-  shape = "area",
+  shape = "line",
   baseline = "zero",
   tone = "primary",
   size = "medium",
+  ends,
   label,
   pointLabels,
 }: SparklineProps) {
-  const [active, setActive] = useState<number | null>(null);
+  const last = values.length - 1;
+  const { active, readerProps } = useChartReader({ count: values.length, shape });
   if (values.length < 2) return null;
 
-  const last = values.length - 1;
-  const ratios = toRatios(values, baseline);
-  // Data can get shorter while a point is active.
-  const current = active === null ? null : Math.min(active, last);
-  const frame = cn("relative w-full min-w-0", HEIGHTS[size], TONES[tone]);
+  const ratios = toRatios(values, shape === "bars" ? "zero" : baseline);
   const plot =
     shape === "bars" ? (
-      <Bars ratios={ratios} active={current} />
+      <Bars ratios={ratios} active={active} />
     ) : (
-      <Area ratios={ratios} active={current} />
+      <Line ratios={ratios} active={active} filled={baseline === "zero"} />
     );
-
-  if (!pointLabels) {
-    return (
-      <div aria-hidden data-slot="sparkline" dir="ltr" className={frame}>
-        {plot}
-      </div>
-    );
-  }
-
-  const pointAt = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const share = box.width ? (event.clientX - box.left) / box.width : 1;
-    const index = shape === "bars" ? Math.floor(share * values.length) : Math.round(share * last);
-    setActive(Math.min(Math.max(index, 0), last));
-  };
-  const moveWithKeys = (event: KeyboardEvent<HTMLDivElement>) => {
-    const from = current ?? last;
-    const next = {
-      ArrowLeft: from - 1,
-      ArrowDown: from - 1,
-      ArrowRight: from + 1,
-      ArrowUp: from + 1,
-      Home: 0,
-      End: last,
-    }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    setActive(Math.min(Math.max(next, 0), last));
-  };
-  const center = current === null ? 0 : pointCenter(current, values.length, shape);
+  const frame = cn("relative w-full min-w-0", HEIGHTS[size], TONES[tone]);
+  const center = active === null ? 0 : pointCenter(active, values.length, shape);
 
   return (
     <div
       data-slot="sparkline"
+      aria-hidden={pointLabels ? undefined : true}
       dir="ltr"
-      // A read-only slider lets screen readers step through the points like a keyboard user does.
-      role="slider"
-      tabIndex={0}
-      aria-readonly
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={last}
-      aria-valuenow={current ?? last}
-      aria-valuetext={pointLabels[current ?? last]}
-      className={cn(
-        frame,
-        "touch-pan-y rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-      )}
-      onPointerMove={pointAt}
-      onPointerDown={pointAt}
-      onPointerLeave={() => setActive(null)}
-      onFocus={() => setActive((index) => index ?? last)}
-      onBlur={() => setActive(null)}
-      onKeyDown={moveWithKeys}
+      style={shape === "bars" ? { maxWidth: values.length * BAR_SLOT } : undefined}
     >
-      {plot}
-      {current === null ? null : (
-        <span
-          aria-hidden
-          data-slot="sparkline-readout"
-          // Shifted by its own share of the width, so it never leaves the chart at either end.
-          style={{ left: `${center}%`, transform: `translateX(-${center}%)` }}
-          className="pointer-events-none absolute bottom-full z-10 mb-1 w-max max-w-full rounded-2xl bg-foreground px-3 py-1.5 text-xs text-background tabular-nums"
+      {pointLabels ? (
+        <div
+          {...readerProps}
+          aria-label={label}
+          aria-valuetext={pointLabels[active ?? last]}
+          className={cn(
+            frame,
+            "touch-pan-y rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          )}
         >
-          <bdi>{pointLabels[current]}</bdi>
-        </span>
+          {plot}
+          {active === null ? null : (
+            <span
+              aria-hidden
+              data-slot="sparkline-readout"
+              // Shifted by its own share of the width, so it never leaves the chart at either end.
+              style={{ left: `${center}%`, transform: `translateX(-${center}%)` }}
+              className="pointer-events-none absolute bottom-full z-10 mb-1 w-max max-w-48 rounded-lg border border-border bg-popover px-3 py-1.5 text-xs font-medium text-popover-foreground tabular-nums shadow-floating"
+            >
+              <bdi>{pointLabels[active]}</bdi>
+            </span>
+          )}
+        </div>
+      ) : (
+        <div className={frame}>{plot}</div>
       )}
+      {ends ? (
+        <div
+          aria-hidden
+          className="mt-1 flex justify-between gap-2 text-xs leading-4 whitespace-nowrap text-muted-foreground"
+        >
+          <bdi>{ends[0]}</bdi>
+          <bdi>{ends[1]}</bdi>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function pointCenter(index: number, count: number, shape: "area" | "bars") {
-  return shape === "bars" ? ((index + 0.5) / count) * 100 : (index / (count - 1)) * 100;
-}
-
 function Bars({ ratios, active }: { ratios: readonly number[]; active: number | null }) {
+  const strong = active ?? ratios.length - 1;
   return (
-    <div className="flex size-full items-end gap-1">
+    <div className="flex size-full items-end border-b border-foreground/30">
       {ratios.map((ratio, index) => (
         <span
           key={index}
           data-active={index === active || undefined}
-          style={{ height: `${(MIN_BAR + ratio * (1 - MIN_BAR)) * 100}%` }}
+          style={{ height: `${ratio * 100}%` }}
           className={cn(
-            "min-w-0 grow rounded-xs bg-current",
-            active !== null && index !== active && "opacity-50",
+            "mx-px min-w-0 grow basis-0 rounded-t-xs bg-current",
+            ratio > 0 && "min-h-0.5",
+            index !== strong && "opacity-50",
           )}
         />
       ))}
@@ -183,15 +163,26 @@ function Bars({ ratios, active }: { ratios: readonly number[]; active: number | 
   );
 }
 
-function Area({ ratios, active }: { ratios: readonly number[]; active: number | null }) {
+function Line({
+  ratios,
+  active,
+  filled,
+}: {
+  ratios: readonly number[];
+  active: number | null;
+  /** Only when the bottom is 0: a fill says how much there is. */
+  filled: boolean;
+}) {
   // Two units of room at the top and bottom, so the line's stroke is not clipped.
   const y = (ratio: number) => 98 - ratio * 96;
   const points = ratios
     .map(
       (ratio, index) =>
-        `${pointCenter(index, ratios.length, "area").toFixed(2)},${y(ratio).toFixed(2)}`,
+        `${pointCenter(index, ratios.length, "line").toFixed(2)},${y(ratio).toFixed(2)}`,
     )
     .join(" ");
+  // The newest value has the dot until the reader moves it.
+  const marked = active ?? ratios.length - 1;
   return (
     <>
       <svg
@@ -200,25 +191,25 @@ function Area({ ratios, active }: { ratios: readonly number[]; active: number | 
         preserveAspectRatio="none"
         className="block size-full overflow-visible"
       >
-        <polygon points={`0,100 ${points} 100,100`} className="fill-current opacity-10" />
+        {filled ? (
+          <polygon points={`0,100 ${points} 100,100`} className="fill-current opacity-10" />
+        ) : null}
         <polyline
           points={points}
           fill="none"
           stroke="currentColor"
-          strokeWidth={1.5}
+          strokeWidth={2}
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      {active === null ? null : (
-        <span
-          style={{
-            left: `${pointCenter(active, ratios.length, "area")}%`,
-            top: `${y(ratios[active] ?? 0)}%`,
-          }}
-          className="pointer-events-none absolute size-2 -translate-1/2 rounded-full bg-current"
-        />
-      )}
+      <span
+        style={{
+          left: `${pointCenter(marked, ratios.length, "line")}%`,
+          top: `${y(ratios[marked] ?? 0)}%`,
+        }}
+        className="pointer-events-none absolute size-2 -translate-1/2 rounded-full bg-current"
+      />
     </>
   );
 }

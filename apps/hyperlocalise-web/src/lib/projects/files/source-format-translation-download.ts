@@ -24,6 +24,7 @@ import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { createLogger } from "@/lib/log";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
+import { isBilingualDocumentFilename } from "@/lib/projects/files/bilingual-file-inspection";
 import { findLatestReconciledVersionForFile } from "@/lib/projects/files/source-file-segmentation";
 import { applyProjectSourceText } from "@/lib/projects/files/source-text-editing";
 import {
@@ -194,6 +195,8 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
   fileStorageAdapter?: FileStorageAdapter;
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
+  /** Write a pseudo-translation of the source text instead of the translations. */
+  pseudo?: boolean;
   /** Only approved translations; others are written as untranslated. */
   approvedTranslationsOnly?: boolean;
   /** Leave untranslated strings out instead of keeping their source text. */
@@ -230,6 +233,7 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
     readyTranslationsOnly: true,
     approvedTranslationsOnly: input.approvedTranslationsOnly,
     branchName: input.branchName,
+    pseudo: input.pseudo,
   });
   if (translations.loadedKeyCount === 0) {
     // The JSON download reports a file without strings.
@@ -326,6 +330,10 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
       values,
       sourceSpans,
       ...(input.skipUntranslatedStrings ? { skipUntranslated: true } : {}),
+      // A pseudo-translation is approved by nobody.
+      ...(isBilingualDocumentFilename(input.sourcePath) && !input.pseudo
+        ? { approvedKeys: translations.approvedKeys }
+        : {}),
     }),
   );
   if (isErr(rendered)) {

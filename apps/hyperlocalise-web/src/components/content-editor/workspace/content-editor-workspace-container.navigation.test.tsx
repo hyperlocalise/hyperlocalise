@@ -226,12 +226,12 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
 
     await waitForTargetEditor();
     typeIntoActiveContentEditorTarget(" unsaved");
-    await user.click(await screen.findByRole("button", { name: "Filter queue" }));
+    await user.click(await screen.findByRole("button", { name: /^Filter queue/ }));
     await user.click(await screen.findByRole("menuitem", { name: "Status" }));
-    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Approved" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Approved" }));
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Filter queue" })).toHaveTextContent("Approved");
+    expect(screen.getByRole("button", { name: "Status: Approved. Change" })).toBeInTheDocument();
   });
 });
 

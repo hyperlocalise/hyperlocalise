@@ -20,8 +20,10 @@ import { cn } from "@/lib/primitives/cn";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Box } from "./layout/box";
+import { Column } from "./layout/column";
 import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
+import { PageActions } from "./page-actions";
 import { Text, Title, TypographyP } from "./typography";
 
 /**
@@ -40,6 +42,11 @@ type PageHeaderBaseProps = {
   statusLabel?: string;
   /** Page-level actions. The primary action goes last so it sits at the end of the row. */
   actions?: ReactNode;
+  /**
+   * What goes before the actions but stays at the top on a phone: search, filters, a badge, and
+   * buttons that are not the reason people came.
+   */
+  controls?: ReactNode;
   /** Toolbar content, such as search and filters, shown at the start of the controls row. */
   children?: ReactNode;
 };
@@ -70,10 +77,10 @@ export type PageHeaderProps = ShellTitlePageHeaderProps | VisibleTitlePageHeader
 
 /** The top of a page: its single `h1`, and what people can do with the whole page. */
 export function PageHeader(props: PageHeaderProps) {
-  const { title, statusLabel, actions, children } = props;
+  const { title, statusLabel, controls, actions, children } = props;
 
   if (props.titleVisibility !== "visible") {
-    const hasControls = Boolean(children || statusLabel || actions);
+    const hasControls = Boolean(children || statusLabel || controls || actions);
     return (
       <>
         <PageHeaderTitle visibility="shell">{title}</PageHeaderTitle>
@@ -82,6 +89,8 @@ export function PageHeader(props: PageHeaderProps) {
             data-slot="page-header"
             className={cn(
               "flex flex-col gap-3 sm:flex-row sm:items-center",
+              // On a phone the actions move to the bottom bar, which can leave nothing here.
+              "not-has-[>:not(:empty)]:hidden",
               children ? "sm:justify-between" : "sm:justify-end",
             )}
           >
@@ -90,7 +99,9 @@ export function PageHeader(props: PageHeaderProps) {
                 {children}
               </Box>
             ) : null}
-            <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
+            <PageHeaderActions statusLabel={statusLabel} controls={controls}>
+              {actions}
+            </PageHeaderActions>
           </div>
         ) : null}
       </>
@@ -101,43 +112,57 @@ export function PageHeader(props: PageHeaderProps) {
   return (
     <header data-slot="page-header" className="flex flex-col gap-3">
       {back ? (
-        <Button variant="ghost" size="sm" width="content" className="-ms-2" render={back.link}>
+        <Button variant="ghost" size="sm" width="content" flushStart render={back.link}>
           <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
           {back.label}
         </Button>
       ) : null}
-      <Row spacing="1.5u" alignY="start" alignX="spaceBetween" collapseBelow="small">
-        <Box display="flex" minWidth="0" flexSize="grow" alignY="start" spacing="1u">
-          {icon
-            ? createElement(icon, {
-                "aria-hidden": true,
-                className: "mt-1 size-5 shrink-0 text-muted-foreground",
-              })
-            : null}
-          <Rows spacing="0.5u" minWidth="0">
-            {badge ? (
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+      <Row
+        spacing="1.5u"
+        alignY="start"
+        alignX="spaceBetween"
+        wrap="wrap"
+        constrainChildren={false}
+        collapseBelow="small"
+      >
+        {/* Actions too wide to sit beside this much title go below it. */}
+        <Column width="fluid" minWidth="16rem">
+          <Box display="flex" minWidth="0" alignY="start" spacing="1u">
+            {icon
+              ? createElement(icon, {
+                  "aria-hidden": true,
+                  className: "mt-1 size-5 shrink-0 text-muted-foreground",
+                })
+              : null}
+            <Rows spacing="0.5u" minWidth="0">
+              {badge ? (
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <PageHeaderTitle visibility="visible">{title}</PageHeaderTitle>
+                  {badge}
+                </div>
+              ) : (
                 <PageHeaderTitle visibility="visible">{title}</PageHeaderTitle>
-                {badge}
-              </div>
-            ) : (
-              <PageHeaderTitle visibility="visible">{title}</PageHeaderTitle>
-            )}
-            {description ? <PageHeaderDescription>{description}</PageHeaderDescription> : null}
-            {meta ? (
-              <Text
-                tagName="div"
-                data-slot="page-header-meta"
-                size="small"
-                tone="subtle"
-                className="flex flex-wrap items-center gap-x-2 gap-y-1"
-              >
-                {meta}
-              </Text>
-            ) : null}
-          </Rows>
-        </Box>
-        <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
+              )}
+              {description ? <PageHeaderDescription>{description}</PageHeaderDescription> : null}
+              {meta ? (
+                <Text tagName="div" data-slot="page-header-meta" size="small" tone="subtle">
+                  <Row
+                    spacing="1u"
+                    spacingY="0.5u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                  >
+                    {meta}
+                  </Row>
+                </Text>
+              ) : null}
+            </Rows>
+          </Box>
+        </Column>
+        <PageHeaderActions statusLabel={statusLabel} controls={controls}>
+          {actions}
+        </PageHeaderActions>
       </Row>
       {children ? <Box minWidth="0">{children}</Box> : null}
     </header>
@@ -158,7 +183,9 @@ export function PageHeaderTitle({
       typographyRole="page-title"
       data-slot="page-header-title"
       wrapStyle="balance"
-      className={cn(visibility === "shell" ? "sr-only" : "min-w-0 break-words")}
+      minWidth="0"
+      breakBehavior="word"
+      visuallyHidden={visibility === "shell"}
     >
       {children}
     </Title>
@@ -168,11 +195,11 @@ export function PageHeaderTitle({
 export function PageHeaderDescription({ children }: { children: ReactNode }) {
   return (
     <TypographyP
+      maxWidth="34rem"
       data-slot="page-header-description"
       size="small"
       tone="subtle"
       wrapStyle="pretty"
-      className="max-w-prose"
     >
       {children}
     </TypographyP>
@@ -181,35 +208,34 @@ export function PageHeaderDescription({ children }: { children: ReactNode }) {
 
 export function PageHeaderStatus({ children }: { children: ReactNode }) {
   return (
-    <Badge
-      data-slot="page-header-status"
-      variant="outline"
-      className="h-8 rounded-lg border-border bg-muted text-subtle-foreground"
-    >
+    <Badge data-slot="page-header-status" intent="neutral" appearance="muted">
       {children}
     </Badge>
   );
 }
 
-/** Status first, then actions; the primary action should be the last child. */
+/** Status first, then controls, then actions; the primary action should be the last child. */
 export function PageHeaderActions({
   statusLabel,
+  controls,
   children,
 }: {
   statusLabel?: string;
+  controls?: ReactNode;
   children?: ReactNode;
 }) {
-  if (!statusLabel && !children) {
+  if (!statusLabel && !controls && !children) {
     return null;
   }
 
   return (
     <div
       data-slot="page-header-actions"
-      className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end"
+      className="flex max-w-full flex-wrap items-center gap-2 empty:hidden sm:justify-end"
     >
       {statusLabel ? <PageHeaderStatus>{statusLabel}</PageHeaderStatus> : null}
-      {children}
+      {controls}
+      {children ? <PageActions>{children}</PageActions> : null}
     </div>
   );
 }

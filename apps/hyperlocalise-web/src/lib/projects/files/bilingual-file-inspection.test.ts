@@ -10,16 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import JSZip from "jszip";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   inspectBilingualFile,
+  inspectTranslationFile,
   inspectBilingualXliff,
   inspectXcstrings,
   isTranslationFileCompatible,
   isDifferentLanguage,
   matchProjectLocale,
   matchProjectLocaleInFilename,
+  matchProjectLocaleInPath,
   matchSourcePathForTranslationFile,
   readFileSourceLocale,
   removeXliffTargets,
@@ -317,6 +320,38 @@ describe("isDifferentLanguage", () => {
   });
 });
 
+describe("matchProjectLocaleInPath", () => {
+  const targets = ["fr-FR", "fr-CA", "de-DE", "id", "sr-Latn", "pt-BR", "zh-Hans"];
+
+  it.each([
+    ["res/values-de/strings.xml", "de-DE"],
+    ["values-fr-rCA/strings.xml", "fr-CA"],
+    ["values-fr-rFR-night/strings.xml", "fr-FR"],
+    ["values-b+sr+Latn/strings.xml", "sr-Latn"],
+    ["values-in/strings.xml", "id"],
+    ["App/de.lproj/Localizable.strings", "de-DE"],
+    ["zh-Hans.lproj/Localizable.strings", "zh-Hans"],
+    ["locales/pt_BR/LC_MESSAGES/app.po", "pt-BR"],
+    ["locales/de/common.json", "de-DE"],
+    ["de/app.fr-FR.json", "fr-FR"],
+  ])("reads %s as %s", (path, locale) => {
+    expect(matchProjectLocaleInPath(path, targets)).toBe(locale);
+  });
+
+  it.each([
+    "strings.xml",
+    "res/values/strings.xml",
+    "res/values-night/strings.xml",
+    "res/values-v21/strings.xml",
+    "res/values-sw600dp/strings.xml",
+    "values-fr/strings.xml",
+    "Base.lproj/Localizable.strings",
+    "es.lproj/Localizable.strings",
+  ])("finds no single target locale in %s", (path) => {
+    expect(matchProjectLocaleInPath(path, targets)).toBeNull();
+  });
+});
+
 describe("matchProjectLocaleInFilename", () => {
   const targets = ["fr-FR", "de-DE", "it-IT"];
 
@@ -459,5 +494,41 @@ describe("removeXliffTargets", () => {
     expect(removeXliffTargets(content)).toEqual(content);
     // As a workflow step gets it.
     expect(removeXliffTargets(new Uint8Array(content))).toEqual(content);
+  });
+});
+
+describe("Trados and memoQ files", () => {
+  const trados = `<xliff version="1.2" xmlns:sdl="http://sdl.com/FileTypes/SdlXliff/1.0"><file source-language="en-US" target-language="fr-FR"><body><trans-unit id="a"><source>One. Two. Three.</source><seg-source><g id="1"><mrk mtype="seg" mid="1">One.</mrk> <mrk mtype="seg" mid="2">Two.</mrk> <mrk mtype="seg" mid="3">Three.</mrk></g></seg-source><target><g id="1"><mrk mtype="seg" mid="1"><mrk mtype="x-sdl-comment" sdl:cid="c">Un.</mrk></mrk> <mrk mtype="seg" mid="2"/> <mrk mtype="seg" mid="3"></mrk></g></target></trans-unit></body></file></xliff>`;
+  const memoQ = `<xliff version="1.2" xmlns:mq="MQXliff"><file source-language="en" target-language="fr"><body><trans-unit id="1" mq:status="ManuallyConfirmed"><source>Hello</source><target>Bonjour</target><mq:historical-unit id="0"><source>Hi</source><target>Salut</target></mq:historical-unit></trans-unit><trans-unit id="2"><source>Bye</source><target></target></trans-unit></body></file></xliff>`;
+
+  it("counts the segments of a Trados file, not its units", async () => {
+    await expect(inspectBilingualFile(new File([trados], "menu.sdlxliff"))).resolves.toEqual({
+      format: "xliff",
+      sourceLocale: "en-US",
+      totalUnits: 3,
+      targets: [{ locale: "fr-FR", translatedUnits: 1 }],
+    });
+  });
+
+  it("leaves memoQ's earlier versions out of the count", async () => {
+    await expect(inspectTranslationFile(new File([memoQ], "a.mqxliff"))).resolves.toMatchObject({
+      totalUnits: 2,
+      targets: [{ locale: "fr", translatedUnits: 1 }],
+    });
+  });
+
+  it("reads the document inside a zipped memoQ file", async () => {
+    const archive = new JSZip();
+    archive.file("document.mqxliff", memoQ);
+    archive.file("skeleton.xml", "<skeleton/>");
+    const file = new File([await archive.generateAsync({ type: "arraybuffer" })], "a.mqxlz");
+
+    await expect(inspectTranslationFile(file)).resolves.toMatchObject({ totalUnits: 2 });
+    await expect(readFileSourceLocale(file)).resolves.toBe("en");
+  });
+
+  it("fits only a source file of the same tool", () => {
+    expect(isTranslationFileCompatible("menu.mqxlz", "menu.mqxliff")).toBe(true);
+    expect(isTranslationFileCompatible("menu.sdlxliff", "menu.docx")).toBe(false);
   });
 });

@@ -18,19 +18,21 @@ import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { dailySeriesDays } from "@/lib/workspace/overview-snapshot-model";
+import { dailySeriesDays } from "@/packages/workspace/viewing-overview/overview";
+import type { OverviewMode } from "@/packages/workspace/viewing-overview/overview-mode";
 
-import { dashboardOverviewEmptyFixture, dashboardOverviewFixture } from "./dashboard.fixture";
-import { DashboardPageView } from "./dashboard-page-view";
 import {
   overviewAttentionStateFixture,
   overviewCaughtUpSnapshotFixture,
   overviewCaughtUpStateFixture,
   overviewDefaultStateFixture,
+  overviewEmptyFixture,
+  overviewFixture,
   overviewPersonalStateFixture,
   overviewSetupStateFixture,
-} from "./overview-state.fixture";
-import type { OverviewMode } from "./overview-state-model";
+} from "@/packages/workspace/viewing-overview/viewing-overview.fixture";
+
+import { DashboardPageView } from "./dashboard-page-view";
 
 vi.mock("next/image", () => ({
   default: ({ alt }: { alt?: string }) => <img alt={alt ?? ""} />,
@@ -48,7 +50,7 @@ function renderDashboard(props: Partial<ComponentProps<typeof DashboardPageView>
       <TooltipProvider>
         <DashboardPageView
           organizationSlug="acme"
-          overview={dashboardOverviewFixture}
+          overview={overviewFixture}
           adaptive={overviewDefaultStateFixture}
           automationsEnabled
           onNewRequest={() => undefined}
@@ -75,7 +77,7 @@ describe("DashboardPageView sparkline", () => {
     const jobsChart = screen.getByRole("slider", { name: /Jobs by day:/ });
     expect(jobsChart).toHaveAccessibleName("Jobs by day: 4, 6, 5, 8, 7, 9, 9");
 
-    const jobsCounts = dashboardOverviewFixture.metrics.jobs.series;
+    const jobsCounts = overviewFixture.metrics.jobs.series;
     const labels = dailySeriesDays().map((day, index) =>
       formatBarLabel(day, jobsCounts[index] ?? 0),
     );
@@ -91,7 +93,7 @@ describe("DashboardPageView section status", () => {
   it("makes the failed activity row one link with its status", () => {
     renderDashboard();
 
-    const failedItem = dashboardOverviewFixture.activity[0]!;
+    const failedItem = overviewFixture.activity[0]!;
     const links = screen
       .getAllByRole("link")
       .filter((link) => link.getAttribute("href") === failedItem.href);
@@ -104,8 +106,8 @@ describe("DashboardPageView section status", () => {
   it("shows project icons and descriptions alongside recent timestamps", () => {
     renderDashboard();
 
-    const project = dashboardOverviewFixture.projects[0]!;
-    const automation = dashboardOverviewFixture.automations[0]!;
+    const project = overviewFixture.projects[0]!;
+    const automation = overviewFixture.automations[0]!;
     const projectLink = screen
       .getAllByRole("link")
       .find((link) => link.getAttribute("href") === project.href)!;
@@ -132,7 +134,7 @@ describe("DashboardPageView section status", () => {
         <TooltipProvider>
           <DashboardPageView
             organizationSlug="acme"
-            overview={dashboardOverviewFixture}
+            overview={overviewFixture}
             adaptive={overviewDefaultStateFixture}
             automationsEnabled
             sectionStatus={{
@@ -149,12 +151,10 @@ describe("DashboardPageView section status", () => {
     );
 
     expect(screen.getByLabelText("Loading workspace overview")).toBeInTheDocument();
-    expect(screen.getByText("Workspace overview could not be loaded.")).toBeInTheDocument();
-    expect(screen.getByText(dashboardOverviewFixture.projects[0]!.name)).toBeInTheDocument();
-    expect(screen.getByText(dashboardOverviewFixture.board[0]!.title)).toBeInTheDocument();
-    expect(
-      screen.getAllByText(dashboardOverviewFixture.automations[0]!.name).length,
-    ).toBeGreaterThan(0);
+    expect(screen.getByText("Couldn't load the workspace overview.")).toBeInTheDocument();
+    expect(screen.getByText(overviewFixture.projects[0]!.name)).toBeInTheDocument();
+    expect(screen.getByText(overviewFixture.board[0]!.title)).toBeInTheDocument();
+    expect(screen.getAllByText(overviewFixture.automations[0]!.name).length).toBeGreaterThan(0);
   });
 
   it("shows a metrics error instead of zero-filled counts", () => {
@@ -164,7 +164,7 @@ describe("DashboardPageView section status", () => {
           <DashboardPageView
             organizationSlug="acme"
             overview={{
-              ...dashboardOverviewFixture,
+              ...overviewFixture,
               metrics: {
                 jobs: { count: 0, series: [0, 0, 0, 0, 0, 0, 0] },
                 translations: { count: 0, series: [0, 0, 0, 0, 0, 0, 0] },
@@ -187,9 +187,9 @@ describe("DashboardPageView section status", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByText("Workspace overview could not be loaded.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load the workspace overview.")).toBeInTheDocument();
     expect(screen.queryByRole("slider", { name: /Jobs by day:/ })).not.toBeInTheDocument();
-    expect(screen.getByText(dashboardOverviewFixture.projects[0]!.name)).toBeInTheDocument();
+    expect(screen.getByText(overviewFixture.projects[0]!.name)).toBeInTheDocument();
   });
 });
 
@@ -213,7 +213,7 @@ describe("DashboardPageView states", () => {
     expect(screen.getByText("3 items need your attention across 2 projects.")).toBeInTheDocument();
     const section = within(screen.getByRole("region", { name: "Needs your attention" }));
     expect(section.getByText("Sync blocked")).toBeInTheDocument();
-    expect(section.getByText("2 days overdue")).toBeInTheDocument();
+    expect(section.getByText(/^Overdue, /)).toBeInTheDocument();
     expect(section.getByText(/No assignee/)).toBeInTheDocument();
     expect(section.getByText(/Sofia Ruiz/)).toBeInTheDocument();
     expect(section.getByRole("link", { name: /^Assign: Checkout/ })).toHaveAttribute(
@@ -242,10 +242,10 @@ describe("DashboardPageView states", () => {
       },
     });
 
-    expect(screen.getByRole("alert")).toHaveTextContent("could not be loaded");
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load late and failed work");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(retryAttention).toHaveBeenCalledOnce();
-    expect(screen.getByText(dashboardOverviewFixture.projects[0]!.name)).toBeInTheDocument();
+    expect(screen.getByText(overviewFixture.projects[0]!.name)).toBeInTheDocument();
   });
 
   it("puts a translator's assignments first, with what is left in each", () => {
@@ -283,7 +283,7 @@ describe("DashboardPageView states", () => {
     });
 
     expect(screen.queryByText(/You have/)).not.toBeInTheDocument();
-    expect(screen.getByText("Your assignments could not be loaded.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load your assignments.")).toBeInTheDocument();
     expect(screen.queryByText("Nothing is waiting for a reply.")).not.toBeInTheDocument();
   });
 
@@ -320,10 +320,10 @@ describe("DashboardPageView states", () => {
   it("guides a new workspace without charts or a request button", () => {
     renderDashboard({
       adaptive: overviewSetupStateFixture,
-      overview: dashboardOverviewEmptyFixture,
+      overview: overviewEmptyFixture,
     });
 
-    expect(screen.getByText("0 of 3 complete")).toBeInTheDocument();
+    expect(screen.getByText("0 of 6 done")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Create project: Create your first project" }),
     ).toHaveAttribute("href", "/org/acme/projects?create=1");
@@ -356,5 +356,31 @@ describe("DashboardPageView states", () => {
     expect(screen.queryByText("Open queries")).not.toBeInTheDocument();
     expect(screen.queryByText("View queries")).not.toBeInTheDocument();
     expect(screen.queryByText("View automations")).not.toBeInTheDocument();
+  });
+});
+
+describe("DashboardPageView greeting", () => {
+  const greeting = (container: HTMLElement) =>
+    container.querySelector("[data-slot=overview-greeting] [lang]");
+
+  it("greets in the language of the assigned work", () => {
+    const { container } = renderDashboard({ adaptive: overviewPersonalStateFixture });
+
+    expect(greeting(container)).toHaveAttribute("lang", "de-DE");
+    expect(greeting(container)).toHaveTextContent("Guten Morgen");
+  });
+
+  it("greets in a workspace language when everything is done", () => {
+    const { container } = renderDashboard({ adaptive: overviewCaughtUpStateFixture });
+
+    expect(greeting(container)).toBeInTheDocument();
+  });
+
+  it("stays away from late work and new workspaces", () => {
+    for (const adaptive of [overviewAttentionStateFixture, overviewSetupStateFixture]) {
+      const { container, unmount } = renderDashboard({ adaptive });
+      expect(greeting(container)).toBeNull();
+      unmount();
+    }
   });
 });

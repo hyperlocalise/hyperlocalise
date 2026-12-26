@@ -144,7 +144,9 @@ function createThread() {
   return { addReactionMock, getInstallationIdMock, posts, thread };
 }
 
-function createMessage(input: { text?: string; raw?: Record<string, unknown> } = {}): Message {
+function createMessage(
+  input: { text?: string; raw?: Record<string, unknown>; isBot?: boolean } = {},
+): Message {
   return {
     id: "comment_123",
     threadId: "github:owner/repo:pull/42",
@@ -165,10 +167,10 @@ function createMessage(input: { text?: string; raw?: Record<string, unknown> } =
         },
       } satisfies Record<string, unknown>),
     author: {
-      userId: "octocat",
+      userId: "583231",
       userName: "octocat",
       fullName: "Octo Cat",
-      isBot: false,
+      isBot: input.isBot ?? false,
       isMe: false,
     },
     metadata: { dateSent: new Date(), edited: false },
@@ -304,6 +306,41 @@ describe("GitHub command routing", () => {
     expect(posts).toEqual([
       "I can only run `@hyperlocalise` from pull request comments or inline pull request review comments.",
     ]);
+  });
+
+  it("asks GitHub about the person's login, not their number", async () => {
+    const { posts, thread } = createThread();
+    const getCollaboratorPermissionLevel = vi.fn(async () => ({ data: { permission: "read" } }));
+    getInstallationOctokitMock.mockResolvedValueOnce({
+      rest: {
+        pulls: {
+          get: vi.fn(async () => ({
+            data: { head: { ref: "feature/i18n", sha: "head-sha" } },
+          })),
+        },
+        repos: { getCollaboratorPermissionLevel },
+      },
+    });
+
+    await handleMention(thread, createMessage({ text: "@hyperlocalise review" }));
+
+    expect(getCollaboratorPermissionLevel).toHaveBeenCalledWith({
+      owner: "owner",
+      repo: "repo",
+      username: "octocat",
+    });
+    expect(posts).toEqual([
+      "I can only run `@hyperlocalise` commands for repository collaborators with write access.",
+    ]);
+  });
+
+  it("does not answer another bot", async () => {
+    const { posts, thread } = createThread();
+
+    await handleMention(thread, createMessage({ text: "@hyperlocalise review", isBot: true }));
+
+    expect(posts).toEqual([]);
+    expect(enqueueGithubPullRequestReviewMock).not.toHaveBeenCalled();
   });
 
   it("denies repository commands when collaborator permission lookup fails", async () => {

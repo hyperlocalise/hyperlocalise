@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
@@ -60,6 +61,7 @@ func TestSessionAccountGet(t *testing.T) {
 		require.Equal(t, false, body.NotificationPreferences["emailEnabled"])
 		require.Equal(t, "digest", body.NotificationPreferences["emailFormat"])
 		require.Nil(t, body.Preferences)
+		require.WithinDuration(t, time.Now(), body.CreatedAt, time.Hour)
 	})
 }
 

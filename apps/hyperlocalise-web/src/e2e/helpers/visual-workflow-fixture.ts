@@ -14,10 +14,15 @@ import { asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { arrangingStepsMessages } from "@/packages/workflows/arranging-steps/arranging-steps.messages";
+import { editingWorkflowsMessages as messages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
 import { db, schema } from "@/lib/database/client";
 import { createDefaultConfig } from "@/lib/visual-workflows/catalog/node-catalog";
-import type { VisualCatalogType } from "@/lib/visual-workflows/schema/types";
+import type {
+  VisualCatalogType,
+  WorkflowBinding,
+  WorkflowOutputField,
+} from "@/lib/visual-workflows/schema/types";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { openPage, waitForSettledPage } from "../fixtures/browser";
@@ -35,9 +40,23 @@ export type WorkflowNode = {
   config?: Record<string, unknown>;
   /** The steps inside a loop. */
   bodyNodeIds?: string[];
+  /** Settings that are wired to an earlier step, by the setting's name. */
+  inputs?: Record<string, WorkflowBinding>;
+  /** The values that a workflow others may call asks for: only its manual trigger has them. */
+  outputFields?: WorkflowOutputField[];
+  /** What a step with a loop keeps from each pass. */
+  collect?: Record<string, WorkflowBinding>;
 };
-/** From a step to a step, out of the port named here. Most steps have one port, `success`. */
-export type WorkflowEdge = [source: string, target: string, sourcePortId?: string];
+/**
+ * From a step to a step, out of the port named here and into the other. Most steps have one port out,
+ * `success`, and one port in, `input`.
+ */
+export type WorkflowEdge = [
+  source: string,
+  target: string,
+  sourcePortId?: string,
+  targetPortId?: string,
+];
 export type WorkflowDefinition = Record<string, unknown> & {
   nodes: Array<Record<string, unknown> & { id: string }>;
 };
@@ -51,19 +70,19 @@ export function workflowDefinition(
   return {
     schemaVersion: 3,
     name,
-    nodes: nodes.map(({ id, type, config, bodyNodeIds }) => ({
+    nodes: nodes.map(({ id, type, config, ...wiring }) => ({
       id,
       type,
       config: { ...createDefaultConfig(type), ...config },
-      ...(bodyNodeIds ? { bodyNodeIds } : {}),
+      ...wiring,
     })),
-    edges: edges.map(([source, target, sourcePortId = "success"]) => ({
+    edges: edges.map(([source, target, sourcePortId = "success", targetPortId = "input"]) => ({
       id: `${source}-${sourcePortId}-${target}`,
       kind: "execution",
       source,
       target,
       sourcePortId,
-      targetPortId: "input",
+      targetPortId,
     })),
     editor: {
       positions: Object.fromEntries(
@@ -71,6 +90,11 @@ export function workflowDefinition(
       ),
     },
   };
+}
+
+/** The value of an earlier step's output, for a setting that is wired to it. */
+export function outputOf(nodeId: string, ...path: string[]): WorkflowBinding {
+  return { kind: "reference", nodeId, path };
 }
 
 /** A step that only records values, so a test can see that it ran and what it was given. */
@@ -269,7 +293,7 @@ export async function openWorkflowEditor(page: Page, organizationSlug: string, w
     "page-visual-workflow-editor",
   );
   await page
-    .getByRole("button", { name: uiText(messages.testWorkflow), exact: true })
+    .getByRole("button", { name: uiText(arrangingStepsMessages.testWorkflow), exact: true })
     .waitFor({ state: "visible", timeout: 30_000 });
   await waitForSettledPage(page);
 }

@@ -15,8 +15,8 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
+import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -37,7 +37,12 @@ import { localIds } from "../helpers/library-fixture";
 import { type GoSvcMethod, openMembersPage, orgRequest, readMembership } from "../helpers/members";
 import { uiText } from "../helpers/ui-text";
 
-const ADMIN_ONLY_SETTINGS = ["/settings/billing", "/settings/webhooks", "/settings/activity-logs"];
+const ADMIN_ONLY_SETTINGS = [
+  "/settings/billing",
+  "/settings/sign-in",
+  "/settings/webhooks",
+  "/settings/activity-logs",
+];
 
 const ROLES = [
   "admin",
@@ -160,6 +165,7 @@ const ROLE_ACTIONS: readonly RoleAction[] = [
 describe("role-based access", () => {
   useE2eBrowser();
 
+  // @journey people.role
   it("keeps a translator out of admin settings and hides admin actions", async () => {
     const page = getE2ePage();
     const identity = await loginWithRole(page, "translator");
@@ -199,6 +205,7 @@ describe("role-based access", () => {
     ).toBe(0);
   }, 180_000);
 
+  // @journey people.role
   it("lets a localization manager open workspace settings", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -219,6 +226,7 @@ describe("role-based access", () => {
       });
   }, 180_000);
 
+  // @journey people.role
   it("lets each role do only what it may, through the API and on the Members page", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import type { PretranslationOverride } from "@/lib/projects/pretranslation-policy";
 import { randomUUID } from "node:crypto";
 
@@ -44,6 +45,11 @@ import {
   formatJobFailureReason,
 } from "@/lib/projects/jobs/job-failure-details";
 import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
+import {
   assertOrganizationCanEnqueueTranslationJobInTransaction,
   OrganizationJobBudgetExceededError,
 } from "@/lib/security/organization-operation-budget";
@@ -52,9 +58,13 @@ import {
   type SupportedTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 import type { GenerationTrigger } from "@/lib/translation/generation-provenance";
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
 import { nativeFileJobSourceDisplayFields } from "./native-job-source-file-display";
+
+const logger = createLogger("enqueue-file-translation-job");
 
 export type CreateFileTranslationJobInput = {
   organizationId: string;
@@ -253,8 +263,12 @@ async function markFileTranslationJobEnqueueFailed(input: {
       projectId: failedJob.projectId,
       status: "failed",
     });
-  } catch {
+  } catch (error) {
     // Best-effort cleanup; preserve the original enqueue failure response.
+    logger.error(
+      { jobId: input.jobId, projectId: input.projectId, ...safeErrorLogFields(error) },
+      "unqueued file translation job could not be marked as failed",
+    );
   }
 }
 
@@ -274,6 +288,10 @@ async function enqueueFileTranslationJobEvent(input: {
 
     return { ok: true, jobId: input.jobId };
   } catch (error) {
+    logger.error(
+      { jobId: input.jobId, projectId: input.projectId, ...safeErrorLogFields(error) },
+      "file translation job could not be queued",
+    );
     await markFileTranslationJobEnqueueFailed({
       organizationId: input.organizationId,
       jobId: input.jobId,
@@ -289,8 +307,13 @@ async function enqueueFileTranslationJobEvent(input: {
   }
 }
 
+/**
+ * `startsAtOnce` refuses a file with nothing approved to translate. Without it the job waits for
+ * someone to start it, by when the source text can be approved.
+ */
 export async function createFileTranslationJob(
   input: CreateFileTranslationJobInput,
+  options: { startsAtOnce?: boolean } = {},
 ): Promise<CreateFileTranslationJobResult> {
   const findReplay = async () => {
     if (!input.idempotency) return null;
@@ -358,10 +381,15 @@ export async function createFileTranslationJob(
   if (!project) {
     return { ok: false, code: "project_not_found", message: "Project not found." };
   }
+  if (await projectIsArchived(input.projectId)) {
+    return { ok: false, ...PROJECT_ARCHIVED_ERROR };
+  }
 
   const aiFeatures = await ensureTranslationAiFeaturesAllowed({
     organizationId: input.organizationId,
+    projectId: input.projectId,
     metadata: input.metadata,
+    targetLocales: input.targetLocales,
   });
   if (!aiFeatures.ok) {
     return {
@@ -427,6 +455,20 @@ export async function createFileTranslationJob(
       : null;
 
   const branchName = input.branchName?.trim() || undefined;
+  if (
+    options.startsAtOnce &&
+    (await isFileAwaitingSourceReview({
+      projectId: input.projectId,
+      storedFileId: input.sourceFileId,
+      branchName,
+    }))
+  ) {
+    return {
+      ok: false,
+      code: SOURCE_REVIEW_PENDING_CODE,
+      message: SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+    };
+  }
   const excelTargetCheck = await checkExcelTargetColumns({
     organizationId: input.organizationId,
     projectId: input.projectId,
@@ -576,12 +618,27 @@ export async function createFileTranslationJob(
 
 class WorkflowTranslationJobIdempotencyRaceError extends Error {}
 
-function storedJobMetadata(inputPayload: unknown): Record<string, unknown> | null {
-  if (!inputPayload || typeof inputPayload !== "object") return null;
-  const { metadata } = inputPayload as { metadata?: unknown };
-  return metadata && typeof metadata === "object" && !Array.isArray(metadata)
-    ? (metadata as Record<string, unknown>)
-    : null;
+/** What decides which models a stored job translates on: its metadata and its languages. */
+function storedJobModelInput(inputPayload: unknown): {
+  metadata: Record<string, unknown> | null;
+  targetLocales: string[];
+} {
+  if (!inputPayload || typeof inputPayload !== "object") {
+    return { metadata: null, targetLocales: [] };
+  }
+  const { metadata, targetLocales } = inputPayload as {
+    metadata?: unknown;
+    targetLocales?: unknown;
+  };
+  return {
+    metadata:
+      metadata && typeof metadata === "object" && !Array.isArray(metadata)
+        ? (metadata as Record<string, unknown>)
+        : null,
+    targetLocales: Array.isArray(targetLocales)
+      ? targetLocales.filter((locale) => typeof locale === "string")
+      : [],
+  };
 }
 
 export async function enqueueExistingFileTranslationJob(
@@ -643,7 +700,8 @@ export async function enqueueExistingFileTranslationJob(
 
   const aiFeatures = await ensureTranslationAiFeaturesAllowed({
     organizationId: input.organizationId,
-    metadata: storedJobMetadata(job.inputPayload),
+    projectId: job.projectId,
+    ...storedJobModelInput(job.inputPayload),
   });
   if (!aiFeatures.ok) {
     return {
@@ -679,7 +737,7 @@ export async function enqueueExistingFileTranslationJob(
 export async function enqueueFileTranslationJob(
   input: EnqueueFileTranslationJobInput,
 ): Promise<EnqueueFileTranslationJobResult> {
-  const created = await createFileTranslationJob(input);
+  const created = await createFileTranslationJob(input, { startsAtOnce: true });
   if (!created.ok) {
     return created;
   }

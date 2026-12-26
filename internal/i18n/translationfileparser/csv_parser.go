@@ -3,6 +3,7 @@ package translationfileparser
 import (
 	"bytes"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -22,7 +23,7 @@ func (p CSVParser) Parse(content []byte) (map[string]string, error) {
 	// BOLT OPTIMIZATION: Use streaming reader instead of loading all records into memory.
 	first, err := r.Read()
 	if err != nil {
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			return map[string]string{}, nil
 		}
 		return nil, fmt.Errorf("csv decode: %w", err)
@@ -64,6 +65,9 @@ func (p CSVParser) Parse(content []byte) (map[string]string, error) {
 	return out, nil
 }
 
+// MarshalCSV writes values into a CSV template. Rows end as the template's header row does. In a
+// file with Windows line endings, line breaks inside cells stay \n, as Excel writes them, unless
+// every line break of the template is \r\n.
 func MarshalCSV(template []byte, values map[string]string, parser CSVParser) ([]byte, error) {
 	// BOLT OPTIMIZATION: Use streaming reader and writer instead of loading all records into memory.
 	r := newCSVReader(bytes.NewReader(template), parser.Delimiter)
@@ -78,7 +82,7 @@ func MarshalCSV(template []byte, values map[string]string, parser CSVParser) ([]
 
 	first, err := r.Read()
 	if err != nil {
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			keyHeader := strings.TrimSpace(parser.KeyColumn)
 			if keyHeader == "" {
 				keyHeader = "key"
@@ -99,7 +103,27 @@ func MarshalCSV(template []byte, values map[string]string, parser CSVParser) ([]
 		return nil, err
 	}
 
-	if err := w.Write(first); err != nil {
+	writeRow := w.Write
+	header := template[:min(int(r.InputOffset()), len(template))]
+	if bytes.HasSuffix(header, []byte("\r\n")) {
+		if bytes.Count(template, []byte("\r\n")) == bytes.Count(template, []byte("\n")) {
+			w.UseCRLF = true
+		} else {
+			writeRow = func(row []string) error {
+				if err := w.Write(row); err != nil {
+					return err
+				}
+				w.Flush()
+				if err := w.Error(); err != nil {
+					return err
+				}
+				buf.Truncate(buf.Len() - 1)
+				buf.WriteString("\r\n")
+				return nil
+			}
+		}
+	}
+	if err := writeRow(first); err != nil {
 		return nil, fmt.Errorf("csv write header: %w", err)
 	}
 
@@ -126,7 +150,7 @@ func MarshalCSV(template []byte, values map[string]string, parser CSVParser) ([]
 			}
 		}
 
-		if err := w.Write(row); err != nil {
+		if err := writeRow(row); err != nil {
 			return nil, fmt.Errorf("csv write row: %w", err)
 		}
 	}
@@ -153,7 +177,7 @@ func MarshalCSV(template []byte, values map[string]string, parser CSVParser) ([]
 		for _, key := range keys {
 			extraRow[keyIdx] = key
 			extraRow[valueIdx] = values[key]
-			if err := w.Write(extraRow); err != nil {
+			if err := writeRow(extraRow); err != nil {
 				return nil, fmt.Errorf("csv write extra: %w", err)
 			}
 		}
@@ -195,6 +219,10 @@ func resolveCSVColumns(headers []string, keyColumn, valueColumn string) (int, in
 	}
 
 	valueFallback := []string{"target", "value", "source"}
+	if columns := unityLocaleColumns(headers); len(columns) > 0 {
+		// "Id" is a number and "Shared Comments" a note, so the text starts at the languages.
+		valueFallback = append(valueFallback, columns[0].header)
+	}
 	if strings.TrimSpace(valueColumn) == "" {
 		for i := range headers {
 			if i == keyIdx {

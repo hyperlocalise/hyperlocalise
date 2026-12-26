@@ -18,9 +18,11 @@ import { asc, desc, eq } from "drizzle-orm";
 import type { Page, Request } from "playwright";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
-import { PROJECT_FILES_MAX_UPLOAD } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/store/project-files-page-store";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
+import { MAX_PICKED_FILES } from "@/packages/files/uploading-files/picked-files";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -45,7 +47,7 @@ import {
   type UploadFile,
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 /** Several uploads, and each import waits for background work. */
 const TEST_TIMEOUT_MS = 420_000;
@@ -139,8 +141,7 @@ async function expectFiles(projectId: string, files: Record<string, ReturnType<t
 function pickedFiles(page: Page) {
   return page.getByRole("listitem").filter({
     has: page.getByRole("button", {
-      name: uiText(projectFilesPageContentMessages.remove),
-      exact: true,
+      name: uiPattern(fileDropAreaMessages.removeFile),
     }),
   });
 }
@@ -149,9 +150,9 @@ function pickedFiles(page: Page) {
 async function expectPickedFiles(page: Page, names: string[]) {
   await page
     .getByText(
-      uiText(projectFilesPageContentMessages.filesSelected, {
+      uiText(filesToUploadMessages.filesSelected, {
         count: names.length,
-        max: PROJECT_FILES_MAX_UPLOAD,
+        max: MAX_PICKED_FILES,
       }),
       { exact: true },
     )
@@ -164,9 +165,7 @@ async function expectPickedFiles(page: Page, names: string[]) {
 
 /** The badge of a file whose strings could not be read. */
 function failedBadge(page: Page, name: string) {
-  return fileRow(page, name).getByText(uiText(projectFilesTreeMessages.extractionFailed), {
-    exact: true,
-  });
+  return fileRow(page, name).getByText(uiText(projectFilesTreeMessages.extractionFailed));
 }
 
 /**
@@ -194,13 +193,12 @@ async function expectUploadRefused(
     error: refusal.error,
   });
   await page
-    .locator("[data-sonner-toast]")
-    .filter({
-      hasText: uiText(projectFilesPageContentMessages.uploadFileFailedWithReason, {
+    .getByText(
+      uiText(projectFilesPageContentMessages.uploadFileFailedWithReason, {
         sourcePath: name,
-        reason: body.message,
+        reason: body.message.replace(/\.$/, ""),
       }),
-    })
+    )
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   // The page is done with the upload: the button no longer says "Uploading…".
   await uploadButton(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -219,6 +217,7 @@ describe("uploading several files, and files that cannot be read", () => {
     project = await provisionNativeProjectFixture(admin, "Batch uploads E2E");
   }, TEST_TIMEOUT_MS);
 
+  // @journey files.upload
   it(
     "uploads three files of different formats together, each with its strings",
     async () => {
@@ -236,6 +235,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.choose
   it(
     "does not upload a file removed from the list",
     async () => {
@@ -245,7 +245,7 @@ describe("uploading several files, and files that cannot be read", () => {
       await expectPickedFiles(page, [CART.name, DIGEST.name, ALERTS.name]);
       await pickedFiles(page)
         .filter({ has: page.getByText(DIGEST.name, { exact: true }) })
-        .getByRole("button", { name: uiText(projectFilesPageContentMessages.remove), exact: true })
+        .getByRole("button", { name: uiPattern(fileDropAreaMessages.removeFile) })
         .click();
       await expectPickedFiles(page, [CART.name, ALERTS.name]);
       await uploadPickedFiles(page, [CART.name, ALERTS.name]);
@@ -258,6 +258,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version
   it(
     "adds a version to a file the project has, and creates the new one next to it",
     async () => {
@@ -279,15 +280,16 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.choose
   it(
     "keeps the first 10 of 12 files",
     async () => {
       const page = getE2ePage();
-      const files = Array.from({ length: PROJECT_FILES_MAX_UPLOAD + 2 }, (_, index) => {
+      const files = Array.from({ length: MAX_PICKED_FILES + 2 }, (_, index) => {
         const number = String(index + 1).padStart(2, "0");
         return { name: `part-${number}.json`, strings: { title: `Part ${number}` } };
       });
-      const kept = files.slice(0, PROJECT_FILES_MAX_UPLOAD);
+      const kept = files.slice(0, MAX_PICKED_FILES);
       expect(kept).toHaveLength(10);
 
       await gotoFilesPage(page, project);
@@ -311,6 +313,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.choose
   it(
     "lists a file chosen twice once",
     async () => {
@@ -340,6 +343,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.refused
   it(
     "refuses an unsupported format and an empty file, and says which file and why",
     async () => {
@@ -372,6 +376,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.empty
   it(
     "finishes reading a file that has no strings",
     async () => {
@@ -384,6 +389,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.refused
   it(
     "marks a broken file with the reason, until a corrected version is uploaded",
     async () => {
@@ -408,9 +414,6 @@ describe("uploading several files, and files that cannot be read", () => {
       await fileRow(page, CART.name)
         .getByTitle(
           uiText(projectFilesTreeMessages.extractionFailedTitle, { error: version!.error! }),
-          {
-            exact: true,
-          },
         )
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
@@ -426,6 +429,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.partly
   it(
     "keeps and shows the saved files when one is refused, and leaves only that one to send again",
     async () => {
@@ -466,6 +470,7 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.roles
   it(
     "does not let a translator upload source files or import translations",
     async () => {

@@ -31,23 +31,19 @@ import {
 } from "@/components/ui/combobox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroupAddon } from "@/components/ui/input-group";
-import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language, LanguageFlag } from "@/components/ui/language";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import {
-  canonicalizeLocale,
-  COMMON_LOCALES,
-  getLocaleFlagEmoji,
-  isValidLocaleInput,
-} from "@/lib/i18n/locales";
+import { canonicalizeLocale, COMMON_LOCALES, isValidLocaleInput } from "@/lib/i18n/locales";
 
 import { workspaceSetupMessages as messages } from "./workspace-setup.messages";
 
 export type SetupLocaleOption = {
   code: string;
   label: string;
-  flag: string | null;
+
   /** Name and code together, so either one finds the language. */
   searchValue: string;
   /** A typed code that is not in the list yet. */
@@ -59,7 +55,7 @@ export function toSetupLocaleOption(intl: IntlShape, code: string): SetupLocaleO
   return {
     code,
     label,
-    flag: getLocaleFlagEmoji(code),
+
     searchValue: `${label} ${code}`.toLocaleLowerCase(),
   };
 }
@@ -71,29 +67,6 @@ function sortByLabel(options: SetupLocaleOption[]) {
 function matchesQuery({ value: option }: { value: SetupLocaleOption }, query: string) {
   const needle = query.trim().toLocaleLowerCase();
   return option.custom || needle === "" || option.searchValue.includes(needle);
-}
-
-/** A flag that names its language for assistive tech through the text beside it. */
-export function LocaleFlag({ flag, className }: { flag: string | null; className?: string }) {
-  return (
-    <span aria-hidden="true" className={className ?? "inline-flex w-4 justify-center leading-none"}>
-      {flag ?? "🌐"}
-    </span>
-  );
-}
-
-function LocaleOptionRow({ option }: { option: SetupLocaleOption }) {
-  return (
-    <Box tagName="span" display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1.25u">
-      <LocaleFlag flag={option.flag} />
-      <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
-        {option.label}
-      </Text>
-      <Text tagName="span" size="xsmall" tone="subtlest" font="mono">
-        {option.code}
-      </Text>
-    </Box>
-  );
 }
 
 export function SetupSourceLocaleField({
@@ -115,7 +88,7 @@ export function SetupSourceLocaleField({
   const selected = options.find((option) => option.code === value) ?? null;
 
   return (
-    <Field className="gap-2">
+    <Field density="compact">
       <FieldLabel htmlFor={fieldId}>
         <FormattedMessage {...messages.sourceLanguageLabel} />
       </FieldLabel>
@@ -133,12 +106,11 @@ export function SetupSourceLocaleField({
         <ComboboxInput
           id={fieldId}
           triggerLabel={intl.formatMessage(messages.sourceLanguageLabel)}
-          className="w-full"
           placeholder={intl.formatMessage(messages.sourceLanguageSearch)}
           disabled={disabled}
         >
           <InputGroupAddon align="inline-start">
-            <LocaleFlag flag={selected?.flag ?? null} />
+            {selected ? <LanguageFlag locale={selected.code} /> : null}
           </InputGroupAddon>
         </ComboboxInput>
         <ComboboxContent>
@@ -148,7 +120,7 @@ export function SetupSourceLocaleField({
           <ComboboxList>
             {(option: SetupLocaleOption) => (
               <ComboboxItem key={option.code} value={option}>
-                <LocaleOptionRow option={option} />
+                <Language locale={option.code} />
               </ComboboxItem>
             )}
           </ComboboxList>
@@ -203,7 +175,7 @@ export function SetupTargetLocalesField({
   }, [intl, query, sourceKey, value]);
 
   return (
-    <Field className="gap-2">
+    <Field density="compact">
       <FieldLabel htmlFor={fieldId}>
         <FormattedMessage {...messages.targetLanguagesLabel} />
       </FieldLabel>
@@ -222,21 +194,26 @@ export function SetupTargetLocalesField({
         filter={matchesQuery}
         disabled={disabled}
       >
-        <ComboboxChips className="min-h-10 w-full" aria-invalid={Boolean(error)}>
+        <ComboboxChips aria-invalid={Boolean(error)}>
           <ComboboxValue>
             {selectedOptions.map((option) => (
-              <ComboboxChip
-                key={option.code}
-                value={option}
-                className="h-6 gap-1.5 ps-2"
-                title={option.code}
-                removeLabel={intl.formatMessage(messages.removeLanguage, {
-                  language: option.label,
-                })}
-              >
-                <LocaleFlag flag={option.flag} />
-                {option.label}
-              </ComboboxChip>
+              <Tooltip key={option.code}>
+                <TooltipTrigger
+                  render={
+                    <ComboboxChip
+                      data-slot="combobox-chip"
+                      value={option}
+                      removeLabel={intl.formatMessage(messages.removeLanguage, {
+                        language: option.label,
+                      })}
+                    />
+                  }
+                >
+                  <LanguageFlag locale={option.code} />
+                  {option.label}
+                </TooltipTrigger>
+                <TooltipContent>{option.code}</TooltipContent>
+              </Tooltip>
             ))}
           </ComboboxValue>
           <ComboboxChipsInput
@@ -258,7 +235,7 @@ export function SetupTargetLocalesField({
             {(option: SetupLocaleOption) => (
               <ComboboxItem key={option.code} value={option}>
                 {option.custom ? (
-                  <Row tagName="span" spacing="1.25u" alignY="center" width="auto">
+                  <Row tagName="span" spacing="1u" alignY="center" width="auto">
                     <PlusIcon aria-hidden className="size-4" />
                     <Text tagName="span" size="small">
                       <FormattedMessage
@@ -268,7 +245,7 @@ export function SetupTargetLocalesField({
                     </Text>
                   </Row>
                 ) : (
-                  <LocaleOptionRow option={option} />
+                  <Language locale={option.code} />
                 )}
               </ComboboxItem>
             )}
@@ -277,8 +254,8 @@ export function SetupTargetLocalesField({
       </Combobox>
       <FieldError>{error}</FieldError>
       {suggestions.length > 0 ? (
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <Text tagName="span" size="xsmall" tone="subtle" weight="medium" className="me-1">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Text tagName="span" size="xsmall" tone="subtle" weight="medium">
             <FormattedMessage {...messages.popularNext} />
           </Text>
           {suggestions.map((code) => {
@@ -294,7 +271,7 @@ export function SetupTargetLocalesField({
                 aria-label={intl.formatMessage(messages.addLocale, { language: option.label })}
                 onClick={() => onChange([...value, code])}
               >
-                <LocaleFlag flag={option.flag} />
+                <LanguageFlag locale={option.code} />
                 {option.label}
               </Button>
             );

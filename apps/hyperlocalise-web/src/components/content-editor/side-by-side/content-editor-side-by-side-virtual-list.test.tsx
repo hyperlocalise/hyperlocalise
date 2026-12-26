@@ -14,6 +14,7 @@
 
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { observable, runInAction } from "mobx";
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -21,7 +22,8 @@ import { contentEditorSegmentsFixture } from "@/components/content-editor/shared
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { ContentEditorQueueStore } from "@/components/content-editor/workspace/store/content-editor-queue-store";
 
-import { ContentEditorSideBySideVirtualList } from "./content-editor-side-by-side-virtual-list";
+import { ContentEditorSideBySideVirtualList } from "@/packages/content-editor/editing-side-by-side/row-list";
+import { rowChecksMessages } from "@/packages/content-editor/showing-checks/row-checks.messages";
 
 const ROW_HEIGHT = 72;
 
@@ -308,5 +310,33 @@ describe("ContentEditorSideBySideVirtualList with the queue store", () => {
 
     expect(store.checkedSegmentIds.has(segments[1]!.id)).toBe(false);
     expect(checkbox).not.toBeChecked();
+  });
+});
+
+describe("ContentEditorSideBySideVirtualList checks", () => {
+  it("stops the spinner of a row that is not open once its check ends", () => {
+    const segments = contentEditorSegmentsFixture.slice(0, 2);
+    const checking = observable.set<string>([segments[1]!.id]);
+    virtualItems = makeVirtualItems([0, 1]);
+
+    renderWithContentEditorProviders(
+      <ContentEditorSideBySideVirtualList
+        segments={segments}
+        focusedSegmentId={segments[0]!.id}
+        formatCheckLoadingSegmentIds={checking}
+        canEdit
+        onFocusSegment={vi.fn()}
+        onVisibleRangeChange={vi.fn()}
+        onTargetChange={vi.fn()}
+      />,
+    );
+    const spinner = { name: rowChecksMessages.formatCheckLoading.defaultMessage };
+    expect(screen.getAllByRole("status", spinner)).toHaveLength(1);
+
+    act(() => {
+      runInAction(() => checking.delete(segments[1]!.id));
+    });
+
+    expect(screen.queryByRole("status", spinner)).toBeNull();
   });
 });

@@ -142,7 +142,7 @@ func (s *postgresStore) createScreenshotMatch(ctx context.Context, actor princip
 		return screenshotMatch{}, err
 	}
 	var process screenshotMatch
-	err := s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	err := s.withNativeProjectLoadedBy(ctx, actor, projectID, loadScreenshotWriteScope, func(tx pgx.Tx, scope projectScope) error {
 		var status string
 		var branch *string
 		if _, err := uuid.Parse(screenshotID); err != nil {
@@ -377,7 +377,7 @@ func (s *postgresStore) renameScreenshot(ctx context.Context, actor principal, p
 	if normalized == nil {
 		return screenshot{}, errScreenshotNameRequired
 	}
-	err := s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	err := s.withNativeProjectLoadedBy(ctx, actor, projectID, loadScreenshotWriteScope, func(tx pgx.Tx, scope projectScope) error {
 		if _, err := uuid.Parse(screenshotID); err != nil {
 			return errScreenshotNotFound
 		}
@@ -404,7 +404,7 @@ func (s *postgresStore) renameScreenshot(ctx context.Context, actor principal, p
 // and a later match cannot move it.
 func (s *postgresStore) acceptScreenshotMarker(ctx context.Context, actor principal, projectID, screenshotID, markerID string) (screenshotMarker, error) {
 	var marker screenshotMarker
-	err := s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	err := s.withNativeProjectLoadedBy(ctx, actor, projectID, loadScreenshotWriteScope, func(tx pgx.Tx, scope projectScope) error {
 		if _, err := uuid.Parse(screenshotID); err != nil {
 			return errScreenshotNotFound
 		}

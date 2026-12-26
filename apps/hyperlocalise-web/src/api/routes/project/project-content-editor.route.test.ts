@@ -24,6 +24,7 @@ import type { AppType } from "@/api/typed-app";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import { db, schema } from "@/lib/database/client";
+import { createMemoryFileStorageAdapter } from "@/lib/file-storage/memory";
 import { ensureRepositorySourceFile } from "@/lib/file-storage/records";
 import { ensureImageVariantsForSourceFile } from "@/lib/projects/files/image-variant-service";
 import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
@@ -461,6 +462,7 @@ describe("project file CAT routes", () => {
           key: "hello",
           sourceText: "Hello",
           targetText: "Bonjour",
+          acceptsMachineTranslation: true,
           glossaryTerms: [],
           translationMemoryMatches: [],
         },
@@ -491,6 +493,8 @@ describe("project file CAT routes", () => {
         key: "hello",
         sourceText: "Hello",
         displayLocale: "de-DE",
+        acceptsMachineTranslation: true,
+        actorUserId: expect.any(String),
       }),
       { deferBilling: undefined },
     );
@@ -1717,6 +1721,48 @@ describe("project file CAT routes", () => {
     trackSpy.mockRestore();
   });
 
+  it("answers a conflict when the translation changed in the TMS meanwhile", async () => {
+    const translator = projectFixture.createWorkosIdentityWithRole("translator");
+    getTmsProviderConnectionMock.mockResolvedValue({
+      providerKind: "crowdin",
+      displayName: "Crowdin",
+      validationStatus: "valid",
+      validationMessage: null,
+    });
+    saveTmsProviderLiveCatTranslationMock.mockResolvedValue(
+      err(new TmsProviderLiveError("stale_base", "This translation changed in Crowdin")),
+    );
+
+    const response = await client.api.orgs[":organizationSlug"].projects[
+      ":projectId"
+    ].files.detail.cat.translations.$post(
+      {
+        param: {
+          organizationSlug: translator.organization.slug ?? "missing-slug",
+          projectId: "ext:crowdin:42",
+        },
+        json: {
+          sourcePath: "crowdin/home.json",
+          targetLocale: "fr",
+          externalStringId: "1001",
+          text: "Salut",
+          baseText: "Bonjour",
+        },
+      },
+      { headers: await projectFixture.authHeadersFor(translator) },
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "stale_base" });
+    expect(saveTmsProviderLiveCatTranslationMock).toHaveBeenCalledWith(
+      expect.any(String),
+      "42",
+      "crowdin/home.json",
+      expect.objectContaining({ text: "Salut", baseText: "Bonjour" }),
+      expect.anything(),
+    );
+  });
+
   it("denies CAT translation saves without write-back permission", async () => {
     const member = projectFixture.createWorkosIdentityWithRole("member");
 
@@ -2783,6 +2829,50 @@ describe("project file CAT routes", () => {
     );
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({ error: "translation_locked" });
+  });
+
+  it("refuses a whole-file save made from an older version, and names the newer file", async () => {
+    // The versions are told apart by their stored files, so they are stored for real.
+    const { createStoredFile } = await vi.importActual<typeof import("@/lib/file-storage/records")>(
+      "@/lib/file-storage/records",
+    );
+    const adapter = createMemoryFileStorageAdapter();
+    createStoredFileMock.mockImplementation((input: Parameters<typeof createStoredFile>[0]) =>
+      createStoredFile({ ...input, adapter }),
+    );
+    const { identity, project, organization } = await projectFixture.createStoredProjectFixture();
+    const headers = await projectFixture.authHeadersFor(identity);
+    const sourcePath = "docs/guide.adoc";
+    await ensureRepositorySourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath,
+    });
+    const save = (content: string, baseFileId?: string) => {
+      const formData = new FormData();
+      formData.set("sourcePath", sourcePath);
+      formData.set("targetLocale", "fr-FR");
+      formData.set("file", new File([content], "guide.adoc", { type: "text/asciidoc" }));
+      if (baseFileId !== undefined) formData.set("baseFileId", baseFileId);
+      return app.request(
+        `/api/orgs/${encodeURIComponent(identity.organization.slug ?? "missing-slug")}/projects/${encodeURIComponent(project.id)}/files/detail/cat/images/upload`,
+        { method: "POST", headers, body: formData },
+      );
+    };
+
+    const first = await save("= Un", "");
+    expect(first.status).toBe(200);
+    const { imageVariant } = (await first.json()) as { imageVariant: { targetAssetUrl: string } };
+
+    const refused = await save("= Deux", "");
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({
+      error: "stale_base",
+      details: { targetAssetUrl: imageVariant.targetAssetUrl },
+    });
+
+    // Older clients do not say what they started from.
+    expect((await save("= Trois")).status).toBe(200);
   });
 
   it("returns all organization teams in CAT contributorTeams for operators", async () => {

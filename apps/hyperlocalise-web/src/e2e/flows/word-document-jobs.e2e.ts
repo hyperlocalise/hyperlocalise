@@ -21,8 +21,9 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
-import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
+import { differentTranslationsMessages } from "../../packages/content-editor/translating-identical-strings/different-translations.messages";
+import { occurrenceBadgeMessages } from "../../packages/strings/describing-strings/occurrence-badge.messages";
+import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -141,7 +142,7 @@ async function downloadGuide(
 
 /** Merges identical strings, and returns the one row of the repeated paragraph. */
 async function mergeCopies(page: Page) {
-  const badge = (count: number) => uiText(groupMessages.occurrenceBadge, { count });
+  const badge = (count: number) => uiText(occurrenceBadgeMessages.occurrenceBadge, { count });
   await chooseDisplayOption(page, viewToolbarMessages.groupingLabel, "grouped");
   const row = editorRow(page, GATE);
   // The copies show their count for a moment before they become one row.
@@ -170,6 +171,7 @@ async function waitForCopies(
 describe("a Word document that repeats a paragraph", () => {
   useE2eBrowser();
 
+  // @journey files.format.word
   it(
     "keeps its lists, bold labels, styles and picture through a job",
     async () => {
@@ -212,6 +214,7 @@ describe("a Word document that repeats a paragraph", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged
   it(
     "approves one translation for every copy, and leaves other punctuation on its own row",
     async () => {
@@ -230,6 +233,7 @@ describe("a Word document that repeats a paragraph", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.differ
   it(
     "shows copies with different translations, and applies one of them to all",
     async () => {
@@ -250,11 +254,16 @@ describe("a Word document that repeats a paragraph", () => {
       // Compact, the default row size, shows this label only when the status dot is hovered.
       await chooseDisplayOption(page, contentEditorRowSizeMessages.rowSizeGroup, "comfortable");
       const row = await mergeCopies(page);
-      const different = row.getByText(uiText(groupMessages.differentTranslations), { exact: true });
+      const different = row.getByText(uiText(differentTranslationsMessages.differentTranslations), {
+        exact: true,
+      });
       await different.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await openRow(row);
       const variant = (count: number) =>
-        row.getByRole("group", { name: uiText(groupMessages.occurrences, { count }), exact: true });
+        row.getByRole("group", {
+          name: uiText(occurrenceBadgeMessages.occurrences, { count }),
+          exact: true,
+        });
       await variant(3)
         .getByRole("textbox")
         .filter({ hasText: GATE_FR })
@@ -264,7 +273,10 @@ describe("a Word document that repeats a paragraph", () => {
         .filter({ hasText: other })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await variant(1)
-        .getByRole("button", { name: uiText(groupMessages.applyToAll), exact: true })
+        .getByRole("button", {
+          name: uiText(differentTranslationsMessages.applyToAll),
+          exact: true,
+        })
         .click({ timeout: UI_TIMEOUT_MS });
 
       // The copy that had this text already keeps its status.
@@ -280,6 +292,7 @@ describe("a Word document that repeats a paragraph", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.locked
   it(
     "keeps a locked and an approved copy when a translator saves the merged row",
     async () => {

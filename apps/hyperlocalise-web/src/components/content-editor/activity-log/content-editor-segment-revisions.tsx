@@ -11,68 +11,32 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
+import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
-import { useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
+import { useIntl, type MessageDescriptor } from "react-intl";
 
 import { invalidateContentEditorTargets } from "../project-file/live-sync/content-editor-live-registry";
 import { syncContentEditorQueuesAfterChange } from "@/components/content-editor/project-file/queue-sync/content-editor-queue-sync";
-import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
-import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
-import { cn } from "@/lib/primitives/cn";
-import { List } from "@/components/ui/list";
-import { Row } from "@/components/ui/layout/row";
-import { Box } from "@/components/ui/layout/box";
-import { Text, Title } from "@/components/ui/typography";
 
-import { diffRevisionText } from "./content-editor-revision-diff";
-import { contentEditorSegmentRevisionsMessages as messages } from "./content-editor-segment-revisions.messages";
-import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
+import {
+  segmentRevisionsQueryKey,
+  segmentRevisionsQueryKeyRoot,
+} from "./content-editor-segment-revisions-query-key";
+import { StringVersions } from "@/packages/content-editor/viewing-activity/string-versions";
+import { contentEditorSegmentRevisionsMessages as messages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
 
 const REVISIONS_PAGE_SIZE = 20;
-const UNDO_OPERATION_PREFIX = "undo:";
 
 type RevisionsScope = {
   client: GoSvcClient;
   organizationSlug: string;
   projectId: string;
 };
-
-export function segmentRevisionsQueryKey(input: {
-  organizationSlug: string;
-  projectId: string;
-  segmentId: string;
-  sourcePath: string;
-  targetLocale: string;
-}) {
-  return [
-    "content-editor-segment-revisions",
-    input.organizationSlug,
-    input.projectId,
-    input.segmentId,
-    input.sourcePath,
-    input.targetLocale,
-  ] as const;
-}
-
-/** Who wrote a version, as shown on its badge. */
-export function revisionAuthorMessage(revision: {
-  actor: Pick<CatSegmentRevision["actor"], "kind">;
-  provenance: CatSegmentRevision["provenance"];
-}) {
-  if (revision.actor.kind === "agent" || revision.provenance === "agent") return messages.byAi;
-  if (revision.actor.kind === "user") return messages.byHuman;
-  if (revision.actor.kind === "api_key") return messages.byApiKey;
-  if (revision.provenance === "translation_job") return messages.byJob;
-  if (revision.provenance === "import") return messages.byImport;
-  return messages.bySystem;
-}
 
 function errorCode(error: unknown) {
   return error instanceof GoSvcClientError ? error.code : null;
@@ -93,7 +57,6 @@ export function SegmentRevisions({
   const { taskScoped } = useContentEditorTaskScope();
   const intl = useIntl();
   const queryClient = useQueryClient();
-  const [pendingUndo, setPendingUndo] = useState<string | null>(null);
   const queryKey = segmentRevisionsQueryKey({
     organizationSlug: scope.organizationSlug,
     projectId: scope.projectId,
@@ -120,9 +83,9 @@ export function SegmentRevisions({
    * update those rows in place instead of reading every loaded page again.
    */
   const refreshEditor = async (changed: { segmentIds?: string[] }) => {
-    const project = [scope.organizationSlug, scope.projectId];
+    const project = [scope.organizationSlug, scope.projectId] as const;
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["content-editor-segment-revisions", ...project] }),
+      queryClient.invalidateQueries({ queryKey: segmentRevisionsQueryKeyRoot(...project) }),
       queryClient.invalidateQueries({ queryKey: ["content-editor-activity-logs", ...project] }),
       syncContentEditorQueuesAfterChange(
         queryClient,
@@ -133,23 +96,36 @@ export function SegmentRevisions({
     ]);
   };
 
-  const showError = (fallback: MessageDescriptor, error: unknown) => {
+  const restoreFailure = useFailureNotice();
+  const undoFailure = useFailureNotice();
+  const done = useDoneMark();
+  const undone = useSelectionResult();
+  const showError = (place: FailureNoticeState, title: MessageDescriptor, error: unknown) => {
     const code = errorCode(error);
     const message =
       code === "cat_revision_conflict"
         ? messages.restoreConflict
         : code === "cat_segment_locked"
           ? messages.restoreLocked
-          : code === "cat_operation_too_large"
-            ? messages.undoTooLarge
-            : fallback;
-    toast.error(intl.formatMessage(message));
+          : code === "source_review_pending"
+            ? messages.restoreSourceReview
+            : code === "cat_operation_too_large"
+              ? messages.undoTooLarge
+              : null;
+    place.show(intl.formatMessage(title), message ? intl.formatMessage(message) : undefined);
   };
 
-  const items = revisions.data?.pages.flatMap((page) => page.revisions) ?? [];
-  const currentId = items.find((revision) => revision.isCurrent)?.id;
+  const items = revisions.data?.pages.flatMap((page) => page.revisions);
+  const currentId = items?.find((revision) => revision.isCurrent)?.id;
+
+  const clearResults = () => {
+    undone.clear();
+    restoreFailure.clear();
+    undoFailure.clear();
+  };
 
   const restore = useMutation({
+    onMutate: clearResults,
     mutationFn: (revisionId: string) =>
       scope.client.cat.restoreSegmentRevision(
         scope.organizationSlug,
@@ -158,183 +134,56 @@ export function SegmentRevisions({
         revisionId,
         { sourcePath, targetLocale, expectedCurrentRevisionId: currentId },
       ),
-    onSuccess: () => toast.success(intl.formatMessage(messages.restored)),
-    onError: (error) => showError(messages.restoreFailed, error),
-    onSettled: () => refreshEditor({ segmentIds: [segmentId] }),
+    onError: (error) => showError(restoreFailure, messages.restoreFailed, error),
+    onSettled: async (_result, error) => {
+      await refreshEditor({ segmentIds: [segmentId] });
+      // Once it is in the list, as the current version.
+      if (!error) done.show(intl.formatMessage(doneMarkMessages.restored));
+    },
   });
 
   const undo = useMutation({
+    onMutate: clearResults,
     mutationFn: (operationId: string) =>
       scope.client.cat.undoOperation(scope.organizationSlug, scope.projectId, operationId),
     onSuccess: (result) => {
-      const skipped = result.skippedChangedCount + result.skippedLockedCount;
-      toast.success(intl.formatMessage(messages.undoDone, { count: result.restoredCount }), {
-        description:
-          skipped > 0 ? intl.formatMessage(messages.undoSkipped, { count: skipped }) : undefined,
+      const skipped =
+        result.skippedChangedCount + result.skippedLockedCount + result.skippedSourceReviewCount;
+      undone.show({
+        title: intl.formatMessage(messages.undoDone, { count: result.restoredCount }),
+        reasons: skipped > 0 ? [intl.formatMessage(messages.undoSkipped, { count: skipped })] : [],
       });
     },
-    onError: (error) => showError(messages.undoFailed, error),
+    onError: (error) => showError(undoFailure, messages.undoFailed, error),
     onSettled: () => refreshEditor({}),
   });
 
-  const busy = restore.isPending || undo.isPending;
+  const restoringId = restore.isPending ? restore.variables : undefined;
 
   return (
-    <Box
-      tagName="section"
-      display="flex"
-      flexDirection="column"
-      spacing="1.5u"
-      border="bottom"
-      paddingBottom="2u"
-    >
-      <Title tagName="h3" size="xxsmall" weight="medium">
-        <FormattedMessage {...messages.title} />
-      </Title>
-      {revisions.isPending ? (
-        <Text size="xsmall" tone="subtle" role="status">
-          <FormattedMessage {...messages.loading} />
-        </Text>
-      ) : revisions.isError ? (
-        <Row role="alert" spacing="1u" alignY="center" textSize="xsmall">
-          <FormattedMessage {...messages.loadError} />
-          <Button size="sm" variant="outline" onClick={() => void revisions.refetch()}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </Row>
-      ) : items.length === 0 ? (
-        <Text size="xsmall" tone="subtle">
-          <FormattedMessage {...messages.empty} />
-        </Text>
-      ) : (
-        <List ordered spacing="1.5u">
-          {items.map((revision, index) => {
-            const previous = items[index + 1];
-            return (
-              <li key={revision.id} className="rounded-md border p-3">
-                <Row
-                  spacing="1u"
-                  alignY="center"
-                  wrap="wrap"
-                  constrainChildren={false}
-                  textSize="xsmall"
-                >
-                  <Badge variant={revision.actor.kind === "user" ? "secondary" : "outline"}>
-                    <FormattedMessage {...revisionAuthorMessage(revision)} />
-                  </Badge>
-                  <Text tagName="span" weight="medium" size="inherit">
-                    {revision.actor.displayName}
-                  </Text>
-                  <Text tagName="span" tone="subtle" size="inherit">
-                    {intl.formatDate(revision.createdAt)} · {intl.formatTime(revision.createdAt)}
-                  </Text>
-                  <Text tagName="span" tone="subtle" size="inherit">
-                    {revision.status}
-                  </Text>
-                  <Badge variant="outline" title={intl.formatMessage(messages.originHint)}>
-                    <FormattedMessage {...translationOriginMessages[revision.origin]} />
-                  </Badge>
-                  {revision.isCurrent ? (
-                    <Badge variant="success">
-                      <FormattedMessage {...messages.current} />
-                    </Badge>
-                  ) : null}
-                </Row>
-                {revision.restoredFromRevisionId ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    <FormattedMessage {...messages.restoredLabel} />
-                  </p>
-                ) : revision.operationId?.startsWith(UNDO_OPERATION_PREFIX) ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    <FormattedMessage {...messages.undoneLabel} />
-                  </p>
-                ) : null}
-                <RevisionText text={revision.text} previousText={previous?.text} />
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {!revision.isCurrent ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => restore.mutate(revision.id)}
-                    >
-                      {restore.isPending && restore.variables === revision.id ? (
-                        <FormattedMessage {...messages.restoring} />
-                      ) : (
-                        <FormattedMessage {...messages.restore} />
-                      )}
-                    </Button>
-                  ) : null}
-                  {revision.operationId && !taskScoped ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() => setPendingUndo(revision.operationId)}
-                    >
-                      <FormattedMessage {...messages.undo} />
-                    </Button>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </List>
-      )}
-      {revisions.hasNextPage ? (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={revisions.isFetchingNextPage}
-          onClick={() => void revisions.fetchNextPage()}
-        >
-          <FormattedMessage {...messages.loadMore} />
-        </Button>
-      ) : null}
-      <ConfirmDialog
-        open={pendingUndo !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingUndo(null);
-        }}
-        title={<FormattedMessage {...messages.undoTitle} />}
-        description={<FormattedMessage {...messages.undoDescription} />}
-        cancelLabel={<FormattedMessage {...messages.undoCancel} />}
-        confirmLabel={<FormattedMessage {...messages.undoConfirm} />}
-        icon={ArrowCounterClockwiseIcon}
-        onConfirm={() => {
-          if (pendingUndo) undo.mutate(pendingUndo);
-          setPendingUndo(null);
-        }}
-      />
-    </Box>
-  );
-}
-
-/** A version's text, marked against the version before it when that one is loaded. */
-function RevisionText({ text, previousText }: { text: string; previousText?: string }) {
-  if (!text) {
-    return (
-      <p className="mt-2 text-sm text-muted-foreground italic">
-        <FormattedMessage {...messages.emptyText} />
-      </p>
-    );
-  }
-  if (previousText === undefined) {
-    return <p className="mt-2 text-sm break-words whitespace-pre-wrap">{text}</p>;
-  }
-  return (
-    <p className="mt-2 text-sm break-words whitespace-pre-wrap">
-      {diffRevisionText(previousText, text).map((part, index) => (
-        <span
-          key={index}
-          className={cn(
-            part.kind === "added" && "bg-success-muted",
-            part.kind === "removed" && "bg-destructive-muted text-destructive line-through",
-          )}
-        >
-          {part.text}
-        </span>
-      ))}
-    </p>
+    <StringVersions
+      versions={items}
+      failed={revisions.isError}
+      onRetry={() => void revisions.refetch()}
+      targetLocale={targetLocale}
+      busy={restore.isPending || undo.isPending}
+      restoringId={restoringId}
+      onRestore={(versionId) => restore.mutate(versionId)}
+      onUndo={taskScoped ? undefined : (operationId) => undo.mutate(operationId)}
+      noticeOf={(version) =>
+        restore.variables === version.id && restoreFailure.notice ? (
+          restoreFailure.notice
+        ) : undo.variables === version.operationId ? (
+          undone.shown ? (
+            <SelectionResultNotice result={undone.shown} onDismiss={undone.clear} />
+          ) : (
+            undoFailure.notice
+          )
+        ) : null
+      }
+      currentMark={done.markAt()}
+      onLoadMore={revisions.hasNextPage ? () => void revisions.fetchNextPage() : undefined}
+      isLoadingMore={revisions.isFetchingNextPage}
+    />
   );
 }

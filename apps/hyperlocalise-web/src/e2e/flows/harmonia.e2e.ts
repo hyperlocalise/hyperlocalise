@@ -14,10 +14,14 @@
  * The sync service, apps/harmonia. These tests use the web app's client for it directly, against the
  * running service. content-editor-live.e2e.ts covers the editor's pages.
  */
+import { create } from "@bufbuild/protobuf";
+import { eq } from "drizzle-orm";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { db, schema } from "@/lib/database/client";
 import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
+import { ScopeKind, ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -33,6 +37,7 @@ import { HARMONIA_URL, harmoniaScope, openHarmoniaFile } from "../helpers/harmon
 
 const TEST_TIMEOUT_MS = 120_000;
 const FRENCH = "fr-FR";
+const GERMAN = "de-DE";
 
 const STRINGS: SeededString[] = [
   { key: "cart.title", sourceText: "Your basket", text: "Votre panier" },
@@ -81,6 +86,7 @@ describe("Harmonia sync", () => {
     };
   }
 
+  // @journey editor.live
   it(
     "shows one person's save to the other, and records it once",
     async () => {
@@ -108,6 +114,7 @@ describe("Harmonia sync", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.clash
   it(
     "refuses a save made on an older version, and shows the text that won",
     async () => {
@@ -128,6 +135,40 @@ describe("Harmonia sync", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.live > editor.live.none
+  it(
+    "refuses a project's terms to someone without that language, so that the page reads REST",
+    async () => {
+      const owner = await loginAsAdmin(getE2ePage());
+      const { project, file } = await provisionEditorFixture(owner, STRINGS);
+      const translator = await provisionFileTranslator(owner, project, file);
+      const { organizationId, projectId, userId } = project;
+      // A project's own team has every language, unless the project limits it.
+      await db
+        .update(schema.projects)
+        .set({ owningTeamLocales: [FRENCH] })
+        .where(eq(schema.projects.id, projectId));
+      const openTerms = async (identity: typeof owner, id: string, locale: string) => {
+        const kind = ScopeKind.LANGUAGE_RESOURCES;
+        const scope = create(ScopeSchema, { organizationId, projectId, locale, kind });
+        const editor = await openHarmoniaFile(identity, id, scope);
+        editors.push(editor);
+        return editor;
+      };
+
+      const admin = await openTerms(owner, userId, GERMAN);
+      const french = await openTerms(translator.identity, translator.userId, FRENCH);
+      for (const allowed of [admin, french]) {
+        await vi.waitFor(() => expect(allowed.status()).toBe("live"), SAVED);
+      }
+
+      const german = await openTerms(translator.identity, translator.userId, GERMAN);
+      await vi.waitFor(() => expect(german.status()).toBe("denied"), SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey editor.live
   it("lets the web app's pages call it, and no other site", async () => {
     const preflight = (origin: string) =>
       fetch(new URL("/v1/harmonia/pull", HARMONIA_URL), {

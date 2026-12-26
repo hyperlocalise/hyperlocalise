@@ -17,8 +17,8 @@ import {
   contentfulLocaleLanguage,
   normalizeContentfulLocaleTag,
   resolveContentfulLocaleKey,
-  resolveContentfulLocaleKeys,
   resolveContentfulSourceLocale,
+  resolveContentfulTargetLocales,
 } from "./contentful-locale";
 import type { ContentfulEntry } from "./types";
 
@@ -45,7 +45,7 @@ describe("contentful locale resolution", () => {
     ).toBe("en-US");
   });
 
-  it("resolves configured source and target locales against space and entry locales", () => {
+  it("resolves the configured source locale against space and entry locales", () => {
     const entry: ContentfulEntry = {
       sys: { id: "entry-1", version: 1 },
       fields: {
@@ -64,13 +64,37 @@ describe("contentful locale resolution", () => {
         defaultLocale: "en-US",
       }),
     ).toBe("en-US");
+  });
+
+  it.each([
+    ["the same locale", ["fr-ca"], ["en-US", "fr-CA"], ["fr-CA"], []],
+    ["a language for its region", ["fr-CA"], ["en-US", "fr"], ["fr"], []],
+    [
+      "the only region of a language",
+      ["fr", "de"],
+      ["en-US", "fr-FR", "de-DE"],
+      ["fr-FR", "de-DE"],
+      [],
+    ],
+    ["no region when there are more", ["fr"], ["en-US", "fr-FR", "fr-CA"], [], ["fr"]],
+    ["no other region", ["fr-CA", "ja"], ["en-US", "fr-FR"], [], ["fr-CA", "ja"]],
+    ["never the source", ["en-GB", "en"], ["en-US", "fr-FR"], [], ["en-GB", "en"]],
+    ["one target for each locale", ["fr-CA", "fr"], ["en-US", "fr"], ["fr"], ["fr-CA"]],
+  ])("maps a target to %s", (_name, preferredLocales, spaceLocaleCodes, locales, skipped) => {
     expect(
-      resolveContentfulLocaleKeys({
-        preferredLocales: ["fr", "de"],
-        spaceLocaleCodes: ["en-US", "fr-FR", "de-DE"],
-        entryLocaleKeys: collectEntryLocaleKeys(entry),
-        defaultLocale: "en-US",
-      }),
-    ).toEqual(["fr-FR", "de-DE"]);
+      resolveContentfulTargetLocales({ preferredLocales, spaceLocaleCodes, sourceLocale: "en-US" }),
+    ).toMatchObject({ locales, skipped });
+  });
+
+  it("keeps which target each locale stands for", () => {
+    const { localeByTarget } = resolveContentfulTargetLocales({
+      preferredLocales: ["fr-CA", "de", "ja"],
+      spaceLocaleCodes: ["en-US", "fr", "de-DE"],
+      sourceLocale: "en-US",
+    });
+    expect([...localeByTarget]).toEqual([
+      ["fr-CA", "fr"],
+      ["de", "de-DE"],
+    ]);
   });
 });

@@ -60,7 +60,7 @@ async function loadNativeIssueSourceFilePage(
     const body = await goSvcClient.project.files(organizationSlug, projectId, { limit, offset });
     return body.files;
   } catch (error) {
-    throw new Error(goSvcErrorMessage(error, "Failed to load project files"), { cause: error });
+    throw new Error(goSvcErrorMessage(error, "Couldn't load project files"), { cause: error });
   }
 }
 

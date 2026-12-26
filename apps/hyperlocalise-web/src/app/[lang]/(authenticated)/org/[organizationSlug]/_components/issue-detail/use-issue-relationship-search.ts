@@ -17,13 +17,7 @@ import { useEffect, useState } from "react";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-
-export type IssueSearchResult = {
-  issueId: string;
-  projectId: string;
-  title: string;
-  status: string;
-};
+import type { IssueSearchResult } from "@/packages/queries/answering-queries/issue-relationship";
 
 function useDebouncedValue<T>(value: T, delayMs: number) {
   const [debouncedValue, setDebouncedValue] = useState(value);
@@ -63,7 +57,7 @@ export function useIssueRelationshipSearch({
         });
         return body.issues as IssueSearchResult[];
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to search issues"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't search issues"), { cause: error });
       }
     },
   });

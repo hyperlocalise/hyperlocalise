@@ -135,6 +135,17 @@ func TestDomainResearchProductLifecycle(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"ranks"`)
 
+	// A keyword that was typed in has no volume, so it keeps the one of its research.
+	for _, device := range []string{"desktop", "mobile"} {
+		_, err = scope.Pool.Exec(t.Context(), `delete from domain_research_tracked_keywords where linked_domain_id=$1 and device='mobile'`, linkedDomainID)
+		require.NoError(t, err)
+		rec = workspaceRequest(t, h, scope, http.MethodPost, base+"/ranks", `{"marketId":"france-fr","device":"`+device+`","keywords":[{"keyword":"seo tools"}]}`)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var volume int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select volume from domain_research_tracked_keywords where linked_domain_id=$1 and device=$2`, linkedDomainID, device).Scan(&volume))
+		require.Equal(t, 1200, volume, device)
+	}
+
 	rec = workspaceRequest(t, h, scope, http.MethodPost, base+"/ranks/refresh", `{"marketId":"france-fr","device":"desktop"}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
@@ -171,4 +182,32 @@ func TestDomainResearchExpandRejectsUnknownMarket(t *testing.T) {
 	rec := workspaceRequest(t, h, scope, http.MethodPost, path, `{"seedKeyword":"seo","marketId":"unknown"}`)
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	require.Contains(t, rec.Body.String(), "market_not_found")
+}
+
+func TestEverythingFromDataForSEONeedsTheFlag(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	linkedDomainID := mustVerifiedLinkedDomain(t, scope)
+	h := workspaceHandler(scope, "admin", stubWorkspaceFlags{enabled: false})
+	h.researchCache = newMemoryResearchCache()
+	h.research = fakeResearch{}
+	base := scope.OrgPath("/domains/linked-domains/" + linkedDomainID + "/research")
+
+	rec := workspaceRequest(t, h, scope, http.MethodGet, base, "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	rec = workspaceRequest(t, h, scope, http.MethodGet, base+"/overview", "")
+	require.Equal(t, http.StatusForbidden, rec.Code)
+	require.Contains(t, rec.Body.String(), `"feature_unavailable"`)
+	for _, path := range []string{
+		base + "/overview/refresh",
+		base + "/keywords/expand",
+		base + "/keywords/save",
+		base + "/serp",
+		base + "/ranks",
+		base + "/ranks/refresh",
+		scope.OrgPath("/domains/research/market-visibility"),
+	} {
+		rec := workspaceRequest(t, h, scope, http.MethodPost, path, `{}`)
+		require.Equal(t, http.StatusForbidden, rec.Code, path)
+		require.Contains(t, rec.Body.String(), `"feature_unavailable"`, path)
+	}
 }

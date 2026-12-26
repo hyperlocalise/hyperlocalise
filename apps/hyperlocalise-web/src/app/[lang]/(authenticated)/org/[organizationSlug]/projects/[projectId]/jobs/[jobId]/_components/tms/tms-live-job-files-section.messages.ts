@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const tmsLiveJobFilesSectionMessages = defineMessages({
   failedToLoadTaskFiles: {
-    defaultMessage: "Failed to load task files ({status})",
-    id: "BnlCirDHql",
+    defaultMessage: "Couldn't load the task files ({status})",
+    id: "gXqQZjaL8T",
     description: "Error when the live TMS job files request fails",
   },
   unableToLoadTaskFiles: {
-    defaultMessage: "Unable to load task files",
-    id: "L80pAvj6yJ",
+    defaultMessage: "Couldn't load the task files",
+    id: "/BLvgbX+VQ",
     description: "Fallback error when task files fail to load without an Error message",
   },
   noFilesLinked: {

@@ -11,23 +11,29 @@
  * Version 2.0 or later.
  */
 import { eq } from "drizzle-orm";
-import type { Page } from "playwright";
+import type { Locator, Page, Route } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
-import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
-import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
-import { accountProfileFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/account-profile-form.messages";
-import { preferencesFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/preferences-form.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { overviewPageMessages } from "@/packages/workspace/viewing-overview/overview-page.messages";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
+import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
+import { accountProfileFormMessages } from "@/packages/workspace/setting-preferences/account-details.messages";
+import { preferencesFormMessages } from "@/packages/workspace/setting-preferences/app-preferences-form.messages";
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
+import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { localeDialogMessages } from "@/components/locale-toggle/locale-dialog.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
+import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
 import { themeToggleMessages } from "@/components/theme-toggle/theme-toggle.messages";
+import { loadErrorMessages } from "@/components/ui/load-error.messages";
+import { userPreferencesProviderMessages } from "@/components/user-preferences/user-preferences-provider.messages";
 import { formatAutomationTimeZoneLabel } from "@/lib/agents/automation-time-zones";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -41,8 +47,13 @@ import {
 } from "../fixtures/browser";
 import { openSecondBrowser } from "../helpers/access-fixture";
 import { openActivityLog, seedActivityEntries } from "../helpers/activity-log-fixture";
-import { provisionEditorFixture, SAVED, seedStringsTask } from "../helpers/content-editor-fixture";
-import { activityRow, expectToast, openJobPage, readJob } from "../helpers/job-page-fixture";
+import {
+  openContentEditor,
+  provisionEditorFixture,
+  SAVED,
+  seedStringsTask,
+} from "../helpers/content-editor-fixture";
+import { activityRow, openJobPage, readJob } from "../helpers/job-page-fixture";
 import { localIds, seedGlossary } from "../helpers/library-fixture";
 import { memberRow, openMembersPage } from "../helpers/members";
 import {
@@ -57,6 +68,7 @@ import {
 } from "../helpers/preferences-fixture";
 import { openReport, startReporting, utcDay } from "../helpers/reporting-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -75,6 +87,9 @@ async function signInAdmin() {
   return { page, identity, slug: identity.organizationSlug, ...ids };
 }
 
+/** The request that saves a person's appearance settings. */
+const isPreferencesSave = (url: URL) => url.pathname === "/v1/me/preferences";
+
 /** Waits until the page is, or is not, in dark colors. */
 async function expectDark(page: Page, dark: boolean) {
   await expect
@@ -92,7 +107,7 @@ async function expectOverviewIn(page: Page, locale: AppLocale) {
   await page
     .getByTestId("page-dashboard")
     .getByRole("heading", {
-      name: uiText(dashboardPageViewMessages.pageTitle, undefined, locale),
+      name: uiText(overviewPageMessages.pageTitle, undefined, locale),
       exact: true,
     })
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
@@ -119,9 +134,18 @@ function plainSpaces(text: string | null) {
   return text?.replace(/\s+/g, " ").trim();
 }
 
+/** What the tooltip of a time says. */
+async function tooltipOf(page: Page, time: Locator) {
+  // Moving away first opens the tooltip again when this is polled.
+  await page.mouse.move(0, 0);
+  await time.hover();
+  return plainSpaces(await page.getByRole("tooltip").last().textContent());
+}
+
 describe("personal preferences", () => {
   useE2eBrowser();
 
+  // @journey home.language
   it(
     "keeps the interface language after a reload, and after signing out and in again",
     async () => {
@@ -132,7 +156,6 @@ describe("personal preferences", () => {
         page,
         page.getByRole("button", {
           name: uiText(preferencesFormMessages.languageTitle),
-          exact: true,
         }),
         uiText(localeDialogMessages.title),
       );
@@ -169,6 +192,7 @@ describe("personal preferences", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.time
   it(
     "shows a job's times and days in the chosen time zone and format, and Reports in UTC days",
     async () => {
@@ -188,7 +212,7 @@ describe("personal preferences", () => {
       });
       const dueDate = page.getByRole("button", {
         // The date follows the label in the name.
-        name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
+        name: uiText(jobDueDateInputMessages.dueDateAriaLabel),
       });
       const createdAt = activityRow(page, uiText(jobActivityViewMessages.jobCreated)).locator(
         "time",
@@ -198,7 +222,7 @@ describe("personal preferences", () => {
         await expect
           .poll(
             async () => ({
-              created: plainSpaces(await createdAt.first().getAttribute("title")),
+              created: await tooltipOf(page, createdAt.first()),
               due: plainSpaces(await dueDate.textContent()),
             }),
             { timeout: UI_TIMEOUT_MS },
@@ -230,12 +254,12 @@ describe("personal preferences", () => {
       // A picked day ends at midnight in the chosen zone, not in the browser's.
       await dueDate.click();
       const typedDate = page.getByRole("textbox", {
-        name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
+        name: uiText(jobDueDateInputMessages.dueDateAriaLabel),
         exact: true,
       });
       await typedDate.fill("2031-01-08");
       await typedDate.press("Enter");
-      await expectToast(page, uiText(nativeJobDueDateFieldMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readJob(jobId)).dueAt?.toISOString()).toBe("2031-01-09T10:59:59.000Z");
       }, SAVED);
@@ -255,7 +279,7 @@ describe("personal preferences", () => {
           async () =>
             plainSpaces(
               await page
-                .getByRole("button", { name: uiPattern(reportsPageMessages.dates) })
+                .getByRole("button", { name: uiPattern(reportsFiltersMessages.dates) })
                 .first()
                 .textContent({ timeout: UI_TIMEOUT_MS }),
             ),
@@ -266,6 +290,7 @@ describe("personal preferences", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.time
   it(
     "shows the activity log's and a list's times in the chosen time zone and format",
     async () => {
@@ -287,7 +312,7 @@ describe("personal preferences", () => {
           .getByRole("listitem")
           .filter({ hasText: entryName });
         await expect
-          .poll(async () => plainSpaces(await entry.locator("time").getAttribute("title")), {
+          .poll(async () => tooltipOf(page, entry.locator("time")), {
             timeout: UI_TIMEOUT_MS,
           })
           .toBe(expected.entry);
@@ -304,7 +329,7 @@ describe("personal preferences", () => {
       await openPreferences(page, slug);
       await chooseTimeZone(page, "Asia/Tokyo");
       await waitForPreferences(userId, { timezone: "Asia/Tokyo", hourCycle: "h12" });
-      await expectTimes({ entry: "Jan 5, 2026, 5:30 PM", glossary: "1/5/2026" });
+      await expectTimes({ entry: "Jan 5, 2026, 5:30 PM", glossary: "Jan 5, 2026" });
 
       await openPreferences(page, slug);
       await chooseTimeZone(page, PAGO_PAGO);
@@ -312,11 +337,12 @@ describe("personal preferences", () => {
       await choosePreference(page, "clockLabel", uiText(preferencesFormMessages.clock24));
       await waitForPreferences(userId, { timezone: PAGO_PAGO, hourCycle: "h23" });
       // The day before the one in UTC.
-      await expectTimes({ entry: "Jan 4, 2026, 21:30", glossary: "1/4/2026" });
+      await expectTimes({ entry: "Jan 4, 2026, 21:30", glossary: "Jan 4, 2026" });
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.theme
   it(
     "turns dark, follows the device again on System, and leaves a colleague's settings alone",
     async () => {
@@ -375,6 +401,7 @@ describe("personal preferences", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.name
   it(
     "shows a changed name on the Members page",
     async () => {
@@ -403,6 +430,181 @@ describe("personal preferences", () => {
       await memberRow(page, identity.email)
         .getByText(/^Marisol Okafor/)
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.rows
+  it(
+    "lays out the editor's rows as chosen on the Preferences page",
+    async () => {
+      const { page, identity, slug, userId } = await signInAdmin();
+      const { project, file } = await provisionEditorFixture(identity, [
+        { key: "checkout.pay", sourceText: "Pay now", text: "Payer", status: "needs_review" },
+        { key: "checkout.cancel", sourceText: "Cancel order" },
+      ]);
+      const oneLine = page.getByRole("switch", {
+        name: uiText(preferencesFormMessages.oneLineLabel),
+        exact: true,
+      });
+      const workspace = page.locator(`[data-density]:has(#${CONTENT_EDITOR_WORKSPACE_ID})`);
+      const expectRows = async (density: string, clipped: boolean) => {
+        await openContentEditor(page, project, file.sourcePath);
+        await expect
+          .poll(
+            async () => ({
+              density: await workspace.first().getAttribute("data-density"),
+              clipped: (await workspace.first().getAttribute("data-one-line")) === "true",
+            }),
+            { timeout: UI_TIMEOUT_MS },
+          )
+          .toEqual({ density, clipped });
+      };
+      // What a new account starts with.
+      await waitForPreferences(userId, { editorDensity: "compact", editorOneLine: false });
+      await expectRows("compact", false);
+
+      await openPreferences(page, slug);
+      await choosePreference(
+        page,
+        "densityLabel",
+        uiText(preferencesFormMessages.rowSizeComfortable),
+      );
+      await waitForPreferences(userId, { editorDensity: "comfortable" });
+      await oneLine.click();
+      await waitForPreferences(userId, { editorDensity: "comfortable", editorOneLine: true });
+      // The account decides, not what this browser remembers of the editor.
+      await page.evaluate(() => localStorage.clear());
+      await expectRows("comfortable", true);
+
+      await openPreferences(page, slug);
+      expect(await oneLine.getAttribute("aria-checked")).toBe("true");
+      await oneLine.click();
+      await waitForPreferences(userId, { editorDensity: "comfortable", editorOneLine: false });
+      await expectRows("comfortable", false);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.unsaved
+  it(
+    "shows the saved choice again when a change is not saved",
+    async () => {
+      const { page, slug, userId } = await signInAdmin();
+      await openPreferences(page, slug);
+      const before = await readPreferences(userId);
+      const refuseSaves = (route: Route) =>
+        route.request().method() === "PATCH"
+          ? route.fulfill({ status: 500, json: { error: "internal_error" } })
+          : route.fallback();
+      await page.route(isPreferencesSave, refuseSaves);
+      await choosePreference(page, "themeLabel", uiText(themeToggleMessages.dark));
+      await expectFailure(page, uiText(userPreferencesProviderMessages.saveError));
+      await expectDark(page, false);
+      await expect
+        .poll(() => preferenceSelect(page, "themeLabel").textContent(), { timeout: UI_TIMEOUT_MS })
+        .toContain(uiText(themeToggleMessages.light));
+      expect(await readPreferences(userId)).toEqual(before);
+
+      await page.unroute(isPreferencesSave);
+      await choosePreference(page, "themeLabel", uiText(themeToggleMessages.dark));
+      await waitForPreferences(userId, { ...before!, theme: "dark" });
+      await expectDark(page, true);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.unsaved
+  it(
+    "says that the settings did not load, and keeps every one of them",
+    async () => {
+      const { page, slug, userId } = await signInAdmin();
+      const chosen = {
+        theme: "dark",
+        timezone: "Asia/Tokyo",
+        hourCycle: "h23",
+        editorDensity: "comfortable",
+        editorOneLine: true,
+      } as const;
+      await db
+        .update(schema.userPreferences)
+        .set(chosen)
+        .where(eq(schema.userPreferences.userId, userId));
+      const before = await readPreferences(userId);
+      const isAccount = (url: URL) => url.pathname === "/v1/me";
+
+      await page.route(isAccount, (route) => route.abort());
+      await openPage(
+        page,
+        organizationPath(slug, "/settings/preferences"),
+        "page-settings-preferences",
+      );
+      // The page asks a few times before it gives up.
+      const alert = page
+        .getByTestId("page-settings-preferences")
+        .getByRole("alert")
+        .filter({ hasText: uiText(preferencesFormMessages.loadError) });
+      await alert.waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+      // Settings that are not theirs would be saved over their own with the next change.
+      expect(await preferenceSelect(page, "clockLabel").count()).toBe(0);
+
+      await page.unroute(isAccount);
+      await alert
+        .getByRole("button", { name: uiText(loadErrorMessages.retry), exact: true })
+        .click();
+      await waitForPreferencesForm(page);
+      await expectDark(page, true);
+      await choosePreference(page, "clockLabel", uiText(preferencesFormMessages.clock12));
+      await waitForPreferences(userId, { ...before!, hourCycle: "h12" });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.name
+  it(
+    "refuses an empty first name, keeps the old one on Cancel, and lets the last name go",
+    async () => {
+      const { page, slug, userId } = await signInAdmin();
+      const readName = async () => {
+        const [saved] = await db
+          .select({ firstName: schema.users.firstName, lastName: schema.users.lastName })
+          .from(schema.users)
+          .where(eq(schema.users.id, userId));
+        return saved;
+      };
+      const accountPage = page.getByTestId("page-settings-account");
+      const button = (message: MessageDescriptor) =>
+        accountPage.getByRole("button", { name: uiText(message), exact: true });
+      const openAccount = async () => {
+        await openPage(page, organizationPath(slug, "/settings/account"), "page-settings-account");
+        await waitForSettledPage(page);
+      };
+
+      await openAccount();
+      await editName(page, "firstName", "Marisol");
+      await editName(page, "lastName", "Okafor");
+      const firstName = uiText(accountProfileFormMessages.firstName);
+      await accountPage
+        .getByRole("button", {
+          name: uiText(accountProfileFormMessages.editField, { label: firstName }),
+          exact: true,
+        })
+        .click();
+      const field = accountPage.getByRole("textbox", { name: firstName, exact: true });
+      await field.fill("   ");
+      await button(accountProfileFormMessages.save).click();
+      await expectFailure(page, uiText(accountProfileFormMessages.firstNameRequired));
+      expect(await field.inputValue()).toBe("Marisol");
+      await field.fill("Someone else");
+      await button(accountProfileFormMessages.cancel).click();
+      await accountPage.getByText("Marisol", { exact: true }).waitFor({ state: "visible" });
+      expect(await readName()).toEqual({ firstName: "Marisol", lastName: "Okafor" });
+
+      await editName(page, "lastName", "");
+      expect((await readName())?.lastName ?? "").toBe("");
+      await openAccount();
+      await accountPage.getByText("Marisol", { exact: true }).waitFor({ state: "visible" });
+      expect(await accountPage.getByText("Okafor").count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );

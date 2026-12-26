@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isComposing } from "@ui-sdk/core";
 import { matchesShortcut } from "@ui-sdk/core/shortcuts";
 import {
   Command,
@@ -30,6 +31,7 @@ import {
   CaretRightIcon,
   CheckIcon,
   MagnifyingGlassIcon,
+  WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import {
@@ -177,6 +179,7 @@ const CommandMenuBody = observer(function CommandMenuBody({
   /** Opens the highlighted link in a new tab, as a click with the same keys does. */
   function openInNewTab(event: ReactKeyboardEvent<HTMLInputElement>) {
     const command = store.highlightedCommand;
+    if (isComposing(event)) return;
     if (!matchesShortcut(event.nativeEvent, COMMAND_MENU_NEW_TAB_SHORTCUT)) return;
     event.preventDefault();
     if (event.repeat || !command || !("href" in command)) return;
@@ -256,13 +259,11 @@ const CommandMenuBody = observer(function CommandMenuBody({
           onKeyDown={openInNewTab}
           className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-subtle-foreground"
         />
-        {store.isSearching ? (
-          <Spinner aria-hidden className="size-4 text-muted-foreground" />
-        ) : null}
+        {store.isSearching ? <Spinner aria-hidden tone="subtle" /> : null}
       </div>
       <ScrollArea
         overscroll="contain"
-        className="min-h-0 flex-1 has-[>[data-slot=command-list]:empty]:hidden"
+        height="fill"
         list={
           <CommandList className="p-1.5">
             <CommandPage value={store.currentPageId ?? undefined}>
@@ -351,9 +352,10 @@ function CommandMenuRow({
           {detail ? <span className="min-w-0 truncate text-muted-foreground">{detail}</span> : null}
           <span className="ms-auto flex shrink-0 items-center gap-2 ps-2 text-muted-foreground">
             {state.pending ? (
-              <Spinner aria-hidden className="size-4" />
+              <Spinner aria-hidden />
             ) : state.error !== undefined ? (
-              <span className="text-destructive">
+              <span className="flex items-center gap-1.5 text-foreground">
+                <WarningCircleIcon aria-hidden className="size-4 text-destructive" />
                 <FormattedMessage {...messages.failed} />
               </span>
             ) : null}
@@ -474,7 +476,7 @@ export const CommandMenuTrigger = observer(function CommandMenuTrigger({
       <span className="max-sm:sr-only">
         <FormattedMessage {...messages.trigger} />
       </span>
-      {shortcut ? <Shortcut keys={shortcut} aria-hidden className="max-sm:hidden" /> : null}
+      {shortcut ? <Shortcut keys={shortcut} aria-hidden hideBelow="small" /> : null}
     </Button>
   );
 });

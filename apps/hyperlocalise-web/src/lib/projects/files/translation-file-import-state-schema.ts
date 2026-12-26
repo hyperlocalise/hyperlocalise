@@ -77,7 +77,12 @@ export const translationFileImportStateSchema = z.discriminatedUnion("status", [
   }),
   z.object({
     status: z.literal("failed"),
-    error: z.enum(["source_ingest_failed", "source_ingest_timeout", "import_failed"]),
+    error: z.enum([
+      "source_ingest_failed",
+      "source_ingest_timeout",
+      "file_not_utf8",
+      "import_failed",
+    ]),
   }),
 ]);
 

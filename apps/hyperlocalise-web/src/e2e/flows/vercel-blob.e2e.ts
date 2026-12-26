@@ -15,7 +15,8 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
+import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -29,6 +30,7 @@ const BLOB_HOST = "blob.localhost:4030";
 describe("Vercel Blob storage", () => {
   useE2eBrowser();
 
+  // @journey files.upload.blob
   it("stores an upload that asks for it, through a signed link that cannot be changed", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -49,7 +51,7 @@ describe("Vercel Blob storage", () => {
     );
     // A click before the page hydrates does nothing.
     await page
-      .getByRole("button", { name: uiText(projectFilesPageContentMessages.addFiles) })
+      .getByRole("button", { name: uiText(addFilesButtonMessages.addFiles) })
       .first()
       .waitFor({ state: "visible" });
     await waitForSettledPage(page);
@@ -58,7 +60,7 @@ describe("Vercel Blob storage", () => {
     const [fileChooser] = await Promise.all([
       page.waitForEvent("filechooser", { timeout: 30_000 }),
       page
-        .getByRole("button", { name: uiText(projectFilesPageContentMessages.addFiles) })
+        .getByRole("button", { name: uiText(addFilesButtonMessages.addFiles) })
         .first()
         .click(),
     ]);
@@ -72,9 +74,7 @@ describe("Vercel Blob storage", () => {
         (sent) => sent.method() === "PUT" && new URL(sent.url()).host === BLOB_HOST,
         { timeout: 60_000 },
       ),
-      page
-        .getByRole("button", { name: uiText(projectFilesPageContentMessages.upload), exact: true })
-        .click(),
+      page.getByRole("button", { name: uiText(filesToUploadMessages.upload), exact: true }).click(),
     ]);
 
     // Not signed for this file name. The mock's port is also open on localhost, and the signature

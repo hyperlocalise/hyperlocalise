@@ -67,6 +67,8 @@ describe("workspace automation templates", () => {
       "translate-intercom-articles",
       "translate-webflow-items",
       "translate-storyblok-stories",
+      "translate-zendesk-articles",
+      "translate-notion-pages",
       "translate-sanity-documents",
       "translate-google-drive-files",
       "translate-braze-email-templates",

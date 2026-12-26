@@ -14,7 +14,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -93,13 +93,18 @@ async function openSeededGlossary(page: Page, concepts: GlossaryContent = EXISTI
 describe("glossary imports in the app", () => {
   useE2eBrowser();
 
+  // @journey term.import.add
   it(
     "adds only new concepts with Add new only, and leaves existing ones as they are",
     async () => {
       const page = getE2ePage();
       const glossary = await openSeededGlossary(page);
 
-      const { run } = await importCsvInApp(page, messages.importModeCreate, FILE_ROWS);
+      const { run } = await importCsvInApp(
+        page,
+        glossaryImportMessages.importModeCreate,
+        FILE_ROWS,
+      );
 
       expect(run).toMatchObject({ status: "completed", mode: "create" });
       expect(await readGlossary(glossary.id)).toEqual({ ...EXISTING, "sign in": SIGN_IN });
@@ -107,13 +112,14 @@ describe("glossary imports in the app", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.merge
   it(
     "adds new concepts and missing terms with Merge, and keeps the terms already there",
     async () => {
       const page = getE2ePage();
       const glossary = await openSeededGlossary(page);
 
-      const { run } = await importCsvInApp(page, messages.importModeMerge, FILE_ROWS);
+      const { run } = await importCsvInApp(page, glossaryImportMessages.importModeMerge, FILE_ROWS);
 
       expect(run).toMatchObject({ status: "completed", mode: "merge" });
       expect(await readGlossary(glossary.id)).toEqual({
@@ -129,13 +135,18 @@ describe("glossary imports in the app", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.replace
   it(
     "deletes every concept and imports the file with Replace all",
     async () => {
       const page = getE2ePage();
       const glossary = await openSeededGlossary(page);
 
-      const { run } = await importCsvInApp(page, messages.importModeReplace, FILE_ROWS);
+      const { run } = await importCsvInApp(
+        page,
+        glossaryImportMessages.importModeReplace,
+        FILE_ROWS,
+      );
 
       expect(run).toMatchObject({ status: "completed", mode: "replace" });
       expect(await readGlossary(glossary.id)).toEqual({
@@ -146,6 +157,7 @@ describe("glossary imports in the app", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.replace
   it(
     "does not import a Replace all file that has one bad row, and says why",
     async () => {
@@ -154,7 +166,7 @@ describe("glossary imports in the app", () => {
 
       const { preview } = await previewFileInApp(
         page,
-        messages.importModeReplace,
+        glossaryImportMessages.importModeReplace,
         csvFile("terms.csv", [...FILE_ROWS, BAD_ROW]),
       );
 
@@ -168,13 +180,17 @@ describe("glossary imports in the app", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.merge
   it(
     "keeps the good rows and skips the bad one when a Merge file has one bad row",
     async () => {
       const page = getE2ePage();
       const glossary = await openSeededGlossary(page);
 
-      const { run } = await importCsvInApp(page, messages.importModeMerge, [...FILE_ROWS, BAD_ROW]);
+      const { run } = await importCsvInApp(page, glossaryImportMessages.importModeMerge, [
+        ...FILE_ROWS,
+        BAD_ROW,
+      ]);
 
       expect(run).toMatchObject({ status: "completed", mode: "merge" });
       const content = await readGlossary(glossary.id);
@@ -251,6 +267,7 @@ function recordImportRequests(page: Page) {
 describe("glossary imports: HL-1395 Update existing and safe retries", () => {
   useE2eBrowser();
 
+  // @journey term.import.update
   it(
     "HL-1395: corrects a matching concept with Update existing, keeps the others and adds nothing new",
     async () => {
@@ -260,7 +277,7 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
 
       const { runId, run } = await importCsvInApp(
         page,
-        messages.importModeUpdate,
+        glossaryImportMessages.importModeUpdate,
         await updateRows(glossary.id),
         "update-existing.csv",
       );
@@ -299,6 +316,7 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.update
   it(
     "HL-1395: the same Update existing file again has nothing to import",
     async () => {
@@ -306,14 +324,19 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
       const glossary = await openSeededGlossary(page, CART_AND_ACCOUNT);
       const rows = await updateRows(glossary.id);
 
-      const first = await importCsvInApp(page, messages.importModeUpdate, rows, "update-once.csv");
+      const first = await importCsvInApp(
+        page,
+        glossaryImportMessages.importModeUpdate,
+        rows,
+        "update-once.csv",
+      );
       expect(first.run).toMatchObject({ status: "completed", mode: "update" });
       const afterFirst = await snapshotGlossary(glossary.id);
 
       await openPage(page, glossaryPath(glossary.organizationSlug, glossary.id), "page-glossary");
       const { preview } = await previewFileInApp(
         page,
-        messages.importModeUpdate,
+        glossaryImportMessages.importModeUpdate,
         csvFile("update-once.csv", rows),
       );
       expect(preview).toMatchObject({ status: "completed", mode: "preview" });
@@ -344,6 +367,7 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.refused
   it(
     "HL-1395: refuses an unreadable file with a reason, and changes nothing",
     async () => {
@@ -368,6 +392,7 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import
   it(
     "HL-1300: matches unknown columns by hand, previews without changing anything, then imports",
     async () => {
@@ -425,6 +450,7 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.refused
   it(
     "HL-1395: starts no run when the import is cancelled, then exactly one for the next file",
     async () => {
@@ -435,7 +461,7 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
         const importPage = await openImportPage(page);
         await importPage
           .getByRole("radio", {
-            name: new RegExp(`^${escapeRegExp(uiText(messages.importModeUpdate))}`),
+            name: new RegExp(`^${escapeRegExp(uiText(glossaryImportMessages.importModeUpdate))}`),
           })
           .check();
         await openPage(page, glossaryPath(glossary.organizationSlug, glossary.id), "page-glossary");
@@ -447,7 +473,7 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
         // In the same session, the corrected file makes one run, and it completes.
         const { runId, run } = await importCsvInApp(
           page,
-          messages.importModeUpdate,
+          glossaryImportMessages.importModeUpdate,
           await updateRows(glossary.id),
           "corrected.csv",
         );

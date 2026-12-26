@@ -20,17 +20,19 @@ import { asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { guidelineDocumentAssignmentsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-document-assignments.messages";
-import { guidelineDocumentDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-document-detail-content.messages";
-import { guidelineDocumentsSectionMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.messages";
-import { guidelineTextDocumentDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-text-document-dialog.messages";
-import { guidelineUploadMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/upload/_components/guideline-upload.messages";
-import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { guidelineProjectsMessages } from "@/packages/guidelines/assigning-guidelines/guideline-projects.messages";
+import { guidelineViewMessages } from "@/packages/guidelines/editing-guidelines/guideline-view.messages";
+import { guidelineListMessages as listMessages } from "@/packages/guidelines/browsing-guidelines/guideline-list.messages";
+import { guidelineTextDialogMessages } from "@/packages/guidelines/editing-guidelines/guideline-text-dialog.messages";
+import { guidelineUploadFormMessages } from "@/packages/guidelines/adding-guidelines/guideline-upload-form.messages";
+import { contentEditorGuidelineCheckMessages } from "@/packages/content-editor/showing-checks/guideline-checks.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { featureTeaserMessages } from "@/components/feature-teaser/feature-teaser-registry";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import {
   dismissUpdateAnnouncer,
@@ -220,6 +222,7 @@ function guidelineLink(page: Page, slug: string) {
 describe("Guideline access", () => {
   useE2eBrowser();
 
+  // @journey guide.access
   it(
     "lets a localization manager upload, read, download, edit, assign and delete a guideline",
     async () => {
@@ -236,7 +239,7 @@ describe("Guideline access", () => {
       await dismissUpdateAnnouncer(page, 1_000);
       const upload = page.getByTestId("page-guideline-upload");
       const submit = upload.getByRole("button", {
-        name: uiText(guidelineUploadMessages.uploadFile),
+        name: uiText(guidelineUploadFormMessages.uploadFile),
       });
       // The page renders before it hydrates, and a file chosen before that is ignored.
       await vi.waitFor(
@@ -282,7 +285,7 @@ describe("Guideline access", () => {
         page.waitForEvent("download", UI_WAIT),
         documentPage
           .getByRole("button", {
-            name: uiText(guidelineDocumentDetailMessages.download),
+            name: uiText(guidelineViewMessages.download),
             exact: true,
           })
           .click(),
@@ -291,22 +294,20 @@ describe("Guideline access", () => {
       expect((await readPlaywrightDownload(download)).toString("utf8")).toBe(world.content);
 
       await documentPage
-        .getByRole("button", { name: uiText(guidelineDocumentDetailMessages.edit), exact: true })
+        .getByRole("button", { name: uiText(guidelineViewMessages.edit), exact: true })
         .click();
       const editor = page.getByRole("dialog", {
-        name: uiText(guidelineTextDocumentDialogMessages.editTitle),
+        name: uiText(guidelineTextDialogMessages.editTitle),
       });
       await editor.waitFor(VISIBLE);
       const renamed = `Renamed ${world.title}`;
       await editor
         .getByRole("textbox", {
-          name: uiText(guidelineTextDocumentDialogMessages.titleLabel),
+          name: uiText(guidelineTextDialogMessages.titleLabel),
           exact: true,
         })
         .fill(renamed, UI_WAIT);
-      await editor
-        .getByRole("button", { name: uiText(guidelineTextDocumentDialogMessages.save) })
-        .click();
+      await editor.getByRole("button", { name: uiText(guidelineTextDialogMessages.save) }).click();
       await editor.waitFor({ state: "detached", ...UI_WAIT });
       await documentPage.getByRole("heading", { name: renamed, exact: true }).waitFor(VISIBLE);
       expect((await readStoredGuidelines(world.organizationId)).documents).toMatchObject([
@@ -322,7 +323,7 @@ describe("Guideline access", () => {
       await page.getByRole("option", { name: world.projectA.projectName, exact: true }).click();
       await assignments
         .getByRole("button", {
-          name: uiText(guidelineDocumentAssignmentsMessages.assign),
+          name: uiText(guidelineProjectsMessages.assign),
           exact: true,
         })
         .click();
@@ -330,20 +331,20 @@ describe("Guideline access", () => {
       expect(await assignedProjectIds(uploaded.id)).toEqual([world.projectA.projectId]);
       await assignments
         .getByRole("button", {
-          name: uiText(guidelineDocumentAssignmentsMessages.remove),
+          name: uiText(guidelineProjectsMessages.remove),
           exact: true,
         })
         .click();
-      await projectLink.waitFor({ state: "detached", ...UI_WAIT });
+      await waitForDone(page, doneMarkMessages.removed);
       expect(await assignedProjectIds(uploaded.id)).toEqual([]);
 
       await openPage(page, organizationPath(world.slug, "/knowledge"), "page-guidelines");
       await guidelineRow(page, renamed)
         .getByRole("button", { name: uiText(listMessages.delete) })
         .click();
-      const confirm = page.getByRole("alertdialog", { name: uiText(listMessages.deleteTitle) });
+      const confirm = page.getByRole("alertdialog", { name: uiPattern(listMessages.deleteTitle) });
       await confirm.waitFor(VISIBLE);
-      await confirm.getByRole("button", { name: uiText(listMessages.delete) }).click();
+      await confirm.getByRole("button", { name: uiText(listMessages.deleteConfirm) }).click();
       await vi.waitFor(
         async () =>
           expect((await readStoredGuidelines(world.organizationId)).documents).toEqual([]),
@@ -353,6 +354,7 @@ describe("Guideline access", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.check
   it(
     "still checks a translator's text in the editor against the guideline",
     async () => {
@@ -405,6 +407,7 @@ describe("Guideline access", () => {
       world = await provisionStoredGuideline(getE2ePage());
     }, TEST_TIMEOUT_MS);
 
+    // @journey guide.access
     it.each(ROLES_WITHOUT_GUIDELINES)(
       "closes the pages and the API to a %s, and changes nothing",
       async (role) => {
@@ -454,6 +457,7 @@ describe("Guideline access", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey guide.access
     it(
       "hides the guideline from an admin of another workspace",
       async () => {
@@ -496,7 +500,7 @@ describe("Guideline access", () => {
         });
         // The page retries a failed request a few times before it gives up.
         await page
-          .getByText(uiText(guidelineDocumentDetailMessages.loadFailed), { exact: true })
+          .getByText(uiText(guidelineViewMessages.loadFailed), { exact: true })
           .waitFor({ state: "visible", timeout: 60_000 });
         expect(await page.getByText(world.title).count()).toBe(0);
       },
@@ -504,6 +508,7 @@ describe("Guideline access", () => {
     );
   });
 
+  // @journey guide.access
   it(
     "shows the feature teaser and refuses the API on a plan without guidelines",
     async () => {

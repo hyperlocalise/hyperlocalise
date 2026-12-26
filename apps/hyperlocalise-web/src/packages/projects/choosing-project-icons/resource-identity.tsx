@@ -1,0 +1,86 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import {
+  DictionariesIcon,
+  GlossariesIcon,
+  GuidelineIcon,
+  TranslationMemoriesIcon,
+} from "@/components/ui/app-icons";
+import type { ReactNode } from "react";
+
+import { PROJECT_ICON_TILE_CLASS, projectIconSwatchStyle } from "./project-icon-tile";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { TypographyP } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/primitives/cn";
+import { defaultProjectIcon } from "./project-icon";
+
+const RESOURCE_IDENTITY_ICONS = {
+  glossary: GlossariesIcon,
+  memory: TranslationMemoriesIcon,
+  guideline: GuidelineIcon,
+  dictionary: DictionariesIcon,
+} as const;
+
+/** The icon tile, name and description of a glossary, memory, guideline or dictionary in a list. */
+export function ResourceIdentity({
+  id,
+  kind,
+  name,
+  description,
+  children,
+}: {
+  id: string;
+  kind: keyof typeof RESOURCE_IDENTITY_ICONS;
+  name: ReactNode;
+  description?: string | null;
+  children?: ReactNode;
+}) {
+  const ResourceIcon = RESOURCE_IDENTITY_ICONS[kind];
+  const { color } = defaultProjectIcon(id);
+
+  return (
+    <Row spacing="1u" alignY="center">
+      <span
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-lg",
+          PROJECT_ICON_TILE_CLASS,
+        )}
+        style={projectIconSwatchStyle(color)}
+        aria-hidden
+      >
+        <ResourceIcon className="size-4" />
+      </span>
+      <Box minWidth="0">
+        <Rows spacing="0">
+          <div className="truncate font-medium text-foreground [&_a]:underline-offset-2 [&_a:hover]:underline">
+            {name}
+          </div>
+          {description ? (
+            <Tooltip whenTruncated>
+              <TooltipTrigger render={<TypographyP size="xsmall" tone="subtle" lineClamp={1} />}>
+                {description}
+              </TooltipTrigger>
+              <TooltipContent>{description}</TooltipContent>
+            </Tooltip>
+          ) : null}
+          {children}
+        </Rows>
+      </Box>
+    </Row>
+  );
+}

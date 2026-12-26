@@ -24,8 +24,8 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
-import { pretranslationFieldsMessages } from "@/components/projects/pretranslation-fields.messages";
+import { translateFileDialogMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
+import { pretranslationFieldsMessages } from "@/packages/projects/setting-editor-behavior/pretranslation-fields.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 import { loadProjectPretranslationPolicy } from "@/lib/projects/load-project-pretranslation-policy";
@@ -61,6 +61,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
+import { chooseOption } from "../helpers/job-template-fixture";
 import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
 import {
   openTranslateDialog,
@@ -92,6 +93,9 @@ const MEMORY_ENTRIES = {
   [TRANSLATED.approved]: "Imprimez la facture",
   [TRANSLATED.locked]: "Partagez ce dossier",
   [`${STRINGS.fuzzy} now`]: MEMORY.fuzzy,
+  // Differs from a string of one test only in its number and tags: a match of 86% or more.
+  "Order <b>1027</b> has shipped to your home address":
+    "La commande <b>1027</b> est partie vers votre domicile",
 };
 /** Below the fuzzy match's score. */
 const FUZZY_THRESHOLD = 85;
@@ -221,7 +225,12 @@ async function changeFields(
       await openThresholds(page, scope);
       await page.getByRole("option", { name: thresholdLabel(Number(value)), exact: true }).click();
     } else {
-      const toggle = field(scope, "switch", SWITCHES[name as keyof typeof SWITCHES]);
+      const label = SWITCHES[name as keyof typeof SWITCHES];
+      // A dialog has a tick box beside the name, and a page has a switch.
+      const toggle =
+        scope === page
+          ? field(scope, "switch", label)
+          : scope.getByRole("group", { name: uiText(label), exact: true }).getByRole("checkbox");
       await toggle.click();
       await vi.waitFor(async () => expect(await toggle.isChecked()).toBe(value), SAVED);
     }
@@ -279,8 +288,12 @@ async function translate(
   }, FILE_JOB_WORK);
 }
 
-function dialogOption(dialog: Locator, label: MessageDescriptor) {
-  return dialog.getByRole("checkbox", { name: uiText(label), exact: true });
+/** Chooses what fills strings before the agent does: the project's settings, the job's or nothing. */
+function choosePretranslation(page: Page, dialog: Locator, option: MessageDescriptor) {
+  const select = dialog.getByRole("combobox", {
+    name: uiText(translateFileDialogMessages.pretranslationLabel),
+  });
+  return chooseOption(page, select, uiText(option));
 }
 
 describe("pre-translation settings", () => {
@@ -306,6 +319,7 @@ describe("pre-translation settings", () => {
       expect(PIPELINE_RUN.test(job.runId ?? "")).toBe(pipeline);
     }
 
+    // @journey translate.pre
     it(
       "fills only the exact match from memory by default, and has AI translate the rest",
       async () => {
@@ -324,6 +338,7 @@ describe("pre-translation settings", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey translate.pre
     it.each<{ rule: string; changes: Changes; exact: { status?: string; locked?: boolean } }>([
       {
         rule: "fills a close match for review once the threshold is below its score",
@@ -362,6 +377,30 @@ describe("pre-translation settings", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey translate.file.numbers
+    it(
+      "puts the string's own number and tags into a match that differs only in them, for review",
+      async () => {
+        const page = getE2ePage();
+        const project = await addProject(page, identity, {
+          order: "Order <i>5512</i> has shipped to your home address",
+        });
+        await changeSettings(page, project, {
+          memoryThreshold: FUZZY_THRESHOLD,
+          confirmExactMatches: true,
+          aiFill: false,
+        });
+
+        expectSucceeded(await translate(page, project));
+
+        expect(await readResults(project.projectId)).toEqual({
+          order: fromMemory("La commande <i>5512</i> est partie vers votre domicile"),
+        });
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey translate.pre.off
     it(
       "leaves strings without a match untranslated, and asks AI for nothing, with AI off",
       async () => {
@@ -382,6 +421,7 @@ describe("pre-translation settings", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey translate.pre.job
     it(
       "uses a job's own settings for that job, and keeps the project's",
       async () => {
@@ -398,10 +438,11 @@ describe("pre-translation settings", () => {
         };
 
         const job = await translate(page, project, async (dialog) => {
-          await dialogOption(
+          await choosePretranslation(
+            page,
             dialog,
-            createTranslationJobDialogMessages.pretranslationOverride,
-          ).click();
+            translateFileDialogMessages.pretranslationOverride,
+          );
           await changeFields(page, dialog, changes);
         });
         expectSucceeded(job);
@@ -416,6 +457,7 @@ describe("pre-translation settings", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey translate.pre.keep
     it(
       "does not replace approved or locked translations with memory matches",
       async () => {
@@ -445,6 +487,7 @@ describe("pre-translation settings", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey translate.pre.force
     it(
       "force translates only empty and rejected strings, without memory, even with AI off",
       async () => {
@@ -465,7 +508,7 @@ describe("pre-translation settings", () => {
         await changeSettings(page, project, { aiFill: false });
 
         const job = await translate(page, project, async (dialog) => {
-          await dialogOption(dialog, createTranslationJobDialogMessages.forceUntranslated).click();
+          await choosePretranslation(page, dialog, translateFileDialogMessages.forceUntranslated);
         });
         expectSucceeded(job);
 
@@ -537,6 +580,7 @@ describe("pre-translation settings", () => {
     const openSettingsWithAuth = (page: Page, project: NativeProjectFixture) =>
       captureGoSvcAuth(page, /\/content-editor-behavior$/, () => openSettings(page, project));
 
+    // @journey translate.pre.refused
     it(
       "refuses a threshold below 50 or above 100, for a project and for a job",
       async () => {
@@ -575,6 +619,7 @@ describe("pre-translation settings", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey translate.pre.refused
     it(
       "lets only admins and localization managers change the project's settings",
       async () => {

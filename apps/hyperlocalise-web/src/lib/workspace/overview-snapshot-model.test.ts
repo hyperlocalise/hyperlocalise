@@ -14,7 +14,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   countOverviewAutomationStatuses,
-  dailySeriesDays,
   fillDailySeries,
   formatOverviewLocaleRoute,
   mergeOverviewProjectSources,
@@ -23,10 +22,13 @@ import {
   rankOverviewActivity,
   resolveOverviewJobTitle,
   shouldIncludeOverviewAutomations,
+} from "./overview-snapshot-model";
+import {
+  dailySeriesDays,
   utcDayKey,
   type OverviewActivityItem,
   type OverviewProjectItem,
-} from "./overview-snapshot-model";
+} from "@/packages/workspace/viewing-overview/overview";
 
 function activity(
   overrides: Partial<OverviewActivityItem> &
@@ -125,7 +127,8 @@ describe("overview snapshot helpers", () => {
     expect(formatOverviewLocaleRoute("en-US", ["fr-FR", "de-DE", "ja-JP"])).toBe(
       "en-US → fr-FR, de-DE +1",
     );
-    expect(formatOverviewLocaleRoute(null, [])).toBe("—");
+    expect(formatOverviewLocaleRoute(null, [])).toBe("");
+    expect(formatOverviewLocaleRoute(null, ["fr-FR"])).toBe("fr-FR");
   });
 
   it("ranks failed activity first, then newest updates, and keeps four rows", () => {

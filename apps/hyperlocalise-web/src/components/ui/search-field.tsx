@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import * as SDK from "@ui-sdk/react/input";
 import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
@@ -20,30 +21,29 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import type { FieldControlSize } from "@/components/ui/control-size";
 import type { Input } from "@/components/ui/input";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  type InputGroupStyleProps,
+} from "@/components/ui/input-group";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { Spinner } from "@/components/ui/spinner";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { searchFieldMessages as messages } from "./search-field.messages";
 
-/** Every width but `full` applies from the `sm` breakpoint: on a phone the field takes the row. */
-const WIDTHS = {
-  full: "w-full",
-  small: "w-full sm:w-52",
-  medium: "w-full sm:w-64",
-  large: "w-full sm:w-80",
-} as const;
-
 export type SearchFieldProps = Omit<
   ComponentProps<typeof Input>,
-  | "className"
+  | "align"
   | "defaultValue"
   | "numeric"
+  | "width"
   | "onChange"
   | "size"
   | "style"
@@ -58,7 +58,7 @@ export type SearchFieldProps = Omit<
   label?: string;
   /** `compact` is the round field of list toolbars. */
   size?: Exclude<FieldControlSize, "lg">;
-  width?: keyof typeof WIDTHS;
+  width?: InputGroupStyleProps["width"];
   /** `plain` has no border, for the top of a popup or panel that has its own. */
   variant?: "outline" | "plain";
   /** Shows that results for the current text are on their way. */
@@ -120,58 +120,53 @@ export function SearchField({
   });
   const compact = size === "compact";
   return (
-    <SDK.InputGroup
-      ref={rootRef}
-      render={
-        <InputGroup
-          size={size}
-          className={cn(
-            WIDTHS[width],
-            compact && "rounded-full",
-            variant === "plain" &&
-              "rounded-none border-0 bg-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0",
-          )}
-        />
-      }
-    >
-      <InputGroupAddon className={cn(compact && "ps-2.5")}>
-        {pending ? (
-          <Spinner className={cn(compact && "size-3.5")} />
-        ) : (
-          <MagnifyingGlassIcon className={cn(compact && "size-3.5")} aria-hidden />
-        )}
-      </InputGroupAddon>
-      <InputGroupInput
-        type="search"
-        enterKeyHint="search"
-        autoComplete="off"
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        {...props}
-        size={size}
-        value={value}
-        onChange={(event) => onValueChange(event.target.value)}
-        aria-label={label}
-        className="[&::-webkit-search-cancel-button]:appearance-none"
-      />
-      <InputGroupAddon align="inline-end" className={cn(compact ? "pe-1.5" : "pe-2")}>
-        {pageSearch && value === "" ? (
-          <Shortcut
-            keys={PAGE_SEARCH_SHORTCUT}
-            aria-hidden
-            className="group-focus-within/input-group:hidden max-sm:hidden"
+    <ViewOnlyFields when={false}>
+      <SDK.InputGroup
+        ref={rootRef}
+        render={
+          <InputGroup
+            size={size}
+            variant={variant}
+            width={width}
+            shape={compact ? "pill" : "rounded"}
           />
-        ) : null}
-        <SDK.InputClear
-          aria-label={intl.formatMessage(messages.clear)}
-          render={<Button type="button" variant="ghost" size="icon-xs" />}
-        >
-          <XIcon />
-        </SDK.InputClear>
-        {action}
-      </InputGroupAddon>
-    </SDK.InputGroup>
+        }
+      >
+        <InputGroupAddon>
+          {pending ? (
+            <Spinner size={compact ? "sm" : "md"} />
+          ) : (
+            <MagnifyingGlassIcon className={cn(compact && "size-3.5")} aria-hidden />
+          )}
+        </InputGroupAddon>
+        <InputGroupInput
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          {...props}
+          value={value}
+          onChange={(event) => onValueChange(event.target.value)}
+          aria-label={label}
+        />
+        <InputGroupAddon align="inline-end">
+          {pageSearch && value === "" ? (
+            <span className="inline-flex group-focus-within/input-group:hidden max-sm:hidden">
+              <Shortcut keys={PAGE_SEARCH_SHORTCUT} aria-hidden />
+            </span>
+          ) : null}
+          <SDK.InputClear
+            aria-label={intl.formatMessage(messages.clear)}
+            render={<Button type="button" variant="ghost" size="icon-xs" />}
+          >
+            <XIcon />
+          </SDK.InputClear>
+          {action}
+        </InputGroupAddon>
+      </SDK.InputGroup>
+    </ViewOnlyFields>
   );
 }
 
@@ -249,7 +244,7 @@ export function ExpandingSearchField({
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
-        if (event.key !== "Escape" || event.defaultPrevented || event.nativeEvent.isComposing) {
+        if (event.key !== "Escape" || event.defaultPrevented || isComposing(event)) {
           return;
         }
         event.preventDefault();

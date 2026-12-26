@@ -46,6 +46,7 @@ export async function createConversationSkillAgent(
     languageModel ??
     (await resolveHyperlocaliseAgentLanguageModel({
       organizationId: runtime.toolContext.organizationId,
+      projectId: runtime.toolContext.projectId,
     }));
 
   return new ToolLoopAgent<never, ToolSet>({

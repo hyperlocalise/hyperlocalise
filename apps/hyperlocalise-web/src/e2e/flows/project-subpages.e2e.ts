@@ -14,9 +14,9 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
-import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
-import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
+import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -35,7 +35,7 @@ const PROJECT_PAGES: ProjectPage[] = [
   {
     path: "/branches",
     testId: "page-project-branches",
-    action: projectBranchesPageContentMessages.createAction,
+    action: branchesPageMessages.createAction,
   },
   { path: "/qa", testId: "page-project-qa", action: qaProjectMessages.run },
   { path: "/reports", testId: "page-reports" },
@@ -46,6 +46,7 @@ const PROJECT_PAGES: ProjectPage[] = [
 describe("project sub-pages", () => {
   useE2eBrowser();
 
+  // @journey project.pages
   it("opens strings, jobs, branches, QA, reports, guideline, and automations", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -64,6 +65,7 @@ describe("project sub-pages", () => {
     }
   }, 300_000);
 
+  // @journey project.edit
   it("saves the project description and keeps it after reload", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();

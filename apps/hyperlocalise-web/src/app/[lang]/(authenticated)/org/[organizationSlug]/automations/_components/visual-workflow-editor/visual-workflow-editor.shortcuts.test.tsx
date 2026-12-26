@@ -22,8 +22,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { VisualWorkflowEditor } from "./visual-workflow-editor";
 
-vi.mock("./visual-workflow-canvas", () => ({
-  VisualWorkflowCanvas: ({
+vi.mock("@/packages/workflows/arranging-steps/canvas", () => ({
+  WorkflowCanvas: ({
     onSelectionChange,
     onTestWorkflow,
   }: {

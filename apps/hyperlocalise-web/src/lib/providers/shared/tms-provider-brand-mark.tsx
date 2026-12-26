@@ -12,9 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Image from "next/image";
-
-import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { cn } from "@/lib/primitives/cn";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
@@ -48,13 +47,7 @@ export function TmsProviderBrandMark({
           className={compact ? "size-4" : "size-5"}
         />
       ) : (
-        <Image
-          src={branding.logo}
-          alt=""
-          width={compact ? 18 : 20}
-          height={compact ? 18 : 20}
-          className="max-h-5 w-auto object-contain"
-        />
+        <IntegrationLogo src={branding.logo} className={compact ? "size-4.5" : "size-5"} />
       )}
     </span>
   );

@@ -55,6 +55,11 @@ vi.mock("@/lib/database/client", () => ({
     select: selectMock,
   },
   schema: {
+    jobs: {
+      id: "id",
+      organizationId: "organizationId",
+      generationProvenance: "generationProvenance",
+    },
     repositorySourceFiles: {
       id: "id",
       organizationId: "organizationId",
@@ -237,7 +242,7 @@ describe("persistFileJobTranslations", () => {
       targetEntries: { "Sheet1!A1": "titre de la promotion" },
     });
 
-    expect(result).toEqual({ matchedKeyCount: 0 });
+    expect(result).toEqual({ matchedKeyCount: 0, unsavedKeys: ["Sheet1!A1"] });
     expect(insertMock).not.toHaveBeenCalled();
   });
 
@@ -258,9 +263,10 @@ describe("persistFileJobTranslations", () => {
       }
       const start = (keyLookupIndex - 2) * PROJECT_TRANSLATION_WRITE_BATCH_SIZE;
       keyLookupIndex += 1;
-      return Promise.resolve(
-        keys.slice(start, start + PROJECT_TRANSLATION_WRITE_BATCH_SIZE),
-      ) as unknown as { limit: typeof limitMock };
+      return Object.assign(
+        Promise.resolve(keys.slice(start, start + PROJECT_TRANSLATION_WRITE_BATCH_SIZE)),
+        { limit: limitMock },
+      );
     });
     limitMock.mockResolvedValueOnce([{ sourceFileVersionId: "ver_1" }]).mockResolvedValueOnce([
       {
@@ -375,6 +381,61 @@ describe("persistFileJobTranslations", () => {
         { change: "updated", segmentId: "key_changed" },
       ],
     });
+  });
+
+  it("names Lara for the strings it translated, and no engine for translation memory text", async () => {
+    whereMock
+      .mockImplementationOnce(() => ({ limit: limitMock }))
+      .mockImplementationOnce(() => ({ limit: limitMock }))
+      .mockImplementationOnce(() =>
+        Promise.resolve([
+          { id: "key_lara", key: "greeting", isHidden: false },
+          { id: "key_memory", key: "farewell", isHidden: false },
+        ]),
+      );
+    limitMock
+      .mockResolvedValueOnce([{ sourceFileVersionId: "ver_1" }])
+      .mockResolvedValueOnce([
+        { repositorySourceFileId: "repo_file_1", organizationId: "org_1", projectId: "project_1" },
+      ])
+      .mockResolvedValueOnce([
+        {
+          provenance: {
+            model: { provider: "lara", model: "lara", credentialSource: "gateway" },
+            guidelines: { documents: [] },
+            glossaries: [],
+            translationMemories: [],
+            customInstructions: false,
+          },
+        },
+      ]);
+    onConflictDoUpdateMock.mockImplementationOnce(() => ({
+      returning: vi.fn(async () => [
+        { id: "tr_1", translationKeyId: "key_lara", text: "Bonjour", status: "needs_review" },
+        { id: "tr_2", translationKeyId: "key_memory", text: "Salut", status: "needs_review" },
+      ]),
+    }));
+
+    await persistFileJobTranslations({
+      organizationId: "org_1",
+      projectId: "project_1",
+      jobId: "job_1",
+      sourcePath: "locales/en.json",
+      sourceLocale: "en",
+      targetLocale: "fr",
+      sourceEntries: { greeting: "Hello", farewell: "Bye" },
+      targetEntries: { greeting: "Bonjour", farewell: "Salut" },
+      memoryKeys: ["farewell"],
+    });
+
+    expect(
+      vi
+        .mocked(enqueueFileJobAgentTranslationActivities)
+        .mock.calls.map(([call]) => [call.modelId, call.segments.map((s) => s.segmentId)]),
+    ).toEqual([
+      ["lara/lara", ["key_lara"]],
+      [null, ["key_memory"]],
+    ]);
   });
 
   it("records no activity when the job wrote nothing new", async () => {

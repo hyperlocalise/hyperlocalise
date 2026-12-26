@@ -49,6 +49,8 @@ export function projectHtmlTranslationDownloadPath(input: {
   if (branch && branch !== DEFAULT_PROJECT_BRANCH_NAME) {
     params.set("branch", branch);
   }
+  // The File view shows text in review too, whatever the project's delivery requirement.
+  params.set("preview", "true");
   return `/api/orgs/${encodeURIComponent(input.organizationSlug)}/projects/${encodeURIComponent(input.projectId)}/files/translations/download?${params.toString()}`;
 }
 
@@ -76,6 +78,8 @@ export async function loadProjectHtmlTranslationDownload(input: {
   approvedTranslationsOnly?: boolean;
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
+  /** Write a pseudo-translation of the source text instead of the translations. */
+  pseudo?: boolean;
   /** Keys left as the source has them, whatever their translation. */
   omitKeys?: ReadonlySet<string>;
   /** Tag names excluded by the file's HTML import settings. */
@@ -95,6 +99,7 @@ export async function loadProjectHtmlTranslationDownload(input: {
     readyTranslationsOnly: true,
     approvedTranslationsOnly: input.approvedTranslationsOnly,
     branchName: input.branchName,
+    pseudo: input.pseudo,
   });
 
   const version = await getLatestRepositorySourceFileVersion({

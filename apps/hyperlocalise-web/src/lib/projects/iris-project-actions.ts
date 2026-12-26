@@ -13,6 +13,8 @@
 import { and, eq } from "drizzle-orm";
 
 import { hasCapability } from "@/api/auth/policy";
+import { isWorkspaceOperatorRole } from "@/api/auth/roles";
+import { projectFileCatRecommendationBodySchema } from "@/api/routes/project/project.schema";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { createStoredFile } from "@/lib/file-storage/records";
@@ -41,10 +43,6 @@ import {
   defaultTranslationImportStatus,
   translationImportStatusSchema,
 } from "@/lib/projects/files/translation-file-import-state-schema";
-import { loadProjectOfficeTranslationDownload } from "@/lib/projects/files/office-translation-download";
-import { loadProjectPdfTranslationDownload } from "@/lib/projects/files/pdf-translation-download";
-import { loadProjectLottieTranslationDownload } from "@/lib/projects/files/lottie-translation-download";
-import { loadProjectSourceFormatTranslationDownload } from "@/lib/projects/files/source-format-translation-download";
 import { buildTranslationAsSource } from "@/lib/projects/files/translation-as-source";
 import { TRANSLATION_AS_SOURCE_UPLOAD_SURFACE } from "@/lib/projects/files/translation-as-source-support";
 import {
@@ -53,23 +51,28 @@ import {
   OVERWRITE_APPROVED_FORBIDDEN,
   overwriteApprovedForbiddenMessage,
 } from "@/lib/projects/files/translation-import-policy";
-import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
+import {
+  createTranslationBuild,
+  deleteFile,
+  downloadFile,
+  grantAllowsTranslationBuild,
+  moveFile,
+  readTranslationBuild,
+  readTranslationBuildArchive,
+} from "@/lib/projects/iris-file-actions";
+import { asString, fail, ok, type ActionResult } from "@/lib/projects/iris-action-result";
+import { estimateJobs, pinJobModel, readJobModels } from "@/lib/projects/iris-job-model-actions";
+import { readRepositories, saveRepositories } from "@/lib/projects/iris-repository-actions";
+import {
+  isIrisSyncAction,
+  runIrisSyncAction,
+  syncActionOnlyReads,
+  type IrisSyncActionDeps,
+} from "@/lib/projects/iris-sync-actions";
+import type { TranslationBuildQueue } from "@/lib/workflow/types";
 import { isErr } from "@/lib/primitives/result/results";
-
-type ActionResult = { status: number; body: Record<string, unknown> };
-
-function fail(
-  status: number,
-  code: string,
-  message: string,
-  details?: Record<string, unknown>,
-): ActionResult {
-  return { status, body: { error: code, message, ...(details ? { details } : {}) } };
-}
-
-function ok(body: Record<string, unknown>, status = 200): ActionResult {
-  return { status, body: { result: body } };
-}
+import { generateContentEditorAiRecommendation } from "@/lib/translation/content-editor-core";
+import type { ContentEditorAiRecommendationError } from "@/lib/translation/domain";
 
 type NativeProjectRow = typeof schema.projects.$inferSelect;
 
@@ -150,7 +153,7 @@ async function loadAccessibleNativeProject(
 
 /**
  * What a person reaching the project in part (through grants, or an owning team limited to some
- * languages) may run. Downloads need read and imports need edit on the file's language;
+ * languages) may run. Downloads need read, and imports and suggestions need edit, on the file's language;
  * everything else changes the project and needs a manager grant on every language. The person's role is checked by each action too.
  */
 function grantAllowsProjectAction(
@@ -159,7 +162,15 @@ function grantAllowsProjectAction(
   payload: Record<string, unknown>,
 ): boolean {
   switch (action) {
+    case "translation_build_create":
+      return grantAllowsTranslationBuild(scope, payload);
+    // Someone limited to some languages only sees the builds they started.
+    case "translation_build_get":
+    case "translation_build_archive":
+      return grantScopeAllowsAny(scope, "read");
     case "download_file": {
+      // A pseudo-translation has only source text, which everyone who can read a language can read.
+      if (payload.pseudo === true) return grantScopeAllowsAny(scope, "read");
       // A translation download is for one language, which the grants must cover.
       const locale = asString(payload.locale);
       return locale
@@ -171,18 +182,28 @@ function grantAllowsProjectAction(
       const locale = asString(payload.locale).trim();
       return locale ? grantScopeAllowsLocales(scope, "edit", [locale]) : false;
     }
+    case "editor_suggestion": {
+      const locale = asString(payload.targetLocale).trim();
+      return locale ? grantScopeAllowsLocales(scope, "edit", [locale]) : false;
+    }
+    // go-svc lets in only people of the project's own teams, who may be limited to some languages.
+    case "content_sync_get":
+    case "content_sync_sources":
+    case "repositories_get":
+      return grantScopeAllowsAny(scope, "read");
     default:
       return grantScopeAllowsLocales(scope, "manage", []);
   }
 }
 
-function asString(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
+export type IrisProjectActionDeps = {
+  translationBuildQueue: TranslationBuildQueue;
+} & IrisSyncActionDeps;
 
 export async function runIrisProjectAction(
   action: string,
   payload: Record<string, unknown>,
+  deps: IrisProjectActionDeps,
 ): Promise<ActionResult> {
   const organizationId = asString(payload.organizationId);
   const userId = asString(payload.userId);
@@ -201,9 +222,22 @@ export async function runIrisProjectAction(
     case "import_bilingual":
     case "translation_as_source_build":
     case "queue_source_ingest":
+    case "editor_suggestion":
+    case "translation_build_create":
+    case "translation_build_get":
+    case "translation_build_archive":
+    case "delete_file":
+    case "move_file":
+    case "repositories_get":
+    case "repositories_save":
+    case "job_models_get":
+    case "job_cost_estimate":
+    case "job_model_pin":
       break;
     default:
-      return fail(400, "unknown_project_action", "Unknown project action");
+      if (!isIrisSyncAction(action)) {
+        return fail(400, "unknown_project_action", "Unknown project action");
+      }
   }
 
   const accessible = await loadAccessibleNativeProject(organizationId, userId, projectId);
@@ -221,9 +255,68 @@ export async function runIrisProjectAction(
     return fail(403, "forbidden", "Your role cannot import translations.");
   }
 
+  if (
+    (action === "delete_file" || action === "move_file") &&
+    !hasCapability(role, "projects:write")
+  ) {
+    return fail(403, "forbidden", "Your role cannot change the files of this project.");
+  }
+
+  if (action === "repositories_save" && !hasCapability(role, "projects:write")) {
+    return fail(403, "forbidden", "Your role cannot change the repositories of this project.");
+  }
+
+  if (
+    (action === "job_models_get" || action === "job_cost_estimate" || action === "job_model_pin") &&
+    !hasCapability(role, "jobs:create")
+  ) {
+    return fail(403, "forbidden", "Your role cannot create jobs.");
+  }
+
+  if (action === "editor_suggestion" && !hasCapability(role, "ai_actions:run")) {
+    return fail(403, "forbidden", "Your role cannot ask for suggestions.");
+  }
+
+  if (isIrisSyncAction(action)) {
+    if (!syncActionOnlyReads(action) && !hasCapability(role, "projects:write")) {
+      return fail(403, "forbidden", "Your role cannot change the syncs of this project.");
+    }
+    return runIrisSyncAction(
+      action,
+      { project, userId, includeManaged: isWorkspaceOperatorRole(role) },
+      payload,
+      deps,
+    );
+  }
+
+  const caller = {
+    project,
+    userId,
+    scope: accessible.access.kind === "grant" ? accessible.access.scope : null,
+  };
   switch (action) {
     case "download_file":
-      return download(organizationId, projectId, payload);
+      return downloadFile(caller, payload);
+    case "translation_build_create":
+      return createTranslationBuild(caller, payload, deps.translationBuildQueue);
+    case "translation_build_get":
+      return readTranslationBuild(caller, payload);
+    case "translation_build_archive":
+      return readTranslationBuildArchive(caller, payload);
+    case "delete_file":
+      return deleteFile(caller, payload);
+    case "move_file":
+      return moveFile(caller, payload);
+    case "job_models_get":
+      return readJobModels({ project, role, userId });
+    case "job_cost_estimate":
+      return estimateJobs({ project, role, userId }, payload);
+    case "job_model_pin":
+      return pinJobModel({ project, role, userId }, payload);
+    case "repositories_get":
+      return readRepositories(project);
+    case "repositories_save":
+      return saveRepositories(caller, payload);
     case "import_bilingual":
       return importBilingual(organizationId, userId, project, payload, {
         role,
@@ -233,9 +326,47 @@ export async function runIrisProjectAction(
       return buildTranslation(organizationId, userId, project, payload);
     case "queue_source_ingest":
       return queueSourceIngest(organizationId, projectId, payload);
+    case "editor_suggestion":
+      return suggestTranslation(organizationId, userId, projectId, payload);
     default:
       return fail(400, "unknown_project_action", "Unknown project action");
   }
+}
+
+const SUGGESTION_FAILURE_STATUS: Partial<
+  Record<ContentEditorAiRecommendationError["code"], number>
+> = {
+  ai_disabled: 403,
+  ai_features_check_failed: 503,
+  ai_features_required: 403,
+  ai_credit_exhausted: 402,
+};
+
+/** The suggestion the web editor would show for a string, for Iris in a workspace on Lara. */
+async function suggestTranslation(
+  organizationId: string,
+  userId: string,
+  projectId: string,
+  payload: Record<string, unknown>,
+): Promise<ActionResult> {
+  const body = projectFileCatRecommendationBodySchema.safeParse(payload);
+  if (!body.success) {
+    return fail(400, "invalid_request_body", "The string to suggest a translation for is invalid");
+  }
+  const suggestion = await generateContentEditorAiRecommendation({
+    ...body.data,
+    projectId,
+    organizationId,
+    actorUserId: userId,
+    filename: body.data.sourcePath.split("/").pop() ?? body.data.sourcePath,
+    // Iris only asks for translations of a string, never for rewrites.
+    acceptsMachineTranslation: true,
+  });
+  if (isErr(suggestion)) {
+    const { code, message } = suggestion.error;
+    return fail(SUGGESTION_FAILURE_STATUS[code] ?? 400, code, message);
+  }
+  return ok(suggestion.value);
 }
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -283,90 +414,6 @@ async function queueSourceIngest(
   });
   return ok({ sourceFileVersionId: version.id, workflowRunIds: queued.workflowRunIds }, 202);
 }
-
-async function download(
-  organizationId: string,
-  projectId: string,
-  payload: Record<string, unknown>,
-): Promise<ActionResult> {
-  const sourcePath = asString(payload.sourcePath);
-  const locale = asString(payload.locale);
-  if (!sourcePath || !locale)
-    return fail(400, "invalid_request_body", "source path and locale are required");
-  const office = await loadProjectOfficeTranslationDownload({
-    organizationId,
-    projectId,
-    sourcePath,
-    targetLocale: locale,
-  });
-  if (!isErr(office) && office.value) {
-    return ok({
-      filename: sourcePath.split("/").pop() ?? "download",
-      contentBase64: Buffer.from(office.value.content).toString("base64"),
-    });
-  }
-  const pdf = await loadProjectPdfTranslationDownload({
-    organizationId,
-    projectId,
-    sourcePath,
-    targetLocale: locale,
-  });
-  if (!isErr(pdf) && pdf.value) {
-    return ok({
-      filename: sourcePath.split("/").pop() ?? "download",
-      contentBase64: Buffer.from(pdf.value.content).toString("base64"),
-    });
-  }
-  const source = await loadProjectSourceFormatTranslationDownload({
-    organizationId,
-    projectId,
-    sourcePath,
-    targetLocale: locale,
-  });
-  if (source?.kind === "file") {
-    return ok({
-      filename: sourcePath.split("/").pop() ?? "download",
-      contentBase64: Buffer.from(source.content).toString("base64"),
-    });
-  }
-  const result = await loadProjectTranslationsAsPrefilledEntries({
-    organizationId,
-    projectId,
-    sourcePath,
-    targetLocale: locale,
-    includeAllSourceKeys: true,
-  });
-  if (result.loadedKeyCount === 0) {
-    return fail(404, "translation_not_found", "No translations found for this locale");
-  }
-  if (source?.kind === "unavailable") {
-    return fail(422, "translation_file_unavailable", TRANSLATION_FILE_UNAVAILABLE_MESSAGE);
-  }
-  const lottieDownload = await loadProjectLottieTranslationDownload({
-    organizationId,
-    projectId,
-    sourcePath,
-    prefilled: result.prefilled,
-  });
-  if (isErr(lottieDownload)) {
-    return fail(
-      500,
-      "lottie_export_failed",
-      "Could not write translations into the Lottie animation.",
-    );
-  }
-  if (lottieDownload.value) {
-    const basename = sourcePath.split("/").pop() ?? "download";
-    return ok({
-      filename: basename,
-      contentBase64: Buffer.from(lottieDownload.value.content).toString("base64"),
-    });
-  }
-  return fail(422, "translation_file_unavailable", TRANSLATION_FILE_UNAVAILABLE_MESSAGE);
-}
-
-const TRANSLATION_FILE_UNAVAILABLE_MESSAGE =
-  "The translations could not be written into this source file. Upload the source file again, then retry.";
 
 async function importBilingual(
   organizationId: string,

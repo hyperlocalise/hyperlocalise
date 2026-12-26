@@ -13,9 +13,15 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const generateTextMock = vi.fn();
-const loadOrganizationTranslationModelMock = vi.fn();
+const loadContentEditorSuggestionModelMock = vi.fn();
 const assembleStringTranslationContextSnapshotMock = vi.fn();
 const trackAiCallTokenUsageMock = vi.fn();
+
+vi.mock("@/lib/ai/ai-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/ai-policy")>()),
+  readAiDisabledBy: vi.fn(async () => null),
+  assertAiSwitchedOn: vi.fn(async () => undefined),
+}));
 
 vi.mock("ai", async (importOriginal) => {
   const actual = await importOriginal<typeof import("ai")>();
@@ -34,8 +40,8 @@ vi.mock("./generation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./generation")>();
   return {
     ...actual,
-    loadOrganizationTranslationModel: (...args: unknown[]) =>
-      loadOrganizationTranslationModelMock(...args),
+    loadContentEditorSuggestionModel: (...args: unknown[]) =>
+      loadContentEditorSuggestionModelMock(...args),
   };
 });
 
@@ -62,7 +68,7 @@ const meteringInput = {
 };
 
 function mockMeteringModelAndContext() {
-  loadOrganizationTranslationModelMock.mockResolvedValue({
+  loadContentEditorSuggestionModelMock.mockResolvedValue({
     ok: true,
     project: { name: "Hyperlocalise", translationContext: "" },
     model: {},
@@ -165,7 +171,7 @@ describe("generateContentEditorAiRecommendation", () => {
   });
 
   it("returns a recommendation using file and agent context", async () => {
-    loadOrganizationTranslationModelMock.mockResolvedValue({
+    loadContentEditorSuggestionModelMock.mockResolvedValue({
       ok: true,
       project: {
         name: "Hyperlocalise",
@@ -236,7 +242,7 @@ describe("generateContentEditorAiRecommendation", () => {
   });
 
   it("defaults reasoning display locale to en when omitted", async () => {
-    loadOrganizationTranslationModelMock.mockResolvedValue({
+    loadContentEditorSuggestionModelMock.mockResolvedValue({
       ok: true,
       project: {
         name: "Hyperlocalise",
@@ -286,7 +292,7 @@ describe("generateContentEditorAiRecommendation", () => {
   });
 
   it("maps model setup failures to a result error", async () => {
-    loadOrganizationTranslationModelMock.mockResolvedValue({
+    loadContentEditorSuggestionModelMock.mockResolvedValue({
       ok: false,
       code: "translation_project_not_found",
       message: "translation project proj_1 was not found",
@@ -314,7 +320,7 @@ describe("generateContentEditorAiRecommendation", () => {
 
   it("passes an abort signal to generateText", async () => {
     const abortSignal = new AbortController().signal;
-    loadOrganizationTranslationModelMock.mockResolvedValue({
+    loadContentEditorSuggestionModelMock.mockResolvedValue({
       ok: true,
       project: {
         name: "Hyperlocalise",
@@ -363,7 +369,7 @@ describe("generateContentEditorAiRecommendation", () => {
   });
 
   it("rethrows abort errors from generateText", async () => {
-    loadOrganizationTranslationModelMock.mockResolvedValue({
+    loadContentEditorSuggestionModelMock.mockResolvedValue({
       ok: true,
       project: {
         name: "Hyperlocalise",

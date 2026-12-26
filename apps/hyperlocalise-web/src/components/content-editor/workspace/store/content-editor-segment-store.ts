@@ -15,9 +15,9 @@ import { makeAutoObservable, observableShallow } from "mobx";
 import type {
   ContentEditorSegmentComment,
   ContentEditorSegmentStatus,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
-import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/queue-filter";
 
 import { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 
@@ -33,6 +33,8 @@ export class ContentEditorSegmentStore {
   drafts = new Map<string, ContentEditorSegmentDraft>();
   /** Saves and approvals in flight, so a segment cannot be written twice at once. */
   pendingWrites = new Map<string, ContentEditorSegmentWriteKind>();
+  /** Whether a save has failed since the last one began. */
+  hasFailedWrite = false;
 
   targetLoadingSegmentIds = new Set<string>();
   commentsLoadingSegmentIds = new Set<string>();
@@ -151,7 +153,12 @@ export class ContentEditorSegmentStore {
       return false;
     }
     this.pendingWrites.set(segmentId, kind);
+    this.hasFailedWrite = false;
     return true;
+  }
+
+  recordFailedWrite() {
+    this.hasFailedWrite = true;
   }
 
   endWrite(segmentId: string) {

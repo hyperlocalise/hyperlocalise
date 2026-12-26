@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -35,7 +37,6 @@ import { ProviderLiveJobDetailView } from "./provider-live-job-detail-view";
 import { providerLiveJobDetailContentMessages as messages } from "./provider-live-job-detail-content.messages";
 import { TmsLiveJobFilesSection } from "./tms/tms-live-job-files-section";
 import { buildJobsListHref } from "./job-detail-types";
-import { TrashIcon } from "@phosphor-icons/react";
 
 function errorStatus(error: unknown) {
   return error instanceof GoSvcClientError ? (error.status ?? 0) : 0;
@@ -87,7 +88,7 @@ export function ProviderLiveJobDetailContent({
         await goSvcClient.tms.deleteJob(organizationSlug, jobId);
       } catch (error) {
         throw new Error(
-          intl.formatMessage(messages.failedToDeleteJob, { status: errorStatus(error) }),
+          goSvcErrorMessage(error, intl.formatMessage(messages.failedToDeleteJobFallback)),
           { cause: error },
         );
       }
@@ -95,15 +96,9 @@ export function ProviderLiveJobDetailContent({
     onSuccess: async () => {
       setDeleteDialogOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
       toast.success(intl.formatMessage(messages.crowdinTaskDeleted));
       router.push(buildJobsListHref(organizationSlug, projectId));
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(messages.failedToDeleteJobFallback),
-      );
     },
   });
 
@@ -138,13 +133,14 @@ export function ProviderLiveJobDetailContent({
         onDelete={canDeleteJob ? () => setDeleteDialogOpen(true) : undefined}
         isDeleting={deleteJob.isPending}
         showComments={showComments}
-        renderDescriptionField={({ description, editable }) => (
+        renderDescriptionField={({ description, editable, onSaved }) => (
           <ProviderJobDescriptionField
             organizationSlug={organizationSlug}
             encodedJobId={jobId}
             description={description}
             editable={editable}
             queryKey={jobQueryKey}
+            onSaved={onSaved}
           />
         )}
         renderFilesSection={({
@@ -167,16 +163,33 @@ export function ProviderLiveJobDetailContent({
         )}
       />
 
-      <ConfirmDialog
+      <DeleteDialog
         open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        title={<FormattedMessage {...messages.deleteCrowdinTaskTitle} />}
+        onOpenChange={(open) => {
+          setDeleteDialogOpen(open);
+          if (!open) deleteJob.reset();
+        }}
+        title={
+          jobQuery.data?.externalTitle ? (
+            <FormattedMessage
+              {...messages.deleteNamedCrowdinTaskTitle}
+              values={{ name: jobQuery.data.externalTitle }}
+            />
+          ) : (
+            <FormattedMessage {...messages.deleteCrowdinTaskTitle} />
+          )
+        }
         description={<FormattedMessage {...messages.deleteCrowdinTaskDescription} />}
-        cancelLabel={<FormattedMessage {...messages.keepTask} />}
         confirmLabel={<FormattedMessage {...messages.deleteTask} />}
-        icon={TrashIcon}
-        destructive
         pending={deleteJob.isPending}
+        failure={
+          deleteJob.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.failedToDeleteJobFallback)}
+              reason={deleteJob.error.message}
+            />
+          ) : null
+        }
         onConfirm={() => deleteJob.mutate()}
       />
     </>

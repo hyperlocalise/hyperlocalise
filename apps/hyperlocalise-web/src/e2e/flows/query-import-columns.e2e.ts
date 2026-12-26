@@ -17,19 +17,21 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
-import { issueSheetCreateIssueDialogMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
-import { issueSheetImportDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-dialog.messages";
-import { issueSheetImportMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
+import { issueSheetCreateIssueDialogMessages as createMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
+import { issueSheetImportDialogMessages as importMessages } from "@/packages/queries/creating-queries/import-issues-dialog.messages";
+import { issueSheetImportMenuMessages } from "@/packages/queries/creating-queries/import-issues-menu.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
-import { projectIssueColumnsSettingsMessages as columnMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-issue-columns-settings.messages";
-import { projectIssueTemplatesPanelMessages as templateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-issue-templates-panel.messages";
-import { issueSheetTemplateMessages } from "@/lib/projects/issue-sheet/issue-sheet-templates.messages";
+import { issueSheetCreateColumnDialogMessages as createColumnMessages } from "@/packages/queries/customizing-columns/create-column-dialog.messages";
+import { projectIssueColumnsSettingsMessages as columnMessages } from "@/packages/projects/setting-up-queries/query-columns-panel.messages";
+import { projectIssueTemplatesPanelMessages as templateMessages } from "@/packages/projects/setting-up-queries/query-templates-panel.messages";
+import { issueSheetTemplateMessages } from "@/packages/queries/creating-queries/issue-sheet-templates.messages";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import { openPage, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
 import { chooseOption, switchTo } from "../helpers/job-template-fixture";
 import { chooseMenuItem, createTeam, csvFile, moveToTeam } from "../helpers/library-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
@@ -43,6 +45,7 @@ import {
   saveQuery,
   signInWithProject,
 } from "../helpers/query-fixture";
+import { chooseProperty, propertyField } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -94,23 +97,18 @@ async function chooseCsv(page: Page, project: NativeProjectFixture, rows: readon
     button(queries, issueSheetImportMenuMessages.import),
     uiText(issueSheetImportMenuMessages.importCsv),
   );
-  const dialog = page.getByRole("dialog", { name: uiText(importMessages.title), exact: true });
+  // Its title changes with the step.
+  const dialog = page.getByRole("dialog");
   await dialog.locator('input[type="file"]').setInputFiles(csvFile("queries.csv", rows));
   return dialog;
 }
 
-/** The select that says what a column of the file becomes. */
-function mappingOf(dialog: Locator, header: string) {
-  return dialog
-    .getByRole("row")
-    .filter({ has: dialog.page().getByRole("rowheader", { name: header, exact: true }) })
-    .getByRole("combobox")
-    .first();
-}
+/** The menu that says what a column of the file becomes. */
+const mappingName = (column: string) => uiText(importMessages.mappingFor, { column });
 
 async function expectMapping(dialog: Locator, header: string, label: string) {
-  await mappingOf(dialog, header)
-    .getByText(label, { exact: true })
+  await dialog
+    .getByRole("button", { name: `${mappingName(header)}: ${label}`, exact: true })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
@@ -124,17 +122,20 @@ async function preview(page: Page, dialog: Locator) {
 
 async function expectPreview(
   dialog: Locator,
-  counts: { rows: number; created: number; duplicates: number; invalid: number },
+  counts: { created: number; duplicates: number; invalid: number },
 ) {
   for (const [message, count] of [
-    [importMessages.rowsBadge, counts.rows],
     [importMessages.toImportBadge, counts.created],
     [importMessages.duplicatesSkippedBadge, counts.duplicates],
     [importMessages.invalidSkippedBadge, counts.invalid],
   ] as const) {
-    await dialog
-      .getByText(uiText(message, { count }), { exact: true })
-      .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    const line = dialog.getByText(uiText(message, { count }), { exact: true });
+    // Only what happened has a line, but nothing to import is worth saying.
+    if (count > 0 || message === importMessages.toImportBadge) {
+      await line.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    } else {
+      expect(await line.count()).toBe(0);
+    }
   }
 }
 
@@ -146,7 +147,9 @@ async function runImport(page: Page, dialog: Locator, count: number) {
       .click(),
   );
   expect(response.status()).toBe(201);
-  await expectToast(page, uiText(importMessages.importSuccess, { count }));
+  await dialog
+    .getByText(uiText(importMessages.importSuccess, { count }), { exact: true })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return ((await response.json()) as ImportAnswer).import;
 }
 
@@ -189,7 +192,16 @@ function settingsRow(settings: Locator, text: string, action: Locator) {
 }
 
 function columnRow(settings: Locator, label: string) {
-  return settingsRow(settings, label, button(settings.page(), columnMessages.rename));
+  // The system fields are listed too, without a way to change them.
+  return settings
+    .getByRole("listitem")
+    .filter({ has: settings.page().getByText(label, { exact: true }) })
+    .filter({
+      has: settings.page().getByRole("button", {
+        name: uiText(columnMessages.editColumn, { column: label }),
+        exact: true,
+      }),
+    });
 }
 
 /** The assignee picker of a template. It is an icon whose name also says who is chosen. */
@@ -203,22 +215,21 @@ function templateAssignee(settings: Locator, template: MessageDescriptor) {
 async function addColumn(
   page: Page,
   settings: Locator,
-  column: { label: string; key: string; type: MessageDescriptor; options?: string },
+  column: { label: string; type: MessageDescriptor; choices?: string },
 ) {
   await button(settings, columnMessages.addColumn).click();
   const dialog = page.getByRole("dialog", {
-    name: uiText(columnMessages.createTitle),
+    name: uiText(createColumnMessages.title),
     exact: true,
   });
   const field = (message: MessageDescriptor) =>
     dialog.getByRole("textbox", { name: uiText(message), exact: true });
-  await field(columnMessages.labelField).fill(column.label);
-  await field(columnMessages.keyField).fill(column.key);
+  await field(createColumnMessages.name).fill(column.label);
   await chooseOption(page, dialog.getByRole("combobox"), uiText(column.type));
-  if (column.options) {
-    await field(columnMessages.optionsField).fill(column.options);
+  if (column.choices) {
+    await field(createColumnMessages.choices).fill(column.choices);
   }
-  const response = await saveQuery(page, () => button(dialog, columnMessages.create).click());
+  const response = await saveQuery(page, () => button(dialog, createColumnMessages.submit).click());
   return { dialog, response };
 }
 
@@ -255,6 +266,14 @@ async function openNewQuery(
   return dialog;
 }
 
+/** Waits until the new query's assignee button, whose name ends with who is chosen, says this. */
+async function expectAssignee(dialog: Locator, name: string) {
+  await dialog
+    .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })
+    .filter({ hasText: name })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
 async function submitNewQuery(dialog: Locator, title: string) {
   await dialog
     .getByRole("textbox", { name: uiText(createMessages.titleLabel), exact: true })
@@ -266,6 +285,7 @@ async function submitNewQuery(dialog: Locator, title: string) {
 describe("query import, columns and templates", () => {
   useE2eBrowser();
 
+  // @journey query.raise.import
   it(
     "imports a CSV as its preview says, with a new column, and names the rows it leaves out",
     async () => {
@@ -293,9 +313,9 @@ describe("query import, columns and templates", () => {
         "Where it happens",
         uiText(importMessages.createMapping, { label: "Where it happens" }),
       );
-      await chooseOption(
-        page,
-        mappingOf(dialog, "Where it happens"),
+      await chooseProperty(
+        dialog,
+        mappingName("Where it happens"),
         uiText(importMessages.systemFieldDescription),
       );
       await expectMapping(
@@ -305,7 +325,7 @@ describe("query import, columns and templates", () => {
       );
 
       const previewed = await preview(page, dialog);
-      await expectPreview(dialog, { rows: 5, created: 2, duplicates: 1, invalid: 2 });
+      await expectPreview(dialog, { created: 2, duplicates: 1, invalid: 2 });
       for (const [row, message] of [
         [3, "Title is required"],
         [5, "Unknown status: Parked"],
@@ -368,6 +388,7 @@ describe("query import, columns and templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.raise.import
   it(
     "skips and counts what it already has when the same file comes again",
     async () => {
@@ -381,7 +402,7 @@ describe("query import, columns and templates", () => {
 
       dialog = await chooseCsv(page, project, rows);
       await preview(page, dialog);
-      await expectPreview(dialog, { rows: 2, created: 0, duplicates: 2, invalid: 0 });
+      await expectPreview(dialog, { created: 0, duplicates: 2, invalid: 0 });
       const nothing = uiText(importMessages.importIssues, { count: 0 });
       expect(await dialog.getByRole("button", { name: nothing, exact: true }).isDisabled()).toBe(
         true,
@@ -390,7 +411,7 @@ describe("query import, columns and templates", () => {
 
       dialog = await chooseCsv(page, project, [...rows, "Banner is empty,QX-12"]);
       await preview(page, dialog);
-      await expectPreview(dialog, { rows: 3, created: 1, duplicates: 2, invalid: 0 });
+      await expectPreview(dialog, { created: 1, duplicates: 2, invalid: 0 });
       expect(await runImport(page, dialog, 1)).toMatchObject({ created: 1, skippedDuplicates: 2 });
       const second = await readBoard(project.projectId);
       expect(second.queries.slice(0, 2)).toEqual(first.queries);
@@ -403,6 +424,7 @@ describe("query import, columns and templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.raise.import.refused
   it(
     "refuses a broken CSV, in the app and the API, and creates nothing",
     async () => {
@@ -412,8 +434,10 @@ describe("query import, columns and templates", () => {
 
       const broken = ["Title", "Footer link is wrong", '"Header link is wrong', "Icon is missing"];
       const dialog = await chooseCsv(page, project, broken);
-      await expectToast(page, uiText(importMessages.parseFileFailed));
-      expect(await button(dialog, importMessages.previewImport).count()).toBe(0);
+      await dialog
+        .getByText(uiText(importMessages.parseFileFailed), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await button(dialog, importMessages.previewImport).isDisabled()).toBe(true);
 
       for (const content of [broken.join("\n"), "\n\n"]) {
         const answer = await requestAs(
@@ -429,6 +453,7 @@ describe("query import, columns and templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.columns
   it(
     "adds columns that hold values, keep their order, and leave the built-in ones alone",
     async () => {
@@ -439,30 +464,25 @@ describe("query import, columns and templates", () => {
       const settings = await openSettings(page, project, "issue-columns");
       const area = await addColumn(page, settings, {
         label: "Product area",
-        key: "product_area",
         type: columnMessages.typeSelect,
-        options: "Checkout, Account",
+        choices: "Checkout, Account",
       });
       expect(area.response.status()).toBe(201);
       await area.dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       const contact = await addColumn(page, settings, {
         label: "Contact",
-        key: "contact",
         type: columnMessages.typeText,
       });
       expect(contact.response.status()).toBe(201);
       await contact.dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 
-      // A key names one column, so a second one is refused and says why.
-      const again = await addColumn(page, settings, {
-        label: "Other contact",
+      // A key names one column, so a second one is refused. The dialog never sends such a key.
+      const again = await requestAs(admin, "POST", queriesApi(project, "/columns"), {
         key: "contact",
-        type: columnMessages.typeText,
+        label: "Other contact",
+        type: "text",
       });
-      expect(again.response.status()).toBe(409);
-      await expectToast(page, "Another column already uses this key");
-      await page.keyboard.press("Escape");
-      await again.dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(again.status).toBe(409);
 
       const labels = ["Product area", "Contact"];
       await openQuery(page, project, query);
@@ -483,7 +503,7 @@ describe("query import, columns and templates", () => {
         button(columnRow(reordering, "Contact"), columnMessages.moveUp).click(),
       );
       expect(moved.ok()).toBe(true);
-      await expectToast(page, uiText(columnMessages.toastReordered));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const columns = await readColumns(project.projectId);
       expect(columns.map(({ key }) => key)).toEqual([
@@ -522,6 +542,7 @@ describe("query import, columns and templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.raise.template
   it(
     "starts a new query from the project's template and person, until they lose access",
     async () => {
@@ -544,12 +565,10 @@ describe("query import, columns and templates", () => {
         button(settings, templateMessages.saveButton).click(),
       );
       expect(saved.status()).toBe(200);
-      await expectToast(page, uiText(templateMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const dialog = await openNewQuery(page, project, template);
-      await button(dialog, issueAssigneePickerMessages.triggerAria)
-        .filter({ hasText: translator.displayName })
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await expectAssignee(dialog, translator.displayName);
       await submitNewQuery(dialog, "Source has a typo");
       expect(await readProjectQueries(project.projectId)).toMatchObject([
         {
@@ -569,9 +588,7 @@ describe("query import, columns and templates", () => {
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const next = await openNewQuery(page, project, template);
-      await button(next, issueAssigneePickerMessages.triggerAria)
-        .filter({ hasText: uiText(issueAssigneePickerMessages.unassigned) })
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await expectAssignee(next, uiText(issueAssigneePickerMessages.unassigned));
       await submitNewQuery(next, "Source has two typos");
       expect((await readProjectQueries(project.projectId))[1]).toMatchObject({
         title: "Source has two typos",
@@ -582,6 +599,7 @@ describe("query import, columns and templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.roles
   it(
     "keeps imports, columns and templates from people whose role does not include them",
     async () => {
@@ -607,11 +625,7 @@ describe("query import, columns and templates", () => {
         await switchTo(page, person);
         for (const section of ["issue-columns", "issue-templates"] as const) {
           const settings = await openSettings(page, project, section);
-          for (const message of [
-            columnMessages.addColumn,
-            columnMessages.rename,
-            templateMessages.saveButton,
-          ]) {
+          for (const message of [columnMessages.addColumn, templateMessages.saveButton]) {
             expect(await button(settings, message).count(), uiText(message)).toBe(0);
           }
         }

@@ -11,20 +11,19 @@
  * Version 2.0 or later.
  */
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import type { Locator, Page } from "playwright";
+import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { glossaryConceptStatusTableMessages as tableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
-import { glossaryDetailPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
+import { glossaryConceptListMessages as tableMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
+import { termUsageStatusMessages } from "@/packages/glossaries/describing-terms/term-usage-status.messages";
 import { db, schema } from "@/lib/database/client";
 import {
   glossaryTermUsageStatus,
   type GlossaryTermStatus,
   type GlossaryTermUsageStatus,
-} from "@/lib/glossary/glossary";
+} from "@/lib/glossary/glossary-term-properties";
 
-import { openDialog } from "../fixtures/browser";
 import { uiText } from "./ui-text";
 
 /** Results settle after go-svc answers; the first query of a run can be slow. */
@@ -32,10 +31,10 @@ export const SETTLED = { timeout: 30_000, interval: 250 };
 
 /** The name the table, menus and status chips give each usage status. */
 export const USAGE_STATUS_MESSAGES: Record<GlossaryTermUsageStatus, MessageDescriptor> = {
-  preferred: tableMessages.statusPreferred,
-  admitted: tableMessages.statusAdmitted,
-  deprecated: tableMessages.statusDeprecated,
-  forbidden: tableMessages.statusForbidden,
+  preferred: termUsageStatusMessages.statusPreferred,
+  admitted: termUsageStatusMessages.statusAdmitted,
+  deprecated: termUsageStatusMessages.statusDeprecated,
+  forbidden: termUsageStatusMessages.statusForbidden,
 };
 
 /** One term to seed: its text, and the stored fields that give it a review and usage status. */
@@ -205,7 +204,7 @@ export async function expectConceptRows(
 
 /** Fails while the concepts table shows its refreshing spinner. */
 export async function expectNotRefreshing(page: Page) {
-  const refreshing = page.getByRole("status", { name: uiText(messages.refreshingConcepts) });
+  const refreshing = page.getByRole("status", { name: uiText(tableMessages.refreshingConcepts) });
   expect(await refreshing.count()).toBe(0);
 }
 
@@ -240,44 +239,9 @@ export async function chooseStatusChip(page: Page, status: GlossaryTermUsageStat
   }, SETTLED);
 }
 
-/** The Filters toolbar button, whose name gains a count once a filter applies. */
-export function filtersButton(page: Page) {
-  return page
-    .getByTestId("page-glossary")
-    .getByRole("button", { name: new RegExp(`^${escapeRegExp(uiText(messages.filtersButton))}`) });
-}
-
-/** Opens the Filters dialog. */
-export async function openFiltersDialog(page: Page) {
-  return openDialog(page, filtersButton(page), uiText(messages.filtersTitle));
-}
-
-/** Picks a value in one of the Filters dialog's selects, by its label and the option's name. */
-export async function pickFilter(dialog: Locator, label: MessageDescriptor, option: string) {
-  const page = dialog.page();
-  await dialog.getByRole("combobox", { name: uiText(label) }).click();
-  const item = page.getByRole("option", { name: option, exact: true });
-  await item.waitFor({ state: "visible", timeout: 10_000 });
-  await item.click();
-  await item.waitFor({ state: "hidden", timeout: 10_000 });
-}
-
-/** Opens the Filters dialog, picks these values, and applies them. */
-export async function applyFilters(
-  page: Page,
-  choices: readonly { label: MessageDescriptor; option: string }[],
-) {
-  const dialog = await openFiltersDialog(page);
-  for (const { label, option } of choices) {
-    await pickFilter(dialog, label, option);
-  }
-  await dialog.getByRole("button", { name: uiText(messages.filtersApply), exact: true }).click();
-  await dialog.waitFor({ state: "hidden", timeout: 10_000 });
-}
-
 /** The concept search box, opened from its toolbar button if it is closed. */
 export async function openConceptSearch(page: Page) {
-  const label = uiText(messages.searchConceptsLabel);
+  const label = uiText(tableMessages.searchConceptsLabel);
   const box = page.getByRole("searchbox", { name: label });
   const button = page.getByTestId("page-glossary").getByRole("button", { name: label });
   // A click before the page hydrates does nothing, so click until the box opens.
@@ -301,8 +265,8 @@ export async function searchConcepts(page: Page, text: string) {
 export function pager(page: Page) {
   const root = page.getByTestId("page-glossary");
   return {
-    previous: root.getByRole("button", { name: uiText(messages.previousPage), exact: true }),
-    next: root.getByRole("button", { name: uiText(messages.nextPage), exact: true }),
+    previous: root.getByRole("button", { name: uiText(tableMessages.previousPage), exact: true }),
+    next: root.getByRole("button", { name: uiText(tableMessages.nextPage), exact: true }),
   };
 }
 

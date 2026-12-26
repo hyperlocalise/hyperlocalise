@@ -18,16 +18,23 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
+import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
+import { jobUrgentFieldMessages } from "@/packages/jobs/editing-jobs/job-urgent-field.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
+import { urgentBadgeMessages } from "@/packages/jobs/tracking-jobs/urgent-badge.messages";
 
+import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { editorRow, seedSourceFile, seedStringsTask } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   chooseJobAction,
   confirmInDialog,
-  expectToast,
+  jobButton,
   readJob,
   readStatuses,
 } from "../helpers/job-page-fixture";
@@ -49,6 +56,7 @@ import { uiText } from "../helpers/ui-text";
 /** Time for a click to reach the database. */
 const SAVED = { timeout: 15_000, interval: 250 };
 const UI_TIMEOUT_MS = 30_000;
+const PAGE_TIMEOUT_MS = 60_000;
 /** Several people sign in in turn. */
 const TEST_TIMEOUT_MS = 300_000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -84,7 +92,7 @@ async function assignOnPage(page: Page, task: PersonTask, person: Teammate) {
     .or(page.getByRole("option").filter({ hasText: person.identity.email }))
     .first()
     .click({ timeout: UI_TIMEOUT_MS });
-  await expectToast(page, uiText(jobDetailAssigneeFieldMessages.saveSuccess));
+  await waitForDone(page, doneMarkMessages.saved);
   await vi.waitFor(async () => {
     expect((await readJob(task.id)).ownerUserId).toBe(person.userId);
   }, SAVED);
@@ -93,6 +101,7 @@ async function assignOnPage(page: Page, task: PersonTask, person: Teammate) {
 describe("job notifications", () => {
   useE2eBrowser();
 
+  // @journey assign.person > manage.reassign
   it(
     "tell a new owner, and stop telling the old one after a reassignment",
     async () => {
@@ -111,9 +120,9 @@ describe("job notifications", () => {
       await announceChanges([task]);
       await remind();
       await openTask(page, project, task);
-      await chooseJobAction(page, jobMessages.cancelJob);
-      await confirmInDialog(page, jobMessages.cancelJob);
-      await expectToast(page, uiText(jobMessages.jobCancelled));
+      await chooseJobAction(page, jobStatusDialogsMessages.cancelJob);
+      await confirmInDialog(page, jobStatusDialogsMessages.cancelJob);
+      await waitForDone(page, jobMessages.jobCancelled);
       await announceChanges([task]);
       await expectNotices(project, task, [
         ["job_assigned", editor.userId],
@@ -150,6 +159,7 @@ describe("job notifications", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey edit.done > review.done
   it(
     "tell the reviewer when the edit is finished, and the maker as each step is done",
     async () => {
@@ -169,7 +179,7 @@ describe("job notifications", () => {
         button: "startTask",
       });
       await markDone(page);
-      await expectToast(page, uiText(jobMessages.taskMarkedDone));
+      await waitForDoneOrToast(page, jobMessages.taskMarkedDone);
       await announceChanges([edit, proofread]);
       expect(await readStatuses([edit.id, proofread.id])).toEqual([
         "succeeded",
@@ -194,7 +204,7 @@ describe("job notifications", () => {
         button: "startTask",
       });
       await markDone(page);
-      await expectToast(page, uiText(jobMessages.taskMarkedDone));
+      await waitForDoneOrToast(page, jobMessages.taskMarkedDone);
       await announceChanges([edit, proofread]);
       await expectNotices(project, proofread, [
         ["job_assigned", reviewer.userId],
@@ -212,6 +222,7 @@ describe("job notifications", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey manage.due.reminders
   it(
     "remind the owner once before the due date and once after it, and again for a new date",
     async () => {
@@ -289,6 +300,98 @@ describe("job notifications", () => {
       for (const quiet of [finished, cancelled, later]) {
         expect(await reminders(quiet), quiet.title).toEqual([]);
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey manage.urgent > manage.urgent.file
+  it(
+    "tell the owner when a job, or one file of it, becomes urgent",
+    async () => {
+      const { page, admin, project, editor } = await signInWithPeople();
+      const [later, soon] = (await seedPersonTasks(project, admin.userId, [
+        { title: "Later page", ownerUserId: editor.userId },
+        { title: "Next page", ownerUserId: editor.userId },
+      ])) as [PersonTask, PersonTask];
+      const checkout = await seedSourceFile(project, "locales/urgent-checkout.json", [
+        { key: "urgent.pay", sourceText: "Pay in full" },
+        { key: "urgent.card", sourceText: "Card number" },
+      ]);
+      const home = await seedSourceFile(project, "locales/urgent-home.json", [
+        { key: "urgent.welcome", sourceText: "Welcome home" },
+      ]);
+      const title = "Release strings";
+      const task: PersonTask = {
+        id: await seedStringsTask(project, {
+          ownerUserId: editor.userId,
+          title,
+          keyIds: [...Object.values(checkout.keyIds), ...Object.values(home.keyIds)],
+        }),
+        title,
+      };
+
+      // The whole job, from its page.
+      await openTask(page, project, later);
+      await jobButton(page, jobUrgentFieldMessages.mark).click();
+      await waitForDone(page, doneMarkMessages.saved);
+      await announceChanges([later, soon, task]);
+      const urgentNotices = (of: PersonTask) => readNoticesOf(of, "job_marked_urgent");
+      expect(await urgentNotices(later)).toMatchObject([{ recipientUserId: editor.userId }]);
+
+      // One file of a job on chosen strings.
+      const filesTab = page.getByRole("tab", { name: uiText(jobDetailTaskViewMessages.filesTab) });
+      await openTask(page, project, task);
+      await filesTab.click({ timeout: UI_TIMEOUT_MS });
+      await page
+        .getByRole("button", {
+          name: uiText(jobUrgentFieldMessages.markFileAria, { file: home.sourcePath }),
+        })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await page
+        .getByRole("button", {
+          name: uiText(jobUrgentFieldMessages.unmarkFileAria, { file: home.sourcePath }),
+        })
+        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await announceChanges([task]);
+      expect(await urgentNotices(task)).toMatchObject([{ recipientUserId: editor.userId }]);
+
+      // The translator sees which file it is, can't change it, and opens its strings.
+      await switchTo(page, editor);
+      await openTaskFromInbox(page, project, task, {
+        typeLabel: "jobUrgentType",
+        button: "openTask",
+      });
+      await filesTab.click({ timeout: UI_TIMEOUT_MS });
+      const files = page
+        .getByTestId("page-job-detail")
+        .getByRole("listitem")
+        .filter({ hasText: /urgent-(home|checkout)/ });
+      await expect.poll(() => files.count(), { timeout: UI_TIMEOUT_MS }).toBe(2);
+      const homeName = home.sourcePath.split("/").at(-1)!;
+      expect(await files.first().textContent()).toContain(homeName);
+      expect(await files.first().innerText()).toContain(uiText(urgentBadgeMessages.urgent));
+      expect(await files.last().innerText()).not.toContain(uiText(urgentBadgeMessages.urgent));
+      expect(await jobButton(page, jobUrgentFieldMessages.mark).count()).toBe(0);
+      await files.first().getByRole("link", { name: homeName }).click();
+      await page.waitForURL((url) => url.searchParams.get("sourcePath") === home.sourcePath, {
+        timeout: PAGE_TIMEOUT_MS,
+      });
+      await editorRow(page, "Welcome home").waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await editorRow(page, "Pay in full").count()).toBe(0);
+      const refused = await requestAs(editor, "PUT", `/jobs/${task.id}/urgent`, { urgent: true });
+      expect(refused.status).toBe(403);
+
+      // Taking the mark off tells nobody.
+      const read = await requestAs(admin, "GET", `/jobs/${task.id}`);
+      const { job } = read.body as { job: { files: { id: string; path: string }[] } };
+      const homeFile = job.files.find(({ path }) => path === home.sourcePath)!;
+      const unmarked = await requestAs(admin, "PUT", `/jobs/${task.id}/urgent`, {
+        urgent: false,
+        sourceFileId: homeFile.id,
+      });
+      expect(unmarked.status, JSON.stringify(unmarked.body)).toBe(200);
+      await announceChanges([task]);
+      expect(await urgentNotices(task)).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,
   );

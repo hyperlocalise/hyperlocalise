@@ -103,7 +103,7 @@ func (p *xliffParser) parse() (*string, error) {
 	var header *string
 	for {
 		token, err := p.decoder.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			if version == 0 {
 				return nil, &xliffError{"invalid_xliff", "The file has no <xliff> element."}
 			}

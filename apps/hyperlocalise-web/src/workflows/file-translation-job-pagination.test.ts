@@ -16,6 +16,7 @@ import {
   FILE_TRANSLATION_MAX_SANDBOX_TIMEOUT_MS,
   calculateFileTranslationMaxPages,
   calculateFileTranslationSandboxTimeoutMs,
+  countPendingFileCharacters,
   countPendingFileTranslations,
   nextFileTranslationPageDecision,
   parseDeferredByLimit,
@@ -42,6 +43,15 @@ describe("file translation pagination", () => {
         de: { one: "Eins", two: "Zwei" },
       }),
     ).toBe(3);
+  });
+
+  it("counts the source characters each language still needs", () => {
+    expect(
+      countPendingFileCharacters({ one: "One 👋", two: "Three", blank: "  " }, ["fr", "de"], {
+        fr: { one: "Un" },
+        de: { one: " " },
+      }),
+    ).toBe(5 + 5 + 5);
   });
 
   it("budgets three seconds per pending key-locale translation plus overhead", () => {

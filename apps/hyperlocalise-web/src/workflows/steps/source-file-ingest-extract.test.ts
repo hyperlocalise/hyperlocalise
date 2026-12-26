@@ -63,6 +63,49 @@ describe("extractSourceIngestEntriesStep", () => {
   });
 });
 
+describe("extractSourceIngestEntriesStep for a PDF", () => {
+  it("reports a scan, and still fails for a damaged file", async () => {
+    const failWith = (reason: string) =>
+      extractSandboxEntriesMock.mockResolvedValue({
+        ok: false,
+        exitCode: 1,
+        output: `Error: translation file parser: parse "scan.pdf": ${reason}`,
+      });
+    failWith("pdf has no readable text layer");
+    await expect(extractSourceIngestEntriesStep("sandbox", "scan.pdf")).resolves.toBe(
+      "scanned_pdf",
+    );
+    failWith("malformed pdf");
+    await expect(extractSourceIngestEntriesStep("sandbox", "scan.pdf")).rejects.toThrow(
+      "malformed pdf",
+    );
+  });
+});
+
+describe("extractSourceIngestEntriesStep for a file that is not UTF-8", () => {
+  const extract = () =>
+    extractSourceIngestEntriesStep("sandbox", "prices.csv", { unreadableText: true });
+
+  it("refuses strings that lost letters, with advice", async () => {
+    extractSandboxEntriesMock.mockResolvedValue({ ok: true, entries: { title: "Caf\uFFFD" } });
+    await expect(extract()).rejects.toThrow("the file is not saved as UTF-8");
+  });
+
+  it("gives the same reason when the parser could not read the file", async () => {
+    extractSandboxEntriesMock.mockResolvedValue({
+      ok: false,
+      exitCode: 1,
+      output: 'translation file parser: parse "prices.csv": csv key column not found',
+    });
+    await expect(extract()).rejects.toThrow("the file is not saved as UTF-8");
+  });
+
+  it("reads a file whose strings are whole", async () => {
+    extractSandboxEntriesMock.mockResolvedValue({ ok: true, entries: { title: "Coffee" } });
+    await expect(extract()).resolves.toEqual({ title: "Coffee" });
+  });
+});
+
 describe("writeSourceIngestFileStep", () => {
   const xliff = Buffer.from("<source>Pay</source><target>Payer</target>");
   const written = async (filename: string, options?: { sourceTextOnly?: boolean }) => {

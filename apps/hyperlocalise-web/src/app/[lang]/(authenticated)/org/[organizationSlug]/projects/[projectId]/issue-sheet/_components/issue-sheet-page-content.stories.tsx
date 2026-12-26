@@ -104,9 +104,11 @@ export const Empty: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No issues in this view.")).toBeInTheDocument();
+    await expect(await canvas.findByText("No open queries")).toBeInTheDocument();
     await expect(
-      canvas.getByText("Add an issue manually or from CAT to start tracking team context."),
+      await canvas.findByText(
+        "Questions about a translation show up here, so your team can answer them.",
+      ),
     ).toBeInTheDocument();
   },
 };
@@ -118,8 +120,8 @@ export const Error: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Queries")).toBeInTheDocument();
-    await expect(canvas.getByText("Queries could not be loaded.")).toBeInTheDocument();
-    await expect(canvas.queryByText("No issues in this view.")).not.toBeInTheDocument();
+    await expect(await canvas.findByText("Queries")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't load queries.")).toBeInTheDocument();
+    await expect(canvas.queryByText("No open queries")).not.toBeInTheDocument();
   },
 };

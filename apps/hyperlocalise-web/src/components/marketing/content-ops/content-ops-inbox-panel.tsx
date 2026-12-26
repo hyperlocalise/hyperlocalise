@@ -22,27 +22,34 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { IssueStatusIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-icon";
-import { conversationPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages";
+import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
+import { conversationPanelMessages } from "@/packages/inbox/following-conversations/conversation-panel.messages";
 import {
   getConversationListItemVisual,
   getNotificationListItemVisual,
   type InboxListItemVisual,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list-item-visuals";
+} from "@/packages/inbox/browsing-inbox/inbox-list-item-visuals";
 import {
   getSourceLabel,
   getStatusLabel,
-  statusStyles,
+  CONVERSATION_STATUS_KINDS,
   type Conversation,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
+} from "@/packages/inbox/following-conversations/conversation";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message";
+import {
+  Message,
+  MessageAvatar,
+  MessageBubble,
+  MessageContent,
+  MessageFooter,
+} from "@/components/ui/message";
 import {
   Text,
   TypographyH4,
@@ -108,8 +115,9 @@ function InboxListItemAvatar({
 }) {
   return (
     <Box position="relative" flexSize="fixed">
-      <Avatar className="bg-muted">{children}</Avatar>
+      <Avatar>{children}</Avatar>
       <span
+        role="img"
         className="absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full bg-card shadow-resting ring-2 ring-background"
         aria-label={visual.typeIconLabel}
       >
@@ -164,9 +172,7 @@ function MockInboxListItem({
   return (
     <div className={listItemClassName(selected, unread)}>
       <InboxListItemAvatar visual={visual}>
-        <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
-          {item.avatarLabel}
-        </AvatarFallback>
+        <AvatarFallback>{item.avatarLabel}</AvatarFallback>
       </InboxListItemAvatar>
       <InboxListItemContent
         title={item.title}
@@ -193,10 +199,10 @@ function ConversationThreadMessage({
 
   if (role === "assistant") {
     return (
-      <Message className="w-full max-w-full">
-        <MessageContent className="w-full max-w-full leading-6">
+      <Message>
+        <MessageContent>
           {children}
-          <MessageFooter className="px-0">
+          <MessageFooter>
             <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
           </MessageFooter>
         </MessageContent>
@@ -205,19 +211,15 @@ function ConversationThreadMessage({
   }
 
   return (
-    <Message align="end" className="max-w-[85%]">
-      <MessageAvatar className="size-8 self-start">
-        <Avatar className="size-8 shrink-0 bg-muted">
-          <AvatarFallback className="bg-muted text-[10px] font-medium text-foreground">
-            {avatarLabel}
-          </AvatarFallback>
+    <Message align="end">
+      <MessageAvatar>
+        <Avatar>
+          <AvatarFallback>{avatarLabel}</AvatarFallback>
         </Avatar>
       </MessageAvatar>
-      <MessageContent className="leading-6">
-        <div className="w-fit max-w-full rounded-2xl bg-primary-solid px-4 py-3 text-primary-foreground">
-          {children}
-        </div>
-        <MessageFooter className="px-0">
+      <MessageContent>
+        <MessageBubble>{children}</MessageBubble>
+        <MessageFooter>
           <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
         </MessageFooter>
       </MessageContent>
@@ -246,12 +248,10 @@ function ConversationDetailMock({ item }: { item: MockConversationItem }) {
                 {item.title}
               </TypographyH4>
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                <Badge variant="outline" className="border-border bg-muted text-foreground">
-                  {getSourceLabel(item.source, intl)}
-                </Badge>
-                <Badge variant="outline" className={statusStyles.active}>
+                <Badge variant="secondary">{getSourceLabel(item.source, intl)}</Badge>
+                <StatusBadge status={CONVERSATION_STATUS_KINDS.active}>
                   {getStatusLabel("active", intl)}
-                </Badge>
+                </StatusBadge>
                 <Text tagName="span" size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...conversationPanelMessages.createdAt}
@@ -273,16 +273,12 @@ function ConversationDetailMock({ item }: { item: MockConversationItem }) {
             avatarLabel={item.avatarLabel}
             createdAt={item.createdAt}
           >
-            <TypographyP
-              className="whitespace-pre-wrap leading-6"
-              tone="inherit"
-              wrapStyle="pretty"
-            >
+            <TypographyP preserveWhitespace lineHeight="relaxed" tone="inherit" wrapStyle="pretty">
               {item.userMessage}
             </TypographyP>
           </ConversationThreadMessage>
           <ConversationThreadMessage role="assistant" createdAt={item.createdAt}>
-            <TypographyP className="whitespace-pre-wrap leading-6">
+            <TypographyP preserveWhitespace lineHeight="relaxed">
               {item.assistantMessage}
             </TypographyP>
           </ConversationThreadMessage>
@@ -337,8 +333,8 @@ function IssueDetailMock({
 
           <section className="mt-2 grid gap-3 border-t border-border pt-4">
             <Row spacing="1u" alignY="start" width="auto">
-              <Avatar size="sm" className="mt-0.5 size-6">
-                <AvatarFallback className="text-[10px]">MC</AvatarFallback>
+              <Avatar size="sm">
+                <AvatarFallback>MC</AvatarFallback>
               </Avatar>
               <Column alignY="start">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -349,9 +345,9 @@ function IssueDetailMock({
                     {timestamp}
                   </Text>
                 </div>
-                <TypographyP size="small" className="mt-0.5">
-                  {commentBody}
-                </TypographyP>
+                <Box paddingTop="0.25u">
+                  <TypographyP size="small">{commentBody}</TypographyP>
+                </Box>
               </Column>
             </Row>
           </section>

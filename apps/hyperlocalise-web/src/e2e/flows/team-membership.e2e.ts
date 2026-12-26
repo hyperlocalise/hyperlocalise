@@ -16,10 +16,10 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { addTeamMemberDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/add-team-member-dialog.messages";
-import { teamDetailPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/team-detail-page-view.messages";
-import { teamDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/team-dialog.messages";
-import { teamsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-page-view.messages";
+import { addTeamMemberDialogMessages } from "@/packages/workspace/organizing-teams/add-team-member-dialog.messages";
+import { teamDetailPageViewMessages } from "@/packages/workspace/organizing-teams/team-detail-page-view.messages";
+import { teamDialogMessages } from "@/packages/workspace/organizing-teams/team-dialog.messages";
+import { teamsPageViewMessages } from "@/packages/workspace/organizing-teams/teams-page-view.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -148,9 +148,10 @@ async function addMemberOnTeamPage(page: Page, email: string) {
     page.getByRole("button", { name: uiText(teamDetailPageViewMessages.addMember) }),
     uiText(addTeamMemberDialogMessages.title),
   );
-  await dialog.getByRole("combobox").first().click();
-  await page.getByRole("option", { name: email, exact: true }).click();
-  await dialog.getByRole("button", { name: uiText(addTeamMemberDialogMessages.addMember) }).click();
+  await dialog.getByRole("checkbox").and(dialog.getByLabel(email)).click();
+  await dialog
+    .getByRole("button", { name: uiText(addTeamMemberDialogMessages.addMember, { count: 1 }) })
+    .click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
   await teamMemberRow(page, email).waitFor({ state: "visible", timeout: 30_000 });
 }
@@ -164,8 +165,8 @@ async function removeMemberOnTeamPage(page: Page, email: string) {
   await page
     .getByRole("menuitem", { name: uiText(teamDetailPageViewMessages.removeFromTeam) })
     .click();
-  const dialog = page.getByRole("dialog", {
-    name: uiText(teamDetailPageViewMessages.removeMemberTitle),
+  const dialog = page.getByRole("alertdialog", {
+    name: uiText(teamDetailPageViewMessages.removeMemberTitle, { email }),
   });
   await dialog.waitFor({ state: "visible" });
   await dialog
@@ -179,6 +180,7 @@ async function removeMemberOnTeamPage(page: Page, email: string) {
 describe("team membership", () => {
   useE2eBrowser();
 
+  // @journey people.teams.add
   it(
     "opens a team's project, glossary and memory to a person an admin adds, and closes them when removed",
     async () => {
@@ -264,6 +266,7 @@ describe("team membership", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teams.manager
   it(
     "lets a team manager add and remove people in their own team only, and refuses a plain member",
     async () => {
@@ -368,6 +371,7 @@ describe("team membership", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teams.manager
   it(
     "shows a person who is not an admin only their own teams",
     async () => {
@@ -415,6 +419,7 @@ describe("team membership", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teams.manager
   it(
     "shows the member directory only to people who manage a team",
     async () => {
@@ -468,6 +473,7 @@ describe("team membership", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teams.change
   it(
     "renames a team on its page, and refuses a slug another team has",
     async () => {
@@ -514,6 +520,7 @@ describe("team membership", () => {
   );
 
   // Only the slug has a unique index (teams_org_slug_key); go-svc checks the name, ignoring case.
+  // @journey people.teams.change
   it(
     "refuses renaming a team to another team's name",
     async () => {
@@ -534,6 +541,7 @@ describe("team membership", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teams.change
   it(
     "refuses deleting a team that owns a project or a glossary, or by someone who is not an admin, and deletes an empty team",
     async () => {
@@ -596,8 +604,8 @@ describe("team membership", () => {
       await page
         .getByRole("menuitem", { name: uiText(teamsPageViewMessages.deleteTeamMenu) })
         .click();
-      const dialog = page.getByRole("dialog", {
-        name: uiText(teamsPageViewMessages.deleteTeamTitle),
+      const dialog = page.getByRole("alertdialog", {
+        name: uiText(teamsPageViewMessages.deleteTeamTitle, { teamName: empty.name }),
       });
       await dialog.waitFor({ state: "visible" });
       await dialog

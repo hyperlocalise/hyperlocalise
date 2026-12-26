@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 import { TranslationMemoryDetailStore } from "./translation-memory-detail-store";
 
@@ -21,18 +21,14 @@ const TranslationMemoryDetailStoreContext = createContext<TranslationMemoryDetai
 );
 
 export function TranslationMemoryDetailStoreProvider({
-  organizationSlug,
-  memoryId,
+  store: givenStore,
   children,
 }: {
-  organizationSlug: string;
-  memoryId: string;
+  /** Stories and tests can pass a store that is already in the state they show. */
+  store?: TranslationMemoryDetailStore;
   children: ReactNode;
 }) {
-  const store = useMemo(
-    () => new TranslationMemoryDetailStore(organizationSlug, memoryId),
-    [organizationSlug, memoryId],
-  );
+  const [store] = useState(() => givenStore ?? new TranslationMemoryDetailStore());
   return (
     <TranslationMemoryDetailStoreContext.Provider value={store}>
       {children}

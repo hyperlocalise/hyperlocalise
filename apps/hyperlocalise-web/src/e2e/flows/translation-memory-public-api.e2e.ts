@@ -199,6 +199,7 @@ async function refusal(secret: string, path: string, init?: RequestInit) {
 describe("translation memories through the public API", () => {
   useE2eBrowser();
 
+  // @journey tm.script
   it(
     "HL-1751: imports a TMX file once, and the app shows the same entries",
     async () => {
@@ -236,6 +237,7 @@ describe("translation memories through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.script
   it(
     "HL-1751: imports for review and keeps existing translations, unless the script asks otherwise",
     async () => {
@@ -281,6 +283,7 @@ describe("translation memories through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.script
   it(
     "HL-1751, HL-1768: exports a memory as TMX and CSV, and a new memory gets the same entries",
     async () => {
@@ -355,6 +358,7 @@ describe("translation memories through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.script
   it(
     "HL-1766: merges the exports of two memories into a third without replacing entries",
     async () => {
@@ -377,6 +381,7 @@ describe("translation memories through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.script.list
   it(
     "HL-1751: lists entries in pages, finds one by its text or language, and deletes it by its id",
     async () => {
@@ -437,6 +442,7 @@ describe("translation memories through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.script.refused
   it(
     "HL-1751: refuses an import with a read-only key or a translator's key",
     async () => {
@@ -465,6 +471,7 @@ describe("translation memories through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.script.refused
   it(
     "HL-1751: hides a memory from a key of another workspace",
     async () => {
@@ -495,6 +502,7 @@ describe("translation memories through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.script.refused
   it(
     "HL-1751: refuses to import into an archived memory and one of an external TMS",
     async () => {
@@ -519,6 +527,7 @@ describe("translation memories through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.script.refused
   it(
     "HL-1767: reports a file that cannot be read as failed, with the reason, and changes nothing",
     async () => {

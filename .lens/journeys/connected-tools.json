@@ -1,0 +1,997 @@
+{
+  "title": "Connected tools",
+  "order": 19,
+  "about": "Repositories, other translation systems, chat and design tools.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "git",
+      "title": "Repositories",
+      "steps": [
+        {
+          "id": "connect.github",
+          "title": "Take in a push, and open a pull request",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.github.project",
+              "title": "Sync it from the project's Sync page, by hand or on a push",
+              "who": "Developer"
+            },
+            {
+              "id": "connect.github.once",
+              "title": "One run for each push, and none for a forged one",
+              "who": "System"
+            },
+            {
+              "id": "connect.github.check",
+              "title": "Check the translations in a commit",
+              "who": "Developer"
+            },
+            {
+              "id": "connect.github.review",
+              "title": "The bot reviews a new pull request, and each new commit",
+              "who": "Developer",
+              "steps": [
+                {
+                  "id": "connect.github.review.which",
+                  "title": "It leaves out drafts, code-only changes and repeated or forged events",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.github.review.failed",
+                  "title": "It says so when the AI fails",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.github.review.setting",
+                  "title": "Turn Auto-review on or off",
+                  "who": "Admin"
+                }
+              ]
+            },
+            {
+              "id": "connect.github.commands",
+              "title": "Ask the bot for a review or an answer in a comment",
+              "who": "Developer",
+              "steps": [
+                {
+                  "id": "connect.github.commands.people",
+                  "title": "Only people with write access get one",
+                  "who": "System"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "connect.gitlab",
+          "title": "Sync with GitLab",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.gitlab.changes",
+              "title": "A colleague changes the files in the repository",
+              "who": "Developer"
+            },
+            {
+              "id": "connect.gitlab.push",
+              "title": "A push starts a sync, and a forged one does not",
+              "who": "System"
+            },
+            {
+              "id": "connect.gitlab.failed",
+              "title": "The token is refused or read-only, or GitLab is down",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "connect.bitbucket",
+          "title": "Sync with Bitbucket",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.bitbucket.push",
+              "title": "A push starts a sync, and a forged one does not",
+              "who": "System"
+            },
+            {
+              "id": "connect.bitbucket.left",
+              "title": "The admin who connected it leaves, and another one connects again",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.bitbucket.failed",
+              "title": "The account is refused or read-only, or the repository is another one",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "connect.schedule",
+          "title": "Sync on a schedule",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.schedule.trouble",
+              "title": "A run fails or is still going, or its connection is removed",
+              "who": "System"
+            }
+          ]
+        },
+        {
+          "id": "connect.several",
+          "title": "Run several syncs in one project",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.several.clash",
+              "title": "A sync that would clash with another one is refused",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "connect.existing",
+          "title": "Take in the translations that the repository already has",
+          "who": "Manager"
+        },
+        {
+          "id": "connect.schedule.remove",
+          "title": "Remove a sync, and keep the files",
+          "who": "Developer"
+        }
+      ]
+    },
+    {
+      "id": "tms",
+      "title": "Other translation systems",
+      "steps": [
+        {
+          "id": "connect.crowdin",
+          "title": "Work on a Crowdin project",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "connect.crowdin.jobs",
+              "title": "See Crowdin's jobs, and change them",
+              "who": "Manager"
+            },
+            { "id": "connect.crowdin.down", "title": "Crowdin is down", "who": "Translator" },
+            {
+              "id": "connect.crowdin.connect",
+              "title": "Connect Crowdin",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.crowdin.disconnect",
+              "title": "Disconnect it, and access ends",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
+          "id": "connect.lokalise",
+          "title": "Work on a Lokalise project",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "connect.lokalise.connect",
+              "title": "Connect Lokalise, and disconnect it",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.lokalise.refused",
+              "title": "Lokalise is down, or access is refused",
+              "who": "Translator"
+            },
+            {
+              "id": "connect.lokalise.changed",
+              "title": "Someone changed the translation in Lokalise meanwhile",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "connect.smartling",
+          "title": "Connect Smartling and see its projects",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.smartling.refused",
+              "title": "Smartling is down, or refuses the credentials",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
+          "id": "connect.phrase",
+          "title": "Connect Phrase, and disconnect it",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "connect.phrase.refused",
+              "title": "Phrase is down, or access is refused",
+              "who": "Admin"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "title": "Content and design",
+      "steps": [
+        {
+          "id": "connect.cms",
+          "title": "Translate Contentful, Webflow, Storyblok, Sanity, Intercom or Zendesk",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.cms.contentful",
+              "title": "Translate Contentful entries",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.contentful.connect",
+                  "title": "Connect a space",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.contentful.publish",
+                  "title": "A published entry gets a translated draft",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.contentful.again",
+                  "title": "The entry changes, or already has a translation",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.contentful.languages",
+                  "title": "Regions of a language, and a language the space does not have",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.contentful.trouble",
+                  "title": "Contentful is busy, refuses the token or lost the entry",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.contentful.webhook",
+                  "title": "A forged or repeated event starts nothing",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.contentful.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.webflow",
+              "title": "Translate Webflow items",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.webflow.connect",
+                  "title": "Connect a site",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.webflow.publish",
+                  "title": "Import a post, approve its translation and push it back",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.webflow.existing",
+                  "title": "Posts already have translations in Webflow",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.webflow.again",
+                  "title": "The post changes, and only that is translated again",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.webflow.languages",
+                  "title": "A language the site does not have, or has turned off",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.webflow.trouble",
+                  "title": "Webflow is busy, fails half way or lost the post",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.webflow.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.webflow.sync",
+                  "title": "Keep a collection in step with a project, and leave text that someone wrote in Webflow",
+                  "who": "Manager"
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.storyblok",
+              "title": "Translate Storyblok stories",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.storyblok.connect",
+                  "title": "Connect a space",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.storyblok.publish",
+                  "title": "Import a story, approve its translation and push it back",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.storyblok.existing",
+                  "title": "Stories already have translations in Storyblok",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.storyblok.again",
+                  "title": "The story changes, and only that is translated again",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.storyblok.languages",
+                  "title": "A language that Storyblok does not have",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.storyblok.trouble",
+                  "title": "Storyblok is busy, fails half way or lost the story",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.storyblok.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.storyblok.sync",
+                  "title": "Keep a folder in step with a project: stories come in, and approved text goes back to the story",
+                  "who": "Manager"
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.sanity",
+              "title": "Translate Sanity documents",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.sanity.connect",
+                  "title": "Connect a dataset",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.sanity.publish",
+                  "title": "Import a document, approve its translation and push it back",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.sanity.existing",
+                  "title": "Documents already have translations in Sanity",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.sanity.again",
+                  "title": "The document changes, and only that is translated again",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.sanity.languages",
+                  "title": "A language that Sanity does not have",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.sanity.trouble",
+                  "title": "Sanity is busy, fails half way or lost the document",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.sanity.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.sanity.sync",
+                  "title": "Keep a document type in step with a project: documents come in, and each translation is a linked draft",
+                  "who": "Manager"
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.intercom",
+              "title": "Translate Intercom articles",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.intercom.connect",
+                  "title": "Connect a workspace",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.intercom.publish",
+                  "title": "Import an article, approve its translation and push it back",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.intercom.existing",
+                  "title": "Articles already have translations in Intercom",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.intercom.again",
+                  "title": "The article changes, and only that is translated again",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.intercom.languages",
+                  "title": "A language that Intercom does not have",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.intercom.trouble",
+                  "title": "Intercom is busy, fails half way or lost the article",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.intercom.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.intercom.sync",
+                  "title": "Keep a collection in step with a project: articles come in, and approved text goes back as a draft",
+                  "who": "Manager"
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.notion",
+              "title": "Translate Notion pages and databases",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.notion.translate",
+                  "title": "Choose a page, approve its translation and push it to a page of its own",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.again",
+                  "title": "The page changes, or gets another title",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.changed",
+                  "title": "Someone changed or deleted the translated page, or the source page is gone",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.subpages",
+                  "title": "Translate the pages inside a page, with the links between them",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.database",
+                  "title": "Translate the rows of a database into rows of their own",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.notion.sync",
+                  "title": "Keep pages in step with a project: text comes in, and each translation goes to a page of its own",
+                  "who": "Manager"
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.zendesk",
+              "title": "Translate Zendesk help center articles",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.zendesk.connect",
+                  "title": "Connect a help center, or another brand's",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.zendesk.publish",
+                  "title": "Import a section, approve an article and push it back as a draft",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.zendesk.existing",
+                  "title": "Articles already have translations in Zendesk",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.zendesk.again",
+                  "title": "The article changes, or gets another title",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.zendesk.live",
+                  "title": "The translation is already published, or was changed in Zendesk",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.zendesk.languages",
+                  "title": "A language that the help center does not have",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.zendesk.trouble",
+                  "title": "Zendesk is busy, fails half way or lost the article",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.zendesk.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.zendesk.sync",
+                  "title": "Keep a section in step with a project: articles come in, and approved text goes back as a draft",
+                  "who": "Manager"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "connect.figma",
+          "title": "Send pages from Figma, and put the translations back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.figma.signin",
+              "title": "Sign in from the Figma plugin",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.figma.variables",
+              "title": "Translate Figma variables",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "connect.canva",
+          "title": "Send designs from Canva, and put the translations back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.canva.signin",
+              "title": "Sign in from the Canva app",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "connect.plugin.wordpress",
+          "title": "Use the WordPress plugin",
+          "who": "Developer"
+        },
+        {
+          "id": "connect.plugin.sanity",
+          "title": "Use the Sanity Studio plugin",
+          "who": "Developer"
+        },
+        {
+          "id": "connect.hubspot.form",
+          "title": "Translate HubSpot forms and send them back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.hubspot.form.publish",
+              "title": "Import a form, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.form.again",
+              "title": "The form gets a new part, and the copy in HubSpot lacks it",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.form.existing",
+              "title": "The form already has a translation in HubSpot",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "connect.hubspot.post",
+          "title": "Translate HubSpot blog posts and send them back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.hubspot.post.publish",
+              "title": "Import a blog post, and push its translation as an unpublished post",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.post.teammate",
+              "title": "A teammate changes a translated post in HubSpot, and a push leaves it alone",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.post.existing",
+              "title": "The post already has a translation in HubSpot",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.post.again",
+              "title": "The post gets a new section, or a push stopped half way",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "connect.plugin.storybook",
+          "title": "Use the Storybook addon",
+          "who": "Developer"
+        },
+        {
+          "id": "connect.plugin.unity",
+          "title": "Push and pull String Tables with the Unity plugin",
+          "who": "Developer",
+          "missing": "No test in a Unity Editor yet. Its file format and requests have unit tests."
+        }
+      ]
+    },
+    {
+      "id": "email",
+      "title": "Marketing emails",
+      "steps": [
+        {
+          "id": "connect.hubspot",
+          "title": "Connect a HubSpot account, and disconnect it",
+          "who": "Admin"
+        },
+        {
+          "id": "connect.email.hubspot",
+          "title": "Translate HubSpot emails and send them back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.email.hubspot.publish",
+              "title": "Import an email, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.languages",
+              "title": "Regional languages, and a language that HubSpot does not have",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.hubspot.existing",
+              "title": "Emails already have translations in HubSpot",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.again",
+              "title": "The email changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.teammate",
+              "title": "A teammate changes a copy in HubSpot, and a push leaves it alone",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.trouble",
+              "title": "HubSpot is busy, fails half way, lost a copy or signed us out",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.hubspot.template",
+              "title": "Use the ready-made automation from start to end",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.disconnect",
+              "title": "Keep translators out, and keep the translations after disconnecting",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.email.hubspot.sync",
+              "title": "Keep emails in step with a project: a translation goes back once every text is approved",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "connect.email.braze",
+          "title": "Translate Braze emails and send them back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.email.braze.publish",
+              "title": "Connect Braze, import a template, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.blocks",
+              "title": "Regional languages, the plain text version and Content Blocks",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.braze.existing",
+              "title": "Templates already have translations in Braze",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.again",
+              "title": "The template changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.teammate",
+              "title": "A teammate changes a copy in Braze, and a push leaves it alone",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.trouble",
+              "title": "Braze is busy, fails half way, lost a copy or refuses the key",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.braze.campaigns",
+              "title": "Translate campaigns and Canvases",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.template",
+              "title": "Use the ready-made automation from start to end",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.disconnect",
+              "title": "Keep translators out, and keep the translations after disconnecting",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.email.braze.sync",
+              "title": "Keep templates in step with a project: a translation goes back once every text is approved",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "connect.email.mailchimp",
+          "title": "Translate Mailchimp emails and send them back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.email.mailchimp.publish",
+              "title": "Connect, import a campaign, approve its translation and push a draft",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.mailchimp.templates",
+              "title": "Translate an HTML template, and update its copies",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.mailchimp.existing",
+              "title": "Campaigns already have translations in Mailchimp",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.mailchimp.again",
+              "title": "The campaign changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.mailchimp.trouble",
+              "title": "Mailchimp is busy, fails half way or lost a draft",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.mailchimp.disconnect",
+              "title": "Disconnect, and keep the translations",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.email.mailchimp.sync",
+              "title": "Keep campaigns in step with a project: a translation goes back once every text is approved",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "connect.email.iterable",
+          "title": "Translate Iterable messages and send them back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.email.iterable.publish",
+              "title": "Connect with an API key, import an email, approve its translation and push it",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.iterable.kinds",
+              "title": "Translate in-app, push and text messages, snippets and drag-and-drop emails",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.iterable.existing",
+              "title": "Emails already have translations in Iterable",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.iterable.again",
+              "title": "The email changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.iterable.trouble",
+              "title": "Iterable is busy, fails half way, or lacks a language",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.iterable.disconnect",
+              "title": "Disconnect, and keep the translations",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.email.iterable.sync",
+              "title": "Keep templates in step with a project: a translation goes back once every text is approved",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "connect.email.customerio",
+          "title": "Translate Customer.io messages and send them back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.email.customerio.publish",
+              "title": "Choose a campaign, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.kinds",
+              "title": "Push notifications, text messages, newsletters and receipts, and an A/B test that stays out",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.languages",
+              "title": "Regional languages, and a language that the message lacks",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.customerio.studio",
+              "title": "Drag-and-drop emails, also two with the same name",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.existing",
+              "title": "Keep the translations that Customer.io already has, and later corrections",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.again",
+              "title": "The message changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.trouble",
+              "title": "Customer.io is busy, fails half way or refuses the key",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.customerio.connect",
+              "title": "A key from another region, translators kept out, and translations kept after disconnecting",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.email.customerio.sync",
+              "title": "Keep campaigns in step with a project: a translation goes back once every text is approved",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "connect.email.loops",
+          "title": "Translate Loops emails and send them back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.email.loops.publish",
+              "title": "Import an email, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.loops.kinds",
+              "title": "Campaigns and workflow emails, also into Japanese",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.loops.languages",
+              "title": "Regional languages, and a language that Loops cannot name",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.loops.again",
+              "title": "The email changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.loops.trouble",
+              "title": "Loops is busy, or a push fails half way",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.loops.connect",
+              "title": "A wrong key, translators kept out, and translations kept after disconnecting",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.email.loops.sync",
+              "title": "Keep every email in step with a project, and leave a copy that somebody changed",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "title": "Chat and mail",
+      "steps": [
+        {
+          "id": "connect.slack",
+          "title": "Ask the bot in Slack",
+          "who": "Anyone",
+          "bugs": [{ "ticket": "HL-1762", "title": "The Slack bot cannot show its reactions" }],
+          "steps": [
+            {
+              "id": "connect.slack.channel",
+              "title": "Get a shared channel with us",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.slack.file",
+              "title": "Post a file, and get it back translated",
+              "who": "Anyone"
+            },
+            {
+              "id": "connect.slack.image",
+              "title": "Post an image, and get it back translated",
+              "who": "Anyone"
+            },
+            {
+              "id": "connect.slack.screenshot",
+              "title": "Post a screenshot, and the bot finds the string",
+              "who": "Anyone"
+            },
+            {
+              "id": "connect.slack.query",
+              "title": "Raise a query from a channel",
+              "who": "Anyone"
+            }
+          ]
+        },
+        {
+          "id": "connect.mail",
+          "title": "Translate a file by email",
+          "who": "Anyone"
+        }
+      ]
+    }
+  ]
+}

@@ -94,8 +94,8 @@ export function getLocalisationAuditPageCopy(locale: string) {
         values,
       ),
     startError: intl.formatMessage({
-      defaultMessage: "Could not start the audit. Check the URL and try again.",
-      id: "tBmWE9rsb2",
+      defaultMessage: "Couldn't start the audit. Check the URL and try again.",
+      id: "TNHT82Z4fc",
       description: "Error shown when the localisation audit form fails to start an audit",
     }),
     notices: [
@@ -108,8 +108,8 @@ export function getLocalisationAuditPageCopy(locale: string) {
         }),
         body: intl.formatMessage({
           defaultMessage:
-            "Can people and search engines find the right version of each page — hreflang, routing, sitemaps?",
-          id: "SYIZFG7njP",
+            "Can people and search engines find the right version of each page (hreflang, routing, sitemaps)?",
+          id: "tfSl4gW2uH",
           description:
             "Body of the technical dimension on the localisation audit landing page methodology",
         }),
@@ -448,8 +448,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
     }),
     runningBody: intl.formatMessage({
       defaultMessage:
-        "Sampling pages and checking technical and linguistic signals. Safe to leave this tab — progress is saved.",
-      id: "Chmxs2/LX8",
+        "Sampling pages and checking technical and linguistic signals. Safe to leave this tab. Progress is saved.",
+      id: "Ukx30AaLUm",
       description: "Body shown while a public localisation audit is in progress",
     }),
     expectedDuration: intl.formatMessage({
@@ -554,8 +554,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
     }),
     staleBody: intl.formatMessage({
       defaultMessage:
-        "No progress for a while. You can safely retry — we will reclaim the stalled run and start a fresh attempt.",
-      id: "K3Hic0nQfc",
+        "No progress for a while. You can safely retry. We will reclaim the stalled run and start a fresh attempt.",
+      id: "VCPrQ/ZpTE",
       description: "Body when a public localisation audit appears stalled",
     }),
     failedTitle: intl.formatMessage({
@@ -569,8 +569,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
       description: "Body when a public localisation audit fails",
     }),
     failedFallback: intl.formatMessage({
-      defaultMessage: "The audit could not finish for this domain.",
-      id: "dIHTtzU056",
+      defaultMessage: "Couldn't finish the audit for this domain.",
+      id: "EfRQawN1W5",
       description: "Fallback error when a failed localisation audit has no error message",
     }),
     blockedTitle: intl.formatMessage({
@@ -610,8 +610,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
       description: "Button label while retrying a localisation audit",
     }),
     retryError: intl.formatMessage({
-      defaultMessage: "Could not retry the audit.",
-      id: "ZT0ZLYbp16",
+      defaultMessage: "Couldn't retry the audit.",
+      id: "yqu2glNPzy",
       description: "Error shown when retrying a localisation audit fails",
     }),
     rerun: intl.formatMessage({
@@ -625,8 +625,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
       description: "Button label while re-running a localisation audit",
     }),
     rerunError: intl.formatMessage({
-      defaultMessage: "Could not re-run the audit.",
-      id: "x7lBWitDFc",
+      defaultMessage: "Couldn't re-run the audit.",
+      id: "trouKXHHPj",
       description: "Error shown when re-running a localisation audit fails",
     }),
     rerunCooldown: (values: { when: string }) =>
@@ -710,8 +710,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
     }),
     unlockBody: intl.formatMessage({
       defaultMessage:
-        "We'll email a short summary — score, top fixes, and a link back to this report — so it's easy to forward.",
-      id: "NDXmA1pbVL",
+        "We'll email a short summary (score, top fixes, and a link back to this report) so it's easy to forward.",
+      id: "o1fn0NwoPk",
       description: "Body for the email-summary form on a localisation audit result",
     }),
     shareCopyLink: intl.formatMessage({
@@ -750,8 +750,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
       description: "Success message after requesting a completed-audit summary email",
     }),
     requestEmailError: intl.formatMessage({
-      defaultMessage: "Could not request the report email.",
-      id: "BBEyVbRR3L",
+      defaultMessage: "Couldn't request the report email.",
+      id: "rA/nqt+YVi",
       description: "Error shown when requesting a localisation audit summary email fails",
     }),
     companyProductLabel: intl.formatMessage({
@@ -1056,12 +1056,13 @@ export function getLocalisationAuditResultCopy(locale: string) {
       id: "YERN0OVymW",
       description: "Link from a localisation audit result to the public leaderboard",
     }),
-    relatedScoreLink: (values: { name: string; score: number }) =>
+    relatedScore: (values: { score: number }) =>
       intl.formatMessage(
         {
-          defaultMessage: "{name}, score {score} out of 100",
-          id: "UqnycL+GOr",
-          description: "Accessible label for a related localisation audit score link",
+          defaultMessage: "Score {score} out of 100",
+          id: "mH8Hz41ck6",
+          description:
+            "Read by screen readers in place of the bare number in a related localisation audit link",
         },
         values,
       ),

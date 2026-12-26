@@ -26,6 +26,9 @@ const mocks = vi.hoisted(() => ({
   findKeyTranslationMemoryFuzzyMatches: vi.fn(),
   completeKeyTranslationJob: vi.fn(),
   chargeFailedKeyTranslationRun: vi.fn(),
+  countKeyJobCharacters: vi.fn(),
+  holdLaraCredit: vi.fn(),
+  releaseLaraCreditStep: vi.fn(),
 }));
 
 vi.mock("./steps/translation-job", () => ({
@@ -33,7 +36,10 @@ vi.mock("./steps/translation-job", () => ({
   ensureAiFeaturesAllowedStep: mocks.ensureAiFeaturesAllowedStep,
   failTranslationJobStep: mocks.failTranslationJobStep,
   recordJobEventsStep: mocks.recordJobEventsStep,
+  releaseLaraCreditStep: mocks.releaseLaraCreditStep,
 }));
+
+vi.mock("@/lib/billing/lara-credit-hold", () => ({ holdLaraCredit: mocks.holdLaraCredit }));
 
 vi.mock("@/lib/translation/key-translation-job", () => ({
   planKeyTranslationJob: mocks.planKeyTranslationJob,
@@ -42,6 +48,7 @@ vi.mock("@/lib/translation/key-translation-job", () => ({
   findKeyTranslationMemoryFuzzyMatches: mocks.findKeyTranslationMemoryFuzzyMatches,
   completeKeyTranslationJob: mocks.completeKeyTranslationJob,
   chargeFailedKeyTranslationRun: mocks.chargeFailedKeyTranslationRun,
+  countKeyJobCharacters: mocks.countKeyJobCharacters,
 }));
 
 import {
@@ -73,6 +80,7 @@ describe("keyTranslationJobWorkflow", () => {
     mocks.planKeyTranslationJob.mockResolvedValue({
       organizationId: "org_1",
       sourceLocale: "en-US",
+      modelGroups: [{ model: null, locales: ["fr-FR", "de-DE"] }],
       targetLocales: ["fr-FR", "de-DE"],
       overwriteUnapproved: false,
       items: Array.from({ length: 20 }, (_, index) => ({
@@ -129,6 +137,7 @@ describe("keyTranslationJobWorkflow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.ensureAiFeaturesAllowedStep.mockResolvedValue({ ok: true });
+    mocks.holdLaraCredit.mockResolvedValue({ ok: true, value: null });
     mocks.claimTranslationJobStep.mockResolvedValue({
       kind: "claimed",
       job: {
@@ -143,6 +152,7 @@ describe("keyTranslationJobWorkflow", () => {
     mocks.planKeyTranslationJob.mockResolvedValue({
       organizationId: "org_1",
       sourceLocale: "en-US",
+      modelGroups: [{ model: null, locales: ["fr-FR"] }],
       targetLocales: ["fr-FR"],
       overwriteUnapproved: false,
       items: itemsFor(20),
@@ -172,9 +182,53 @@ describe("keyTranslationJobWorkflow", () => {
       jobId: "job_1",
       workflowRunId: "run_1",
       organizationId: "org_1",
+      projectId: "proj_1",
       tokenUsage: expect.objectContaining({ inputTokens: 20, outputTokens: 10, totalTokens: 30 }),
       reason: "cancelled",
     });
+  });
+
+  it("translates each language on its model and charges each model apart", async () => {
+    const claude = { source: "managed", provider: "anthropic", id: "claude-sonnet-4-6" } as const;
+    mocks.planKeyTranslationJob.mockResolvedValue({
+      organizationId: "org_1",
+      sourceLocale: "en-US",
+      modelGroups: [
+        { model: null, locales: ["fr-FR"] },
+        { model: claude, locales: ["ja-JP"] },
+      ],
+      targetLocales: ["fr-FR", "ja-JP"],
+      overwriteUnapproved: false,
+      items: [{ translationKeyId: "key_0", targetLocales: ["fr-FR", "ja-JP"] }],
+      stringCount: 1,
+      plannedAt: "2026-11-10 00:00:00+00",
+      knowledgeMemoryEnabled: false,
+      strictTerminology: false,
+    });
+    mocks.translateKeyBatch.mockImplementation(
+      async ({ model, items }: { model: unknown; items: { targetLocales: string[] }[] }) => ({
+        translated: { [items[0]!.targetLocales[0]!]: 1 },
+        failed: {},
+        tokenUsage: model ? { ...tokenUsage, modelId: "anthropic/claude-sonnet-4-6" } : tokenUsage,
+      }),
+    );
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+
+    await expect(keyTranslationJobWorkflow(event)).resolves.toEqual({ status: "succeeded" });
+
+    const batches = mocks.translateKeyBatch.mock.calls.map(([batch]) => batch);
+    expect(batches.map(({ model, items }) => ({ model, items }))).toEqual([
+      { model: null, items: [{ translationKeyId: "key_0", targetLocales: ["fr-FR"] }] },
+      { model: claude, items: [{ translationKeyId: "key_0", targetLocales: ["ja-JP"] }] },
+    ]);
+    expect(mocks.completeKeyTranslationJob).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        tokenUsage: expect.objectContaining({ modelId: "openai/gpt-5", totalTokens: 15 }),
+        otherModelUsage: [
+          expect.objectContaining({ modelId: "anthropic/claude-sonnet-4-6", totalTokens: 15 }),
+        ],
+      }),
+    );
   });
 
   it("charges the tokens when the job is cancelled just before it completes", async () => {
@@ -196,6 +250,89 @@ describe("keyTranslationJobWorkflow", () => {
       }),
     );
     expect(mocks.failTranslationJobStep).not.toHaveBeenCalled();
+  });
+
+  it("charges the characters Lara translated, whether the job completes or is cancelled", async () => {
+    const batch = {
+      translated: { "fr-FR": 10 },
+      failed: {},
+      tokenUsage: null,
+      laraCharacters: { lara: { "fr-FR": 100 } },
+    };
+    mocks.translateKeyBatch.mockResolvedValue(batch);
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+    await keyTranslationJobWorkflow(event);
+    expect(mocks.completeKeyTranslationJob).toHaveBeenCalledWith(
+      expect.objectContaining({ tokenUsage: null, laraCharacters: { lara: { "fr-FR": 200 } } }),
+    );
+    expect(mocks.chargeFailedKeyTranslationRun).not.toHaveBeenCalled();
+
+    mocks.translateKeyBatch.mockResolvedValueOnce({ ...batch, stopped: true });
+    await keyTranslationJobWorkflow(event);
+    expect(mocks.chargeFailedKeyTranslationRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tokenUsage: null,
+        laraCharacters: { lara: { "fr-FR": 100 } },
+        reason: "cancelled",
+      }),
+    );
+  });
+
+  it("holds credit for the job's strings, and releases it after the usage is recorded", async () => {
+    mocks.holdLaraCredit.mockResolvedValue({ ok: true, value: "hold_1" });
+    mocks.translateKeyBatch.mockResolvedValue({ translated: {}, failed: {}, tokenUsage: null });
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+
+    await keyTranslationJobWorkflow(event);
+
+    expect(mocks.holdLaraCredit).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org_1",
+      workKey: "job:job_1:run:run_1",
+      model: null,
+      characters: expect.any(Function),
+    });
+    expect(mocks.releaseLaraCreditStep).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org_1",
+      holdId: "hold_1",
+    });
+    expect(mocks.releaseLaraCreditStep.mock.invocationCallOrder[0]).toBeGreaterThan(
+      mocks.completeKeyTranslationJob.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("releases the held credit after a crash has charged what was used", async () => {
+    mocks.holdLaraCredit.mockResolvedValue({ ok: true, value: "hold_1" });
+    mocks.translateKeyBatch
+      .mockResolvedValueOnce({ translated: { "fr-FR": 10 }, failed: {}, tokenUsage })
+      .mockRejectedValue(new Error("boom"));
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+
+    await keyTranslationJobWorkflow(event).catch(() => undefined);
+
+    const recorded = [
+      ...mocks.completeKeyTranslationJob.mock.invocationCallOrder,
+      ...mocks.chargeFailedKeyTranslationRun.mock.invocationCallOrder,
+    ];
+    expect(recorded).not.toEqual([]);
+    expect(mocks.releaseLaraCreditStep).toHaveBeenCalledOnce();
+    expect(mocks.releaseLaraCreditStep.mock.invocationCallOrder[0]).toBeGreaterThan(
+      Math.max(...recorded),
+    );
+  });
+
+  it("fails the job before translating when the credit does not cover it", async () => {
+    mocks.holdLaraCredit.mockResolvedValue({
+      ok: false,
+      error: { code: "ai_credit_too_low", message: "Not enough credit" },
+    });
+
+    await keyTranslationJobWorkflow(event).catch(() => undefined);
+
+    expect(mocks.translateKeyBatch).not.toHaveBeenCalled();
+    expect(mocks.failTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ code: "ai_credit_too_low", message: "Not enough credit" }),
+    );
+    expect(mocks.releaseLaraCreditStep).not.toHaveBeenCalled();
   });
 
   it("charges nothing extra when a stopped run made no model call", async () => {

@@ -13,8 +13,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Theme } from "loops";
 
-import { extractLoopsTextSegments, parseLoopsEmailEnvelope } from "./html-envelope";
-import { protectLoopsVariables } from "./variables";
+import { extractHtmlIngestEntries } from "@/lib/projects/files/html-ingest-entries";
+
 import {
   extractLoopsContentBlocks,
   parseLoopsStyleTag,
@@ -22,6 +22,8 @@ import {
   renderLoopsThemeCss,
   resolveLoopsThemeStyles,
 } from "./lmx-document";
+import { readLmxTexts } from "./lmx-text";
+import { readLoopsDocumentFields } from "./translate-email";
 
 const LMX = [
   '<Style themeId="st_123" bodyColor="#ffffff" />',
@@ -86,11 +88,11 @@ describe("extractLoopsContentBlocks", () => {
     expect(blocks.filter((block) => block.kind === "component")).toHaveLength(2);
   });
 
-  it("matches the legacy segment extractor run for run", () => {
+  it("has the texts that a push writes back", () => {
     const texts = extractLoopsContentBlocks(LMX)
       .filter((block) => block.kind === "text")
       .map((block) => (block.kind === "text" ? block.text : ""));
-    expect(texts).toEqual(extractLoopsTextSegments(LMX));
+    expect(texts).toEqual(readLmxTexts(LMX).segments);
   });
 });
 
@@ -156,18 +158,22 @@ describe("renderLoopsEmailDocument", () => {
     });
   }
 
-  it("keeps segment markers in order for the existing parser", () => {
-    const { html, segments, tokensBySegment } = render();
-    expect(segments).toEqual(extractLoopsTextSegments(LMX));
-    expect(tokensBySegment).toHaveLength(segments.length);
-    const parsed = parseLoopsEmailEnvelope(html);
-    expect(parsed.subject).toBe("Welcome");
-    expect(parsed.previewText).toBe("Get started");
-    expect(parsed.segments).toEqual(segments.map((segment) => protectLoopsVariables(segment).text));
+  it("marks each text that a push writes back", () => {
+    const fields = readLoopsDocumentFields(render());
+    const { segments, alts } = readLmxTexts(LMX);
+    expect([...fields].map(([field, { text }]) => [field, text])).toEqual(
+      expect.arrayContaining([
+        ["subject", "Welcome"],
+        ["previewText", "Get started"],
+        ...segments.map((text, index) => [`segment-${index}`, text]),
+        ...alts.map((text, index) => [`alt-${index}`, text]),
+      ]),
+    );
+    expect(fields.size).toBe(2 + segments.length + alts.length);
   });
 
   it("renders structure, links, images, and expanded components", () => {
-    const { html } = render();
+    const html = render();
     expect(html.startsWith("<!doctype html>")).toBe(true);
     expect(html).toContain("<style>");
     expect(html).toContain('href="https://example.com/start"');
@@ -175,19 +181,20 @@ describe("renderLoopsEmailDocument", () => {
     expect(html).toContain("<ol");
     expect(html).toContain("<ul");
     expect(html).toContain("Header text");
+    // Other emails share a component, so its text is not offered for translation.
+    expect(Object.values(extractHtmlIngestEntries(html))).not.toContain("Header text");
     expect(html).not.toContain("missing");
     // Static component text renders without a segment marker.
     expect(html.match(/data-hl-loops-field="segment-\d+"/g)).toHaveLength(
-      extractLoopsTextSegments(LMX).length,
+      readLmxTexts(LMX).segments.length,
     );
   });
 
   it("renders without styles when the theme cannot be resolved", () => {
-    const { html, segments } = renderLoopsEmailDocument({
+    const html = renderLoopsEmailDocument({
       subject: "Welcome",
       lmx: "<Paragraph>Hi</Paragraph>",
     });
-    expect(segments).toEqual(["Hi"]);
-    expect(parseLoopsEmailEnvelope(html).segments).toEqual(["Hi"]);
+    expect(readLoopsDocumentFields(html).get("segment-0")?.text).toBe("Hi");
   });
 });

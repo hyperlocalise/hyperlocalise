@@ -10,14 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type * as React from "react";
+import * as React from "react";
 
 import {
   type TypographyAlignment,
   type TypographyTone,
   typographyAlignmentClassNames,
   typographyToneClassNames,
-} from "@/components/ui/typography";
+} from "@/components/ui/typography-tokens";
 
 /**
  * Semantic containers supported by layout primitives; div remains the default. `span` is for
@@ -35,7 +35,9 @@ export type LayoutTagName =
   | "footer"
   | "li"
   | "p"
-  | "span";
+  | "span"
+  | "ul"
+  | "ol";
 
 const textSizeClassNames = {
   small: "text-sm",
@@ -43,18 +45,34 @@ const textSizeClassNames = {
   xxsmall: "text-2xs",
 } as const;
 
+const textWeightClassNames = {
+  medium: "font-medium",
+  semibold: "font-semibold",
+} as const;
+
 /** Text styles that everything inside the container inherits. */
 export type LayoutTextProps = {
   textSize?: keyof typeof textSizeClassNames;
   textTone?: TypographyTone;
+  textWeight?: keyof typeof textWeightClassNames;
   textAlign?: TypographyAlignment;
+  /** `tabular` keeps digits the same width, so numbers line up and do not shift as they change. */
+  textNumeric?: "tabular";
 };
 
-export function layoutTextClassNames({ textSize, textTone, textAlign }: LayoutTextProps) {
+export function layoutTextClassNames({
+  textSize,
+  textTone,
+  textWeight,
+  textAlign,
+  textNumeric,
+}: LayoutTextProps) {
   return [
     textSize && textSizeClassNames[textSize],
     textTone && typographyToneClassNames[textTone],
+    textWeight && textWeightClassNames[textWeight],
     textAlign && typographyAlignmentClassNames[textAlign],
+    textNumeric === "tabular" && "tabular-nums",
   ];
 }
 
@@ -69,13 +87,34 @@ export type LayoutDivProps = Omit<React.ComponentProps<"div">, "className" | "st
 /** A component's props without the ones that restyle it. Its typed props are the only way in. */
 export type WithoutStyling<Props> = Omit<Props, "className" | "style">;
 
+/** How the message starts. The stories look for it and fail (`.storybook/preview.tsx`). */
+export const DROPPED_STYLES_MESSAGE = "A design system component dropped the styles it was given";
+
+/**
+ * The types refuse a written `className`, but not one inside spread props, such as when a wrapper
+ * passes its own look through a tooltip trigger. The wrapper would lose that look without a sign.
+ */
+function reportDroppedStyles({ className, style }: { className?: unknown; style?: unknown }) {
+  if (process.env.NODE_ENV === "production") return;
+  if (!className && (!style || Object.keys(style).length === 0)) return;
+  console.error(
+    `${DROPPED_STYLES_MESSAGE}. Use its props, or style the element it renders. Dropped:`,
+    className ?? style,
+    React.captureOwnerStack?.() ?? "",
+  );
+}
+
+/** The props without the ones that restyle a component. */
 export function withoutLayoutOverrides<T extends object>(props: T): T {
+  reportDroppedStyles(props);
   const {
     className: _className,
     style: _style,
     textSize: _textSize,
     textTone: _textTone,
+    textWeight: _textWeight,
     textAlign: _textAlign,
+    textNumeric: _textNumeric,
     ...rest
   } = props as T & {
     className?: unknown;
@@ -96,6 +135,7 @@ export const layoutSpaces = [
   "2.5u",
   "3u",
   "4u",
+  "5u",
   "6u",
   "8u",
   "12u",
@@ -118,6 +158,13 @@ export const hideBelowClassNames = {
   small: "max-sm:hidden",
   medium: "max-md:hidden",
   large: "max-lg:hidden",
+  extraLarge: "max-xl:hidden",
+} as const satisfies Record<LayoutBreakpoint | "extraLarge", string>;
+
+export const hideAboveClassNames = {
+  small: "sm:hidden",
+  medium: "md:hidden",
+  large: "lg:hidden",
 } as const satisfies Record<LayoutBreakpoint, string>;
 
 export const COLUMNS_GAP_CUSTOM_PROPERTY = "--layout-columns-gap";
@@ -134,6 +181,7 @@ export const gapClassNames = {
   "2.5u": "gap-5",
   "3u": "gap-6",
   "4u": "gap-8",
+  "5u": "gap-10",
   "6u": "gap-12",
   "8u": "gap-16",
   "12u": "gap-24",
@@ -151,6 +199,7 @@ export const gapXClassNames = {
   "2.5u": "gap-x-5",
   "3u": "gap-x-6",
   "4u": "gap-x-8",
+  "5u": "gap-x-10",
   "6u": "gap-x-12",
   "8u": "gap-x-16",
   "12u": "gap-x-24",
@@ -168,6 +217,7 @@ export const gapYClassNames = {
   "2.5u": "gap-y-5",
   "3u": "gap-y-6",
   "4u": "gap-y-8",
+  "5u": "gap-y-10",
   "6u": "gap-y-12",
   "8u": "gap-y-16",
   "12u": "gap-y-24",
@@ -185,6 +235,7 @@ export const paddingClassNames = {
   "2.5u": "p-5",
   "3u": "p-6",
   "4u": "p-8",
+  "5u": "p-10",
   "6u": "p-12",
   "8u": "p-16",
   "12u": "p-24",
@@ -202,6 +253,7 @@ export const paddingXClassNames = {
   "2.5u": "px-5",
   "3u": "px-6",
   "4u": "px-8",
+  "5u": "px-10",
   "6u": "px-12",
   "8u": "px-16",
   "12u": "px-24",
@@ -219,6 +271,7 @@ export const paddingYClassNames = {
   "2.5u": "py-5",
   "3u": "py-6",
   "4u": "py-8",
+  "5u": "py-10",
   "6u": "py-12",
   "8u": "py-16",
   "12u": "py-24",
@@ -236,6 +289,7 @@ export const paddingTopClassNames = {
   "2.5u": "pt-5",
   "3u": "pt-6",
   "4u": "pt-8",
+  "5u": "pt-10",
   "6u": "pt-12",
   "8u": "pt-16",
   "12u": "pt-24",
@@ -253,6 +307,7 @@ export const paddingBottomClassNames = {
   "2.5u": "pb-5",
   "3u": "pb-6",
   "4u": "pb-8",
+  "5u": "pb-10",
   "6u": "pb-12",
   "8u": "pb-16",
   "12u": "pb-24",
@@ -270,6 +325,7 @@ export const paddingStartClassNames = {
   "2.5u": "ps-5",
   "3u": "ps-6",
   "4u": "ps-8",
+  "5u": "ps-10",
   "6u": "ps-12",
   "8u": "ps-16",
   "12u": "ps-24",
@@ -287,6 +343,7 @@ export const paddingEndClassNames = {
   "2.5u": "pe-5",
   "3u": "pe-6",
   "4u": "pe-8",
+  "5u": "pe-10",
   "6u": "pe-12",
   "8u": "pe-16",
   "12u": "pe-24",

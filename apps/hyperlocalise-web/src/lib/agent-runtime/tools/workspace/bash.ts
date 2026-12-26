@@ -221,8 +221,8 @@ WHEN NOT TO USE:
 - File writes, package installs, curl, or rm
 
 IMPORTANT:
-- One command per call — no chaining with ; or &&
-- Do not use cat/grep in bash — use read and grep tools`,
+- One command per call, with no chaining with ; or &&
+- Do not use cat/grep in bash. Use read and grep tools`,
     inputSchema: bashInputSchema,
     execute: async ({ command, cwd }) => {
       if (!isAllowedBashCommand(command)) {

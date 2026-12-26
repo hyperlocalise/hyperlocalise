@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/stretchr/testify/require"
 )
 
@@ -151,4 +152,38 @@ func TestValidCheckPolicyFillsWhitespaceFromFormat(t *testing.T) {
 	checks["whitespace_mismatch"] = CheckSetting{Enabled: true, Severity: "error"}
 	require.True(t, ValidCheckPolicy(checks))
 	require.Equal(t, "error", checks["whitespace_mismatch"].Severity)
+}
+
+func TestValidCheckPolicyChecksCustomRules(t *testing.T) {
+	rule := segmentvalidate.CustomCheck{ID: "a", Name: " No cheap ", Kind: "forbidden", Pattern: "cheap", Locales: []string{"pt_BR"}}
+	withRules := func(check string, rules ...segmentvalidate.CustomCheck) map[string]CheckSetting {
+		policy := DefaultCheckPolicy()
+		setting := policy[check]
+		setting.Rules = rules
+		policy[check] = setting
+		return policy
+	}
+
+	policy := withRules(CustomCheckType, rule)
+	require.True(t, ValidCheckPolicy(policy))
+	require.Equal(t, "No cheap", policy[CustomCheckType].Rules[0].Name)
+	require.Equal(t, []string{"pt-br"}, policy[CustomCheckType].Rules[0].Locales)
+
+	require.False(t, ValidCheckPolicy(withRules("spelling", rule)), "only custom_check has rules")
+	require.False(t, ValidCheckPolicy(withRules(CustomCheckType, rule, rule)), "IDs must differ")
+	require.False(t, ValidCheckPolicy(withRules(CustomCheckType, segmentvalidate.CustomCheck{ID: "a", Name: "Broken", Kind: "forbidden", Pattern: "(", Regex: true})))
+
+	old := DefaultCheckPolicy()
+	delete(old, CustomCheckType)
+	require.True(t, ValidCheckPolicy(old), "an app from before custom checks does not send them")
+	require.Contains(t, old, CustomCheckType)
+}
+
+func TestCustomChecksFollowTheLocaleLevel(t *testing.T) {
+	policy := []byte(`{"custom_check":{"enabled":true,"severity":"warning","locales":{"de-de":{"enabled":false,"severity":"warning"}},"rules":[{"id":"a","name":"A","kind":"forbidden","pattern":"x"}]}}`)
+	require.Len(t, CustomChecks(policy, "fr"), 1)
+	require.Empty(t, CustomChecks(policy, "de_DE"))
+	require.Empty(t, CustomChecks([]byte(`{"custom_check":{"enabled":false,"severity":"warning","rules":[{"id":"a","name":"A","kind":"forbidden","pattern":"x"}]}}`), "fr"))
+	require.Empty(t, CustomChecks(nil, "fr"))
+	require.Empty(t, CustomChecks([]byte(`not json`), "fr"))
 }

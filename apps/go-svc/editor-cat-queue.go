@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -20,14 +21,20 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
-	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/text/unicode/norm"
 )
 
 var hashedHTMLSegmentKey = regexp.MustCompile(`^html\.[0-9a-f]{16}(?:\.\d+)?(?:#srx\.\d+)?$`)
+
+// editorCatSegmentLockedBy names the member who locked a string, and when.
+type editorCatSegmentLockedBy struct {
+	Name string `json:"name"`
+	At   string `json:"at"`
+}
 
 type editorCatSegment struct {
 	ExternalStringID string  `json:"externalStringId"`
@@ -41,11 +48,16 @@ type editorCatSegment struct {
 	DesignURL *string  `json:"designUrl,omitempty"`
 	IsHidden  *bool    `json:"isHidden,omitempty"`
 	IsLocked  *bool    `json:"isLocked,omitempty"`
+	// Who locked the string. Not set for a lock without a member, such as one from an import.
+	LockedBy *editorCatSegmentLockedBy `json:"lockedBy,omitempty"`
 	// Set for a translator on a string that no open task of theirs covers in the queue's
 	// language: they can read it, and a save to it is refused (outside_assigned_task).
 	OutsideTask *bool `json:"outsideTask,omitempty"`
 	// Set when the string's file is one whose source text the platform can write back.
 	SourceTextEditable *bool `json:"sourceTextEditable,omitempty"`
+	// Set while the string waits for its source text to be approved: a save to it is refused
+	// (source_review_pending).
+	SourceReviewPending *bool `json:"sourceReviewPending,omitempty"`
 	// The tag behind each inline-tag placeholder in SourceText, by placeholder name. Ingest
 	// records it for HTML files; bilingual exports show these tags.
 	InlineTags        map[string]string `json:"inlineTags,omitempty"`
@@ -130,6 +142,8 @@ type editorCatQueueFile struct {
 	CanEditTranslations bool     `json:"canEditTranslations"`
 	// CanApproveTranslations is false for someone who may edit but not approve.
 	CanApproveTranslations bool `json:"canApproveTranslations"`
+	// CanManageStrings is false for someone who may not hide, lock or limit the length of strings.
+	CanManageStrings bool `json:"canManageStrings"`
 	// The project's QA check policy, sent only to a person here through a task, who cannot read
 	// the project's QA settings: their saves are checked against the same rules as everyone's.
 	QaChecks                  map[string]qaCheckSetting  `json:"qaChecks,omitempty"`
@@ -141,10 +155,13 @@ type editorCatQueueFile struct {
 	TeamName                  *string                    `json:"teamName,omitempty"`
 	ProjectTeamSlug           *string                    `json:"projectTeamSlug,omitempty"`
 	DocumentView              *editorCatDocumentView     `json:"documentView,omitempty"`
-	IngestState               *string                    `json:"ingestState,omitempty"`
-	IngestError               *string                    `json:"ingestError,omitempty"`
-	Segments                  []editorCatSegment         `json:"segments"`
-	Pagination                *editorCatPagination       `json:"pagination,omitempty"`
+	// LottieSourceURL is the source animation of a Lottie file, which the editor plays with the
+	// translations in it.
+	LottieSourceURL *string              `json:"lottieSourceUrl,omitempty"`
+	IngestState     *string              `json:"ingestState,omitempty"`
+	IngestError     *string              `json:"ingestError,omitempty"`
+	Segments        []editorCatSegment   `json:"segments"`
+	Pagination      *editorCatPagination `json:"pagination,omitempty"`
 	// Sent only when the request asks with includeTargets=true: the page's translations in the
 	// queue's locale, with QA, so the editor draws a page from one request.
 	Targets []editorCatTargetRow `json:"targets,omitempty"`
@@ -196,7 +213,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		queueFilter = "all"
 	}
 	switch queueFilter {
-	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments", "source_changed", "changed_since_sync":
+	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments", "source_changed", "changed_since_sync", "source_review":
 	default:
 		return editorCatQueueQuery{}, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 	}
@@ -207,18 +224,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 	if !isValidEditorCatQueueSort(queueSort) {
 		return editorCatQueueQuery{}, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 	}
-	queueFilterQualifier := parseEditorCatQueueFilterQualifier(values.Get("queueFilterQualifier"))
-	if queueFilter == "origin" {
-		// Origin values are qualifiers of this filter only, so the shared allowlist (also used
-		// for QA issue types) does not hold them.
-		queueFilterQualifier = ""
-		if origin := trimEditorCat(values.Get("queueFilterQualifier")); translationorigin.Valid(origin) {
-			queueFilterQualifier = origin
-		}
-	}
-	if queueFilter == "translated_by" {
-		queueFilterQualifier = parseEditorCatTranslatedByQualifier(values.Get("queueFilterQualifier"))
-	}
+	queueFilterQualifier := parseEditorCatQuickFilterQualifier(queueFilter, values.Get("queueFilterQualifier"))
 	advancedFilter, err := parseEditorCatAdvancedFilter(values.Get("queueAdvanced"))
 	if err != nil {
 		return editorCatQueueQuery{}, err
@@ -428,6 +434,13 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 	if err := api.Pool.QueryRow(r.Context(), `select message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("placeholder_patterns", "project_id")+` from repository_source_files where id=$1`, sourceFileID).Scan(&messageFormat, &placeholderPatterns); err != nil {
 		return editorCatQueueFile{}, err
 	}
+	var lottieSourceURL *string
+	if isEditorCatLottie(query.sourcePath, keys) {
+		lottieSourceURL, err = api.latestSourceAssetURL(r.Context(), actor, project, sourceFileID)
+		if err != nil {
+			return editorCatQueueFile{}, err
+		}
+	}
 	pagination := editorCatPagination{
 		Offset:        query.offset,
 		Limit:         query.limit,
@@ -436,6 +449,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		HasMore:       query.offset+len(keys) < total,
 	}
 	return editorCatQueueFile{
+		LottieSourceURL:        lottieSourceURL,
 		SourcePath:             query.sourcePath,
 		Filename:               filenameFromSourcePath(query.sourcePath),
 		Provider:               nil,
@@ -444,10 +458,49 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		TargetLocale:           query.targetLocale,
 		CanEditTranslations:    actor.CanEditLocale(query.targetLocale),
 		CanApproveTranslations: actor.CanEditLocale(query.targetLocale) && actor.CanApproveLocale(query.targetLocale),
+		CanManageStrings:       actor.CanManageSegments(),
 		Truncated:              pagination.HasMore,
 		Segments:               keys,
 		Pagination:             &pagination,
 	}, nil
+}
+
+// editorCatLottieTextKey matches the keys the CLI gives the text layers of a Lottie animation
+// (isLottieTextKey in the web app).
+var editorCatLottieTextKey = regexp.MustCompile(`^(?:layers|assets\[\d+\]\.layers)\[\d+\]\.t\.d\.k\[\d+\]\.s\.t$`)
+
+// isEditorCatLottie reports whether a file is a Lottie animation. A .json file is one when all of
+// its strings are animation text, so plain JSON files never look up their source file.
+func isEditorCatLottie(sourcePath string, segments []editorCatSegment) bool {
+	switch strings.ToLower(path.Ext(sourcePath)) {
+	case ".lottie":
+		return true
+	case ".json":
+		return len(segments) > 0 && !slices.ContainsFunc(segments, func(segment editorCatSegment) bool {
+			return !editorCatLottieTextKey.MatchString(segment.Key)
+		})
+	default:
+		return false
+	}
+}
+
+// latestSourceAssetURL is the path of a source file's newest version, or nil when it has none.
+func (api *editorCatAPI) latestSourceAssetURL(ctx context.Context, actor editorCatActor, project editorCatProject, sourceFileID string) (*string, error) {
+	var storedFileID *string
+	err := api.Pool.QueryRow(ctx, `
+        select v.stored_file_id
+        from repository_source_file_versions v
+        where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
+        order by v.created_at desc, v.id desc
+        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&storedFileID)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (storedFileID == nil || *storedFileID == "")) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *storedFileID)
+	return &url, nil
 }
 
 func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery) (editorCatQueueFile, error) {
@@ -469,6 +522,7 @@ func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor
 		TargetLocale:           query.targetLocale,
 		CanEditTranslations:    actor.CanEditLocale(query.targetLocale),
 		CanApproveTranslations: actor.CanEditLocale(query.targetLocale) && actor.CanApproveLocale(query.targetLocale),
+		CanManageStrings:       actor.CanManageSegments(),
 		Truncated:              pagination.HasMore,
 		Segments:               keys,
 		Pagination:             &pagination,
@@ -523,6 +577,17 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		SourceAssetURL:   sourceURL,
 		TargetAssetURL:   targetURL,
 		ImageVariantID:   variantID,
+		SourceFileID:     &sourceFileID,
+	}
+	hasComments := false
+	if query.advancedFilter != nil && query.advancedFilter.Comments != "" {
+		if err := api.Pool.QueryRow(r.Context(), `
+            select exists (
+                select 1 from project_translation_comments c
+                where c.repository_source_file_id=$1 and c.target_locale=$2
+            )`, sourceFileID, query.targetLocale).Scan(&hasComments); err != nil {
+			return editorCatQueueFile{}, err
+		}
 	}
 	segments := []editorCatSegment{}
 	status := ""
@@ -533,6 +598,7 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		contentKind: contentKind,
 		hasTarget:   targetStored != nil && *targetStored != "",
 		status:      status,
+		hasComments: hasComments,
 		createdAt:   createdAt,
 		updatedAt:   updatedAt,
 	}, query.advancedFilter) {
@@ -545,6 +611,7 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		TargetLocale:           query.targetLocale,
 		CanEditTranslations:    actor.CanEditLocale(query.targetLocale),
 		CanApproveTranslations: actor.CanEditLocale(query.targetLocale) && actor.CanApproveLocale(query.targetLocale),
+		CanManageStrings:       actor.CanManageSegments(),
 		Truncated:              false,
 		Segments:               segments,
 	}, nil
@@ -676,14 +743,14 @@ func (api *editorCatAPI) generatedFileDocumentView(r *http.Request, actor editor
 // editorCatGeneratedDownloadPath matches projectOfficeTranslationDownloadPath in the web app.
 // editorCatGeneratedDownloadPath is the web route that writes the file in a language. A
 // version branch other than the default goes in the query, or the route would write the
-// default branch's file.
+// default branch's file. A preview shows text in review whatever the project's delivery requirement.
 func editorCatGeneratedDownloadPath(organizationSlug, projectID, sourcePath, targetLocale, branch string) string {
 	path := "/api/orgs/" + url.PathEscape(organizationSlug) + "/projects/" + url.PathEscape(projectID) +
 		"/files/translations/download?sourcePath=" + url.QueryEscape(sourcePath) + "&locale=" + url.QueryEscape(targetLocale)
 	if branch = nativeproject.ResolveBranchName(branch); branch != nativeproject.DefaultBranchName {
 		path += "&branch=" + url.QueryEscape(branch)
 	}
-	return path
+	return path + "&preview=true"
 }
 
 func (api *editorCatAPI) sourceFileID(r *http.Request, actor editorCatActor, project editorCatProject, sourcePath string) (string, error) {
@@ -811,6 +878,14 @@ func editorCatQueueShowsHidden(query editorCatQueueQuery) bool {
 	return query.advancedFilter != nil && query.advancedFilter.Visibility == "hidden"
 }
 
+// editorCatQueueLeavesOutHiddenFiles reports whether a queue over every file leaves out the files a
+// manager hid. A task's strings and hidden strings were asked for by name, so they stay. So do the
+// files a queue names, which its caller checks first. GroupOccurrenceIDs leaves out the same files.
+func editorCatQueueLeavesOutHiddenFiles(query editorCatQueueQuery) bool {
+	isTask := query.advancedFilter != nil && query.advancedFilter.JobID != ""
+	return !isTask && !editorCatQueueShowsHidden(query)
+}
+
 // queueScope runs the queue's search, if it has one, and returns the SQL its keys are read with in
 // the same transaction.
 func (api *editorCatAPI) queueScope(ctx context.Context, tx pgx.Tx, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) (editorCatQueueScope, error) {
@@ -842,6 +917,8 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 		if len(query.sourcePaths) > 0 {
 			args = append(args, query.sourcePaths)
 			where += ` and f.source_path = any($` + strconv.Itoa(len(args)) + `::text[])`
+		} else if editorCatQueueLeavesOutHiddenFiles(query) {
+			where += ` and not f.is_hidden`
 		}
 	}
 	// Strings the file no longer has, after a new version or a re-read with other import
@@ -1020,7 +1097,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	selectCols := `k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.metadata, k.is_hidden, (` +
 		sourcetext.KeyEditableSQL("k") + ` and not exists (select 1 from project_cat_segment_locks sl
             where sl.organization_id = k.organization_id and sl.project_id = k.project_id
-                and sl.external_string_id = k.id::text)), k.tags, k.design_url, k.inline_tags, k.plural_category, k.repository_source_file_id::text`
+                and sl.external_string_id = k.id::text)), k.tags, k.design_url, k.inline_tags, k.plural_category, k.repository_source_file_id::text, ` + sourcereview.AwaitsSQL("k")
 	if includeSourcePath {
 		selectCols += `, f.source_path, f.message_format, ` + segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")
 	}
@@ -1062,7 +1139,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		listSQL = `
         select ` + selectCols + `, 0
         from (
-            select f.id, f.source_path, f.message_format, f.placeholder_patterns
+            select f.id, f.source_path, f.message_format, f.placeholder_patterns, f.is_hidden
             from repository_source_files f
             where f.organization_id=$1 and f.project_id=$2
             order by f.source_path
@@ -1113,11 +1190,11 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		var context, keyType *string
 		var maxLength *int
 		var metadata []byte
-		var hidden, sourceTextEditable bool
+		var hidden, sourceTextEditable, sourceReviewPending bool
 		var sourcePath, messageFormat *string
 		var placeholderPatterns []string
 		var occurrenceCount int
-		dest := []any{&segment.ExternalStringID, &segment.Key, &segment.SourceText, &context, &keyType, &maxLength, &metadata, &hidden, &sourceTextEditable, &segment.Tags, &segment.DesignURL, &segment.InlineTags, &segment.PluralCategory, &segment.SourceFileID}
+		dest := []any{&segment.ExternalStringID, &segment.Key, &segment.SourceText, &context, &keyType, &maxLength, &metadata, &hidden, &sourceTextEditable, &segment.Tags, &segment.DesignURL, &segment.InlineTags, &segment.PluralCategory, &segment.SourceFileID, &sourceReviewPending}
 		if includeSourcePath {
 			dest = append(dest, &sourcePath, &messageFormat, &placeholderPatterns)
 		}
@@ -1143,6 +1220,9 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		}
 		if sourceTextEditable {
 			segment.SourceTextEditable = &sourceTextEditable
+		}
+		if sourceReviewPending {
+			segment.SourceReviewPending = &sourceReviewPending
 		}
 		contentKind := editorCatMetadataContentKind(metadata)
 		if contentKind != "" {
@@ -1179,6 +1259,9 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	}
 	if query.grouped {
 		if err := attachGroupSummaries(r.Context(), tx, actor.OrganizationID, project.ID, segments, copies, query.targetLocale); err != nil {
+			return nil, 0, err
+		}
+		if err := attachGroupSourceReview(r.Context(), tx, project.ID, segments, copies); err != nil {
 			return nil, 0, err
 		}
 	} else {
@@ -1451,6 +1534,33 @@ func attachGroupSummaries(ctx context.Context, tx pgx.Tx, organizationID, projec
 	return nil
 }
 
+// attachGroupSourceReview marks a grouped row as waiting for its source text to be approved when any
+// of its copies waits, not only the one it shows: a string added to a group that was approved before.
+func attachGroupSourceReview(ctx context.Context, tx pgx.Tx, projectID string, segments []editorCatSegment, copies map[string][]editorCatCopy) error {
+	var ids []string
+	for _, segment := range segments {
+		for _, item := range copies[segment.ExternalStringID] {
+			if item.id != segment.ExternalStringID {
+				ids = append(ids, item.id)
+			}
+		}
+	}
+	waiting, err := sourcereview.Awaiting(ctx, tx, projectID, ids)
+	if err != nil {
+		return err
+	}
+	pending := true
+	for i, segment := range segments {
+		for _, item := range copies[segment.ExternalStringID] {
+			if waiting[canonicalEditorCatID(item.id)] {
+				segments[i].SourceReviewPending = &pending
+				break
+			}
+		}
+	}
+	return nil
+}
+
 // attachGroupLimits reads the strictest character limit among the other copies each grouped row
 // on one queue page saves to. A save checks every copy, so the editor has to check the
 // strictest limit before it. Copies the save leaves out do not count: locked ones, and for a
@@ -1607,20 +1717,30 @@ func (api *editorCatAPI) attachLocks(r *http.Request, actor editorCatActor, proj
 		ids = append(ids, segment.ExternalStringID)
 	}
 	rows, err := api.Pool.Query(r.Context(), `
-        select external_string_id from project_cat_segment_locks
-        where organization_id=$1 and project_id=$2 and target_locale=$3 and external_string_id = any($4::text[])`,
+        select l.external_string_id, l.updated_at, u.first_name, u.last_name, u.email
+        from project_cat_segment_locks l
+        left join users u on u.id = l.locked_by_user_id
+        where l.organization_id=$1 and l.project_id=$2 and l.target_locale=$3 and l.external_string_id = any($4::text[])`,
 		actor.OrganizationID, project.ID, queue.TargetLocale, ids)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	locked := map[string]bool{}
+	locked := map[string]*editorCatSegmentLockedBy{}
 	for rows.Next() {
 		var id string
-		if err := rows.Scan(&id); err != nil {
+		var lockedAt time.Time
+		var firstName, lastName, email *string
+		if err := rows.Scan(&id, &lockedAt, &firstName, &lastName, &email); err != nil {
 			return err
 		}
-		locked[id] = true
+		locked[id] = nil
+		if email != nil {
+			locked[id] = &editorCatSegmentLockedBy{
+				Name: activityLogPersonName(firstName, lastName, email),
+				At:   lockedAt.UTC().Format(time.RFC3339),
+			}
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -1629,9 +1749,10 @@ func (api *editorCatAPI) attachLocks(r *http.Request, actor editorCatActor, proj
 		return nil
 	}
 	for i, segment := range queue.Segments {
-		if locked[segment.ExternalStringID] {
+		if lockedBy, ok := locked[segment.ExternalStringID]; ok {
 			value := true
 			queue.Segments[i].IsLocked = &value
+			queue.Segments[i].LockedBy = lockedBy
 		}
 	}
 	return nil

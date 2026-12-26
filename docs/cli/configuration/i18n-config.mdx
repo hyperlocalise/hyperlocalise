@@ -28,10 +28,10 @@ The sections below are the complete field reference. Add advanced settings only 
 Pin the Hyperlocalise CLI version at the top of `i18n.yml`, similar to `packageManager` in `package.json`:
 
 ```yaml
-version: hyperlocalise@1.20.0
+version: hyperlocalise@1.21.0
 ```
 
-When set, commands that load the config (`run`, `check`, `status`, `pack`, `sync`, and others) fail if the running CLI version does not match the pinned value. The `hl` alias is also accepted (`hl@1.20.0`).
+When set, commands that load the config (`run`, `check`, `status`, `pack`, `sync`, and others) fail if the running CLI version does not match the pinned value. The `hl` alias is also accepted (`hl@1.21.0`).
 
 In GitHub Actions, set `hyperlocalise-version: config` to install the version declared in your i18n config file.
 
@@ -425,6 +425,8 @@ translation:
   - Required for `deepl`, and must be exactly one of DeepL's two API hosts: `https://api.deepl.com` (Pro accounts) or `https://api-free.deepl.com` (Free accounts). Any other value is rejected when the profile is selected.
   - Optional for `lara`. Defaults to `https://api.laratranslate.com`.
 - `access_key_id_env` and `access_key_secret_env` (required for `lara`): names of the environment variables that hold your Lara Translate access key ID and secret.
+- `no_trace` (optional, `lara` only): set it to `true` to ask Lara not to keep the text or use it to improve its models. Defaults to `false`.
+- `reasoning_effort` (optional, `lara` only): `low`, `medium` or `high`. Translates with Lara Think, Lara's reasoning mode, at that effort. It is slower than standard Lara, and Lara charges more for it, most of all at `high`. Leave it out to use standard Lara. When Lara can't apply the reasoning, the strings fail instead of getting a standard translation.
 
 ```yaml
 mt:
@@ -440,6 +442,7 @@ mt:
       provider: lara
       access_key_id_env: LARA_ACCESS_KEY_ID
       access_key_secret_env: LARA_ACCESS_KEY_SECRET
+      no_trace: true # optional
 ```
 
 Lara profiles send plain strings only. Hyperlocalise does not pass Lara glossaries, translation memories, styles or instructions. Lara applies every translation memory in your Lara account when a request names none, so keep memories you don't want applied out of the account you use for Hyperlocalise.

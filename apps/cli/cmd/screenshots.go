@@ -3,6 +3,8 @@ package cmd
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -87,6 +89,7 @@ type remoteScreenshot struct {
 	Width       *int                     `json:"width"`
 	Height      *int                     `json:"height"`
 	ImageURL    *string                  `json:"imageUrl"`
+	SHA256      *string                  `json:"sha256"`
 	Source      string                   `json:"source"`
 	Markers     []remoteScreenshotMarker `json:"markers"`
 	CreatedAt   time.Time                `json:"createdAt"`
@@ -130,13 +133,15 @@ type screenshotUploadPlan struct {
 	Markers     []screenshotMarker `json:"-"`
 	MarkerCount int                `json:"markers"`
 	MarkersFrom string             `json:"markersFrom,omitempty"`
+	// Err is why this image cannot be uploaded. The others still are.
+	Err error `json:"-"`
 }
 
 type screenshotUploadResult struct {
 	Path         string `json:"path"`
 	Name         string `json:"name"`
 	ScreenshotID string `json:"screenshotId,omitempty"`
-	// Action is created, replaced, or planned under --dry-run.
+	// Action is created, replaced, unchanged or failed, or planned under --dry-run.
 	Action  string `json:"action"`
 	Markers int    `json:"markers"`
 	// MatchID is the automatic match or relocation run the upload queued, if any.
@@ -146,20 +151,23 @@ type screenshotUploadResult struct {
 
 // screenshotUploadOutcome is what one upload did.
 type screenshotUploadOutcome struct {
-	id       string
-	replaced bool
-	matchID  string
+	id string
+	// action is created, replaced or unchanged.
+	action  string
+	matchID string
 }
 
 type screenshotUploadReport struct {
-	Action   string                   `json:"action"`
-	Complete bool                     `json:"complete"`
-	DryRun   bool                     `json:"dryRun"`
-	Planned  int                      `json:"planned"`
-	Created  int                      `json:"created"`
-	Replaced int                      `json:"replaced"`
-	Failed   int                      `json:"failed"`
-	Results  []screenshotUploadResult `json:"results"`
+	Action   string `json:"action"`
+	Complete bool   `json:"complete"`
+	DryRun   bool   `json:"dryRun"`
+	Planned  int    `json:"planned"`
+	Created  int    `json:"created"`
+	Replaced int    `json:"replaced"`
+	// Unchanged counts images the project already has under the same name.
+	Unchanged int                      `json:"unchanged"`
+	Failed    int                      `json:"failed"`
+	Results   []screenshotUploadResult `json:"results"`
 }
 
 func newScreenshotsCmd() *cobra.Command {
@@ -195,7 +203,8 @@ func newScreenshotsUploadCmd(g *screenshotsGlobalOptions) *cobra.Command {
 		Long: `Uploads every PNG, JPEG or WebP image the globs match.
 
 An image whose name matches a screenshot already in the project replaces that
-screenshot's image and keeps its markers. Other images create new screenshots.
+screenshot's image and keeps its markers. An image that did not change is left
+alone. Other images create new screenshots.
 
 Markers come from <image>.markers.json beside each image, or from --markers
 when one image is uploaded. Both use the public API's shape:
@@ -515,14 +524,15 @@ func planScreenshotUploads(patterns []string, o screenshotsUploadOptions) ([]scr
 				continue
 			}
 			seen[match] = true
-			if info.Size() <= 0 || info.Size() > screenshotMaxBytes {
-				return nil, fmt.Errorf("%s: screenshots must be between 1 byte and 10 MB", match)
-			}
-			plans = append(plans, screenshotUploadPlan{
+			plan := screenshotUploadPlan{
 				Path:        match,
 				Name:        screenshotNameFor(match, base, o.nameFrom),
 				ContentType: contentType,
-			})
+			}
+			if info.Size() <= 0 || info.Size() > screenshotMaxBytes {
+				plan.Err = errors.New("screenshots must be between 1 byte and 10 MB")
+			}
+			plans = append(plans, plan)
 		}
 	}
 	if len(plans) == 0 {
@@ -717,6 +727,7 @@ func runScreenshotUploads(ctx context.Context, client *screenshotsClient, plans 
 	errs := make([]error, len(plans))
 	for i, plan := range plans {
 		report.Results[i] = screenshotUploadResult{Path: plan.Path, Name: plan.Name, Markers: len(plan.Markers), Action: "planned"}
+		errs[i] = plan.Err
 	}
 	if !o.dryRun {
 		workers := min(max(o.concurrency, 1), len(plans))
@@ -731,33 +742,34 @@ func runScreenshotUploads(ctx context.Context, client *screenshotsClient, plans 
 					result := &report.Results[i]
 					result.ScreenshotID = outcome.id
 					result.MatchID = outcome.matchID
-					switch {
-					case err != nil:
-						result.Action = "failed"
-						result.Error = err.Error()
-						errs[i] = err
-					case outcome.replaced:
-						result.Action = "replaced"
-					default:
-						result.Action = "created"
-					}
+					result.Action = outcome.action
+					errs[i] = err
 				}
 			}()
 		}
 		for i := range plans {
-			next <- i
+			if plans[i].Err == nil {
+				next <- i
+			}
 		}
 		close(next)
 		wg.Wait()
 	}
 	var failures []string
-	for i, result := range report.Results {
-		switch result.Action {
-		case "failed":
+	for i := range report.Results {
+		result := &report.Results[i]
+		if errs[i] != nil {
+			result.Action = "failed"
+			result.Error = errs[i].Error()
 			report.Failed++
 			failures = append(failures, fmt.Sprintf("%s: %v", result.Path, errs[i]))
+			continue
+		}
+		switch result.Action {
 		case "replaced":
 			report.Replaced++
+		case "unchanged":
+			report.Unchanged++
 		case "created":
 			report.Created++
 		}
@@ -770,8 +782,8 @@ func runScreenshotUploads(ctx context.Context, client *screenshotsClient, plans 
 }
 
 // uploadOne replaces the image of the newest ready screenshot with the plan's name and keeps
-// its markers, or creates a screenshot when there is none. Either way the plan's markers are
-// then set.
+// its markers, or creates a screenshot when there is none. It sends no image when the screenshot
+// already shows this one. Either way the plan's markers are then set.
 //
 // On a replacement the API queues a relocation run that moves the kept markers to where their
 // text now sits. When the plan carries exact boxes the CLI turns it off, so the run cannot move
@@ -789,7 +801,7 @@ func (c *screenshotsClient) uploadOne(ctx context.Context, plan screenshotUpload
 	filename := filepath.Base(plan.Path)
 	if len(existing) == 0 {
 		id, err := c.create(ctx, plan, filename, content)
-		outcome := screenshotUploadOutcome{id: id}
+		outcome := screenshotUploadOutcome{id: id, action: "created"}
 		if err != nil || !o.autoMatch {
 			return outcome, err
 		}
@@ -798,11 +810,14 @@ func (c *screenshotsClient) uploadOne(ctx context.Context, plan screenshotUpload
 	}
 	// The API lists newest first.
 	target := existing[0]
-	outcome := screenshotUploadOutcome{id: target.ID, replaced: true}
-	relocate := !slices.ContainsFunc(plan.Markers, func(marker screenshotMarker) bool { return marker.Marker != nil })
-	outcome.matchID, err = c.replace(ctx, target.ID, filename, plan.ContentType, content, relocate)
-	if err != nil {
-		return outcome, err
+	outcome := screenshotUploadOutcome{id: target.ID, action: "unchanged"}
+	if !target.shows(content) {
+		outcome.action = "replaced"
+		relocate := !slices.ContainsFunc(plan.Markers, func(marker screenshotMarker) bool { return marker.Marker != nil })
+		outcome.matchID, err = c.replace(ctx, target.ID, filename, plan.ContentType, content, relocate)
+		if err != nil {
+			return outcome, err
+		}
 	}
 	if markers := markersToRefresh(plan.Markers, target.Markers); len(markers) > 0 {
 		if err := c.upsertMarkers(ctx, target.ID, markers); err != nil {
@@ -810,6 +825,13 @@ func (c *screenshotsClient) uploadOne(ctx context.Context, plan screenshotUpload
 		}
 	}
 	return outcome, nil
+}
+
+// shows reports whether this is already the screenshot's image. An API that does not send the
+// checksum yet makes every image count as changed.
+func (s remoteScreenshot) shows(content []byte) bool {
+	sum := sha256.Sum256(content)
+	return s.SHA256 != nil && *s.SHA256 == hex.EncodeToString(sum[:])
 }
 
 // startMatch queues automatic text matching for the strings --match scopes, leaving out keys
@@ -957,7 +979,7 @@ func (c *screenshotsClient) putObject(ctx context.Context, upload screenshotUplo
 }
 
 func isLoopbackURLHost(host string) bool {
-	return host == "localhost" || host == "127.0.0.1" || host == "::1"
+	return host == "localhost" || strings.HasSuffix(host, ".localhost") || host == "127.0.0.1" || host == "::1"
 }
 
 type screenshotListFilter struct {
@@ -1108,8 +1130,8 @@ func writeScreenshotUploadReport(w io.Writer, report screenshotUploadReport, out
 			return err
 		}
 	}
-	_, err := fmt.Fprintf(w, "action=%s complete=%t planned=%d created=%d replaced=%d failed=%d dry_run=%t\n",
-		report.Action, report.Complete, report.Planned, report.Created, report.Replaced, report.Failed, report.DryRun)
+	_, err := fmt.Fprintf(w, "action=%s complete=%t planned=%d created=%d replaced=%d unchanged=%d failed=%d dry_run=%t\n",
+		report.Action, report.Complete, report.Planned, report.Created, report.Replaced, report.Unchanged, report.Failed, report.DryRun)
 	return err
 }
 

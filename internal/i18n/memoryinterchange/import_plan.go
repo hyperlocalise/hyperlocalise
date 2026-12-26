@@ -12,6 +12,11 @@ type ExistingEntry struct {
 	// TargetText is the entry's current translation. It tells a skip that keeps a different
 	// translation apart from one that would change nothing.
 	TargetText string
+	// SourceLocale, SourceText and ReviewStatus tell an update that changes the entry apart from
+	// one that writes the same values again. Only the summary reads them.
+	SourceLocale string
+	SourceText   string
+	ReviewStatus string
 }
 
 type ImportAction string
@@ -23,14 +28,26 @@ const (
 	ImportActionSkip    ImportAction = "skip"
 )
 
-// ImportSkipReason says why a unit was skipped. Only IMPORT_SKIP_REASON_SOURCE_EXISTS is
-// reported to the user: the others drop nothing the memory does not already hold.
+// ImportSkipReason says why a unit was skipped. Only IMPORT_SKIP_REASON_SOURCE_EXISTS gets a
+// diagnostic for each unit; the summary and the change report hold them all.
 type ImportSkipReason string
 
 const (
 	// IMPORT_SKIP_REASON_SOURCE_EXISTS: in add mode, an existing entry holds the unit's source with
 	// a different translation, so the unit's translation is not imported.
 	IMPORT_SKIP_REASON_SOURCE_EXISTS ImportSkipReason = "source_exists"
+	// SkipReasonUnchanged: the memory already holds the unit's source with the same translation.
+	SkipReasonUnchanged ImportSkipReason = "unchanged"
+	// SkipReasonRepeated: an earlier unit of the same file has the same source or key.
+	SkipReasonRepeated ImportSkipReason = "repeated_in_file"
+	// SkipReasonKeyConflict: the unit's key belongs to one entry and its source to another.
+	SkipReasonKeyConflict ImportSkipReason = "key_conflict"
+	// SkipReasonLocaleSkipped: the person importing chose to leave the unit's language out.
+	SkipReasonLocaleSkipped ImportSkipReason = "locale_skipped"
+	// SkipReasonSameLocale: the source and target languages were mapped to the same locale.
+	SkipReasonSameLocale ImportSkipReason = "same_locale"
+	// SkipReasonOverLimit: the file holds more units than one import reads.
+	SkipReasonOverLimit ImportSkipReason = "over_limit"
 )
 
 // IMPORT_ISSUE_CODE_SOURCE_EXISTS is the diagnostic code for IMPORT_SKIP_REASON_SOURCE_EXISTS.
@@ -45,6 +62,10 @@ type PlannedImport struct {
 	Action     ImportAction
 	ExistingID string
 	SkipReason ImportSkipReason
+	// SkipLocale is the file language left out, for SkipReasonLocaleSkipped.
+	SkipLocale string
+	// Existing is the entry that the unit updates or that kept it out, when there is one.
+	Existing *ExistingEntry
 }
 
 // SourceLookupKey matches the web importer's sourceKey() tuple.
@@ -85,9 +106,10 @@ func PlanImportActions(
 }
 
 // PlanImportActionsWithMode plans an import. In add mode a unit whose source an existing entry
-// already holds is skipped, unless the unit's external key (TMX tuid) identifies that entry. In
-// overwrite mode the unit updates that entry instead. Either way, a source repeated within the
-// same file is imported once.
+// already holds is skipped, unless the unit's external key (TMX tuid) identifies that entry. An
+// entry without a key gets the unit's key if it has the same translation. In overwrite mode the
+// unit updates that entry instead. Either way, a source repeated within the same file is imported
+// once.
 func PlanImportActionsWithMode(
 	candidates []Candidate,
 	existingByExternalKey map[string]ExistingEntry,
@@ -113,23 +135,29 @@ func PlanImportActionsWithMode(
 		if candidate.ExternalKey != nil && *candidate.ExternalKey != "" && hasKey(reservedExternal, *candidate.ExternalKey) {
 			existing := existingByExternalKey[*candidate.ExternalKey]
 			if existing.ID == "" {
-				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionSkip})
+				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionSkip, SkipReason: SkipReasonRepeated})
 				continue
 			}
 			if owners.takenByOther(nextSourceKey, existing.ID) {
-				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionSkip})
+				reason := SkipReasonKeyConflict
+				if owners.byKey[nextSourceKey] == "" {
+					reason = SkipReasonRepeated
+				}
+				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionSkip, SkipReason: reason, Existing: &existing})
 				continue
 			}
 			owners.release(existing.ID)
-			planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionUpdate, ExistingID: existing.ID})
+			planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionUpdate, ExistingID: existing.ID, Existing: &existing})
 			owners.assign(nextSourceKey, existing.ID)
 			continue
 		}
 		if owners.takenByOther(nextSourceKey, "") {
 			existing := existingBySourceKey[nextSourceKey]
 			ownerID := owners.byKey[nextSourceKey]
-			if candidate.ExternalKey != nil && *candidate.ExternalKey != "" && ownerID != "" && existing.ID != "" && existing.ID == ownerID && (existing.ExternalKey == nil || strings.TrimSpace(*existing.ExternalKey) == "") {
-				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionUpdate, ExistingID: existing.ID})
+			// An entry with no key of its own takes the unit's, but only for the same translation: add
+			// mode never changes a text the unit's key does not identify.
+			if candidate.ExternalKey != nil && *candidate.ExternalKey != "" && ownerID != "" && existing.ID != "" && existing.ID == ownerID && existing.TargetText == candidate.TargetText && (existing.ExternalKey == nil || strings.TrimSpace(*existing.ExternalKey) == "") {
+				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionUpdate, ExistingID: existing.ID, Existing: &existing})
 				reservedExternal[*candidate.ExternalKey] = struct{}{}
 				continue
 			}
@@ -143,12 +171,16 @@ func PlanImportActionsWithMode(
 						reservedExternal[*candidate.ExternalKey] = struct{}{}
 					}
 				}
-				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionUpdate, ExistingID: existing.ID})
+				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionUpdate, ExistingID: existing.ID, Existing: &existing})
 				continue
 			}
-			skip := PlannedImport{Candidate: candidate, Action: ImportActionSkip}
-			if ownerID != "" && existing.ID == ownerID && existing.TargetText != candidate.TargetText {
-				skip.SkipReason = IMPORT_SKIP_REASON_SOURCE_EXISTS
+			skip := PlannedImport{Candidate: candidate, Action: ImportActionSkip, SkipReason: SkipReasonRepeated}
+			if ownerID != "" && existing.ID == ownerID && !hasKey(overwritten, ownerID) {
+				skip.Existing = &existing
+				skip.SkipReason = SkipReasonUnchanged
+				if existing.TargetText != candidate.TargetText {
+					skip.SkipReason = IMPORT_SKIP_REASON_SOURCE_EXISTS
+				}
 			}
 			planned = append(planned, skip)
 			continue
@@ -253,6 +285,7 @@ func SourceExistsIssue(candidate Candidate) Issue {
 // SourceExistsSummaryIssue covers the skipped translations past MAX_SOURCE_EXISTS_ISSUES.
 func SourceExistsSummaryIssue(omitted int) Issue {
 	return Issue{
+		Units:    omitted,
 		Severity: "warning",
 		Code:     IMPORT_ISSUE_CODE_SOURCE_EXISTS,
 		Message:  fmt.Sprintf("%d more units were not imported because the memory already has a different translation of their source. Import with overwrite to replace them.", omitted),

@@ -22,29 +22,27 @@ import {
   defineOnboardingFlow,
   onboardingAnchorSelector,
   type OnboardingStepContentProps,
-} from "@/components/onboarding/onboarding-flow";
-import { OnboardingFlowHost } from "@/components/onboarding/onboarding-flow-host";
-import { Text } from "@/components/ui/typography";
+} from "@/packages/workspace/onboarding/onboarding-flow";
+import { OnboardingFlowHost } from "@/packages/workspace/onboarding/onboarding-flow-host";
 
-import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "./content-editor-layout-labels";
 import {
   CONTENT_EDITOR_LAYOUT_BUTTON_ANCHOR,
   useContentEditorLayoutPresets,
 } from "./content-editor-layout-menu";
 import { contentEditorLayoutOnboardingMessages as messages } from "./content-editor-layout-onboarding.messages";
-import { ContentEditorLayoutPresetThumbnail } from "./content-editor-layout-preset-thumbnail";
+import { ContentEditorLayoutPicker as LayoutPicker } from "@/packages/content-editor/arranging-panels/layout-picker";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "./content-editor-workspace-dom";
-import { panelName } from "./content-editor-workspace-drop-place";
+import { panelName } from "@/packages/content-editor/arranging-panels/drop-place";
 import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
-import type { ContentEditorLayoutChangeSummary } from "./views/content-editor-layout-change-summary";
-import { getContentEditorView } from "./views/content-editor-view-registry";
+import type { ContentEditorLayoutChangeSummary } from "@/packages/content-editor/arranging-panels/layout-changes";
+import { getContentEditorView } from "@/packages/content-editor/arranging-panels/panels";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
   isContentEditorViewId,
   type ContentEditorLayoutModel,
-} from "./views/content-editor-workspace-layout-model";
-import { listLayoutTabsets } from "./views/content-editor-workspace-layout-slots";
+} from "@/packages/content-editor/arranging-panels/layout-model";
+import { listLayoutTabsets } from "@/packages/content-editor/arranging-panels/layout-slots";
 
 /** One nudge toast at a time. */
 export const CONTENT_EDITOR_NUDGE_TOAST_ID = "content-editor-layout-nudge";
@@ -57,45 +55,24 @@ const WORKSPACE = `#${CONTENT_EDITOR_WORKSPACE_ID}`;
 const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
   controls,
 }: OnboardingStepContentProps) {
-  const intl = useIntl();
   const family = useContentEditorWorkspace().layout.family;
   const { presets, applyPreset } = useContentEditorLayoutPresets();
   if (!family) {
     return null;
   }
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-      {presets.map((preset) => {
-        const labels = CONTENT_EDITOR_LAYOUT_PRESET_LABELS[preset];
-        const name = intl.formatMessage(labels.name);
-        const hint = intl.formatMessage(labels.hint);
-        return (
-          <li key={preset}>
-            <button
-              type="button"
-              aria-label={intl.formatMessage(messages.pickerChoice, { name, hint })}
-              className="flex size-full flex-col gap-1.5 rounded-lg border border-border p-2 text-start outline-none hover:border-primary/60 hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => {
-                applyPreset(preset);
-                controls.complete();
-              }}
-            >
-              <ContentEditorLayoutPresetThumbnail preset={preset} family={family} />
-              <Text tagName="span" size="small" weight="medium" tone="content">
-                {name}
-              </Text>
-              <Text tagName="span" size="xsmall" tone="subtle">
-                {hint}
-              </Text>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <LayoutPicker
+      layouts={presets}
+      family={family}
+      onPick={(preset) => {
+        applyPreset(preset);
+        controls.complete();
+      }}
+    />
   );
 });
 
-/** The first-run card: one click picks a starting layout, then the tour follows. */
+/** "Change starting layout": one click picks a layout, then the tour follows the first time. */
 export const CONTENT_EDITOR_FIRST_RUN_FLOW = defineOnboardingFlow({
   id: CONTENT_EDITOR_TIPS.firstRun,
   // Skip keeps the current layout; the tour still explains it.
@@ -187,7 +164,7 @@ function selectedTools(model: ContentEditorLayoutModel | null) {
 }
 
 /**
- * The editor's layout guidance: registers its flows, opens the first-run card once,
+ * The editor's layout guidance: registers its flows, which open from the View menu,
  * retires the tab tooltip after the first move, and offers to show two panels side by
  * side when someone keeps switching between them. Mount it inside the workspace host.
  */
@@ -197,10 +174,6 @@ export function ContentEditorLayoutOnboarding() {
 
   useLayoutEffect(() => {
     guidance.registerFlows(CONTENT_EDITOR_LAYOUT_ONBOARDING_FLOWS);
-  }, [guidance]);
-
-  useEffect(() => {
-    guidance.startFlow(CONTENT_EDITOR_TIPS.firstRun);
   }, [guidance]);
 
   useEffect(() => {
@@ -231,6 +204,7 @@ export function ContentEditorLayoutOnboarding() {
           return;
         }
         const { from, to, tipId } = nudge;
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- A tip about two panels, not the result of an action.
         toast(
           intl.formatMessage(messages.nudge, {
             first: panelName(intl, from),

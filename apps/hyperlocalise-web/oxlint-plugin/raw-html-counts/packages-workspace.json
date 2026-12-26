@@ -1,0 +1,15 @@
+{
+  "src/packages/workspace/browsing-settings/settings-layout.tsx": 2,
+  "src/packages/workspace/connecting-agents/connect-agent-card.tsx": 1,
+  "src/packages/workspace/connecting-agents/developer-resources.tsx": 1,
+  "src/packages/workspace/connecting-slack/slack-invite-card.tsx": 2,
+  "src/packages/workspace/following-activity/activity-log-list.tsx": 1,
+  "src/packages/workspace/organizing-teams/teams-page-view.tsx": 1,
+  "src/packages/workspace/viewing-billing/billing-page-view.tsx": 2,
+  "src/packages/workspace/viewing-billing/showing-cards/billing-card.tsx": 2,
+  "src/packages/workspace/viewing-overview/acting-on-work/action-row.tsx": 5,
+  "src/packages/workspace/viewing-overview/counting-work/overview-figures.tsx": 1,
+  "src/packages/workspace/viewing-overview/listing-work/list-row.tsx": 2,
+  "src/packages/workspace/viewing-overview/listing-work/query-row.tsx": 2,
+  "src/packages/workspace/viewing-overview/overview-page.tsx": 3
+}

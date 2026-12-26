@@ -20,7 +20,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 const mocks = vi.hoisted(() => ({
   jobsPost: vi.fn(),
   files: vi.fn(),
-  toastWarning: vi.fn(),
   toastSuccess: vi.fn(),
 }));
 
@@ -36,9 +35,9 @@ vi.mock("@/lib/api-client-instance", () => ({
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { project: { files: mocks.files } }, loading: false }),
 }));
-vi.mock("@/components/model-picker/model-picker", () => ({ JobModelField: () => null }));
+vi.mock("@/components/model-picker/use-job-model", () => ({ useJobModel: () => ({}) }));
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, warning: mocks.toastWarning, error: vi.fn() },
+  toast: { success: mocks.toastSuccess, error: vi.fn() },
 }));
 
 import { TranslateConfirmDialog } from "./project-overview-dialogs";
@@ -84,11 +83,8 @@ describe("TranslateConfirmDialog", () => {
     const start = await screen.findByRole("button", { name: "Start translation" });
     await waitFor(() => expect(start).toBeEnabled());
     await user.click(start);
-    await waitFor(() =>
-      expect(mocks.toastWarning).toHaveBeenCalledWith(
-        "Started 1 of 2 jobs. Network down. Start again for the rest.",
-        expect.anything(),
-      ),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Started 1 of 2 jobs. Network down. Start again for the rest.",
     );
     expect(onStarted).not.toHaveBeenCalled();
 

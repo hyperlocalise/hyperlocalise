@@ -1,5 +1,5 @@
 // Package harmoniafeed is the Harmonia feed reader (HL-1102): it tails sync_changes and hands each
-// subscriber its project's committed changes, in order, whichever node or writer made them.
+// subscriber its scope's committed changes, in order, whichever node or writer made them.
 //
 // Each service node runs one Feed. The feed polls the log with a snapshot cursor
 // (pg_current_snapshot()), following the reader contract in the web app's migration
@@ -22,10 +22,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/querylog"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 	"github.com/jackc/pgx/v5"
@@ -44,7 +47,7 @@ const (
 	DefaultPollTimeout = 5 * time.Second
 	// DefaultBuffer is how many batches a subscriber may fall behind before it is dropped.
 	DefaultBuffer = 64
-	// WakeChannel is the Valkey channel writers publish a project id on after they commit.
+	// WakeChannel is the Valkey channel writers publish a project id or topic on after they commit.
 	WakeChannel = "harmonia:feed"
 
 	// joinBudget is how long a poll keeps admitting new subscribers before it goes back to the ones
@@ -84,10 +87,27 @@ const (
 	KindTranslationKey     EntityKind = "translation_key"
 	KindTranslationComment EntityKind = "translation_comment"
 	KindSegmentLock        EntityKind = "segment_lock"
+	KindQuery              EntityKind = querylog.Query
+	KindQueryReply         EntityKind = querylog.Reply
+	KindGlossaryConcept    EntityKind = languagelog.Concept
+	KindDictionary         EntityKind = languagelog.Words
 	// KindReset is a marker: re-snapshot the scope after applying the batch. The scope is the
 	// project (and Branch when set), or the whole organization when ProjectID is empty. Deleted
 	// means the scope itself was deleted.
 	KindReset EntityKind = "reset"
+)
+
+// Family groups the entity kinds one bulk write resets together, so that importing queries, for
+// example, does not make open editors load their files again.
+type Family string
+
+const (
+	// FamilyEditor is translations, keys, comments and segment locks.
+	FamilyEditor Family = "editor"
+	// FamilyQueries is queries and their replies.
+	FamilyQueries Family = querylog.Family
+	// FamilyLanguage is glossary concepts, dictionaries, and which of them a project uses.
+	FamilyLanguage Family = languagelog.Family
 )
 
 // Actor says who made a change: from the writer's sync tags (sync_changes.actor_kind), or else
@@ -103,16 +123,21 @@ type Change struct {
 	Seq            int64
 	Txid           uint64
 	OrganizationID string
-	// ProjectID is empty only on an organization reset marker.
+	// ProjectID is empty on an organization reset marker, and on a change with a Topic.
 	ProjectID string
+	// Topic names what a change outside any project belongs to, for example "glossary:<id>".
+	Topic string
 	// Branch is empty when unknown: segment locks, and translation tombstones whose key is gone.
-	Branch      string
-	Kind        EntityKind
-	EntityID    string
-	KeyID       string
-	Locale      string
-	Version     int64
-	Deleted     bool
+	Branch   string
+	Kind     EntityKind
+	EntityID string
+	KeyID    string
+	Locale   string
+	Version  int64
+	Deleted  bool
+	// ResetFamily is what a reset marker covers. A marker that is Deleted, or has no family, covers
+	// everything in its scope.
+	ResetFamily Family
 	OperationID string
 	// Age is how long before this read the change's transaction started.
 	Age time.Duration
@@ -213,15 +238,39 @@ func (f *Feed) PollAge() time.Duration { return time.Since(time.Unix(0, f.lastPo
 // timeout, so a large LoopAge means the loop itself is stuck and only a restart helps.
 func (f *Feed) LoopAge() time.Duration { return time.Since(time.Unix(0, f.lastLoop.Load())) }
 
-// Subscription receives one project's changes and its organization's reset markers.
+// Filter is what a subscriber follows, besides its organization's reset markers.
+type Filter struct {
+	OrganizationID string
+	// ProjectID, when set, follows the project's changes.
+	ProjectID string
+	// Topics follows changes outside any project; see Change.Topic.
+	Topics []string
+}
+
+// follows reports whether a write to a project or topic may concern the subscriber.
+func (f Filter) follows(name string) bool {
+	return name != "" && (name == f.ProjectID || slices.Contains(f.Topics, name))
+}
+
+func (f Filter) matches(c Change) bool {
+	switch {
+	case c.Topic != "":
+		return c.OrganizationID == f.OrganizationID && slices.Contains(f.Topics, c.Topic)
+	case c.ProjectID != "":
+		return c.ProjectID == f.ProjectID
+	default:
+		return c.OrganizationID == f.OrganizationID
+	}
+}
+
+// Subscription receives the changes its filter matches.
 type Subscription struct {
-	feed           *Feed
-	organizationID string
-	projectID      string
-	cursor         string // the joining cursor, until the first batch
-	batches        chan Batch
-	lastSent       time.Time
-	joinTimeouts   int // only the feed loop uses it
+	feed         *Feed
+	filter       Filter
+	cursor       string // the joining cursor, until the first batch
+	batches      chan Batch
+	lastSent     time.Time
+	joinTimeouts int // only the feed loop uses it
 
 	once sync.Once
 	err  error
@@ -244,22 +293,21 @@ func (s *Subscription) Close() {
 	s.feed.endLocked(s, context.Canceled)
 }
 
-// Subscribe starts delivering the project's changes after cursor, a pg_snapshot the client read
+// Subscribe starts delivering the filter's changes after cursor, a pg_snapshot the client read
 // together with its snapshot in one REPEATABLE READ transaction. The first batch catches up from
 // cursor; it may be empty. The subscription ends when ctx is done.
-func (f *Feed) Subscribe(ctx context.Context, organizationID, projectID, cursor string) (*Subscription, error) {
-	if organizationID == "" || projectID == "" {
-		return nil, fmt.Errorf("harmoniafeed: organization and project are required")
+func (f *Feed) Subscribe(ctx context.Context, filter Filter, cursor string) (*Subscription, error) {
+	if filter.OrganizationID == "" || (filter.ProjectID == "" && len(filter.Topics) == 0) {
+		return nil, fmt.Errorf("harmoniafeed: an organization, and a project or topics, are required")
 	}
 	if err := checkCursor(ctx, f.pool, cursor); err != nil {
 		return nil, err
 	}
 	s := &Subscription{
-		feed:           f,
-		organizationID: organizationID,
-		projectID:      projectID,
-		cursor:         cursor,
-		batches:        make(chan Batch, f.buffer),
+		feed:    f,
+		filter:  filter,
+		cursor:  cursor,
+		batches: make(chan Batch, f.buffer),
 	}
 	f.mu.Lock()
 	if f.closed {
@@ -298,11 +346,11 @@ func checkCursor(ctx context.Context, db querier, cursor string) error {
 const expiredSQL = `SELECT coalesce((SELECT r.pruned_through_txid >= pg_snapshot_xmin($1::pg_snapshot)
 	FROM sync_changes_retention r), false)`
 
-// Notify wakes every node with a subscriber on the project. Call it after a write to the
-// project commits. It never fails the write: without Valkey, or when publishing fails, other
+// Notify wakes every node with a subscriber on the project or topic. Call it after a write to it
+// commits. It never fails the write: without Valkey, or when publishing fails, other
 // nodes pick the change up on their next poll.
-func (f *Feed) Notify(ctx context.Context, projectID string) {
-	if f.hasProject(projectID) {
+func (f *Feed) Notify(ctx context.Context, name string) {
+	if f.isFollowed(name) {
 		f.signal()
 	}
 	if f.valkey == nil {
@@ -315,8 +363,8 @@ func (f *Feed) Notify(ctx context.Context, projectID string) {
 	// The write is committed: publish even if its caller has gone, but do not hold the caller up.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), notifyTimeout)
 	defer cancel()
-	if err := client.Do(ctx, client.B().Publish().Channel(WakeChannel).Message(projectID).Build()).Error(); err != nil {
-		f.log.WarnContext(ctx, "harmonia_feed_notify_failed", "project_id", projectID, "error", err)
+	if err := client.Do(ctx, client.B().Publish().Channel(WakeChannel).Message(name).Build()).Error(); err != nil {
+		f.log.WarnContext(ctx, "harmonia_feed_notify_failed", "project_id", name, "error", err)
 	}
 }
 
@@ -390,7 +438,7 @@ func (f *Feed) pollOnce(ctx context.Context) {
 	}
 }
 
-// listen turns Valkey wake-ups for this node's projects into polls, reconnecting until ctx ends.
+// listen turns Valkey wake-ups for what this node follows into polls, reconnecting until ctx ends.
 func (f *Feed) listen(ctx context.Context) {
 	for ctx.Err() == nil {
 		client := f.valkey.Inner()
@@ -403,7 +451,7 @@ func (f *Feed) listen(ctx context.Context) {
 			continue
 		}
 		err := client.Receive(ctx, client.B().Subscribe().Channel(WakeChannel).Build(), func(msg valkeygo.PubSubMessage) {
-			if f.hasProject(msg.Message) {
+			if f.isFollowed(msg.Message) {
 				f.signal()
 			}
 		})
@@ -426,16 +474,16 @@ func (f *Feed) signal() {
 	}
 }
 
-func (f *Feed) hasProject(projectID string) bool {
+func (f *Feed) isFollowed(name string) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for s := range f.active {
-		if s.projectID == projectID {
+		if s.filter.follows(name) {
 			return true
 		}
 	}
 	for _, s := range f.joining {
-		if s.projectID == projectID {
+		if s.filter.follows(name) {
 			return true
 		}
 	}
@@ -506,8 +554,7 @@ func (f *Feed) read(ctx context.Context, cursor string, active []*Subscription) 
 	}
 	var changes []Change
 	if cursor != "" && len(active) > 0 {
-		projects, organizations := scopes(active)
-		if changes, err = readChanges(ctx, tx, projects, organizations, cursor, snapshot); err != nil {
+		if changes, err = readChanges(ctx, tx, active, cursor, snapshot); err != nil {
 			return "", nil, err
 		}
 	}
@@ -540,7 +587,7 @@ func (f *Feed) admit(ctx context.Context, waiting int) int {
 		ok, err := f.admitOne(ctx, s, snapshot)
 		if err != nil {
 			f.log.WarnContext(ctx, "harmonia_feed_join_failed", append([]any{
-				"organization_id", s.organizationID, "project_id", s.projectID, "error", err, "timeouts", s.joinTimeouts,
+				"organization_id", s.filter.OrganizationID, "project_id", s.filter.ProjectID, "error", err, "timeouts", s.joinTimeouts,
 			}, servicelog.ErrorAttrs(err)...)...)
 			return joined // the database is in trouble, or this one is slow: serve the others first
 		}
@@ -582,7 +629,7 @@ func (f *Feed) admitOne(ctx context.Context, s *Subscription, snapshot string) (
 
 // queryBacklog checks retention after it reads: a cursor that is still good then has lost nothing.
 func (f *Feed) queryBacklog(ctx context.Context, s *Subscription, snapshot string) ([]Change, error) {
-	changes, err := readChanges(ctx, f.pool, []string{s.projectID}, []string{s.organizationID}, s.cursor, snapshot)
+	changes, err := readChanges(ctx, f.pool, []*Subscription{s}, s.cursor, snapshot)
 	if err != nil {
 		return nil, err
 	}
@@ -596,19 +643,25 @@ func (f *Feed) queryBacklog(ctx context.Context, s *Subscription, snapshot strin
 	return changes, nil
 }
 
-func scopes(subscriptions []*Subscription) (projects, organizations []string) {
-	seenProject, seenOrganization := map[string]bool{}, map[string]bool{}
-	for _, s := range subscriptions {
-		if !seenProject[s.projectID] {
-			seenProject[s.projectID] = true
-			projects = append(projects, s.projectID)
-		}
-		if !seenOrganization[s.organizationID] {
-			seenOrganization[s.organizationID] = true
-			organizations = append(organizations, s.organizationID)
+// scopes lists what the subscriptions follow. The lists are never nil: Postgres reads a null
+// array as "unknown", not as empty.
+func scopes(subscriptions []*Subscription) (projects, organizations, topics []string) {
+	projects, organizations, topics = []string{}, []string{}, []string{}
+	seen := map[string]bool{}
+	add := func(list *[]string, kind, name string) {
+		if name != "" && !seen[kind+name] {
+			seen[kind+name] = true
+			*list = append(*list, name)
 		}
 	}
-	return projects, organizations
+	for _, s := range subscriptions {
+		add(&projects, "p:", s.filter.ProjectID)
+		add(&organizations, "o:", s.filter.OrganizationID)
+		for _, topic := range s.filter.Topics {
+			add(&topics, "t:", topic)
+		}
+	}
+	return projects, organizations, topics
 }
 
 // readChanges returns the changes of the transactions visible in snapshot and not in cursor.
@@ -618,7 +671,7 @@ const readChangesSQL = `
 SELECT c.seq, c.txid::text::bigint, c.organization_id::text, coalesce(c.project_id, ''),
 	coalesce(c.branch_name, ''), c.entity_kind, coalesce(c.entity_id::text, ''),
 	coalesce(c.translation_key_id::text, ''), coalesce(c.target_locale, ''), coalesce(c.version, 0),
-	c.deleted, coalesce(c.operation_id, ''),
+	c.deleted, coalesce(c.topic, ''), c.reset_family, coalesce(c.operation_id, ''),
 	greatest(extract(epoch FROM clock_timestamp() - c.created_at), 0)::float8,
 	CASE WHEN c.actor_kind IS NOT NULL THEN c.actor_kind ELSE r.actor_kind END,
 	CASE WHEN c.actor_kind IS NOT NULL THEN c.actor_user_id::text ELSE r.actor_user_id::text END
@@ -631,14 +684,16 @@ LEFT JOIN LATERAL (
 	ORDER BY r.created_at DESC, r.id DESC
 	LIMIT 1
 ) r ON true
-WHERE (c.project_id = ANY($1::text[]) OR (c.project_id IS NULL AND c.organization_id = ANY($2::uuid[])))
+WHERE (c.project_id = ANY($1::text[]) OR (c.project_id IS NULL AND c.organization_id = ANY($2::uuid[])
+		AND (c.topic IS NULL OR c.topic = ANY($5::text[]))))
 	AND c.txid >= pg_snapshot_xmin($3::pg_snapshot)
 	AND pg_visible_in_snapshot(c.txid, $4::pg_snapshot)
 	AND NOT pg_visible_in_snapshot(c.txid, $3::pg_snapshot)
 ORDER BY c.seq`
 
-func readChanges(ctx context.Context, db querier, projects, organizations []string, cursor, snapshot string) ([]Change, error) {
-	rows, err := db.Query(ctx, readChangesSQL, projects, organizations, cursor, snapshot)
+func readChanges(ctx context.Context, db querier, subscriptions []*Subscription, cursor, snapshot string) ([]Change, error) {
+	projects, organizations, topics := scopes(subscriptions)
+	rows, err := db.Query(ctx, readChangesSQL, projects, organizations, cursor, snapshot, topics)
 	if err != nil {
 		return nil, err
 	}
@@ -650,7 +705,7 @@ func readChanges(ctx context.Context, db querier, projects, organizations []stri
 		var actorKind, actorUserID *string
 		var ageSeconds float64
 		if err := rows.Scan(&c.Seq, &c.Txid, &c.OrganizationID, &c.ProjectID, &c.Branch, &kind, &c.EntityID,
-			&c.KeyID, &c.Locale, &c.Version, &c.Deleted, &c.OperationID, &ageSeconds, &actorKind, &actorUserID); err != nil {
+			&c.KeyID, &c.Locale, &c.Version, &c.Deleted, &c.Topic, &c.ResetFamily, &c.OperationID, &ageSeconds, &actorKind, &actorUserID); err != nil {
 			return nil, err
 		}
 		c.Kind = EntityKind(kind)
@@ -666,11 +721,11 @@ func readChanges(ctx context.Context, db querier, projects, organizations []stri
 	return out, rows.Err()
 }
 
-// route picks a subscriber's changes: its project's, and its organization's reset markers.
+// route picks a subscriber's changes.
 func route(changes []Change, s *Subscription) []Change {
 	var out []Change
 	for _, c := range changes {
-		if c.ProjectID == s.projectID || (c.ProjectID == "" && c.OrganizationID == s.organizationID) {
+		if s.filter.matches(c) {
 			out = append(out, c)
 		}
 	}

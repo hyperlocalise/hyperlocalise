@@ -12,10 +12,13 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, within, waitFor } from "storybook/test";
 
 import { WebhooksSettingsPageContent } from "./webhooks-page-content";
-import { webhookDeliveriesFixture, webhookEndpointsFixture } from "./webhooks-page-content.fixture";
+import {
+  webhookDeliveriesFixture,
+  webhookEndpointsFixture,
+} from "@/packages/workspace/sending-webhooks/webhooks.fixture";
 
 const BASE = "*/v1/orgs/:organizationSlug/webhook-endpoints";
 
@@ -83,7 +86,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Endpoints: Story = {
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(webhookEndpointsFixture[0]!.url)).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText(webhookEndpointsFixture[0]!.url)).toBeVisible(),
+    );
   },
 };
 
@@ -91,17 +96,51 @@ export const RecentDeliveries: Story = {
   play: async ({ canvas }) => {
     const [show] = await canvas.findAllByRole("button", { name: "Recent deliveries" });
     await userEvent.click(show!);
-    await expect(await canvas.findByRole("button", { name: "Send again" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("button", { name: "Send again" })).toBeVisible(),
+    );
+  },
+};
+
+export const DeleteEndpoint: Story = {
+  play: async ({ canvas }) => {
+    const [remove] = await canvas.findAllByRole("button", { name: "Delete endpoint" });
+    await userEvent.click(remove!);
+    const dialog = await within(document.body).findByRole("alertdialog", {
+      name: "Delete this endpoint?",
+    });
+    await expect(within(dialog).getByText(webhookEndpointsFixture[0]!.url)).toBeInTheDocument();
   },
 };
 
 export const SecretRotated: Story = {
   play: async ({ canvas }) => {
-    const [rotate] = await canvas.findAllByRole("button", { name: "Rotate secret" });
+    const [rotate] = await canvas.findAllByRole("button", { name: "Rotate signing secret" });
     await userEvent.click(rotate!);
     await expect(
-      await within(document.body).findByDisplayValue("example-rotated-secret"),
+      await within(document.body).findByText("example-rotated-secret"),
     ).toBeInTheDocument();
+  },
+};
+
+/** A failure shows in the row of the endpoint it is about. */
+export const TestNotDelivered: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("/api/orgs/:organizationSlug/webhook-endpoints/:endpointId/test", () =>
+          HttpResponse.json({ webhookDelivery: webhookDeliveriesFixture[0] }),
+        ),
+        ...webhookHandlers(),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const [send] = await canvas.findAllByRole("button", { name: "Send test" });
+    await userEvent.click(send!);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't deliver the test event",
+    );
   },
 };
 
@@ -125,6 +164,53 @@ export const CreateRefused: Story = {
   },
 };
 
+/** Some job changes, some content changes and one project. */
+export const CreateFilled: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add endpoint" }));
+    const body = within(document.body);
+    const dialog = within(await body.findByRole("dialog"));
+    await userEvent.type(
+      dialog.getByLabelText("Endpoint URL"),
+      "https://hooks.northwind-translations.example.com/hyperlocalise/production/webhooks",
+    );
+    await userEvent.type(dialog.getByLabelText("Description"), "Tells the release bot");
+    const pick = async (field: RegExp, ...names: string[]) => {
+      await userEvent.click(dialog.getByRole("button", { name: field }));
+      for (const name of names) {
+        await userEvent.click(await body.findByRole("option", { name }));
+      }
+      await userEvent.keyboard("{Escape}");
+    };
+    await userEvent.click(dialog.getByRole("button", { name: /^Project:/ }));
+    await userEvent.click(await body.findByRole("option", { name: "Website" }));
+    await pick(/^Job changes:/, "Job created", "Due date changed");
+    await pick(
+      /^Content changes:/,
+      "Source file uploaded",
+      "Translation approved",
+      "File fully translated in a language",
+    );
+    await expect(dialog.getByRole("button", { name: /^Content changes: Source/ })).toBeEnabled();
+  },
+};
+
+export const CreateIncomplete: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add endpoint" }));
+    const body = within(document.body);
+    const dialog = within(await body.findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("button", { name: /^Job changes:/ }));
+    await userEvent.click(await body.findByRole("option", { name: /^Clear/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(dialog.getByRole("button", { name: "Add endpoint" }));
+    await expect(dialog.getByText("Enter the address of the endpoint.")).toBeInTheDocument();
+    await expect(
+      dialog.getByText("Choose at least one job or content change."),
+    ).toBeInTheDocument();
+  },
+};
+
 export const Empty: Story = {
   parameters: { msw: { handlers: webhookHandlers({ endpoints: [] }) } },
 };
@@ -136,8 +222,10 @@ export const Loading: Story = {
 export const LoadFailed: Story = {
   parameters: { msw: { handlers: webhookHandlers({ state: "error" }) } },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("Could not load webhook endpoints.", {}, { timeout: 15_000 }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByText("Couldn't load webhook endpoints.", {}, { timeout: 15_000 }),
+      ).toBeVisible(),
+    );
   },
 };

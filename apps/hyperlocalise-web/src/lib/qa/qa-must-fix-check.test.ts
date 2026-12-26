@@ -13,7 +13,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { findMustFixViolations, serverMustFixCheckTypes } from "./qa-must-fix-check";
-import { DEFAULT_QA_POLICY } from "./qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 const row = {
   sourceText: "Hello {name}",
@@ -91,6 +91,43 @@ describe("findMustFixViolations", () => {
       modes: ["same_as_source"],
       targetLocale: "fr-FR",
     });
+  });
+
+  it("sends the project's own rules only when they are must fix", async () => {
+    const rule = { id: "cheap", name: "No cheap", kind: "forbidden" as const, pattern: "pas cher" };
+    const custom = { enabled: true, severity: "error" as const, dismissible: false };
+    expect(
+      serverMustFixCheckTypes({ ...DEFAULT_QA_POLICY, custom_check: custom }, "fr-FR"),
+    ).not.toContain("custom_check");
+    expect(
+      serverMustFixCheckTypes(
+        { ...DEFAULT_QA_POLICY, custom_check: { ...custom, rules: [rule] } },
+        "fr-FR",
+      ),
+    ).toContain("custom_check");
+
+    const validate = vi.fn(async (_body: { customChecks?: readonly unknown[] }) => ({
+      checks: [
+        { id: "qa-custom-check:cheap", category: "qa", status: "warn", message: "No cheap: x" },
+      ],
+    }));
+    const find = (type: string) =>
+      findMustFixViolations(
+        {
+          mustFixTypes: new Set([type]),
+          customChecks: [rule],
+          targetLocale: "fr-FR",
+          rows: [row],
+        },
+        validate,
+      );
+    expect((await find("custom_check")).get(0)).toEqual({
+      checkType: "custom_check",
+      message: "No cheap: x",
+    });
+    expect(validate.mock.calls[0]![0].customChecks).toEqual([rule]);
+    expect((await find("same_as_source")).size).toBe(0);
+    expect(validate.mock.calls[1]![0]).not.toHaveProperty("customChecks");
   });
 
   it("maps go-svc check ids to policy check types", async () => {

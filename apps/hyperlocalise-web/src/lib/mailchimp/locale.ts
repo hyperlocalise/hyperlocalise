@@ -21,6 +21,10 @@ export function mailchimpCopyName(sourceName: string, locale: string): string {
   return `${base} [${locale.trim() || "locale"}]`;
 }
 
+/**
+ * Whether a name ends as `mailchimpCopyName` writes it. "Newsletter [March]" is a source of its own.
+ * Matches bracketedLocaleCopyName in go-svc, which lists what people can choose.
+ */
 export function isMailchimpLocaleCopyName(name: string): boolean {
-  return /\[[^\]]+\]\s*$/.test(name.trim());
+  return /\[[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*\]$/.test(name.trim());
 }

@@ -21,6 +21,7 @@ import {
   getStoredFileContent,
 } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { getTmsProvider } from "@/lib/providers/adapters/tms-provider-registry";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
 import type { ExternalTmsSourceFileUploadError } from "@/lib/providers/jobs/tms-provider-types";
@@ -141,6 +142,7 @@ export type SourceFileUploadError =
   | { code: "provider_credential_not_found" }
   | { code: "source_upload_failed" }
   | { code: "protected_branch" }
+  | { code: typeof PROJECT_ARCHIVED_ERROR.code }
   | { code: "branch_not_found" }
   | ExternalTmsSourceFileUploadError;
 
@@ -157,6 +159,9 @@ export async function uploadSourceFile(
 async function uploadNativeSourceFile(
   input: SourceFileUploadInput,
 ): Promise<Result<NativeSourceFileUploadResult, SourceFileUploadError>> {
+  if (await projectIsArchived(input.project.id)) {
+    return err({ code: PROJECT_ARCHIVED_ERROR.code });
+  }
   await projectBranchService.ensureDefaultBranch({
     organizationId: input.organizationId,
     projectId: input.project.id,

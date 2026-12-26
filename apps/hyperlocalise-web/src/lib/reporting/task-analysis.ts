@@ -15,7 +15,10 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/database/client";
 
 import { recordAnalysis } from "./capture";
-import { OPEN_TASK_STATUSES, type ReportStep } from "./report-units";
+import {
+  OPEN_TASK_STATUSES,
+  type ReportStep,
+} from "@/packages/reports/measuring-work/report-units";
 import { touchTaskAnalysis } from "./task-analysis-status";
 
 /**
@@ -130,32 +133,57 @@ export type PersonTaskLookup = {
   step: ReportStep;
 };
 
-/** A task for people with when it was created and, once it is no longer open, when it ended. */
-export type PersonTaskSpan = { id: string; createdAt: Date; endedAt: Date | null };
+/**
+ * A task for people with when it began to cover saves, once it is no longer open, when it ended,
+ * and who holds it.
+ */
+export type PersonTaskSpan = {
+  id: string;
+  createdAt: Date;
+  endedAt: Date | null;
+  ownerUserId: string | null;
+};
+
+const openStatusesSql = () =>
+  sql.join(
+    [...OPEN_TASK_STATUSES].map((status) => sql`${status}`),
+    sql`, `,
+  );
+
+/**
+ * When task `j` began to cover saves: when it was created or, for one that comes after the job
+ * `earlier`, when that job first ended after that. Its first end is read from its recorded
+ * changes, because a string sent back opens the earlier task again and clears its completion time.
+ * Those changes are kept for a month; without them the job's own completion time is used.
+ */
+const coversSavesFromSql = () => sql`
+  case when earlier.id is null then j.created_at else coalesce(
+    (select min(change.occurred_at) from job_change_events change
+      where change.job_id = earlier.id and change.occurred_at >= j.created_at
+        and change.from_status in (${openStatusesSql()})
+        and change.to_status not in (${openStatusesSql()})),
+    case when earlier.status in (${openStatusesSql()}) then j.created_at
+      else greatest(j.created_at, coalesce(earlier.completed_at, earlier.updated_at)) end
+  ) end`;
 
 /**
  * The tasks for people that cover a string's file (or, given the string, hold it), language and
  * step, newest first: proofread or post-edit tasks for an approval, translate tasks for a
  * translation. Jobs an agent ran are not tasks for people. A task that comes after another job
- * covers saves only from when that job ended, and none while it still waits, so a post-editor's
+ * covers saves only from when that job first ended, and none while it still waits, so a post-editor's
  * work is not counted on the proofread task made at the same time.
  */
 export async function personTasksForString(input: PersonTaskLookup): Promise<PersonTaskSpan[]> {
   const kind = input.step === "review" ? "proofread" : "translation";
-  const openStatuses = sql.join(
-    [...OPEN_TASK_STATUSES].map((status) => sql`${status}`),
-    sql`, `,
-  );
   const result = await db.execute<{
     id: string;
     createdAt: Date | string;
     endedAt: Date | string | null;
+    ownerUserId: string | null;
   }>(sql`
     select j.id,
-      case when earlier.id is null or earlier.status in (${openStatuses}) then j.created_at
-        else greatest(j.created_at, coalesce(earlier.completed_at, earlier.updated_at))
-        end as "createdAt",
-      case when j.status in (${openStatuses}) then null
+      ${coversSavesFromSql()} as "createdAt", j.owner_user_id as "ownerUserId",
+      case when j.status in (${openStatusesSql()}) then null
         else coalesce(j.completed_at, j.updated_at) end as "endedAt"
     from jobs j
     join translation_job_details d on d.job_id = j.id
@@ -185,6 +213,7 @@ export async function personTasksForString(input: PersonTaskLookup): Promise<Per
     id: row.id,
     createdAt: new Date(row.createdAt),
     endedAt: row.endedAt === null ? null : new Date(row.endedAt),
+    ownerUserId: row.ownerUserId,
   }));
 }
 
@@ -214,10 +243,6 @@ export async function keyTaskSpansForStrings(
 ): Promise<Map<string, KeyTaskSpan[]>> {
   const spans = new Map<string, KeyTaskSpan[]>();
   if (translationKeyIds.length === 0) return spans;
-  const openStatuses = sql.join(
-    [...OPEN_TASK_STATUSES].map((status) => sql`${status}`),
-    sql`, `,
-  );
   const result = await db.execute<{
     keyId: string;
     id: string;
@@ -225,14 +250,13 @@ export async function keyTaskSpansForStrings(
     targetLocales: unknown;
     createdAt: Date | string;
     endedAt: Date | string | null;
+    ownerUserId: string | null;
     kind: string;
   }>(sql`
     select k.translation_key_id as "keyId", j.id, j.project_id as "projectId", j.kind,
       j.input_payload -> 'targetLocales' as "targetLocales",
-      case when earlier.id is null or earlier.status in (${openStatuses}) then j.created_at
-        else greatest(j.created_at, coalesce(earlier.completed_at, earlier.updated_at))
-        end as "createdAt",
-      case when j.status in (${openStatuses}) then null
+      ${coversSavesFromSql()} as "createdAt", j.owner_user_id as "ownerUserId",
+      case when j.status in (${openStatusesSql()}) then null
         else coalesce(j.completed_at, j.updated_at) end as "endedAt"
     from translation_job_keys k
     join jobs j on j.id = k.job_id
@@ -258,6 +282,7 @@ export async function keyTaskSpansForStrings(
         : [],
       createdAt: new Date(row.createdAt),
       endedAt: row.endedAt === null ? null : new Date(row.endedAt),
+      ownerUserId: row.ownerUserId,
       step: row.kind === "proofread" ? "review" : "translation",
     });
     spans.set(row.keyId, list);
@@ -287,7 +312,7 @@ export function withKeyTasks(
     ...fileTasks,
     ...matching
       .filter((task) => !listed.has(task.id))
-      .map(({ id, createdAt, endedAt }) => ({ id, createdAt, endedAt })),
+      .map(({ id, createdAt, endedAt, ownerUserId }) => ({ id, createdAt, endedAt, ownerUserId })),
   ].sort(
     (left, right) =>
       right.createdAt.getTime() - left.createdAt.getTime() || right.id.localeCompare(left.id),
@@ -299,16 +324,24 @@ export function withKeyTasks(
  * ended before it (saves reach Reports some minutes later, and a task may have ended meanwhile).
  * Both times are to the millisecond, so a task created in the same millisecond as a save covers
  * it. With no time the save is being made now, so it belongs to the newest open task.
+ *
+ * When several tasks cover the save, one held by the person who made it comes first: while a string
+ * a proofreader sent back is being fixed, the post-edit task and the proofread task are both open,
+ * and each person's work is their own task's.
  */
-export function personTaskAt(tasks: PersonTaskSpan[], savedAt?: Date): string | undefined {
-  const task = savedAt
-    ? tasks.find(
-        (candidate) =>
-          candidate.createdAt <= savedAt &&
-          (candidate.endedAt === null || candidate.endedAt >= savedAt),
-      )
-    : tasks.find((candidate) => candidate.endedAt === null);
-  return task?.id;
+export function personTaskAt(
+  tasks: PersonTaskSpan[],
+  savedAt?: Date,
+  actorUserId?: string | null,
+): string | undefined {
+  const covering = tasks.filter((candidate) =>
+    savedAt
+      ? candidate.createdAt <= savedAt &&
+        (candidate.endedAt === null || candidate.endedAt >= savedAt)
+      : candidate.endedAt === null,
+  );
+  const own = actorUserId ? covering.find((task) => task.ownerUserId === actorUserId) : undefined;
+  return (own ?? covering[0])?.id;
 }
 
 /** The task a save belongs to, and the step it counts as on that task. */
@@ -332,14 +365,16 @@ export async function personTaskForSave(
      * an agent's or an import's edit stays translation work on the job that produced the text.
      */
     byPerson: boolean;
+    /** Who made the save, if a person did. */
+    actorUserId?: string | null;
   },
   tasks: (lookup: PersonTaskLookup) => Promise<PersonTaskSpan[]> = personTasksForString,
 ): Promise<PersonTaskSave | undefined> {
-  const { savedAt, byPerson, ...lookup } = input;
-  const own = personTaskAt(await tasks(lookup), savedAt);
+  const { savedAt, byPerson, actorUserId, ...lookup } = input;
+  const own = personTaskAt(await tasks(lookup), savedAt, actorUserId);
   if (own) return { jobId: own, step: lookup.step };
   if (lookup.step !== "translation" || !byPerson) return undefined;
-  const review = personTaskAt(await tasks({ ...lookup, step: "review" }), savedAt);
+  const review = personTaskAt(await tasks({ ...lookup, step: "review" }), savedAt, actorUserId);
   return review ? { jobId: review, step: "review" } : undefined;
 }
 

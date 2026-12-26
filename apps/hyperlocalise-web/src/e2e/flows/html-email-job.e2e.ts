@@ -12,7 +12,7 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileImportSettingsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
+import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { htmlDocument } from "../helpers/document-fixture";
@@ -120,6 +120,7 @@ const withoutTranslations = (html: string) =>
 describe("translating an HTML email with a job", () => {
   useE2eBrowser();
 
+  // @journey files.format.html
   it(
     "translates every text and leaves the markup, links, tokens and layout as they were",
     async () => {
@@ -164,6 +165,7 @@ describe("translating an HTML email with a job", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.filters.html
   it(
     "translates the meta tags named in the import filters, and the subject once",
     async () => {
@@ -172,7 +174,7 @@ describe("translating an HTML email with a job", () => {
 
       const dialog = await openFileSetting(email.page, email.project, EMAIL_FILE, "importFilters");
       await dialog
-        .getByLabel(uiText(importMessages.htmlMetaNamesLabel), { exact: true })
+        .getByRole("textbox", { name: uiText(importMessages.htmlMetaNamesLabel), exact: true })
         .fill("email subject\npreheader");
       await saveFileSetting(dialog, "importFilters");
       expect((await readFileSettings(projectId, EMAIL_FILE)).importSettings.html).toMatchObject({
@@ -198,6 +200,7 @@ describe("translating an HTML email with a job", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey translate.file.rules
   it(
     "asks the model again when it drops an inline tag",
     async () => {
@@ -227,6 +230,7 @@ describe("translating an HTML email with a job", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey translate.file.rules
   it(
     "leaves a sentence in the source language when the model keeps dropping its tag",
     async () => {

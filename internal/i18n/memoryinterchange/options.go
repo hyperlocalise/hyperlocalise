@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 )
 
 // Memory entry review statuses (memory_entries.review_status).
@@ -177,6 +179,12 @@ type ExportFilter struct {
 	// ProjectIDs are the projects the export may name when AllProjectNames is off. The caller
 	// lists only projects the person exporting can open.
 	ProjectIDs []string
+	// TargetLocales are the only target languages the person exporting may read, or nil for all.
+	TargetLocales []string
+	// EntryIDs are the only entries to export, or nil for every entry the other filters allow.
+	EntryIDs []string
+	// Matching exports only the entries the entry list shows for these filters, or nil.
+	Matching *memoryentries.Filters
 }
 
 // ParseExportReviewStatus validates an export's reviewStatus option. Empty means approved only,
@@ -199,6 +207,13 @@ func ParseExportReviewStatus(raw string) (string, error) {
 func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
 	where := `e.memory_id=$1`
 	args := []any{memoryID}
+	if filter.Matching != nil {
+		where, args = memoryentries.Where(memoryID, nil, *filter.Matching)
+	}
+	if filter.EntryIDs != nil {
+		args = append(args, filter.EntryIDs)
+		where += ` and e.id=any($` + strconv.Itoa(len(args)) + `::uuid[])`
+	}
 	if filter.SourceLocale != "" {
 		args = append(args, filter.SourceLocale)
 		where += ` and e.source_locale=$` + strconv.Itoa(len(args))
@@ -206,6 +221,10 @@ func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
 	if filter.TargetLocale != "" {
 		args = append(args, filter.TargetLocale)
 		where += ` and e.target_locale=$` + strconv.Itoa(len(args))
+	}
+	if filter.TargetLocales != nil {
+		args = append(args, filter.TargetLocales)
+		where += ` and e.target_locale=any($` + strconv.Itoa(len(args)) + `::text[])`
 	}
 	if filter.ReviewStatus != "" {
 		args = append(args, filter.ReviewStatus)

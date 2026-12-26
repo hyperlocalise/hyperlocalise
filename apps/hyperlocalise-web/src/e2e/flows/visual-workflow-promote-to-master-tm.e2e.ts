@@ -14,8 +14,16 @@ import { and, desc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { visualWorkflowNodeSummaryMessages as summaryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/nodes/visual-workflow-node-summary.messages";
-import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { stepSummaryMessages as summaryMessages } from "@/packages/workflows/arranging-steps/step-summary.messages";
+import { changingStepSettingsMessages } from "@/packages/workflows/changing-step-settings/changing-step-settings.messages";
+import { testingStepsMessages } from "@/packages/workflows/testing-steps/testing-steps.messages";
+import { addingStepsMessages } from "@/packages/workflows/adding-steps/adding-steps.messages";
+import { arrangingStepsMessages } from "@/packages/workflows/arranging-steps/arranging-steps.messages";
+import { checkingWorkflowsMessages } from "@/packages/workflows/checking-workflows/checking-workflows.messages";
+import { editingWorkflowsMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
+import { workflowEditorMessages } from "@/packages/workflows/editing-workflows/workflow-editor.messages";
+import { settingUpStepsMessages } from "@/packages/workflows/setting-up-steps/setting-up-steps.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -27,6 +35,7 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import { seedSourceFile, seedTranslations } from "../helpers/content-editor-fixture";
+import { waitForDone } from "../helpers/done-mark";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
@@ -160,7 +169,10 @@ async function openEditor(page: Page, organizationSlug: string, workflowId: stri
 }
 
 function testWorkflowButton(page: Page) {
-  return page.getByRole("button", { name: uiText(messages.testWorkflow), exact: true });
+  return page.getByRole("button", {
+    name: uiText(arrangingStepsMessages.testWorkflow),
+    exact: true,
+  });
 }
 
 /**
@@ -172,11 +184,10 @@ function nodeCard(page: Page, nodeId: string) {
 }
 
 async function save(page: Page) {
-  await page.getByRole("button", { name: uiText(messages.save), exact: true }).click();
-  await page.getByText(uiText(messages.saved), { exact: true }).first().waitFor({
-    state: "visible",
-    timeout: 30_000,
-  });
+  await page
+    .getByRole("button", { name: uiText(editingWorkflowsMessages.save), exact: true })
+    .click();
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 async function latestRunId(workflowId: string) {
@@ -196,9 +207,11 @@ async function latestRunId(workflowId: string) {
 async function runTest(page: Page, workflowId: string, { mocked = false } = {}) {
   const before = await latestRunId(workflowId);
   if (!mocked) {
-    await page.getByRole("button", { name: uiText(messages.testSettings), exact: true }).click();
+    await page
+      .getByRole("button", { name: uiText(workflowEditorMessages.testSettings), exact: true })
+      .click();
     const runForReal = page.getByRole("button", {
-      name: uiText(messages.testSettingsRunEverythingForReal),
+      name: uiText(workflowEditorMessages.testSettingsRunEverythingForReal),
       exact: true,
     });
     // Disabled when every step already runs for real.
@@ -211,7 +224,10 @@ async function runTest(page: Page, workflowId: string, { mocked = false } = {}) 
   if (!mocked) {
     const confirm = page.getByRole("alertdialog");
     await confirm
-      .getByRole("button", { name: uiText(messages.confirmRealTestRun), exact: true })
+      .getByRole("button", {
+        name: uiText(checkingWorkflowsMessages.confirmRealTestRun),
+        exact: true,
+      })
       .click({ timeout: 15_000 });
   }
   const runId = await vi.waitFor(async () => {
@@ -271,6 +287,7 @@ const ALL_PROMOTED = [
 describe("the Promote to Master TM workflow step", () => {
   useE2eBrowser();
 
+  // @journey flow.master
   it(
     "is added from the node picker, keeps its settings, and promotes every language or one",
     async () => {
@@ -288,9 +305,11 @@ describe("the Promote to Master TM workflow step", () => {
       // Add the step after the trigger. Picking it connects and selects it.
       await openEditor(page, project.organizationSlug, workflowId);
       await nodeCard(page, "trigger")
-        .getByRole("button", { name: uiText(messages.addNode), exact: true })
+        .getByRole("button", { name: uiText(arrangingStepsMessages.addNode), exact: true })
         .click();
-      await page.getByRole("button", { name: uiText(messages.nodePromoteToMasterTm) }).click();
+      await page
+        .getByRole("button", { name: uiText(addingStepsMessages.nodePromoteToMasterTm) })
+        .click();
       const promoteCard = nodeCard(page, PROMOTE_NODE_ID);
       await promoteCard.waitFor({ state: "visible" });
       await page
@@ -299,7 +318,10 @@ describe("the Promote to Master TM workflow step", () => {
 
       // Choose the project and leave the language empty: every language.
       await page
-        .getByRole("combobox", { name: uiText(messages.localizationProjectId), exact: true })
+        .getByRole("combobox", {
+          name: uiText(settingUpStepsMessages.localizationProjectId),
+          exact: true,
+        })
         .click();
       await page.getByRole("option", { name: project.projectName, exact: true }).click();
       await promoteCard
@@ -320,7 +342,10 @@ describe("the Promote to Master TM workflow step", () => {
         .getByText(uiText(summaryMessages.allLanguages), { exact: true })
         .click();
       await page
-        .getByRole("combobox", { name: uiText(messages.localizationProjectId), exact: true })
+        .getByRole("combobox", {
+          name: uiText(settingUpStepsMessages.localizationProjectId),
+          exact: true,
+        })
         .getByText(project.projectName, { exact: true })
         .waitFor({ state: "visible" });
 
@@ -351,7 +376,9 @@ describe("the Promote to Master TM workflow step", () => {
         later: { text: "Plus tard", status: "approved" },
       });
       await seedTranslations(project, "de-DE", { later: { text: "Später", status: "approved" } });
-      await page.getByRole("textbox", { name: uiText(messages.promoteTargetLocale) }).fill("fr-FR");
+      await page
+        .getByRole("textbox", { name: uiText(settingUpStepsMessages.promoteTargetLocale) })
+        .fill("fr-FR");
       await nodeCard(page, PROMOTE_NODE_ID)
         .getByText("fr-FR", { exact: true })
         .waitFor({ state: "visible" });
@@ -375,6 +402,7 @@ describe("the Promote to Master TM workflow step", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.master
   it(
     "says why it promoted nothing, branches on that, repeats safely, and skips archived memories",
     async () => {
@@ -400,7 +428,7 @@ describe("the Promote to Master TM workflow step", () => {
       expect(run.nodes.other?.status).toBe("skipped");
       expect(await readMemoryUnits(working.id)).toEqual([]);
       // The run history shows the branch taken.
-      await page.getByRole("tab", { name: uiText(messages.executionsTab) }).click();
+      await page.getByRole("tab", { name: uiText(editingWorkflowsMessages.executionsTab) }).click();
       // A step's row starts with its ID; other rows hold it in their output ("no_master_tm").
       const step = (id: string) =>
         page
@@ -456,9 +484,12 @@ describe("the Promote to Master TM workflow step", () => {
       await attachMemoryWithRole(project, fresh.id, "master", { priority: 3 });
       await openEditor(page, project.organizationSlug, workflowId);
       await nodeCard(page, "promote").click();
-      await page.getByRole("tab", { name: uiText(messages.testTab) }).click();
+      await page.getByRole("tab", { name: uiText(changingStepSettingsMessages.testTab) }).click();
       await page
-        .getByRole("button", { name: uiText(messages.testDataFillExamples), exact: true })
+        .getByRole("button", {
+          name: uiText(testingStepsMessages.testDataFillExamples),
+          exact: true,
+        })
         .click();
       run = await runTest(page, workflowId, { mocked: true });
       expect(run.mode).toBe("mock");

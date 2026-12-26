@@ -178,6 +178,8 @@ func TestValidateMessageAcceptsJobLifecycleEvents(t *testing.T) {
 		{"job_reopened", `{"jobId":"job-1","kind":"translation","projectId":"project-1","status":"waiting_for_review","taskStep":"translate","externalStringId":"key-1","targetLocale":"fr-FR"}`},
 		{"job_claimed", `{"jobId":"job-1","kind":"proofread","projectId":"project-1","taskStep":"proofread"}`},
 		{"job_released", `{"jobId":"job-1","kind":"proofread","projectId":"project-1","taskStep":"edit"}`},
+		{"job_accepted", `{"jobId":"job-1","kind":"proofread","projectId":"project-1","taskStep":"edit"}`},
+		{"job_declined", `{"jobId":"job-1","kind":"proofread","projectId":"project-1","taskStep":"edit"}`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.eventType, func(t *testing.T) {
@@ -204,6 +206,8 @@ func TestValidateMessageAcceptsConfigurationEvents(t *testing.T) {
 		{"team_member_added", "team"},
 		{"dictionary_project_detached", "project"},
 		{"guideline_document_uploaded", "guideline_document"},
+		{"guideline_document_linked", "guideline_document"},
+		{"guideline_document_source_failed", "guideline_document"},
 		{"guideline_document_project_attached", "project"},
 		{"project_branch_merged", "project"},
 		{"project_template_deleted", "project_template"},

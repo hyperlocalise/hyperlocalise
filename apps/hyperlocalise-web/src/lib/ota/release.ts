@@ -524,14 +524,19 @@ export async function publishOtaDistributionRelease(input: {
         return err({ code: "live_release_changed" });
       }
       // From the locked row: a locale turned off after the review must not come back.
-      const manifest = withEnabledLocales(snapshot.manifest, locked.disabledLocales);
-      if (manifest.languages.length === 0) {
+      const enabled = withEnabledLocales(snapshot.manifest, locked.disabledLocales);
+      if (enabled.languages.length === 0) {
         return err({ code: "no_enabled_locales" });
       }
       const previous = await loadLiveRelease(distribution.id, tx);
       if ((previous?.id ?? null) !== (review.baseline?.releaseId ?? null)) {
         return err({ code: "live_release_changed" });
       }
+      // Apps download a release only when its timestamp, in whole seconds, differs from the last.
+      const manifest = {
+        ...enabled,
+        timestamp: Math.max(enabled.timestamp, (previous?.manifest.timestamp ?? 0) + 1),
+      };
 
       if (store) {
         liveFiles.touched = true;

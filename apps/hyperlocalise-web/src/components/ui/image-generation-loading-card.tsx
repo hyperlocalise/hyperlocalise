@@ -155,6 +155,11 @@ function keepStrongest(pixel: number[], floor: Rgb, color: readonly number[], am
   pixel[3] = weight;
 }
 
+const shapeClassNames = {
+  block: "rounded-xl",
+  control: "rounded-lg",
+} as const;
+
 const DEFAULT_ASPECT_RATIO = 4 / 3;
 const DEFAULT_EXPECTED_DURATION_MS = 20_000;
 /** Simulated progress approaches this ceiling and never claims completion. */
@@ -399,9 +404,14 @@ export type ImageGenerationLoadingCardProps = {
   revealAlt?: string;
   /** Called when the reveal has finished, or at once when it cannot play. */
   onRevealComplete?: () => void;
-  className?: string;
+  /** `control` has the corners of a small image in a gallery. */
+  shape?: keyof typeof shapeClassNames;
 };
 
+/**
+ * Holds the place of an image while a model makes it, then reveals it. For an image that exists and
+ * is only loading, use `Skeleton`.
+ */
 export function ImageGenerationLoadingCard({
   width,
   height,
@@ -412,7 +422,7 @@ export function ImageGenerationLoadingCard({
   revealSrc,
   revealAlt = "",
   onRevealComplete,
-  className,
+  shape = "block",
 }: ImageGenerationLoadingCardProps) {
   const intl = useIntl();
   const reduceMotion = useReducedMotion();
@@ -578,8 +588,8 @@ export function ImageGenerationLoadingCard({
       aria-valuenow={value}
       aria-valuetext={percentLabel}
       className={cn(
-        "relative mx-auto w-full overflow-hidden rounded-xl border border-black/10 bg-gray-50 dark:border-white/10",
-        className,
+        "relative mx-auto w-full overflow-hidden border border-black/10 bg-gray-50 dark:border-white/10",
+        shapeClassNames[shape],
       )}
       style={{
         aspectRatio,
@@ -604,15 +614,18 @@ export function ImageGenerationLoadingCard({
         />
       ) : null}
       {hasDimensions && !revealReady ? (
-        <span className="absolute top-3 right-3 rounded-full bg-white/80 px-2.5 py-1 font-mono text-xs text-gray-700 tabular-nums shadow-resting backdrop-blur-sm dark:bg-black/55 dark:text-white/75 dark:shadow-none">
-          {intl.formatMessage(messages.dimensions, {
-            width: intl.formatNumber(width!, { useGrouping: false }),
-            height: intl.formatNumber(height!, { useGrouping: false }),
-          })}
+        <span className="absolute top-3 inset-e-3 rounded-full bg-white/80 px-2.5 py-1 font-mono text-xs text-gray-700 tabular-nums shadow-resting backdrop-blur-sm dark:bg-black/55 dark:text-white/75 dark:shadow-none">
+          {/* Width comes first in right-to-left pages too. */}
+          <span dir="ltr">
+            {intl.formatMessage(messages.dimensions, {
+              width: intl.formatNumber(width!, { useGrouping: false }),
+              height: intl.formatNumber(height!, { useGrouping: false }),
+            })}
+          </span>
         </span>
       ) : null}
       {!revealReady ? (
-        <span className="absolute bottom-3 left-3 rounded-full bg-white/80 px-2.5 py-1 font-mono text-xs text-gray-700 tabular-nums shadow-resting backdrop-blur-sm dark:bg-black/55 dark:text-white/75 dark:shadow-none">
+        <span className="absolute bottom-3 inset-s-3 rounded-full bg-white/80 px-2.5 py-1 font-mono text-xs text-gray-700 tabular-nums shadow-resting backdrop-blur-sm dark:bg-black/55 dark:text-white/75 dark:shadow-none">
           {percentLabel}
         </span>
       ) : null}

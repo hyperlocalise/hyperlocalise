@@ -21,6 +21,7 @@ import { getIntegrationCatalogEntry } from "@/lib/integrations/integration-catal
 import { getIntegrationPath } from "@/lib/integrations/integration-path";
 import { resolveIntegrationBySlug } from "@/lib/integrations/resolve-integration-catalog";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { productPageMessages } from "./product-page-content.messages";
 
@@ -73,9 +74,12 @@ export function AutomationHowItWorksIntegrations() {
                 {mark}
               </Link>
             ) : (
-              <Text tagName="span" display="block" size="inherit" title={name}>
-                {mark}
-              </Text>
+              <Tooltip>
+                <TooltipTrigger render={<Text tagName="span" display="block" size="inherit" />}>
+                  {mark}
+                </TooltipTrigger>
+                <TooltipContent>{name}</TooltipContent>
+              </Tooltip>
             )}
           </li>
         );

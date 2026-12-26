@@ -253,7 +253,8 @@ where a.project_id=$1 and a.organization_id=$2 and a.glossary_id=o.glossary_id a
 	return !slices.Equal(order.GlossaryIDs, current), nil
 }
 
-// recordGlossaryProjectsChanged adds a change of the glossary's projects to its history.
+// recordGlossaryProjectsChanged adds a change of the glossary's projects to its history, and logs
+// the projects for their open editors. Call it in the transaction that writes the change.
 func recordGlossaryProjectsChanged(ctx context.Context, db dictionaryDB, actor glossaryActor, glossaryID string, names map[string]string, attached, detached, reordered []string) error {
 	named := func(ids []string) []map[string]string {
 		out := []map[string]string{}
@@ -261,6 +262,9 @@ func recordGlossaryProjectsChanged(ctx context.Context, db dictionaryDB, actor g
 			out = append(out, map[string]string{"projectId": id, "projectName": names[id]})
 		}
 		return out
+	}
+	if err := actor.languageLog().Projects(ctx, db, slices.Concat(attached, detached, reordered)...); err != nil {
+		return err
 	}
 	return appendGlossaryHistory(ctx, db, glossaryHistoryInput{
 		organizationID: actor.organizationID, glossaryID: glossaryID, resourceKind: "glossary",

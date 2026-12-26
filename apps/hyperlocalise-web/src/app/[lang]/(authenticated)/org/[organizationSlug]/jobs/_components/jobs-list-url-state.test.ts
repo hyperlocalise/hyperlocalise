@@ -14,8 +14,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildJobsListHref,
+  jobsListViewFormat,
   clearJobsListFilters,
-  getActiveJobsFilterChips,
   parseJobsListSearchParams,
 } from "./jobs-list-url-state";
 
@@ -67,16 +67,38 @@ describe("jobs-list-url-state", () => {
     expect(cleared).toEqual({ search: "", status: "all", availableOnly: false });
     expect(buildJobsListHref("/org/acme/jobs", cleared)).toBe("/org/acme/jobs");
   });
+});
 
-  it("builds chips for active search and status filters", () => {
-    expect(
-      getActiveJobsFilterChips({
-        search: "review",
-        status: "waiting_for_review",
-      }),
-    ).toEqual([
-      { key: "search", value: "review" },
-      { key: "status", value: "waiting_for_review" },
-    ]);
+describe("jobsListViewFormat", () => {
+  it("saves the filters each list uses", () => {
+    const state = {
+      search: " home ",
+      status: "failed",
+      availableOnly: true,
+      source: "tms",
+      tab: "created",
+    } as const;
+    const filters = { search: "home", status: "failed" };
+    expect(jobsListViewFormat("workspace").write(state)).toEqual({
+      ...filters,
+      available: "1",
+      source: "tms",
+    });
+    expect(jobsListViewFormat("project").write(state)).toEqual({ ...filters, available: "1" });
+    expect(jobsListViewFormat("personal").write(state)).toEqual({ ...filters, list: "created" });
+  });
+
+  it("shows views of TMS jobs only in the workspace, and opens Assigned to me by default", () => {
+    const tms = { source: "tms", status: "running" };
+    expect(jobsListViewFormat("project").read(tms)).toBeNull();
+    expect(jobsListViewFormat("workspace").read(tms)).toMatchObject(tms);
+    expect(jobsListViewFormat("personal").read({ status: "failed" })?.tab).toBe("assigned");
+    expect(jobsListViewFormat("workspace").read({ status: "gone" })?.status).toBe("all");
+  });
+
+  it("doesn't offer to save an open tab alone", () => {
+    const { isWorthSaving } = jobsListViewFormat("workspace");
+    expect(isWorthSaving?.({ source: "tms" })).toBe(false);
+    expect(isWorthSaving?.({ source: "tms", search: "home" })).toBe(true);
   });
 });

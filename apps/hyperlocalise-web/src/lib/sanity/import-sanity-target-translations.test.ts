@@ -13,15 +13,13 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const importApprovedMock = vi.hoisted(() => vi.fn());
-const loadAsPrefilledEntriesMock = vi.hoisted(() => vi.fn());
+const presenceMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/projects/translations/project-translation-service", () => ({
   importApprovedProjectTranslationsFromEntries: (...args: unknown[]) => importApprovedMock(...args),
-  ProjectTranslationService: class {
-    loadAsPrefilledEntries(...args: unknown[]) {
-      return loadAsPrefilledEntriesMock(...args);
-    }
-  },
+}));
+vi.mock("./sanity-translation-presence", () => ({
+  loadSanityTranslationPresence: (...args: unknown[]) => presenceMock(...args),
 }));
 
 import { hashSanityTranslationMap } from "./document-json";
@@ -37,27 +35,42 @@ const targetMapsBySanityLocale = {
   fr: { title: "Bonjour", body: "Bienvenue" },
 };
 
-function presenceCalls(targetLocale: string) {
-  return loadAsPrefilledEntriesMock.mock.calls.filter(
-    ([input]) =>
-      input &&
-      typeof input === "object" &&
-      "targetLocale" in input &&
-      input.targetLocale === targetLocale,
-  );
-}
+const presence = {
+  none: {
+    pushReady: false,
+    hasExistingTranslation: false,
+    importProvenanceOnly: false,
+    contentHash: null,
+  },
+  imported: {
+    pushReady: true,
+    hasExistingTranslation: true,
+    importProvenanceOnly: true,
+    contentHash: "approved-hash",
+  },
+  draft: {
+    pushReady: false,
+    hasExistingTranslation: true,
+    importProvenanceOnly: false,
+    contentHash: null,
+  },
+};
+
+const german = {
+  organizationId: "org-1",
+  projectId: "project-1",
+  sourcePath: "sanity/abc123/production/page/home.json",
+  localeMapping: { jobTargetLocales: ["de-DE"], intercomTargetLocales: ["de"] },
+  targetMapsBySanityLocale: { de: targetMapsBySanityLocale.de },
+};
+const germanHash = hashSanityTranslationMap(targetMapsBySanityLocale.de);
 
 describe("importSanityTargetTranslations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     importApprovedMock.mockResolvedValue({ matched: 2, imported: 2, skipped: 0 });
-    loadAsPrefilledEntriesMock.mockImplementation(
-      async (input: { targetLocale: string; approvedTranslationsOnly: boolean }) => {
-        if (input.targetLocale === "fr-FR") {
-          return { prefilled: { title: "Bonjour" }, translatedKeyCount: 1 };
-        }
-        return { prefilled: {}, translatedKeyCount: 0 };
-      },
+    presenceMock.mockImplementation(async (input: { targetLocale: string }) =>
+      input.targetLocale === "fr-FR" ? presence.imported : presence.none,
     );
   });
 
@@ -103,14 +116,10 @@ describe("importSanityTargetTranslations", () => {
     expect(result.skippedLocales).toEqual(["de-DE"]);
     expect(result.importedLocales).toEqual([]);
     expect(importApprovedMock).not.toHaveBeenCalled();
-    expect(presenceCalls("de-DE")).toHaveLength(2);
   });
 
   it("never clobbers unfinished human work under seed_empty", async () => {
-    loadAsPrefilledEntriesMock.mockResolvedValue({
-      prefilled: { title: "Entwurf" },
-      translatedKeyCount: 1,
-    });
+    presenceMock.mockResolvedValue(presence.draft);
 
     const result = await importSanityTargetTranslations({
       organizationId: "org-1",
@@ -130,10 +139,7 @@ describe("importSanityTargetTranslations", () => {
   });
 
   it("refreshes import-only copy when the Sanity hash changed", async () => {
-    loadAsPrefilledEntriesMock.mockResolvedValue({
-      prefilled: { title: "Alt" },
-      translatedKeyCount: 1,
-    });
+    presenceMock.mockResolvedValue(presence.imported);
 
     const result = await importSanityTargetTranslations({
       organizationId: "org-1",
@@ -155,11 +161,49 @@ describe("importSanityTargetTranslations", () => {
     expect(importApprovedMock).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["refresh_imported", "overwrite_all"] as const)(
+    "does not take text again that was imported or pushed last, with %s",
+    async (policy) => {
+      presenceMock.mockResolvedValue(presence.imported);
+      for (const seen of [
+        { storedImportedHashes: { "de-DE": germanHash } },
+        { pushedHashes: { "de-DE": germanHash } },
+      ]) {
+        const result = await importSanityTargetTranslations({ ...german, ...seen, policy });
+        expect(result.skippedLocales).toEqual(["de-DE"]);
+        expect(result.pushReadyLocales).toEqual(["de-DE"]);
+      }
+      expect(importApprovedMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("looks at text again that it has seen when the setting changed", async () => {
+    presenceMock.mockResolvedValue(presence.draft);
+    const result = await importSanityTargetTranslations({
+      ...german,
+      policy: "overwrite_all",
+      storedImportedHashes: { "de-DE": germanHash },
+      ignoreSeen: true,
+    });
+    expect(result.importedLocales).toEqual(["de-DE"]);
+  });
+
+  it("never replaces a draft with refresh_imported", async () => {
+    presenceMock.mockResolvedValue(presence.draft);
+    const result = await importSanityTargetTranslations({
+      ...german,
+      policy: "refresh_imported",
+      storedImportedHashes: { "de-DE": "old-hash" },
+    });
+    expect(result.skippedLocales).toEqual(["de-DE"]);
+    expect(importApprovedMock).not.toHaveBeenCalled();
+  });
+
   it("records a failed locale and continues the remaining locales", async () => {
     importApprovedMock
       .mockRejectedValueOnce(new Error("db down"))
       .mockResolvedValueOnce({ matched: 2, imported: 2, skipped: 0 });
-    loadAsPrefilledEntriesMock.mockResolvedValue({ prefilled: {}, translatedKeyCount: 0 });
+    presenceMock.mockResolvedValue(presence.none);
 
     const result = await importSanityTargetTranslations({
       organizationId: "org-1",
@@ -176,7 +220,7 @@ describe("importSanityTargetTranslations", () => {
 
   it("skips a locale when the importer matches no keys", async () => {
     importApprovedMock.mockResolvedValue({ matched: 0, imported: 0, skipped: 0 });
-    loadAsPrefilledEntriesMock.mockResolvedValue({ prefilled: {}, translatedKeyCount: 0 });
+    presenceMock.mockResolvedValue(presence.none);
 
     const result = await importSanityTargetTranslations({
       organizationId: "org-1",
@@ -195,15 +239,8 @@ describe("importSanityTargetTranslations", () => {
     expect(result.importedTranslationHashes["de-DE"]).toBeUndefined();
   });
 
-  it("adds a skipped empty locale to pushReady when a later load finds approved copy", async () => {
-    loadAsPrefilledEntriesMock.mockImplementation(
-      async (input: { targetLocale: string; approvedTranslationsOnly: boolean }) => {
-        if (input.targetLocale === "de-DE" && input.approvedTranslationsOnly) {
-          return { prefilled: { title: "Hallo" }, translatedKeyCount: 1 };
-        }
-        return { prefilled: {}, translatedKeyCount: 0 };
-      },
-    );
+  it("adds a skipped empty locale to pushReady that has approved copy", async () => {
+    presenceMock.mockResolvedValue(presence.imported);
 
     const result = await importSanityTargetTranslations({
       organizationId: "org-1",

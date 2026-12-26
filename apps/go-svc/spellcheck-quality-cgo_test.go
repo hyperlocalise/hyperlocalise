@@ -44,35 +44,45 @@ type qualityPair struct{ source, target string }
 
 // qualityLocales names each locale in Home Assistant and Django ("" for none).
 var qualityLocales = map[string]struct{ homeAssistant, django string }{
-	"ar-SA": {"ar", "ar"},
-	"cs-CZ": {"cs", "cs"},
-	"da-DK": {"da", "da"},
-	"de-DE": {"de", "de"},
-	"el-GR": {"el", "el"},
-	"en-AU": {"", "en_AU"},
-	"en-GB": {"en-GB", "en_GB"},
-	"es-AR": {"", "es_AR"},
-	"es-ES": {"es", "es"},
-	"es-MX": {"es-419", "es_MX"},
-	"fa-IR": {"fa", "fa"},
-	"fr-FR": {"fr", "fr"},
-	"hi-IN": {"hi", "hi"},
-	"hu-HU": {"hu", "hu"},
-	"id-ID": {"id", "id"},
-	"it-IT": {"it", "it"},
-	"ko-KR": {"ko", "ko"},
-	"ms-MY": {"", "ms"},
-	"nb-NO": {"nb", "nb"},
-	"nl-NL": {"nl", "nl"},
-	"pl-PL": {"pl", "pl"},
-	"pt-BR": {"pt-BR", "pt_BR"},
-	"pt-PT": {"pt", "pt"},
-	"ro-RO": {"ro", "ro"},
-	"ru-RU": {"ru", "ru"},
-	"sv-SE": {"sv", "sv"},
-	"tr-TR": {"tr", "tr"},
-	"uk-UA": {"uk", "uk"},
-	"vi-VN": {"vi", "vi"},
+	"ar-SA":      {"ar", "ar"},
+	"bg-BG":      {"bg", "bg"},
+	"ca-ES":      {"ca", "ca"},
+	"cs-CZ":      {"cs", "cs"},
+	"da-DK":      {"da", "da"},
+	"de-DE":      {"de", "de"},
+	"el-GR":      {"el", "el"},
+	"en-AU":      {"", "en_AU"},
+	"en-GB":      {"en-GB", "en_GB"},
+	"es-AR":      {"", "es_AR"},
+	"es-ES":      {"es", "es"},
+	"es-MX":      {"es-419", "es_MX"},
+	"et-EE":      {"et", "et"},
+	"fa-IR":      {"fa", "fa"},
+	"fr-FR":      {"fr", "fr"},
+	"hi-IN":      {"hi", "hi"},
+	"hr-HR":      {"hr", "hr"},
+	"hu-HU":      {"hu", "hu"},
+	"id-ID":      {"id", "id"},
+	"it-IT":      {"it", "it"},
+	"ko-KR":      {"ko", "ko"},
+	"lt-LT":      {"lt", "lt"},
+	"lv-LV":      {"lv", "lv"},
+	"ms-MY":      {"", "ms"},
+	"nb-NO":      {"nb", "nb"},
+	"nl-NL":      {"nl", "nl"},
+	"pl-PL":      {"pl", "pl"},
+	"pt-BR":      {"pt-BR", "pt_BR"},
+	"pt-PT":      {"pt", "pt"},
+	"ro-RO":      {"ro", "ro"},
+	"ru-RU":      {"ru", "ru"},
+	"sk-SK":      {"sk", "sk"},
+	"sl-SI":      {"sl", "sl"},
+	"sr-Latn-RS": {"sr-Latn", "sr_Latn"},
+	"sr-RS":      {"sr", "sr"},
+	"sv-SE":      {"sv", "sv"},
+	"tr-TR":      {"tr", "tr"},
+	"uk-UA":      {"uk", "uk"},
+	"vi-VN":      {"vi", "vi"},
 }
 
 type qualityResult struct {
@@ -257,7 +267,7 @@ func mostFlaggedWords(counts map[string]int) []string {
 }
 
 // ownQualityPairs reads the web app's own translations.
-func ownQualityPairs(t *testing.T, locale string) []qualityPair {
+func ownQualityPairs(t testing.TB, locale string) []qualityPair {
 	t.Helper()
 	read := func(locale string) map[string]struct{ DefaultMessage string } {
 		data, err := os.ReadFile(filepath.Join("..", "hyperlocalise-web", "lang", locale+".json"))
@@ -277,7 +287,7 @@ func ownQualityPairs(t *testing.T, locale string) []qualityPair {
 	return sampleQualityPairs(pairs)
 }
 
-func homeAssistantQualityPairs(t *testing.T, archive *zip.ReadCloser, name string) []qualityPair {
+func homeAssistantQualityPairs(t testing.TB, archive *zip.ReadCloser, name string) []qualityPair {
 	t.Helper()
 	if name == "" {
 		return nil
@@ -302,7 +312,7 @@ func homeAssistantQualityPairs(t *testing.T, archive *zip.ReadCloser, name strin
 	return sampleQualityPairs(pairs)
 }
 
-func djangoQualityPairs(t *testing.T, archive *zip.ReadCloser, name string) []qualityPair {
+func djangoQualityPairs(t testing.TB, archive *zip.ReadCloser, name string) []qualityPair {
 	t.Helper()
 	var pairs []qualityPair
 	for _, file := range archive.File {
@@ -335,7 +345,7 @@ func sampleQualityPairs(pairs []qualityPair) []qualityPair {
 	return pairs[:min(len(pairs), qualityMaxPerSet)]
 }
 
-func openQualityArchive(t *testing.T, name string) *zip.ReadCloser {
+func openQualityArchive(t testing.TB, name string) *zip.ReadCloser {
 	t.Helper()
 	archive, err := zip.OpenReader(name)
 	require.NoError(t, err)
@@ -343,7 +353,7 @@ func openQualityArchive(t *testing.T, name string) *zip.ReadCloser {
 	return archive
 }
 
-func readQualityFile(t *testing.T, file *zip.File) []byte {
+func readQualityFile(t testing.TB, file *zip.File) []byte {
 	t.Helper()
 	reader, err := file.Open()
 	require.NoError(t, err)

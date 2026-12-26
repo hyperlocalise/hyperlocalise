@@ -20,9 +20,12 @@ const (
 )
 
 type Config struct {
-	ProjectID       string   `json:"projectID"`
-	APIToken        string   `json:"-"`
-	APITokenEnv     string   `json:"apiTokenEnv,omitempty"`
+	ProjectID   string `json:"projectID"`
+	APIToken    string `json:"-"`
+	APITokenEnv string `json:"apiTokenEnv,omitempty"`
+	// APIBaseURL is for accounts outside the EU data center, such as
+	// https://api.us.app.phrase.com/v2.
+	APIBaseURL      string   `json:"apiBaseURL,omitempty"`
 	Mode            string   `json:"mode,omitempty"`
 	SourceLanguage  string   `json:"sourceLanguage,omitempty"`
 	TargetLanguages []string `json:"targetLanguages,omitempty"`

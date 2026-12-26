@@ -11,9 +11,11 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { ComponentProps } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button } from "./button";
+import { Box } from "./layout/box";
 import {
   Sheet,
   SheetBody,
@@ -25,44 +27,72 @@ import {
   SheetTrigger,
 } from "./sheet";
 
+type SheetArgs = ComponentProps<typeof Sheet> &
+  Pick<ComponentProps<typeof SheetContent>, "size" | "tone" | "showCloseButton">;
+
+const contentProp = { table: { category: "SheetContent" } };
+
 const meta = {
   title: "UI/Sheet",
   component: Sheet,
-} satisfies Meta<typeof Sheet>;
+  subcomponents: { SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter },
+  tags: ["autodocs"],
+  args: { side: "end", size: "sm", tone: "standard", showCloseButton: true },
+  argTypes: {
+    side: { control: "inline-radio", options: ["start", "end", "top", "bottom"] },
+    size: { ...contentProp, control: "inline-radio", options: ["xs", "sm", "md", "lg", "xl"] },
+    tone: { ...contentProp, control: "inline-radio", options: ["standard", "sidebar"] },
+    showCloseButton: { ...contentProp, control: "boolean" },
+    open: { control: false },
+    defaultOpen: { control: false },
+    modal: { control: false },
+    snapPoint: { control: false },
+    defaultSnapPoint: { control: false },
+    modalAbove: { control: false },
+    physics: { control: false },
+    container: { control: false },
+    children: { control: false },
+  },
+} satisfies Meta<SheetArgs>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<SheetArgs>;
 
-function ReviewSettings({ defaultOpen }: { defaultOpen?: boolean }) {
-  return (
-    <Sheet defaultOpen={defaultOpen}>
+async function open(name: string) {
+  await userEvent.click(screen.getByRole("button", { name }));
+}
+
+/** Details or settings beside the page, which stays in view behind it. */
+export const Default: Story = {
+  render: ({ size, tone, showCloseButton, ...sheet }) => (
+    <Sheet {...sheet}>
       <SheetTrigger render={<Button variant="outline" />}>Open sheet</SheetTrigger>
-      <SheetContent>
+      <SheetContent size={size} tone={tone} showCloseButton={showCloseButton}>
         <SheetHeader>
           <SheetTitle>Review settings</SheetTitle>
           <SheetDescription>
             Configure reviewer assignment and provider write-back.
           </SheetDescription>
         </SheetHeader>
-        <div className="px-6 text-sm text-muted-foreground">Automation runs after approval.</div>
+        <SheetBody>Automation runs after approval.</SheetBody>
         <SheetFooter>
           <Button>Save changes</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>
-  );
-}
-
-export const Overview: Story = {
-  render: () => <ReviewSettings defaultOpen />,
+  ),
   play: async () => {
-    await expect(await screen.findByRole("dialog", { name: "Review settings" })).toBeVisible();
+    await open("Open sheet");
+    await waitFor(() =>
+      expect(screen.getByRole("dialog", { name: "Review settings" })).toBeVisible(),
+    );
   },
 };
 
 /** Opens on the side where lines end, with its border on the inner edge. */
 export const RightToLeft: Story = {
-  render: () => <ReviewSettings />,
+  tags: ["!autodocs"],
+  render: Default.render,
   globals: { direction: "rtl" },
   play: async () => {
     await userEvent.click(screen.getByRole("button", { name: "Open sheet" }));
@@ -95,21 +125,34 @@ async function swipe(target: Element, distance: number) {
   touch(target, "touchend", x + distance, y);
 }
 
+const isRtl = () => document.documentElement.dir === "rtl";
+
+/** How far the sheet is from the edge it opens on: the right, or the left in right-to-left. */
+function distanceFromEdge(sheet: HTMLElement) {
+  const { left, right } = sheet.getBoundingClientRect();
+  return Math.round(isRtl() ? left : window.innerWidth - right);
+}
+
+function swipeOut(target: Element) {
+  return swipe(target, isRtl() ? -250 : 250);
+}
+
 /** A finger can push it back off the screen. */
 export const SwipeToClose: Story = {
-  ...Overview,
+  tags: ["!autodocs"],
+  render: Default.render,
   play: async () => {
+    await open("Open sheet");
     const sheet = await screen.findByRole("dialog", { name: "Review settings" });
-    await waitFor(() =>
-      expect(Math.round(sheet.getBoundingClientRect().right)).toBe(window.innerWidth),
-    );
-    await swipe(screen.getByText("Review settings"), 250);
+    await waitFor(() => expect(distanceFromEdge(sheet)).toBe(0));
+    await swipeOut(screen.getByText("Review settings"));
     await waitFor(() => expect(sheet).not.toBeInTheDocument());
   },
 };
 
 /** When the owner refuses to close, a swiped sheet comes back. */
 export const RefusesSwipe: Story = {
+  tags: ["!autodocs"],
   render: () => (
     <Sheet open onOpenChange={() => undefined}>
       <SheetContent>
@@ -122,18 +165,18 @@ export const RefusesSwipe: Story = {
   ),
   play: async () => {
     const sheet = await screen.findByRole("dialog", { name: "Saving rates" });
-    const rest = () => Math.round(sheet.getBoundingClientRect().right);
-    await waitFor(() => expect(rest()).toBe(window.innerWidth));
-    await swipe(screen.getByText("Saving rates"), 250);
-    await waitFor(() => expect(rest()).toBe(window.innerWidth));
-    await expect(sheet).toBeVisible();
+    await waitFor(() => expect(distanceFromEdge(sheet)).toBe(0));
+    await swipeOut(screen.getByText("Saving rates"));
+    await waitFor(() => expect(distanceFromEdge(sheet)).toBe(0));
+    await waitFor(() => expect(sheet).toBeVisible());
   },
 };
 
 /** The header and footer stay in place while the part between them scrolls. */
 export const ScrollingBody: Story = {
   render: () => (
-    <Sheet defaultOpen>
+    <Sheet>
+      <SheetTrigger render={<Button variant="outline" />}>Show activity</SheetTrigger>
       <SheetContent>
         <SheetHeader>
           <SheetTitle>Activity</SheetTitle>
@@ -151,14 +194,79 @@ export const ScrollingBody: Story = {
     </Sheet>
   ),
   play: async () => {
+    await open("Show activity");
     const last = await screen.findByText("Reviewed checkout.step_60");
     const download = screen.getByRole("button", { name: "Download" });
-    last.scrollIntoView();
-    await waitFor(() =>
-      expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    // Scrolls on every try, because one that lands while the panel is still opening can be lost.
+    await waitFor(async () => {
+      last.scrollIntoView();
+      await expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
         download.getBoundingClientRect().top,
-      ),
-    );
+      );
+    });
     await expect(download.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    // The body becomes reachable with the keyboard once it knows that it scrolls.
+    await waitFor(() =>
+      expect(last.closest('[data-slot="scroll-area-viewport"]')).toHaveAttribute("tabindex", "0"),
+    );
+  },
+};
+
+/** Lines around the body, and a row of actions at the end. A long title stays clear of the close button. */
+export const DividedSections: Story = {
+  render: () => (
+    <Sheet>
+      <SheetTrigger render={<Button variant="outline" />}>Edit delivery</SheetTrigger>
+      <SheetContent size="lg">
+        <SheetHeader divider>
+          <SheetTitle>
+            Delivery to checkout-production-europe-west-translations-and-screenshots
+          </SheetTitle>
+          <SheetDescription>Files go here after each release.</SheetDescription>
+        </SheetHeader>
+        <SheetBody>
+          <Box paddingTop="3u">Every file is checked before it is replaced.</Box>
+        </SheetBody>
+        <SheetFooter divider layout="row">
+          <Button variant="outline">Cancel</Button>
+          <Button>Save changes</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  ),
+  play: async () => {
+    await open("Edit delivery");
+    const title = await screen.findByRole("heading", { name: /Delivery to checkout/ });
+    const close = screen.getByRole("button", { name: "Close" });
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    const text = range.getBoundingClientRect();
+    const button = close.getBoundingClientRect();
+    await expect(isRtl() ? text.left - button.right : button.left - text.right).toBeGreaterThan(0);
+  },
+};
+
+/** `side="bottom"` for phones. Always full width, and never taller than most of the screen. */
+export const FromTheBottom: Story = {
+  render: () => (
+    <Sheet side="bottom">
+      <SheetTrigger render={<Button variant="outline" />}>Needs attention</SheetTrigger>
+      <SheetContent scroll="content">
+        <SheetHeader>
+          <SheetTitle>Needs attention</SheetTitle>
+        </SheetHeader>
+        <Box paddingX="3u" paddingBottom="3u">
+          {Array.from({ length: 60 }, (_, index) => (
+            <p key={index}>Review checkout.step_{index + 1}</p>
+          ))}
+        </Box>
+      </SheetContent>
+    </Sheet>
+  ),
+  play: async () => {
+    await open("Needs attention");
+    const sheet = await screen.findByRole("dialog", { name: "Needs attention" });
+    await waitFor(() => expect(sheet.offsetWidth).toBe(document.documentElement.clientWidth));
+    await expect(sheet.offsetHeight).toBeLessThanOrEqual(window.innerHeight * 0.85 + 1);
   },
 };

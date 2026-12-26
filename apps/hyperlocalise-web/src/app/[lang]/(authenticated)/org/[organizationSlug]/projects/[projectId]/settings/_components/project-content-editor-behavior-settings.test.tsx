@@ -26,8 +26,6 @@ const apiMocks = vi.hoisted(() => ({
   updateContentEditorBehavior: vi.fn(),
 }));
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     client: {
@@ -113,6 +111,33 @@ describe("ProjectContentEditorBehaviorSettings", () => {
     expect(apiMocks.previewContentEditorBehavior).not.toHaveBeenCalled();
   });
 
+  it("delivers at any time until another choice is saved", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    const setting = await screen.findByRole("combobox", { name: "Deliver translations" });
+    expect(setting).toHaveTextContent("Any time");
+
+    await user.click(setting);
+    await user.click(
+      await screen.findByRole("option", {
+        name: /^After two reviews/,
+      }),
+    );
+
+    await waitFor(() =>
+      expect(apiMocks.updateContentEditorBehavior).toHaveBeenCalledWith("acme", "project_1", {
+        deliveryRequirement: "two_reviews",
+      }),
+    );
+  });
+
+  it("keeps the delivery choice from people who cannot manage the project", async () => {
+    renderSettings(false);
+    expect(await screen.findByText("Deliver translations")).toBeInTheDocument();
+    expect(await screen.findByText("Any time")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
   it("turns source text editing on at once and asks before turning it off", async () => {
     const user = userEvent.setup();
     renderSettings();
@@ -120,6 +145,19 @@ describe("ProjectContentEditorBehaviorSettings", () => {
     await waitFor(() =>
       expect(apiMocks.updateContentEditorBehavior).toHaveBeenCalledWith("acme", "project_1", {
         sourceTextEditable: true,
+      }),
+    );
+  });
+
+  it("asks for source review as soon as it is switched on", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    await user.click(
+      await screen.findByRole("switch", { name: "Review source text before translation" }),
+    );
+    await waitFor(() =>
+      expect(apiMocks.updateContentEditorBehavior).toHaveBeenCalledWith("acme", "project_1", {
+        sourceReviewRequired: true,
       }),
     );
   });
@@ -139,14 +177,13 @@ describe("ProjectContentEditorBehaviorSettings", () => {
     );
   });
 
-  it("keeps the setting read-only for non-managers", async () => {
+  it("shows plain values and who to ask to people who can only view", async () => {
     renderSettings(false);
-    const setting = await screen.findByRole("switch", {
-      name: "Automatically merge identical strings",
-    });
-    await waitFor(() => expect(setting).toHaveAttribute("aria-disabled", "true"));
+    expect(await screen.findByText("Automatically merge identical strings")).toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    expect((await screen.findAllByText("Off")).length).toBeGreaterThan(0);
     expect(
-      screen.getByText("Only admins and localization managers can change these settings."),
+      screen.getByText(/Ask an admin or localization manager to change these settings/),
     ).toBeInTheDocument();
   });
 });

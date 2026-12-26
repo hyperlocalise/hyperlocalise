@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -167,7 +168,7 @@ func (api *editorCatAPI) searchConcordanceMemoryText(ctx context.Context, actor 
 	args := []any{actor.OrganizationID, project.ID, input.sourceLocale, input.targetLocale, input.pattern}
 	fullText := ""
 	if editorCatTmSearchUsesFullText(input.query) {
-		if tsQuery := buildMemoryEntryTsQuery(input.query); tsQuery != "" {
+		if tsQuery := memoryentries.TsQuery(input.query); tsQuery != "" {
 			args = append(args, tsQuery)
 			fullText = `and e.search_vector @@ to_tsquery('simple', $6)`
 		}
@@ -213,7 +214,7 @@ func (api *editorCatAPI) searchConcordanceGlossaryText(ctx context.Context, acto
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
-            and st.review_status='approved'
+            and st.review_status='approved' and ($7::boolean or `+glossaryTermReadPredicate("g", "st", 1, 8, 9)+`)
         left join glossary_terms tt on tt.glossary_id = g.id and tt.concept_id = st.concept_id
             and tt.locale=$4 and tt.archived_at is null and tt.review_status='approved'
         where pg.project_id=$2 and g.organization_id=$1 and g.status='active' and g.source='native'
@@ -221,7 +222,8 @@ func (api *editorCatAPI) searchConcordanceGlossaryText(ctx context.Context, acto
           and `+editorCatGlossarySearchScopeSQL[input.scope]+`
         order by pg.priority, st.term
         limit $6`,
-		actor.OrganizationID, project.ID, input.sourceLocale, input.targetLocale, input.pattern, editorCatGlossarySearchLimit)
+		actor.OrganizationID, project.ID, input.sourceLocale, input.targetLocale, input.pattern, editorCatGlossarySearchLimit,
+		grantReadsSource(actor, project, input.sourceLocale), actor.UserID, false)
 	if err != nil {
 		return nil, err
 	}

@@ -60,6 +60,11 @@ export function decideHubspotExistingTranslationAction(input: {
   presence: HubspotLocaleTranslationPresence;
   incomingHash: string;
 }): "import" | "skip" {
+  // The same text again is not news: people may have changed it here since.
+  if (input.presence.hasExistingTranslation && input.presence.contentHash === input.incomingHash) {
+    return "skip";
+  }
+
   if (input.policy === "overwrite_all") {
     return "import";
   }
@@ -76,33 +81,38 @@ export function decideHubspotExistingTranslationAction(input: {
     return "skip";
   }
 
-  if (
-    input.presence.importProvenanceOnly &&
-    input.presence.contentHash != null &&
-    input.presence.contentHash !== input.incomingHash
-  ) {
-    return "import";
-  }
-
-  return "skip";
+  return input.presence.contentHash != null ? "import" : "skip";
 }
 
+/**
+ * Whether approved text goes out. A copy that is missing or still in the source language always gets
+ * it, and so does a copy that a push made before. The policy is about copies that others made.
+ */
 export function decideHubspotPushLocaleAction(input: {
   policy: HubspotExistingTranslationPolicy;
   remoteEmpty: boolean;
+  /** Hash of the text that the copy has in HubSpot now. */
+  remoteHash?: string | null;
   lastPushHash?: string;
+  /** Whether a push made the copy, or filled it before. */
+  isOwnCopy?: boolean;
+  /** Whether an import took over the copy's translations. */
+  isImportedCopy?: boolean;
   contentHash: string;
 }): "push" | "skip" {
+  if (input.remoteEmpty) {
+    return "push";
+  }
+  if (input.remoteHash === input.contentHash) {
+    return "skip";
+  }
   if (input.policy === "overwrite_all") {
     return "push";
   }
-  if (input.policy === "seed_empty") {
-    return input.remoteEmpty ? "push" : "skip";
+  if (input.isOwnCopy || (input.policy === "refresh_imported" && input.isImportedCopy)) {
+    return input.lastPushHash !== input.contentHash ? "push" : "skip";
   }
-  if (!input.lastPushHash) {
-    return "skip";
-  }
-  return input.lastPushHash !== input.contentHash ? "push" : "skip";
+  return "skip";
 }
 
 /**
@@ -111,20 +121,30 @@ export function decideHubspotPushLocaleAction(input: {
  */
 export const HUBSPOT_REMOTE_NEWER_SKEW_MS = 5 * 60 * 1000;
 
+/** HubSpot may finish a save shortly after it answered our push. */
+const HUBSPOT_PUSH_SETTLE_MS = 5000;
+
 /**
  * Whether a locale copy changed in HubSpot after our last push. Unknown
  * timestamps count as newer so callers protect the remote copy instead of
- * clobbering teammate edits.
+ * clobbering teammate edits. `pushedCopyUpdatedAt` is HubSpot's own time of our
+ * push to this copy. Copies pushed before we kept it only have `lastPushedAt`,
+ * which all languages of an item share.
  */
 export function isHubspotRemoteCopyNewer(input: {
   lastPushedAt: Date | null;
   copyUpdatedAt: string | null;
+  pushedCopyUpdatedAt?: string | null;
 }): boolean {
-  if (!input.lastPushedAt || !input.copyUpdatedAt) {
+  const copyTime = Date.parse(input.copyUpdatedAt ?? "");
+  if (Number.isNaN(copyTime)) {
     return true;
   }
-  const copyTime = Date.parse(input.copyUpdatedAt);
-  if (Number.isNaN(copyTime)) {
+  const pushedTime = Date.parse(input.pushedCopyUpdatedAt ?? "");
+  if (!Number.isNaN(pushedTime)) {
+    return copyTime > pushedTime + HUBSPOT_PUSH_SETTLE_MS;
+  }
+  if (!input.lastPushedAt) {
     return true;
   }
   return copyTime > input.lastPushedAt.getTime() + HUBSPOT_REMOTE_NEWER_SKEW_MS;
@@ -135,6 +155,7 @@ export function shouldSkipHubspotRemoteNewerCopy(input: {
   overwriteWhenRemoteNewer: boolean;
   lastPushedAt: Date | null;
   copyUpdatedAt: string | null;
+  pushedCopyUpdatedAt?: string | null;
 }): boolean {
   if (!input.hasCopy || input.overwriteWhenRemoteNewer) {
     return false;
@@ -142,5 +163,6 @@ export function shouldSkipHubspotRemoteNewerCopy(input: {
   return isHubspotRemoteCopyNewer({
     lastPushedAt: input.lastPushedAt,
     copyUpdatedAt: input.copyUpdatedAt,
+    pushedCopyUpdatedAt: input.pushedCopyUpdatedAt,
   });
 }

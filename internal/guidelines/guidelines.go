@@ -33,6 +33,9 @@ type Document struct {
 	Scope      Scope  `json:"scope"`
 	Content    string `json:"content"`
 	Mandatory  bool   `json:"mandatory"`
+	// AIDisabled is set when no model may read the text, because AI is switched off for every
+	// project the document applies to.
+	AIDisabled bool `json:"-"`
 }
 
 // Source loads current authorized documents from the primary database.
@@ -95,6 +98,7 @@ type Service struct {
 	source   Source
 	index    Index
 	reranker Reranker
+	aiOff    func(context.Context, Scope) (bool, error)
 }
 
 // Option configures optional Service dependencies.
@@ -103,6 +107,23 @@ type Option func(*Service)
 // WithReranker reorders search hits. A reranker failure keeps index order.
 func WithReranker(reranker Reranker) Option {
 	return func(s *Service) { s.reranker = reranker }
+}
+
+// ErrAIDisabled means a document was not indexed because AI is switched off for its workspace,
+// team or project. The index computes embeddings, so nothing is sent to it.
+var ErrAIDisabled = errors.New("AI is switched off")
+
+// WithAIPolicy asks off before guideline text or a query is sent to the index or the reranker.
+// Mandatory guidelines are still returned. Deletions are not held back.
+func WithAIPolicy(off func(ctx context.Context, scope Scope) (bool, error)) Option {
+	return func(s *Service) { s.aiOff = off }
+}
+
+func (s *Service) aiDisabled(ctx context.Context, scope Scope) (bool, error) {
+	if s.aiOff == nil {
+		return false, nil
+	}
+	return s.aiOff(ctx, scope)
 }
 
 // NewService wires dependencies without creating a new process or database.
@@ -163,16 +184,34 @@ func (s *Service) current(ctx context.Context, scope Scope) ([]Document, error) 
 	return docs, nil
 }
 
+// forModels leaves out the documents no model may read. The index and the reranker are models.
+func forModels(docs []Document) []Document {
+	allowed := make([]Document, 0, len(docs))
+	for _, doc := range docs {
+		if !doc.AIDisabled {
+			allowed = append(allowed, doc)
+		}
+	}
+	return allowed
+}
+
 // Sync indexes current canonical revisions. A worker may safely retry this call.
+// It returns ErrAIDisabled while AI is switched off for the scope, and leaves out documents
+// for which it is off.
 func (s *Service) Sync(ctx context.Context, scope Scope) error {
 	if s.index == nil {
 		return errors.New("guideline index not configured")
+	}
+	if off, err := s.aiDisabled(ctx, scope); err != nil {
+		return err
+	} else if off {
+		return ErrAIDisabled
 	}
 	docs, err := s.current(ctx, scope)
 	if err != nil {
 		return err
 	}
-	for _, doc := range docs {
+	for _, doc := range forModels(docs) {
 		if err := s.index.Upsert(ctx, doc); err != nil {
 			return fmt.Errorf("index guideline: %w", err)
 		}
@@ -182,12 +221,18 @@ func (s *Service) Sync(ctx context.Context, scope Scope) error {
 
 // IndexDocument indexes one canonical revision loaded by the caller. Workers use
 // it for documents scoped to a locale, which a scope-wide Sync does not load.
+// It returns ErrAIDisabled while AI is switched off.
 func (s *Service) IndexDocument(ctx context.Context, doc Document) error {
 	if s.index == nil {
 		return errors.New("guideline index not configured")
 	}
 	if err := ValidateDocument(doc); err != nil {
 		return err
+	}
+	if off, err := s.aiDisabled(ctx, doc.Scope); err != nil {
+		return err
+	} else if off || doc.AIDisabled {
+		return ErrAIDisabled
 	}
 	if err := s.index.Upsert(ctx, doc); err != nil {
 		return fmt.Errorf("index guideline: %w", err)
@@ -239,8 +284,12 @@ func (s *Service) Retrieve(ctx context.Context, scope Scope, text string, limit 
 	if s.reranker != nil {
 		candidates = max(limit, rerankCandidates)
 	}
-	if s.index != nil && strings.TrimSpace(text) != "" && len(docs) > 0 {
-		hits, err = s.index.Search(ctx, Query{Scope: scope, Text: text, Documents: docs, Limit: candidates})
+	off, err := s.aiDisabled(ctx, scope)
+	if err != nil {
+		return result, err
+	}
+	if !off && s.index != nil && strings.TrimSpace(text) != "" && len(forModels(docs)) > 0 {
+		hits, err = s.index.Search(ctx, Query{Scope: scope, Text: text, Documents: forModels(docs), Limit: candidates})
 		if ctx.Err() != nil {
 			return result, ctx.Err()
 		}
@@ -254,8 +303,15 @@ func (s *Service) Retrieve(ctx context.Context, scope Scope, text string, limit 
 	}
 	canonical := make(map[string]Chunk)
 	for _, doc := range docs {
+		// Workspace-wide reads are for agents and checks, so they leave these documents out whole.
+		if doc.AIDisabled && scope.ProjectID == "" {
+			continue
+		}
 		if doc.Mandatory {
 			result.Mandatory = append(result.Mandatory, doc)
+		}
+		if doc.AIDisabled {
+			continue
 		}
 		for _, chunk := range Chunks(doc) {
 			canonical[chunk.ID] = chunk
@@ -298,7 +354,7 @@ func (s *Service) rerank(ctx context.Context, text string, passages []Chunk, lim
 		return nil, nil, ctx.Err()
 	}
 	if err != nil || len(order) == 0 {
-		return indexOrder, nil, nil
+		return indexOrder, nil, nil //nolint:nilerr // without the reranker the index order is good enough
 	}
 	ranked := make([]Chunk, 0, min(len(order), limit))
 	relevance := make(map[string]float64, len(order))

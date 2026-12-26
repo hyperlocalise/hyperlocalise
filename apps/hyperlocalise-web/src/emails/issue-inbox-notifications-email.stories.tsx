@@ -24,6 +24,8 @@ import {
   emailStoryBrandLogoUrl,
   emailStoryInboxUrl,
   emailStoryUnsubscribeUrl,
+  newTaskNotification,
+  queryAnsweredNotification,
 } from "./issue-inbox-notifications-email.fixture";
 import {
   IssueInboxNotificationsEmail,
@@ -96,8 +98,8 @@ const meta = {
   args: {
     brandLogoUrl: emailStoryBrandLogoUrl,
     inboxUrl: emailStoryInboxUrl,
+    inboxLabel: "Open your Inbox",
     unsubscribeUrl: emailStoryUnsubscribeUrl,
-    unreadCount: 1,
     notifications: [commentNotification],
   } satisfies EmailStoryArgs,
   loaders: [
@@ -119,22 +121,22 @@ type Story = StoryObj<typeof meta>;
 
 export const SingleComment: Story = {
   args: {
-    unreadCount: 1,
     notifications: [commentNotification],
   },
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
     await expect(
-      canvas.getByText("You have 1 unread notification on Hyperlocalise."),
+      await canvas.findByText("hans commented on TM - Enhance Messaging feature", {
+        selector: "p, h1, h2",
+      }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Open your Inbox" })).toBeInTheDocument();
-    await expect(canvas.getByText("Jules PR")).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Open your Inbox" })).toBeInTheDocument();
+    await expect(await canvas.findByText("Jules PR")).toBeInTheDocument();
   },
 };
 
 export const SingleAssigned: Story = {
   args: {
-    unreadCount: 1,
     notifications: [assignedNotification],
   },
   play: async ({ canvasElement }) => {
@@ -143,30 +145,52 @@ export const SingleAssigned: Story = {
   },
 };
 
+/** What a vendor gets when someone answers their query. The link opens the string in their task. */
+export const QueryAnswered: Story = {
+  args: {
+    inboxLabel: "Open My jobs",
+    notifications: [queryAnsweredNotification],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = await emailCanvas(canvasElement);
+    await expect(
+      await canvas.findByRole("link", { name: "answered your query" }),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByText(/the issue/)).not.toBeInTheDocument();
+  },
+};
+
+export const NewTask: Story = {
+  args: { notifications: [newTaskNotification] },
+  play: async ({ canvasElement }) => {
+    const canvas = await emailCanvas(canvasElement);
+    await expect(await canvas.findByText(/^1,240 words, due Dec 28/)).toBeInTheDocument();
+  },
+};
+
 export const DigestSameIssue: Story = {
   args: {
-    unreadCount: 2,
     notifications: digestSameIssueNotifications,
   },
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
     await expect(
-      canvas.getByText("You have 2 unread notifications on Hyperlocalise."),
+      await canvas.findByText("You have 2 unread notifications on Hyperlocalise.", {
+        selector: "p, h1, h2",
+      }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText(/TRIP-1421/)).toBeInTheDocument();
+    await expect((await canvas.findAllByText(/TRIP-1421/)).length).toBeGreaterThan(0);
   },
 };
 
 export const DigestMultipleIssues: Story = {
   args: {
-    unreadCount: 4,
     notifications: digestMultipleIssuesNotifications,
   },
 };
 
 export const AllTypes: Story = {
   args: {
-    unreadCount: allTypesNotifications.length,
     notifications: allTypesNotifications,
   },
 };

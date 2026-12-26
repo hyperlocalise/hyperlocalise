@@ -18,9 +18,10 @@ import type {
   GoSvcRequestOptions,
 } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
-import type { MqmDimension, MqmSeverity, MqmSubcategory } from "@/lib/qa/mqm";
-import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
-import type { QaSegmentHistoryPage } from "@/lib/qa/segment-history";
+import type { MqmDimension, MqmSeverity, MqmSubcategory } from "@/packages/qa/setting-checks/mqm";
+import type { QaCustomCheck } from "@/packages/qa/setting-checks/qa-policy";
+import type { TranslationQaQuality } from "@/packages/qa/setting-checks/qa-scoring";
+import type { QaSegmentHistoryPage } from "@/packages/content-editor/viewing-check-history/check-history-page";
 
 export class GoSvcQaReportApi {
   readonly findings: GoSvcQaReportFindingsApi;
@@ -33,6 +34,21 @@ export class GoSvcQaReportApi {
 
   validateSegment(body: ValidateSegmentBody, options: GoSvcRequestOptions = {}) {
     return this.request.json<ValidateSegmentResult>("/internal/qa/validate-segment", {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
+  /** Runs a project's own QA rules; the result has one list of failed checks per segment. */
+  runCustomChecks(
+    body: {
+      checks: readonly QaCustomCheck[];
+      segments: readonly { sourceText: string; targetText: string; targetLocale: string }[];
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ results: GoSvcRecord[][] }>("/internal/qa/custom-checks", {
       method: "POST",
       body,
       ...options,

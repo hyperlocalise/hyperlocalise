@@ -20,6 +20,7 @@ import {
   ViewToolbarDisplayMenu,
   ViewToolbarFilterMenu,
   ViewToolbarViews,
+  type ViewToolbarVariant,
   type ViewToolbarViewsProps,
 } from "./view-toolbar";
 import type { ViewToolbarExtension, ViewToolbarStore } from "./view-toolbar-store";
@@ -41,26 +42,27 @@ export function useViewToolbarExtension(
 }
 
 /**
- * The view strip, built from every registered extension's views. Saving, renaming, and
- * deleting show when an extension handles them.
+ * The view strip, built from every registered extension's views. Making, editing and
+ * deleting views show when an extension handles them.
  */
 export const ViewToolbarExtensionViews = observer(function ViewToolbarExtensionViews({
   store,
   ...props
 }: { store: ViewToolbarStore } & Pick<
   ViewToolbarViewsProps,
-  "savePlaceholder" | "maxSavedViewNameLength" | "className"
+  "maxSavedViewNameLength" | "maxVisibleSavedViews"
 >) {
   const views = store.views.map((view) =>
     view.kind === "saved"
       ? {
           ...view,
+          canEdit: view.canEdit !== false && store.canEditView(view.id),
           canRename: view.canRename !== false && store.canRenameView(view.id),
           canDelete: view.canDelete !== false && store.canDeleteView(view.id),
         }
       : view,
   );
-  if (views.length === 0 && !store.canSaveView) {
+  if (views.length === 0 && !store.newView && !store.viewsFailedToLoad) {
     return null;
   }
   return (
@@ -69,7 +71,14 @@ export const ViewToolbarExtensionViews = observer(function ViewToolbarExtensionV
       views={views}
       selectedViewId={store.selectedViewId}
       onSelectView={(viewId) => store.selectView(viewId)}
-      onSaveView={store.canSaveView ? (name) => store.saveView(name) : undefined}
+      onNewView={store.newView?.onStart}
+      hasUnsavedState={store.newView?.unsaved}
+      viewEditor={store.viewEditor}
+      onCloseViewEditor={() => store.closeViewEditor()}
+      onEditSavedView={store.canEditViews ? (viewId) => store.editView(viewId) : undefined}
+      onUpdateSavedView={store.canUpdateViews ? (viewId) => store.updateView(viewId) : undefined}
+      savedViewResult={store.savedViewResult}
+      onRetrySavedViews={store.viewsFailedToLoad ? () => store.retryViews() : undefined}
       onRenameSavedView={
         store.canRenameViews ? (viewId, name) => store.renameView(viewId, name) : undefined
       }
@@ -96,7 +105,7 @@ export const ViewToolbarExtensionFilterMenu = observer(function ViewToolbarExten
   const activeLabel = store.activeFilterLabel;
   // A quick filter with no category value (an advanced filter, a sort) still marks the menu active.
   const activeCount = Math.max(
-    store.activeFilterCount,
+    store.activeFilters.length,
     activeLabel || store.hasActiveFilters ? 1 : 0,
   );
   return (
@@ -161,19 +170,22 @@ export const ViewToolbarExtensionActiveFilters = observer(
   function ViewToolbarExtensionActiveFilters({
     store,
     trailing,
-    className,
+    variant,
   }: {
     store: ViewToolbarStore;
     trailing?: ReactNode;
-    className?: string;
+    variant?: ViewToolbarVariant;
   }) {
     return (
       <ViewToolbarActiveFilters
         filters={store.activeFilters}
         onRemove={(field) => store.clearFilterField(field)}
         onClearAll={() => store.clearAllFilters()}
+        categories={store.filterCategories}
+        selectedValues={store.selectedFilterValues}
+        onToggleValue={(field, value) => store.toggleFilterValue(field, value)}
         trailing={trailing}
-        className={className}
+        variant={variant}
       />
     );
   },

@@ -10,7 +10,8 @@ import (
 
 // referencePlanImportActions is the original PlanImportActions, which released
 // source keys by scanning every owner. It is kept as an oracle for the indexed
-// implementation; its output must not change.
+// implementation; its output must not change, except for rules changed on purpose: since
+// HL-2117 an entry gets a unit's key only for the same translation.
 func referencePlanImportActions(
 	candidates []Candidate,
 	existingByExternalKey map[string]ExistingEntry,
@@ -62,7 +63,7 @@ func referencePlanImportActions(
 		if takenByOther(nextSourceKey, "") {
 			existing := existingBySourceKey[nextSourceKey]
 			ownerID := sourceKeyOwners[nextSourceKey]
-			if candidate.ExternalKey != nil && *candidate.ExternalKey != "" && ownerID != "" && existing.ID != "" && existing.ID == ownerID && (existing.ExternalKey == nil || strings.TrimSpace(*existing.ExternalKey) == "") {
+			if candidate.ExternalKey != nil && *candidate.ExternalKey != "" && ownerID != "" && existing.ID != "" && existing.ID == ownerID && existing.TargetText == candidate.TargetText && (existing.ExternalKey == nil || strings.TrimSpace(*existing.ExternalKey) == "") {
 				planned = append(planned, PlannedImport{Candidate: candidate, Action: ImportActionUpdate, ExistingID: existing.ID})
 				reservedExternal[*candidate.ExternalKey] = struct{}{}
 				continue
@@ -93,10 +94,7 @@ func TestPlanImportActionsMatchesReference(t *testing.T) {
 		candidates, byExternal, bySource := randomImportScenario(rng)
 		want := referencePlanImportActions(candidates, byExternal, bySource)
 		got := PlanImportActions(candidates, byExternal, bySource)
-		// The reference predates skip reasons; only the actions are compared.
-		for i := range got {
-			got[i].SkipReason = ""
-		}
+		got = withoutReasons(got)
 		if !reflect.DeepEqual(got, want) {
 			for i := range want {
 				if i >= len(got) || !reflect.DeepEqual(got[i], want[i]) {
@@ -133,9 +131,17 @@ func TestPlanImportActionsReleasesEveryKeyOfUpdatedEntry(t *testing.T) {
 			t.Fatalf("candidate %d action = %q, want %q (plan %+v)", i, got[i].Action, want, got)
 		}
 	}
-	if !reflect.DeepEqual(got, referencePlanImportActions(candidates, byExternal, bySource)) {
+	if !reflect.DeepEqual(withoutReasons(got), referencePlanImportActions(candidates, byExternal, bySource)) {
 		t.Fatal("plan differs from reference")
 	}
+}
+
+// withoutReasons leaves only the actions: the reference predates skip reasons.
+func withoutReasons(plans []PlannedImport) []PlannedImport {
+	for i := range plans {
+		plans[i].SkipReason, plans[i].Existing = "", nil
+	}
+	return plans
 }
 
 func randomImportScenario(rng *rand.Rand) ([]Candidate, map[string]ExistingEntry, map[string]ExistingEntry) {
@@ -158,7 +164,7 @@ func randomImportScenario(rng *rand.Rand) ([]Candidate, map[string]ExistingEntry
 	}
 	for i := rng.IntN(6); i > 0; i-- {
 		sourceKey := SourceLookupKey("en", locales[rng.IntN(len(locales))], texts[rng.IntN(len(texts))])
-		bySource[sourceKey] = ExistingEntry{ID: entryIDs[rng.IntN(len(entryIDs))], ExternalKey: ptr(externalKeys[rng.IntN(len(externalKeys))])}
+		bySource[sourceKey] = ExistingEntry{ID: entryIDs[rng.IntN(len(entryIDs))], ExternalKey: ptr(externalKeys[rng.IntN(len(externalKeys))]), TargetText: fmt.Sprintf("t%d", rng.IntN(3))}
 	}
 
 	candidates := make([]Candidate, 0, 12)
@@ -167,7 +173,7 @@ func randomImportScenario(rng *rand.Rand) ([]Candidate, map[string]ExistingEntry
 			SourceLocale: "en",
 			TargetLocale: locales[rng.IntN(len(locales))],
 			SourceText:   texts[rng.IntN(len(texts))],
-			TargetText:   fmt.Sprintf("t%d", i),
+			TargetText:   fmt.Sprintf("t%d", rng.IntN(3)),
 			ExternalKey:  ptr(externalKeys[rng.IntN(len(externalKeys))]),
 			IsVariant:    rng.IntN(4) == 0,
 			UnitIndex:    i,

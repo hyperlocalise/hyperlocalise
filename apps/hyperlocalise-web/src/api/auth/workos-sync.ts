@@ -17,6 +17,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { db, type DatabaseClient } from "@/lib/database/client";
 import { enqueueActivityLogEvents } from "@/lib/activity-log/activity-log-writer";
+import { userNotificationPreferencesService } from "@/lib/notifications/user-notification-preferences-service";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import type { ActivityLogEventInput } from "@/lib/activity-log/activity-log-contract";
 import { organizationApiKeyRevokedActivity } from "@/lib/activity-log/organization-api-key-events";
@@ -227,9 +228,16 @@ async function saveWorkosUser(
       id: schema.users.id,
       workosUserId: schema.users.workosUserId,
       email: schema.users.email,
+      // PostgreSQL leaves xmax at 0 only on a row that this statement added.
+      isNew: sql<boolean>`(xmax = 0)`,
     });
+  const { isNew, ...account } = written;
+  // An invitation's row starts its emails when the invited person signs up, not before.
+  if (isNew && !isInvitedPlaceholderWorkosUserId(account.workosUserId)) {
+    await userNotificationPreferencesService.startForNewAccount(account.id, database);
+  }
 
-  return written;
+  return account;
 }
 
 /**
@@ -408,6 +416,7 @@ export async function promoteInvitedPlaceholderUser(
       updatedAt: new Date(),
     })
     .where(eq(schema.users.id, invitedUser.id));
+  await userNotificationPreferencesService.startForNewAccount(invitedUser.id, database);
 
   return true;
 }
@@ -881,7 +890,7 @@ async function revokeMembershipAccessForTarget(
 
   const dependentDeletes = await deleteTeamMembershipsAndMcpSessions(database, target);
   if (deletedMemberships[0]) {
-    await releaseRemovedMemberTasks(database, target, actor);
+    await releaseRemovedMemberTasks(database, target);
     await pauseRemovedMemberAutomations(database, target, actor, activityLogEvents);
   }
   const pluginOauthRevocation = await revokePluginOauthTokensForUser(database, target);
@@ -905,16 +914,17 @@ async function revokeMembershipAccessForTarget(
  * Takes the open tasks a removed person owns off them, so nobody who can no longer sign in holds
  * work. A task given to a vendor team or another audience goes back to it (the job change pump
  * gives an `auto` task out again and tells a `claim` task's audience it is available); any other
- * task is left with no owner for a manager to hand out. Finished tasks keep their owner for the
- * record. Keep in step with releaseRemovedMemberTasks in apps/go-svc/member-revoke.go.
+ * task is left with no owner, and the pump tells its maker and the localization managers, who hand
+ * it out. The change records no actor: whoever removed the person did not give the tasks back, so
+ * they hear about them too. Finished tasks keep their owner for the record. Keep in step with
+ * releaseRemovedMemberTasks in apps/go-svc/member-revoke.go.
  */
 async function releaseRemovedMemberTasks(
   database: DatabaseClient,
   target: RevocationTarget,
-  actor: MembershipRevocationActor,
 ): Promise<void> {
   await updateJobs(database, {
-    actorUserId: actor.type === "user" ? actor.id : null,
+    actorUserId: null,
     set: { ownerUserId: null, assigneeType: null, updatedAt: new Date() },
     where: and(
       eq(schema.jobs.organizationId, target.organizationId),

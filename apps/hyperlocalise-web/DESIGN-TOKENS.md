@@ -42,6 +42,8 @@ and 900–1000 are text. Semantic tokens follow those roles.
 5. Pick a color by meaning, not by hue. A failed job is `destructive` because it failed,
    not because it should look red.
 
+`hyperlocalise/semantic-colors` checks rules 1, 2 and 4.
+
 ## Neutral tokens
 
 ### Surfaces
@@ -73,17 +75,17 @@ Use those three levels only. Don't make text lighter with `opacity-*` or `text-f
 
 ### Interaction and lines
 
-| Token                                | Use for                                                             | Light                      | Dark                       |
-| ------------------------------------ | ------------------------------------------------------------------- | -------------------------- | -------------------------- |
-| `accent` / `accent-foreground`       | Selected or open fill, and the highlighted item in a menu           | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
-| `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls            | gray-100 / gray-1000       | gray-100 / gray-1000       |
-| `border`                             | Dividers, card and table borders                                    | gray-alpha-400             | gray-alpha-400             |
-| `border-faint`                       | Quieter dividers and cards inside an area that already has a border | `border` at 60%            | `border` at 60%            |
-| `input`                              | Form field borders (`border-input`)                                 | gray-alpha-500             | gray-alpha-500             |
-| `ring`                               | Focus ring, and only the focus ring                                 | blue-900                   | blue-900                   |
-| `accent-muted`                       | Hover on list rows, menu-like items and ghost buttons               | gray-alpha-100             | gray-alpha-100             |
-| `secondary-hover`                    | Hover on a `secondary` fill                                         | gray-100, 6% darker        | gray-100, 6% lighter       |
-| `skeleton`                           | Loading placeholders                                                | gray-200                   | gray-300                   |
+| Token                                | Use for                                                                                                                             | Light                      | Dark                       |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------- |
+| `accent` / `accent-foreground`       | Selected or open fill, and the highlighted item in a menu                                                                           | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
+| `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls                                                                            | gray-100 / gray-1000       | gray-100 / gray-1000       |
+| `border`                             | Dividers, card and table borders                                                                                                    | gray-alpha-400             | gray-alpha-400             |
+| `border-faint`                       | Quieter dividers and cards inside an area that already has a border                                                                 | `border` at 60%            | `border` at 60%            |
+| `input`                              | Form field borders (`border-input`)                                                                                                 | gray-alpha-500             | gray-alpha-500             |
+| `ring`                               | Focus ring, and only the focus ring. On feature screens add `ring-inset`, or a negative outline offset when children cover the edge | blue-900                   | blue-900                   |
+| `accent-muted`                       | Hover on list rows, menu-like items and ghost buttons                                                                               | gray-alpha-100             | gray-alpha-100             |
+| `secondary-hover`                    | Hover on a `secondary` fill                                                                                                         | gray-100, 6% darker        | gray-100, 6% lighter       |
+| `skeleton`                           | Loading placeholders                                                                                                                | gray-200                   | gray-300                   |
 
 Every neutral hover is `hover:bg-accent-muted`. Don't write `hover:bg-muted/40` or `hover:bg-accent/50`: there is one hover
 shade, and it stays weaker than the `accent` of a selected row.
@@ -135,20 +137,20 @@ Choosing between tokens:
 - **Text, icons, outlines** → the base token: `text-destructive`.
 - **A filled button or solid badge** → `bg-X-solid text-X-foreground`.
 - **An alert or soft badge** → `bg-X-muted text-X border border-X-border`.
-- **Mapping a status:** completed, approved or passed → `success`; failed or rejected →
-  `destructive`; needs review or warning → `warning`; in progress, queued or info →
-  `info`; draft, skipped or archived → `neutral`. Keep one map per domain (for example
-  job status → intent) in code, not one per component.
+- **Showing a status** → [`StatusBadge`](src/components/ui/status-badge.tsx), which picks the
+  color and the icon from what the status means. Keep one map per domain (for example job
+  status → kind) in code, not one per component.
 
 ## Badge and Alert intents
 
 `Badge` and `Alert` share the typed `SemanticIntent` vocabulary in
 `src/components/ui/semantic-intent.ts`: `primary`, `info`, `destructive`, `success`,
-`warning`, and `neutral`. Both support `appearance="solid" | "muted"`.
+`warning`, and `neutral`. Both support `appearance="solid" | "muted"`. Badge also has
+`appearance="outline"`: colored border and text without a fill.
 
 ```tsx
-<Badge intent="success">Approved</Badge>
-<Badge intent="warning" appearance="muted">Needs review</Badge>
+<Badge intent="info" appearance="muted">New</Badge>
+<Badge intent="warning" appearance="outline">Must fix</Badge>
 <Alert intent="info" role="status">
     <AlertTitle>Sync is running</AlertTitle>
     <AlertDescription>New strings will appear when it completes.</AlertDescription>
@@ -163,7 +165,8 @@ Choosing between tokens:
   legacy variant is also supplied.
 - Solid uses `bg-X-solid text-X-foreground` with a matching solid border. Muted uses
   `bg-X-muted text-X border-X-border`. Alert titles, descriptions, icons, and links
-  inherit the intent's text color. Layout overrides still go in `className`.
+  inherit the intent's text color. Alert's layout overrides still go in `className`. Badge
+  takes no `className` or `style`: use its props, and put margins on the parent.
 - With neither new prop, existing `variant` calls and defaults retain their appearance.
   This includes Badge's solid `success` and muted `warning`/`destructive`, and Alert's
   card surface for both `default` and `destructive`. Nonsemantic Badge variants such as
@@ -225,11 +228,16 @@ marketing surfaces (`bg-white text-ink`).
 
 Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (`font-mono`) for code and keys.
 
+Google Sans Flex has only Latin letters, with those of Vietnamese. Google Sans comes next and has Arabic, Cyrillic, Greek,
+Hebrew, Thai, the scripts of India and more. Chinese, Japanese and Korean are in neither, so they
+use the device's font. A browser downloads only the scripts a page shows.
+
 | Role                       | Classes                                                               |
 | -------------------------- | --------------------------------------------------------------------- |
 | Page title                 | `text-2xl font-semibold`                                              |
 | Section title              | `text-lg font-semibold`                                               |
 | Card / dialog title        | `text-base font-semibold`                                             |
+| Group title                | `text-sm font-semibold`                                               |
 | Body                       | `text-sm`                                                             |
 | Label, control, button     | `text-sm font-medium`                                                 |
 | Meta, caption, helper text | `text-xs text-muted-foreground`                                       |
@@ -238,8 +246,14 @@ Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (
 
 Use `Title` with `tagName` for the document outline and `typographyRole` for the visual scale.
 The product roles `page-title`, `section-title`, and `card-title` use the same size across
-viewport widths. Use `card-title` for card and dialog typography. The marketing `display`
+viewport widths. Use `card-title` for card and dialog typography, `group-title` for a part of a
+section or form, and `label-title` for the quiet heading over a small group inside a panel. The marketing `display`
 role grows at the `md` breakpoint and balances wrapping by default.
+
+The other marketing roles also grow with the window: `marketing-index` for the one or two words over
+an index, `marketing-page` for the headline of an article or use case, `marketing-section` and
+`marketing-subsection` for its sections, and `marketing-item` for one of several things in a
+section. Set `weight` on them where the page needs a lighter or bolder heading.
 
 ```tsx
 <Title tagName="h1" typographyRole="page-title">Dictionaries</Title>
@@ -247,6 +261,9 @@ role grows at the `md` breakpoint and balances wrapping by default.
 <Title tagName="h3" typographyRole="card-title">Project glossary</Title>
 <Title tagName="h1" typographyRole="display">Talk with the Hyperlocalise team</Title>
 ```
+
+[`DESIGN.md`](../../DESIGN.md#typography) says which text and which gap go with each title.
+[`Section`](src/components/ui/section.tsx) and [`PageHeader`](src/components/ui/page-header.tsx) set both.
 
 Role-based titles require an explicit `tagName`. Set either `typographyRole` or the legacy
 `size` prop. Without a role, `Title` keeps its existing size classes and infers its tag
@@ -261,6 +278,10 @@ level and replacing size overrides with the appropriate role.
   (`--editor-font-size`) and inline code sized in `em`, which has to follow the text around it.
 - Use `Text` props before classes: `font="mono"` for keys and code, `numeric="tabular"` for
   numbers that line up or change, and `breakBehavior` for long emails, keys and hashes.
+- Set `lang` with `contentLang(locale)` on sources and translations. In the languages of
+  `LARGER_TEXT_LANGUAGES`, `text-2xs` is then 12px / 16px, `text-xs` is 13px / 18px and the content
+  editor's text is 14px / 20px (Compact) or 15px / 22px (Comfortable). In CSS, the
+  `larger-text` variant matches the same languages.
 
 ## Radius
 
@@ -340,6 +361,9 @@ stay faster on purpose, because people open them all day. Things that follow the
 ## Spacing and layout
 
 - Use Tailwind's 4px spacing scale. Don't write arbitrary `p-[13px]` or `gap-[0.35rem]`.
+- Features use seven steps: `0.25u`, `0.5u`, `1u`, `1.5u`, `2u`, `3u` and `4u` (2, 4, 8, 12, 16, 24 and
+  32px). [`DESIGN.md`](../../DESIGN.md#spacing--layout) says what each one is for. `0.75u`, `1.25u` and
+  `2.5u` are for the inside of design system components.
 - Layout tokens: `--app-shell-header-height`. Component tokens: `--editor-*` (density).
 
 ## Where tokens live
@@ -396,5 +420,5 @@ set `globals: { direction: "rtl" }` on the story.
 - In JavaScript, read the direction with `useDirection` from
   [`direction.tsx`](src/components/ui/direction.tsx).
 - Wrap key sequences in `KbdGroup`, which keeps them left to right.
-- Put `dir="auto"` on fields and text that hold a translation. Arabic and Hebrew text then gets its
-  font (Google Sans) and no letter spacing, also on an English page.
+- Put `dir="auto"` and `lang` on fields and text that hold a translation. Arabic and Hebrew text then
+  runs the right way with no letter spacing, also on an English page.

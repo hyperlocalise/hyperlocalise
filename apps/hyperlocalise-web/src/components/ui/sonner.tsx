@@ -41,6 +41,11 @@ function keepAboveModals(element: HTMLDivElement | null) {
   };
 }
 
+/**
+ * Shows the messages of `toast`, for the result of something a person just did. The app mounts it
+ * once. For a message that stays on the page, use `Alert`, and for work that takes a while,
+ * `OperationProgress`.
+ */
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
 

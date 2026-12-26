@@ -27,7 +27,7 @@ import {
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
@@ -112,12 +112,22 @@ export function TaskJobContentEditor({
   if (jobQuery.isLoading) {
     return (
       <ProjectPageShell>
-        <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+        <Box
+          display="flex"
+          minHeight="section"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="surface"
+          padding="2u"
+        >
           <Spinner />
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -141,7 +151,7 @@ export function TaskJobContentEditor({
   if (jobQuery.isError || !job || !file || !sourceLocale) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP tone="critical" size="small">
             {jobQuery.error instanceof Error ? (
               jobQuery.error.message
@@ -159,7 +169,7 @@ export function TaskJobContentEditor({
   if (!activeTargetLocale) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForTaskFile} />
           </TypographyP>

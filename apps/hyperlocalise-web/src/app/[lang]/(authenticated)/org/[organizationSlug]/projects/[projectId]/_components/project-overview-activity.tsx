@@ -12,21 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
-import { useState, type ComponentType, type ReactNode } from "react";
 import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
-  BookOpenTextIcon,
   CaretRightIcon,
-  CheckCircleIcon,
-  ClockIcon,
-  LightningIcon,
-  NotePencilIcon,
-  WarningCircleIcon,
-  XCircleIcon,
   type IconProps,
 } from "@phosphor-icons/react";
+import {
+  ActivityIcon,
+  CancelledIcon,
+  DoneIcon,
+  FailedIcon,
+  GuidelineIcon,
+  InProgressIcon,
+  NeedsReviewIcon,
+  QueuedIcon,
+} from "@/components/ui/app-icons";
+import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
+import Link from "next/link";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -36,13 +40,15 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { LanguageList } from "@/components/ui/language";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ContentSource } from "@/packages/projects/tracking-syncs/content-source";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import { jobTitle } from "./project-overview-focus";
 import { projectOverviewPageContentMessages as pageMessages } from "./project-overview-page-content.messages";
@@ -54,24 +60,24 @@ import {
   type ProjectOverviewJobKind,
 } from "./project-overview-view-model";
 
-type ActivityTone = { Icon: ComponentType<IconProps>; className: string };
+type ActivityTone = { Icon: ComponentType<IconProps>; tone: IconTileTone };
 
 function activityTone(kind: ProjectOverviewJobKind): ActivityTone {
   switch (kind) {
     case "failed":
-      return { Icon: WarningCircleIcon, className: "bg-destructive-muted text-destructive" };
+      return { Icon: FailedIcon, tone: "destructive" };
     case "review":
-      return { Icon: NotePencilIcon, className: "bg-primary-muted text-primary" };
+      return { Icon: NeedsReviewIcon, tone: "warning" };
     case "running":
-      return { Icon: LightningIcon, className: "bg-primary-muted text-primary" };
+      return { Icon: InProgressIcon, tone: "primary" };
     case "queued":
-      return { Icon: ClockIcon, className: "bg-muted text-muted-foreground" };
+      return { Icon: QueuedIcon, tone: "subtle" };
     case "succeeded":
-      return { Icon: CheckCircleIcon, className: "bg-success-muted text-success" };
+      return { Icon: DoneIcon, tone: "success" };
     case "cancelled":
-      return { Icon: XCircleIcon, className: "bg-muted text-muted-foreground" };
+      return { Icon: CancelledIcon, tone: "subtle" };
     case "guidance":
-      return { Icon: BookOpenTextIcon, className: "bg-muted text-muted-foreground" };
+      return { Icon: GuidelineIcon, tone: "subtle" };
     default:
       return assertNever(kind);
   }
@@ -98,25 +104,11 @@ function statusLabel(kind: ProjectOverviewJobKind, intl: IntlShape) {
   }
 }
 
-function localeSummary(job: ApiJob, intl: IntlShape) {
-  const locales = getJobTargetLocaleIds(job);
-  if (locales.length === 0) return null;
-  return locales.length <= PROJECT_OVERVIEW_INLINE_LOCALES
-    ? intl.formatList(locales.map((locale) => formatLocaleDisplayName(intl, locale)))
-    : locales.join(", ");
-}
-
-function ActivityIcon({ tone }: { tone: ActivityTone }) {
+function ActivityTile({ tone }: { tone: ActivityTone }) {
   return (
-    <span
-      className={cn(
-        "inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
-        tone.className,
-      )}
-      aria-hidden
-    >
+    <IconTile tone={tone.tone}>
       <tone.Icon className="size-4" />
-    </span>
+    </IconTile>
   );
 }
 
@@ -132,13 +124,13 @@ function ActivityRow({
   href: string;
   tone: ActivityTone;
   title: string;
-  subtitle: string | null;
+  subtitle: ReactNode;
   trailing: ReactNode;
   highlighted?: boolean;
   onHighlightEnd?: () => void;
 }) {
   return (
-    <li>
+    <Box tagName="li">
       <Link
         href={href}
         className={cn(
@@ -149,11 +141,16 @@ function ActivityRow({
           if (highlighted && event.target === event.currentTarget) onHighlightEnd?.();
         }}
       >
-        <ActivityIcon tone={tone} />
+        <ActivityTile tone={tone} />
         <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
-          <Text tagName="span" size="small" weight="medium" lineClamp={1} title={title}>
-            {title}
-          </Text>
+          <Tooltip whenTruncated>
+            <TooltipTrigger
+              render={<Text tagName="span" size="small" weight="medium" lineClamp={1} />}
+            >
+              {title}
+            </TooltipTrigger>
+            <TooltipContent>{title}</TooltipContent>
+          </Tooltip>
           {subtitle ? (
             <Text tagName="span" size="xsmall" tone="subtle" lineClamp={1}>
               {subtitle}
@@ -162,19 +159,27 @@ function ActivityRow({
         </Box>
         {trailing ? (
           <Text
+            lineClamp={1}
             tagName="span"
             size="xsmall"
             tone="subtle"
             numeric="tabular"
             flexSize="fixed"
-            className="whitespace-nowrap"
           >
             {trailing}
           </Text>
         ) : null}
       </Link>
-    </li>
+    </Box>
   );
+}
+
+/** The sync that brought content in last. */
+function latestSync(syncs: readonly ContentSource[]) {
+  return syncs
+    .filter((sync) => sync.lastSyncedAt)
+    .toSorted((left, right) => (right.lastSyncedAt ?? "").localeCompare(left.lastSyncedAt ?? ""))
+    .at(0);
 }
 
 type ActivityListProps = {
@@ -185,6 +190,8 @@ type ActivityListProps = {
   isLoading: boolean;
   isError: boolean;
   providerLabel: string | null;
+  /** The syncs that feed the whole project. */
+  syncs?: readonly ContentSource[];
   highlightedJobIds?: ReadonlySet<string>;
   onHighlightEnd?: (jobId: string) => void;
 };
@@ -192,7 +199,7 @@ type ActivityListProps = {
 function ActivityList({
   organizationSlug,
   projectId,
-  project,
+  syncs = [],
   items,
   isLoading,
   isError,
@@ -203,6 +210,7 @@ function ActivityList({
   const intl = useIntl();
   const jobsHref = buildProjectPath(organizationSlug, projectId, "jobs");
   const settingsHref = buildProjectPath(organizationSlug, projectId, "settings");
+  const lastSync = latestSync(syncs);
   const hasJobs = items.some((item) => item.job);
 
   if (isLoading) {
@@ -218,13 +226,13 @@ function ActivityList({
   return (
     <Rows spacing="1u">
       <List spacing="0">
-        {project.lastSyncedAt ? (
+        {lastSync ? (
           <ActivityRow
-            href={settingsHref}
-            tone={{ Icon: ArrowsClockwiseIcon, className: "bg-muted text-muted-foreground" }}
+            href={buildProjectPath(organizationSlug, projectId, "sync")}
+            tone={{ Icon: ArrowsClockwiseIcon, tone: "subtle" }}
             title={intl.formatMessage(messages.activitySynced)}
-            subtitle={providerLabel}
-            trailing={<RelativeTime value={project.lastSyncedAt} />}
+            subtitle={lastSync.name}
+            trailing={<RelativeTime value={lastSync.lastSyncedAt} />}
           />
         ) : null}
         {items.map((item) => {
@@ -241,14 +249,24 @@ function ActivityList({
             );
           }
           const job = item.job;
-          const locales = localeSummary(job, intl);
+          const locales = getJobTargetLocaleIds(job);
           return (
             <ActivityRow
               key={item.id}
               href={`${jobsHref}/${encodeURIComponent(job.id)}`}
               tone={activityTone(item.kind)}
               title={jobTitle(job, intl)}
-              subtitle={[statusLabel(item.kind, intl), locales].filter(Boolean).join(" · ")}
+              subtitle={
+                <>
+                  {statusLabel(item.kind, intl)}
+                  {locales.length > 0 ? (
+                    <>
+                      {" "}
+                      · <LanguageList locales={locales} limit={PROJECT_OVERVIEW_INLINE_LOCALES} />
+                    </>
+                  ) : null}
+                </>
+              }
               trailing={<RelativeTime value={job.updatedAt} />}
               highlighted={highlightedJobIds?.has(job.id)}
               onHighlightEnd={() => onHighlightEnd?.(job.id)}
@@ -327,9 +345,9 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <ActivityIcon tone={{ Icon: ClockIcon, className: "bg-muted text-muted-foreground" }} />
+        <ActivityTile tone={{ Icon: ActivityIcon, tone: "subtle" }} />
         <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
           <Text tagName="span" weight="medium">
             {title}
@@ -351,7 +369,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
         <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       <Sheet side="bottom" open={open} onOpenChange={setOpen}>
-        <SheetContent className="max-h-[85dvh] overflow-hidden rounded-t-2xl" scroll="content">
+        <SheetContent scroll="content">
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
           </SheetHeader>

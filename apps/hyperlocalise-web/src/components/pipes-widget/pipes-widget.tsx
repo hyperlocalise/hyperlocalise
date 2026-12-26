@@ -22,5 +22,5 @@ import { Spinner } from "@/components/ui/spinner";
  */
 export const PipesWidget = dynamic(
   () => import("./pipes-widget-content").then((module) => ({ default: module.PipesWidgetContent })),
-  { ssr: false, loading: () => <Spinner className="size-4" /> },
+  { ssr: false, loading: () => <Spinner /> },
 );

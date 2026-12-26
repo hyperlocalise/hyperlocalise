@@ -12,35 +12,37 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { observer } from "mobx-react-lite";
-import { ArrowDownIcon, KanbanIcon, ListIcon, TranslateIcon } from "@phosphor-icons/react";
+import { TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
 import { Rows } from "@/components/ui/layout/rows";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { EmptyScene } from "@/components/ui/empty-scene";
-import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Title, TypographyP } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
 
 import {
   type JobRow,
   type JobsErrorRenderer,
-  type JobsLinkRenderer,
   type JobsScope,
   type JobsStatusFilter,
   jobMatchesFilters,
 } from "./job-row";
-import { JobsBulkActionBar } from "./jobs-bulk-action-bar";
-import { JobsGroupedList, type JobsListSelection } from "./jobs-grouped-list";
-import { jobsGroupedListMessages as listMessages } from "./jobs-grouped-list.messages";
-import { JobsKanbanBoard } from "./jobs-kanban-board";
-import { JobsListToolbar } from "./jobs-list-toolbar";
+import { WorkspaceJobSelectionBar } from "./workspace-job-selection-bar";
+import type { JobListSelection } from "@/packages/jobs/tracking-jobs/job-list";
+import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job";
+import { JobsLoadError, JobsSection } from "@/packages/jobs/tracking-jobs/jobs-section";
+import { JobsViewSwitch } from "@/packages/jobs/tracking-jobs/jobs-view-switch";
+import { JobToolbar } from "@/packages/jobs/tracking-jobs/job-toolbar";
 import type { JobsSource } from "./jobs-list-url-state";
+import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
 import type { JobsPageStore } from "./jobs-page-store";
 import {
   buildJobDetailHref,
@@ -49,10 +51,11 @@ import {
   type JobsViewMode,
 } from "./jobs-view-helpers";
 import { jobsPageViewMessages } from "./jobs-page-view.messages";
-import { MyJobsView } from "./my-jobs-view";
+import { WorkspaceMyJobs } from "./workspace-my-jobs";
+import { useTrackedJobs } from "./use-tracked-jobs";
 
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import {
   ProjectPageShell,
   ProjectSectionHeader,
@@ -64,7 +67,7 @@ function defaultRenderJobLink({
   children,
   className,
   ariaLabel,
-}: Parameters<JobsLinkRenderer>[0]) {
+}: Parameters<JobLinkRenderer>[0]) {
   if (kind === "card") {
     return (
       <a href={href} className={className} aria-label={ariaLabel}>
@@ -79,7 +82,9 @@ function defaultRenderJobLink({
         render={<a href={href} />}
         variant="ghost"
         align="start"
-        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-accent-muted"
+        width="shrink"
+        height="line"
+        flushStart
       >
         {children}
       </Button>
@@ -88,10 +93,20 @@ function defaultRenderJobLink({
 
   if (kind === "content-editor") {
     return (
+      <Button render={<a href={href} aria-label={ariaLabel} />} size="sm" width="content">
+        <TranslateIcon />
+        {children}
+      </Button>
+    );
+  }
+
+  if (kind === "card-content-editor") {
+    return (
       <Button
         render={<a href={href} aria-label={ariaLabel} />}
-        size="sm"
-        className={cn("w-fit", className)}
+        size="icon-compact"
+        height="line"
+        revealOnHover
       >
         <TranslateIcon />
         {children}
@@ -103,9 +118,9 @@ function defaultRenderJobLink({
     return (
       <Button
         render={<a href={href} aria-label={ariaLabel} />}
-        variant="ghost"
+        variant="quiet"
         size="sm"
-        className={cn("w-fit text-muted-foreground", className)}
+        width="content"
       >
         <TranslateIcon />
         {children}
@@ -120,234 +135,26 @@ function defaultRenderJobLink({
   );
 }
 
-export function JobsPageErrorMessage({ error }: { error: unknown }) {
-  const intl = useIntl();
-
-  return (
-    <>
-      <TypographyP tone="critical" size="small" weight="medium">
-        <FormattedMessage {...jobsPageViewMessages.loadErrorTitle} />
-      </TypographyP>
-      <TypographyP className="mt-1" size="small" tone="subtle">
-        {error instanceof Error
-          ? error.message
-          : intl.formatMessage(jobsPageViewMessages.loadErrorFallback)}
-      </TypographyP>
-    </>
-  );
-}
-
-function JobsViewModeToggle({
-  viewMode,
-  onViewModeChange,
-}: {
-  viewMode: JobsViewMode;
-  onViewModeChange: (viewMode: JobsViewMode) => void;
-}) {
-  const intl = useIntl();
-
-  return (
-    <ButtonGroup aria-label={intl.formatMessage(jobsPageViewMessages.viewModeAriaLabel)}>
-      <Button
-        type="button"
-        variant={viewMode === "row" ? "default" : "outline"}
-        size="sm"
-        className="h-9"
-        onClick={() => onViewModeChange("row")}
-      >
-        <ListIcon />
-        <FormattedMessage {...jobsPageViewMessages.viewModeRow} />
-      </Button>
-      <Button
-        type="button"
-        variant={viewMode === "kanban" ? "default" : "outline"}
-        size="sm"
-        className="h-9"
-        onClick={() => onViewModeChange("kanban")}
-      >
-        <KanbanIcon />
-        <FormattedMessage {...jobsPageViewMessages.viewModeBoard} />
-      </Button>
-    </ButtonGroup>
-  );
-}
-
-function JobsCollection({
-  buildJobDetailHref: buildDetailHref = buildJobDetailHref,
-  emptyLabel,
-  isLoading,
+/** One source's jobs, with their names, labels and links worked out. */
+function WorkspaceJobsSection({
+  buildJobDetailHref: buildDetailHref,
   jobs,
-  now,
   organizationSlug,
   projectId,
-  renderJobLink,
-  selection,
-  viewMode,
-}: {
-  buildJobDetailHref?: typeof buildJobDetailHref;
-  emptyLabel: string;
-  isLoading: boolean;
+  ...section
+}: Omit<ComponentProps<typeof JobsSection>, "jobs" | "showProject"> & {
+  buildJobDetailHref: typeof buildJobDetailHref;
   jobs: JobRow[];
-  now?: number;
   organizationSlug: string;
   projectId?: string;
-  renderJobLink: JobsLinkRenderer;
-  selection?: JobsListSelection;
-  viewMode: JobsViewMode;
 }) {
-  if (viewMode === "kanban") {
-    return (
-      <JobsKanbanBoard
-        buildJobDetailHref={buildDetailHref}
-        emptyLabel={emptyLabel}
-        isLoading={isLoading}
-        jobs={jobs}
-        now={now}
-        organizationSlug={organizationSlug}
-        projectId={projectId}
-        renderJobLink={renderJobLink}
-      />
-    );
-  }
+  const trackedJobs = useTrackedJobs(jobs, {
+    buildJobDetailHref: buildDetailHref,
+    organizationSlug,
+    projectId,
+  });
 
-  return (
-    <JobsGroupedList
-      buildJobDetailHref={buildDetailHref}
-      emptyLabel={emptyLabel}
-      isLoading={isLoading}
-      jobs={jobs}
-      now={now}
-      organizationSlug={organizationSlug}
-      projectId={projectId}
-      renderJobLink={renderJobLink}
-      selection={selection}
-    />
-  );
-}
-
-function JobsSectionHeader({ title, description }: { title: string; description?: string }) {
-  return (
-    <Rows spacing="0.5u">
-      <TypographyP size="small" weight="medium" tone="content">
-        {title}
-      </TypographyP>
-      {description ? (
-        <TypographyP lineHeight="loose" size="small" tone="subtle">
-          {description}
-        </TypographyP>
-      ) : null}
-    </Rows>
-  );
-}
-
-/** A jobs list that has no jobs at all, as opposed to none that match the filters. */
-function JobsEmpty({ source }: { source: JobsSource }) {
-  return (
-    <Empty frame="dashed">
-      <EmptyHeader>
-        <EmptyScene scene="languages" />
-        <EmptyTitle>
-          <FormattedMessage
-            {...(source === "tms"
-              ? jobsPageViewMessages.emptyTmsTitle
-              : jobsPageViewMessages.emptyTitle)}
-          />
-        </EmptyTitle>
-        <EmptyDescription>
-          <FormattedMessage
-            {...(source === "tms"
-              ? jobsPageViewMessages.emptyTmsDescription
-              : jobsPageViewMessages.emptyDescription)}
-          />
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  );
-}
-
-function JobsResourceSection({
-  buildJobDetailHref: buildDetailHref = buildJobDetailHref,
-  description,
-  error,
-  isFiltered,
-  isLoading,
-  jobs,
-  now,
-  organizationSlug,
-  projectId,
-  renderError,
-  renderJobLink,
-  selection,
-  source = "native",
-  title,
-  toolbar,
-  viewMode,
-}: {
-  buildJobDetailHref?: typeof buildJobDetailHref;
-  description?: string;
-  error?: unknown;
-  /** A search or filter narrows the list. */
-  isFiltered: boolean;
-  isLoading: boolean;
-  jobs: JobRow[];
-  now?: number;
-  organizationSlug: string;
-  projectId?: string;
-  renderError: JobsErrorRenderer;
-  renderJobLink: JobsLinkRenderer;
-  selection?: JobsListSelection;
-  source?: JobsSource;
-  title: string;
-  /** Shown between the header and the list, such as the bar for selected jobs. */
-  toolbar?: ReactNode;
-  viewMode: JobsViewMode;
-}) {
-  const intl = useIntl();
-  return (
-    <div className="space-y-3">
-      {viewMode === "kanban" ? (
-        <JobsSectionHeader title={title} description={description} />
-      ) : (
-        <Row spacing="0" alignX="spaceBetween" alignY="center">
-          <Title tagName="h2" typographyRole="card-title">
-            <FormattedMessage {...listMessages.allJobs} />
-          </Title>
-          <Row
-            tagName="span"
-            spacing="0.5u"
-            alignY="center"
-            textSize="small"
-            textTone="subtle"
-            width="auto"
-          >
-            <ArrowDownIcon aria-hidden className="size-4" />
-            <FormattedMessage {...listMessages.lastUpdated} />
-          </Row>
-        </Row>
-      )}
-      {toolbar}
-      {error ? (
-        <div className="rounded-xl border bg-card px-4 py-10 text-center">
-          {renderError({ error, organizationSlug })}
-        </div>
-      ) : !isLoading && jobs.length === 0 && !isFiltered ? (
-        <JobsEmpty source={source} />
-      ) : (
-        <JobsCollection
-          buildJobDetailHref={buildDetailHref}
-          emptyLabel={intl.formatMessage(jobsPageViewMessages.noMatches)}
-          isLoading={isLoading}
-          jobs={jobs}
-          now={now}
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          renderJobLink={renderJobLink}
-          selection={selection}
-          viewMode={viewMode}
-        />
-      )}
-    </div>
-  );
+  return <JobsSection {...section} jobs={trackedJobs} showProject={!projectId} />;
 }
 
 export const JobsPageView = observer(function JobsPageView({
@@ -363,8 +170,10 @@ export const JobsPageView = observer(function JobsPageView({
   isNativeLoading,
   isProviderProjectScope = false,
   isTmsLoading = false,
+  locales,
   nativeError,
   nativeJobs,
+  newJobIds,
   now,
   onClearFilters,
   onSearchDraftChange,
@@ -372,8 +181,9 @@ export const JobsPageView = observer(function JobsPageView({
   pageStore,
   organizationSlug,
   projectId,
-  renderError = ({ error }) => <JobsPageErrorMessage error={error} />,
+  renderError = ({ error }) => <JobsLoadError error={error} />,
   renderJobLink = defaultRenderJobLink,
+  savedViews,
   scope = "all",
   showCreatedByMe = true,
   searchDraft: controlledSearchDraft,
@@ -398,8 +208,12 @@ export const JobsPageView = observer(function JobsPageView({
   isNativeLoading: boolean;
   isProviderProjectScope?: boolean;
   isTmsLoading?: boolean;
+  /** The project's languages, for the picture when there are no jobs. */
+  locales?: readonly string[];
   nativeError?: unknown;
   nativeJobs: JobRow[];
+  /** Jobs just created here, which flash once. */
+  newJobIds?: ReadonlySet<string>;
   now?: number;
   onClearFilters?: () => void;
   onSearchDraftChange?: (value: string) => void;
@@ -408,7 +222,9 @@ export const JobsPageView = observer(function JobsPageView({
   organizationSlug: string;
   projectId?: string;
   renderError?: JobsErrorRenderer;
-  renderJobLink?: JobsLinkRenderer;
+  renderJobLink?: JobLinkRenderer;
+  /** Leave out for a list that can't save views. */
+  savedViews?: SavedViews;
   scope?: JobsScope;
   /** False for a vendor, who has only the Assigned list. */
   showCreatedByMe?: boolean;
@@ -545,12 +361,12 @@ export const JobsPageView = observer(function JobsPageView({
 
   // Read here, in the observer, so the plain list below re-renders when a tick changes.
   const selectedJobIds = pageStore?.selectedJobIds;
-  const nativeSelection = useMemo<JobsListSelection | undefined>(() => {
+  const nativeSelection = useMemo<JobListSelection | undefined>(() => {
     if (!isBulkSelectionEnabled || !pageStore || !selectedJobIds) return undefined;
     const selected = new Set(selectedJobIds);
     return {
       isSelected: (jobId) => selected.has(jobId),
-      onToggle: (jobId) => pageStore.toggleJobSelected(jobId),
+      count: selected.size,
       onSetMany: (jobIds, selected) => pageStore.setJobsSelected(jobIds, selected),
     };
   }, [isBulkSelectionEnabled, pageStore, selectedJobIds]);
@@ -561,59 +377,64 @@ export const JobsPageView = observer(function JobsPageView({
   const tmsJobsTitle = intl.formatMessage(jobsPageViewMessages.tmsJobsTitle);
 
   const nativeSection = (
-    <JobsResourceSection
+    <WorkspaceJobsSection
       buildJobDetailHref={buildDetailHref}
       isFiltered={isFiltered}
-      error={nativeError}
+      error={nativeError ? renderError({ error: nativeError, organizationSlug }) : undefined}
       isLoading={isNativeLoading}
       jobs={visibleNativeJobs}
+      locales={locales}
+      newJobIds={newJobIds}
       now={now}
       organizationSlug={organizationSlug}
       projectId={projectId}
-      renderError={renderError}
       renderJobLink={renderJobLink}
       selection={nativeSelection}
       title={nativeJobsTitle}
-      toolbar={
+      selectionBar={
         nativeSelection && pageStore ? (
-          <JobsBulkActionBar
+          <WorkspaceJobSelectionBar
             organizationSlug={organizationSlug}
             selectedJobIds={pageStore.selectedJobIds}
+            jobs={visibleNativeJobs}
+            onSelectAll={() => pageStore.setJobsSelected(visibleNativeJobIds, true)}
             onClearSelection={() => pageStore.clearSelectedJobs()}
             onJobsSettled={(changedJobIds) => pageStore.setJobsSelected(changedJobIds, false)}
           />
         ) : null
       }
       description={intl.formatMessage(jobsPageViewMessages.nativeJobsDescription)}
-      viewMode={listViewMode}
+      view={listViewMode}
     />
   );
   const tmsSection = (
-    <JobsResourceSection
+    <WorkspaceJobsSection
       buildJobDetailHref={buildDetailHref}
       isFiltered={isFiltered}
-      source="tms"
-      error={tmsError}
+      fromTms
+      error={tmsError ? renderError({ error: tmsError, organizationSlug }) : undefined}
       isLoading={isTmsLoading}
       jobs={visibleTmsJobs}
+      locales={locales}
+      newJobIds={newJobIds}
       now={now}
       organizationSlug={organizationSlug}
       projectId={projectId}
-      renderError={renderError}
       renderJobLink={renderJobLink}
       title={tmsJobsTitle}
       description={intl.formatMessage(jobsPageViewMessages.tmsJobsDescription)}
-      viewMode={listViewMode}
+      view={listViewMode}
     />
   );
   const jobsSection = (
-    <section className="space-y-8">
-      <JobsListToolbar
+    <Rows tagName="section" spacing="4u">
+      <JobToolbar
         searchDraft={search}
         onSearchDraftChange={setSearch}
         statusFilter={selectedStatusFilter}
         onStatusFilterChange={handleStatusFilterChange}
         onClearFilters={handleClearFilters}
+        savedViews={savedViews}
         showStatusFilter={
           pageStore?.showStatusFilter ?? (!isBoardView || selectedStatusFilter !== "all")
         }
@@ -624,14 +445,12 @@ export const JobsPageView = observer(function JobsPageView({
             }
           : {})}
         trailing={
-          projectId ? (
-            <JobsViewModeToggle viewMode={viewMode} onViewModeChange={handleViewModeChange} />
-          ) : null
+          projectId ? <JobsViewSwitch view={viewMode} onViewChange={handleViewModeChange} /> : null
         }
       />
 
       {isPersonalWork ? (
-        <MyJobsView
+        <WorkspaceMyJobs
           assignedJobs={
             showTmsSection
               ? [...visibleAssignedNativeJobs, ...visibleTmsJobs]
@@ -658,14 +477,14 @@ export const JobsPageView = observer(function JobsPageView({
         <Tabs
           value={source}
           onValueChange={(value) => setSource(value === "tms" ? "tms" : "native")}
-          className="gap-4"
+          spacing="2u"
         >
-          <TabsList variant="line" aria-label={intl.formatMessage(listMessages.source)}>
+          <TabsList variant="line" aria-label={intl.formatMessage(jobsPageViewMessages.source)}>
             <TabsTrigger value="native">
-              <FormattedMessage {...listMessages.native} />
+              <FormattedMessage {...jobsPageViewMessages.native} />
             </TabsTrigger>
             <TabsTrigger value="tms">
-              <FormattedMessage {...listMessages.tms} />
+              <FormattedMessage {...jobsPageViewMessages.tms} />
             </TabsTrigger>
           </TabsList>
           <TabsContent value="native">{nativeSection}</TabsContent>
@@ -676,7 +495,7 @@ export const JobsPageView = observer(function JobsPageView({
       ) : (
         tmsSection
       )}
-    </section>
+    </Rows>
   );
 
   if (projectId) {
@@ -692,7 +511,7 @@ export const JobsPageView = observer(function JobsPageView({
   }
 
   return (
-    <WorkspacePageShell data-testid={isPersonalWork ? "page-my-jobs" : "page-jobs"}>
+    <PageShell data-testid={isPersonalWork ? "page-my-jobs" : "page-jobs"}>
       <PageHeader
         title={
           isPersonalWork
@@ -702,6 +521,6 @@ export const JobsPageView = observer(function JobsPageView({
         actions={headerActions}
       />
       {jobsSection}
-    </WorkspacePageShell>
+    </PageShell>
   );
 });

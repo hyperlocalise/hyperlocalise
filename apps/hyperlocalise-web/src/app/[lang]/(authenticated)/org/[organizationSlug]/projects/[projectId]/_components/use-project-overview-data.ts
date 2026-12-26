@@ -12,20 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCustomer } from "autumn-js/react";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { resolveAiCreditMeter } from "@/lib/billing/plan-usage";
+import { projectSourceReviewQueryKey } from "@/lib/projects/source-review/source-review-query";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
-import type { WorkspaceQaReportRow } from "@/lib/qa/qa-report-client";
+import type { WorkspaceQaReportRow } from "@/packages/qa/following-scans/qa-report";
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
 
 import type { ApiJob } from "../../../jobs/_components/job-row";
 
+import { useProjectContentSources } from "../sync/_components/use-project-content-sources";
 import {
+  projectSyncsOf,
   summarizeJobProgress,
   type JobProgressSummary,
   type QaAttention,
@@ -33,7 +35,7 @@ import {
 import type { OverviewJob } from "./project-overview-languages-model";
 import { fetchAllProjectFiles } from "./agent-translation-jobs";
 
-/** Running agent jobs report progress through job events; poll them this often. */
+/** Running agent jobs report progress through job events; poll them this often without live sync. */
 export const AGENT_PROGRESS_REFETCH_MS = 5_000;
 
 export function useJobEvents(organizationSlug: string, jobId: string | null) {
@@ -53,6 +55,8 @@ const JOB_END_EVENTS = new Set<JobEventRecord["type"]>([
   "job_marked_done",
 ]);
 
+const isAtWork = (job: ApiJob) => job.status === "running" || job.status === "queued";
+
 function latestEvent(events: readonly JobEventRecord[]) {
   return events.reduce<JobEventRecord | null>(
     (latest, event) => (!latest || event.createdAt > latest.createdAt ? event : latest),
@@ -62,22 +66,36 @@ function latestEvent(events: readonly JobEventRecord[]) {
 
 /**
  * Proposal counts for agent jobs, summed from their latest `locale_progress` events. The events
- * are polled while a job runs; when they show a language or the job finishing, the job list and
+ * are followed while a job runs; when they show a language or the job finishing, the job list and
  * language progress are refreshed too, so the overview moves on to the result.
  */
 export function useAgentJobProgress(
   organizationSlug: string,
+  projectId: string,
   jobs: readonly ApiJob[],
 ): JobProgressSummary | null {
   const { client } = useGoSvcClient();
   const queryClient = useQueryClient();
+  const [isLive, setIsLive] = useState(false);
+  const runningIds = jobs.filter(isAtWork).map((job) => job.id);
+  useProjectStatusChanges({
+    projectId,
+    kind: "jobs",
+    ids: runningIds,
+    enabled: runningIds.length > 0,
+    onChange: (jobIds) => {
+      for (const jobId of jobIds)
+        void queryClient.invalidateQueries({ queryKey: ["job-events", organizationSlug, jobId] });
+    },
+    onLive: setIsLive,
+  });
   const results = useQueries({
     queries: jobs.map((job) => ({
       queryKey: ["job-events", organizationSlug, job.id],
       queryFn: async (): Promise<JobEventRecord[]> =>
         (await client.job.listEvents(organizationSlug, job.id)).events,
-      refetchInterval:
-        job.status === "running" || job.status === "queued" ? AGENT_PROGRESS_REFETCH_MS : false,
+      refetchInterval: (query: { state: { status: string } }) =>
+        isAtWork(job) ? livePollInterval(isLive, query, AGENT_PROGRESS_REFETCH_MS) : false,
     })),
   });
   const data = results.map((result) => result.data);
@@ -89,11 +107,7 @@ export function useAgentJobProgress(
       if (!events) return "";
       const latest = latestEvent(events);
       // The list still says running, but the job has already finished.
-      if (
-        (job.status === "running" || job.status === "queued") &&
-        latest &&
-        JOB_END_EVENTS.has(latest.type)
-      ) {
+      if (isAtWork(job) && latest && JOB_END_EVENTS.has(latest.type)) {
         ended = true;
       }
       const settledLocales = events.filter(
@@ -174,18 +188,6 @@ export function useProjectQaAttention(
   );
 }
 
-/** True when the workspace has a metered AI allowance and none of it is left. */
-export function useAiCreditsExhausted() {
-  const { data: customer } = useCustomer();
-  const meter = resolveAiCreditMeter(customer?.balances);
-  return Boolean(meter && !meter.unlimited && meter.remaining <= 0);
-}
-
-export function useAiCreditMeter() {
-  const { data: customer } = useCustomer();
-  return resolveAiCreditMeter(customer?.balances);
-}
-
 export function useProjectFiles(
   organizationSlug: string,
   projectId: string,
@@ -245,6 +247,48 @@ export function useProjectSourceChanges(
     queryFn: async () =>
       (await client.project.sourceChanges(organizationSlug, projectId, { branch: options.branch }))
         .sourceChanges,
+  });
+}
+
+/**
+ * The syncs that feed the whole project. When one of them brings content in, the numbers that the
+ * overview shows are read again.
+ */
+export function useProjectSyncs(
+  organizationSlug: string,
+  projectId: string,
+  options: { enabled: boolean },
+) {
+  const queryClient = useQueryClient();
+  const { data } = useProjectContentSources(organizationSlug, projectId, options);
+  const syncs = useMemo(() => projectSyncsOf(data?.sources ?? []), [data]);
+  const signature = data ? syncs.map((sync) => `${sync.id}:${sync.lastSyncedAt}`).join("|") : null;
+  const previousSignature = useRef<string | null>(null);
+  useEffect(() => {
+    const changed = previousSignature.current !== null && previousSignature.current !== signature;
+    previousSignature.current = signature;
+    if (!changed) return;
+    void queryClient.invalidateQueries({ queryKey: ["project-locale-progress", organizationSlug] });
+    void queryClient.invalidateQueries({ queryKey: ["project-source-changes", organizationSlug] });
+  }, [organizationSlug, queryClient, signature]);
+  return syncs;
+}
+
+/** How many strings of the branch wait for their source text to be approved. */
+export function useProjectSourceReview(
+  organizationSlug: string,
+  projectId: string,
+  options: { enabled: boolean; branch: string | null },
+) {
+  const { client } = useGoSvcClient();
+  return useQuery({
+    queryKey: [...projectSourceReviewQueryKey(organizationSlug, projectId), options.branch],
+    enabled: options.enabled,
+    // Uploads and other people's approvals change it, so read it again on every visit.
+    staleTime: 0,
+    retry: 1,
+    queryFn: async () =>
+      (await client.project.sourceReview(organizationSlug, projectId, options.branch)).sourceReview,
   });
 }
 

@@ -44,7 +44,7 @@ const library = {
       reason: "drag-and-drop (import campaigns or HTML templates instead)",
     },
   ],
-  warnings: ["Care guide is drag-and-drop — import the campaign instead."],
+  warnings: ["Care guide is drag-and-drop. Import the campaign instead."],
 };
 
 const emptyLibrary = {
@@ -90,7 +90,7 @@ describe("MailchimpResourceTree", () => {
       "true",
     );
     expect(
-      screen.getByText("Care guide is drag-and-drop — import the campaign instead."),
+      screen.getByText("Care guide is drag-and-drop. Import the campaign instead."),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Promo" }));
@@ -115,7 +115,7 @@ describe("MailchimpResourceTree", () => {
   it("says when the content cannot be loaded", async () => {
     mocks.load.mockRejectedValue(new Error("down"));
     renderTree();
-    expect(await screen.findByText("Could not load Mailchimp content.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load Mailchimp content.")).toBeInTheDocument();
   });
 
   it("shows neither content nor an error while loading", async () => {
@@ -124,13 +124,13 @@ describe("MailchimpResourceTree", () => {
     await waitFor(() => {
       expect(mocks.load).toHaveBeenCalledTimes(1);
     });
-    expect(screen.queryByText("Could not load Mailchimp content.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load Mailchimp content.")).not.toBeInTheDocument();
     unmount();
 
     // The access token is not there yet.
     mocks.tokenLoading = true;
     renderTree();
-    expect(screen.queryByText("Could not load Mailchimp content.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load Mailchimp content.")).not.toBeInTheDocument();
     expect(mocks.load).toHaveBeenCalledTimes(1);
   });
 

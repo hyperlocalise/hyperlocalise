@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  projectFileCatQueueFilterSchema,
+  projectFileCatQueueSortSchema,
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import { z } from "zod";
 
 import {
@@ -21,7 +25,7 @@ import { successEnvelopeSchema } from "@/api/response.schema";
 import { projectIssueIdentifierSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
 import { optionalProjectIdSchema, projectIdSchema } from "@/lib/projects/identity/project-id";
 import { translationOrigins } from "@/lib/projects/translations/translation-origin-rule";
-import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 import {
   localeInputSchema,
   maxProjectTargetLocales,
@@ -29,7 +33,11 @@ import {
 } from "@/lib/i18n/locales";
 import { messageFormatSchema } from "@/lib/i18n/message-format";
 import { translationImportStatusSchema } from "@/lib/projects/files/translation-file-import-state-schema";
-import { translationExportOptionsQuerySchema } from "@/api/routes/public-translations/public-translations.schema";
+import {
+  booleanFlagSchema,
+  translationExportOptionsQuerySchema,
+} from "@/api/routes/public-translations/public-translations.schema";
+import { PSEUDO_LOCALE_PATTERN } from "@/lib/projects/files/pseudo-translation";
 import { placeholderPatternsSchema } from "@/lib/i18n/placeholder-patterns";
 import {
   repositorySourceFileImportSettingsSchema,
@@ -245,6 +253,11 @@ export const projectFileRecordSchema = z.object({
       type: z.enum(["string", "file"]),
     })
     .nullable(),
+  /**
+   * Any open job covers the native file or some of its strings. `latestJob` is only the newest job
+   * on the file's latest upload.
+   */
+  inOpenJob: z.boolean().optional(),
   localeReadiness: z.record(z.string(), z.unknown()).optional(),
   /**
    * Hidden from the content editor's files panel: a TMS hides it, every string in it is hidden,
@@ -259,8 +272,18 @@ export const projectFileTranslationDownloadQuerySchema = z
   .object({
     sourcePath: z.string().trim().min(1).max(2048),
     locale: z.string().trim().min(1).max(32),
+    /** Write a pseudo-translation of the source text; `locale` is then a pseudo-locale. */
+    pseudo: booleanFlagSchema,
+    /** The editor shows the file to a reviewer, so the project's delivery requirement waits. */
+    preview: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
   })
-  .extend(translationExportOptionsQuerySchema.shape);
+  .extend(translationExportOptionsQuerySchema.shape)
+  .refine((query) => !query.pseudo || PSEUDO_LOCALE_PATTERN.test(query.locale), {
+    path: ["locale"],
+  });
 
 export const projectFilesResponseSchema = z.object({
   files: z.array(projectFileRecordSchema),
@@ -298,7 +321,7 @@ export const projectFileProgressQuerySchema = z.object({
   locale: z.string().trim().min(1).max(32),
 });
 
-/** Per-file progress for one target locale. Native rows key on `sourcePath`, TMS rows on `externalResourceId`. */
+/** Per-file progress for one target locale, or for all of them together. Native rows key on `sourcePath`, TMS rows on `externalResourceId`. */
 export const projectFileProgressRecordSchema = z.object({
   sourcePath: z.string().optional(),
   externalResourceId: z.string().optional(),
@@ -309,6 +332,15 @@ export const projectFileProgressRecordSchema = z.object({
     translated: z.number(),
     approved: z.number(),
   }),
+  words: z
+    .object({
+      total: z.number(),
+      translated: z.number(),
+      approved: z.number(),
+    })
+    .optional(),
+  /** The size of the file itself, when the counts above add up several locales. */
+  source: z.object({ words: z.number(), phrases: z.number() }).optional(),
 });
 
 export const projectFileProgressResponseSchema = z.object({
@@ -328,38 +360,6 @@ export const projectFileDetailQuerySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048),
   externalResourceId: z.string().trim().min(1).max(128).optional(),
 });
-
-export const projectFileCatQueueFilterSchema = z.enum([
-  "all",
-  "untranslated",
-  "needs_review",
-  "reviewed",
-  "has_issues",
-  "hidden",
-  "not_hidden",
-  "qa_issues",
-  "machine_translated",
-  "origin",
-  "translated_by",
-  "with_comments",
-  "source_changed",
-  "changed_since_sync",
-]);
-
-export const projectFileCatQueueSortSchema = z.enum([
-  "file_order",
-  "file_order_desc",
-  "untranslated_first",
-  "key_asc",
-  "key_desc",
-  "source_length_asc",
-  "source_length_desc",
-  "updated_desc",
-  "updated_asc",
-  "created_desc",
-  "created_asc",
-  "qa_issues_desc",
-]);
 
 export const projectFileCatQuerySchema = z.object({
   /** Use `"*"` to load strings across every file in scope. */
@@ -466,6 +466,11 @@ export const projectFileCatTranslationBodySchema = z.object({
   externalResourceId: z.string().trim().min(1).max(128).optional(),
   text: z.string().max(100_000),
   approve: z.boolean().optional(),
+  /**
+   * TMS projects only. The translation this person saw, blank when there was none: the save is
+   * refused with `stale_base` when the TMS has another by now. Older clients send none.
+   */
+  baseText: z.string().max(100_000).optional(),
   /**
    * Native only. Writes the translation to every unlocked identical source string in this
    * queue scope, or only to `occurrenceIds` when saving one translation variant.
@@ -816,6 +821,8 @@ export const projectFileCatRecommendationBodySchema = z.object({
   context: z.string().trim().max(16_384).nullable().optional(),
   agentContext: z.string().trim().max(16_384).nullable().optional(),
   maxLength: z.number().int().positive().optional(),
+  /** A plain translation of `sourceText` will do, so a workspace on Lara gets Lara's. */
+  acceptsMachineTranslation: z.boolean().optional(),
   glossaryTerms: z
     .array(
       z.object({
@@ -875,12 +882,23 @@ export const projectFileCatConcordanceTranslationMemoryMatchSchema = z.object({
   id: z.string(),
   sourceText: z.string(),
   targetText: z.string(),
+  originalTargetText: z.string().optional(),
   matchPercent: z.number(),
+  matchPenalty: z.number().optional(),
+  matchLocale: z.string().optional(),
   contextLabel: z.string().optional(),
   needsReview: z.boolean().optional(),
   canEdit: z.boolean().optional(),
   canDelete: z.boolean().optional(),
   segmentRef: projectFileCatTmSegmentRefSchema.optional(),
+});
+
+export const projectFileCatConcordanceTranslationMemoryFragmentSchema = z.object({
+  id: z.string(),
+  sourceText: z.string(),
+  targetText: z.string(),
+  contextLabel: z.string().optional(),
+  needsReview: z.boolean().optional(),
 });
 
 export const projectFileCatTmSegmentRecordSchema = z.object({
@@ -938,6 +956,9 @@ export const projectFileCatConcordanceResponseSchema = z.object({
   concordance: z.object({
     glossaryTerms: z.array(projectFileCatConcordanceGlossaryTermSchema),
     translationMemoryMatches: z.array(projectFileCatConcordanceTranslationMemoryMatchSchema),
+    translationMemoryFragments: z
+      .array(projectFileCatConcordanceTranslationMemoryFragmentSchema)
+      .optional(),
   }),
 });
 
@@ -1085,7 +1106,7 @@ export const projectFileCatVisualContextBindResponseSchema = z.object({
 export const projectFileCatRecommendationResponseSchema = z.object({
   recommendation: z.object({
     aiSuggestion: z.string(),
-    aiReasoning: z.string(),
+    aiReasoning: z.string().optional(),
   }),
 });
 
@@ -1254,6 +1275,8 @@ export const projectFileCatSegmentSchema = z.object({
   isHidden: z.boolean().optional(),
   /** Explicit CAT lock. Not derived from approved or hidden. */
   isLocked: z.boolean().optional(),
+  /** Who locked the string, and when. Missing for a lock that no member set. */
+  lockedBy: z.object({ name: z.string(), at: z.string() }).optional(),
   /** Translators only: no open task of theirs covers this string in the queue's language. */
   outsideTask: z.boolean().optional(),
   contentKind: projectFileCatContentKindSchema.optional(),
@@ -1263,6 +1286,8 @@ export const projectFileCatSegmentSchema = z.object({
   looksLikeImageUrl: z.boolean().optional(),
   looksLikeVideoUrl: z.boolean().optional(),
   sourceTextEditable: z.boolean().optional(),
+  /** The source text waits for approval, and nobody can translate the string until then. */
+  sourceReviewPending: z.boolean().optional(),
   /** Native files: the tag behind each inline-tag placeholder in `sourceText`, by placeholder name. */
   inlineTags: z.record(z.string(), z.string()).optional(),
   /** Present when the queue spans multiple files (`sourcePath=*`). */
@@ -1330,6 +1355,8 @@ export const projectFileCatResponseSchema = z.object({
     canEditTranslations: z.boolean(),
     // False when the person may edit but not approve (translators and developers).
     canApproveTranslations: z.boolean().optional(),
+    // False when the person may not hide, lock or limit the length of strings.
+    canManageStrings: z.boolean().optional(),
     // The project's QA check policy, sent only to a person who is here through a task.
     qaChecks: z
       .record(z.string(), z.object({ enabled: z.boolean(), severity: z.string() }))
@@ -1415,8 +1442,6 @@ export type ProjectFileContentEditorQuery = z.infer<typeof projectFileCatQuerySc
 export type ProjectFileContentEditorActivityLogQuery = z.infer<
   typeof projectFileCatActivityLogQuerySchema
 >;
-export type ProjectFileContentEditorQueueFilter = z.infer<typeof projectFileCatQueueFilterSchema>;
-export type ProjectFileContentEditorQueueSort = z.infer<typeof projectFileCatQueueSortSchema>;
 export type ProjectFileContentEditorTranslationBody = z.infer<
   typeof projectFileCatTranslationBodySchema
 >;

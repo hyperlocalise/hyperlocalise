@@ -94,40 +94,66 @@ type fileAccess struct {
 	sourcePath string
 }
 
-// taskEdit allows a task to supplement a read-only grant for saves and comments.
-func (a Authorizer) access(ctx context.Context, identity harmoniagateway.Identity, scope *harmoniav1.Scope, taskEdit bool) (fileAccess, error) {
+// actor is the person as a member of the scope's organization. Without allowVendor a vendor is
+// refused. The checks of one recheck pass look the person up once.
+func (a Authorizer) actor(ctx context.Context, identity harmoniagateway.Identity, organizationID string, allowVendor bool) (contenteditor.Actor, error) {
+	actor, err := harmoniagateway.SharedInPass(ctx, actorKey{organizationID}, func() (contenteditor.Actor, error) {
+		return a.resolveActor(ctx, identity, organizationID, allowVendor)
+	})
+	// Another check of the pass may have allowed a vendor.
+	if err == nil && actor.IsVendor() && !allowVendor {
+		return contenteditor.Actor{}, harmoniagateway.ErrPermissionDenied
+	}
+	return actor, err
+}
+
+// actorKey and projectKey name what the checks of one recheck pass share.
+type (
+	actorKey   struct{ organizationID string }
+	projectKey struct{ organizationID, projectID string }
+)
+
+func (a Authorizer) resolveActor(ctx context.Context, identity harmoniagateway.Identity, organizationID string, allowVendor bool) (contenteditor.Actor, error) {
 	claims, ok := identity.Credential.(publicauth.SessionClaims)
 	if !ok {
-		return fileAccess{}, harmoniagateway.ErrPermissionDenied
+		return contenteditor.Actor{}, harmoniagateway.ErrPermissionDenied
 	}
-	if _, err := uuid.Parse(scope.GetOrganizationId()); err != nil {
-		return fileAccess{}, harmoniagateway.ErrNotFound
-	}
-	if _, err := uuid.Parse(scope.GetFileId()); err != nil {
-		return fileAccess{}, harmoniagateway.ErrNotFound
+	if _, err := uuid.Parse(organizationID); err != nil {
+		return contenteditor.Actor{}, harmoniagateway.ErrNotFound
 	}
 	var slug string
-	err := a.Pool.QueryRow(ctx, `select slug from organizations where id = $1::uuid`, scope.GetOrganizationId()).Scan(&slug)
+	err := a.Pool.QueryRow(ctx, `select slug from organizations where id = $1::uuid`, organizationID).Scan(&slug)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return fileAccess{}, harmoniagateway.ErrNotFound
+		return contenteditor.Actor{}, harmoniagateway.ErrNotFound
 	}
 	if err != nil {
-		return fileAccess{}, err
+		return contenteditor.Actor{}, err
 	}
-	resolved, vendor, err := contenteditor.ResolveOrganizationActorAllowingVendorIf(ctx, a.Pool, a.Membership, claims, slug, true)
+	resolved, vendor, err := contenteditor.ResolveOrganizationActorAllowingVendorIf(ctx, a.Pool, a.Membership, claims, slug, allowVendor)
 	if err != nil {
 		var access *publicauth.AccessError
 		if errors.As(err, &access) && access.Status < http.StatusInternalServerError {
-			return fileAccess{}, harmoniagateway.ErrPermissionDenied
+			return contenteditor.Actor{}, harmoniagateway.ErrPermissionDenied
 		}
-		return fileAccess{}, err
+		return contenteditor.Actor{}, err
 	}
-	actor := contenteditor.Actor{
+	return contenteditor.Actor{
 		UserID:           resolved.UserID,
 		OrganizationID:   resolved.OrganizationID,
 		OrganizationSlug: slug,
 		Role:             resolved.Role,
 		Vendor:           vendor,
+	}, nil
+}
+
+// taskEdit allows a task to supplement a read-only grant for saves and comments.
+func (a Authorizer) access(ctx context.Context, identity harmoniagateway.Identity, scope *harmoniav1.Scope, taskEdit bool) (fileAccess, error) {
+	if _, err := uuid.Parse(scope.GetFileId()); err != nil {
+		return fileAccess{}, harmoniagateway.ErrNotFound
+	}
+	actor, err := a.actor(ctx, identity, scope.GetOrganizationId(), true)
+	if err != nil {
+		return fileAccess{}, err
 	}
 
 	// The file, on the scope's branch, in the scope's project.

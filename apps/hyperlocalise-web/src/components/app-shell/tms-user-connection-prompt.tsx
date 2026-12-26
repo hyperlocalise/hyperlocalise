@@ -14,9 +14,13 @@
  */
 import { useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useTmsUserConnectCta } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta";
 import { TmsUserConnectButton } from "@/components/app-shell/tms-user-connect-button";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { tmsUserConnectionPromptMessages } from "./tms-user-connection-prompt.messages";
 
@@ -32,6 +36,7 @@ export function TmsUserConnectionErrorPanel({
   className?: string;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const query = useTmsUserConnectCta(organizationSlug);
   const resolved = query.data;
 
@@ -47,18 +52,27 @@ export function TmsUserConnectionErrorPanel({
 
   return (
     <div className={className}>
-      <p className="text-sm font-medium text-destructive">{heading}</p>
+      <Text size="small" weight="medium" tone="critical">
+        {heading}
+      </Text>
       {error instanceof Error ? (
-        <p className="mt-1 text-xs text-muted-foreground">{error.message}</p>
+        <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
+          {error.message}
+        </Box>
       ) : null}
       {resolved?.showConnectCta ? (
-        <TmsUserConnectButton
-          organizationSlug={organizationSlug}
-          providerKind={resolved.providerKind}
-          providerDisplayName={resolved.providerDisplayName}
-          connectMethod={resolved.connectMethod}
-          className="mt-4 flex"
-        />
+        <Box paddingTop="2u">
+          <Rows spacing="1u">
+            <TmsUserConnectButton
+              organizationSlug={organizationSlug}
+              providerKind={resolved.providerKind}
+              providerDisplayName={resolved.providerDisplayName}
+              connectMethod={resolved.connectMethod}
+              failure={failure}
+            />
+            {failure.notice}
+          </Rows>
+        </Box>
       ) : null}
     </div>
   );

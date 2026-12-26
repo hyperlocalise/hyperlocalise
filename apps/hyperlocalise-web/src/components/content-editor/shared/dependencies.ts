@@ -10,15 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
-import type { ContentEditorVisualContext } from "@/lib/translation/content-editor-visual-context";
+import type { ContentEditorImageEditInput } from "@/packages/content-editor/editing-images/image-edit-drawing";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
+import type { ContentEditorVisualContext } from "@/packages/strings/describing-strings/visual-context";
 import type {
-  HtmlPreviewBundle,
-  HtmlPreviewBundleError,
-} from "@/lib/visual-context/html-preview-bundle";
-import type { ProjectCaptureVideo } from "@/lib/visual-context/project-captures.types";
-import type { Result } from "@/lib/primitives/result/results";
-import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
+  ContentEditorVisualContextPreviewLoader,
+  ContentEditorVisualContextVideoLoader,
+} from "@/packages/content-editor/previewing-strings/preview-loaders";
+import type { ProjectCaptureVideo } from "@/packages/screenshots/describing-screenshots/capture";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryConcept,
@@ -27,12 +26,17 @@ import type {
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
   ContentEditorSegmentStatus,
+  ContentEditorTranslationMemoryFragment,
   ContentEditorTranslationMemoryMatch,
   ContentEditorWorkspaceShell,
-} from "./types";
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/strings/describing-strings/string-types";
+import type {
+  ContentEditorFileSaveOptions,
+  ContentEditorFileSaveResult,
+} from "@/packages/content-editor/working-together/file-save";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import type { QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
+import type { QaMqmFormValues } from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
 
 export interface ContentEditorAiRecommendationResult {
   aiSuggestion: string;
@@ -44,25 +48,10 @@ export interface ContentEditorSegmentConcordanceResult {
   glossaryTerms: ContentEditorGlossaryTerm[];
   glossaryConcepts?: ContentEditorGlossaryConcept[];
   translationMemoryMatches: ContentEditorTranslationMemoryMatch[];
+  translationMemoryFragments?: ContentEditorTranslationMemoryFragment[];
 }
 
 export type ContentEditorSegmentVisualContextResult = ContentEditorVisualContext;
-
-/** Why an HTML preview could not be loaded. */
-export type ContentEditorVisualContextPreviewError =
-  | HtmlPreviewBundleError
-  | { code: "unavailable" }
-  | { code: "load_failed" };
-
-export type ContentEditorVisualContextPreviewLoader = (
-  revisionId: string,
-) => Promise<Result<HtmlPreviewBundle, ContentEditorVisualContextPreviewError>>;
-
-/** Loads a video capture with its caption cues in a language. */
-export type ContentEditorVisualContextVideoLoader = (
-  revisionId: string,
-  targetLocale: string,
-) => Promise<Result<ProjectCaptureVideo, { code: "unavailable" } | { code: "load_failed" }>>;
 
 /** What a bulk approve did with the ticked rows. */
 export type ContentEditorBulkApproveResult = {
@@ -99,15 +88,6 @@ export interface ContentEditorWorkspaceNavigation {
 }
 
 /** An AI image edit as the editor prepared it: the request and the images it sends. */
-export type ContentEditorImageEditInput = {
-  request: ImageEditRequest;
-  image: Blob;
-  mask: Blob | null;
-  references: Blob[];
-  force?: boolean;
-  signal?: AbortSignal;
-};
-
 export interface ContentEditorWorkspaceEditing {
   onTargetChange: (segmentId: string, value: string) => void;
   onUseAiSuggestion: (segmentId: string) => void;
@@ -121,7 +101,11 @@ export interface ContentEditorWorkspaceEditing {
   ) => void | Promise<void>;
   /** Runs a targeted AI edit (markup, comment, erase, remove background) on the segment's image. */
   onEditImage?: (segmentId: string, input: ContentEditorImageEditInput) => Promise<void>;
-  onUploadImage?: (segmentId: string, file: File) => void | Promise<void>;
+  onUploadImage?: (
+    segmentId: string,
+    file: File,
+    options?: ContentEditorFileSaveOptions,
+  ) => void | Promise<void | ContentEditorFileSaveResult>;
   onUploadVisualContext?: (
     segmentId: string,
     file: File,
@@ -146,7 +130,10 @@ export interface ContentEditorWorkspaceReview {
     segmentId: string,
     input: ContentEditorSegmentCommentInput,
   ) => void | Promise<void>;
-  onAddToIssueSheet?: (segmentId: string) => void | Promise<void>;
+  onAddToIssueSheet?: (
+    segmentId: string,
+    options?: { onQueryCreated?: () => void },
+  ) => void | Promise<void>;
   onResolveComment?: (
     segmentId: string,
     commentId: string,
@@ -168,6 +155,8 @@ export interface ContentEditorWorkspaceReview {
   onSetLocked?: (segmentIds: string[], isLocked: boolean) => void | Promise<void>;
   onBulkLock?: ContentEditorBulkRowsHandler;
   onBulkUnlock?: ContentEditorBulkRowsHandler;
+  /** Approves the ticked strings' source text, in projects that review it before translation. */
+  onBulkApproveSource?: ContentEditorBulkRowsHandler;
   /** Opens the task dialog for the ticked strings (native projects). */
   onCreateKeyTask?: (segmentIds: string[], onSaved: () => void) => void;
   /** Opens the tag dialog for the ticked strings (native projects). */
@@ -219,6 +208,12 @@ export interface ContentEditorWorkspaceServices {
   lookupSegmentConcordance?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentConcordanceResult>;
+  /**
+   * The glossary terms of a string from live sync, for when the server cannot be reached. They leave
+   * out what only `lookupSegmentConcordance` knows, such as a term's status, and are null for a
+   * string that is not synced. A new function means that a term changed on the server.
+   */
+  lookupSyncedGlossaryTerms?: (segment: ContentEditorSegment) => ContentEditorGlossaryTerm[] | null;
   lookupSegmentVisualContext?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentVisualContextResult>;
@@ -241,6 +236,10 @@ export interface ContentEditorWorkspaceServices {
     segment: ContentEditorSegment,
     targetText: string,
     intelligence?: ContentEditorSegmentIntelligence,
+    options?: {
+      /** The segment's source text only needs translating, which Lara can do. */
+      acceptsMachineTranslation?: boolean;
+    },
   ) => Promise<ContentEditorAiRecommendationResult>;
 }
 

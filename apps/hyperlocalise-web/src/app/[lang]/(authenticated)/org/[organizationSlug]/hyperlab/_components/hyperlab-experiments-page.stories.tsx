@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
-import { hyperlabOrganizationSlug } from "./hyperlab.fixture";
+import { hyperlabOrganizationSlug } from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import {
   hyperlabEmptyMswHandlers,
   hyperlabErrorMswHandlers,
@@ -48,13 +48,17 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Experiments" })).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Japan checkout headline" })).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "France homepage banner" })).toBeInTheDocument();
-    await expect(canvas.getByText(/^A\/B test/)).toBeInTheDocument();
-    await expect(canvas.getByText(/^On or off/)).toBeInTheDocument();
-    await expect(canvas.getAllByText("Running").length).toBeGreaterThan(0);
-    await expect(canvas.getAllByText("Draft").length).toBeGreaterThan(0);
-    await expect(canvas.getByRole("link", { name: "New experiment" })).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("link", { name: "Japan checkout headline" }),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("link", { name: "France homepage banner" }),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByText(/^A\/B test/)).toBeInTheDocument();
+    await expect(await canvas.findByText(/^On or off/)).toBeInTheDocument();
+    await expect((await canvas.findAllByText("Running")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("Draft")).length).toBeGreaterThan(0);
+    await expect(await canvas.findByRole("link", { name: "New experiment" })).toBeInTheDocument();
   },
 };
 
@@ -93,7 +97,7 @@ export const LoadError: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("We could not load this page. Try again."),
+      await canvas.findByText("Couldn't load this page. Try again."),
     ).toBeInTheDocument();
   },
 };

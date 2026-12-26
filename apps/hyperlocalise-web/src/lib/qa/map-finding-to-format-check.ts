@@ -13,9 +13,13 @@
 import type {
   ContentEditorFormatCheck,
   ContentEditorFormatCheckCategory,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
-import type { TranslationQaCheckType, TranslationQaSeverity } from "./types";
+import { QA_CUSTOM_CHECK_ID_PREFIX } from "@/packages/qa/setting-checks/qa-policy";
+import type {
+  TranslationQaCheckType,
+  TranslationQaSeverity,
+} from "@/packages/qa/setting-checks/qa-check";
 
 const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   format: "Format & ICU",
@@ -34,6 +38,7 @@ const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   guideline: "Guideline",
   quality_estimate: "Estimated quality",
   whitespace_mismatch: "Leading & trailing spaces",
+  custom_check: "Custom check",
 };
 
 const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckCategory> = {
@@ -53,6 +58,7 @@ const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckC
   guideline: "qa",
   quality_estimate: "qa",
   whitespace_mismatch: "syntax",
+  custom_check: "qa",
 };
 
 /** IDs that match go-svc so CAT can dedupe live and scan rows. */
@@ -73,6 +79,7 @@ export const SCAN_FORMAT_CHECK_IDS: Record<TranslationQaCheckType, string> = {
   guideline: "guideline",
   quality_estimate: "scan-quality-estimate",
   whitespace_mismatch: "format-whitespace-profile",
+  custom_check: "qa-custom-check",
 };
 
 export type TranslationQaFindingLike = {
@@ -101,7 +108,11 @@ export function mapQaFindingToFormatCheck(
   }
 
   return {
-    id: SCAN_FORMAT_CHECK_IDS[finding.checkType],
+    // A string can fail several of the project's own rules; the message names the rule.
+    id:
+      finding.checkType === "custom_check"
+        ? `${QA_CUSTOM_CHECK_ID_PREFIX}${finding.message}`
+        : SCAN_FORMAT_CHECK_IDS[finding.checkType],
     label: CHECK_LABELS[finding.checkType],
     status: finding.severity === "error" ? "fail" : "warn",
     message: finding.message,

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { createLogger } from "@/lib/log";
+import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
 
@@ -20,6 +21,7 @@ import {
   BITBUCKET_REPOSITORY_MAX_PAGES,
   BITBUCKET_REPOSITORY_PAGE_SIZE,
   BITBUCKET_REQUEST_TIMEOUT_MS,
+  BITBUCKET_WORKSPACE_CONCURRENCY,
   BITBUCKET_WRITE_REQUEST_TIMEOUT_MS,
 } from "./constants";
 import type {
@@ -248,19 +250,14 @@ function parseRepository(value: unknown): BitbucketRepository | null {
   };
 }
 
-/** The repositories the token can read, the most recently updated first, a few hundred at most. */
-export async function listBitbucketRepositories(
+/** The slugs of the Bitbucket workspaces the token can reach. */
+async function listBitbucketWorkspaces(
   input: BitbucketAccess & { signal?: AbortSignal },
-): Promise<Result<BitbucketRepository[], BitbucketApiError>> {
+): Promise<Result<string[], BitbucketApiError>> {
   const result = await bitbucketPages({
     ...input,
-    path: "/2.0/repositories",
-    query: new URLSearchParams({
-      role: "member",
-      pagelen: String(BITBUCKET_REPOSITORY_PAGE_SIZE),
-      sort: "-updated_on",
-      fields: "next,values.uuid,values.full_name,values.name,values.mainbranch.name",
-    }),
+    path: "/2.0/user/workspaces",
+    query: new URLSearchParams({ pagelen: String(BITBUCKET_REPOSITORY_PAGE_SIZE) }),
     maxPages: BITBUCKET_REPOSITORY_MAX_PAGES,
   });
   if (isErr(result)) {
@@ -268,7 +265,60 @@ export async function listBitbucketRepositories(
   }
   return ok(
     result.value.values
-      .map(parseRepository)
+      .map((value) => asString(asRecord(asRecord(value)?.workspace)?.slug))
+      .filter((slug): slug is string => slug !== null),
+  );
+}
+
+/**
+ * The repositories the token can read, the most recently updated first, a few hundred at most of
+ * each workspace. Bitbucket has no list across workspaces since April 2026, so each one is read.
+ */
+export async function listBitbucketRepositories(
+  input: BitbucketAccess & { signal?: AbortSignal },
+): Promise<Result<BitbucketRepository[], BitbucketApiError>> {
+  const workspaces = await listBitbucketWorkspaces(input);
+  if (isErr(workspaces)) {
+    return workspaces;
+  }
+  const lists = await mapWithConcurrency(
+    workspaces.value,
+    BITBUCKET_WORKSPACE_CONCURRENCY,
+    (workspace) =>
+      bitbucketPages({
+        ...input,
+        path: `/2.0/repositories/${encodeURIComponent(workspace)}`,
+        query: new URLSearchParams({
+          role: "member",
+          pagelen: String(BITBUCKET_REPOSITORY_PAGE_SIZE),
+          sort: "-updated_on",
+          fields:
+            "next,values.uuid,values.full_name,values.name,values.mainbranch.name,values.updated_on",
+        }),
+        maxPages: BITBUCKET_REPOSITORY_MAX_PAGES,
+      }),
+  );
+  // A workspace can refuse the account, such as by its address. The others are still listed.
+  const failure = lists
+    .filter(isErr)
+    .find(
+      ({ error }, _, failures) =>
+        failures.length === lists.length ||
+        (error.code !== "bitbucket_forbidden" && error.code !== "bitbucket_not_found"),
+    );
+  if (failure) {
+    return failure;
+  }
+  return ok(
+    lists
+      .flatMap((list) => (isErr(list) ? [] : list.value.values))
+      .map((value) => ({
+        repository: parseRepository(value),
+        // A date that can't be read sorts last.
+        updatedOn: Date.parse(asString(asRecord(value)?.updated_on) ?? "") || 0,
+      }))
+      .toSorted((left, right) => right.updatedOn - left.updatedOn)
+      .map(({ repository }) => repository)
       .filter((repository): repository is BitbucketRepository => repository !== null),
   );
 }

@@ -12,7 +12,6 @@
  */
 import { NextResponse } from "next/server";
 
-import { requireWorkspaceFeatureFlag, workspaceDomainsFlag } from "@/lib/flags/workspace-flags";
 import {
   claimDomainPathForOrg,
   clearClaimDomainIntent,
@@ -42,7 +41,6 @@ export async function GET(request: Request, context: { params: Promise<{ domainS
   }
 
   await clearClaimDomainIntent();
-  await requireWorkspaceFeatureFlag(workspaceDomainsFlag, auth);
   const path = claimDomainPathForOrg(organizationSlug, domainSlug);
   return NextResponse.redirect(new URL(path, requestUrl.origin));
 }

@@ -12,21 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import {
+  notificationsQueryKey,
+  notificationsUnreadCountQueryKey,
+} from "@/lib/notifications/inbox-query-keys";
+import {
+  ApprovalRequest,
+  type ApprovalDecision,
+} from "@/packages/inbox/reading-updates/approval-request";
 
-import { humanApprovalPanelMessages as messages } from "./human-approval-panel.messages";
-
-type Decision = "approved" | "rejected" | "changes_requested";
-
+/** Loads the approval request of a conversation, and saves what the reader decides. */
 export function HumanApprovalPanel({
   interactionId,
   organizationSlug,
@@ -34,7 +32,6 @@ export function HumanApprovalPanel({
   interactionId: string;
   organizationSlug: string;
 }) {
-  const intl = useIntl();
   const queryClient = useQueryClient();
   const queryKey = ["workflow-approval", organizationSlug, interactionId] as const;
   const approvalQuery = useQuery({
@@ -49,86 +46,40 @@ export function HumanApprovalPanel({
       return (await response.json()).approval;
     },
   });
-  const decision = useMutation({
-    mutationFn: async (value: Decision) => {
+  const saveDecision = async (requestId: string, decision: ApprovalDecision) => {
+    const response = await apiClient.api.orgs[":organizationSlug"]["workflow-approvals"][
+      ":requestId"
+    ].decision.$post({
+      param: { organizationSlug, requestId },
+      json: { decision },
+    });
+    if (!response.ok) throw new Error("approval_decision_failed");
+  };
+  const refresh = () =>
+    Promise.all(
+      [
+        queryKey,
+        notificationsQueryKey(organizationSlug),
+        notificationsUnreadCountQueryKey(organizationSlug),
+        ["issue-notification", organizationSlug],
+        ["conversations", organizationSlug],
+      ].map((key) => queryClient.invalidateQueries({ queryKey: key })),
+    );
+  const onDecide = async (decision: ApprovalDecision) => {
+    try {
       if (!approvalQuery.data) throw new Error("approval_not_loaded");
-      const response = await apiClient.api.orgs[":organizationSlug"]["workflow-approvals"][
-        ":requestId"
-      ].decision.$post({
-        param: { organizationSlug, requestId: approvalQuery.data.id },
-        json: { decision: value },
-      });
-      if (!response.ok) throw new Error("approval_decision_failed");
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
-    onError: () => toast.error(messages.decisionFailed.defaultMessage),
-  });
+      await saveDecision(approvalQuery.data.id, decision);
+    } finally {
+      // After a failure too: someone else in the team may have decided first.
+      await refresh();
+    }
+  };
 
-  if (approvalQuery.isPending) {
-    return (
-      <Box padding="3u" textSize="small" textTone="subtle">
-        <FormattedMessage {...messages.loading} />
-      </Box>
-    );
-  }
-  if (!approvalQuery.data || approvalQuery.isError) {
-    return (
-      <Box padding="3u" textSize="small" textTone="critical">
-        <FormattedMessage {...messages.loadFailed} />
-      </Box>
-    );
-  }
-
-  const approval = approvalQuery.data;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto p-6">
-      <p className="max-w-3xl whitespace-pre-wrap text-sm leading-6">{approval.prompt}</p>
-      <Box display="grid" spacing="0.5u" textSize="xsmall" textTone="subtle">
-        {approval.artifactReference ? (
-          <span>
-            <FormattedMessage
-              {...messages.artifact}
-              values={{ value: approval.artifactReference }}
-            />
-          </span>
-        ) : null}
-        {approval.jobReference ? (
-          <span>
-            <FormattedMessage {...messages.job} values={{ value: approval.jobReference }} />
-          </span>
-        ) : null}
-        <span>
-          <FormattedMessage
-            {...messages.deadline}
-            values={{ value: formatTimestamp(approval.expiresAt, intl) }}
-          />
-        </span>
-      </Box>
-      {approval.status === "pending" ? (
-        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
-          <Button disabled={decision.isPending} onClick={() => decision.mutate("approved")}>
-            <FormattedMessage {...messages.approve} />
-          </Button>
-          <Button
-            disabled={decision.isPending}
-            variant="destructive"
-            onClick={() => decision.mutate("rejected")}
-          >
-            <FormattedMessage {...messages.reject} />
-          </Button>
-          <Button
-            disabled={decision.isPending}
-            variant="outline"
-            onClick={() => decision.mutate("changes_requested")}
-          >
-            <FormattedMessage {...messages.requestChanges} />
-          </Button>
-        </Row>
-      ) : (
-        <Text size="small" weight="medium">
-          <FormattedMessage {...messages.decided} values={{ status: approval.status }} />
-        </Text>
-      )}
-    </div>
+    <ApprovalRequest
+      approval={approvalQuery.isError ? null : (approvalQuery.data ?? null)}
+      isLoading={approvalQuery.isPending}
+      onDecide={onDecide}
+    />
   );
 }

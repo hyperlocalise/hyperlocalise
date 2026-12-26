@@ -29,12 +29,7 @@ const mocks = vi.hoisted(() => ({
   listLinearTeams: vi.fn(),
   createLinearQaFindingIssues: vi.fn(),
   authorizeUrl: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  showFailure: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -68,6 +63,7 @@ async function openMenu(findingIds: string[] = ["f1"]) {
       organizationSlug="acme"
       findingIds={findingIds}
       disabled={false}
+      failure={{ show: mocks.showFailure, clear: vi.fn() }}
       onSent={onSent}
     />,
   );
@@ -88,6 +84,7 @@ describe("QaSendToLinearMenu", () => {
         organizationSlug="acme"
         findingIds={[]}
         disabled={false}
+        failure={{ show: mocks.showFailure, clear: vi.fn() }}
         onSent={vi.fn()}
       />,
     );
@@ -109,7 +106,8 @@ describe("QaSendToLinearMenu", () => {
       400,
       "Connect your Linear account to send findings there.",
     ],
-    ["linear_request_failed", 503, "Could not load Linear teams."],
+    ["linear_credentials_invalid", 400, "Connect your Linear account to send findings there."],
+    ["linear_request_failed", 503, "Couldn't load Linear teams."],
   ])("explains %s", async (code, status, text) => {
     mocks.listLinearTeams.mockRejectedValue(goSvcError(code, status));
     await openMenu();
@@ -160,7 +158,7 @@ describe("QaSendToLinearMenu", () => {
       mocks.authorizeUrl.mockRejectedValue(goSvcError("pipes_unavailable", 503));
       await clickConnect();
       await waitFor(() =>
-        expect(mocks.toastError).toHaveBeenCalledWith("Could not start connecting Linear."),
+        expect(mocks.showFailure).toHaveBeenCalledWith("Couldn't start connecting Linear."),
       );
       expect(signInWindow.close).toHaveBeenCalled();
     });
@@ -168,19 +166,36 @@ describe("QaSendToLinearMenu", () => {
     it("says so when the browser blocks the window", async () => {
       openWindow.mockReturnValue(null);
       await clickConnect();
-      expect(mocks.toastError).toHaveBeenCalledWith("Allow pop-ups to connect Linear.");
+      expect(mocks.showFailure).toHaveBeenCalledWith(
+        "Couldn't start connecting Linear.",
+        "Allow pop-ups to connect Linear.",
+      );
       expect(mocks.authorizeUrl).not.toHaveBeenCalled();
     });
   });
 
-  it("offers to connect again when access ended after the teams were listed", async () => {
-    mocks.createLinearQaFindingIssues.mockRejectedValue(goSvcError("linear_not_connected", 400));
+  it.each(["linear_not_connected", "linear_credentials_invalid"])(
+    "offers to connect again when access ended after the teams were listed: %s",
+    async (code) => {
+      mocks.createLinearQaFindingIssues.mockRejectedValue(goSvcError(code, 400));
+      await openMenu();
+      mocks.listLinearTeams.mockRejectedValue(goSvcError(code, 400));
+      await userEvent.click(await screen.findByText("Engineering"));
+      await waitFor(() => expect(mocks.listLinearTeams).toHaveBeenCalledTimes(2));
+      await userEvent.click(screen.getByRole("button", { name: "Send to Linear" }));
+      expect(await screen.findByText("Connect Linear")).toBeInTheDocument();
+    },
+  );
+
+  it("asks for the teams again when Linear refused the chosen one", async () => {
+    mocks.createLinearQaFindingIssues.mockRejectedValue(goSvcError("linear_request_failed", 503));
     await openMenu();
-    mocks.listLinearTeams.mockRejectedValue(goSvcError("linear_not_connected", 400));
+    mocks.listLinearTeams.mockResolvedValue({ teams: [{ id: "t2", key: "OPS", name: "Ops" }] });
     await userEvent.click(await screen.findByText("Engineering"));
     await waitFor(() => expect(mocks.listLinearTeams).toHaveBeenCalledTimes(2));
     await userEvent.click(screen.getByRole("button", { name: "Send to Linear" }));
-    expect(await screen.findByText("Connect Linear")).toBeInTheDocument();
+    expect(await screen.findByText("Ops")).toBeInTheDocument();
+    expect(screen.queryByText("Engineering")).not.toBeInTheDocument();
   });
 
   it("says when there are no teams", async () => {
@@ -198,15 +213,32 @@ describe("QaSendToLinearMenu", () => {
     const onSent = await openMenu();
     await userEvent.click(await screen.findByText("Engineering"));
 
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"]));
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"], expect.anything()));
     expect(mocks.createLinearQaFindingIssues).toHaveBeenCalledWith("acme", {
       teamId: "t1",
       findingIds: ["f1"],
     });
-    expect(mocks.toastSuccess).toHaveBeenCalledWith(
-      "Created 1 Linear issue in Engineering",
-      expect.anything(),
-    );
+    expect(onSent.mock.calls[0]![1]).toMatchObject({
+      title: "Created 1 Linear issue in Engineering",
+    });
+  });
+
+  it("says that someone sent it before, and links to that issue", async () => {
+    const before = { findingId: "f1", identifier: "ENG-1", url: "https://linear.app/i/ENG-1" };
+    mocks.createLinearQaFindingIssues.mockResolvedValue({
+      issues: [],
+      alreadySent: [before],
+      failedCount: 0,
+      skippedCount: 0,
+    });
+    const onSent = await openMenu();
+    await userEvent.click(await screen.findByText("Engineering"));
+
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"], expect.anything()));
+    expect(onSent.mock.calls[0]![1]).toMatchObject({
+      title: "This finding already has a Linear issue",
+      action: expect.objectContaining({ label: "Open ENG-1" }),
+    });
   });
 
   it("says so when some findings got no issue, and which ones did", async () => {
@@ -218,11 +250,12 @@ describe("QaSendToLinearMenu", () => {
     const onSent = await openMenu(["f1", "f2", "f3"]);
     await userEvent.click(await screen.findByText("Engineering"));
 
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f2"]));
-    expect(mocks.toastSuccess).toHaveBeenCalledWith(
-      "Created 1 of 3 Linear issues in Engineering. The findings still selected have no issue.",
-      expect.anything(),
-    );
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f2"], expect.anything()));
+    expect(onSent.mock.calls[0]![1]).toMatchObject({
+      reasons: [
+        "Created 1 of 3 Linear issues in Engineering. The findings still selected have no issue.",
+      ],
+    });
   });
 
   it("offers no team for more findings than one request may file", async () => {
@@ -241,13 +274,16 @@ describe("QaSendToLinearMenu", () => {
 
   it.each([
     ["linear_not_connected", "Connect your Linear account to send findings there."],
-    ["linear_request_failed", "Could not create Linear issues."],
+    ["linear_credentials_invalid", "Connect your Linear account to send findings there."],
+    ["linear_request_failed", undefined],
   ])("reports %s when nothing was filed", async (code, text) => {
     mocks.createLinearQaFindingIssues.mockRejectedValue(goSvcError(code, 400));
     const onSent = await openMenu();
     await userEvent.click(await screen.findByText("Engineering"));
 
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(text));
+    await waitFor(() =>
+      expect(mocks.showFailure).toHaveBeenCalledWith("Couldn't create Linear issues.", text),
+    );
     expect(onSent).not.toHaveBeenCalled();
   });
 });

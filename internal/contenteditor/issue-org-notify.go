@@ -87,22 +87,30 @@ func UserHasIssueProjectAccess(ctx context.Context, db DB, organizationID, proje
 }
 
 func ResolveAccessibleRecipients(ctx context.Context, db DB, organizationID, projectID, actorUserID string, candidateUserIDs []string) ([]string, error) {
-	seen := map[string]bool{}
-	recipients := make([]string, 0, len(candidateUserIDs))
+	seen := map[string]bool{"": true, actorUserID: true}
+	candidates := make([]string, 0, len(candidateUserIDs))
 	for _, userID := range candidateUserIDs {
-		if userID == "" || userID == actorUserID || seen[userID] {
-			continue
-		}
-		seen[userID] = true
-		ok, err := UserHasIssueProjectAccess(ctx, db, organizationID, projectID, userID)
-		if err != nil {
-			return nil, err
-		}
-		if ok {
-			recipients = append(recipients, userID)
+		if !seen[userID] {
+			seen[userID] = true
+			candidates = append(candidates, userID)
 		}
 	}
-	return recipients, nil
+	if len(candidates) == 0 {
+		return []string{}, nil
+	}
+	// One query: a comment to everyone has as many candidates as the project has people.
+	rows, err := db.Query(ctx, `
+        select m.user_id::text
+        from organization_memberships m
+        join projects p on p.id = $3 and p.organization_id = $1
+        where m.organization_id = $1
+          and m.user_id = any($2::text[]::uuid[])
+          and `+IssueProjectMemberSQL("$1")+`
+        order by array_position($2::text[], m.user_id::text)`, organizationID, candidates, projectID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 const CommentExcerptMaxLength = 160

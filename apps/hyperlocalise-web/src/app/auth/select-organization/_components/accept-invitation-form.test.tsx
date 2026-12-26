@@ -36,8 +36,8 @@ describe("AcceptInvitationForm", () => {
   it.each([
     ["invitation_not_found", /expired or was withdrawn/],
     ["email_not_verified", /Verify your email address/],
-    ["workos_unavailable", /could not reach the sign-in service/],
-    ["workos_accept_failed", /could not reach the sign-in service/],
+    ["workos_unavailable", /Couldn't reach the sign-in service/],
+    ["workos_accept_failed", /Couldn't reach the sign-in service/],
     ["membership_not_activated", /not ready yet/],
   ])("explains %s beside the invitation", async (code, text) => {
     mocks.acceptInvitationAction.mockResolvedValue({ error: code });

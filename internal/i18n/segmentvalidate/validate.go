@@ -24,6 +24,8 @@ type Request struct {
 	// PlaceholderPatterns are the file's custom placeholder regular expressions.
 	PlaceholderPatterns []string `json:"placeholderPatterns,omitempty"`
 	Modes               []string `json:"modes,omitempty"`
+	// CustomChecks are the project's own rules, compiled once for all its strings.
+	CustomChecks []CompiledCustomCheck `json:"-"`
 }
 
 type Check struct {
@@ -42,7 +44,14 @@ const (
 )
 
 // ValidateSegment runs format, length, and optional QA checks for a CAT segment.
+//
+// A target with no text gets one check only: nothing else about it is worth reporting, and each
+// check that failed on it would be one more finding for the same problem.
 func ValidateSegment(req Request) []Check {
+	if check, blank := blankTargetCheck(req); blank {
+		return []Check{check}
+	}
+
 	// BOLT OPTIMIZATION: Reduce initial capacity to 1 because most segment validations
 	// append exactly 1 pass check in the common path (and QA checks append onto it if active).
 	// Sizing initial capacity to 1 allocates 112 bytes instead of 224 bytes.
@@ -64,7 +73,7 @@ func ValidateSegment(req Request) []Check {
 	var formatErr, profileErr error
 	// A joined segment's paragraphs are written apart, so each is checked against its own part.
 	for _, pair := range joinedParts(req.SourceText, req.TargetText) {
-		partICU, partFormatErr := validateForKindWithTokens(kind, format, pair[0], pair[1])
+		partICU, partFormatErr := validateForKindWithTokens(kind, format, pair[0], pair[1], translationfileparser.RecoverMarkdownPlaceholdersKeepingOwnLinks)
 		hasICUTokens = hasICUTokens || partICU
 		if partFormatErr != nil {
 			formatErr = partFormatErr
@@ -112,6 +121,10 @@ func ValidateSegment(req Request) []Check {
 	if formatErr == nil && strings.TrimSpace(req.TargetText) != "" {
 		if check, include := missingPluralCheck(req.TargetLocale, req.TargetText); include {
 			checks = append(checks, check)
+		} else if kind == FormatICUInvariant {
+			if check, include := gamePluralCheck(format, req.TargetLocale, req.SourceText, req.TargetText); include {
+				checks = append(checks, check)
+			}
 		}
 	}
 
@@ -123,6 +136,8 @@ func ValidateSegment(req Request) []Check {
 		checks = append(checks, *check)
 	}
 
+	checks = append(checks, RunCustomChecks(req.CustomChecks, req.SourceText, req.TargetText, req.TargetLocale)...)
+
 	return qaChecks(checks, req)
 }
 
@@ -132,7 +147,8 @@ func ValidateSegment(req Request) []Check {
 // printf, Qt, or template placeholders (`%s`, `%1$s`, `%@`, `%(name)s`, ...).
 // Unlike ValidateSegment, placeholders are compared as a multiset, so a
 // translation may reorder them; whitespace and special-character profile
-// differences are left to ValidateSegment because they are advisory.
+// differences are left to ValidateSegment because they are advisory. A Markdown link
+// must keep the source's address here, while ValidateSegment accepts another one.
 func FirstValidationError(sourcePath, source, target string) error {
 	kind := KindForSourcePath(sourcePath)
 	if err := validateForKind(kind, source, target); err != nil {
@@ -173,7 +189,7 @@ func validateExtraPlaceholderMultiset(source, translated string) error {
 }
 
 func validateForKind(kind FormatKind, source, translated string) error {
-	_, err := validateForKindWithTokens(kind, MessageFormatAuto, source, translated)
+	_, err := validateForKindWithTokens(kind, MessageFormatAuto, source, translated, translationfileparser.RecoverMarkdownInternalPlaceholders)
 	return err
 }
 
@@ -190,7 +206,9 @@ func strayPlaceholderMarkers(s string) int {
 	return strings.Count(stripped, "\x1e") + strings.Count(stripped, "\x1f")
 }
 
-func validateForKindWithTokens(kind FormatKind, format MessageFormat, source, translated string) (bool, error) {
+// recoverMarkdown re-protects Markdown that was saved as text. The strict function is for machine
+// output, and the one that keeps own links is for text that people can see and change.
+func validateForKindWithTokens(kind FormatKind, format MessageFormat, source, translated string, recoverMarkdown func(source, translated string) (string, error)) (bool, error) {
 	var err error
 	var hasICUTokens bool
 	// A marker byte outside a whole placeholder cannot be written to the file, so every
@@ -206,7 +224,7 @@ func validateForKindWithTokens(kind FormatKind, format MessageFormat, source, tr
 		// A target saved as raw markdown (code spans, links) is re-protected so it
 		// is compared token-for-token with source. Without this, `<Tag />` inside
 		// a code span counts as raw HTML even though source hides it in a token.
-		protected, recoverErr := translationfileparser.RecoverMarkdownInternalPlaceholders(source, translated)
+		protected, recoverErr := recoverMarkdown(source, translated)
 		if recoverErr != nil {
 			return false, recoverErr
 		}
@@ -255,7 +273,9 @@ func validateForKindWithTokens(kind FormatKind, format MessageFormat, source, tr
 		if err = translationfileparser.ValidateUnrealRichTextPlaceholders(source, translated); err != nil {
 			return false, err
 		}
-		hasICUTokens, err = validateICUInvariantWithTokens(format, source, translated)
+		if hasICUTokens, err = validateGameMessageWithTokens(format, source, translated); !hasICUTokens {
+			hasICUTokens, err = validateICUInvariantWithTokens(format, source, translated)
+		}
 	}
 	if err != nil {
 		return false, err

@@ -203,8 +203,8 @@ export const projectOverviewPanelsMessages = defineMessages({
   },
   retryQueued: {
     defaultMessage: "Retry queued. Saved translations are kept.",
-    id: "IJeGpI4h1Y",
-    description: "Project overview sheet: toast after a retry starts",
+    id: "uIenPhVgk0",
+    description: "Project overview sheet: read to screen readers after a retry starts",
   },
   retryFailed: {
     defaultMessage: "Couldn't retry the job.",
@@ -215,107 +215,6 @@ export const projectOverviewPanelsMessages = defineMessages({
     defaultMessage: "Retrying keeps the translations already saved.",
     id: "DcW0Jv/c7W",
     description: "Project overview sheet: note under the retry button",
-  },
-  reviewProposalsTitle: {
-    defaultMessage: "Review proposals",
-    id: "1WRLm4Hvg2",
-    description: "Project overview sheet: agent proposal review sheet title",
-  },
-  reviewProposalsDescription: {
-    defaultMessage: "{name} · {count, plural, one {# proposal} other {# proposals}} left",
-    id: "K2jHIcdnBl",
-    description: "Project overview sheet: agent proposal review sheet description",
-  },
-  proposalPosition: {
-    defaultMessage: "{index} of {total}",
-    id: "uSm2+Q87ZP",
-    description: "Project overview sheet: position of the current proposal",
-  },
-  next: {
-    defaultMessage: "Next",
-    id: "zWrF7TESid",
-    description: "Project overview sheet: next proposal button",
-  },
-  previous: {
-    defaultMessage: "Previous",
-    id: "9AQ5eJvwTj",
-    description: "Project overview sheet: previous proposal button",
-  },
-  languageLabel: {
-    defaultMessage: "Language",
-    id: "QnlvgRAnJY",
-    description: "Project overview sheet: language picker label",
-  },
-  allLanguages: {
-    defaultMessage: "All languages",
-    id: "8WDUWOow9d",
-    description: "Project overview sheet: language picker option",
-  },
-  sourceLabel: {
-    defaultMessage: "Source",
-    id: "D+gwGkqGPs",
-    description: "Project overview sheet: label for the source text",
-  },
-  currentLabel: {
-    defaultMessage: "Current",
-    id: "4s18FpM2ts",
-    description: "Project overview sheet: label for the current translation",
-  },
-  currentEmpty: {
-    defaultMessage: "No translation yet",
-    id: "iXhFeqQ4O0",
-    description: "Project overview sheet: shown when the string has no translation",
-  },
-  proposalLabel: {
-    defaultMessage: "Agent proposal",
-    id: "yswxRiUo5b",
-    description: "Project overview sheet: label for the agent's proposed translation",
-  },
-  qaWarnings: {
-    defaultMessage: "Check {kinds}",
-    id: "ZMNDDjtozU",
-    description:
-      "Project overview sheet: QA line listing the proposal's warnings, such as glossary or placeholder",
-  },
-  qaPassed: {
-    defaultMessage: "QA checks passed",
-    id: "YOo7IG7ZSV",
-    description: "Project overview sheet: line when the proposal has no warnings",
-  },
-  reject: {
-    defaultMessage: "Reject",
-    id: "8roVMgPBWr",
-    description: "Project overview sheet: reject proposal button",
-  },
-  applyAndNext: {
-    defaultMessage: "Apply and next",
-    id: "4HNnNtTi7S",
-    description: "Project overview sheet: accept proposal and move to the next one",
-  },
-  proposalSaveFailed: {
-    defaultMessage: "Couldn't save the review.",
-    id: "kJ/CrPHZea",
-    description: "Project overview sheet: toast when a proposal review fails",
-  },
-  proposalsDone: {
-    defaultMessage: "All proposals reviewed",
-    id: "w4B+kYKnrc",
-    description: "Project overview sheet: title when no proposals are left",
-  },
-  proposalsDoneDescription: {
-    defaultMessage: "Accepted proposals are saved back to the project.",
-    id: "rOt7t+gKgD",
-    description: "Project overview sheet: description when no proposals are left",
-  },
-  proposalsLoading: {
-    defaultMessage: "Loading proposals…",
-    id: "4rH/3SBSmZ",
-    description: "Project overview sheet: loading state",
-  },
-  proposalsUnavailable: {
-    defaultMessage: "Proposals aren't available here. Review the strings in the editor.",
-    id: "RpspUJhOvu",
-    description: "Project overview sheet: shown when the job has no reviewable agent run",
   },
   reviewJobTitle: {
     defaultMessage: "Review {name}",
@@ -525,8 +424,8 @@ export const projectOverviewPanelsMessages = defineMessages({
   },
   translationStarted: {
     defaultMessage: "{count, plural, one {Started # agent job} other {Started # agent jobs}}",
-    id: "vrh1PZF8uK",
-    description: "Project overview dialog: toast after jobs start",
+    id: "TJjFfUjJOL",
+    description: "Project overview dialog: read to screen readers after jobs start",
   },
   translationPartial: {
     defaultMessage: "Started {created} of {total} jobs. {error} Start again for the rest.",
@@ -546,44 +445,14 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview dialog: label beside a count and bar, one job per file",
   },
   translationFailed: {
-    defaultMessage: "Couldn't start translation.",
-    id: "u29IkNNWUY",
+    defaultMessage: "Couldn't start the translation.",
+    id: "33Rg7H87of",
     description: "Project overview dialog: toast when jobs fail",
-  },
-  noCreditsTitle: {
-    defaultMessage: "Not enough AI credits",
-    id: "4Bv4JrMcW5",
-    description: "Project overview dialog: title when the workspace is out of credits",
-  },
-  noCreditsDescription: {
-    defaultMessage: "Add credits or translate these strings in the editor.",
-    id: "urffof0w3c",
-    description: "Project overview dialog: description when out of credits",
-  },
-  fieldAvailableCredit: {
-    defaultMessage: "Available credit",
-    id: "nQK5TwAoin",
-    description: "Project overview dialog: label",
-  },
-  creditsValue: {
-    defaultMessage: "{count, plural, one {# credit} other {# credits}}",
-    id: "gxe2Z7l2II",
-    description: "Project overview dialog: credit count",
-  },
-  fieldSelectedWork: {
-    defaultMessage: "Selected work",
-    id: "YJ398awxSJ",
-    description: "Project overview dialog: label",
   },
   openEditor: {
     defaultMessage: "Open editor",
     id: "2GNidTTjGA",
     description: "Project overview dialog: button that opens the editor",
-  },
-  manageCredits: {
-    defaultMessage: "Manage credits",
-    id: "VEscNU4moz",
-    description: "Project overview dialog: link to billing",
   },
   reconnectTitle: {
     defaultMessage: "Reconnect {provider}",
@@ -600,16 +469,6 @@ export const projectOverviewPanelsMessages = defineMessages({
     defaultMessage: "Project",
     id: "isgOGO/eG3",
     description: "Project overview dialog: label",
-  },
-  fieldLastSync: {
-    defaultMessage: "Last successful sync",
-    id: "T0AXPZpVb3",
-    description: "Project overview dialog: label",
-  },
-  neverSynced: {
-    defaultMessage: "Never",
-    id: "SD298PsRMe",
-    description: "Project overview dialog: no successful sync",
   },
   fieldDataToRefresh: {
     defaultMessage: "Data to refresh",

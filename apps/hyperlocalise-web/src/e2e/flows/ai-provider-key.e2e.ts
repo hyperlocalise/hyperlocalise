@@ -21,8 +21,10 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
+import { activityLogsPageContentMessages } from "@/packages/workspace/following-activity/activity-logs.messages";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
+import { defaultModelsMessages } from "@/packages/ai/setting-default-models/default-models.messages";
+import { providerDialogMessages } from "@/packages/ai/choosing-models/provider-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
 import { providerKeyRejectedMessage } from "@/lib/projects/jobs/job-failure-details";
@@ -152,6 +154,7 @@ async function expectAllRequests(
 describe("AI provider keys", () => {
   useE2eBrowser();
 
+  // @journey translate.key
   it("translates with the workspace's key until it is disconnected", async () => {
     const page = getE2ePage();
     const workspace = await provisionWorkspace(page);
@@ -161,7 +164,7 @@ describe("AI provider keys", () => {
 
     await openAiEngine(page, organizationSlug);
     await openAiRow(page)
-      .getByText(uiText(modelMessages.notConnected), { exact: true })
+      .getByText(uiText(defaultModelsMessages.notConnected), { exact: true })
       .waitFor({ state: "visible" });
     await connectOpenAiKey(page, key);
 
@@ -174,7 +177,7 @@ describe("AI provider keys", () => {
     await openAiEngine(page, organizationSlug);
     await translationPicker(page, OPENAI_MODEL).waitFor({ state: "visible" });
     await openAiRow(page)
-      .getByText(uiText(modelMessages.connected), { exact: true })
+      .getByText(uiText(defaultModelsMessages.connected), { exact: true })
       .waitFor({ state: "visible" });
 
     const ownText = uniqueText();
@@ -184,11 +187,13 @@ describe("AI provider keys", () => {
     // A key that translations use cannot be disconnected.
     const blocked = await openOpenAiKey(page);
     await blocked
-      .getByText(uiText(modelMessages.blocked, { tasks: uiText(modelMessages.translation) }))
+      .getByText(
+        uiText(providerDialogMessages.blocked, { tasks: uiText(modelMessages.translation) }),
+      )
       .waitFor({ state: "visible" });
     expect(
       await blocked
-        .getByRole("button", { name: uiText(modelMessages.remove), exact: true })
+        .getByRole("button", { name: uiText(providerDialogMessages.remove), exact: true })
         .count(),
     ).toBe(0);
     expect(
@@ -199,7 +204,7 @@ describe("AI provider keys", () => {
     await chooseTranslationModel(page, MANAGED_MODEL);
     await disconnectOpenAi(page);
     await openAiRow(page)
-      .getByText(uiText(modelMessages.notConnected), { exact: true })
+      .getByText(uiText(defaultModelsMessages.notConnected), { exact: true })
       .waitFor({ state: "visible", timeout: 30_000 });
     expect(await readProviderKeys(organizationId)).toEqual([]);
 
@@ -210,6 +215,7 @@ describe("AI provider keys", () => {
     expect(await aiRequestsWithKey(key)).toEqual(keyRequests);
   }, 480_000);
 
+  // @journey translate.key.rejected
   it("saves nothing when the provider rejects the key", async () => {
     const page = getE2ePage();
     const { organizationId, organizationSlug } = await provisionWorkspace(page);
@@ -220,7 +226,7 @@ describe("AI provider keys", () => {
     const dialog = await submitOpenAiKey(page, key);
     await dialog
       .getByRole("alert")
-      .filter({ hasText: uiText(modelMessages.keyError) })
+      .filter({ hasText: uiText(providerDialogMessages.keyError) })
       .waitFor({ state: "visible", timeout: 30_000 });
 
     const requests = await aiRequestsWithKey(key);
@@ -232,11 +238,12 @@ describe("AI provider keys", () => {
 
     await openAiEngine(page, organizationSlug);
     await openAiRow(page)
-      .getByText(uiText(modelMessages.notConnected), { exact: true })
+      .getByText(uiText(defaultModelsMessages.notConnected), { exact: true })
       .waitFor({ state: "visible" });
     await translationPicker(page, MANAGED_MODEL).waitFor({ state: "visible" });
   }, 180_000);
 
+  // @journey translate.key.secret
   it("keeps the key out of the database, pages, lists and activity log", async () => {
     const page = getE2ePage();
     const { organizationId, organizationSlug } = await provisionWorkspace(page);
@@ -307,6 +314,7 @@ describe("AI provider keys", () => {
     expect(await page.content()).not.toContain(key);
   }, 300_000);
 
+  // @journey translate.key.rejected
   it("fails a job when the key stops working, and uses no other provider", async () => {
     const page = getE2ePage();
     const workspace = await provisionWorkspace(page);
@@ -319,8 +327,7 @@ describe("AI provider keys", () => {
     const text = uniqueText();
     const job = await translateString(workspace, text);
     expect(job.status).toBe("failed");
-    // The AI mock's words, as OpenAI puts them.
-    expect(job.lastError).toContain("Incorrect API key provided");
+    expect(job.lastError).toMatch(/refused this workspace's API key/i);
     await expectAllRequests(text, refused);
 
     const fileText = uniqueText();
@@ -336,6 +343,7 @@ describe("AI provider keys", () => {
     await expectAllRequests(fileText, refused);
   }, 480_000);
 
+  // @journey translate.key.secret
   it("does not let a translator or a member read, reveal or change the key", async () => {
     const page = getE2ePage();
     const { identity, organizationId, organizationSlug } = await provisionWorkspace(page);
@@ -397,6 +405,7 @@ describe("AI provider keys", () => {
     await translationPicker(page, OPENAI_MODEL).waitFor({ state: "visible" });
   }, 360_000);
 
+  // @journey translate.key.secret
   it("never uses the key for another workspace", async () => {
     const page = getE2ePage();
     const owner = await provisionWorkspace(page);
@@ -408,7 +417,7 @@ describe("AI provider keys", () => {
     const other = await provisionWorkspace(page);
     await openAiEngine(page, other.organizationSlug);
     await openAiRow(page)
-      .getByText(uiText(modelMessages.notConnected), { exact: true })
+      .getByText(uiText(defaultModelsMessages.notConnected), { exact: true })
       .waitFor({ state: "visible" });
     // Its admin can neither choose a model of the key, nor reveal it.
     const choice = await providerKeyRequest(page, other.organizationSlug, "PUT", "/models", {

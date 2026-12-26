@@ -15,6 +15,7 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/guideline-ingest-lambda",
     visibility = ["//visibility:private"],
     deps = [
+        "//internal/aipolicy",
         "//internal/guidelines",
         "//internal/guidelines/ingest",
         "//internal/guidelines/postgres",
@@ -54,6 +55,7 @@ go_integration_test(
         "//internal/guidelines/ingest",
         "//internal/objectstore",
         "//internal/objectstore/memory",
+        "//internal/testenv",
         "//internal/textextract",
         "@com_github_aws_aws_lambda_go//events",
         "@com_github_aws_aws_sdk_go_v2//aws",

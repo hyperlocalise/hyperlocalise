@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { createProjectVideoFrameTextRoutes } from "./project-video-frame-text.route";
+import { createProjectVideoRefinementsRoutes } from "./project-video-refinements.route";
 import { createProjectImageTextLayerRoutes } from "./project-image-text-layers.route";
 
 import { and, eq } from "drizzle-orm";
@@ -21,6 +22,7 @@ import { z } from "zod";
 import { canAccessStoredFile } from "@/api/auth/team-access";
 import type { AuthVariables } from "@/api/auth/workos";
 import { db, schema } from "@/lib/database/client";
+import { parseByteRange, sliceStream } from "@/lib/file-storage/byte-range";
 import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { projectIdSchema } from "@/lib/projects/identity/project-id";
@@ -45,6 +47,11 @@ const validateProjectAssetParams = validator("param", (value, c) => {
   return parsed.data;
 });
 
+/** The language of a translated image, video or document. A source file has none. */
+function translatedFileLocale(metadata: Record<string, unknown>) {
+  return typeof metadata.targetLocale === "string" ? metadata.targetLocale : undefined;
+}
+
 type CreateProjectAssetRoutesOptions = {
   fileStorageAdapter?: FileStorageAdapter;
 };
@@ -53,6 +60,7 @@ export function createProjectAssetRoutes(options: CreateProjectAssetRoutesOption
   return new Hono<{ Variables: AuthVariables }>()
     .route("/:fileId/text-layers", createProjectImageTextLayerRoutes(options))
     .route("/:fileId/frame-text", createProjectVideoFrameTextRoutes())
+    .route("/:fileId/refinements", createProjectVideoRefinementsRoutes())
     .get("/:fileId", validateProjectAssetParams, async (c) => {
       const params = c.req.valid("param");
       const organizationId = c.var.auth.organization.localOrganizationId;
@@ -74,6 +82,8 @@ export function createProjectAssetRoutes(options: CreateProjectAssetRoutesOption
           storageKey: schema.storedFiles.storageKey,
           filename: schema.storedFiles.filename,
           contentType: schema.storedFiles.contentType,
+          metadata: schema.storedFiles.metadata,
+          byteSize: schema.storedFiles.byteSize,
         })
         .from(schema.storedFiles)
         .where(
@@ -88,12 +98,24 @@ export function createProjectAssetRoutes(options: CreateProjectAssetRoutesOption
         !file ||
         (file.projectId !== null && file.projectId !== params.projectId) ||
         (access.kind === "team" &&
-          !(await canAccessStoredFile(c.var.auth, {
-            ...file,
-            viaProjectId: params.projectId,
-          })))
+          (!taskRouteAccessCovers(access, {
+            sourceFileId: params.fileId,
+            locale: translatedFileLocale(file.metadata),
+          }) ||
+            !(await canAccessStoredFile(
+              c.var.auth,
+              { ...file, viaProjectId: params.projectId },
+              { includeGrants: true },
+            ))))
       ) {
         return fileNotFoundResponse(c);
+      }
+
+      // Browsers can only jump to a moment of a video that is sent in parts.
+      const isVideo = file.contentType.startsWith("video/");
+      const range = isVideo ? parseByteRange(c.req.header("Range"), file.byteSize) : null;
+      if (range === "unsatisfiable") {
+        return c.body(null, 416, { "Content-Range": `bytes */${file.byteSize}` });
       }
 
       const storedObject = await getStoredFileStore(options.fileStorageAdapter).read(file);
@@ -114,6 +136,12 @@ export function createProjectAssetRoutes(options: CreateProjectAssetRoutesOption
       c.header("X-Content-Type-Options", "nosniff");
       c.header("Cache-Control", "private, max-age=60");
 
+      if (isVideo) c.header("Accept-Ranges", "bytes");
+      if (range) {
+        c.header("Content-Range", `bytes ${range.start}-${range.end}/${file.byteSize}`);
+        c.header("Content-Length", String(range.end - range.start + 1));
+        return c.body(sliceStream(storedObject.body, range), 206);
+      }
       return c.body(storedObject.body);
     });
 }

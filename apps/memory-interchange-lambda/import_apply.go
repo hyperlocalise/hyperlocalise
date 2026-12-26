@@ -45,22 +45,22 @@ func loadExistingEntriesForImport(
 		// A join, unlike "= any", stays fast when the planner's statistics are older than the memory's
 		// entries: it never compares every entry with every key.
 		rows, err := tx.Query(ctx, `
-			select e.id::text, e.external_key, e.target_locale
+			select e.id::text, e.external_key, e.target_locale, e.source_locale, e.source_text, e.target_text, e.review_status
 			from unnest($2::text[]) as k(external_key)
 			join memory_entries e on e.memory_id=$1 and e.external_key=k.external_key`, memoryID, batch)
 		if err != nil {
 			return nil, nil, err
 		}
 		for rows.Next() {
-			var id, targetLocale string
-			var externalKey *string
-			if err := rows.Scan(&id, &externalKey, &targetLocale); err != nil {
+			var entry memoryinterchange.ExistingEntry
+			var targetLocale string
+			if err := rows.Scan(&entry.ID, &entry.ExternalKey, &targetLocale, &entry.SourceLocale, &entry.SourceText, &entry.TargetText, &entry.ReviewStatus); err != nil {
 				rows.Close()
 				return nil, nil, err
 			}
-			if externalKey != nil && strings.TrimSpace(*externalKey) != "" {
-				existingByExternalKey[*externalKey] = memoryinterchange.ExistingEntry{ID: id, ExternalKey: externalKey}
-				keyLocales[*externalKey] = targetLocale
+			if key := entry.ExternalKey; key != nil && strings.TrimSpace(*key) != "" {
+				existingByExternalKey[*key] = entry
+				keyLocales[*key] = targetLocale
 			}
 		}
 		rows.Close()
@@ -109,7 +109,7 @@ func loadExistingEntriesForImport(
 			continue
 		}
 		rows, err := tx.Query(ctx, `
-			select e.id::text, e.source_locale, e.target_locale, e.normalized_source_text, e.context_key, e.external_key, e.target_text
+			select e.id::text, e.source_locale, e.target_locale, e.normalized_source_text, e.context_key, e.external_key, e.source_text, e.target_text, e.review_status
 			from unnest($2::text[], $3::text[], $4::text[], $5::text[]) as c(source_locale, target_locale, normalized_source_text, context_key)
 			join memory_entries e on e.memory_id=$1
 			  and e.source_locale=c.source_locale
@@ -122,14 +122,14 @@ func loadExistingEntriesForImport(
 			return nil, nil, err
 		}
 		for rows.Next() {
-			var id, sourceLocale, targetLocale, normalizedSourceText, contextKey, targetText string
-			var externalKey *string
-			if err := rows.Scan(&id, &sourceLocale, &targetLocale, &normalizedSourceText, &contextKey, &externalKey, &targetText); err != nil {
+			var entry memoryinterchange.ExistingEntry
+			var targetLocale, normalizedSourceText, contextKey string
+			if err := rows.Scan(&entry.ID, &entry.SourceLocale, &targetLocale, &normalizedSourceText, &contextKey, &entry.ExternalKey, &entry.SourceText, &entry.TargetText, &entry.ReviewStatus); err != nil {
 				rows.Close()
 				return nil, nil, err
 			}
-			key := memoryinterchange.EntryLookupKey(sourceLocale, targetLocale, normalizedSourceText, contextKey)
-			existingBySourceKey[key] = memoryinterchange.ExistingEntry{ID: id, ExternalKey: externalKey, TargetText: targetText}
+			key := memoryinterchange.EntryLookupKey(entry.SourceLocale, targetLocale, normalizedSourceText, contextKey)
+			existingBySourceKey[key] = entry
 		}
 		rows.Close()
 		if err := rows.Err(); err != nil {

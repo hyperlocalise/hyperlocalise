@@ -10,17 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable, observable, runInAction } from "mobx";
+import { makeAutoObservable, observable } from "mobx";
 
-import type { MultilingualDrafts } from "@/components/content-editor/multilingual/content-editor-multilingual-drafts";
-import type {
-  ContentEditorSegmentConcordanceResult,
-  ContentEditorWorkspaceServices,
-} from "@/components/content-editor/shared/dependencies";
-import type {
-  ContentEditorFormatCheck,
-  ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+import type { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
+import type { ContentEditorSegmentConcordanceResult } from "@/components/content-editor/shared/dependencies";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 /** The Multilingual cell the tool panels follow: its string, its column's language and its text. */
 export type ContentEditorPanelLocaleFocus = {
@@ -48,18 +42,14 @@ function entryKey(segmentId: string, locale: string) {
 /**
  * Lets the tool panels follow a Multilingual cell in a language other than the file's.
  * TM, glossary and QA results are kept per string and language, apart from the file's own.
+ * {@link ContentEditorPanelLocaleController} fetches them.
  */
 export class ContentEditorPanelLocaleStore {
   focus: ContentEditorPanelLocaleFocus | null = null;
   readonly entries = observable.map<string, LocaleEntry>();
-  private generation = 0;
 
   constructor(private readonly drafts: MultilingualDrafts) {
-    makeAutoObservable<this, "drafts" | "generation">(
-      this,
-      { drafts: false, generation: false },
-      { autoBind: true },
-    );
+    makeAutoObservable<this, "drafts">(this, { drafts: false }, { autoBind: true });
   }
 
   /** The cell's text as it stands, including an unsaved edit. */
@@ -79,15 +69,16 @@ export class ContentEditorPanelLocaleStore {
   }
 
   get entry(): LocaleEntry | undefined {
-    return this.focus
-      ? this.entries.get(entryKey(this.focus.segmentId, this.focus.locale))
-      : undefined;
+    return this.focus ? this.entryFor(this.focus.segmentId, this.focus.locale) : undefined;
+  }
+
+  entryFor(segmentId: string, locale: string): LocaleEntry | undefined {
+    return this.entries.get(entryKey(segmentId, locale));
   }
 
   resetForFileScope() {
     this.focus = null;
     this.entries.clear();
-    this.generation += 1;
   }
 
   setFocus(focus: ContentEditorPanelLocaleFocus | null) {
@@ -109,58 +100,30 @@ export class ContentEditorPanelLocaleStore {
     return entry;
   }
 
-  /** Loads the string's TM and glossary for the cell's language, then checks its text. */
-  async load(
-    segment: ContentEditorSegment,
-    services: ContentEditorWorkspaceServices | undefined,
-    { force = false }: { force?: boolean } = {},
-  ) {
-    const entry = this.ensureEntry(segment.id, segment.targetLocale);
-    const lookup = services?.lookupSegmentConcordance;
-    if (lookup && (force || (!entry.concordance && !entry.concordanceLoading))) {
-      entry.concordanceLoading = true;
-      try {
-        const concordance = await lookup(segment);
-        runInAction(() => {
-          entry.concordance = concordance;
-        });
-      } catch {
-        runInAction(() => {
-          entry.concordance = { glossaryTerms: [], translationMemoryMatches: [] };
-        });
-      } finally {
-        runInAction(() => {
-          entry.concordanceLoading = false;
-        });
-      }
-    }
-    await this.check(segment, services);
+  startLookup(segmentId: string, locale: string) {
+    this.ensureEntry(segmentId, locale).concordanceLoading = true;
   }
 
-  /** Runs the format checks on the cell's saved text for its language. */
-  async check(segment: ContentEditorSegment, services: ContentEditorWorkspaceServices | undefined) {
-    const validate = services?.validateFormat;
-    if (!validate) {
-      return;
-    }
-    const entry = this.ensureEntry(segment.id, segment.targetLocale);
-    const generation = ++this.generation;
-    entry.checking = true;
-    try {
-      const checks = await validate(segment, segment.targetText, entry.concordance?.glossaryTerms);
-      if (generation === this.generation) {
-        runInAction(() => {
-          entry.formatChecks = checks;
-        });
-      }
-    } catch {
-      // A failed check leaves the last result; the cell's own save reports errors.
-    } finally {
-      if (generation === this.generation) {
-        runInAction(() => {
-          entry.checking = false;
-        });
-      }
+  finishLookup(
+    segmentId: string,
+    locale: string,
+    concordance: ContentEditorSegmentConcordanceResult,
+  ) {
+    const entry = this.ensureEntry(segmentId, locale);
+    entry.concordance = concordance;
+    entry.concordanceLoading = false;
+  }
+
+  startCheck(segmentId: string, locale: string) {
+    this.ensureEntry(segmentId, locale).checking = true;
+  }
+
+  /** Without `checks` the check failed, and the last result stays. */
+  finishCheck(segmentId: string, locale: string, checks?: ContentEditorFormatCheck[]) {
+    const entry = this.ensureEntry(segmentId, locale);
+    entry.checking = false;
+    if (checks) {
+      entry.formatChecks = checks;
     }
   }
 
@@ -168,13 +131,13 @@ export class ContentEditorPanelLocaleStore {
     this.ensureEntry(segmentId, locale).commentCount = count;
   }
 
-  /** Puts `text` in the cell and saves it, as typing in the cell would. */
-  writeText(text: string, save: (text: string) => Promise<void>) {
+  /** Puts `text` in the followed cell's draft, as typing in the cell would, and returns the draft. */
+  changeText(text: string) {
     if (!this.focus) {
-      return;
+      return null;
     }
     const draft = this.drafts.get(this.focus.cellKey, this.text);
     draft.change(text);
-    return draft.save(save);
+    return draft;
   }
 }

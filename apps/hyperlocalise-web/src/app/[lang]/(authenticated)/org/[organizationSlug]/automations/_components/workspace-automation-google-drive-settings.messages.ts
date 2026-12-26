@@ -28,23 +28,23 @@ export const workspaceAutomationGoogleDriveSettingsMessages = defineMessages({
     description: "Label for how translated Drive files are named or placed",
   },
   prefix: {
-    id: "Wsp7fFKzfm",
-    defaultMessage: "Prefix with locale — [vi-VN] overview.docx",
+    id: "hrS1iSH2zv",
+    defaultMessage: "Prefix with locale: [vi-VN] overview.docx",
     description: "Google Drive translation output option: locale prefix",
   },
   suffix: {
-    id: "4gTVuYuFjY",
-    defaultMessage: "Suffix with locale — overview [vi-VN].docx",
+    id: "Rxf1D4q3a2",
+    defaultMessage: "Suffix with locale: overview [vi-VN].docx",
     description: "Google Drive translation output option: locale suffix",
   },
   underscore: {
-    id: "+d/T9QKI1U",
-    defaultMessage: "Underscore separator — overview_vi-VN.docx",
+    id: "usHz9vc+8S",
+    defaultMessage: "Underscore separator: overview_vi-VN.docx",
     description: "Google Drive translation output option: underscore locale",
   },
   folder: {
-    id: "TWyi7AS4VO",
-    defaultMessage: "Folder per language — vi-VN/overview.docx",
+    id: "vckspsBVAM",
+    defaultMessage: "Folder per language: vi-VN/overview.docx",
     description: "Google Drive translation output option: locale folder",
   },
   includeTranslatedFiles: {

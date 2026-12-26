@@ -36,6 +36,7 @@ import {
   createIntercomArticlesClient,
   getIntercomArticle,
   intercomArticleToImportPayload,
+  intercomErrorMessage,
   listIntercomArticlesSince,
   listIntercomHelpCenters,
   loadIntercomArticleForImport,
@@ -155,6 +156,8 @@ export async function runImportIntercomArticles(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   workflowRunId?: string | null;
+  /** Where new articles go. Without it, a folder named after the Help Center as it is now. */
+  projectFolder?: string;
 }): Promise<ImportIntercomArticlesResult> {
   const { intercom, projectId, helpCenterId } = readIntercomConfig(input.automation);
   const importScopeKey = buildIntercomImportScopeKey({
@@ -224,20 +227,42 @@ export async function runImportIntercomArticles(input: {
     .where(eq(schema.intercomSyncCursors.automationId, input.automation.id))
     .limit(1);
 
-  const storedScopeKey = readIntercomImportScopeCursor(cursorRow?.listCursor);
-  const importScopeChanged = storedScopeKey !== importScopeKey;
+  const helpCenterLocales =
+    intercom.helpCenterLocales.length > 0 ? intercom.helpCenterLocales : intercom.targetLocales;
+  const projectTargetLocales = Array.isArray(project.targetLocales)
+    ? project.targetLocales.filter((locale): locale is string => typeof locale === "string")
+    : [];
+  const localeMappingInput = {
+    projectSourceLocale: project.sourceLocale ?? "en",
+    projectTargetLocales,
+    configuredSourceLocale: intercom.sourceLocale,
+    configuredTargetLocales: intercom.targetLocales.length > 0 ? intercom.targetLocales : undefined,
+  };
 
-  if (importScopeChanged) {
-    await writeIfCurrent((tx) =>
-      archiveOutOfScopeMappings({
-        organizationId: input.organizationId,
-        automationId: input.automation.id,
-        projectId,
-        helpCenterId,
-        client: tx,
-      }),
-    );
+  const localeMapping = mapProjectLocalesToIntercom({
+    ...localeMappingInput,
+    intercomLocales: helpCenterLocales,
+  });
+
+  const sourceIntercomLocale = localeMapping.sourceIntercomLocale;
+  if (!sourceIntercomLocale) {
+    throw new Error("intercom_source_locale_unmapped");
   }
+
+  const existingTranslationPolicy =
+    intercom.existingTranslationPolicy ?? DEFAULT_INTERCOM_EXISTING_TRANSLATION_POLICY;
+  // After a change of any of these, articles that did not change have to be looked at too.
+  const importSettingsKey = JSON.stringify([
+    importScopeKey,
+    sourceIntercomLocale,
+    projectTargetLocales,
+    helpCenterLocales,
+    intercom.targetLocales,
+    intercom.includeDrafts,
+    existingTranslationPolicy,
+  ]);
+  const importScopeChanged =
+    readIntercomImportScopeCursor(cursorRow?.listCursor) !== importSettingsKey;
 
   const watermarkUpdatedAt =
     importScopeChanged || !cursorRow?.watermarkUpdatedAt
@@ -255,6 +280,8 @@ export async function runImportIntercomArticles(input: {
     includeDrafts: intercom.includeDrafts,
     helpCenterId,
     collectionIds: intercom.collectionIds,
+  }).catch((error: unknown) => {
+    throw new Error(intercomErrorMessage(error), { cause: error });
   });
   if (needsReconcile) {
     await writeIfCurrent((tx) =>
@@ -321,31 +348,10 @@ export async function runImportIntercomArticles(input: {
   const sourcePathByArticleId = assignIntercomArticleSourcePaths({
     helpCenterId,
     helpCenterName,
+    projectFolder: input.projectFolder,
     articles,
     existingMappings,
   });
-
-  const helpCenterLocales =
-    intercom.helpCenterLocales.length > 0 ? intercom.helpCenterLocales : intercom.targetLocales;
-  const projectTargetLocales = Array.isArray(project.targetLocales)
-    ? project.targetLocales.filter((locale): locale is string => typeof locale === "string")
-    : [];
-  const localeMappingInput = {
-    projectSourceLocale: project.sourceLocale ?? "en",
-    projectTargetLocales,
-    configuredSourceLocale: intercom.sourceLocale,
-    configuredTargetLocales: intercom.targetLocales.length > 0 ? intercom.targetLocales : undefined,
-  };
-
-  const localeMapping = mapProjectLocalesToIntercom({
-    ...localeMappingInput,
-    intercomLocales: helpCenterLocales,
-  });
-
-  const sourceIntercomLocale = localeMapping.sourceIntercomLocale;
-  if (!sourceIntercomLocale) {
-    throw new Error("intercom_source_locale_unmapped");
-  }
 
   const openJobs = await loadOpenIntercomFileTranslationJobs({
     organizationId: input.organizationId,
@@ -362,6 +368,7 @@ export async function runImportIntercomArticles(input: {
           helpCenterId,
           articleId: article.id,
           helpCenterName,
+          projectFolder: input.projectFolder,
           articleTitle: article.title,
         });
 
@@ -429,7 +436,7 @@ export async function runImportIntercomArticles(input: {
             return {
               outcome: "failed" as const,
               articleId: article.id,
-              updatedAt: article.updatedAt,
+              updatedAt: article.lastEditedAt,
               translationsImported: 0,
               translationsSkipped: 0,
               translationsFailed: 0,
@@ -486,7 +493,7 @@ export async function runImportIntercomArticles(input: {
             return {
               outcome: "failed" as const,
               articleId: article.id,
-              updatedAt: article.updatedAt,
+              updatedAt: article.lastEditedAt,
               translationsImported: 0,
               translationsSkipped: 0,
               translationsFailed: 0,
@@ -509,10 +516,12 @@ export async function runImportIntercomArticles(input: {
           sourcePath,
           articleId: article.id,
           localeMapping: articleLocaleMapping,
+          sourceMarkdown: serializeIntercomArticleMarkdown(payload),
           localeContent: detailedArticle.localeContent,
-          policy:
-            intercom.existingTranslationPolicy ?? DEFAULT_INTERCOM_EXISTING_TRANSLATION_POLICY,
+          policy: existingTranslationPolicy,
           storedImportedHashes: existing?.importedTranslationHashes ?? {},
+          pushedRecords: existing?.lastPushContentHash,
+          ignoreSeen: importScopeChanged || latestVersion === null,
           assertConfigStillCurrent: () =>
             assertLiveIntercomAutomationConfigVersion(db, {
               organizationId: input.organizationId,
@@ -524,7 +533,8 @@ export async function runImportIntercomArticles(input: {
         });
 
         const didImportTranslations = translationResult.importedLocales.length > 0;
-        if (!sourceUnchanged || didImportTranslations) {
+        const didFail = translationResult.failedLocales.length > 0;
+        if (!sourceUnchanged || didImportTranslations || didFail) {
           await writeIfCurrent((tx) =>
             upsertSyncState({
               organizationId: input.organizationId,
@@ -535,8 +545,13 @@ export async function runImportIntercomArticles(input: {
               sourcePath,
               contentHash,
               sourceLocale: sourceIntercomLocale,
-              status: "active",
-              lastError: null,
+              // The next import looks at failed articles again.
+              status: didFail ? "import_failed" : "active",
+              lastError: didFail
+                ? {
+                    message: `Could not import ${translationResult.failedLocales.join(", ")} from Intercom.`,
+                  }
+                : null,
               lastImportedAt: new Date(),
               importedTranslationHashes: translationResult.importedTranslationHashes,
               articleLocaleContentKeys,
@@ -594,7 +609,7 @@ export async function runImportIntercomArticles(input: {
             translationsFailed: translationResult.failedLocales.length,
           }),
           articleId: article.id,
-          updatedAt: article.updatedAt,
+          updatedAt: article.lastEditedAt,
           jobId,
           translationsImported: translationResult.importedLocales.length,
           translationsSkipped: translationResult.skippedLocales.length,
@@ -634,7 +649,7 @@ export async function runImportIntercomArticles(input: {
         return {
           outcome: "failed" as const,
           articleId: article.id,
-          updatedAt: article.updatedAt,
+          updatedAt: article.lastEditedAt,
           translationsImported: 0,
           translationsSkipped: 0,
           translationsFailed: 0,
@@ -695,14 +710,14 @@ export async function runImportIntercomArticles(input: {
           automationId: input.automation.id,
           organizationId: input.organizationId,
           watermarkUpdatedAt: watermark,
-          listCursor: encodeIntercomImportScopeCursor(importScopeKey),
+          listCursor: encodeIntercomImportScopeCursor(importSettingsKey),
           lastReconcileAt: shouldRecordReconcile ? new Date() : null,
         })
         .onConflictDoUpdate({
           target: schema.intercomSyncCursors.automationId,
           set: {
             ...(importScopeChanged || watermark ? { watermarkUpdatedAt: watermark } : {}),
-            listCursor: encodeIntercomImportScopeCursor(importScopeKey),
+            listCursor: encodeIntercomImportScopeCursor(importSettingsKey),
             ...(shouldRecordReconcile
               ? { lastReconcileAt: new Date() }
               : importScopeChanged
@@ -731,7 +746,7 @@ async function archiveOutOfScopeMappings(input: {
   automationId: string;
   projectId: string;
   helpCenterId: string;
-  inScopeArticleIds?: readonly string[];
+  inScopeArticleIds: readonly string[];
   client: DatabaseClient;
 }) {
   const scopeFilter = and(
@@ -740,26 +755,6 @@ async function archiveOutOfScopeMappings(input: {
     inArray(schema.intercomArticleSyncStates.status, ["active", "import_failed", "push_failed"]),
   );
 
-  if (input.inScopeArticleIds && input.inScopeArticleIds.length === 0) {
-    await input.client
-      .update(schema.intercomArticleSyncStates)
-      .set({
-        status: "archived",
-        updatedAt: new Date(),
-      })
-      .where(scopeFilter);
-    return;
-  }
-
-  const targetMismatch = or(
-    ne(schema.intercomArticleSyncStates.projectId, input.projectId),
-    ne(schema.intercomArticleSyncStates.helpCenterId, input.helpCenterId),
-  );
-  const articleOutOfScope =
-    input.inScopeArticleIds && input.inScopeArticleIds.length > 0
-      ? notInArray(schema.intercomArticleSyncStates.articleId, [...input.inScopeArticleIds])
-      : undefined;
-
   await input.client
     .update(schema.intercomArticleSyncStates)
     .set({
@@ -767,7 +762,14 @@ async function archiveOutOfScopeMappings(input: {
       updatedAt: new Date(),
     })
     .where(
-      and(scopeFilter, articleOutOfScope ? or(targetMismatch, articleOutOfScope) : targetMismatch),
+      and(
+        scopeFilter,
+        or(
+          ne(schema.intercomArticleSyncStates.projectId, input.projectId),
+          ne(schema.intercomArticleSyncStates.helpCenterId, input.helpCenterId),
+          notInArray(schema.intercomArticleSyncStates.articleId, [...input.inScopeArticleIds]),
+        ),
+      ),
     );
 }
 

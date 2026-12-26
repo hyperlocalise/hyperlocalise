@@ -1,7 +1,7 @@
 // Package qapolicy validates a project's QA check policy (projects.qa_check_policy) and QA
 // scoring policy (projects.qa_scoring_policy). go-svc's QA settings endpoint and project
 // templates (internal/projecttemplate) share these rules. The web app mirrors them in
-// apps/hyperlocalise-web/src/lib/qa/qa-policy.ts and qa-scoring.ts.
+// apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts and qa-scoring.ts.
 package qapolicy
 
 import (
@@ -9,6 +9,8 @@ import (
 	"errors"
 	"math"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 )
 
 // CheckTypes are the QA checks a check policy must configure.
@@ -17,9 +19,13 @@ var CheckTypes = map[string]struct{}{
 	"length": {}, "placeholder_mismatch": {}, "glossary_violation": {}, "format": {}, "spelling": {},
 	"numbers_mismatch": {}, "punctuation_mismatch": {}, "character_case_mismatch": {},
 	"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {}, "whitespace_mismatch": {},
+	CustomCheckType: {},
 }
 
-// Domains mirrors qaDomains in apps/hyperlocalise-web/src/lib/qa/quality-domains.ts.
+// CustomCheckType is the check that runs the rules a project wrote itself.
+const CustomCheckType = "custom_check"
+
+// Domains mirrors qaDomains in apps/hyperlocalise-web/src/packages/qa/setting-checks/quality-domains.ts.
 var Domains = map[string]struct{}{"general": {}, "medical": {}, "legal": {}, "financial": {}}
 
 // MQMSeverities are the MQM 2.0 severities (see qaMqmWeights in apps/go-svc/qa-report-mqm.go).
@@ -47,7 +53,7 @@ var (
 	ErrInvalidScoringPolicy = errors.New("invalid QA scoring policy")
 )
 
-// CheckSetting mirrors QaCheckSetting in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// CheckSetting mirrors QaCheckSetting in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 type CheckSetting struct {
 	Enabled  bool   `json:"enabled"`
 	Severity string `json:"severity"`
@@ -56,6 +62,8 @@ type CheckSetting struct {
 	Dismissible *bool `json:"dismissible,omitempty"`
 	// Locales replaces Enabled and Severity for the target locales it names.
 	Locales map[string]CheckLocaleSetting `json:"locales,omitempty"`
+	// Rules are the project's own rules. Only custom_check has them.
+	Rules []segmentvalidate.CustomCheck `json:"rules,omitempty"`
 }
 
 // CheckLocaleSetting is a check's level for one target locale.
@@ -64,7 +72,7 @@ type CheckLocaleSetting struct {
 	Severity string `json:"severity"`
 }
 
-// ScoringSetting mirrors QaScoringPolicy in apps/hyperlocalise-web/src/lib/qa/qa-scoring.ts.
+// ScoringSetting mirrors QaScoringPolicy in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-scoring.ts.
 type ScoringSetting struct {
 	Enabled             bool              `json:"enabled"`
 	PassThreshold       float64           `json:"passThreshold"`
@@ -94,13 +102,13 @@ func (setting *ScoringSetting) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// NormalizeLocale matches normalizeQaLocale in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// NormalizeLocale matches normalizeQaLocale in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 func NormalizeLocale(locale string) string {
 	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(locale), "_", "-"))
 }
 
 // DefaultCheckPolicy is the policy of a project that has none. It matches DEFAULT_QA_POLICY in
-// apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 func DefaultCheckPolicy() map[string]CheckSetting {
 	return map[string]CheckSetting{
 		"not_localized":           {Enabled: true, Severity: "error"},
@@ -119,6 +127,7 @@ func DefaultCheckPolicy() map[string]CheckSetting {
 		"guideline":               {Enabled: false, Severity: "warning"},
 		"quality_estimate":        {Enabled: false, Severity: "warning"},
 		"whitespace_mismatch":     {Enabled: true, Severity: "warning"},
+		CustomCheckType:           {Enabled: true, Severity: "warning"},
 	}
 }
 
@@ -126,7 +135,7 @@ func DefaultCheckPolicy() map[string]CheckSetting {
 // existed, when leading, trailing and non-breaking space differences were part of format. It
 // keeps format on or off, per locale too, but as a warning: a project that turned format off
 // sees no whitespace findings, and one that kept format blocking does not have whitespace block.
-// It matches whitespaceFromFormat in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// It matches whitespaceFromFormat in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 func WhitespaceFromFormat(format CheckSetting, hasFormat bool) CheckSetting {
 	if !hasFormat {
 		return CheckSetting{Enabled: true, Severity: "warning"}
@@ -143,7 +152,7 @@ func WhitespaceFromFormat(format CheckSetting, hasFormat bool) CheckSetting {
 
 // mustFixByDefault are the checks whose Dismissible reads as false when the stored rule leaves it
 // out: a translation over its character limit is refused unless the project lets translators
-// save past it. It matches MUST_FIX_BY_DEFAULT in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// save past it. It matches MUST_FIX_BY_DEFAULT in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 var mustFixByDefault = map[string]struct{}{"length": {}}
 
 // WithDefaultDismissible fills a rule's missing Dismissible with its check's default. Read every
@@ -166,7 +175,7 @@ func notDismissible() *bool {
 
 // MustFix reports whether an open finding of this check stops a task in locale from being marked
 // done: the check is on, blocking, and not dismissible. It matches isQaCheckMustFix in
-// apps/hyperlocalise-web/src/lib/qa/qa-policy.ts. A nil Dismissible reads as true here, so pass
+// apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts. A nil Dismissible reads as true here, so pass
 // the rule through WithDefaultDismissible first.
 func (setting CheckSetting) MustFix(locale string) bool {
 	if setting.Dismissible == nil || *setting.Dismissible {
@@ -202,12 +211,22 @@ func ValidCheckPolicy(checks map[string]CheckSetting) bool {
 		format, hasFormat := checks["format"]
 		checks["whitespace_mismatch"] = WhitespaceFromFormat(format, hasFormat)
 	}
+	if _, ok := checks[CustomCheckType]; !ok {
+		checks[CustomCheckType] = CheckSetting{Enabled: true, Severity: "warning"}
+	}
 	if len(checks) != len(CheckTypes) {
 		return false
 	}
 	for key, rule := range checks {
 		if _, ok := CheckTypes[key]; !ok || !validSeverity(rule.Severity) {
 			return false
+		}
+		if len(rule.Rules) > 0 {
+			rules, err := segmentvalidate.NormalizeCustomChecks(rule.Rules)
+			if err != nil || key != CustomCheckType {
+				return false
+			}
+			rule.Rules = rules
 		}
 		if len(rule.Locales) > MaxCheckLocaleOverrides {
 			return false
@@ -228,6 +247,25 @@ func ValidCheckPolicy(checks map[string]CheckSetting) bool {
 		checks[key] = rule
 	}
 	return true
+}
+
+// CustomChecks is the project's own rules of a stored check policy, ready to run on strings in
+// locale. It has none when the policy is missing or unreadable, or turns the check off there.
+func CustomChecks(policy []byte, locale string) []segmentvalidate.CompiledCustomCheck {
+	var stored struct {
+		Custom CheckSetting `json:"custom_check"`
+	}
+	if len(policy) == 0 || json.Unmarshal(policy, &stored) != nil || len(stored.Custom.Rules) == 0 {
+		return nil
+	}
+	enabled := stored.Custom.Enabled
+	if override, ok := stored.Custom.Locales[NormalizeLocale(locale)]; ok {
+		enabled = override.Enabled
+	}
+	if !enabled {
+		return nil
+	}
+	return segmentvalidate.CompileCustomChecks(stored.Custom.Rules)
 }
 
 // ValidScoring reports whether setting is a valid scoring policy, filling empty maps and the

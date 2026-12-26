@@ -14,8 +14,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
-import { projectFileMessageFormatDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-message-format-dialog.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
+import { placeholderFormatDialogMessages } from "@/packages/files/changing-files/placeholder-format-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -37,12 +37,12 @@ import {
   saveFileSetting,
 } from "../helpers/file-settings";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { expectToast, openJobPage } from "../helpers/job-page-fixture";
+import { openJobPage } from "../helpers/job-page-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
 import {
   confirmMerge,
   createBranch,
-  hideRemovedSwitch,
+  hideRemovedCheckbox,
   mergeButton,
   openBranchesPage,
   openMergeDialog,
@@ -60,12 +60,13 @@ import {
 import { uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 420_000;
 const PAGE_TIMEOUT_MS = 30_000;
 const TARGET_LOCALE = "fr-FR";
 const BRANCH = "release-checkout";
-const { mergeUseBase, mergeUseBranch } = projectBranchesPageContentMessages;
+const { mergeUseBase, mergeUseBranch } = branchesPageMessages;
 
 /** What `main` holds when the branch is made. */
 const BASE = {
@@ -105,6 +106,7 @@ async function expectMerged(projectId: string, branchName: string) {
 describe("what merging a version branch carries to its parent", () => {
   useE2eBrowser();
 
+  // @journey branch.merge.removed
   it.each([
     { does: "keeps", hide: false, hidden: [], shown: BASE },
     { does: "hides", hide: true, hidden: ["help"], shown: WITHOUT_HELP },
@@ -121,8 +123,8 @@ describe("what merging a version branch carries to its parent", () => {
         conflicted: 0,
         removed: 1,
       });
-      expect(await hideRemovedSwitch(dialog).isChecked()).toBe(false);
-      if (hide) await hideRemovedSwitch(dialog).click();
+      expect(await hideRemovedCheckbox(dialog).isChecked()).toBe(false);
+      if (hide) await hideRemovedCheckbox(dialog).click();
       await confirmMerge(page, dialog, BRANCH, mergeUseBase);
 
       // Hidden at most: the string and its translation stay in the database.
@@ -139,6 +141,7 @@ describe("what merging a version branch carries to its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.files
   it(
     "brings a new file with its strings, their order, translations and settings",
     async () => {
@@ -167,11 +170,14 @@ describe("what merging a version branch carries to its parent", () => {
 
       const settings = await openFileSetting(page, project, file, "placeholderFormat", BRANCH);
       await settings
-        .getByLabel(uiText(projectFileMessageFormatDialogMessages.formatLabel), { exact: true })
+        .getByRole("combobox", {
+          name: uiText(placeholderFormatDialogMessages.formatLabel),
+          exact: true,
+        })
         .click();
       await page
         .getByRole("option", {
-          name: uiText(projectFileMessageFormatDialogMessages.formatIcu),
+          name: uiText(placeholderFormatDialogMessages.formatIcu),
           exact: true,
         })
         .click();
@@ -210,6 +216,7 @@ describe("what merging a version branch carries to its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.history
   it(
     "moves the branch's jobs and the history of its translations",
     async () => {
@@ -290,6 +297,7 @@ describe("what merging a version branch carries to its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.status
   it(
     "does not overwrite a translation locked on the parent",
     async () => {
@@ -314,6 +322,7 @@ describe("what merging a version branch carries to its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.status
   it.each([
     { setting: "needs_review", status: "needs_review" },
     { setting: "stay_approved", status: "approved" },
@@ -341,6 +350,7 @@ describe("what merging a version branch carries to its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.child
   it(
     "merges a child into its own parent, and the parent only after it",
     async () => {
@@ -357,14 +367,14 @@ describe("what merging a version branch carries to its parent", () => {
       });
       await submitMerge(page, dialog, mergeUseBase);
       // go-svc's own words, which the page shows as they come.
-      await expectToast(page, "Merge or delete child branches first.");
+      await expectFailure(page, "Merge or delete child branches first.");
       expect(await readBranchStatus(projectId, BRANCH)).toBe("active");
       expect(await readStrings(projectId, BRANCH)).toEqual(BASE);
 
       const counts = { added: 0, changed: 1, conflicted: 0, removed: 1 };
       const merged = { ...BASE, pay: reworded };
       dialog = await openMergeDialog(page, await openBranchesPage(page, project), child, counts);
-      await hideRemovedSwitch(dialog).click();
+      await hideRemovedCheckbox(dialog).click();
       await confirmMerge(page, dialog, child, mergeUseBase);
       await expectMerged(projectId, child);
       expect(await readStrings(projectId, BRANCH)).toEqual(merged);
@@ -375,7 +385,7 @@ describe("what merging a version branch carries to its parent", () => {
 
       // The child is merged, so its parent can merge, with what the child changed and removed.
       dialog = await openMergeDialog(page, await openBranchesPage(page, project), BRANCH, counts);
-      await hideRemovedSwitch(dialog).click();
+      await hideRemovedCheckbox(dialog).click();
       await confirmMerge(page, dialog, BRANCH, mergeUseBase);
       await expectMerged(projectId, BRANCH);
       expect(await readStrings(projectId, "main")).toEqual(merged);
@@ -384,6 +394,7 @@ describe("what merging a version branch carries to its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.merge.child
   it(
     "merges into a protected parent, and only once",
     async () => {

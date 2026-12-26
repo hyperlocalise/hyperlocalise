@@ -13,7 +13,10 @@
 import { and, desc, eq, gte, or } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
+import { isErr } from "@/lib/primitives/result/results";
 
+import { ContentfulManagementClient } from "./client";
+import { loadContentfulConnectionWithToken } from "./contentful-connection-access";
 import type { ContentfulWebhookEvent } from "./types";
 import { isPublishFromHyperlocaliseWriteback } from "./webhook";
 
@@ -79,10 +82,6 @@ export async function isContentfulPublishFromRecentHyperlocaliseWriteback(input:
   entryId: string;
   publishedVersion: number | null;
 }) {
-  if (input.publishedVersion === null) {
-    return false;
-  }
-
   const cutoff = new Date(Date.now() - 15 * 60 * 1000);
   const recentRuns = await db
     .select({
@@ -105,18 +104,43 @@ export async function isContentfulPublishFromRecentHyperlocaliseWriteback(input:
     .orderBy(desc(schema.contentfulTranslationRuns.completedAt))
     .limit(5);
 
-  return recentRuns.some((run) => {
-    const summary = run.writebackSummary as ContentfulWritebackSummary;
-    if ((summary.localeValuesWritten ?? 0) === 0) {
-      return false;
-    }
-    return isPublishFromHyperlocaliseWriteback({
-      publishedVersion: input.publishedVersion,
-      writebackContentfulVersion:
-        typeof summary.contentfulVersion === "number" ? summary.contentfulVersion : null,
-      writebackCompletedAt: run.completedAt,
-    });
+  const writebacks = recentRuns.flatMap((run) => {
+    const { contentfulVersion, localeValuesWritten = 0 } =
+      run.writebackSummary as ContentfulWritebackSummary;
+    return localeValuesWritten > 0 && typeof contentfulVersion === "number"
+      ? [{ version: contentfulVersion, completedAt: run.completedAt }]
+      : [];
   });
+  if (writebacks.length === 0) {
+    return false;
+  }
+
+  // Contentful's publish events carry a revision, not the version that a write gave the entry.
+  const publishedVersion = input.publishedVersion ?? (await readPublishedVersion(input));
+  return writebacks.some(({ version, completedAt }) =>
+    isPublishFromHyperlocaliseWriteback({
+      publishedVersion,
+      writebackContentfulVersion: version,
+      writebackCompletedAt: completedAt,
+    }),
+  );
+}
+
+async function readPublishedVersion(input: {
+  organizationId: string;
+  connectionId: string;
+  entryId: string;
+}): Promise<number | null> {
+  const loaded = await loadContentfulConnectionWithToken(input);
+  if (!loaded) {
+    return null;
+  }
+  const entry = await new ContentfulManagementClient({
+    accessToken: loaded.token,
+    spaceId: loaded.connection.spaceId,
+    environmentId: loaded.connection.environmentId,
+  }).getEntry(input.entryId);
+  return isErr(entry) ? null : (entry.value.sys.publishedVersion ?? null);
 }
 
 const CONTENTFUL_TRANSLATION_RUN_IN_PROGRESS_STATUSES = new Set(["queued", "running"]);

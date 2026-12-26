@@ -136,7 +136,7 @@ async function resolveNativeMcpProject(
       targetLocales: schema.projects.targetLocales,
     })
     .from(schema.projects)
-    .where(await ownedProjectWhere(apiAuth, target.projectId))
+    .where(await ownedProjectWhere(apiAuth, target.projectId, { includeGrants: true }))
     .limit(1);
 
   if (!project) {
@@ -349,6 +349,10 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
               "Translation has invalid placeholders or ICU syntax",
               { issues: result.issues },
             );
+          case "qa_must_fix_failed":
+          case "qa_check_unavailable":
+          case "source_review_pending":
+            return mcpToolError(result.error, result.message);
         }
       }
 
@@ -455,6 +459,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
             ok: false as const,
             error: result.error,
             ...(result.error === "invalid_translation" ? { issues: result.issues } : {}),
+            ...("message" in result ? { message: result.message } : {}),
           });
           continue;
         }

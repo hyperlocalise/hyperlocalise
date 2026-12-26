@@ -17,7 +17,7 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { glossaryImportMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
+import { glossaryImportMessages as messages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
 
 import {
   getE2ePage,
@@ -208,6 +208,7 @@ async function expectOnlyExports({ connection, glossary }: Workspace, times: num
 describe("importing a Crowdin glossary into a native glossary (HL-1752)", () => {
   useE2eBrowser();
 
+  // @journey term.import.crowdin
   it(
     "previews every concept, stores every language and term, and adds nothing the second time",
     async () => {
@@ -308,6 +309,7 @@ describe("importing a Crowdin glossary into a native glossary (HL-1752)", () => 
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.crowdin.failed
   it(
     "says why an export failed, keeps the glossary as it was, and imports it on a retry",
     async () => {
@@ -365,6 +367,7 @@ describe("importing a Crowdin glossary into a native glossary (HL-1752)", () => 
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.crowdin.failed
   it(
     "imports nothing from an empty Crowdin glossary and says so",
     async () => {
@@ -393,6 +396,7 @@ describe("importing a Crowdin glossary into a native glossary (HL-1752)", () => 
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.crowdin.failed
   it(
     "says what to connect when the workspace has no TMS",
     async () => {

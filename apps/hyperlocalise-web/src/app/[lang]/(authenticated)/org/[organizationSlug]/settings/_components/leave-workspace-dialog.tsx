@@ -12,30 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage } from "react-intl";
 
 import { finishLeavingWorkspaceAction } from "@/app/auth/leave-workspace/actions";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { clearSavedRowsForSignOut } from "@/lib/harmonia/saved-rows";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
-import { Row } from "@/components/ui/layout/row";
-import { List, ListItem } from "@/components/ui/list";
 
-import { leaveWorkspaceDialogMessages as messages } from "./leave-workspace-dialog.messages";
-import { SignOutIcon } from "@phosphor-icons/react";
+import { LeaveDialog } from "@/packages/workspace/managing-members/leave-dialog";
 
 export function leaveWorkspacePreviewQueryKey(organizationSlug: string) {
   return ["leave-workspace-preview", organizationSlug] as const;
@@ -108,172 +92,29 @@ export function LeaveWorkspaceDialog({
   // Lost access since the menu was opened, for example by leaving in another tab.
   const isNoLongerMember = isAlreadyLeft(preview.error);
   const isLeaving = leave.isPending || leave.isSuccess;
-  // Refused as the last admin: the focused Leave button goes away, so focus moves to Cancel.
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const refusedAsLastAdmin = leave.error instanceof LastAdminError;
-  useEffect(() => {
-    if (refusedAsLastAdmin) {
-      cancelRef.current?.focus();
-    }
-  }, [refusedAsLastAdmin]);
-  const canLeave = isNoLongerMember || (Boolean(preview.data) && !preview.isFetching);
   const close = () => {
-    if (isLeaving) {
-      return;
-    }
     leave.reset();
     onClose();
+    // So that the next opening loads afresh. What is on screen stays while the dialog fades out.
+    queryClient.removeQueries({ queryKey: leaveWorkspacePreviewQueryKey(organizationSlug) });
   };
 
   return (
-    <Dialog
+    <LeaveDialog
       open={open}
-      onOpenChange={(next) => !next && close()}
-      onOpenChangeComplete={(isOpen) => {
-        // Once it has faded out, so the next opening loads afresh instead of showing these lists.
-        if (!isOpen) {
-          queryClient.removeQueries({ queryKey: leaveWorkspacePreviewQueryKey(organizationSlug) });
-        }
-      }}
-    >
-      <DialogContent showCloseButton={!isLeaving} scroll="content">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} values={{ name: organizationName }} />
-          </DialogTitle>
-          <DialogDescription>
-            {isNoLongerMember ? null : <FormattedMessage {...messages.description} />}
-            {isOnlyWorkspace && !isNoLongerMember ? (
-              <>
-                {" "}
-                <FormattedMessage {...messages.onlyWorkspace} />
-              </>
-            ) : null}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4 text-sm">
-          {preview.isPending ? (
-            <Text tone="subtle" size="inherit" role="status">
-              <FormattedMessage {...messages.checking} />
-            </Text>
-          ) : null}
-
-          {isNoLongerMember ? (
-            <p role="alert">
-              <FormattedMessage {...messages.noLongerMember} />
-            </p>
-          ) : null}
-
-          {preview.isError && !isNoLongerMember ? (
-            <Row spacing="1.5u" alignX="spaceBetween" alignY="center" role="alert">
-              <Text tone="critical" size="inherit">
-                <FormattedMessage {...messages.checkFailed} />
-              </Text>
-              <Button type="button" variant="outline" size="sm" onClick={() => preview.refetch()}>
-                <FormattedMessage {...messages.tryAgain} />
-              </Button>
-            </Row>
-          ) : null}
-
-          {isLastAdmin ? (
-            <p role="alert">
-              <FormattedMessage {...messages.lastAdmin} />
-            </p>
-          ) : null}
-
-          {!isLastAdmin && preview.data && preview.data.apiKeys.length > 0 ? (
-            <Rows tagName="section" spacing="0.75u">
-              <Text weight="medium" size="inherit">
-                <FormattedMessage
-                  {...messages.apiKeys}
-                  values={{ count: preview.data.apiKeyTotal }}
-                />
-              </Text>
-              <List spacing="0.5u" tone="subtle">
-                {preview.data.apiKeys.map((key) => (
-                  <ListItem key={key.keyPrefix}>
-                    <Row spacing="1u">
-                      <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-                        {key.name}
-                      </Text>
-                      <code className="shrink-0 font-mono text-xs">{key.keyPrefix}…</code>
-                    </Row>
-                  </ListItem>
-                ))}
-                <MoreItems total={preview.data.apiKeyTotal} shown={preview.data.apiKeys.length} />
-              </List>
-            </Rows>
-          ) : null}
-
-          {!isLastAdmin && preview.data && preview.data.automations.length > 0 ? (
-            <Rows tagName="section" spacing="0.75u">
-              <Text weight="medium" size="inherit">
-                <FormattedMessage
-                  {...messages.automations}
-                  values={{ count: preview.data.automationTotal }}
-                />
-              </Text>
-              <List spacing="0.5u" tone="subtle">
-                {preview.data.automations.map((automation) => (
-                  <ListItem key={automation.id}>
-                    <Text lineClamp={1} size="inherit">
-                      {automation.name}
-                    </Text>
-                  </ListItem>
-                ))}
-                <MoreItems
-                  total={preview.data.automationTotal}
-                  shown={preview.data.automations.length}
-                />
-              </List>
-            </Rows>
-          ) : null}
-
-          {leave.isError && !(leave.error instanceof LastAdminError) ? (
-            <Text tone="critical" size="inherit" role="alert">
-              <FormattedMessage {...messages.leaveFailed} />
-            </Text>
-          ) : null}
-        </div>
-
-        <DialogFooter>
-          <Button
-            ref={cancelRef}
-            type="button"
-            variant="outline"
-            disabled={isLeaving}
-            onClick={close}
-          >
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          {/* The only admin is on the Members page already, where they can promote someone. */}
-          {isLastAdmin ? null : (
-            <Button
-              type="button"
-              variant="destructive"
-              pending={isLeaving}
-              pendingLabel={<FormattedMessage {...messages.leaving} />}
-              disabled={!canLeave}
-              onClick={() => leave.mutate()}
-            >
-              <SignOutIcon data-icon="inline-start" />
-              <FormattedMessage {...(isNoLongerMember ? messages.continue : messages.leave)} />
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function MoreItems({ total, shown }: { total: number; shown: number }) {
-  if (total <= shown) {
-    return null;
-  }
-  return (
-    <ListItem>
-      <FormattedMessage {...messages.moreItems} values={{ count: total - shown }} />
-    </ListItem>
+      workspaceName={organizationName}
+      isOnlyWorkspace={isOnlyWorkspace}
+      impact={preview.data}
+      isChecking={preview.isPending}
+      checkFailed={preview.isError}
+      isCheckingAgain={preview.isFetching}
+      isLastAdmin={isLastAdmin}
+      isNoLongerMember={isNoLongerMember}
+      isLeaving={isLeaving}
+      leaveFailed={leave.isError}
+      onRetryCheck={() => void preview.refetch()}
+      onLeave={() => leave.mutate()}
+      onClose={close}
+    />
   );
 }

@@ -32,20 +32,44 @@ export async function listAttachedProjectMemoryIds(
   projectId: string,
   database: DatabaseClient = db,
 ): Promise<string[]> {
+  return (await listAttachedProjectMemories(projectId, database)).memoryIds;
+}
+
+export type AttachedProjectMemories = {
+  /** The attached memories, in search order. */
+  memoryIds: string[];
+  /** The match penalty of each memory that has one, by memory id. */
+  penalties: Record<string, number>;
+};
+
+/** The project's attached memories in search order, with the penalties their matches take. */
+export async function listAttachedProjectMemories(
+  projectId: string,
+  database: DatabaseClient = db,
+): Promise<AttachedProjectMemories> {
   const attached = await database
-    .select({ memoryId: schema.projectMemories.memoryId })
+    .select({
+      memoryId: schema.projectMemories.memoryId,
+      matchPenalty: schema.projectMemories.matchPenalty,
+    })
     .from(schema.projectMemories)
     .innerJoin(schema.memories, eq(schema.memories.id, schema.projectMemories.memoryId))
     .where(eq(schema.projectMemories.projectId, projectId))
     // Lower priority is searched first, so reuse picks the same memory every run.
     .orderBy(asc(schema.projectMemories.priority), asc(schema.projectMemories.createdAt));
 
-  return attached.map((row) => row.memoryId);
+  return {
+    memoryIds: attached.map((row) => row.memoryId),
+    penalties: Object.fromEntries(
+      attached.filter((row) => row.matchPenalty > 0).map((row) => [row.memoryId, row.matchPenalty]),
+    ),
+  };
 }
 
 /**
  * The project's writable attachments, in search order: the memories its approved translations
- * and job drafts go into. Read-only attachments are only searched.
+ * and job drafts go into. Read-only attachments are only searched, and a memory with automatic
+ * additions off takes neither.
  */
 export async function listWritableProjectMemoryIds(
   projectId: string,
@@ -59,6 +83,7 @@ export async function listWritableProjectMemoryIds(
       and(
         eq(schema.projectMemories.projectId, projectId),
         eq(schema.projectMemories.writable, true),
+        eq(schema.memories.autoAddFromProjects, true),
       ),
     )
     .orderBy(asc(schema.projectMemories.priority), asc(schema.projectMemories.createdAt));

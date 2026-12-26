@@ -53,6 +53,7 @@ const meta = {
     organizationSlug: "acme",
     findingIds: ["f1"],
     disabled: false,
+    failure: { show: fn(), clear: fn() },
     onSent: fn(),
   },
 } satisfies Meta<typeof QaSendToLinearMenu>;
@@ -88,7 +89,7 @@ export const NotConnected: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
     await expectShown("Connect your Linear account to send findings there.");
-    await expect(screen.getByText("Connect Linear")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("Connect Linear")).toBeVisible());
   },
 };
 
@@ -96,7 +97,7 @@ export const LoadFailed: Story = {
   parameters: { msw: { handlers: teamsErrorHandlers("linear_request_failed", 503) } },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Send to Linear" }));
-    await expectShown("Could not load Linear teams.");
+    await expectShown("Couldn't load Linear teams.");
   },
 };
 

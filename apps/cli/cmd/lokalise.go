@@ -435,8 +435,7 @@ func lokaliseProjectIDWithBranch(projectID, branch string) (string, error) {
 	if strings.Contains(projectID, ":") {
 		return "", fmt.Errorf("lokalise download translations: --branch cannot be used when projectID already includes a branch")
 	}
-	// go-lokalise-api interpolates projectID into the request path directly.
-	// Escape the branch once here; storage tests assert Resty preserves it.
+	// The storage client takes a branch that is escaped already.
 	return projectID + ":" + url.PathEscape(branch), nil
 }
 
@@ -758,7 +757,7 @@ func newLokaliseGlossaryDownloadCmd() *cobra.Command {
 			if err != nil {
 				if tempPath != "" {
 					if removeErr := os.Remove(tempPath); removeErr != nil && !os.IsNotExist(removeErr) {
-						return fmt.Errorf("%w; also failed to remove temporary output: %v", err, removeErr)
+						return fmt.Errorf("%w; also failed to remove temporary output: %w", err, removeErr)
 					}
 				}
 				return err
@@ -766,7 +765,7 @@ func newLokaliseGlossaryDownloadCmd() *cobra.Command {
 			if outputPath != "" && outputPath != "-" {
 				if err := os.Rename(tempPath, outputPath); err != nil {
 					if removeErr := os.Remove(tempPath); removeErr != nil && !os.IsNotExist(removeErr) {
-						return fmt.Errorf("replace glossary csv: %w; also failed to remove temporary output: %v", err, removeErr)
+						return fmt.Errorf("replace glossary csv: %w; also failed to remove temporary output: %w", err, removeErr)
 					}
 					return fmt.Errorf("replace glossary csv: %w", err)
 				}

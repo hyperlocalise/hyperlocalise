@@ -18,11 +18,16 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automation-types";
 import { db, schema } from "@/lib/database/client";
+import { waitForSourceFileVersionIngest } from "@/lib/intercom/wait-for-source-file-ingest";
 import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { uploadSourceFile } from "@/lib/projects/files/source-file-upload-service";
-import { waitForSourceFileVersionIngest } from "@/lib/intercom/wait-for-source-file-ingest";
+import {
+  createFileTranslationJob,
+  enqueueExistingFileTranslationJob,
+} from "@/lib/projects/jobs/enqueue-file-translation-job";
+import { createTranslationJobEventQueue } from "@/workflows/adapters";
 
 import {
   GOOGLE_DRIVE_FILE_IMPORT_CONCURRENCY,
@@ -33,11 +38,14 @@ import {
   downloadGoogleDriveMedia,
   exportGoogleDriveFile,
   getGoogleDriveFile,
+  GOOGLE_DRIVE_NEEDS_REAUTHORIZATION,
+  isMissingGoogleDriveFile,
   listGoogleDriveChildren,
 } from "./drive-api";
 import {
   classifyGoogleDriveItem,
   hideGoogleDriveTranslationOutputsOnIngest,
+  type GoogleDriveSkipReason,
 } from "./file-classification";
 import { GOOGLE_DRIVE_MAX_FOLDER_DEPTH, GOOGLE_DRIVE_MAX_IMPORT_FILES } from "./limits";
 import { loadGoogleDrivePipesAccessToken } from "./pipes";
@@ -52,12 +60,28 @@ import {
 
 const logger = createLogger("import-google-drive-files");
 
+/** The run record names this many files that were left out, and this many that failed. */
+const MAX_REPORTED_FILES = 50;
+
+export type GoogleDriveImportFileNote = { name: string; reason: string };
+
 export type ImportGoogleDriveFilesResult = {
   imported: number;
+  /** Files that did not change since the last import, and the ones in `skippedFiles`. */
   skipped: number;
   failed: number;
   truncated: number;
+  jobsCreated: number;
+  jobIds: string[];
+  skippedFiles: GoogleDriveImportFileNote[];
+  failedFiles: GoogleDriveImportFileNote[];
 };
+
+type GoogleDriveSkippedItem = { name: string; reason: GoogleDriveSkipReason };
+type GoogleDriveUnavailableItem = { name: string; code: string };
+
+/** A reason the run record can show. Anything unexpected is only logged. */
+class GoogleDriveImportFileError extends Error {}
 
 type WalkFile = {
   fileId: string;
@@ -92,12 +116,14 @@ async function walkGoogleDriveFolder(input: {
   includeTranslatedFiles: boolean;
   translationOutput: GoogleDriveTranslationOutput;
   targetLocales: readonly string[];
-  fileIdAllowList: Set<string> | null;
   collected: WalkFile[];
   maxFiles: number;
   hitImportCap: { value: boolean };
+  skipped: GoogleDriveSkippedItem[];
+  unavailable: GoogleDriveUnavailableItem[];
 }): Promise<void> {
   if (input.depth > GOOGLE_DRIVE_MAX_FOLDER_DEPTH) {
+    input.skipped.push({ name: input.relativePath, reason: "folder_depth_exceeded" });
     return;
   }
   if (input.collected.length >= input.maxFiles) {
@@ -120,6 +146,10 @@ async function walkGoogleDriveFolder(input: {
     if (isErr(listResult)) {
       logger.warn("google_drive_import_list_failed", {
         folderId: input.folderId,
+        code: listResult.error.code,
+      });
+      input.unavailable.push({
+        name: input.relativePath || input.folderId,
         code: listResult.error.code,
       });
       return;
@@ -159,10 +189,13 @@ async function walkGoogleDriveFolder(input: {
       }
 
       if (classification.kind === "skipped") {
-        continue;
-      }
-
-      if (input.fileIdAllowList && !input.fileIdAllowList.has(child.id)) {
+        // Translations this app pushed are left out on purpose, so they are not worth a mention.
+        if (classification.reason !== "translation_output") {
+          input.skipped.push({
+            name: input.relativePath ? `${input.relativePath}/${child.name}` : child.name,
+            reason: classification.reason,
+          });
+        }
         continue;
       }
 
@@ -189,13 +222,16 @@ async function loadIngestBuffer(input: {
   hideTranslationOutputs: boolean;
   translationOutput: GoogleDriveTranslationOutput;
   targetLocales: readonly string[];
-}): Promise<{ buffer: Buffer; fileName: string; contentType: string; format: string } | null> {
+}): Promise<
+  | { kind: "ready"; buffer: Buffer; fileName: string; contentType: string; format: string }
+  | { kind: "skipped"; reason: GoogleDriveSkipReason }
+> {
   const metaResult = await getGoogleDriveFile({
     accessToken: input.accessToken,
     fileId: input.file.fileId,
   });
   if (isErr(metaResult)) {
-    return null;
+    throw new GoogleDriveImportFileError(metaResult.error.code);
   }
 
   const classification = classifyGoogleDriveItem({
@@ -207,8 +243,11 @@ async function loadIngestBuffer(input: {
     translationOutput: input.translationOutput,
     targetLocales: input.targetLocales,
   });
+  if (classification.kind === "skipped") {
+    return classification;
+  }
   if (classification.kind !== "supported") {
-    return null;
+    throw new GoogleDriveImportFileError("google_drive_api_error");
   }
 
   if (classification.exportMimeType) {
@@ -219,11 +258,12 @@ async function loadIngestBuffer(input: {
       exportLinks: metaResult.value.exportLinks,
     });
     if (isErr(exported)) {
-      return null;
+      throw new GoogleDriveImportFileError(exported.error.code);
     }
     const { base } = stripExtension(input.file.name);
     const fileName = `${base}${classification.ingestExtension}`;
     return {
+      kind: "ready",
       buffer: exported.value,
       fileName,
       contentType: classification.exportMimeType,
@@ -236,7 +276,7 @@ async function loadIngestBuffer(input: {
     fileId: input.file.fileId,
   });
   if (isErr(download)) {
-    return null;
+    throw new GoogleDriveImportFileError(download.error.code);
   }
   let fileName = input.file.name;
   if (
@@ -247,6 +287,7 @@ async function loadIngestBuffer(input: {
     fileName = `${base}${classification.ingestExtension}`;
   }
   return {
+    kind: "ready",
     buffer: download.value,
     fileName,
     contentType: input.file.mimeType,
@@ -272,7 +313,14 @@ async function collectGoogleDriveFiles(input: {
   includeTranslatedFiles: boolean;
   translationOutput: GoogleDriveTranslationOutput;
   targetLocales: readonly string[];
-}): Promise<{ files: WalkFile[]; collectionFailures: number; truncated: boolean }> {
+}): Promise<{
+  files: WalkFile[];
+  skipped: GoogleDriveSkippedItem[];
+  /** Selected items that are gone from Drive or no longer shared, which only a person can fix. */
+  missing: string[];
+  unavailable: GoogleDriveUnavailableItem[];
+  truncated: boolean;
+}> {
   const { accessToken, includeTranslatedFiles, translationOutput, targetLocales } = input;
   const folders =
     input.folderIds.length > 0
@@ -288,11 +336,14 @@ async function collectGoogleDriveFiles(input: {
       : [];
 
   const toImport: WalkFile[] = [];
-  let collectionFailures = 0;
+  const skipped: GoogleDriveSkippedItem[] = [];
+  const missing: string[] = [];
+  const unavailable: GoogleDriveUnavailableItem[] = [];
   const hitImportCap = { value: false };
 
   async function collectDriveItem(inputItem: {
     fileId: string;
+    label: string;
     driveId: string | null;
     relativePath: string;
     rootFolderId: string;
@@ -307,8 +358,12 @@ async function collectGoogleDriveFiles(input: {
       accessToken,
       fileId: inputItem.fileId === "root" ? "root" : inputItem.fileId,
     });
+    if (isMissingGoogleDriveFile(metaResult)) {
+      missing.push(inputItem.label);
+      return;
+    }
     if (isErr(metaResult)) {
-      collectionFailures += 1;
+      unavailable.push({ name: inputItem.label, code: metaResult.error.code });
       logger.warn("google_drive_import_item_unavailable", {
         fileId: inputItem.fileId,
         code: metaResult.error.code,
@@ -327,10 +382,11 @@ async function collectGoogleDriveFiles(input: {
         includeTranslatedFiles,
         translationOutput,
         targetLocales,
-        fileIdAllowList: null,
         collected: toImport,
         maxFiles: GOOGLE_DRIVE_MAX_IMPORT_FILES,
         hitImportCap,
+        skipped,
+        unavailable,
       });
       return;
     }
@@ -351,6 +407,7 @@ async function collectGoogleDriveFiles(input: {
   for (const folder of folders) {
     await collectDriveItem({
       fileId: folder.folderId,
+      label: folder.name,
       driveId: folder.driveId,
       relativePath: "",
       rootFolderId: folder.folderId,
@@ -360,13 +417,18 @@ async function collectGoogleDriveFiles(input: {
   for (const fileId of input.fileIds) {
     await collectDriveItem({
       fileId,
+      label: fileId,
       driveId: null,
       relativePath: "",
       rootFolderId: fileId,
     });
   }
 
-  return { files: toImport, collectionFailures, truncated: hitImportCap.value };
+  return { files: toImport, skipped, missing, unavailable, truncated: hitImportCap.value };
+}
+
+function hasLostAccess(items: readonly GoogleDriveUnavailableItem[]) {
+  return items.some((item) => item.code === GOOGLE_DRIVE_NEEDS_REAUTHORIZATION.code);
 }
 
 export type GoogleDriveSelectionFingerprintError = {
@@ -376,6 +438,7 @@ export type GoogleDriveSelectionFingerprintError = {
     | "project_not_found"
     | "google_drive_native_project_required"
     | "google_drive_token_unavailable"
+    | "google_drive_access_lost"
     | "google_drive_selection_unreadable";
 };
 
@@ -388,7 +451,10 @@ export async function computeGoogleDriveSelectionFingerprint(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
 }): Promise<
-  Result<{ fingerprint: string; fileCount: number }, GoogleDriveSelectionFingerprintError>
+  Result<
+    { fingerprint: string; fileCount: number; missingCount: number },
+    GoogleDriveSelectionFingerprintError
+  >
 > {
   const googleDrive = input.automation.toolConfig.googleDrive;
   if (!googleDrive?.enabled || !googleDrive.workosUserId) {
@@ -420,7 +486,12 @@ export async function computeGoogleDriveSelectionFingerprint(input: {
     workosUserId: googleDrive.workosUserId,
   });
   if (isErr(tokenResult)) {
-    return err({ code: "google_drive_token_unavailable" });
+    return err({
+      code:
+        tokenResult.error.code === "google_drive_pipes_unavailable"
+          ? "google_drive_token_unavailable"
+          : "google_drive_access_lost",
+    });
   }
 
   const collection = await collectGoogleDriveFiles({
@@ -436,13 +507,25 @@ export async function computeGoogleDriveSelectionFingerprint(input: {
     ),
   });
   // A partial listing would look like a change and start a run for files that did not move.
-  if (collection.collectionFailures > 0) {
+  if (hasLostAccess(collection.unavailable)) {
+    return err({ code: "google_drive_access_lost" });
+  }
+  if (collection.unavailable.length > 0) {
     return err({ code: "google_drive_selection_unreadable" });
   }
 
   return ok({
-    fingerprint: fingerprintGoogleDriveFiles(collection.files),
+    // A selected item that went missing starts one run, which names it.
+    fingerprint: fingerprintGoogleDriveFiles([
+      ...collection.files,
+      ...collection.missing.map((name) => ({
+        fileId: `missing:${name}`,
+        modifiedTime: null,
+        md5Checksum: null,
+      })),
+    ]),
     fileCount: collection.files.length,
+    missingCount: collection.missing.length,
   });
 }
 
@@ -484,7 +567,7 @@ export async function runImportGoogleDriveFiles(input: {
     workosUserId: config.workosUserId!,
   });
   if (isErr(tokenResult)) {
-    throw new Error(tokenResult.error.code);
+    throw new Error(tokenResult.error.message);
   }
   const accessToken = tokenResult.value;
 
@@ -504,16 +587,33 @@ export async function runImportGoogleDriveFiles(input: {
     translationOutput,
     targetLocales,
   });
-  const collectionFailures = collection.collectionFailures;
-  const truncated = collection.truncated ? 1 : 0;
-  const filesToProcess = collection.files;
+  if (hasLostAccess(collection.unavailable)) {
+    throw new Error(GOOGLE_DRIVE_NEEDS_REAUTHORIZATION.message);
+  }
 
   let imported = 0;
-  let skipped = 0;
-  let failed = collectionFailures;
+  let unchanged = 0;
+  const jobIds: string[] = [];
+  const skippedFiles: GoogleDriveImportFileNote[] = [...collection.skipped];
+  const failedFiles: GoogleDriveImportFileNote[] = [
+    ...collection.missing.map((name) => ({ name, reason: "missing_in_google_drive" })),
+    ...collection.unavailable.map(({ name, code }) => ({ name, reason: code })),
+  ];
+  const paths = await loadGoogleDriveSourcePaths({
+    automationId: input.automation.id,
+    projectId: project.id,
+    files: collection.files,
+  });
 
-  await mapWithConcurrency(filesToProcess, GOOGLE_DRIVE_FILE_IMPORT_CONCURRENCY, async (file) => {
+  await mapWithConcurrency(collection.files, GOOGLE_DRIVE_FILE_IMPORT_CONCURRENCY, async (file) => {
+    const name = file.relativePath ? `${file.relativePath}/${file.name}` : file.name;
     try {
+      const existing = paths.lastImportOf(file.fileId);
+      if (existing && isUnchangedGoogleAppFile(file, existing)) {
+        unchanged += 1;
+        return;
+      }
+
       const ingestPayload = await loadIngestBuffer({
         accessToken,
         file,
@@ -524,39 +624,23 @@ export async function runImportGoogleDriveFiles(input: {
         translationOutput,
         targetLocales,
       });
-      if (!ingestPayload) {
-        failed += 1;
+      if (ingestPayload.kind === "skipped") {
+        skippedFiles.push({ name, reason: ingestPayload.reason });
         return;
       }
-
-      const sourcePath = buildGoogleDriveSourcePath({
-        rootFolderId: file.rootFolderId,
-        relativePath: file.relativePath,
-        fileName: ingestPayload.fileName,
-      });
-
-      const [existing] = await db
-        .select()
-        .from(schema.googleDriveFileSyncStates)
-        .where(
-          and(
-            eq(schema.googleDriveFileSyncStates.automationId, input.automation.id),
-            eq(schema.googleDriveFileSyncStates.driveFileId, file.fileId),
-          ),
-        )
-        .limit(1);
 
       const contentHash = createHash("sha256").update(ingestPayload.buffer).digest("hex");
       if (existing?.sourceContentHash === contentHash) {
-        skipped += 1;
+        unchanged += 1;
         return;
       }
 
+      const sourcePath = paths.claim(file, ingestPayload.fileName);
       const uploadResult = await uploadSourceFile({
         organizationId: input.organizationId,
         project,
         file: {
-          filename: ingestPayload.fileName,
+          filename: path.posix.basename(sourcePath),
           contentType: ingestPayload.contentType,
           content: ingestPayload.buffer,
         },
@@ -567,51 +651,69 @@ export async function runImportGoogleDriveFiles(input: {
         format: ingestPayload.format,
       });
       if (isErr(uploadResult) || uploadResult.value.destination !== "native") {
-        failed += 1;
-        return;
+        throw new GoogleDriveImportFileError("source_upload_failed");
       }
 
-      await waitForSourceFileVersionIngest({
+      const ingest = await waitForSourceFileVersionIngest({
         organizationId: input.organizationId,
         sourceFileVersionId: uploadResult.value.file.sourceFileVersionId,
       });
+      // "skipped": a newer version of the file took over, and it gets its own job.
+      if (ingest === "failed" || ingest === "timeout") {
+        throw new GoogleDriveImportFileError(
+          ingest === "failed" ? "source_file_unreadable" : "source_import_timed_out",
+        );
+      }
 
+      if (ingest === "ingested") {
+        const jobId = await createDriveTranslationJob({
+          automation: input.automation,
+          organizationId: input.organizationId,
+          project,
+          sourceFileId: uploadResult.value.file.id,
+          targetLocales,
+        });
+        if (jobId) {
+          jobIds.push(jobId);
+        }
+      }
+
+      const synced = {
+        projectId: project.id,
+        folderId: file.rootFolderId,
+        mimeType: file.mimeType,
+        ingestFormat: ingestPayload.format,
+        sourcePath,
+        md5Checksum: file.md5Checksum,
+        modifiedTime: file.modifiedTime ? new Date(file.modifiedTime) : null,
+        sourceContentHash: contentHash,
+        status: "active" as const,
+        skipReason: null,
+        lastImportedAt: new Date(),
+      };
       await db
         .insert(schema.googleDriveFileSyncStates)
         .values({
           organizationId: input.organizationId,
           automationId: input.automation.id,
-          projectId: project.id,
-          folderId: file.rootFolderId,
           driveFileId: file.fileId,
-          mimeType: file.mimeType,
-          ingestFormat: ingestPayload.format,
-          sourcePath,
-          md5Checksum: file.md5Checksum,
-          modifiedTime: file.modifiedTime ? new Date(file.modifiedTime) : null,
-          sourceContentHash: contentHash,
-          status: "active",
-          lastImportedAt: new Date(),
+          ...synced,
         })
         .onConflictDoUpdate({
           target: [
             schema.googleDriveFileSyncStates.automationId,
             schema.googleDriveFileSyncStates.driveFileId,
           ],
-          set: {
-            sourcePath,
-            sourceContentHash: contentHash,
-            md5Checksum: file.md5Checksum,
-            modifiedTime: file.modifiedTime ? new Date(file.modifiedTime) : null,
-            status: "active",
-            lastImportedAt: new Date(),
-            updatedAt: new Date(),
-          },
+          set: { ...synced, updatedAt: new Date() },
         });
+      await retireReplacedGoogleDriveFiles(paths.replacedBy(file.fileId, sourcePath));
 
       imported += 1;
     } catch (error) {
-      failed += 1;
+      failedFiles.push({
+        name,
+        reason: error instanceof GoogleDriveImportFileError ? error.message : "import_failed",
+      });
       logger.warn("google_drive_import_file_failed", {
         driveFileId: file.fileId,
         error: error instanceof Error ? error.message : "unknown",
@@ -619,5 +721,152 @@ export async function runImportGoogleDriveFiles(input: {
     }
   });
 
-  return { imported, skipped, failed, truncated };
+  return {
+    imported,
+    skipped: unchanged + skippedFiles.length,
+    failed: failedFiles.length,
+    truncated: collection.truncated ? 1 : 0,
+    jobsCreated: jobIds.length,
+    jobIds,
+    skippedFiles: skippedFiles.slice(0, MAX_REPORTED_FILES),
+    failedFiles: failedFiles.slice(0, MAX_REPORTED_FILES),
+  };
+}
+
+type GoogleDriveSyncState = typeof schema.googleDriveFileSyncStates.$inferSelect;
+
+/**
+ * Google exports a Doc, Sheet or Slides file with different bytes each time, so only its modified
+ * time says whether it changed.
+ */
+function isUnchangedGoogleAppFile(file: WalkFile, existing: GoogleDriveSyncState) {
+  return (
+    file.mimeType.startsWith("application/vnd.google-apps.") &&
+    file.modifiedTime !== null &&
+    existing.modifiedTime?.getTime() === new Date(file.modifiedTime).getTime()
+  );
+}
+
+/**
+ * Decides where each Drive file lives in the project. A file keeps its path when someone renames
+ * or moves it in Drive, so its translations stay with it. Drive allows two files with the same
+ * name in one folder; the second one gets a number. A file whose path belonged to a Drive file
+ * that is gone takes that path over, as when a document is deleted and uploaded again.
+ */
+async function loadGoogleDriveSourcePaths(input: {
+  automationId: string;
+  projectId: string;
+  files: readonly WalkFile[];
+}) {
+  const states = (
+    await db
+      .select()
+      .from(schema.googleDriveFileSyncStates)
+      .where(eq(schema.googleDriveFileSyncStates.automationId, input.automationId))
+  ).filter((state) => state.projectId === input.projectId);
+  const stateByFileId = new Map(states.map((state) => [state.driveFileId, state]));
+  const ownerByPath = new Map<string, string>();
+  for (const file of input.files) {
+    const state = stateByFileId.get(file.fileId);
+    if (state && !ownerByPath.has(state.sourcePath)) {
+      ownerByPath.set(state.sourcePath, file.fileId);
+    }
+  }
+
+  return {
+    /** What was imported last, unless another file has taken the file's place since. */
+    lastImportOf(fileId: string) {
+      const state = stateByFileId.get(fileId);
+      return state?.status === "active" ? state : undefined;
+    },
+    claim(file: WalkFile, fileName: string): string {
+      const known = stateByFileId.get(file.fileId)?.sourcePath;
+      const { base, ext } = stripExtension(fileName);
+      if (
+        known &&
+        ownerByPath.get(known) === file.fileId &&
+        path.posix.extname(known).toLowerCase() === ext.toLowerCase()
+      ) {
+        return known;
+      }
+      for (let copy = 1; ; copy += 1) {
+        const candidate = buildGoogleDriveSourcePath({
+          rootFolderId: file.rootFolderId,
+          relativePath: file.relativePath,
+          fileName: copy === 1 ? fileName : `${base} (${copy})${ext}`,
+        });
+        const owner = ownerByPath.get(candidate);
+        if (!owner || owner === file.fileId) {
+          ownerByPath.set(candidate, file.fileId);
+          return candidate;
+        }
+      }
+    },
+    replacedBy: (fileId: string, sourcePath: string) =>
+      states
+        .filter((state) => state.sourcePath === sourcePath && state.driveFileId !== fileId)
+        .map((state) => state.id),
+  };
+}
+
+/** Stops pushes for Drive files whose place in the project another file took. */
+async function retireReplacedGoogleDriveFiles(stateIds: string[]) {
+  if (stateIds.length === 0) {
+    return;
+  }
+  await db
+    .update(schema.googleDriveFileSyncStates)
+    .set({ status: "skipped", skipReason: "replaced_in_google_drive" })
+    .where(inArray(schema.googleDriveFileSyncStates.id, stateIds));
+}
+
+/** Opens the file's translation job when the automation asks for one, and starts it if it says so. */
+async function createDriveTranslationJob(input: {
+  automation: WorkspaceAutomationRecord;
+  organizationId: string;
+  project: typeof schema.projects.$inferSelect;
+  sourceFileId: string;
+  targetLocales: readonly string[];
+}): Promise<string | null> {
+  const { toolConfig } = input.automation;
+  const sourceLocale = input.project.sourceLocale?.trim() || "en";
+  const jobConfig = toolConfig.createNativeTmsJob;
+  const jobLocales =
+    jobConfig?.useProjectTargetLocales === false && jobConfig.targetLocales.length > 0
+      ? new Set(jobConfig.targetLocales.map((locale) => locale.toLowerCase()))
+      : null;
+  const targetLocales = input.targetLocales.filter(
+    (locale) =>
+      locale.toLowerCase() !== sourceLocale.toLowerCase() &&
+      (!jobLocales || jobLocales.has(locale.toLowerCase())),
+  );
+  if (!jobConfig?.enabled || targetLocales.length === 0) {
+    return null;
+  }
+
+  const job = await createFileTranslationJob({
+    organizationId: input.organizationId,
+    projectId: input.project.id,
+    sourceFileId: input.sourceFileId,
+    sourceLocale,
+    targetLocales,
+  });
+  if (!job.ok) {
+    throw new GoogleDriveImportFileError(job.code);
+  }
+  if (toolConfig.assignTranslateWithAgent?.enabled) {
+    const started = await enqueueExistingFileTranslationJob({
+      organizationId: input.organizationId,
+      jobId: job.jobId,
+      jobQueue: createTranslationJobEventQueue(),
+    });
+    // The job stays open for a person to start. Failing the file would add a second job next time.
+    if (!started.ok) {
+      logger.warn("google_drive_import_job_not_started", {
+        jobId: job.jobId,
+        code: started.code,
+      });
+    }
+  }
+  return job.jobId;
 }

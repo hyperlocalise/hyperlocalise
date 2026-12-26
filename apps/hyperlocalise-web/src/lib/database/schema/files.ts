@@ -128,6 +128,57 @@ export const storedFiles = pgTable(
 );
 
 /**
+ * The text an AI model read from a scanned PDF, which has no text of its own. Saved so that every
+ * ingest, job and download of the same scan uses the same strings, and the scan is read only once.
+ * Look rows up by the workspace and the file's `sha256`: a copy of a scan, such as on another
+ * branch, is a stored file of its own.
+ */
+export const scannedPdfTexts = pgTable(
+  "scanned_pdf_texts",
+  {
+    storedFileId: text("stored_file_id")
+      .primaryKey()
+      .references(() => storedFiles.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    sha256: text("sha256").notNull(),
+    // The text blocks of each page, in reading order. A page without text has an empty list.
+    pages: jsonb("pages").$type<string[][]>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_scanned_pdf_texts_org_sha256").on(table.organizationId, table.sha256)],
+);
+
+/**
+ * Files that go with a job for the people who do it to read, such as a brief or a layout. They are
+ * not translated. One file can be on several jobs, such as every step of the work.
+ */
+export const jobReferenceFiles = pgTable(
+  "job_reference_files",
+  {
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    storedFileId: text("stored_file_id")
+      .notNull()
+      .references(() => storedFiles.id, { onDelete: "cascade" }),
+    // Who added it. They may remove it again.
+    addedByUserId: uuid("added_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.jobId, table.storedFileId] }),
+    index("idx_job_reference_files_stored_file").on(table.storedFileId),
+    index("idx_job_reference_files_organization").on(table.organizationId),
+    index("idx_job_reference_files_added_by_user").on(table.addedByUserId),
+  ],
+);
+
+/**
  * Stores source file paths tracked for repository-backed projects. Each row represents the stable file identity within a project.
  */
 export const repositorySourceFiles = pgTable(
@@ -264,6 +315,12 @@ export const repositorySourceFileVersions = pgTable(
     automationBatchClaimId: uuid("automation_batch_claim_id"),
     /** When the claim was taken; a claim older than its lease is retried by the next caller. */
     automationBatchClaimedAt: timestamp("automation_batch_claimed_at", { withTimezone: true }),
+    /**
+     * Set while the automations that start on upload wait for people to approve this version's
+     * source text (`projects.sourceReviewRequired`). A sweep starts them and clears it once no
+     * string of the file waits: `lib/projects/source-review/held-source-uploads.ts`.
+     */
+    sourceReviewHold: jsonb("source_review_hold").$type<{ targetAutomationId?: string }>(),
     /** What a repository sync's ingest could not settle on its own: see `SourceFileSyncReport`. */
     syncReport: jsonb("sync_report").$type<SourceFileSyncReport>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -280,6 +337,10 @@ export const repositorySourceFileVersions = pgTable(
       table.createdAt,
     ),
     index("idx_repository_source_file_versions_workflow_run").on(table.workflowRunId),
+    // Harmonia reads what is importing in the projects people have open, every second.
+    index("idx_repository_source_file_versions_project_importing")
+      .on(table.projectId)
+      .where(sql`${table.ingestState} in ('pending', 'ingesting')`),
     // The sweep that enqueues ingest again for uploads whose enqueue was lost.
     index("idx_repository_source_file_versions_pending_created")
       .on(table.createdAt)
@@ -298,6 +359,10 @@ export const repositorySourceFileVersions = pgTable(
       .where(
         sql`${table.automationBatchDispatchedAt} is null and ${table.automationBatchClaimId} is not null`,
       ),
+    // The sweep for uploads whose automations wait for the source text to be approved.
+    index("idx_repository_source_file_versions_source_review_hold")
+      .on(table.createdAt)
+      .where(sql`${table.sourceReviewHold} is not null`),
     index("idx_repository_source_file_versions_api_key").on(table.uploadedByApiKeyId),
     index("idx_repository_source_file_versions_ingest_state").on(
       table.projectId,

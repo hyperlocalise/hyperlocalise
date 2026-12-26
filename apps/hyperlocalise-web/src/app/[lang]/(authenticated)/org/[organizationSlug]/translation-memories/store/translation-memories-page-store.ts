@@ -10,154 +10,128 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable } from "mobx";
-
-import { suggestedMemoryNameFromFilename } from "@/lib/memory/decode-import-file";
+import { makeAutoObservable, observableRef } from "mobx";
 
 import {
-  effectiveWorkspaceSyncFilter,
-  GLOSSARY_SYNC_FILTERS,
-  PROJECT_SOURCE_FILTERS,
-  readWorkspaceFilterParam,
-  TMS_PROVIDER_KINDS,
-} from "../../_components/workspace-filter-params";
+  emptyMemoryCreateForm,
+  NO_MEMORY_FILTERS,
+  type MemoryCreateErrors,
+  type MemoryCreateForm,
+  type MemoryLibraryFilters,
+} from "@/packages/memories/browsing-memories/memory-list";
+import type {
+  MemoryDetails,
+  MemoryToDelete,
+} from "@/packages/memories/editing-memories/memory-details";
 
-export type MemoryCreateForm = {
-  name: string;
-  description: string;
-  importFile: File | null;
-};
+/** The dialog of the library that is open. */
+export type MemoriesPageDialog =
+  | { kind: "create" }
+  | { kind: "import" }
+  | { kind: "edit"; memory: MemoryDetails }
+  | { kind: "delete"; memory: MemoryToDelete };
 
-export type MemoryCreateErrors = {
-  name?: string;
-  importFile?: string;
-};
-
-export type MemoryListFilters = {
-  searchQuery: string;
-  sourceFilter: string;
-  providerFilter: string;
-  syncFilter: string;
-};
-
-export function emptyMemoryCreateForm(): MemoryCreateForm {
-  return { name: "", description: "", importFile: null };
-}
-
-/**
- * The form with another import file, or none. A name suggested from the previous file goes with
- * that file; a name the person typed stays.
- */
-export function withMemoryImportFile(form: MemoryCreateForm, file: File | null): MemoryCreateForm {
-  const name = form.name.trim();
-  const isSuggested =
-    form.importFile !== null && name === suggestedMemoryNameFromFilename(form.importFile.name);
-  const suggestedName = file ? suggestedMemoryNameFromFilename(file.name) : "";
-  return { ...form, name: name && !isSuggested ? name : suggestedName, importFile: file };
-}
+/** The filters that a link to the list can set. */
+export type MemoryAddressFilters = Pick<
+  MemoryLibraryFilters,
+  "sourceFilter" | "providerFilter" | "syncFilter"
+>;
 
 export class TranslationMemoriesPageStore {
-  readonly organizationSlug: string;
-  searchQuery = "";
-  sourceFilter = "all";
-  providerFilter = "all";
-  syncFilter = "all";
-  projectFilter = "all";
-  selectedExternalProjectId = "";
-  createDialogOpen = false;
+  filters: MemoryLibraryFilters = NO_MEMORY_FILTERS;
+  dialog: MemoriesPageDialog | null = null;
   createForm: MemoryCreateForm = emptyMemoryCreateForm();
   createErrors: MemoryCreateErrors = {};
 
-  constructor(organizationSlug: string, searchParams?: URLSearchParams) {
-    this.organizationSlug = organizationSlug;
-    if (searchParams) {
-      this.applyUrl(searchParams);
-    }
-    makeAutoObservable(this, {}, { autoBind: true });
+  constructor({ filters }: { filters?: MemoryAddressFilters } = {}) {
+    this.filters = { ...NO_MEMORY_FILTERS, ...filters };
+    makeAutoObservable(this, { dialog: observableRef, filters: observableRef }, { autoBind: true });
   }
 
-  applyUrl(searchParams: URLSearchParams) {
-    this.sourceFilter = readWorkspaceFilterParam(searchParams, "source", PROJECT_SOURCE_FILTERS);
-    this.providerFilter = readWorkspaceFilterParam(searchParams, "provider", TMS_PROVIDER_KINDS);
-    this.syncFilter = readWorkspaceFilterParam(searchParams, "sync", GLOSSARY_SYNC_FILTERS);
-  }
-
-  effectiveSyncFilter(ignoreSyncFilter: boolean) {
-    return effectiveWorkspaceSyncFilter(this.syncFilter, ignoreSyncFilter);
-  }
-
-  listFilters(ignoreSyncFilter: boolean): MemoryListFilters {
-    return {
-      searchQuery: this.searchQuery,
-      sourceFilter: this.sourceFilter,
-      providerFilter: this.providerFilter,
-      syncFilter: this.effectiveSyncFilter(ignoreSyncFilter),
-    };
-  }
-
-  activeFilterCount(ignoreSyncFilter: boolean) {
-    return [
-      this.sourceFilter,
-      this.providerFilter,
-      this.effectiveSyncFilter(ignoreSyncFilter),
-    ].filter((filter) => filter !== "all").length;
-  }
-
+  /**
+   * Whether the search or a filter is on. Lists read live from a TMS have no sync state, so they
+   * ignore that filter.
+   */
   hasActiveFilters(ignoreSyncFilter: boolean) {
+    const { filters } = this;
     return (
-      this.searchQuery.trim().length > 0 ||
-      this.activeFilterCount(ignoreSyncFilter) > 0 ||
-      this.projectFilter !== "all"
+      filters.searchQuery.trim() !== "" ||
+      filters.sourceFilter !== "all" ||
+      filters.providerFilter !== "all" ||
+      (!ignoreSyncFilter && filters.syncFilter !== "all") ||
+      filters.projectFilter !== "all" ||
+      filters.tmsProjectFilter !== "" ||
+      filters.accessFilter !== "all" ||
+      filters.draftsOnly
     );
   }
 
-  setSearchQuery(searchQuery: string) {
-    this.searchQuery = searchQuery;
-  }
-
-  setSourceFilter(sourceFilter: string) {
-    this.sourceFilter = sourceFilter;
-  }
-
-  setProviderFilter(providerFilter: string) {
-    this.providerFilter = providerFilter;
-  }
-
-  setSyncFilter(syncFilter: string) {
-    this.syncFilter = syncFilter;
-  }
-
-  setProjectFilter(projectFilter: string) {
-    this.projectFilter = projectFilter;
-  }
-
-  setSelectedExternalProjectId(selectedExternalProjectId: string) {
-    this.selectedExternalProjectId = selectedExternalProjectId;
+  changeFilters(changes: Partial<MemoryLibraryFilters>) {
+    const filters = { ...this.filters, ...changes };
+    // Only memories of a TMS have a provider and a sync state.
+    if (changes.sourceFilter === "native") {
+      filters.providerFilter = "all";
+      filters.syncFilter = "all";
+    }
+    // A memory is looked up by one project, of the workspace or of the TMS.
+    if (changes.projectFilter && changes.projectFilter !== "all") filters.tmsProjectFilter = "";
+    if (changes.tmsProjectFilter) filters.projectFilter = "all";
+    this.filters = filters;
   }
 
   resetProjectSelection() {
-    this.selectedExternalProjectId = "";
-    this.projectFilter = "all";
+    this.changeFilters({ projectFilter: "all", tmsProjectFilter: "" });
   }
 
   clearFilters() {
-    this.searchQuery = "";
-    this.sourceFilter = "all";
-    this.providerFilter = "all";
-    this.syncFilter = "all";
-    this.projectFilter = "all";
+    this.filters = NO_MEMORY_FILTERS;
   }
 
-  setCreateDialogOpen(open: boolean) {
-    this.createDialogOpen = open;
-    if (!open) {
-      this.createErrors = {};
-    }
+  /** The dialog that creates an empty memory. It keeps its own form. */
+  get createDialogOpen() {
+    return this.dialog?.kind === "create";
+  }
+
+  /** The dialog that creates a memory from a file, with the form of this store. */
+  get importDialogOpen() {
+    return this.dialog?.kind === "import";
+  }
+
+  /** The memory whose name, description and languages are being edited. */
+  get editingMemory() {
+    return this.dialog?.kind === "edit" ? this.dialog.memory : null;
+  }
+
+  /** The memory waiting for its deletion to be confirmed. */
+  get deletingMemory() {
+    return this.dialog?.kind === "delete" ? this.dialog.memory : null;
   }
 
   openCreateDialog() {
+    this.dialog = { kind: "create" };
+  }
+
+  openImportDialog() {
     this.createErrors = {};
-    this.createDialogOpen = true;
+    this.dialog = { kind: "import" };
+  }
+
+  openEditDialog(memory: MemoryDetails) {
+    this.dialog = { kind: "edit", memory };
+  }
+
+  openDeleteDialog(memory: MemoryToDelete) {
+    this.dialog = { kind: "delete", memory };
+  }
+
+  /** Closes this dialog. Another one that has opened since stays open. */
+  closeDialog(kind: MemoriesPageDialog["kind"]) {
+    if (this.dialog?.kind === kind) {
+      this.dialog = null;
+    }
+    if (kind === "import") {
+      this.createErrors = {};
+    }
   }
 
   setCreateForm(form: MemoryCreateForm) {
@@ -168,9 +142,8 @@ export class TranslationMemoriesPageStore {
     this.createErrors = errors;
   }
 
-  resetCreateDialog() {
-    this.createDialogOpen = false;
+  resetImportDialog() {
+    this.closeDialog("import");
     this.createForm = emptyMemoryCreateForm();
-    this.createErrors = {};
   }
 }

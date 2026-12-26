@@ -12,11 +12,11 @@
  */
 import { z } from "zod";
 
+import { type ProjectFileContentEditorQueueSegment } from "@/api/routes/project/project.schema";
 import {
   projectFileCatQueueFilterSchema,
   projectFileCatQueueSortSchema,
-  type ProjectFileContentEditorQueueSegment,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { isErr } from "@/lib/primitives/result/results";
 import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
@@ -148,7 +148,7 @@ export function registerFileMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Translate a file with AI",
       description:
-        "Queue AI translation of one source file into the given locales. It uses the workspace's AI credits, so confirm the file and locales with the user first. Follow the job with get_job.",
+        "Queue AI translation of one source file into the given locales. It uses the workspace's AI credits, so confirm the file and locales with the user first. Follow the job with get_job. The same call while that job is open answers with it, and `alreadyQueued` is true.",
       annotations: CHANGE_ONCE_TOOL,
       input: z.object({
         project: projectField,
@@ -161,12 +161,17 @@ export function registerFileMcpTools(registry: WorkspaceToolRegistry) {
       }),
     },
     async ({ project, ...body }, context) => {
-      const { client, org, signal } = context;
+      const { client, org } = context;
       const { id } = await resolveProject(context, project);
-      const result = await client.project.translateFile(org, id, body, { signal });
+      // Not stopped with the call: a repeated call has to find a started job or none.
+      const result = await registry.repeatedCalls.translateFile({ projectId: id, ...body }, () =>
+        client.project.translateFile(org, id, body),
+      );
+      const jobId = result.created ? result.created.jobId : result.repeatedId;
       return {
-        jobId: typeof result.jobId === "string" ? result.jobId : null,
+        jobId: typeof jobId === "string" ? jobId : null,
         sourcePath: body.sourcePath,
+        alreadyQueued: !result.created,
       };
     },
   );

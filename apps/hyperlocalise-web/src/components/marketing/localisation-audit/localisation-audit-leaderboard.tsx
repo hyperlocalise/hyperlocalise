@@ -44,6 +44,8 @@ const LEADERBOARD_GRID =
   "grid grid-cols-[1.75rem_minmax(0,11rem)_minmax(4.5rem,1fr)_2.75rem] items-center gap-x-3 sm:grid-cols-[2.25rem_minmax(12rem,18rem)_minmax(8rem,1fr)_3.5rem] sm:gap-x-5";
 
 const SCORE_TICKS = [0, 25, 50, 75, 100] as const;
+/** The score column is about 72px wide on phones, so only 0, 50 and 100 fit there. */
+const WIDE_ONLY_SCORE_TICKS: readonly number[] = [25, 75];
 
 function scoreBarClass(score: number) {
   const tone = leaderboardScoreTone(score);
@@ -77,8 +79,8 @@ export function LocalisationAuditLeaderboard({
         id="leaderboard"
         className="flex flex-col gap-4 scroll-mt-24 border-t border-border px-5 py-16 sm:px-8 lg:px-10"
       >
-        <TypographyH2 className="pb-0">{copy.leaderboardHeading}</TypographyH2>
-        <TypographyP className="max-w-2xl" tone="subtle">
+        <TypographyH2>{copy.leaderboardHeading}</TypographyH2>
+        <TypographyP maxWidth="42rem" tone="subtle">
           {copy.leaderboardEmpty}
         </TypographyP>
       </section>
@@ -90,10 +92,12 @@ export function LocalisationAuditLeaderboard({
       id="leaderboard"
       className="scroll-mt-24 border-t border-border px-5 py-16 sm:px-8 lg:px-10"
     >
-      <TypographyH2 className="pb-0">{copy.leaderboardHeading}</TypographyH2>
-      <TypographyP className="mt-4 max-w-2xl" tone="subtle">
-        {copy.leaderboardSubcopy}
-      </TypographyP>
+      <TypographyH2>{copy.leaderboardHeading}</TypographyH2>
+      <Box paddingTop="2u">
+        <TypographyP maxWidth="42rem" tone="subtle">
+          {copy.leaderboardSubcopy}
+        </TypographyP>
+      </Box>
 
       <div className="mt-10">
         <div
@@ -186,7 +190,12 @@ export function LocalisationAuditLeaderboard({
         <div className={cn(LEADERBOARD_GRID, "pt-2")} aria-hidden>
           <div className="col-start-3 flex justify-between text-xs tabular-nums text-muted-foreground">
             {SCORE_TICKS.map((tick) => (
-              <span key={tick}>{tick}</span>
+              <span
+                key={tick}
+                className={WIDE_ONLY_SCORE_TICKS.includes(tick) ? "max-sm:hidden" : undefined}
+              >
+                {tick}
+              </span>
             ))}
           </div>
         </div>

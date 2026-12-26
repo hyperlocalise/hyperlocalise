@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
@@ -37,17 +38,22 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { bindAssistantSession } from "./automation-assistant-api";
-import { AUTOMATION_ASSISTANT_PAGE_CLASS } from "./automation-assistant-panel";
-import { useAssistantUndoSteps } from "./automation-assistant-undo-steps";
-import { AutomationShortcutAffordance, ShortcutHintAnchor } from "./automation-shortcut-hint";
-import { useAutomationPowerShortcuts } from "./use-automation-power-shortcuts";
-import { AutomationUndoRedoButtons, useAutomationUndoNotice } from "./automation-undo-controls";
+import { useAssistantUndoSteps } from "@/packages/automations/editing-automations/assistant-undo-steps";
+import {
+  AutomationShortcutAffordance,
+  ShortcutHintAnchor,
+} from "@/packages/automations/editing-automations/automation-shortcut-hint";
+import { useAutomationPowerShortcuts } from "@/packages/automations/editing-automations/use-automation-power-shortcuts";
+import {
+  AutomationUndoRedoButtons,
+  useAutomationUndoNotice,
+} from "@/packages/automations/editing-automations/automation-undo-controls";
 import { automationsNewPageContentMessages } from "./automations-new-page-content.messages";
+import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
 import { isSlackChannelMissing } from "./slack-channel-select";
 import { useAutomationFieldErrors } from "./use-automation-field-errors";
-import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 import { WorkspaceAutomationEditor } from "./workspace-automation-form";
 
 export function AutomationsNewPageContent({
@@ -116,7 +122,10 @@ export function AutomationsNewPageContent({
     performUndo,
   );
 
+  const failure = useFailureNotice();
+
   const createMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const fieldErrors = validateWorkspaceAutomationFormState(form);
       if (Object.keys(fieldErrors).length > 0) {
@@ -134,7 +143,7 @@ export function AutomationsNewPageContent({
         }))
       ) {
         setErrors({
-          slackChannelId: intl.formatMessage(workspaceAutomationFormMessages.channelNotFound),
+          slackChannelId: intl.formatMessage(slackChannelFieldMessages.channelNotFound),
         });
         throw new Error("validation_failed");
       }
@@ -172,14 +181,13 @@ export function AutomationsNewPageContent({
           () => undefined,
         );
       }
-      toast.success(intl.formatMessage(automationsNewPageContentMessages.createSuccess));
       leaveTo(`${automationsBasePath}/${body.automation.id}`);
     },
     onError: (error) => {
       if (error.message === "validation_failed") {
         return;
       }
-      toast.error(intl.formatMessage(automationsNewPageContentMessages.createError));
+      failure.show(intl.formatMessage(automationsNewPageContentMessages.createError), error);
     },
   });
 
@@ -232,13 +240,16 @@ export function AutomationsNewPageContent({
   );
 
   return (
-    <WorkspacePageShell
+    <PageShell
       ref={rootRef}
       // With the assistant offered the page is two panes that fill the app's content area.
-      className={assistantEnabled ? AUTOMATION_ASSISTANT_PAGE_CLASS : "max-w-5xl"}
+      layout={assistantEnabled ? "panes" : "column"}
       data-undo-root="automation"
       data-testid="page-automation-new"
     >
+      <PageHeaderTitle visibility="shell">
+        <FormattedMessage {...automationsNewPageContentMessages.createAutomation} />
+      </PageHeaderTitle>
       <WorkspaceAutomationEditor
         mode="create"
         organizationSlug={organizationSlug}
@@ -253,9 +264,10 @@ export function AutomationsNewPageContent({
         onAssistantWorkingChange={setAssistantWorking}
         onChange={history.change}
         actions={actions}
+        actionsFailure={failure.notice}
       />
       {leaveGuardDialog}
       {undoConfirmDialog}
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

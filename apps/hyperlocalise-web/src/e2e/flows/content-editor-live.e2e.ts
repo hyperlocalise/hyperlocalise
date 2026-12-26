@@ -20,20 +20,22 @@
  * in test-results/e2e/content-editor-live/.
  */
 import { eq } from "drizzle-orm";
-import type { Locator, Page, WebSocketRoute } from "playwright";
+import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
-import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
-import { contentEditorConflictNoticeMessages as conflictMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
-import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
-import { contentEditorNewStringsMessages as newStringsMessages } from "@/components/content-editor/queue/content-editor-new-strings.messages";
-import { contentEditorPresenceMessages as presenceMessages } from "@/components/content-editor/presence/content-editor-presence.messages";
+import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
+import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
+import { occurrenceBadgeMessages } from "../../packages/strings/describing-strings/occurrence-badge.messages";
+import { contentEditorNewStringsMessages as newStringsMessages } from "@/packages/content-editor/browsing-strings/new-strings-notice.messages";
+import { contentEditorPresenceMessages as presenceMessages } from "@/packages/content-editor/working-together/presence.messages";
 import { contentEditorRejectionMessages } from "@/components/content-editor/project-file/live-sync/content-editor-rejection.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorSyncStatusMessages as syncMessages } from "@/components/content-editor/sync-status/content-editor-sync-status.messages";
+import { contentEditorSyncStatusMessages as syncMessages } from "@/packages/content-editor/showing-unsent-edits/unsent-edits.messages";
+import { connectionSignMessages } from "@/packages/workspace/showing-connection/showing-connection.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
@@ -67,6 +69,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import { applyLayoutPreset } from "../helpers/document-fixture";
 import { commentThread, openPanel, postComment, replyAndResolve } from "../helpers/editor-actions";
+import { controlConnection } from "../helpers/harmonia-connection";
 import { createApiKey, publicApiJson } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
 import { disableWorkspaceFlag, enableWorkspaceFlag } from "../helpers/workspace-flags";
@@ -108,6 +111,7 @@ const shows = (page: Page, sourceText: string, text: string, options = LIVE) =>
 const button = (scope: Page | Locator, message: MessageDescriptor) =>
   scope.getByRole("button", { name: uiText(message), exact: true });
 const notice = (page: Page) => page.getByTestId("content-editor-conflict-notice");
+const connectionSign = (page: Page) => page.getByTestId("connection-sign");
 const syncStatus = (page: Page) => page.getByTestId("content-editor-sync-status");
 const marker = (scope: Page | Locator) =>
   scope.locator('[data-slot="presence-marker"]').filter({ hasText: TESS });
@@ -139,53 +143,10 @@ const savedCopies = (page: Page) =>
     };
   });
 
-/**
- * Stands between a page and the gateway, so that a step can cut the connection or lose the
- * server's answers. Going offline alone does not close a socket that is already open.
- */
-async function controlConnection(page: Page) {
-  const sockets = new Set<WebSocketRoute>();
-  let isDown = false;
-  let losesAnswers = false;
-  await page.routeWebSocket(/\/v1\/harmonia\/connect/, (socket) => {
-    if (isDown) {
-      void socket.close();
-      return;
-    }
-    const server = socket.connectToServer();
-    sockets.add(socket);
-    server.onMessage((message) => {
-      if (!losesAnswers) socket.send(message);
-    });
-  });
-  const drop = async () => {
-    const open = [...sockets];
-    sockets.clear();
-    await Promise.all(open.map((socket) => socket.close()));
-  };
-  return {
-    async down() {
-      isDown = true;
-      await page.context().setOffline(true);
-      await drop();
-    },
-    async up() {
-      isDown = false;
-      await page.context().setOffline(false);
-    },
-    loseAnswers() {
-      losesAnswers = true;
-    },
-    async reconnect() {
-      losesAnswers = false;
-      await drop();
-    },
-  };
-}
-
 describe("two people in one file, live", () => {
   useE2eBrowser();
 
+  // @journey editor.live > editor.live.same > editor.live.gone > editor.live.new > editor.live.none > editor.clash > editor.offline > editor.offline.refused > editor.offline.once > editor.offline.copy > editor.offline.signout > editor.offline.off
   it(
     "keeps both up to date, loses no text, and lets them choose when they collide",
     async () => {
@@ -273,9 +234,7 @@ describe("two people in one file, live", () => {
         await page
           .getByRole("tab", { name: uiText(contentEditorWorkspaceMessages.tabQueue), exact: true })
           .click();
-        await visible(
-          page.getByTitle(uiText(presenceMessages.onString, { names: TESS, count: 1 })),
-        );
+        await visible(page.getByText(uiText(presenceMessages.onString, { names: TESS, count: 1 })));
         await picture(page, "04-layout-narrow");
         await page.setViewportSize(WIDE);
 
@@ -292,9 +251,7 @@ describe("two people in one file, live", () => {
         await typeTranslation(tess, editorRow(tess, PAY), "Payer maintenant");
         await typeTranslation(page, editorRow(page, PAY), "Régler");
         await visible(
-          page.getByRole("status").filter({
-            hasText: uiText(presenceMessages.alsoEditing, { names: TESS, count: 1 }),
-          }),
+          page.getByText(uiText(presenceMessages.alsoEditing, { names: TESS, count: 1 })),
         );
         await picture(page, "06-both-editing");
 
@@ -302,7 +259,6 @@ describe("two people in one file, live", () => {
         await pressSave(editorRow(tess, PAY));
         await visible(notice(page).filter({ hasText: uiText(conflictMessages.changed) }));
         expect(await rowText(editorRow(page, PAY))).toBe("Régler");
-        await button(notice(page), conflictMessages.viewNew).click();
         await visible(notice(page).getByText("Payer maintenant"));
         await picture(page, "07-changed-under-a-draft");
 
@@ -335,11 +291,11 @@ describe("two people in one file, live", () => {
         // 10. The connection drops. A save shows at once and waits in the browser.
         await openRow(editorRow(page, TITLE));
         await connection.down();
-        await visible(syncStatus(page).getByRole("button"), UI);
+        await visible(connectionSign(page).getByRole("button"), UI);
         await save(page, TITLE, "Mon panier");
         await visible(
-          syncStatus(page).getByRole("button", {
-            name: uiText(syncMessages.offlineUnsynced, { count: 1 }),
+          connectionSign(page).getByRole("button", {
+            name: uiText(connectionSignMessages.kept, { count: 1 }),
           }),
         );
         await save(page, HELP, "Assistance");
@@ -372,7 +328,7 @@ describe("two people in one file, live", () => {
         await save(page, TITLE, "Le panier");
         await stored("cart.title", "Le panier");
         await connection.reconnect();
-        await syncStatus(page)
+        await connectionSign(page)
           .getByRole("button")
           .waitFor({ state: "detached", ...UI });
         const titles = (await readRevisions(file.keyIds["cart.title"]!)).map(({ text }) => text);
@@ -401,7 +357,7 @@ describe("two people in one file, live", () => {
         // Both copies show the count for a moment before they become one row.
         await vi.waitFor(async () => {
           expect(await merged.count()).toBe(1);
-          const count = uiText(groupMessages.occurrenceBadge, { count: 2 });
+          const count = uiText(occurrenceBadgeMessages.occurrenceBadge, { count: 2 });
           expect(await merged.getByText(count).count()).toBe(1);
         }, SAVED);
         await saveDraft(page, merged, "Enregistrer");
@@ -459,8 +415,9 @@ describe("two people in one file, live", () => {
         await showNew.waitFor({ state: "detached", ...LIVE });
         await showFilesPanel(page, file.sourcePath);
         const fileRow = filesPanelRow(page, file.sourcePath);
-        // Until the count has the new string.
-        await vi.waitFor(async () => expect(await fileRow.innerText()).toMatch(/\d+%/), SAVED);
+        // Until the count has the new string, the only one without a translation.
+        const oneLeft = uiText(projectFilesTreeMessages.stringsLeft, { count: 1 });
+        await vi.waitFor(async () => expect(await fileRow.innerText()).toContain(oneLeft), SAVED);
         await page.waitForTimeout(12_000);
         const before = await fileRow.innerText();
         await putTranslation("cart.added", "Ajouter une note");

@@ -14,32 +14,40 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileImportSettingsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
-import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
-import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
+import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
+import { groupingOptionMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
+import { copyNotesMessages } from "../../packages/content-editor/translating-identical-strings/copy-notes.messages";
+import { differentTranslationsMessages } from "../../packages/content-editor/translating-identical-strings/different-translations.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
+import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
+import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
   loginAsAdmin,
+  loginAsIdentity,
   openPage,
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { openSecondBrowser } from "../helpers/access-fixture";
 import {
   chooseDisplayOption,
   contentEditorUrl,
   mergeIdenticalStrings,
   openContentEditor,
+  openRow,
   provisionEditorFixture,
   readTranslations,
+  readUploadedFile,
   saveDraft,
   SAVED,
   seedTranslations,
@@ -60,8 +68,10 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { uploadFileInBrowser } from "../helpers/project-files";
+import { seedMyJobs } from "../helpers/my-jobs-fixture";
+import { downloadTranslations, openFilesPage, uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
+import { addTeammate } from "../helpers/job-template-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -96,12 +106,8 @@ async function openEditor(strings: SeededString[]) {
   return { page, project, file };
 }
 
-/** Turns on Automatically merge identical strings and checks the counts it asks to confirm. */
-async function turnOnMerging(
-  page: Page,
-  project: NativeProjectFixture,
-  counts: { occurrences: number; groups: number },
-) {
+/** Presses the switch of Automatically merge identical strings, and returns what it asks. */
+async function pressMergingSwitch(page: Page, project: NativeProjectFixture) {
   await openPage(
     page,
     organizationPath(
@@ -115,17 +121,33 @@ async function turnOnMerging(
   await page
     .getByRole("switch", { name: uiText(behaviorMessages.settingLabel), exact: true })
     .click({ timeout: UI_TIMEOUT_MS });
-  const dialog = page.getByRole("alertdialog");
+  return page.getByRole("alertdialog");
+}
+
+async function confirmMerging(page: Page, answer: "confirmEnable" | "confirmDisable") {
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: uiText(behaviorMessages[answer]), exact: true })
+    .click({ timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
+}
+
+/** Turns on Automatically merge identical strings and checks the counts it asks to confirm. */
+async function turnOnMerging(
+  page: Page,
+  project: NativeProjectFixture,
+  counts: { occurrences: number; groups: number },
+) {
+  const dialog = await pressMergingSwitch(page, project);
   await dialog
     .getByText(uiText(behaviorMessages.enableDescription, counts), { exact: true })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  await dialog
-    .getByRole("button", { name: uiText(behaviorMessages.confirmEnable), exact: true })
-    .click();
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(behaviorMessages.saved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await confirmMerging(page, "confirmEnable");
+}
+
+async function turnOffMerging(page: Page, project: NativeProjectFixture) {
+  await pressMergingSwitch(page, project);
+  await confirmMerging(page, "confirmDisable");
 }
 
 /** The part of an open merged row for the wording that this copy has. */
@@ -141,14 +163,17 @@ async function typeWording(page: Page, wording: Locator, text: string) {
 }
 
 function wordingButton(wording: Locator, label: "saveDraft" | "applyToAll") {
-  return wording.getByRole("button", { name: uiText(groupMessages[label]), exact: true });
+  return wording.getByRole("button", {
+    name: uiText(differentTranslationsMessages[label]),
+    exact: true,
+  });
 }
 
 /** The character meter of an open row, for a text of this length against this limit. */
 function characterMeter(row: Locator, count: number, maxLength: number) {
   // The count and its bar have the same label.
   return row
-    .getByLabel(uiText(contentEditorTargetEditorMessages.characterCountAria, { count, maxLength }))
+    .getByLabel(uiText(characterMeterMessages.characterCountAria, { count, maxLength }))
     .first();
 }
 
@@ -164,6 +189,7 @@ async function expectSaved(
 describe("merged rows", () => {
   useE2eBrowser();
 
+  // @journey editor.merged.setting
   it(
     "counts what the project setting merges, and opens the editor with one row per text",
     async () => {
@@ -201,7 +227,7 @@ describe("merged rows", () => {
 
       const filters = await openFileSetting(page, project, sourcePath, "importFilters");
       await filters
-        .getByLabel(uiText(importMessages.excludeKeyPathsLabel), { exact: true })
+        .getByRole("textbox", { name: uiText(importMessages.excludeKeyPathsLabel), exact: true })
         .fill("internal.**");
       await saveFileSetting(filters, "importFilters");
       await waitForStrings([...kept, ...nearlyTheSame]);
@@ -212,7 +238,9 @@ describe("merged rows", () => {
       await waitForMergedRow(page, 2);
       expect(await page.locator("[data-segment-row]").count()).toBe(2 + nearlyTheSame.length);
       // The excluded copy has a translation and the others have none. It is not a copy here.
-      expect(await row.getByText(uiText(groupMessages.differentTranslations)).count()).toBe(0);
+      expect(
+        await row.getByText(uiText(differentTranslationsMessages.differentTranslations)).count(),
+      ).toBe(0);
 
       await saveDraft(page, row, "Enregistrer");
       const saved = { text: "Enregistrer", status: "draft" };
@@ -226,6 +254,99 @@ describe("merged rows", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.setting
+  it(
+    "saves a repeat that a translator types once to every copy, up to the download, also after a new upload",
+    async () => {
+      const { page, identity } = await signIn();
+      const project = await provisionNativeProjectFixture(identity, "Merged rows E2E");
+      const tess = await addTeammate(identity, project.organizationId, "translator", {
+        firstName: "Tess",
+        lastName: "Repeat",
+      });
+      const name = "app.json";
+      const upload = async (content: Record<string, string>) => {
+        await uploadFileInBrowser(page, project, {
+          name,
+          mimeType: "application/json",
+          content: JSON.stringify(content),
+        });
+        await vi.waitFor(async () => {
+          expect((await readVisibleSourceTexts(project.projectId, name)).sort()).toEqual(
+            Object.values(content).sort(),
+          );
+        }, BACKGROUND_WORK);
+      };
+      const first = { header: "Save changes", footer: "Save changes", title: "Your account" };
+      await upload(first);
+      await turnOnMerging(page, project, { occurrences: 2, groups: 1 });
+      await seedMyJobs(project, [
+        {
+          title: "Translate the app",
+          status: "waiting_for_review",
+          step: "edit",
+          makerUserId: project.userId,
+          ownerUserId: tess.userId,
+          file: await readUploadedFile(project.projectId, name),
+        },
+      ]);
+
+      const other = await openSecondBrowser(page);
+      try {
+        await loginAsIdentity(other.page, tess.identity);
+        await openContentEditor(other.page, project, name);
+        await saveDraft(other.page, await waitForMergedRow(other.page, 2), "Enregistrer");
+        const title = other.page.locator("[data-segment-row]").filter({ hasText: first.title });
+        await saveDraft(other.page, title, "Votre compte");
+        const saved = { text: "Enregistrer", status: "draft" };
+        const savedTitle = { text: "Votre compte", status: "draft" };
+        await expectSaved(project, { header: saved, footer: saved, title: savedTitle });
+        const download = async () => {
+          await openFilesPage(page, project, name);
+          const { content } = await downloadTranslations(page, name, "fr-FR");
+          return JSON.parse(content.toString("utf8")) as unknown;
+        };
+        expect(await download()).toEqual({
+          header: "Enregistrer",
+          footer: "Enregistrer",
+          title: "Votre compte",
+        });
+
+        // One more copy comes with the next version: it joins the row, and has no text yet.
+        await upload({ ...first, dialog: "Save changes" });
+        await openContentEditor(other.page, project, name);
+        const row = await waitForMergedRow(other.page, 3);
+        await openRow(row);
+        const shared = wordingOf(row, "header");
+        await typeWording(other.page, shared, "Sauvegarder");
+        await wordingButton(shared, "applyToAll").click();
+        const applied = { text: "Sauvegarder", status: "draft" };
+        const allSaved = { header: applied, footer: applied, dialog: applied, title: savedTitle };
+        await expectSaved(project, allSaved);
+        const downloaded = {
+          header: "Sauvegarder",
+          footer: "Sauvegarder",
+          dialog: "Sauvegarder",
+          title: "Votre compte",
+        };
+        expect(await download()).toEqual(downloaded);
+
+        // Off again: a row for each copy, and the texts stay.
+        await turnOffMerging(page, project);
+        await openContentEditor(other.page, project, name);
+        await vi.waitFor(async () => {
+          expect(await other.page.locator("[data-segment-row]").count()).toBe(4);
+        }, SAVED);
+        await expectSaved(project, allSaved);
+        expect(await download()).toEqual(downloaded);
+      } finally {
+        await other.close();
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey editor.merged.setting
   it(
     "follows a person's own view over the project setting, until they go back to the default",
     async () => {
@@ -255,7 +376,7 @@ describe("merged rows", () => {
       await chooseDisplayOption(
         page,
         viewToolbarMessages.groupingLabel,
-        uiText(groupMessages.projectDefault),
+        uiText(groupingOptionMessages.projectDefault),
       );
       await waitForMergedRow(page, 2);
       await reopen();
@@ -268,6 +389,7 @@ describe("merged rows", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.differ
   it(
     "lists each wording with its keys, saves one of them, and applies one to all but a locked copy",
     async () => {
@@ -281,11 +403,13 @@ describe("merged rows", () => {
       await chooseDisplayOption(page, contentEditorRowSizeMessages.rowSizeGroup, "comfortable");
       const row = await mergeIdenticalStrings(page, 4);
       await row
-        .getByText(uiText(groupMessages.differentTranslations), { exact: true })
+        .getByText(uiText(differentTranslationsMessages.differentTranslations), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // The editor opens the first row, which is this one.
       await row
-        .getByText(uiText(groupMessages.variantsHeading, { count: 3 }), { exact: true })
+        .getByText(uiText(differentTranslationsMessages.variantsHeading, { count: 3 }), {
+          exact: true,
+        })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const shared = wordingOf(row, "header.join");
@@ -322,6 +446,7 @@ describe("merged rows", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.differ
   it(
     "shows the context note of each copy",
     async () => {
@@ -333,17 +458,19 @@ describe("merged rows", () => {
       const row = await mergeIdenticalStrings(page, 3);
       await openPanel(page, "key");
       await page
-        .getByText(uiText(groupMessages.copiesWithDifferentNotes, { count: 3 }), { exact: true })
+        .getByText(uiText(copyNotesMessages.copiesWithDifferentNotes, { count: 3 }), {
+          exact: true,
+        })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const copies = page.getByRole("list", {
-        name: uiText(groupMessages.copiesAria),
+        name: uiText(copyNotesMessages.copiesAria),
         exact: true,
       });
       for (const [note, key] of [
         ["Opens the garage door", "door.open"],
         ["The store is open now", "store.open"],
-        [uiText(groupMessages.noContextNote), "file.open"],
+        [uiText(copyNotesMessages.noContextNote), "file.open"],
       ] as const) {
         const withNote = copies.getByRole("listitem").filter({ hasText: note });
         expect(await withNote.getByRole("listitem").count(), note).toBe(1);
@@ -357,6 +484,7 @@ describe("merged rows", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.limit
   it(
     "checks the tightest limit of the copies it saves to, and refuses a longer text for all of them",
     async () => {
@@ -386,6 +514,7 @@ describe("merged rows", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.limit
   it(
     "does not apply a wording to all when it is too long for a copy with another wording",
     async () => {
@@ -414,6 +543,7 @@ describe("merged rows", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.limit
   it(
     "saves a text that is too long to every copy with Save anyway, when the check allows it",
     async () => {

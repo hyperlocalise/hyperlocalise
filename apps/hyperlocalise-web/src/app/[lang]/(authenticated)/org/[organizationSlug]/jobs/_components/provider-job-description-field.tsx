@@ -12,167 +12,31 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useIntl } from "react-intl";
 
-import { MarkdownEditor, MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
-import { Button } from "@/components/ui/button";
+import { organizationImages } from "@/lib/files/organization-images";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { PROVIDER_JOB_DESCRIPTION_MAX_LENGTH } from "@/lib/projects/jobs/job-description-limits";
+import { JobDescriptionField } from "@/packages/jobs/editing-jobs/job-description-field";
+import { jobDescriptionFieldMessages as messages } from "@/packages/jobs/editing-jobs/job-description-field.messages";
 
-import { providerJobDescriptionFieldMessages } from "./provider-job-description-field.messages";
-
-export function ProviderJobDescriptionFieldView({
-  description,
-  editable,
-  initialDraft,
-  initialIsEditing = false,
-  onCancel,
-  isSaving = false,
-  imageUpload = null,
-  onSaveDescription,
-  onSaveError,
-}: {
-  description: string;
-  editable: boolean;
-  initialDraft?: string;
-  initialIsEditing?: boolean;
-  /** Called after the editor is closed without saving. */
-  onCancel?: () => void;
-  isSaving?: boolean;
-  imageUpload?: { organizationSlug: string; projectId?: string | null } | null;
-  onSaveDescription?: (description: string) => Promise<string | void>;
-  onSaveError?: (error: unknown) => void;
-}) {
-  const intl = useIntl();
-  const [isEditing, setIsEditing] = useState(initialIsEditing);
-  const [draftState, setDraftState] = useState({
-    baseDescription: description,
-    draft: initialDraft ?? description,
-  });
-  const draft = draftState.baseDescription === description ? draftState.draft : description;
-  const isDirty = draft !== description;
-  const [internalIsSaving, setInternalIsSaving] = useState(false);
-  const savePending = isSaving || internalIsSaving;
-  const noDescription = intl.formatMessage(providerJobDescriptionFieldMessages.noDescription);
-
-  if (!editable) {
-    if (!description.trim()) {
-      return (
-        <Text size="small" tone="subtle">
-          {noDescription}
-        </Text>
-      );
-    }
-
-    return <MarkdownPreview value={description} chrome="minimal" />;
-  }
-
-  if (!isEditing) {
-    return (
-      <div className="group/description relative">
-        <MarkdownPreview
-          value={description}
-          emptyMessage={noDescription}
-          chrome="minimal"
-          className="min-h-8 pe-10"
-        />
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="quiet"
-          aria-label={intl.formatMessage(providerJobDescriptionFieldMessages.editAriaLabel)}
-          className="absolute top-0 end-0"
-          onClick={() => {
-            setDraftState({ baseDescription: description, draft: description });
-            setIsEditing(true);
-          }}
-        >
-          <PencilSimpleIcon />
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      <MarkdownEditor
-        value={draft}
-        onChange={(nextDraft) => {
-          setDraftState({ baseDescription: description, draft: nextDraft });
-        }}
-        disabled={savePending}
-        imageUpload={imageUpload}
-      />
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <Button
-          size="sm"
-          pending={savePending}
-          pendingLabel={<FormattedMessage {...providerJobDescriptionFieldMessages.saving} />}
-          disabled={!isDirty || !onSaveDescription}
-          onClick={async () => {
-            if (!onSaveDescription) {
-              return;
-            }
-
-            setInternalIsSaving(true);
-            try {
-              const nextDescription = (await onSaveDescription(draft)) ?? draft;
-              setDraftState({ baseDescription: nextDescription, draft: nextDescription });
-              setIsEditing(false);
-            } catch (error) {
-              onSaveError?.(error);
-            } finally {
-              setInternalIsSaving(false);
-            }
-          }}
-        >
-          <FormattedMessage {...providerJobDescriptionFieldMessages.saveDescription} />
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={!isDirty || savePending}
-          onClick={() => {
-            setDraftState({ baseDescription: description, draft: description });
-          }}
-        >
-          <FormattedMessage {...providerJobDescriptionFieldMessages.reset} />
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={savePending}
-          onClick={() => {
-            setDraftState({ baseDescription: description, draft: description });
-            setIsEditing(false);
-            onCancel?.();
-          }}
-        >
-          <FormattedMessage {...providerJobDescriptionFieldMessages.cancel} />
-        </Button>
-      </Row>
-    </div>
-  );
-}
-
+/** `JobDescriptionField` for a job in a connected TMS, which saves it there. */
 export function ProviderJobDescriptionField({
   organizationSlug,
   encodedJobId,
   description,
   editable,
   queryKey,
+  onSaved,
 }: {
   organizationSlug: string;
   encodedJobId: string;
   description: string;
   editable: boolean;
   queryKey: readonly unknown[];
+  onSaved?: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -188,10 +52,7 @@ export function ProviderJobDescriptionField({
         )
         .catch((error: unknown) => {
           throw new Error(
-            goSvcErrorMessage(
-              error,
-              intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedFallback),
-            ),
+            goSvcErrorMessage(error, intl.formatMessage(messages.saveFailedFallback)),
             { cause: error },
           );
         });
@@ -217,25 +78,17 @@ export function ProviderJobDescriptionField({
 
       return nextDescription;
     },
-    onSuccess: () => {
-      toast.success(intl.formatMessage(providerJobDescriptionFieldMessages.saveSuccess));
-    },
+    onSuccess: onSaved,
   });
 
   return (
-    <ProviderJobDescriptionFieldView
+    <JobDescriptionField
       description={description}
       editable={editable}
       isSaving={saveMutation.isPending}
-      imageUpload={{ organizationSlug }}
+      maxLength={PROVIDER_JOB_DESCRIPTION_MAX_LENGTH}
+      images={organizationImages({ organizationSlug })}
       onSaveDescription={(nextDescription) => saveMutation.mutateAsync(nextDescription)}
-      onSaveError={(error) => {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedFallback),
-        );
-      }}
     />
   );
 }

@@ -63,6 +63,19 @@ describe("typography components", () => {
     expect(markup).toMatch(/^<p /);
   });
 
+  it("spaces out group labels and keeps the line breaks of provided text", () => {
+    const markup = renderToStaticMarkup(
+      <>
+        <Text capitalization="label">Source</Text>
+        <Text preserveWhitespace>{"One\nTwo"}</Text>
+      </>,
+    );
+
+    expect(markup).toContain("tracking-wide uppercase");
+    expect(markup).toContain("whitespace-pre-wrap");
+    expect(markup).not.toContain("preserveWhitespace");
+  });
+
   it("renders Title with a heading tag inferred from size", () => {
     const markup = renderToStaticMarkup(
       React.createElement(Title, { size: "large", tone: "content" }, "Jobs"),
@@ -82,6 +95,9 @@ describe("typography components", () => {
     ["page-title", "text-2xl"],
     ["section-title", "text-lg"],
     ["card-title", "text-base"],
+    ["group-title", "text-sm"],
+    ["row-title", "text-sm"],
+    ["label-title", "text-xs"],
     ["display", "text-3xl"],
   ] as const)("keeps the requested h2 with the %s role", (typographyRole, sizeClass) => {
     const markup = renderToStaticMarkup(
@@ -139,18 +155,13 @@ describe("typography components", () => {
     expect(markup).not.toContain("lineClamp=");
   });
 
-  it("clamps a single line with truncate and still accepts className", () => {
+  it("clamps a single line with truncate", () => {
     const markup = renderToStaticMarkup(
-      React.createElement(
-        Text,
-        { lineClamp: 1, className: "mt-2", tagName: "span" },
-        "A very long filename.json",
-      ),
+      React.createElement(Text, { lineClamp: 1, tagName: "span" }, "A very long filename.json"),
     );
 
     expect(markup).toMatch(/^<span /);
     expect(markup).toContain("truncate");
-    expect(markup).toContain("mt-2");
   });
 
   it("uses an inline clamp style when lineClamp is beyond the utility scale", () => {
@@ -220,10 +231,13 @@ describe("typography components", () => {
     expect(markup).not.toContain("alignment=");
   });
 
-  it("renders a floating blob on Title", () => {
-    const markup = renderToStaticMarkup(React.createElement(Title, { floatingBlob: true }, "New"));
+  it("keeps a visually hidden title for screen readers", () => {
+    const markup = renderToStaticMarkup(
+      <Title tagName="h1" typographyRole="page-title" visuallyHidden>
+        Jobs
+      </Title>,
+    );
 
-    expect(markup).toContain('aria-hidden="true"');
-    expect(markup).toContain("var(--color-destructive-solid)");
+    expect(markup).toMatch(/^<h1 .*\bsr-only\b.*>Jobs<\/h1>$/);
   });
 });

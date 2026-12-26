@@ -25,21 +25,21 @@ import type {
   HubspotPageSummary,
 } from "./client";
 import type { HubspotResourceKind } from "./constants";
+import type { HubspotFormDefinition } from "./form-definition";
+import { withSourceGroupKeys } from "./form-groups";
 import {
   buildBlogContentDocument,
   buildEmailDocument,
   buildFormDocument,
   buildPageDocument,
-  emailHtmlKinds,
-  buildEmailHtmlDocument,
   flattenHubspotDocument,
   isHubspotJsonObject,
   readEmailHtmlDocument,
   readHubspotStringTree,
-  unflattenHubspotDocument,
   type HubspotJson,
 } from "./document";
 import { hashHubspotContent } from "./document-hash";
+import { localeStringsBySourceKey } from "./email-sections";
 import {
   decideHubspotExistingTranslationAction,
   hubspotTranslationPresence,
@@ -100,6 +100,7 @@ export function hubspotDifferingEntries(
   return entries;
 }
 
+/** Tells whether the text of a language copy changed in HubSpot since it was imported or pushed. */
 export function hubspotSeedHash(entries: Record<string, string>): string {
   const sorted: Record<string, string> = {};
   for (const key of Object.keys(entries).toSorted()) {
@@ -116,28 +117,6 @@ export function isHubspotSeedComplete(
     return false;
   }
   return sourceKeys.every((key) => (entries[key] ?? "").trim().length > 0);
-}
-
-function emailSeedEntries(
-  sourceContent: string,
-  localeFlat: Record<string, string>,
-): Record<string, string> {
-  const sourceTree = readEmailHtmlDocument(sourceContent);
-  const sourceFlat = flattenHubspotDocument(sourceTree);
-  const merged: Record<string, string> = {};
-  for (const [key, sourceValue] of Object.entries(sourceFlat)) {
-    const localeValue = localeFlat[key];
-    if (localeValue?.trim() && localeValue !== sourceValue) {
-      merged[key] = localeValue;
-    }
-  }
-  if (Object.keys(merged).length === 0) {
-    return {};
-  }
-  const envelope = buildEmailHtmlDocument(unflattenHubspotDocument(merged), {
-    kinds: emailHtmlKinds(sourceTree),
-  });
-  return extractHtmlIngestEntries(envelope);
 }
 
 async function listSeedSummaries(
@@ -197,6 +176,7 @@ async function readRemoteLocaleFlat(input: {
   client: HubspotContentClient;
   kind: HubspotSeedableKind;
   copyId: string;
+  sourceForm?: HubspotFormDefinition;
 }): Promise<Record<string, string> | null> {
   if (input.kind === "email") {
     const email = await input.client.getEmail(input.copyId);
@@ -206,7 +186,12 @@ async function readRemoteLocaleFlat(input: {
   }
   if (input.kind === "form") {
     const form = await input.client.getForm(input.copyId);
-    return flattenHubspotDocument(buildFormDocument(form.definition));
+    const document = buildFormDocument(form.definition);
+    return flattenHubspotDocument(
+      input.sourceForm
+        ? withSourceGroupKeys(document, { source: input.sourceForm, copy: form.definition })
+        : document,
+    );
   }
   if (input.kind === "blog") {
     const post = await input.client.getBlogPost(input.copyId);
@@ -228,6 +213,7 @@ async function remoteFlatWithFallback(input: {
   code: string;
   storedCopyId?: string | null;
   cache: HubspotSeedDiscoveryCache;
+  sourceForm?: HubspotFormDefinition;
 }): Promise<Record<string, string> | null> {
   const candidates: Array<string | null> = [input.storedCopyId?.trim() || null];
   await listSeedSummaries(input.client, input.kind, input.cache);
@@ -248,7 +234,12 @@ async function remoteFlatWithFallback(input: {
     }
     seen.add(copyId);
     try {
-      const flat = await readRemoteLocaleFlat({ client: input.client, kind: input.kind, copyId });
+      const flat = await readRemoteLocaleFlat({
+        client: input.client,
+        kind: input.kind,
+        copyId,
+        sourceForm: input.sourceForm,
+      });
       if (flat && Object.keys(flat).length > 0) {
         return flat;
       }
@@ -274,6 +265,7 @@ export async function loadHubspotLocalePresence(input: {
   });
   if (!sourceFile) {
     return {
+      isComplete: false,
       presence: hubspotTranslationPresence({
         importedHash: input.importedHash,
         translatedKeyCount: 0,
@@ -292,7 +284,11 @@ export async function loadHubspotLocalePresence(input: {
     translationKeyIds: keys.map((key) => key.id),
     targetLocale: input.targetLocale,
   });
+  const approvedKeyIds = new Set(
+    translations.filter((row) => row.status === "approved").map((row) => row.translationKeyId),
+  );
   return {
+    isComplete: keys.length > 0 && keys.every((key) => approvedKeyIds.has(key.id)),
     presence: hubspotTranslationPresence({
       importedHash: input.importedHash,
       translatedKeyCount: translations.filter((row) => (row.text ?? "").trim().length > 0).length,
@@ -315,8 +311,8 @@ function pushSeedWarning(warnings: string[], message: string) {
 
 /**
  * Seed approved translations from HubSpot locale copies into the project,
- * honoring the existing-translation policy. Returns per-locale imported
- * hashes (for the sync row) and the locales fully covered (skip job creation).
+ * honoring the existing-translation policy. Returns per-locale hashes of the
+ * HubSpot text (for the sync row) and the locales fully covered (skip job creation).
  */
 export async function seedHubspotItemLocales(input: {
   client: HubspotContentClient;
@@ -333,6 +329,8 @@ export async function seedHubspotItemLocales(input: {
   policy: HubspotExistingTranslationPolicy;
   previousHashes: Record<string, string>;
   previousCopyIds: Record<string, string>;
+  /** The form in the source language, to find its parts again in the other languages. */
+  sourceForm?: HubspotFormDefinition;
 }): Promise<HubspotSeedItemResult> {
   const importedHashes = { ...input.previousHashes };
   const seededComplete: string[] = [];
@@ -351,7 +349,7 @@ export async function seedHubspotItemLocales(input: {
 
   for (const { locale, code } of assignHubspotLocales(input.targetLocales, input.kind).mapped) {
     try {
-      const { presence } = await loadHubspotLocalePresence({
+      const { presence, isComplete } = await loadHubspotLocalePresence({
         translationService: input.translationService,
         organizationId: input.organizationId,
         projectId: input.projectId,
@@ -359,6 +357,9 @@ export async function seedHubspotItemLocales(input: {
         targetLocale: locale,
         importedHash: importedHashes[locale],
       });
+      if (isComplete) {
+        seededComplete.push(locale);
+      }
       if (input.policy === "seed_empty" && presence.hasExistingTranslation) {
         continue;
       }
@@ -371,6 +372,7 @@ export async function seedHubspotItemLocales(input: {
         code,
         storedCopyId: input.previousCopyIds[locale],
         cache: input.discovery,
+        sourceForm: input.sourceForm,
       });
       if (!localeFlat) {
         continue;
@@ -380,14 +382,14 @@ export async function seedHubspotItemLocales(input: {
         input.kind === "email" ||
         (input.kind === "blog" && isHubspotHtmlSourceContent(input.sourceContent))
       ) {
-        entries = emailSeedEntries(input.sourceContent, localeFlat);
+        entries = localeStringsBySourceKey(input.sourceContent, localeFlat);
       } else {
         entries = hubspotDifferingEntries(sourceFlat, localeFlat);
       }
       if (Object.keys(entries).length === 0) {
         continue;
       }
-      const incomingHash = hubspotSeedHash(entries);
+      const incomingHash = hubspotSeedHash(localeFlat);
       const action = decideHubspotExistingTranslationAction({
         policy: input.policy,
         presence,
@@ -403,11 +405,11 @@ export async function seedHubspotItemLocales(input: {
         targetLocale: locale,
         entries,
       });
-      if (result.imported > 0 && isHubspotSeedComplete(sourceKeys, entries)) {
+      if (result.imported > 0) {
         importedHashes[locale] = incomingHash;
-        seededComplete.push(locale);
-      } else {
-        delete importedHashes[locale];
+        if (!isComplete && isHubspotSeedComplete(sourceKeys, entries)) {
+          seededComplete.push(locale);
+        }
       }
     } catch (error) {
       pushSeedWarning(warnings, `${input.sourceName} [${locale}]: seed failed (${String(error)})`);

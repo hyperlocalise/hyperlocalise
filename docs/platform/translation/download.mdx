@@ -21,7 +21,23 @@ One file in one locale downloads as that file. Several files, or all locales, do
 
 String files such as CSV, YAML, XLIFF, PO, `.strings` and properties download in their own format, with ready translations filled in and other strings left as the source has them. A CSV or TSV file gets the translations in the column its source text was read from; other columns stay as they are. If a file cannot be written in its own format, its translations download as a `.json` file instead.
 
-You need source files and at least one target locale. Check the generated files in the destination application, including placeholders and formatting, before publishing them. A downloadable file is not a guarantee that every segment has been reviewed.
+A project can hold text back until it is approved, or until one or two people have reviewed it. The dialog then says so, and **Approved translations only** stays ticked. See [Choose when translations are delivered](/platform/projects/settings#choose-when-translations-are-delivered).
+
+You need source files. Without a target locale, you can only download a pseudo-translation. Check the generated files in the destination application, including placeholders and formatting, before publishing them. A downloadable file is not a guarantee that every segment has been reviewed.
+
+## Test layouts with a pseudo-translation
+
+Find text that is cut off or doesn't fit before you translate. A pseudo-translation is your source text, changed but still readable. For example, `Pay now` becomes `မြ······Ṕâẏ ńŏẘ······မြ`.
+
+1. Open the project’s files view and select **Download translations**.
+2. Select the **Source files**.
+3. Under **Target locale**, choose **Pseudo-translation**.
+4. Choose a **Pseudo-locale**. `en-XA` only adds accents, `en-XB` also adds brackets, `en-XC` makes text much longer, and `en-XD` is a version of `en-XC` that is easier to read.
+5. Select **Download**, then load the files in your app as a test language.
+
+The codes start with your source language, such as `fr-XC` in a French project. Placeholders, tags and plural rules stay as they are. Hidden strings keep their source text, and in a PDF many letters stay plain. Images and videos are left out.
+
+Nothing is saved in the project, and it uses no AI credits. Developers can do the same with [`hyperlocalise pseudo`](/cli/commands/pseudo) in a repository.
 
 ## Export a filtered queue
 
@@ -30,15 +46,19 @@ You need source files and at least one target locale. Check the generated files 
 3. Open the queue toolbar’s **Download** and choose a format.
 4. Verify the locale, keys, and row count in the exported file.
 
-Queue exports contain up to **5,000 matching segments** in queue order. Split larger handoffs by source file or narrower search/filter criteria. An empty filter result cannot be exported.
+Queue exports contain up to **5,000 matching segments** in queue order. Split larger handoffs by source file or narrower search/filter criteria. The editor tells you when a file is cut. An empty filter result cannot be exported.
 
 ## Re-import a bilingual file
 
 On a native project, open **More actions** → **Import bilingual file…** in the Content Editor and upload the CSV, DOCX, TMX, XLF, XLIFF, or XLSX file you exported. Matching keys in the current locale are updated. Empty targets are skipped. The import is scoped to the open file, or to every file on the all-files queue, writes to the [version branch](/platform/projects/branches) you have open, and it uses the same 5,000-string cap.
 
+A CSV can use commas or semicolons, but it must be UTF-8. In Excel, save it as **CSV UTF-8**: the plain **CSV** type can damage accented letters, so the import refuses it. A text that starts with `=`, `+`, `-` or `@` has an apostrophe in front in the CSV, so that a spreadsheet does not run it as a formula. The import removes it again, using the file's `escaped_columns` column, so keep that column. CSV files from the public API hold the text as it is.
+
+In Word, you can leave tracked changes in the target column. The import reads the text as if you had accepted them.
+
 Use this after you repair inline tags or placeholders in an external tool. Verify the saved strings in the editor before you approve. Provider-backed projects cannot re-import bilingual files.
 
-XLF and XLIFF exports mark machine text no one has changed with `state-qualifier="mt-suggestion"`, so CAT tools show it as a machine suggestion. A re-import counts as a person's edit: changed machine text becomes **Machine, post-edited**, and unchanged text keeps its label. See [Machine or human](/platform/cat#machine-or-human).
+XLF and XLIFF exports mark machine text no one has changed with `state-qualifier="mt-suggestion"`, so CAT tools show it as a machine suggestion. A re-import counts as a person's edit: changed machine text becomes **AI, edited**, and unchanged text keeps its label. See [Who wrote a translation](/platform/cat#who-wrote-a-translation).
 
 ## Missing or incorrect output
 

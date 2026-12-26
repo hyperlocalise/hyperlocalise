@@ -64,4 +64,23 @@ describe("extractSanityDocumentSourceMap", () => {
     expect(map.headline).toBe("Hello");
     expect(map.de).toBeUndefined();
   });
+
+  it("reads custom blocks in rich text, and leaves out what is not text", () => {
+    const map = extractSanityDocumentSourceMap({
+      i18nMode: "document",
+      sourceSanityLocale: "en",
+      document: {
+        _type: "page",
+        title: "Welcome",
+        subtitle: "  ",
+        openedOn: "2026-05-01",
+        website: "https://harbour.example/tides",
+        body: [
+          { _type: "block", _key: "a", children: [{ _type: "span", text: "" }] },
+          { _type: "callout", _key: "b", heading: "Mind the tide", tone: { _ref: "tone-1" } },
+        ],
+      },
+    });
+    expect(map).toEqual({ title: "Welcome", "body.1.heading": "Mind the tide" });
+  });
 });

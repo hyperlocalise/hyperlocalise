@@ -29,8 +29,7 @@ type fakeStore struct {
 	persist   map[string][]persistRow
 	render    map[string][]renderRow
 	renderErr error
-	input     int
-	output    int
+	tokens    map[string]tokenCount
 	events    []outcomeEvent
 	marked    []string
 }
@@ -69,8 +68,8 @@ func (s *fakeStore) RenderEntries(_ context.Context, _, locale string) ([]render
 	return s.render[locale], s.renderErr
 }
 
-func (s *fakeStore) TokenUsage(context.Context, string) (int, int, error) {
-	return s.input, s.output, nil
+func (s *fakeStore) TokenUsage(context.Context, string) (map[string]tokenCount, error) {
+	return s.tokens, nil
 }
 
 func (s *fakeStore) OutcomeEvents(context.Context, string, string) ([]outcomeEvent, error) {
@@ -83,11 +82,12 @@ type fakeResults struct {
 	capture []reportcapture.FileCompletionsInput
 	matched int
 	found   bool
+	unsaved []string
 }
 
 func (r *fakeResults) PersistProject(_ context.Context, in projecttm.PersistInput) (projecttm.PersistResult, error) {
 	r.project = append(r.project, in)
-	return projecttm.PersistResult{FileFound: r.found, MatchedKeyCount: r.matched}, nil
+	return projecttm.PersistResult{FileFound: r.found, MatchedKeyCount: r.matched, UnsavedKeys: r.unsaved}, nil
 }
 
 func (r *fakeResults) PersistMemory(_ context.Context, in projecttm.MemoryPersistInput) (int, error) {
@@ -222,7 +222,7 @@ func newHarness() *harness {
 				"fr-FR": {{Key: "a", Value: "Bonjour", SourceText: "Hello"}, {Key: "b", Value: "Au revoir", SourceText: "Goodbye"}},
 				"de-DE": {{Key: "a", Value: "Hallo", SourceText: "Hello"}, {Key: "b", Value: "Goodbye", SourceText: "Goodbye"}},
 			},
-			input: 100, output: 40,
+			tokens: map[string]tokenCount{"fr-FR": {Input: 60, Output: 30}, "de-DE": {Input: 40, Output: 10}},
 		},
 		results: &fakeResults{found: true, matched: 2},
 		files:   &fakeFiles{source: sourceFile{Filename: "messages.json", ContentType: "application/json", SHA256: "abc", Content: []byte(sourceJSON)}},
@@ -254,6 +254,24 @@ func deliver(handler *finishHandler, record events.SQSMessage) bool {
 }
 
 const finishBody = `{"version":1,"jobId":"job_1","runId":"ftp_1"}`
+
+func TestFinishBillsEachModelApart(t *testing.T) {
+	h := newHarness()
+	h.store.run.Plan.LocaleModels = map[string]string{"de-DE": "anthropic/claude-sonnet-4.6"}
+	if retry := deliver(h.handler, finishRecord(finishBody, "1")); retry || len(h.jobs.completed) != 1 {
+		t.Fatalf("retry %v, completed %d", retry, len(h.jobs.completed))
+	}
+	done := h.jobs.completed[0]
+	if usage := *done.TokenUsage; usage.ModelID != "openai/gpt-test" || usage.InputTokens != 65 || usage.OutputTokens != 31 || usage.TotalTokens != 96 {
+		t.Fatalf("own model: %+v", usage)
+	}
+	if len(done.OtherModelUsage) != 1 {
+		t.Fatalf("other models: %+v", done.OtherModelUsage)
+	}
+	if usage := done.OtherModelUsage[0]; usage.ModelID != "anthropic/claude-sonnet-4.6" || usage.InputTokens != 40 || usage.TotalTokens != 50 || usage.CredentialSource != joblifecycle.CredentialSourceGateway {
+		t.Fatalf("other model: %+v", usage)
+	}
+}
 
 func TestFinishCompletesWithRenderedOutputs(t *testing.T) {
 	h := newHarness()
@@ -330,6 +348,7 @@ func TestFinishFailsWhenNoTranslationMatchesTheProjectFile(t *testing.T) {
 
 func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
 	h := newHarness()
+	h.store.run.Plan.LocaleModels = map[string]string{"de-DE": "anthropic/claude-sonnet-4.6"}
 	h.store.progress = map[string]localeProgress{"de-DE": failedStrings(2, "model_timeout", 1)}
 	h.store.run.JobInput = jobInput{SourceLocale: "en-US", Pretranslation: map[string]any{"memoryThreshold": 90.0}}
 	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
@@ -343,7 +362,7 @@ func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
 		t.Fatalf("follow-up: %+v", h.jobs.followUps)
 	}
 	if len(h.queue.bodies) != 1 || h.queue.groups[0] != "org_1" ||
-		h.queue.bodies[0] != `{"version":1,"jobId":"job_follow","runId":"ftp_new"}` {
+		h.queue.bodies[0] != `{"version":1,"jobId":"job_follow","runId":"ftp_new","localeModels":{"de-DE":"anthropic/claude-sonnet-4.6"}}` {
 		t.Fatalf("prepare message: %v %v", h.queue.groups, h.queue.bodies)
 	}
 	done := h.jobs.completed[0]
@@ -358,7 +377,7 @@ func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
 	// The failed locale's last count comes before its failure.
 	last, failed := h.jobs.events[1], h.jobs.events[2]
 	if last.Type != joblifecycle.EventLocaleProgress || last.Locale != "de-DE" ||
-		last.Payload.(map[string]int)["translatedCount"] != 1 || last.Payload.(map[string]int)["totalCount"] != 2 {
+		last.Payload != (joblifecycle.LocaleProgress{TranslatedCount: 1, TotalCount: 2}) {
 		t.Fatalf("progress: %+v", h.jobs.events)
 	}
 	if failed.Type != joblifecycle.EventLocaleFailed || failed.Locale != "de-DE" || failed.Payload.(map[string]any)["cause"] != "model_timeout" {
@@ -597,7 +616,10 @@ func TestFinishLogsOneLineWithCustomerIDs(t *testing.T) {
 func TestOutputFilename(t *testing.T) {
 	cases := map[string]string{
 		"messages.json":       "messages-fr-FR.json",
-		"my file (1).en.json": "my_file__1_.en-fr-FR.json",
+		"my file (1).en.json": "my file (1).en-fr-FR.json",
+		"Crème brûlée.json":   "Crème brûlée-fr-FR.json",
+		"日本語.json":            "日本語-fr-FR.json",
+		"a/b:c.json":          "a_b_c-fr-FR.json",
 		"Localizable":         "Localizable-fr-FR",
 	}
 	for source, want := range cases {
@@ -636,5 +658,25 @@ func TestRenderLocaleJoinsSpans(t *testing.T) {
 	})
 	if err != nil || unmatched != 1 || !strings.Contains(string(content), `"Bonjour. Au revoir."`) || !strings.Contains(string(content), `"Keep"`) {
 		t.Fatalf("render: %s %d %v", content, unmatched, err)
+	}
+}
+
+func TestRenderLocaleWritesTradosStatuses(t *testing.T) {
+	source := []byte(`<xliff xmlns:sdl="http://sdl.com/FileTypes/SdlXliff/1.0" xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2"><file source-language="en-US" target-language="fr-FR"><body><trans-unit id="a"><source>One. Two. Three.</source><seg-source><mrk mtype="seg" mid="1">One.</mrk> <mrk mtype="seg" mid="2">Two.</mrk> <mrk mtype="seg" mid="3">Three.</mrk></seg-source><sdl:seg-defs><sdl:seg id="1"/><sdl:seg id="2"/><sdl:seg id="3"/></sdl:seg-defs></trans-unit></body></file></xliff>`)
+	content, unmatched, err := renderLocale("a.sdlxliff", source, "en", "fr", []renderRow{
+		{Key: "a#segment=1", Value: "Un.", SourceText: "One.", Approved: true},
+		{Key: "a#segment=2", Value: "Deux.", SourceText: "Two."},
+		{Key: "a#segment=3", Value: "Three.", SourceText: "Three.", Held: true},
+	})
+	if err != nil || unmatched != 0 {
+		t.Fatalf("render: %d %v", unmatched, err)
+	}
+	for _, want := range []string{
+		`<target><mrk mtype="seg" mid="1">Un.</mrk> <mrk mtype="seg" mid="2">Deux.</mrk> <mrk mtype="seg" mid="3"></mrk></target>`,
+		`<sdl:seg id="1" conf="Translated"`, `<sdl:seg id="2" conf="Draft"`, `<sdl:seg id="3"/>`,
+	} {
+		if !strings.Contains(string(content), want) {
+			t.Errorf("missing %s in %s", want, content)
+		}
 	}
 }

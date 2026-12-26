@@ -18,6 +18,7 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { MemberRecord } from "@/lib/go-svc/go-svc-client.types";
 
 import { AutomationOwnerField } from "./automation-owner-field";
@@ -77,6 +78,16 @@ function member(overrides: Partial<MemberRecord> & Pick<MemberRecord, "userId" |
   } satisfies MemberRecord;
 }
 
+function OwnerFieldWithFailure(props: Omit<Parameters<typeof AutomationOwnerField>[0], "failure">) {
+  const failure = useFailureNotice();
+  return (
+    <>
+      <AutomationOwnerField {...props} failure={failure} />
+      {failure.notice}
+    </>
+  );
+}
+
 function renderOwnerField(
   props: Partial<{
     authorUserId: string | null;
@@ -91,7 +102,7 @@ function renderOwnerField(
   return render(
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
-        <AutomationOwnerField
+        <OwnerFieldWithFailure
           organizationSlug="acme"
           automationId={AUTOMATION_ID}
           authorUserId={props.authorUserId === undefined ? ADA_USER_ID : props.authorUserId}
@@ -153,7 +164,7 @@ describe("AutomationOwnerField", () => {
 
     expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Owner" }));
+    await user.click(screen.getByRole("button", { name: /^Owner:/ }));
 
     expect(await screen.findByRole("option", { name: /Grace Hopper/ })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Alan Turing/ })).not.toBeInTheDocument();
@@ -167,7 +178,26 @@ describe("AutomationOwnerField", () => {
         json: { authorUserId: GRACE_USER_ID },
       });
     });
-    expect(toastMocks.success).toHaveBeenCalledWith("Owner updated");
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect(toastMocks.success).not.toHaveBeenCalled();
+  });
+
+  it("says why the owner was not changed", async () => {
+    apiMocks.patchAutomation.mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({ error: "forbidden", message: "Only admins can change the owner." }),
+    });
+    const user = userEvent.setup();
+    renderOwnerField();
+
+    await user.click(screen.getByRole("button", { name: /^Owner:/ }));
+    await user.click(await screen.findByRole("option", { name: /Grace Hopper/ }));
+
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("Couldn't update the owner");
+    expect(notice).toHaveTextContent("Only admins can change the owner.");
+    expect(toastMocks.error).not.toHaveBeenCalled();
   });
 
   it("falls back to the saved owner name when the member list has not loaded them", async () => {

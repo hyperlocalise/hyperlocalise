@@ -13,7 +13,7 @@
 
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { createWebflowMswHandlers } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/cms-msw-handlers";
 import { webflowConnectionFixture } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/cms.fixture";
@@ -64,30 +64,38 @@ type Story = StoryObj<typeof meta>;
 
 export const Loaded: Story = {
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("checkbox", { name: "Blog posts" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("checkbox", { name: "Blog posts" })).toBeVisible(),
+    );
   },
 };
 
 export const Empty: Story = {
   parameters: { msw: { handlers: createWebflowMswHandlers({ discoveryState: "empty" }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("No CMS collections on this site.")).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText("No CMS collections on this site.")).toBeVisible(),
+    );
   },
 };
 
 export const Loading: Story = {
   parameters: { msw: { handlers: createWebflowMswHandlers({ discoveryState: "loading" }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Loading collections…")).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText("Loading collections…")).toBeVisible(),
+    );
   },
 };
 
 export const LoadFailed: Story = {
   parameters: { msw: { handlers: createWebflowMswHandlers({ discoveryState: "error" }) } },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("Failed to load Webflow collections.", {}, { timeout: 15_000 }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByText("Couldn't load Webflow collections.", {}, { timeout: 15_000 }),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -95,6 +103,8 @@ export const NotConnected: Story = {
   args: { connected: false, errors: { webflowConnectionId: "Choose a connection." } },
   parameters: { msw: { handlers: [] } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(/Connect Webflow in Integrations first/)).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText(/Connect Webflow in Integrations first/)).toBeVisible(),
+    );
   },
 };

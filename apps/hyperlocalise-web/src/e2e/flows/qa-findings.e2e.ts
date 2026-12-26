@@ -15,14 +15,16 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { issueStatusPanelMessages } from "@/packages/queries/answering-queries/issue-status-panel.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
-import { qaFindingsTableMessages } from "@/components/qa/qa-findings-table.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaOverviewMessages } from "@/packages/qa/following-scans/qa-overview.messages";
+import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { organizationPath } from "../constants";
 import { loginAsIdentity, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -33,7 +35,6 @@ import {
   readTranslations,
   saveDraft,
   signInMember,
-  skipEditorIntroduction,
 } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, setProjectTeam } from "../helpers/library-fixture";
@@ -43,10 +44,10 @@ import {
   changeQaSettings,
   changeTranslation,
   countOpenFindings,
-  expandFindingRow,
+  openFinding,
   expectListedFindings,
   filterFindings,
-  findingRow,
+  findingCheckbox,
   ignoreWithReason,
   openProjectQa,
   PROBLEM_KEYS,
@@ -69,6 +70,7 @@ const ALL_KEYS = Object.values(PROBLEM_KEYS);
 describe("QA scan findings", () => {
   useE2eBrowser();
 
+  // @journey qa.scan
   it(
     "lists one finding for each problem, and filters and counts them",
     async () => {
@@ -98,16 +100,19 @@ describe("QA scan findings", () => {
       await expectListedFindings(page, ALL_KEYS);
       await filterFindings(page, "severity", uiText(qaMessages.warningsFilter));
       await expectListedFindings(page, [PROBLEM_KEYS.glossary, PROBLEM_KEYS.spelling]);
-      await filterFindings(page, "check", uiText(qaMessages.spelling));
+      await filterFindings(page, "check", uiText(qaCheckMessages.spelling));
       await expectListedFindings(page, [PROBLEM_KEYS.spelling]);
-      await page.getByRole("button", { name: uiText(qaMessages.clearAll), exact: true }).click();
+      await page
+        .getByRole("button", { name: uiText(viewToolbarMessages.clearFilters), exact: true })
+        .click();
       await expectListedFindings(page, ALL_KEYS);
-      await filterFindings(page, "check", uiText(qaMessages.numbers_mismatch));
+      await filterFindings(page, "check", uiText(qaCheckMessages.numbers_mismatch));
       await expectListedFindings(page, [PROBLEM_KEYS.numbers]);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.ignore
   it(
     "keeps an ignored finding ignored through the next scan, until someone reopens it",
     async () => {
@@ -130,9 +135,9 @@ describe("QA scan findings", () => {
       await showFindingStatus(page, "ignored");
       await expectListedFindings(page, [PROBLEM_KEYS.numbers]);
 
-      const row = await expandFindingRow(page, PROBLEM_KEYS.numbers);
-      await row.getByText(REASON, { exact: true }).waitFor({ state: "visible" });
-      await row.getByRole("button", { name: uiText(qaMessages.undo), exact: true }).click();
+      const panel = await openFinding(page, PROBLEM_KEYS.numbers);
+      await panel.getByText(REASON, { exact: true }).waitFor({ state: "visible" });
+      await panel.getByRole("button", { name: uiText(qaMessages.undo), exact: true }).click();
       // Both scans' copies: an ignored one left behind would be carried into the next scan.
       for (const run of [first, second]) {
         await vi.waitFor(async () => {
@@ -148,6 +153,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.ignore.back
   it(
     "brings an ignored finding back when its translation changes",
     async () => {
@@ -172,23 +178,23 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.fix
   it(
     "drops a finding once Fix in editor led to the fix",
     async () => {
       const { page, project, file } = await provisionQaProject();
       const first = await runScan(page, project);
-      const row = await expandFindingRow(page, PROBLEM_KEYS.numbers);
+      const panel = await openFinding(page, PROBLEM_KEYS.numbers);
       // The editor introduces itself on a first visit. Clear what an earlier test left behind.
       await page.evaluate(() => localStorage.clear());
       await forgetEditorTips(project.organizationId);
-      await row.getByRole("link", { name: uiText(qaMessages.review), exact: true }).click();
+      await panel.getByRole("link", { name: uiText(qaMessages.review), exact: true }).click();
       await page.waitForURL(
         (url) =>
           url.pathname.endsWith(`/projects/${project.projectId}/files/content-editor`) &&
           url.searchParams.get("sourcePath") === file.sourcePath,
         { timeout: 60_000 },
       );
-      await skipEditorIntroduction(page);
       const segment = editorRow(page, "Your trial lasts 14 days");
       await segment
         .and(page.locator("[data-focused]"))
@@ -215,6 +221,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.query
   it(
     "creates a query that links back to the string",
     async () => {
@@ -222,13 +229,7 @@ describe("QA scan findings", () => {
       const run = await runScan(page, project);
       const finding = await readFinding(run.id, PROBLEM_KEYS.numbers);
 
-      const row = findingRow(page, PROBLEM_KEYS.numbers);
-      await row.hover({ timeout: UI_TIMEOUT_MS });
-      await row
-        .getByRole("checkbox", {
-          name: uiText(qaFindingsTableMessages.selectRow, { key: PROBLEM_KEYS.numbers }),
-        })
-        .click();
+      await findingCheckbox(page, PROBLEM_KEYS.numbers).click({ timeout: UI_TIMEOUT_MS });
       await page
         .getByRole("button", { name: uiText(qaMessages.createSelected, { count: 1 }), exact: true })
         .click();
@@ -254,13 +255,11 @@ describe("QA scan findings", () => {
       // The finding itself stays open: the query is about it, not its answer.
       expect((await readFinding(run.id, PROBLEM_KEYS.numbers)).status).toBe("open");
 
-      await expandFindingRow(page, PROBLEM_KEYS.numbers);
-      await row
-        .getByRole("link", {
-          name: uiText(qaMessages.linkedIssue, { identifier: issue!.identifier! }),
-        })
+      const panel = await openFinding(page, PROBLEM_KEYS.numbers);
+      await panel
+        .getByRole("link", { name: issue!.identifier!, exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
-      const openInEditor = { name: uiText(issueDetailPanelMessages.openInContentEditor) };
+      const openInEditor = { name: uiText(issueStatusPanelMessages.openInEditor) };
       const [editor] = await Promise.all([
         page.context().waitForEvent("page", { timeout: 60_000 }),
         page
@@ -280,16 +279,20 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.score
   it(
     "scores a scan from its findings, on the page and in the scorecard",
     async () => {
       const { page, project } = await provisionQaProject();
       await changeQaSettings(page, project, "tabScore", async (dialog) => {
         await dialog
-          .getByRole("switch", { name: uiText(qaSettingsDialogMessages.scoringToggle) })
+          .getByRole("checkbox", { name: uiText(qaSettingsDialogMessages.scoringToggle) })
           .click();
         await dialog
-          .getByRole("spinbutton", { name: uiText(qaProjectMessages.passThreshold) })
+          .getByRole("textbox", {
+            name: uiText(qaSettingsDialogMessages.passThreshold),
+            exact: true,
+          })
           .fill("80");
       });
 
@@ -305,7 +308,7 @@ describe("QA scan findings", () => {
       });
       await page.getByText("53.3", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
       await page
-        .getByText(uiText(qaProjectMessages.qualityFailedDetail, { count: 1, threshold: "80" }))
+        .getByText(uiText(qaOverviewMessages.qualityFailedDetail, { count: 1, threshold: "80" }))
         .waitFor();
 
       await page
@@ -345,12 +348,13 @@ describe("QA scan findings", () => {
       }, SAVED);
       await page.getByText("86.7", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
       await page
-        .getByText(uiText(qaProjectMessages.qualityPassedDetail, { threshold: "80" }))
+        .getByText(uiText(qaOverviewMessages.qualityPassedDetail, { threshold: "80" }))
         .waitFor();
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.ignore
   it(
     "ignores several findings together or none of them",
     async () => {
@@ -409,6 +413,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.ignore.refused
   it(
     "does not let a translator ignore a finding that must be fixed",
     async () => {
@@ -452,6 +457,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.workspace
   it(
     "shows on the workspace page only the projects the person can open",
     async () => {
@@ -470,9 +476,16 @@ describe("QA scan findings", () => {
         await page
           .getByRole("tab", { name: uiText(qaMessages.projects), exact: true })
           .click({ timeout: UI_TIMEOUT_MS });
-        const names = page.getByRole("tabpanel").getByRole("listitem").getByRole("heading");
-        await names.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        return (await names.allTextContents()).toSorted();
+        const rows = page
+          .getByRole("table", { name: uiText(qaMessages.projects), exact: true })
+          .getByRole("row")
+          .filter({ has: page.getByRole("cell") });
+        await rows.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        // The first cell holds the project's name, then how often it is scanned.
+        const cells = await Promise.all(
+          (await rows.all()).map((row) => row.getByRole("cell").first().innerText()),
+        );
+        return cells.map((text) => text.split("\n")[0]!.trim()).toSorted();
       };
 
       const translator = await signInMember(page, admin, "translator");
@@ -507,6 +520,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.score.ai
   it(
     "scores translations with AI, marks a serious error and asks about each text once",
     async () => {
@@ -569,8 +583,8 @@ describe("QA scan findings", () => {
         },
       ];
       expect(await readErrors(run.id)).toEqual(expected);
-      const row = await expandFindingRow(page, "quality.major");
-      await row
+      const panel = await openFinding(page, "quality.major");
+      await panel
         .getByText(message, { exact: true })
         .first()
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });

@@ -26,6 +26,12 @@ import {
   maxTranslationMetadataEntries,
   targetLocalesSchema,
 } from "@/api/routes/project/job.schema";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
+import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
 import {
   inferSupportedFileTranslationFileFormat,
   supportedFileTranslationFileFormats,
@@ -95,12 +101,14 @@ type JobCreationError =
   | { code: "job_insert_failed"; message: string }
   | { code: "job_idempotency_conflict"; message: string }
   | { code: "organization_job_budget_exceeded"; message: string }
-  | { code: "usage_event_reservation_failed"; message: string };
+  | { code: "usage_event_reservation_failed"; message: string }
+  | { code: typeof SOURCE_REVIEW_PENDING_CODE; message: string };
 
 export type TranslationJobError =
   | { code: "translation_job_permission_denied"; message: string }
   | { code: "translation_job_project_missing"; message: string }
   | { code: "translation_job_project_inaccessible"; message: string }
+  | { code: "translation_job_project_archived"; message: string }
   | { code: "translation_job_invalid_input"; message: string }
   | { code: "translation_job_source_file_missing"; message: string }
   | { code: "translation_job_source_file_format_unsupported"; message: string }
@@ -484,6 +492,13 @@ async function prepareTranslationJobInput(
     });
   }
 
+  if (await projectIsArchived(ctx.projectId)) {
+    return err({
+      code: "translation_job_project_archived",
+      message: PROJECT_ARCHIVED_ERROR.message,
+    });
+  }
+
   if (input.type === "string" && !input.sourceText?.trim()) {
     return err(translationJobInputError("sourceText is required for string translation jobs."));
   }
@@ -610,6 +625,20 @@ async function createTranslationJobRecord(
       const budgetResult = await assertAgentOrganizationJobBudget(tx, ctx.organizationId);
       if (isErr(budgetResult)) {
         rollbackJobCreation(budgetResult.error);
+      }
+
+      if (
+        preparedInput.sourceFileId &&
+        ctx.projectId &&
+        (await isFileAwaitingSourceReview(
+          { projectId: ctx.projectId, storedFileId: preparedInput.sourceFileId },
+          tx,
+        ))
+      ) {
+        rollbackJobCreation({
+          code: SOURCE_REVIEW_PENDING_CODE,
+          message: SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+        });
       }
 
       const sourceFileVersion = preparedInput.sourceFileId

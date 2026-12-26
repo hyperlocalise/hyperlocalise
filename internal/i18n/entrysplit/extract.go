@@ -30,6 +30,21 @@ func ExtractEntries(
 	content []byte,
 	opts ExtractOptions,
 ) (map[string]translationfileparser.EntriesCommandOutputValue, error) {
+	entries, err := extractEntries(path, content, opts)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkReadableText(path, content, entries); err != nil {
+		return nil, err
+	}
+	return entries, nil
+}
+
+func extractEntries(
+	path string,
+	content []byte,
+	opts ExtractOptions,
+) (map[string]translationfileparser.EntriesCommandOutputValue, error) {
 	doc := opts.SRXDocument
 	if doc == nil {
 		var err error

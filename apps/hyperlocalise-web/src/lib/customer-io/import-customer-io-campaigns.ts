@@ -16,7 +16,6 @@ import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automatio
 import { db, schema } from "@/lib/database/client";
 import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import {
-  INTERCOM_IMPORT_OPEN_JOB_STATUSES,
   readFileTranslationJobSourceFileId,
   readFileTranslationJobTargetLocales,
 } from "@/lib/intercom/import-intercom-jobs";
@@ -72,6 +71,7 @@ import {
   customerIoTranslationMapFromRemote,
   extractCustomerIoActionStrings,
   hashCustomerIoTranslationMap,
+  isSameCustomerIoText,
   isCustomerIoLocalizableActionType,
   serializeCustomerIoTranslationMap,
   type CustomerIoTranslationMap,
@@ -88,7 +88,7 @@ import {
   getCustomerIoDesignStudioTranslation,
   listCustomerIoDesignStudioEmails,
   matchCustomerIoDesignStudioLanguage,
-  resolveCustomerIoDesignStudioEmail,
+  matchCustomerIoDesignStudioEmailsByName,
   type CustomerIoDesignStudioEmail,
   type CustomerIoDesignStudioEmailSummary,
 } from "./design-studio-client";
@@ -96,6 +96,9 @@ import {
 const logger = createLogger("import-customer-io-campaigns");
 const jobQueue = createTranslationJobEventQueue();
 export const CUSTOMER_IO_IMPORT_CONCURRENCY = 3;
+
+/** A job for a version of a file covers its languages, also once it is done. */
+const COVERED_JOB_STATUSES = ["queued", "running", "waiting_for_review", "succeeded"] as const;
 
 export function selectedCustomerIoResourceIds(ids: readonly string[]): string[] {
   return [...new Set(ids.map((id) => id.trim()).filter((id) => id.length > 0))];
@@ -221,7 +224,7 @@ export async function runImportCustomerIoCampaigns(input: {
     workosUserId: config.workosUserId,
   });
   if (isErr(loaded)) {
-    throw new Error(loaded.error.message);
+    throw new Error(loaded.error.message, { cause: loaded.error.code });
   }
 
   const [project] = await db
@@ -383,11 +386,16 @@ export async function resolveCustomerIoImportResources(
     transactionalMessageIds?: string[];
   },
 ): Promise<CustomerIoImportResource[]> {
+  // Picking one campaign means only that one. Without any pick, everything is imported.
+  const picked = Object.values(ids).some((kind) => kind.length > 0);
+  const listed = <T>(kind: readonly string[] | undefined, list: () => Promise<T[]>) =>
+    picked && !kind?.length ? Promise.resolve([]) : list();
+  const connection = { apiKey: client.apiKey, region: client.region };
   const [broadcasts, campaigns, newsletters, transactionalMessages] = await Promise.all([
-    listCustomerIoBroadcasts({ apiKey: client.apiKey, region: client.region }),
-    listCustomerIoCampaigns({ apiKey: client.apiKey, region: client.region }),
-    listCustomerIoNewsletters({ apiKey: client.apiKey, region: client.region }),
-    listCustomerIoTransactionalMessages({ apiKey: client.apiKey, region: client.region }),
+    listed(ids.broadcastIds, () => listCustomerIoBroadcasts(connection)),
+    listed(ids.campaignIds, () => listCustomerIoCampaigns(connection)),
+    listed(ids.newsletterIds, () => listCustomerIoNewsletters(connection)),
+    listed(ids.transactionalMessageIds, () => listCustomerIoTransactionalMessages(connection)),
   ]);
   const broadcastFilter = new Set(ids.broadcastIds);
   const campaignFilter = new Set(ids.campaignIds);
@@ -520,7 +528,19 @@ async function importCustomerIoResource(input: {
       pushWarning(`${label}: skipped (language "${action.language}" is not the default variant)`);
       continue;
     }
-    const result = await importCustomerIoAction({ ...input, action, designStudioEmails });
+    const result = await importCustomerIoAction({ ...input, action, designStudioEmails }).catch(
+      (error: unknown) => {
+        // The other messages of the campaign still import.
+        logger.warn({ error: permissionErrorMessage(error) }, "customer.io action import failed");
+        return {
+          imported: 0,
+          skipped: 0,
+          failed: 1,
+          jobsCreated: 0,
+          warnings: [`${label}: import failed (${permissionErrorMessage(error)})`],
+        };
+      },
+    );
     totals.imported += result.imported;
     totals.skipped += result.skipped;
     totals.failed += result.failed;
@@ -566,21 +586,27 @@ async function resolveCustomerIoDesignStudioSource(input: {
   resource: CustomerIoImportResource;
   action: CustomerIoAction;
   emails: CustomerIoDesignStudioEmailSummary[];
-}): Promise<{ emailId: string; email: CustomerIoDesignStudioEmail } | null> {
-  const match = resolveCustomerIoDesignStudioEmail({
-    resource: input.resource,
-    action: input.action,
-    emails: input.emails,
-  });
-  if (!match) {
-    return null;
+}): Promise<{ emailId: string; email: CustomerIoDesignStudioEmail } | "ambiguous" | null> {
+  const matches = matchCustomerIoDesignStudioEmailsByName(input);
+  const emails: CustomerIoDesignStudioEmail[] = [];
+  for (const { id } of matches) {
+    const email = await getCustomerIoDesignStudioEmail({
+      apiKey: input.client.apiKey,
+      region: input.client.region,
+      emailId: id,
+    });
+    if (email) {
+      emails.push(email);
+    }
   }
-  const email = await getCustomerIoDesignStudioEmail({
-    apiKey: input.client.apiKey,
-    region: input.client.region,
-    emailId: match.id,
-  });
-  return email ? { emailId: email.id, email } : null;
+  // The list has no subjects, so emails with one name are told apart once they are read.
+  const subject = input.action.subject?.trim();
+  const fitting =
+    emails.length > 1 ? emails.filter(({ content }) => content.subject.trim() === subject) : emails;
+  if (fitting.length === 1) {
+    return { emailId: fitting[0]!.id, email: fitting[0]! };
+  }
+  return emails.length > 1 ? "ambiguous" : null;
 }
 
 async function importCustomerIoAction(input: {
@@ -602,13 +628,21 @@ async function importCustomerIoAction(input: {
   // preheader) from the linked email instead of the compiled App API body,
   // and remember the email UUID for push.
   let designStudio: { emailId: string; email: CustomerIoDesignStudioEmail } | null = null;
+  const warnings: string[] = [];
   if (input.action.type.trim().toLowerCase() === "email" && input.designStudioEmails) {
-    designStudio = await resolveCustomerIoDesignStudioSource({
+    const resolved = await resolveCustomerIoDesignStudioSource({
       client: input.client,
       resource: input.resource,
       action: input.action,
       emails: input.designStudioEmails,
     });
+    if (resolved === "ambiguous") {
+      warnings.push(
+        `${input.resource.kind} ${input.resource.id} action ${input.action.id}: several Design Studio emails share its name and subject. Give them different names in Customer.io, then import again, or its translations can't be pushed`,
+      );
+    } else {
+      designStudio = resolved;
+    }
     if (designStudio) {
       sourceMap = customerIoDesignStudioSourceMap(designStudio.email);
     }
@@ -687,6 +721,20 @@ async function importCustomerIoAction(input: {
   const sourceUnchanged = latest?.sourceHash === hash;
 
   const remoteByLocale = new Map<string, CustomerIoTranslationMap>();
+  const remoteUpdatedAt = new Map<string, string | null | undefined>();
+  const addRemote = (
+    projectLocale: string,
+    remote: Omit<Parameters<typeof customerIoTranslationMapFromRemote>[0], "type"> & {
+      updatedAt?: string | null;
+    },
+  ) => {
+    const map = customerIoTranslationMapFromRemote({ type: input.action.type, ...remote });
+    // A new language starts as a copy of the message. That is no translation yet.
+    if (!isSameCustomerIoText(map, sourceMap)) {
+      remoteByLocale.set(projectLocale, map);
+      remoteUpdatedAt.set(projectLocale, remote.updatedAt);
+    }
+  };
   for (let index = 0; index < input.localeMapping.jobTargetLocales.length; index += 1) {
     const projectLocale = input.localeMapping.jobTargetLocales[index];
     const suffix = input.localeMapping.customerIoSuffixes[index];
@@ -711,15 +759,12 @@ async function importCustomerIoAction(input: {
               language: remoteTag,
             });
             if (translation) {
-              remoteByLocale.set(
-                projectLocale,
-                customerIoTranslationMapFromRemote({
-                  type: input.action.type,
-                  subject: translation.content.subject,
-                  preheaderText: translation.content.preheaderText,
-                  body: translation.content.html,
-                }),
-              );
+              addRemote(projectLocale, {
+                subject: translation.content.subject,
+                preheaderText: translation.content.preheaderText,
+                body: translation.content.html,
+                updatedAt: translation.updatedAt,
+              });
             }
           } catch (error) {
             if (!shouldTreatRemoteTranslationAsEmpty(error)) {
@@ -762,10 +807,7 @@ async function importCustomerIoAction(input: {
                   language: suffix,
                 });
       if (remote) {
-        remoteByLocale.set(
-          projectLocale,
-          customerIoTranslationMapFromRemote({ type: input.action.type, ...remote }),
-        );
+        addRemote(projectLocale, remote);
       }
     } catch (error) {
       if (!shouldTreatRemoteTranslationAsEmpty(error)) {
@@ -775,8 +817,6 @@ async function importCustomerIoAction(input: {
   }
 
   const translationService = new ProjectTranslationService();
-  const importedHashes: Record<string, string> = {};
-  const leftover: string[] = [];
 
   // Write (and ingest) the source before seeding locale entries:
   // `importApprovedProjectTranslationsFromEntries` matches entries against
@@ -808,12 +848,8 @@ async function importCustomerIoAction(input: {
     };
   }
 
+  const finished = new Set<string>();
   for (const projectLocale of input.localeMapping.jobTargetLocales) {
-    const remoteMap = remoteByLocale.get(projectLocale);
-    if (!remoteMap || Object.keys(remoteMap).length === 0) {
-      leftover.push(projectLocale);
-      continue;
-    }
     const presence = await loadCustomerIoLocalePresence({
       translationService,
       organizationId: input.organizationId,
@@ -827,6 +863,21 @@ async function importCustomerIoAction(input: {
       // match — keep HTML on the previous skip behavior.
       includeStoredHash: !isHtml,
     });
+    if (
+      sourceUnchanged &&
+      presence.sourceKeyCount > 0 &&
+      presence.translatedKeyCount >= presence.sourceKeyCount
+    ) {
+      finished.add(projectLocale);
+    }
+    const remoteMap = remoteByLocale.get(projectLocale);
+    if (!remoteMap || Object.keys(remoteMap).length === 0) {
+      continue;
+    }
+    // Somebody corrected the translation here since. An import would undo that.
+    if (isAfter(presence.approvedAt, remoteUpdatedAt.get(projectLocale))) {
+      continue;
+    }
     const incomingHash = hashCustomerIoTranslationMap(remoteMap);
     const action = decideCustomerIoExistingTranslationAction({
       policy: input.policy,
@@ -858,17 +909,10 @@ async function importCustomerIoAction(input: {
         importedCount: result.imported,
       })
     ) {
-      importedHashes[projectLocale] = incomingHash;
-    } else {
-      leftover.push(projectLocale);
+      finished.add(projectLocale);
     }
   }
-
-  leftover.push(
-    ...input.localeMapping.jobTargetLocales.filter(
-      (locale) => !importedHashes[locale] && !leftover.includes(locale),
-    ),
-  );
+  const leftover = input.localeMapping.jobTargetLocales.filter((locale) => !finished.has(locale));
 
   const jobId = await maybeCreateCustomerIoJob({
     organizationId: input.organizationId,
@@ -888,7 +932,7 @@ async function importCustomerIoAction(input: {
     jobsCreated: jobId ? 1 : 0,
     broadcasts: [],
     unmappedProjectTargets: [],
-    warnings: [],
+    warnings,
   };
 }
 
@@ -1021,7 +1065,7 @@ async function loadOpenCustomerIoFileTranslationJobs(input: {
         eq(schema.jobs.organizationId, input.organizationId),
         eq(schema.jobs.projectId, input.projectId),
         eq(schema.jobs.kind, "translation"),
-        inArray(schema.jobs.status, [...INTERCOM_IMPORT_OPEN_JOB_STATUSES]),
+        inArray(schema.jobs.status, [...COVERED_JOB_STATUSES]),
       ),
     );
   return rows.map((row) => ({
@@ -1030,7 +1074,11 @@ async function loadOpenCustomerIoFileTranslationJobs(input: {
   }));
 }
 
-async function loadCustomerIoLocalePresence(input: {
+export function isAfter(date: Date | null, other: string | null | undefined): boolean {
+  return Boolean(date && other && date > new Date(other));
+}
+
+export async function loadCustomerIoLocalePresence(input: {
   translationService: ProjectTranslationService;
   organizationId: string;
   projectId: string;
@@ -1049,6 +1097,10 @@ async function loadCustomerIoLocalePresence(input: {
       presence: customerIoTranslationPresence({
         translatedKeyCount: 0,
       }),
+      translatedKeyCount: 0,
+      sourceKeyCount: 0,
+      hiddenKeys: new Set<string>(),
+      approvedAt: null,
     };
   }
   const keys = await input.translationService.listKeysForFile({
@@ -1066,6 +1118,7 @@ async function loadCustomerIoLocalePresence(input: {
   const translationByKeyId = new Map(
     translations.map((row) => [row.translationKeyId, row] as const),
   );
+  const translated = translations.filter((row) => row.text?.trim());
   // Rebuild the previously imported map from the stored entries. Hidden keys
   // are not part of the seeded map.
   const storedMap: CustomerIoTranslationMap = {};
@@ -1078,9 +1131,17 @@ async function loadCustomerIoLocalePresence(input: {
   return {
     presence: customerIoTranslationPresence({
       importedHash: input.includeStoredHash ? hashCustomerIoTranslationMap(storedMap) : undefined,
-      translatedKeyCount: translations.filter((row) => (row.text ?? "").trim().length > 0).length,
+      translatedKeyCount: translated.length,
       provenances: translations.map((row) => row.provenance),
     }),
+    translatedKeyCount: keys.filter((key) => !key.isHidden && storedMap[key.key]?.trim()).length,
     sourceKeyCount: keys.filter((key) => !key.isHidden).length,
+    hiddenKeys: new Set(keys.filter((key) => key.isHidden).map((key) => key.key)),
+    /** When a translation was last approved. */
+    approvedAt: translated.reduce<Date | null>(
+      (latest, { status, updatedAt }) =>
+        status !== "approved" || (latest && latest > updatedAt) ? latest : updatedAt,
+      null,
+    ),
   };
 }

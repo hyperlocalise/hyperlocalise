@@ -17,6 +17,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/reportcapture"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryusage"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
@@ -98,6 +99,8 @@ type fileJobInput struct {
 	Pretranslation          *nativeproject.PretranslationPatch `json:"pretranslation"`
 	Branch                  string                             `json:"branch"`
 	Metadata                map[string]string                  `json:"-"`
+	// LocaleModels comes with the message, not with the job (pipeline.PrepareMessage).
+	LocaleModels map[string]string `json:"-"`
 }
 
 // parseFileJobInput reads a file job's input. It returns an error for a job the pipeline cannot
@@ -184,6 +187,7 @@ func (p *preparer) Prepare(ctx context.Context, message pipeline.PrepareMessage,
 	if len(message.TargetLocales) > 0 {
 		input.TargetLocales = message.TargetLocales
 	}
+	input.LocaleModels = message.LocaleModels
 	servicelog.Identify(ctx, "organization_id", job.OrganizationID, "project_id", job.ProjectID, "stored_file_id", input.SourceFileID)
 	servicelog.NoteContext(ctx, "file_format", input.FileFormat)
 	if err := p.store.startRun(ctx, runStart{
@@ -224,7 +228,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 
 	// The pipeline always translates on Hyperlocalise's AI Gateway, whatever the workspace's model
 	// preference is now, so the job is charged as managed and its AI credit is always checked.
-	if err := joblifecycle.CheckAIFeatures(ctx, p.pool, p.autumn, organizationID, joblifecycle.ModelSourceManaged); err != nil {
+	if err := joblifecycle.CheckAIFeatures(ctx, p.pool, p.autumn, organizationID, job.ProjectID, joblifecycle.ModelSourceManaged, nil); err != nil {
 		var gate *joblifecycle.AIFeaturesError
 		if errors.As(err, &gate) && gate.Code == joblifecycle.CodeAIFeaturesCheckFailed {
 			// The check itself failed: try again, and fail as the web app does on the last try.
@@ -273,7 +277,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 		content = applyEditedSourceText(content, edited)
 	}
 
-	assembled, err := p.assembleContext(ctx, job, project, input, content)
+	assembled, err := p.assembleContext(ctx, job, project, input, contextSourceText(record.Filename, content))
 	if err != nil {
 		return prepareOutcome{}, transient("context", err)
 	}
@@ -320,7 +324,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 		return prepareOutcome{}, transient("pretranslation", err)
 	}
 	policy := projecttm.ResolvePretranslation(projectPolicy, input.Pretranslation, input.IgnoreTranslationMemory)
-	memoryIDs, err := projecttm.AttachedMemoryIDs(ctx, p.pool, job.ProjectID)
+	memoryIDs, err := projecttm.ExactMemoryIDs(ctx, p.pool, job.ProjectID)
 	if err != nil {
 		return prepareOutcome{}, transient("memories", err)
 	}
@@ -374,6 +378,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 			FileFormat:              input.FileFormat,
 			ImportSettings:          importRaw,
 			TargetLocales:           input.TargetLocales,
+			LocaleModels:            input.LocaleModels,
 			Metadata:                input.Metadata,
 			IgnoreTranslationMemory: input.IgnoreTranslationMemory,
 			Pretranslation:          policy,
@@ -491,11 +496,23 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		return out
 	}
 
+	segments := buildLocaleSegments(in.Entries, result, locale, in.GlossaryTerms, in.Patterns, in.Policy.StrictTerminology)
+
 	// Reports' match analysis is best effort, as captureAnalysis is in the web app.
 	scores := make(map[string]int, len(result.AnalysisScores))
 	for _, entry := range in.Entries {
 		if score, ok := result.AnalysisScores[entry.Key]; ok {
 			scores[entry.SourceText] = score
+		}
+	}
+	saved := make(map[string]struct{}, len(segments.SavedKeys))
+	for _, key := range segments.SavedKeys {
+		saved[key] = struct{}{}
+	}
+	toDo := make([]reportcapture.Entry, 0, len(analysisEntries)-len(saved))
+	for _, entry := range analysisEntries {
+		if _, ok := saved[entry.Key]; !ok {
+			toDo = append(toDo, entry)
 		}
 	}
 	if _, err := reportcapture.CaptureAnalysis(ctx, p.pool, reportcapture.AnalysisInput{
@@ -504,7 +521,8 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		JobID:          in.Job.JobID,
 		SourceLocale:   in.Input.SourceLocale,
 		TargetLocale:   locale,
-		Entries:        analysisEntries,
+		Entries:        toDo,
+		SavedKeys:      segments.SavedKeys,
 		MemoryIDs:      in.MemoryIDs,
 		Scores:         scores,
 		WithoutMemory:  result.MatchingUnavailable,
@@ -512,8 +530,13 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		log.WarnContext(ctx, "file_translation.prepare.analysis_failed", "error_code", errorKind(err))
 	}
 
-	segments := buildLocaleSegments(in.Entries, result, locale, in.GlossaryTerms, in.Patterns, in.Policy.StrictTerminology)
 	memoryReused, matchingUnavailable := result.MemoryKeyCount, result.MatchingUnavailable
+	suggested := map[string]int{}
+	for _, filled := range result.Strings {
+		if filled.MemoryEntryID != "" {
+			suggested[filled.MemoryEntryID]++
+		}
+	}
 	result = projecttm.LocaleResult{}
 	if err := p.store.writeLocaleSegments(ctx, in.Job.JobID, in.Job.RunID, locale, segments.Rows); err != nil {
 		if !errors.Is(err, errLeaseLost) {
@@ -522,12 +545,16 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		out.Err = err
 		return out
 	}
+	// Best effort: a usage count is not worth failing the job for.
+	if err := memoryusage.Record(ctx, p.pool, suggested, p.now()); err != nil {
+		log.WarnContext(ctx, "file_translation.prepare.memory_usage_failed", "entries", len(suggested), "error_code", errorKind(err))
+	}
 	out.Summary = localeSummary{
-		Locale:           locale,
-		ReusedCount:      segments.ReusedCount,
-		PendingCount:     segments.PendingCount,
-		PlannedHeldCount: segments.PlannedHeldCount,
-		SettledCount:     segments.SettledCount,
+		Locale:       locale,
+		ReusedCount:  segments.ReusedCount,
+		PendingCount: segments.PendingCount,
+		HeldCount:    segments.HeldCount,
+		SettledCount: segments.SettledCount,
 	}
 	out.Feedback = segments.Feedback
 	log.InfoContext(ctx, "file_translation.prepare.locale_prepared",
@@ -535,7 +562,7 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		"memory_reused", memoryReused,
 		"reused", segments.ReusedCount,
 		"pending", segments.PendingCount,
-		"held", segments.PlannedHeldCount,
+		"held", segments.HeldCount,
 		"matching_unavailable", matchingUnavailable,
 		"duration_ms", p.now().Sub(started).Milliseconds(),
 	)

@@ -418,7 +418,11 @@ func (api *editorCatAPI) buildEditorCatPdfTranslationDownload(
 	if err != nil {
 		return nil, "", "", nil, err
 	}
-	out, overflow, err := translationfileparser.MarshalPDF(template, values)
+	scanText, err := api.loadScannedPDFText(ctx, actor.OrganizationID, storedFileID)
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	out, overflow, err := translationfileparser.MarshalPDFWithScanText(template, values, scanText)
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "script") {
 			return nil, "", "", nil, editorCatFailure(422, "pdf_script_unsupported", "The target text uses a script this PDF export does not support.")
@@ -426,6 +430,25 @@ func (api *editorCatAPI) buildEditorCatPdfTranslationDownload(
 		return nil, "", "", nil, editorCatFailure(500, "pdf_export_failed", "Could not write translations into the PDF.")
 	}
 	return out, "application/pdf", officeDownloadFilename(sourcePath, ".pdf"), overflow, nil
+}
+
+// loadScannedPDFText returns the text read from a scanned PDF by key, or nil for any other file.
+func (api *editorCatAPI) loadScannedPDFText(ctx context.Context, organizationID, storedFileID string) (map[string]string, error) {
+	var pages [][]string
+	err := api.Pool.QueryRow(ctx, `
+        select t.pages
+        from scanned_pdf_texts t
+        join stored_files f on f.organization_id=t.organization_id and f.sha256=t.sha256
+        where f.id=$1 and f.organization_id=$2
+        order by t.created_at, t.stored_file_id
+        limit 1`, storedFileID, organizationID).Scan(&pages)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return translationfileparser.PDFScanEntries(pages), nil
 }
 
 func officeDownloadFilename(sourcePath, ext string) string {
@@ -535,7 +558,7 @@ func (api *editorCatAPI) loadEditorCatImportOptions(ctx context.Context, organiz
 	}
 	opts, err := translationfileparser.ParseImportOptionsJSON(raw)
 	if err != nil {
-		return translationfileparser.ImportOptions{}, nil
+		return translationfileparser.ImportOptions{}, nil //nolint:nilerr // settings stored in an older shape read as none
 	}
 	return opts, nil
 }

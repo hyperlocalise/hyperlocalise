@@ -33,7 +33,6 @@ import {
   groupAutomationTimeZones,
   listAutomationTimeZones,
 } from "@/lib/agents/automation-time-zones";
-import { cn } from "@/lib/primitives/cn";
 
 import { automationTimeZoneSelectMessages } from "./automation-time-zone-select.messages";
 
@@ -43,7 +42,7 @@ export function AutomationTimeZoneSelect({
   disabled,
   id,
   size = "default",
-  className,
+  width,
   "aria-label": ariaLabel,
 }: {
   value: string;
@@ -51,7 +50,7 @@ export function AutomationTimeZoneSelect({
   disabled?: boolean;
   id?: string;
   size?: "sm" | "default";
-  className?: string;
+  width?: "full" | "shrink";
   "aria-label"?: string;
 }) {
   const intl = useIntl();
@@ -80,16 +79,13 @@ export function AutomationTimeZoneSelect({
           <Button
             type="button"
             id={id}
-            variant="outline"
+            variant="field"
             size={size}
             disabled={disabled}
-            aria-label={ariaLabel}
+            aria-label={ariaLabel ? `${ariaLabel}: ${selectedLabel}` : undefined}
             aria-expanded={open}
             aria-haspopup="listbox"
-            className={cn(
-              "min-w-52 justify-between gap-1.5 rounded-lg border-input bg-input/30 px-3 font-normal",
-              className,
-            )}
+            width={width}
           />
         }
       >
@@ -98,7 +94,7 @@ export function AutomationTimeZoneSelect({
         </Text>
         <CaretUpDownIcon data-icon="inline-end" />
       </PopoverTrigger>
-      <PopoverContent align="start" padding="0" className="min-w-72" sideOffset={4}>
+      <PopoverContent align="start" padding="0" sideOffset={4}>
         <Command filter={false} query={search} onQueryChange={setSearch}>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>

@@ -12,19 +12,19 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { dictionaryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-detail-page-content.messages";
-import { dictionaryLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-locale-picker.messages";
-import { dictionaryProjectsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-projects-panel.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { dictionaryWordFormMessages } from "@/packages/dictionaries/adding-words/dictionary-word-form.messages";
+import { dictionaryLocalePickerMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-locale-picker.messages";
+import { dictionaryProjectsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-projects-panel.messages";
 import { db, schema } from "@/lib/database/client";
 import { normalizeSpellcheckWord } from "@/lib/spellcheck-dictionary/normalize-word";
 
 import { organizationPath } from "../constants";
 import { dismissUpdateAnnouncer, openPage, waitForSettledPage } from "../fixtures/browser";
+import { openEditorTool } from "./editor-glossary-tm-fixture";
 import { editorRow, openContentEditor, openRow, SAVED } from "./content-editor-fixture";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { runScan } from "./qa-findings-fixture";
@@ -43,23 +43,16 @@ export async function seedDictionary(
     words: readonly SeededDictionaryWord[];
     projects?: readonly NativeProjectFixture[];
     sharedLocales?: string[];
+    name?: string;
   },
 ) {
-  const name = `Dictionary ${randomUUID().slice(0, 8)}`;
+  const name = input.name ?? `Dictionary ${randomUUID().slice(0, 8)}`;
   const [dictionary] = await db
     .insert(schema.spellcheckDictionaries)
     .values({ organizationId, name, sharedLocales: input.sharedLocales ?? [] })
     .returning({ id: schema.spellcheckDictionaries.id });
   const dictionaryId = dictionary!.id;
-  await db.insert(schema.spellcheckDictionaryWords).values(
-    input.words.map(({ locale, word, matchCase }) => {
-      const normalized = normalizeSpellcheckWord(word);
-      if (!normalized) {
-        throw new Error(`A dictionary cannot hold "${word}"`);
-      }
-      return { dictionaryId, locale, ...normalized, matchCase: matchCase ?? false };
-    }),
-  );
+  await seedDictionaryWords(dictionaryId, input.words);
   for (const project of input.projects ?? []) {
     const attached = await db
       .select({ id: schema.projectSpellcheckDictionaries.id })
@@ -73,6 +66,43 @@ export async function seedDictionary(
     });
   }
   return { id: dictionaryId, name };
+}
+
+/** Adds words to a dictionary, as another person would have. */
+export async function seedDictionaryWords(
+  dictionaryId: string,
+  words: readonly SeededDictionaryWord[],
+) {
+  await db.insert(schema.spellcheckDictionaryWords).values(
+    words.map(({ locale, word, matchCase }) => {
+      const normalized = normalizeSpellcheckWord(word);
+      if (!normalized) {
+        throw new Error(`A dictionary cannot hold "${word}"`);
+      }
+      return { dictionaryId, locale, ...normalized, matchCase: matchCase ?? false };
+    }),
+  );
+  // go-svc caches a dictionary's words by this version, which each change raises.
+  await db
+    .update(schema.spellcheckDictionaries)
+    .set({ wordsVersion: sql`${schema.spellcheckDictionaries.wordsVersion} + 1` })
+    .where(eq(schema.spellcheckDictionaries.id, dictionaryId));
+}
+
+/** Fills a dictionary with this many made-up words of a locale, `mot1` and up. */
+export async function fillDictionary(dictionaryId: string, locale: string, count: number) {
+  await db.execute(sql`
+    INSERT INTO ${schema.spellcheckDictionaryWords} (library_id, locale, word, word_normalized)
+    SELECT ${dictionaryId}, ${locale}, 'mot' || n, 'mot' || n FROM generate_series(1, ${count}::int) n
+  `);
+}
+
+/** How many words a dictionary has. */
+export async function countDictionaryWords(dictionaryId: string) {
+  return db.$count(
+    schema.spellcheckDictionaryWords,
+    eq(schema.spellcheckDictionaryWords.dictionaryId, dictionaryId),
+  );
 }
 
 /** What a workspace's dictionaries hold: each one's words, projects and shared locales, by name. */
@@ -153,9 +183,9 @@ export async function chooseDictionaryLocale(page: Page, locale: string) {
 
 /** Adds a word or phrase to the locale an open dictionary page shows. */
 export async function addDictionaryWord(page: Page, word: string) {
-  await page.getByLabel(uiText(dictionaryDetailMessages.wordLabel), { exact: true }).fill(word);
+  await page.getByLabel(uiText(dictionaryWordFormMessages.wordLabel), { exact: true }).fill(word);
   await page
-    .getByRole("button", { name: uiText(dictionaryDetailMessages.addWord), exact: true })
+    .getByRole("button", { name: uiText(dictionaryWordFormMessages.addWord), exact: true })
     .click();
 }
 
@@ -185,11 +215,27 @@ export async function expectEditorFlags(
 ) {
   await openContentEditor(page, input.project, input.sourcePath, undefined, input.locale);
   await openRow(editorRow(page, input.sourceText));
-  await page.getByRole("tab", { name: uiPattern(contentEditorViewTitleMessages.qa) }).click();
+  await openEditorChecks(page);
+  await waitForFlaggedWords(page, words);
+}
+
+/** Shows the checks of the string that is open in the editor. */
+export async function openEditorChecks(page: Page) {
+  await openEditorTool(page, "qa");
   // The findings of the last scan load apart from the live checks, and join them in the panel.
   await waitForSettledPage(page);
+  await editorChecks(page).waitFor({ state: "visible", timeout: 60_000 });
+}
+
+/** The checks of the string that is open in the editor. */
+export function editorChecks(page: Page) {
   // The panel also lists the string's QA history, which keeps words that are accepted by now.
-  const checks = page.locator("[data-qa-details]").getByTestId("editor-format-checks");
+  return page.locator("[data-qa-details]").getByTestId("editor-format-checks");
+}
+
+/** Waits until the spelling checks of the open string flag exactly these words. */
+export async function waitForFlaggedWords(page: Page, words: readonly string[]) {
+  const checks = editorChecks(page);
   await vi.waitFor(async () => {
     expect(await checks.getAttribute("aria-busy")).toBe("false");
     // The message comes from go-svc: the app has none to import for it.
@@ -199,8 +245,12 @@ export async function expectEditorFlags(
 }
 
 /** Runs a QA scan on the project's QA page, and returns the words it flags, as `key locale word`. */
-export async function scanForMisspellings(page: Page, project: NativeProjectFixture) {
-  const run = await runScan(page, project);
+export async function scanForMisspellings(
+  page: Page,
+  project: NativeProjectFixture,
+  checker?: Parameters<typeof runScan>[2],
+) {
+  const run = await runScan(page, project, checker);
   const findings = await db
     .select({
       key: schema.translationQaFindings.key,

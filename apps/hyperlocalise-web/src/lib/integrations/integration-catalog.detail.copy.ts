@@ -1120,53 +1120,53 @@ export const integrationDetailCopy = {
     capabilities: [
       {
         title: defineMessage({
-          defaultMessage: "Enterprise project access",
-          id: "CqF4RX3i1k",
+          defaultMessage: "Term bases",
+          id: "+KYT4dBX5D",
           description: "Phrase capability title",
         }),
         description: defineMessage({
           defaultMessage:
-            "Browse Phrase projects and jobs with OAuth-backed access for enterprise TMS programs.",
-          id: "sPdpUzyqJ+",
+            "Copy a Phrase term base into a Hyperlocalise glossary, so AI translation and reviewers use the same terms.",
+          id: "3IgpZl+FFd",
           description: "Phrase capability description",
         }),
       },
       {
         title: defineMessage({
-          defaultMessage: "Job status visibility",
-          id: "rg9QPT5CYV",
+          defaultMessage: "Translation memories",
+          id: "+tlDawSlEM",
           description: "Phrase capability title",
         }),
         description: defineMessage({
           defaultMessage:
-            "See translation job progress and assignment status inside Hyperlocalise launch workflows.",
-          id: "7l/eubskv6",
+            "Copy a Phrase translation memory through the API and reuse the translations your team already approved.",
+          id: "fFKyvO/SrI",
           description: "Phrase capability description",
         }),
       },
       {
         title: defineMessage({
-          defaultMessage: "Agent TMS context",
-          id: "GheMNRzjsa",
+          defaultMessage: "Jobs from workflows",
+          id: "Fd8wt/mr5Z",
           description: "Phrase capability title",
         }),
         description: defineMessage({
           defaultMessage:
-            "Give agents Phrase project structure and string data for context-aware translation.",
-          id: "AATk+OKtWM",
+            "Send a new source file to Phrase as jobs with a due date, one job for each language.",
+          id: "g68q58lfqR",
           description: "Phrase capability description",
         }),
       },
       {
         title: defineMessage({
-          defaultMessage: "Launch coordination",
-          id: "E/tbzQlD1j",
+          defaultMessage: "Translations back",
+          id: "IMHK/Oxjmh",
           description: "Phrase capability title",
         }),
         description: defineMessage({
           defaultMessage:
-            "Coordinate enterprise localization launches with Phrase jobs visible to your whole team.",
-          id: "RlRUjspMMP",
+            "Bring finished translations back for review, and post late Phrase jobs to Slack.",
+          id: "EpPTd41+nh",
           description: "Phrase capability description",
         }),
       },
@@ -1174,29 +1174,29 @@ export const integrationDetailCopy = {
     workflows: [
       {
         title: defineMessage({
-          defaultMessage: "Track Phrase job completion",
-          id: "4yb/mciSk3",
+          defaultMessage: "Translate new files in Phrase",
+          id: "LyNfBGy1X/",
           description: "Phrase workflow example title",
         }),
         steps: [
           {
             label: defineMessage({
-              defaultMessage: "Phrase job assigned",
-              id: "AzDXA6znnV",
+              defaultMessage: "Source file uploaded",
+              id: "dd+cWHDKIF",
               description: "Phrase workflow step label",
             }),
           },
           {
             label: defineMessage({
-              defaultMessage: "Progress synced to Hyperlocalise",
-              id: "lZ+z6sgo3b",
+              defaultMessage: "Jobs opened in Phrase",
+              id: "P7BrBgrGIu",
               description: "Phrase workflow step label",
             }),
           },
           {
             label: defineMessage({
-              defaultMessage: "Launch owner notified",
-              id: "voBHSa+uS1",
+              defaultMessage: "Translations back for review",
+              id: "z2SHR9p9Sy",
               description: "Phrase workflow step label",
             }),
           },
@@ -1204,29 +1204,29 @@ export const integrationDetailCopy = {
       },
       {
         title: defineMessage({
-          defaultMessage: "Route blockers to Slack",
-          id: "OuNwp8+AiL",
+          defaultMessage: "Post late jobs to Slack",
+          id: "9dE9NxRYdw",
           description: "Phrase workflow example title",
         }),
         steps: [
           {
             label: defineMessage({
-              defaultMessage: "Phrase job overdue",
-              id: "OReg6GVERD",
+              defaultMessage: "Open Phrase jobs checked",
+              id: "1z/UjVWFfc",
               description: "Phrase workflow step label",
             }),
           },
           {
             label: defineMessage({
-              defaultMessage: "Alert posted to Slack",
-              id: "xda+du+vNI",
+              defaultMessage: "Late jobs posted to Slack",
+              id: "eWoQ1KzWVE",
               description: "Phrase workflow step label",
             }),
           },
           {
             label: defineMessage({
-              defaultMessage: "PM escalates in thread",
-              id: "4vdE74QUB5",
+              defaultMessage: "Team follows up in the thread",
+              id: "9S154YoWL+",
               description: "Phrase workflow step label",
             }),
           },
@@ -1249,14 +1249,14 @@ export const integrationDetailCopy = {
       },
       {
         title: defineMessage({
-          defaultMessage: "Select projects and jobs",
-          id: "kaephEvFdS",
+          defaultMessage: "Copy your terms and memories",
+          id: "ut+lC+x9PS",
           description: "Phrase setup step title",
         }),
         description: defineMessage({
           defaultMessage:
-            "Link Phrase projects so job status and string data appear in your localization workspace.",
-          id: "iEOLi+OKaR",
+            "Copy a term base from a glossary's import menu, or a translation memory with the API. To work with Phrase jobs, add the TMS steps to a workflow.",
+          id: "x4s0GX75Vj",
           description: "Phrase setup step description",
         }),
       },
@@ -1264,25 +1264,26 @@ export const integrationDetailCopy = {
     products: [
       {
         name: defineMessage({
-          defaultMessage: "Project browser",
-          id: "M18NmWoW3V",
+          defaultMessage: "Terms and memories",
+          id: "KUU9RKa/Ea",
           description: "Phrase product name",
         }),
         description: defineMessage({
-          defaultMessage: "Browse Phrase projects and localization jobs from Hyperlocalise.",
-          id: "++q8fdWczb",
+          defaultMessage:
+            "Copies of your Phrase term bases and translation memories, ready to use in Hyperlocalise.",
+          id: "0lEUxztMVD",
           description: "Phrase product description",
         }),
       },
       {
         name: defineMessage({
-          defaultMessage: "Job tracking",
-          id: "5PHDLVSeAW",
+          defaultMessage: "Workflow steps",
+          id: "idhtgGeX/z",
           description: "Phrase product name",
         }),
         description: defineMessage({
-          defaultMessage: "Monitor translation job progress alongside launch workflows.",
-          id: "bjvQkKOYG8",
+          defaultMessage: "Open Phrase jobs, follow their progress and import the translations.",
+          id: "rindNdDoC2",
           description: "Phrase product description",
         }),
       },
@@ -2633,53 +2634,53 @@ export const integrationDetailCopy = {
     capabilities: [
       {
         title: defineMessage({
-          defaultMessage: "Issue creation from blockers",
-          id: "U1RWEKGF8z",
+          defaultMessage: "Issues from QA findings",
+          id: "vcA4/sIsf9",
           description: "Jira capability title",
         }),
         description: defineMessage({
           defaultMessage:
-            "Turn translation blockers into Jira issues so engineering can track and resolve them.",
-          id: "yyXFzQXMPL",
+            "Select up to 25 open findings and create a Jira issue for each in one step.",
+          id: "4bX2xwE6f5",
           description: "Jira capability description",
         }),
       },
       {
         title: defineMessage({
-          defaultMessage: "Workflow sync",
-          id: "Hwhw6CkHL9",
+          defaultMessage: "Issues from queries",
+          id: "dipPRg5anC",
           description: "Jira capability title",
         }),
         description: defineMessage({
           defaultMessage:
-            "Keep localization tasks synchronized with your existing Jira boards and sprints.",
-          id: "fYSMRQdEKp",
+            "Send a question or problem your linguists raised to the team that can answer it in Jira.",
+          id: "a0bYFrrCN2",
           description: "Jira capability description",
         }),
       },
       {
         title: defineMessage({
-          defaultMessage: "Launch tracking",
-          id: "ks6DCDIClD",
+          defaultMessage: "Context in every issue",
+          id: "36LVNxRVxI",
           description: "Jira capability title",
         }),
         description: defineMessage({
           defaultMessage:
-            "Track locale launch milestones alongside engineering deliverables in Jira.",
-          id: "Fk1asq9DJx",
+            "Each issue has the string, the language, the source and translation, and a link back to Hyperlocalise.",
+          id: "+T+79bGemf",
           description: "Jira capability description",
         }),
       },
       {
         title: defineMessage({
-          defaultMessage: "Cross-team visibility",
-          id: "slCQW1u3w1",
+          defaultMessage: "No duplicates",
+          id: "qXEDU6E+7J",
           description: "Jira capability title",
         }),
         description: defineMessage({
           defaultMessage:
-            "Give product and engineering teams visibility into localization blockers.",
-          id: "XAe8CMjY7Y",
+            "Findings and queries show the Jira issue they have, so nobody files the same problem twice.",
+          id: "5etwrHY20U",
           description: "Jira capability description",
         }),
       },
@@ -2687,29 +2688,29 @@ export const integrationDetailCopy = {
     workflows: [
       {
         title: defineMessage({
-          defaultMessage: "Create Jira ticket from translation blocker",
-          id: "cwJOm3WhFY",
+          defaultMessage: "File Jira issue from review finding",
+          id: "yDS+M6h5sI",
           description: "Jira workflow example title",
         }),
         steps: [
           {
             label: defineMessage({
-              defaultMessage: "Missing string flagged",
-              id: "m1E2413TtH",
+              defaultMessage: "QA issue found in review",
+              id: "TQRzZjQG8y",
               description: "Jira workflow step label",
             }),
           },
           {
             label: defineMessage({
-              defaultMessage: "Jira issue auto-created",
-              id: "rVspYOvHCe",
+              defaultMessage: "Reviewer picks a Jira project",
+              id: "/OZ0s0or2N",
               description: "Jira workflow step label",
             }),
           },
           {
             label: defineMessage({
-              defaultMessage: "Engineer assigned and notified",
-              id: "2NHiZh4kBu",
+              defaultMessage: "Jira issue created and linked",
+              id: "w2z2jsIEuG",
               description: "Jira workflow step label",
             }),
           },
@@ -2717,29 +2718,29 @@ export const integrationDetailCopy = {
       },
       {
         title: defineMessage({
-          defaultMessage: "Track locale launch in sprint",
-          id: "mSHMoHI6r2",
+          defaultMessage: "Send a query to engineering",
+          id: "CdRWwtacPL",
           description: "Jira workflow example title",
         }),
         steps: [
           {
             label: defineMessage({
-              defaultMessage: "Launch epic created",
-              id: "Tp0v9xHiwu",
+              defaultMessage: "Translator asks about a string",
+              id: "/D/7P5sFQ9",
               description: "Jira workflow step label",
             }),
           },
           {
             label: defineMessage({
-              defaultMessage: "Locale tasks added to sprint",
-              id: "x0aS1sST/D",
+              defaultMessage: "Reviewer sends the query to Jira",
+              id: "o/vneMt+9+",
               description: "Jira workflow step label",
             }),
           },
           {
             label: defineMessage({
-              defaultMessage: "Progress synced to Hyperlocalise",
-              id: "82Md+49TbG",
+              defaultMessage: "Query links to the Jira issue",
+              id: "arjeyxzDt2",
               description: "Jira workflow step label",
             }),
           },
@@ -2755,21 +2756,21 @@ export const integrationDetailCopy = {
         }),
         description: defineMessage({
           defaultMessage:
-            "Authorize Hyperlocalise to access your Jira workspace from Integrations.",
-          id: "L9kAPKbMeV",
+            "Sign in to Atlassian from Integrations, or from Send to Jira on a QA page.",
+          id: "wpN2NYMMLu",
           description: "Jira setup step description",
         }),
       },
       {
         title: defineMessage({
-          defaultMessage: "Map projects and issue types",
-          id: "VKIEqiYYWr",
+          defaultMessage: "Pick a project",
+          id: "OLrs+JSysy",
           description: "Jira setup step title",
         }),
         description: defineMessage({
           defaultMessage:
-            "Select which Jira projects and issue types to use for localization blockers.",
-          id: "5QM3qrZuAE",
+            "Choose the Jira project each time you send. Hyperlocalise lists those you can create issues in.",
+          id: "rHah3a0X7h",
           description: "Jira setup step description",
         }),
       },
@@ -2782,20 +2783,20 @@ export const integrationDetailCopy = {
           description: "Jira product name",
         }),
         description: defineMessage({
-          defaultMessage: "Create Jira issues automatically from translation blockers.",
-          id: "96uDPR9JEm",
+          defaultMessage: "Create Jira issues from QA findings and queries.",
+          id: "+DIcZ/t/+f",
           description: "Jira product description",
         }),
       },
       {
         name: defineMessage({
-          defaultMessage: "Workflow sync",
-          id: "d0XtdX5QLK",
+          defaultMessage: "Linked issues",
+          id: "jSkkiGCjh2",
           description: "Jira product name",
         }),
         description: defineMessage({
-          defaultMessage: "Keep localization tasks synchronized with Jira boards and sprints.",
-          id: "DaJTZzDi8i",
+          defaultMessage: "See and open the Jira issue of each finding and query.",
+          id: "GXNw+Wukgl",
           description: "Jira product description",
         }),
       },

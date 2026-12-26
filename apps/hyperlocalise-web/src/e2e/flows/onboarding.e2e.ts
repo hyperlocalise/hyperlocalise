@@ -115,6 +115,11 @@ async function createProject(page: Page, projectName: string) {
     uiText(commonLocaleDisplayNameMessages.ja_JP),
   );
   await page.getByRole("button", { name: uiText(workspaceSetupMessages.createProject) }).click();
+  await waitForStep(page, uiText(workspaceSetupMessages.contentTitle, { project: projectName }));
+}
+
+async function skipContent(page: Page) {
+  await page.getByRole("button", { name: uiText(workspaceSetupMessages.continue) }).click();
   await waitForStep(page, uiText(workspaceSetupMessages.knowledgeTitle));
 }
 
@@ -188,6 +193,7 @@ async function finishedGlossaryImports(glossaryId: string) {
 describe("onboarding", () => {
   useE2eBrowser();
 
+  // @journey people.setup.closed
   it("sends a signed-out visit to setup to sign-in", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -197,7 +203,8 @@ describe("onboarding", () => {
       .waitFor({ state: "visible", timeout: STEP_TIMEOUT_MS });
   });
 
-  it("creates a workspace and sets it up: project, glossary, memory and an invite", async () => {
+  // @journey people.setup
+  it("creates a workspace and sets it up: project, file, glossary, memory and an invite", async () => {
     const page = getE2ePage();
     const stamp = Date.now();
     const projectName = `E2E Website ${stamp}`;
@@ -205,6 +212,16 @@ describe("onboarding", () => {
     const identity = await signInFresh(page);
     await createWorkspace(page, identity, `E2E Workspace ${stamp}`);
     await createProject(page, projectName);
+
+    await page.locator('input[type="file"][accept*=".json"]').setInputFiles({
+      name: "app.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ "nav.home": "Home", "nav.settings": "Settings" })),
+    });
+    await page
+      .getByRole("button", { name: uiText(workspaceSetupMessages.uploadAndContinue) })
+      .click();
+    await waitForStep(page, uiText(workspaceSetupMessages.knowledgeTitle));
 
     await page
       .locator('input[type="file"][accept*=".tbx"]')
@@ -228,6 +245,9 @@ describe("onboarding", () => {
       .click();
     await waitForStep(page, uiText(workspaceSetupMessages.doneTitle));
 
+    await page
+      .getByText(uiText(workspaceSetupMessages.activityFiles, { count: 1 }))
+      .waitFor({ state: "visible" });
     await page
       .getByText(uiText(workspaceSetupMessages.activityGlossary))
       .waitFor({ state: "visible" });
@@ -273,6 +293,7 @@ describe("onboarding", () => {
     await waitForDashboard(page, identity);
   }, 240_000);
 
+  // @journey people.setup.skip
   it("skips the optional steps and does not run setup again", async () => {
     const page = getE2ePage();
     const stamp = Date.now();
@@ -291,6 +312,7 @@ describe("onboarding", () => {
     expect(await projectsIn(identity)).toHaveLength(1);
   }, 180_000);
 
+  // @journey people.setup.refused
   it("rejects a bad workspace name without creating a workspace", async () => {
     const page = getE2ePage();
     const identity = await signInFresh(page);
@@ -320,6 +342,7 @@ describe("onboarding", () => {
     expect(identity.workosOrganizationId).toBeFalsy();
   }, 120_000);
 
+  // @journey people.setup.refused
   it("keeps the project step until the project has a name and a language", async () => {
     const page = getE2ePage();
     const stamp = Date.now();
@@ -365,17 +388,22 @@ describe("onboarding", () => {
       uiText(workspaceSetupMessages.addLocaleCode, { code: "pt-AO" }),
     );
     await create.click();
-    await waitForStep(page, uiText(workspaceSetupMessages.knowledgeTitle));
+    await waitForStep(
+      page,
+      uiText(workspaceSetupMessages.contentTitle, { project: `E2E Project ${stamp}` }),
+    );
     const [project] = await projectsIn(identity);
     expect(project?.targetLocales).toEqual(["pt-AO"]);
   }, 180_000);
 
+  // @journey people.setup.refused
   it("refuses a wrong file type and starts a broken glossary that then fails", async () => {
     const page = getE2ePage();
     const stamp = Date.now();
     const identity = await signInFresh(page);
     await createWorkspace(page, identity, `E2E Glossary Errors ${stamp}`);
     await createProject(page, `E2E Glossary Project ${stamp}`);
+    await skipContent(page);
     const glossaryInput = page.locator('input[type="file"][accept*=".tbx"]');
 
     await glossaryInput.setInputFiles({
@@ -414,12 +442,14 @@ describe("onboarding", () => {
     expect(await glossaryTermCount(glossary!.id)).toBe(0);
   }, 240_000);
 
+  // @journey people.setup.refused
   it("keeps the team step when an invite is invalid or fails", async () => {
     const page = getE2ePage();
     const stamp = Date.now();
     const identity = await signInFresh(page);
     await createWorkspace(page, identity, `E2E Invite Errors ${stamp}`);
     await createProject(page, `E2E Invite Project ${stamp}`);
+    await skipContent(page);
     await page.getByRole("button", { name: uiText(workspaceSetupMessages.continue) }).click();
     await waitForStep(page, uiText(workspaceSetupMessages.teamTitle));
 
@@ -461,6 +491,7 @@ describe("onboarding", () => {
     ).toBe(0);
   }, 180_000);
 
+  // @journey people.setup.closed
   it("keeps setup out of reach without access or the right role", async () => {
     const page = getE2ePage();
     const other = await provisionWorkspaceIdentity();

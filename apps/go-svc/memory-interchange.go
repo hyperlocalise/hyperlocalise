@@ -30,6 +30,10 @@ type memoryImportPayload struct {
 	ReviewStatus *string `json:"reviewStatus"`
 	// ConflictMode is add (default: keep existing entries) or overwrite.
 	ConflictMode *string `json:"conflictMode"`
+	// LocaleMapping says where each language of the file is saved, or null to skip it.
+	LocaleMapping memoryinterchange.LocaleMapping `json:"localeMapping"`
+	// PreviewedAt is the completedAt of the preview the person confirms.
+	PreviewedAt *time.Time `json:"previewedAt"`
 }
 
 // importOptions validates the payload's review status and conflict mode.
@@ -71,7 +75,7 @@ func (api *memoryAPI) exportMemoryEntries(r *http.Request, m memoryRecord) (any,
 		return nil, 0, invalidMemory()
 	}
 	query, args := memoryinterchange.ExportQuery(m.ID, memoryinterchange.ExportFilter{
-		SourceLocale: sourceLocale, TargetLocale: targetLocale, ReviewStatus: reviewStatus,
+		SourceLocale: sourceLocale, TargetLocale: targetLocale, ReviewStatus: reviewStatus, TargetLocales: m.readLocales,
 	})
 	rows, err := api.pool.Query(r.Context(), query, args...)
 	if err != nil {
@@ -109,7 +113,7 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 		return nil, 0, err
 	}
 	var payload memoryImportPayload
-	if err := readMemoryBody(r, []string{"format", "content", "attemptId", "dryRun", "mode", "maxUnits", "sourceFilename", "sourceByteSize", "reviewStatus", "conflictMode"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"format", "content", "attemptId", "dryRun", "mode", "maxUnits", "sourceFilename", "sourceByteSize", "reviewStatus", "conflictMode", "localeMapping", "previewedAt"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	importOptions, err := payload.importOptions()
@@ -264,7 +268,10 @@ func (api *memoryAPI) persistMemoryImportAttempt(ctx context.Context, tx pgx.Tx,
 	}
 	reported := make([]memoryinterchange.Issue, 0, len(issues))
 	for _, issue := range issues {
-		reported = append(reported, memoryinterchange.Issue(issue))
+		reported = append(reported, memoryinterchange.Issue{
+			Severity: issue.Severity, Code: issue.Code, Message: issue.Message,
+			UnitIndex: issue.UnitIndex, Tuid: issue.Tuid,
+		})
 	}
 	if err := memoryimport.RecordIssues(ctx, tx, attemptID, reported); err != nil {
 		return "", err
@@ -277,7 +284,7 @@ func (api *memoryAPI) promoteMemoryFromProject(r *http.Request, actor memoryActo
 		return nil, 0, memoryFailure(403, "forbidden", "Insufficient permissions")
 	}
 	if err := requireNativeMemory(m); err != nil {
-		return map[string]any{"promoted": 0, "skipped": 0, "reason": "memory_not_writable"}, 200, nil
+		return map[string]any{"promoted": 0, "skipped": 0, "reason": "memory_not_writable"}, 200, nil //nolint:nilerr // the answer names the reason
 	}
 	if m.Status == "archived" || m.Status == "draft" {
 		return map[string]any{"promoted": 0, "skipped": 0, "reason": "memory_not_writable"}, 200, nil
@@ -307,7 +314,7 @@ func (api *memoryAPI) promoteMemoryFromProject(r *http.Request, actor memoryActo
 	}
 	var attached string
 	err = api.pool.QueryRow(r.Context(), `select memory_id from project_memories where project_id=$1 and memory_id=$2 and organization_id=$3`, ownedProject, m.ID, actor.organizationID).Scan(&attached)
-	if errorsIsNoRows(err) {
+	if isNoRows(err) {
 		return map[string]any{"promoted": 0, "skipped": 0, "reason": "memory_not_attached"}, 200, nil
 	}
 	if err != nil {
@@ -320,7 +327,7 @@ func (api *memoryAPI) promoteMemoryFromProject(r *http.Request, actor memoryActo
 	if payload.SourcePath != nil && trimMemoryInput(*payload.SourcePath) != "" {
 		var sourceFileID string
 		fileErr := api.pool.QueryRow(r.Context(), `select id from repository_source_files where organization_id=$1 and project_id=$2 and source_path=$3`, actor.organizationID, ownedProject, trimMemoryInput(*payload.SourcePath)).Scan(&sourceFileID)
-		if errorsIsNoRows(fileErr) {
+		if isNoRows(fileErr) {
 			return map[string]any{"promoted": 0, "skipped": 0, "reason": "source_file_not_found"}, 200, nil
 		}
 		if fileErr != nil {
@@ -404,6 +411,8 @@ func (api *memoryAPI) listMemoryImportAttempts(r *http.Request, actor memoryActo
 		if scanErr != nil {
 			return nil, 0, scanErr
 		}
+		// The sample changes are for the review page; a list of up to 100 runs has no use for them.
+		attempt["counts"] = visibleAttemptCounts(attempt["counts"], m.readLocales, "sampleChanges")
 		attempts = append(attempts, attempt)
 	}
 	if err := rows.Err(); err != nil {
@@ -466,13 +475,17 @@ func scanMemoryImportAttempt(row pgx.Row) (map[string]any, error) {
 	}, nil
 }
 
-// publicAttemptOptions returns an attempt's options without the project list go-svc sets for the
-// worker, which can hold IDs of projects the reader cannot open.
+// publicAttemptOptions returns an attempt's options without what go-svc sets for the worker: the
+// project list, which can hold IDs of projects the reader cannot open, and the languages the
+// exporter may read.
 func publicAttemptOptions(raw []byte) any {
 	var options map[string]json.RawMessage
 	if json.Unmarshal(raw, &options) == nil {
-		if _, ok := options[memoryinterchange.ExportOptionVisibleProjects]; ok {
+		_, hasProjects := options[memoryinterchange.ExportOptionVisibleProjects]
+		_, hasLocales := options[memoryinterchange.ExportOptionReadLocales]
+		if hasProjects || hasLocales {
 			delete(options, memoryinterchange.ExportOptionVisibleProjects)
+			delete(options, memoryinterchange.ExportOptionReadLocales)
 			return options
 		}
 	}
@@ -503,12 +516,13 @@ func (api *memoryAPI) getMemoryImportAttemptReport(ctx context.Context, actor me
 func (api *memoryAPI) loadMemoryImportAttempt(ctx context.Context, actor memoryActor, m memoryRecord, attemptID string) (map[string]any, []map[string]any, error) {
 	row := api.pool.QueryRow(ctx, `select a.id, a.organization_id, a.memory_id, a.created_by_user_id, a.operation, a.status, a.mode, a.format, a.options, a.source_filename, a.source_byte_size, a.source_sha256, a.counts, a.header_srclang, a.diagnostics_truncated, a.diagnostics_availability, a.diagnostics_expires_at, a.failure_code, a.failure_message, a.processing_started_at, a.result_filename, a.result_object_key, a.created_at, a.completed_at, coalesce(nullif(trim(concat(coalesce(u.first_name,''),' ',coalesce(u.last_name,''))),''), u.email) from memory_import_attempts a left join users u on u.id=a.created_by_user_id where a.id=$1 and a.memory_id=$2 and a.organization_id=$3`, attemptID, m.ID, actor.organizationID)
 	attempt, err := scanMemoryImportAttempt(row)
-	if errorsIsNoRows(err) {
+	if isNoRows(err) {
 		return nil, nil, missingMemory()
 	}
 	if err != nil {
 		return nil, nil, err
 	}
+	attempt["counts"] = visibleAttemptCounts(attempt["counts"], m.readLocales)
 	rows, err := api.pool.Query(ctx, `select id, severity, code, message, unit_index, tuid, created_at from memory_import_attempt_diagnostics where attempt_id=$1 order by created_at, id`, attemptID)
 	if err != nil {
 		return nil, nil, err

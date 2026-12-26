@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
@@ -153,6 +153,16 @@ export async function makeVendorTeamManager(identity: EmulatorIdentity) {
   await db.delete(schema.teamMemberships).where(eq(schema.teamMemberships.userId, userId));
   await db.insert(schema.teamMemberships).values({ teamId: team!.id, userId, role: "manager" });
   return { teamId: team!.id, name };
+}
+
+/** Moves people to a vendor team, out of every other team. They must have signed in once. */
+export async function moveToVendorTeam(teamId: string, userIds: readonly string[]) {
+  await db
+    .delete(schema.teamMemberships)
+    .where(inArray(schema.teamMemberships.userId, [...userIds]));
+  await db
+    .insert(schema.teamMemberships)
+    .values(userIds.map((userId) => ({ teamId, userId, role: "member" as const })));
 }
 
 export type TeamTaskFixture = {

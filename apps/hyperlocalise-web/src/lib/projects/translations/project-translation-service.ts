@@ -13,11 +13,11 @@
 import { and, count, eq, inArray, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
+import type { ProjectSourceStringEntry } from "@/api/routes/project/project.schema";
 import type {
   ProjectFileContentEditorQueueFilter,
   ProjectFileContentEditorQueueSort,
-  ProjectSourceStringEntry,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
   changedSinceSyncSql,
@@ -42,6 +42,7 @@ import { translationOriginOnConflict } from "@/lib/projects/translations/transla
 import {
   changedSinceJobStarted,
   findTranslationSnapshot,
+  holdsJobText,
 } from "@/lib/projects/translations/project-translation-job-guard";
 import {
   listLockedSegments,
@@ -60,6 +61,8 @@ import { shouldRetrySameAsSourcePrefill } from "@/lib/projects/translations/shou
 import { shouldPrefillTranslation } from "@/lib/projects/translations/translation-prefill";
 import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
 import { isEditedSegmentKey } from "@/lib/projects/files/segment-edits";
+import { isPluginDocumentSourcePath } from "@/lib/projects/files/plugin-document-source-path";
+import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import {
   findMustFixViolations,
@@ -67,7 +70,20 @@ import {
   serverMustFixCheckTypes,
 } from "@/lib/qa/qa-must-fix-check";
 import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import { isMachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
+import {
+  generationModelForLocale,
+  parseGenerationProvenance,
+} from "@/lib/translation/generation-provenance";
 import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
+import {
+  awaitsSourceReviewSql,
+  listKeysAwaitingSourceReview,
+} from "@/lib/projects/source-review/source-review";
+import {
+  findDeliverableTranslationIds,
+  loadProjectDeliveryRequirement,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 type ProjectKeysScopeInput = {
   organizationId: string;
@@ -78,6 +94,7 @@ type ProjectKeysScopeInput = {
 
 const maxKeysPerImport = 5_000;
 const prefillKeysPageSize = maxKeysPerImport;
+const PSEUDO_TRANSLATE_TIMEOUT_MS = 30_000;
 /** Keep parameterized inserts and `inArray` lookups under Postgres's 65,535-bind limit. */
 export const PROJECT_TRANSLATION_WRITE_BATCH_SIZE = 500;
 
@@ -274,6 +291,8 @@ function translationKeysQueueFilterCondition(input: {
         return eq(schema.projectTranslationKeys.isHidden, true);
       case "not_hidden":
         return eq(schema.projectTranslationKeys.isHidden, false);
+      case "source_review":
+        return awaitsSourceReviewSql();
       case "changed_since_sync":
         return and(
           changedSinceSyncSql({ ...input, branch }),
@@ -402,7 +421,7 @@ async function sendApprovedTranslationsToReview(
 /**
  * Which source text an import leaves on an existing key. The last imported text is the common
  * ancestor; with none recorded the platform's text stands in, so the import takes the file's
- * text. Texts are compared exactly.
+ * text. Texts that differ only in their line break style count as equal.
  */
 export function decideImportedSourceText(input: {
   fileText: string;
@@ -413,18 +432,28 @@ export function decideImportedSourceText(input: {
   if (!input.sourceTextEditable) {
     return { text: input.fileText, clash: false };
   }
-  const base = input.lastImportedText ?? input.platformText;
-  if (input.fileText === base || input.fileText === input.platformText) {
-    return { text: input.platformText, clash: false };
-  }
-  if (input.platformText === base) {
+  const file = withLfLineBreaks(input.fileText);
+  const platform = withLfLineBreaks(input.platformText);
+  const base = withLfLineBreaks(input.lastImportedText ?? input.platformText);
+  if (platform === base) {
     return { text: input.fileText, clash: false };
+  }
+  if (file === base || file === platform) {
+    return { text: input.platformText, clash: false };
   }
   return { text: input.platformText, clash: true };
 }
 
 function translationTextKey(row: { translationKeyId: string; targetLocale: string; text: string }) {
   return JSON.stringify([row.translationKeyId, row.targetLocale, row.text]);
+}
+
+/**
+ * The text with every line break as LF, to compare texts whatever tool saved them. Bilingual file
+ * readers return LF too.
+ */
+function withLfLineBreaks(text: string) {
+  return text.replace(/\r\n?/g, "\n");
 }
 
 export class ProjectTranslationService extends ProjectServiceBase {
@@ -599,8 +628,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
       input.sourceWhitespaceInsignificant
         ? before.replace(/\s+/g, " ").trim() === after.replace(/\s+/g, " ").trim()
         : input.sourceEdgeWhitespaceSignificant
-          ? before === after
-          : before.trim() === after.trim();
+          ? withLfLineBreaks(before) === withLfLineBreaks(after)
+          : withLfLineBreaks(before).trim() === withLfLineBreaks(after).trim();
     let updated = 0;
     const sourceChangedKeyIds: string[] = [];
     const clashes: SourceFileSyncClash[] = [];
@@ -626,7 +655,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
       }
       return {
         ...entry,
-        keepsChangedVersion: input.sourceWhitespaceInsignificant === true && sourceUnchanged,
+        keepsChangedVersion:
+          sourceUnchanged &&
+          (input.sourceWhitespaceInsignificant === true ||
+            withLfLineBreaks(row.sourceText) === withLfLineBreaks(decision.text)),
         // A clash keeps its base, so it is reported on every import until one side gives way.
         importedSourceText: decision.clash ? row.importedSourceText : entry.sourceText,
         sourceText: decision.text,
@@ -640,6 +672,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     // A file whose format reports an order writes every key's place; one that reports none
     // leaves the places alone, so writing a subset of keys does not clear them.
     const writesPositions = input.entries.some((entry) => entry.position != null);
+    // A note that a person wrote or removed in the editor outlives the file's own.
+    const importedContext = sql`case when ${schema.projectTranslationKeys.contextEditedAt} is null then excluded.context else ${schema.projectTranslationKeys.context} end`;
 
     await database
       .insert(schema.projectTranslationKeys)
@@ -661,7 +695,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
           position: entry.position,
           sourceFileVersionId: input.sourceFileVersionId ?? null,
           // A new string is changed by the version that adds it. Null keeps the key's version
-          // (the update below coalesces), for a change to layout whitespace alone.
+          // (the update below coalesces), for a change to layout whitespace or line break style
+          // alone.
           sourceChangedVersionId: entry.keepsChangedVersion
             ? null
             : (input.sourceFileVersionId ?? null),
@@ -678,7 +713,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           sourceText: sql`excluded.source_text`,
           normalizedSourceText: sql`excluded.normalized_source_text`,
           importedSourceText: sql`excluded.imported_source_text`,
-          context: sql`excluded.context`,
+          context: importedContext,
           type: sql`excluded.type`,
           pluralCategory: sql`excluded.plural_category`,
           pluralTargetOnly: sql`excluded.plural_target_only`,
@@ -690,7 +725,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           // version that last changed it, and so does an import that names no version.
           sourceChangedVersionId: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text then coalesce(excluded.source_changed_version_id, ${schema.projectTranslationKeys.sourceChangedVersionId}) else ${schema.projectTranslationKeys.sourceChangedVersionId} end`,
           // Settling an unchanged file revisits keys without changing them; those keep their time.
-          updatedAt: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text or ${schema.projectTranslationKeys.importedSourceText} is distinct from excluded.imported_source_text or ${schema.projectTranslationKeys.context} is distinct from excluded.context or ${schema.projectTranslationKeys.type} is distinct from excluded.type or ${schema.projectTranslationKeys.maxLength} is distinct from coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength}) or ${schema.projectTranslationKeys.sourceFileVersionId} is distinct from excluded.source_file_version_id then now() else ${schema.projectTranslationKeys.updatedAt} end`,
+          updatedAt: sql`case when ${schema.projectTranslationKeys.sourceText} is distinct from excluded.source_text or ${schema.projectTranslationKeys.importedSourceText} is distinct from excluded.imported_source_text or ${schema.projectTranslationKeys.context} is distinct from ${importedContext} or ${schema.projectTranslationKeys.type} is distinct from excluded.type or ${schema.projectTranslationKeys.maxLength} is distinct from coalesce(excluded.max_length, ${schema.projectTranslationKeys.maxLength}) or ${schema.projectTranslationKeys.sourceFileVersionId} is distinct from excluded.source_file_version_id then now() else ${schema.projectTranslationKeys.updatedAt} end`,
         },
       });
     if (input.sendApprovedToReviewOnSourceChange) {
@@ -956,6 +991,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       .select({
         id: schema.projectTranslationKeys.id,
         key: schema.projectTranslationKeys.key,
+        importedSourceText: schema.projectTranslationKeys.importedSourceText,
         sourceText: schema.projectTranslationKeys.sourceText,
         context: schema.projectTranslationKeys.context,
         type: schema.projectTranslationKeys.type,
@@ -963,6 +999,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         metadata: schema.projectTranslationKeys.metadata,
         isHidden: schema.projectTranslationKeys.isHidden,
         hiddenBySyncAt: schema.projectTranslationKeys.hiddenBySyncAt,
+        awaitsSourceReview: awaitsSourceReviewSql(),
       })
       .from(schema.projectTranslationKeys)
       .where(
@@ -1216,6 +1253,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             text: schema.projectTranslations.text,
             status: schema.projectTranslations.status,
             provenance: schema.projectTranslations.provenance,
+            sourceOutdated: schema.projectTranslations.sourceOutdated,
             updatedAt: schema.projectTranslations.updatedAt,
           })
           .from(schema.projectTranslations)
@@ -1241,7 +1279,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
     includeAllSourceKeys?: boolean;
     /** When true, omit source-text fallbacks and keep only ready translations. */
     readyTranslationsOnly?: boolean;
-    /** When true, keep only translations whose status is approved. */
+    /**
+     * When true, keep only the translations the project delivers: approved ones, with the
+     * finished reviews its `deliveryRequirement` asks for.
+     */
     approvedTranslationsOnly?: boolean;
     /**
      * When true, keep a translation in review that is a copy of its source. Jobs leave these out
@@ -1255,15 +1296,25 @@ export class ProjectTranslationService extends ProjectServiceBase {
      * branch the user translated), not always `main`.
      */
     jobId?: string | null;
+    /**
+     * Fill every string with a pseudo-translation of its source text. Saved translations, and
+     * the options that choose among them, do not matter then. Hidden strings keep their source.
+     * `targetLocale` is a pseudo-locale.
+     */
+    pseudo?: boolean;
   }): Promise<{
     prefilled: Record<string, string>;
     retryKeys: string[];
     /** Keys prefilled with an approved translation, which jobs keep as they are. */
     approvedKeys: string[];
+    /** Keys with no translation whose source text waits for review, which jobs leave alone. */
+    waitingKeys: string[];
     truncated: boolean;
     loadedKeyCount: number;
     maxKeyCount: number;
     translatedKeyCount: number;
+    /** Visible strings that have no translation of the wanted kind yet. */
+    openKeyCount: number;
     /** Source text of each split or joined segment the file has now, for `foldEditedSegments`. */
     editedSegmentSources: Record<string, string>;
   }> {
@@ -1272,10 +1323,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
       editedSegmentSources: {},
       retryKeys: [],
       approvedKeys: [],
+      waitingKeys: [],
       truncated: false,
       loadedKeyCount: 0,
       maxKeyCount: maxKeysPerImport,
       translatedKeyCount: 0,
+      openKeyCount: 0,
     };
     let sourceFileId: string | null;
     if (input.jobId?.trim()) {
@@ -1301,12 +1354,31 @@ export class ProjectTranslationService extends ProjectServiceBase {
       return emptyPrefill;
     }
 
+    if (input.pseudo) {
+      const pseudo = await this.loadPseudoTranslations({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: sourceFileId,
+        sourcePath: input.sourcePath,
+        locale: input.targetLocale,
+      });
+      return { ...emptyPrefill, ...pseudo };
+    }
+
+    const requirement = input.approvedTranslationsOnly
+      ? await loadProjectDeliveryRequirement(input, this.database)
+      : "any";
+
     const prefilled: Record<string, string> = {};
     const retryKeys: string[] = [];
     const approvedKeys: string[] = [];
+    const waitingKeys: string[] = [];
     const editedSegmentSources: Record<string, string> = {};
+    const retranslatesOutdated =
+      Boolean(input.jobId?.trim()) && isPluginDocumentSourcePath(input.sourcePath);
     let loadedKeyCount = 0;
     let translatedKeyCount = 0;
+    let openKeyCount = 0;
     let offset = 0;
 
     while (true) {
@@ -1333,6 +1405,17 @@ export class ProjectTranslationService extends ProjectServiceBase {
       const translationByKeyId = new Map(
         translations.map((translation) => [translation.translationKeyId, translation]),
       );
+      const deliverableIds = input.approvedTranslationsOnly
+        ? await findDeliverableTranslationIds(
+            {
+              organizationId: input.organizationId,
+              projectId: input.projectId,
+              requirement: requirement === "any" ? "approved" : requirement,
+              translations,
+            },
+            this.database,
+          )
+        : null;
 
       for (const key of keys) {
         if (key.hiddenBySyncAt === null && isEditedSegmentKey(key.key)) {
@@ -1344,7 +1427,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             targetText: translation?.text,
             status: translation?.status,
           }) &&
-          (!input.approvedTranslationsOnly || translation?.status === "approved");
+          (!deliverableIds || (translation !== undefined && deliverableIds.has(translation.id)));
 
         if (key.isHidden) {
           if (canPrefill) {
@@ -1356,8 +1439,18 @@ export class ProjectTranslationService extends ProjectServiceBase {
           }
           continue;
         }
+        if (!canPrefill && key.hiddenBySyncAt === null) {
+          openKeyCount += 1;
+        }
+
+        // A job may not translate it again before its source text is approved.
+        const waiting = Boolean(input.jobId?.trim()) && key.awaitsSourceReview;
+        if (waiting && !canPrefill) {
+          waitingKeys.push(key.key);
+        }
 
         const retrySameAsSource =
+          !waiting &&
           !input.keepSameAsSource &&
           canPrefill &&
           shouldRetrySameAsSourcePrefill({
@@ -1366,11 +1459,19 @@ export class ProjectTranslationService extends ProjectServiceBase {
             status: translation!.status,
           });
 
-        if (retrySameAsSource) {
+        const retryOutdated =
+          !waiting &&
+          retranslatesOutdated &&
+          canPrefill &&
+          translation!.sourceOutdated &&
+          translation!.status !== "approved";
+        const retry = retrySameAsSource || retryOutdated;
+
+        if (retry) {
           retryKeys.push(key.key);
         }
 
-        if (canPrefill && !retrySameAsSource) {
+        if (canPrefill && !retry) {
           prefilled[key.key] = translation!.text;
           translatedKeyCount += 1;
           if (translation!.status === "approved") approvedKeys.push(key.key);
@@ -1394,12 +1495,78 @@ export class ProjectTranslationService extends ProjectServiceBase {
       prefilled,
       retryKeys,
       approvedKeys,
+      waitingKeys,
       truncated: false,
       loadedKeyCount,
       maxKeyCount: maxKeysPerImport,
       translatedKeyCount,
+      openKeyCount,
       editedSegmentSources,
     };
+  }
+
+  /** Every string of a file with its pseudo-translation, made by go-svc and not saved. */
+  private async loadPseudoTranslations(input: {
+    organizationId: string;
+    projectId: string;
+    repositorySourceFileId: string;
+    sourcePath: string;
+    locale: string;
+  }) {
+    const [file] = await this.database
+      .select({
+        placeholderPatterns: effectivePlaceholderPatternsSql(
+          schema.repositorySourceFiles.placeholderPatterns,
+          schema.repositorySourceFiles.projectId,
+        ),
+      })
+      .from(schema.repositorySourceFiles)
+      .where(eq(schema.repositorySourceFiles.id, input.repositorySourceFileId))
+      .limit(1);
+
+    const prefilled: Record<string, string> = {};
+    const editedSegmentSources: Record<string, string> = {};
+    let loadedKeyCount = 0;
+    let translatedKeyCount = 0;
+
+    while (true) {
+      const keys = await this.listKeysForFile({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: input.repositorySourceFileId,
+        limit: prefillKeysPageSize,
+        offset: loadedKeyCount,
+        includeSyncHidden: true,
+      });
+      const visible = keys.filter((key) => !key.isHidden);
+      if (visible.length > 0) {
+        const { texts } = await createGoSvcServerClient().pseudo.translate(
+          {
+            locale: input.locale,
+            sourcePath: input.sourcePath,
+            placeholderPatterns: file?.placeholderPatterns ?? [],
+            texts: visible.map((key) => key.sourceText),
+          },
+          { signal: AbortSignal.timeout(PSEUDO_TRANSLATE_TIMEOUT_MS) },
+        );
+        visible.forEach((key, index) => {
+          prefilled[key.key] = texts[index]!;
+        });
+        translatedKeyCount += visible.length;
+      }
+      for (const key of keys) {
+        if (key.isHidden) {
+          prefilled[key.key] = key.sourceText;
+        }
+        if (key.hiddenBySyncAt === null && isEditedSegmentKey(key.key)) {
+          editedSegmentSources[key.key] = key.sourceText;
+        }
+      }
+      loadedKeyCount += keys.length;
+      if (keys.length < prefillKeysPageSize) {
+        return { prefilled, editedSegmentSources, loadedKeyCount, translatedKeyCount };
+      }
+    }
   }
 
   async persistStringJobTranslations(input: {
@@ -1556,6 +1723,31 @@ export class ProjectTranslationService extends ProjectServiceBase {
     return sourceFile?.id ?? null;
   }
 
+  /**
+   * The machine translation engine a file job ran a language on, for the strings' activity, or null
+   * when it ran on an LLM.
+   */
+  private async loadFileJobEngineModelId(input: {
+    organizationId: string;
+    jobId: string;
+    targetLocale: string;
+  }) {
+    const [job] = await this.database
+      .select({ provenance: schema.jobs.generationProvenance })
+      .from(schema.jobs)
+      .where(
+        and(eq(schema.jobs.id, input.jobId), eq(schema.jobs.organizationId, input.organizationId)),
+      )
+      .limit(1);
+    const model = generationModelForLocale(
+      parseGenerationProvenance(job?.provenance),
+      input.targetLocale,
+    );
+    return model && isMachineTranslationProvider(model.provider)
+      ? `${model.provider}/${model.model}`
+      : null;
+  }
+
   async persistFileJobTranslations(input: {
     organizationId: string;
     projectId: string;
@@ -1571,7 +1763,16 @@ export class ProjectTranslationService extends ProjectServiceBase {
     lockKeys?: readonly string[];
     /** Keys holding the translation memory's text, saved with the `memory` origin. */
     memoryKeys?: readonly string[];
-  }): Promise<{ matchedKeyCount: number } | null> {
+    /** The job's key for each stored key spelled otherwise in the file (`fileKeysByStoredKey`). */
+    fileKeyByStoredKey?: Readonly<Record<string, string>>;
+  }): Promise<{
+    matchedKeyCount: number;
+    /**
+     * Keys whose text the project did not take from the job: missing or hidden, or the project
+     * keeps someone else's text. A string an earlier attempt of the job saved is not one of them.
+     */
+    unsavedKeys: string[];
+  } | null> {
     const sourceFileId = await this.resolveFileJobSourceFileId(input);
     if (!sourceFileId) {
       return null;
@@ -1579,15 +1780,21 @@ export class ProjectTranslationService extends ProjectServiceBase {
 
     const targetKeys = Object.keys(input.targetEntries);
     if (targetKeys.length === 0) {
-      return { matchedKeyCount: 0 };
+      return { matchedKeyCount: 0, unsavedKeys: [] };
     }
 
     const keys: Array<{
       id: string;
+      /** As the job names it, which may have edge spaces the stored key lacks. */
       key: string;
       isHidden: boolean | null;
     }> = [];
-    for (const keyBatch of chunkItems(targetKeys, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
+    const fileKeyByStoredKey = new Map(Object.entries(input.fileKeyByStoredKey ?? {}));
+    const storedKeyByFileKey = new Map(
+      [...fileKeyByStoredKey].map(([storedKey, fileKey]) => [fileKey, storedKey]),
+    );
+    const storedKeys = targetKeys.map((key) => storedKeyByFileKey.get(key) ?? key);
+    for (const keyBatch of chunkItems(storedKeys, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
       const rows = await this.database
         .select({
           id: schema.projectTranslationKeys.id,
@@ -1602,12 +1809,24 @@ export class ProjectTranslationService extends ProjectServiceBase {
             inArray(schema.projectTranslationKeys.key, keyBatch),
           ),
         );
-      keys.push(...rows);
+      keys.push(
+        ...rows.map((row) => ({ ...row, key: fileKeyByStoredKey.get(row.key) ?? row.key })),
+      );
     }
 
     // A segment someone locked in the content editor keeps its text, as key jobs leave it. Each
     // batch reads the locks inside its transaction, after locking its keys.
     const lockedKeyIds = new Set<string>();
+    const savedKeyIds = new Set<string>();
+    const result = () => {
+      const savedKeys = new Set(
+        keys.filter((key) => savedKeyIds.has(key.id)).map((key) => key.key),
+      );
+      return {
+        matchedKeyCount: keys.length,
+        unsavedKeys: targetKeys.filter((key) => !savedKeys.has(key)),
+      };
+    };
     const approvedKeys = new Set(input.approvedKeys ?? []);
     const memoryKeys = new Set(input.memoryKeys ?? []);
     const reviewedAt = new Date();
@@ -1639,8 +1858,15 @@ export class ProjectTranslationService extends ProjectServiceBase {
     });
 
     if (translationValues.length === 0) {
-      return { matchedKeyCount: keys.length };
+      return result();
     }
+
+    const engineModelId = await this.loadFileJobEngineModelId(input);
+    const memoryKeyIds = new Set(
+      translationValues.flatMap((translation) =>
+        translation.origin === "memory" ? [translation.translationKeyId] : [],
+      ),
+    );
 
     for (const translationBatch of chunkItems(
       translationValues,
@@ -1662,17 +1888,34 @@ export class ProjectTranslationService extends ProjectServiceBase {
             translationKeyIds: translationBatch.map((translation) => translation.translationKeyId),
             targetLocales: [input.targetLocale],
           });
+          const waiting = await listKeysAwaitingSourceReview(
+            {
+              projectId: input.projectId,
+              translationKeyIds: translationBatch.map(
+                (translation) => translation.translationKeyId,
+              ),
+            },
+            tx,
+          );
           const startedAt = await loadJobStartedAt(tx, input);
           const written = translationBatch.filter((translation) => {
+            const existing = findTranslationSnapshot(
+              before,
+              translation.translationKeyId,
+              input.targetLocale,
+            );
+            // Saved by an earlier attempt, and perhaps locked or reviewed since.
+            if (holdsJobText(existing, { jobId: input.jobId, text: translation.text })) {
+              savedKeyIds.add(translation.translationKeyId);
+            }
             if (locked.has(lockedSegmentId(translation.translationKeyId, input.targetLocale))) {
               lockedKeyIds.add(translation.translationKeyId);
               return false;
             }
+            // Its source text went back to review while the job ran.
+            if (waiting.has(translation.translationKeyId)) return false;
             // A translation someone changed after the job started keeps their text.
-            return !changedSinceJobStarted(
-              findTranslationSnapshot(before, translation.translationKeyId, input.targetLocale),
-              { jobId: input.jobId, startedAt },
-            );
+            return !changedSinceJobStarted(existing, { jobId: input.jobId, startedAt });
           });
           if (written.length === 0) {
             return { changes: [], written };
@@ -1698,6 +1941,16 @@ export class ProjectTranslationService extends ProjectServiceBase {
             })
             .returning(projectTranslationRevisionColumns);
           await recordProjectTranslationRevisions(tx, { before, saved });
+          const texts = new Map(
+            written.map(({ translationKeyId, text }) => [translationKeyId, text]),
+          );
+          for (const row of saved) {
+            // A translation approved before the job keeps its own text and job.
+            const text = texts.get(row.translationKeyId);
+            if (text !== undefined && holdsJobText(row, { jobId: input.jobId, text })) {
+              savedKeyIds.add(row.translationKeyId);
+            }
+          }
           return { changes: agentTranslationChanges(before, saved), written };
         },
       );
@@ -1711,16 +1964,26 @@ export class ProjectTranslationService extends ProjectServiceBase {
           (change) => approvedKeyIds.has(change.segmentId) === (nextStatus === "approved"),
         );
         if (segments.length > 0) {
-          await enqueueFileJobAgentTranslationActivities({
-            jobId: input.jobId,
-            modelId: null,
-            nextStatus,
-            organizationId: input.organizationId,
-            projectId: input.projectId,
-            sourcePath: input.sourcePath,
-            targetLocale: input.targetLocale,
-            segments,
-          });
+          // Text from the translation memory was not generated, so no engine is named for it.
+          for (const [modelId, fromMemory] of [
+            [engineModelId, false],
+            [null, true],
+          ] as const) {
+            const ofSource = segments.filter(
+              (segment) => memoryKeyIds.has(segment.segmentId) === fromMemory,
+            );
+            if (ofSource.length === 0) continue;
+            await enqueueFileJobAgentTranslationActivities({
+              jobId: input.jobId,
+              modelId,
+              nextStatus,
+              organizationId: input.organizationId,
+              projectId: input.projectId,
+              sourcePath: input.sourcePath,
+              targetLocale: input.targetLocale,
+              segments: ofSource,
+            });
+          }
         }
       }
     }
@@ -1736,7 +1999,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       targetLocale: input.targetLocale,
       translationKeyIds: lockKeyIds,
     });
-    return { matchedKeyCount: keys.length };
+    return result();
   }
 
   /**
@@ -1829,6 +2092,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     sourceFileId: string;
     keys: ReadonlyArray<{ id: string; sourceText: string; maxLength: number | null }>;
     values: ReadonlyArray<{ translationKeyId: string; text: string }>;
+    comparable: (text: string) => string;
   }): Promise<Set<number>> {
     if (input.values.length === 0) return new Set();
     const [project] = await this.database
@@ -1886,11 +2150,16 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const keyById = new Map(input.keys.map((key) => [key.id, key]));
     const checked = input.values.flatMap((value, index) => {
       const key = keyById.get(value.translationKeyId);
-      if (!key || currentText.get(value.translationKeyId) === value.text) return [];
+      if (!key) return [];
+      const current = currentText.get(value.translationKeyId);
+      if (current !== undefined && input.comparable(current) === input.comparable(value.text)) {
+        return [];
+      }
       return [{ index, key, text: value.text }];
     });
     const violations = await findMustFixViolations({
       mustFixTypes,
+      customChecks: project?.qaCheckPolicy?.custom_check?.rules,
       targetLocale: input.targetLocale,
       rows: checked.map(({ key, text }) => ({
         sourceText: key.sourceText,
@@ -1938,6 +2207,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
      */
     requireMatchingInlineTags?: boolean;
     /**
+     * Treat texts that differ only in CR LF or LF line breaks as equal, and keep the stored line
+     * breaks. Bilingual imports set this: their readers return every line break as LF.
+     */
+    ignoreLineBreakStyle?: boolean;
+    /**
      * A file a person uploads (`ImportProtections`): skips hidden and locked strings, entries
      * equal to the source and approved translations unless the options allow them. Integrations
      * that mirror a CMS leave it out.
@@ -1953,6 +2227,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       importStatus === "needs_review" ? "needs_review" : "approved";
     // Only "approve every entry" rewrites a translation whose text the file did not change.
     const keepUnchanged = importStatus !== "approved";
+    const comparable = input.ignoreLineBreakStyle ? withLfLineBreaks : (text: string) => text;
 
     const branchName = resolvedProjectBranchName(input.branchName);
     const [sourceFile] = await this.database
@@ -2068,7 +2343,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
           locked += 1;
           return [];
         }
-        if (!protections.allowEqualToSource && text.trim() === key.sourceText.trim()) {
+        if (
+          !protections.allowEqualToSource &&
+          comparable(text.trim()) === comparable(key.sourceText.trim())
+        ) {
           equalToSource += 1;
           return [];
         }
@@ -2106,6 +2384,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           sourceFileId: sourceFile.id,
           keys,
           values: candidateValues,
+          comparable,
         })
       : new Set<number>();
     const qaMustFix = mustFixIndexes.size;
@@ -2169,6 +2448,18 @@ export class ProjectTranslationService extends ProjectServiceBase {
               .filter((row) => keepUnchangedInReview && row.status === "needs_review")
               .map((row) => translationTextKey(row)),
           );
+          // A translation whose line breaks the file format rewrote keeps its stored text.
+          const storedTexts = new Map(
+            input.ignoreLineBreakStyle
+              ? [...before.values()].map((row) => [row.translationKeyId, row.text] as const)
+              : [],
+          );
+          const batch = translationBatch.map((row) => {
+            const stored = storedTexts.get(row.translationKeyId);
+            return stored !== undefined && comparable(stored) === comparable(row.text)
+              ? { ...row, text: stored }
+              : row;
+          });
           // A person's import leaves a translation the file did not change as it was.
           const unchangedText = new Set(
             keepUnchanged ? [...before.values()].map((row) => translationTextKey(row)) : [],
@@ -2181,7 +2472,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
                   .map((row) => row.translationKeyId)
               : [],
           );
-          const values = translationBatch.filter((row) => {
+          const values = batch.filter((row) => {
             const textKey = translationTextKey(row);
             if (unchangedText.has(textKey)) {
               unchanged += 1;

@@ -13,7 +13,6 @@
 import { randomUUID } from "node:crypto";
 
 import { asc, count, eq } from "drizzle-orm";
-import JSZip from "jszip";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
@@ -35,8 +34,12 @@ import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   BACKGROUND_WORK,
   createApiKey,
+  downloadBuild,
+  expectRefused,
+  jsonRequest,
   publicApiJson,
   publicApiRequest,
+  runBuild,
   uploadSourceFile,
   waitForStrings,
 } from "../helpers/public-api";
@@ -53,22 +56,6 @@ type ImportRecord = {
   importStatus: string;
   state: { status: string };
 };
-type BuildRecord = {
-  id: string;
-  status: string;
-  locales: string[];
-  fileCount: number;
-  skipped: Array<{ sourcePath: string; locale: string; reason: string }>;
-  failures: unknown[];
-  error: string | null;
-};
-type Refusal = { error: string };
-
-const jsonPost = (body: unknown): RequestInit => ({
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(body),
-});
 
 function importForm(
   sourcePath: string,
@@ -97,23 +84,6 @@ function bilingualForm(locale: string, csv: string): RequestInit {
   return { method: "POST", body: form };
 }
 
-/** Calls public-api with a request it must refuse, and checks the status and error code. */
-async function expectRefused(
-  secret: string,
-  path: string,
-  init: RequestInit | undefined,
-  status: number,
-  error: string,
-) {
-  const response = await publicApiRequest(secret, path, init);
-  const body = (await response.json()) as Refusal;
-  expect(
-    { status: response.status, error: body.error },
-    `${init?.method ?? "GET"} ${path}`,
-  ).toEqual({ status, error });
-  return response;
-}
-
 /** Imports a translated file and waits until the import has ended. */
 async function runImport(secret: string, projectPath: string, form: RequestInit) {
   const { import: queued } = await publicApiJson<{ import: { id: string; status: string } }>(
@@ -131,42 +101,6 @@ async function runImport(secret: string, projectPath: string, form: RequestInit)
     expect(["imported", "failed"]).toContain(record.state.status);
     return record;
   }, BACKGROUND_WORK);
-}
-
-/** Starts a build and waits until it has ended. */
-async function runBuild(secret: string, projectPath: string, body: object) {
-  const { build: queued } = await publicApiJson<{ build: BuildRecord }>(
-    secret,
-    `${projectPath}/translations/builds`,
-    202,
-    jsonPost(body),
-  );
-  return vi.waitFor(async () => {
-    const { build } = await publicApiJson<{ build: BuildRecord }>(
-      secret,
-      `${projectPath}/translations/builds/${queued.id}`,
-    );
-    expect(["finished", "failed"]).toContain(build.status);
-    return build;
-  }, BACKGROUND_WORK);
-}
-
-/** The files of a finished build's zip, by path, each as parsed JSON. */
-async function downloadBuild(secret: string, projectPath: string, buildId: string) {
-  const response = await publicApiRequest(
-    secret,
-    `${projectPath}/translations/builds/${buildId}/download`,
-  );
-  expect(response.status).toBe(200);
-  expect(response.headers.get("content-type")).toContain("application/zip");
-  const zip = await JSZip.loadAsync(await response.arrayBuffer());
-  const files: Record<string, unknown> = {};
-  for (const entry of Object.values(zip.files)) {
-    if (!entry.dir) {
-      files[entry.name] = JSON.parse(await entry.async("string"));
-    }
-  }
-  return files;
 }
 
 function readStrings(projectId: string) {
@@ -237,6 +171,7 @@ const withStatus = <S extends "approved" | "needs_review">(
 describe("public translations API", () => {
   useE2eBrowser();
 
+  // @journey dev.translation
   it(
     "imports a file, approves it, sends one string back, and keeps approved text on the next import",
     async () => {
@@ -256,7 +191,7 @@ describe("public translations API", () => {
         secret,
         `${projectPath}/translations/approve`,
         200,
-        jsonPost({ keys: Object.keys(SOURCE), locales: ["fr-FR"] }),
+        jsonRequest("POST", { keys: Object.keys(SOURCE), locales: ["fr-FR"] }),
       );
       expect(approved).toEqual({ updated: 3 });
       const approvals = await readApprovals(project.projectId);
@@ -272,7 +207,7 @@ describe("public translations API", () => {
         secret,
         `${projectPath}/translations/send-to-review`,
         200,
-        jsonPost({ keys: ["thanks"], locales: ["fr-FR"] }),
+        jsonRequest("POST", { keys: ["thanks"], locales: ["fr-FR"] }),
       );
       expect(sentBack).toEqual({ updated: 1 });
       const afterReview = await readApprovals(project.projectId);
@@ -337,6 +272,7 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.translation.build
   it(
     "builds two languages into one zip, and says which files had no translation",
     async () => {
@@ -391,6 +327,7 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.translation.strings
   it(
     "creates strings in a batch, changes their labels and limits, and saves nothing of a bad batch",
     async () => {
@@ -401,7 +338,7 @@ describe("public translations API", () => {
         secret,
         batchPath,
         200,
-        jsonPost({
+        jsonRequest("POST", {
           strings: [
             { key: "cart.pay", sourceText: "Pay now", maxLength: 20 },
             { key: "cart.title", sourceText: "Your cart" },
@@ -416,14 +353,18 @@ describe("public translations API", () => {
         secret,
         `${projectPath}/strings/bulk-update`,
         200,
-        jsonPost({ keys: ["cart.pay", "cart.title"], addTags: ["release-7"], designUrl }),
+        jsonRequest("POST", {
+          keys: ["cart.pay", "cart.title"],
+          addTags: ["release-7"],
+          designUrl,
+        }),
       );
       expect(tagged).toEqual({ updated: 2 });
       const limited = await publicApiJson<{ created: number; updated: number }>(
         secret,
         batchPath,
         200,
-        jsonPost({
+        jsonRequest("POST", {
           strings: [
             { key: "cart.pay", maxLength: 12 },
             { key: "cart.title", maxLength: 30 },
@@ -453,7 +394,7 @@ describe("public translations API", () => {
       const refused = await expectRefused(
         secret,
         batchPath,
-        jsonPost({
+        jsonRequest("POST", {
           strings: [
             { key: "cart.pay", sourceText: "Pay later" },
             { key: "cart.empty", sourceText: "Your cart is empty" },
@@ -469,6 +410,148 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.metadata
+  it(
+    "keeps a developer's own data on strings, and counts which keys are in use",
+    async () => {
+      const { page, identity, project, secret, projectPath } = await provisionProject();
+      const stringsPath = `${projectPath}/strings`;
+      type ApiString = { id: string; sourceText: string; customMetadata: Record<string, string> };
+      const create = async (key: string, customMetadata?: Record<string, string>) => {
+        const { string } = await publicApiJson<{ string: ApiString }>(
+          secret,
+          stringsPath,
+          201,
+          jsonRequest("POST", { key, sourceText: "Pay now", customMetadata }),
+        );
+        return string;
+      };
+      const change = async (id: string, body: Record<string, unknown>) => {
+        const { string } = await publicApiJson<{ string: ApiString }>(
+          secret,
+          `${stringsPath}/${id}`,
+          200,
+          jsonRequest("PATCH", body),
+        );
+        return string;
+      };
+      const read = async (id: string) => {
+        const { string } = await publicApiJson<{ string: ApiString }>(
+          secret,
+          `${stringsPath}/${id}`,
+        );
+        return string.customMetadata;
+      };
+      const readKeysInUse = async (apiKey: string, query = "") => {
+        const { keys } = await publicApiJson<{ keys: Array<{ key: string; stringCount: number }> }>(
+          apiKey,
+          `/v1/string-metadata-keys${query}`,
+        );
+        return Object.fromEntries(keys.map(({ key, stringCount }) => [key, stringCount]));
+      };
+
+      const pay = await create("cart.pay", { ticket: "WX-1", legacyId: "42" });
+      expect(pay.customMetadata).toEqual({ ticket: "WX-1", legacyId: "42" });
+      const title = await create("cart.title", { ticket: "WX-2" });
+      const plain = await create("cart.help");
+      expect(plain.customMetadata).toEqual({});
+
+      // A change sets one key, removes another, and leaves the rest and the string alone.
+      const changed = await change(pay.id, {
+        customMetadata: { legacyId: null, "release.team": "Checkout" },
+      });
+      expect(changed).toMatchObject({ sourceText: "Pay now" });
+      const saved = { ticket: "WX-1", "release.team": "Checkout" };
+      expect(changed.customMetadata).toEqual(saved);
+      // Neither a new source text nor a note for translators takes the data away.
+      await change(pay.id, { sourceText: "Pay today", context: "The button in the cart" });
+      expect(await read(pay.id)).toEqual(saved);
+      expect(await readKeysInUse(secret)).toEqual({ ticket: 2, "release.team": 1 });
+
+      // The limits count characters, in every writing system.
+      const longest = "決".repeat(2_000);
+      await change(title.id, { customMetadata: { note: longest } });
+      expect(await read(title.id)).toEqual({ ticket: "WX-2", note: longest });
+
+      const entries = (total: number) =>
+        Object.fromEntries(Array.from({ length: total }, (_, index) => [`key${index}`, "x"]));
+      const refusedChanges = [
+        [{ note: "決".repeat(2_001) }, "invalid_body"],
+        [{ "not a key": "x" }, "invalid_body"],
+        [{ ticket: 7 }, "invalid_body"],
+        // One more than a string holds, with the two it has.
+        [entries(49), "invalid_custom_metadata"],
+      ] as const;
+      for (const [customMetadata, error] of refusedChanges) {
+        await expectRefused(
+          secret,
+          `${stringsPath}/${pay.id}`,
+          jsonRequest("PATCH", { sourceText: "Pay later", customMetadata }),
+          400,
+          error,
+        );
+      }
+      await expectRefused(
+        secret,
+        stringsPath,
+        jsonRequest("POST", {
+          key: "cart.full",
+          sourceText: "Your cart is full",
+          customMetadata: entries(51),
+        }),
+        400,
+        "invalid_body",
+      );
+      expect(await read(pay.id)).toEqual(saved);
+      expect(
+        (await readStrings(project.projectId)).map(({ key, sourceText }) => [key, sourceText]),
+      ).toEqual([
+        ["cart.help", "Pay now"],
+        ["cart.pay", "Pay today"],
+        ["cart.title", "Pay now"],
+      ]);
+
+      // Each project counts its own strings.
+      const second = await provisionNativeProjectFixture(identity, "Second metadata E2E");
+      await publicApiJson(
+        secret,
+        `/v1/projects/${second.projectId}/strings`,
+        201,
+        jsonRequest("POST", {
+          key: "home",
+          sourceText: "Home",
+          customMetadata: { ticket: "WX-3", owner: "Web" },
+        }),
+      );
+      expect(await readKeysInUse(secret)).toEqual({
+        ticket: 3,
+        "release.team": 1,
+        note: 1,
+        owner: 1,
+      });
+      expect(await readKeysInUse(secret, `?projectId=${second.projectId}`)).toEqual({
+        ticket: 1,
+        owner: 1,
+      });
+
+      // Another workspace learns nothing of it.
+      await page.context().clearCookies();
+      const other = await provisionWorkspaceIdentity();
+      await loginAsIdentity(page, other);
+      const { secret: otherSecret } = await createApiKey(page, other);
+      expect(await readKeysInUse(otherSecret)).toEqual({});
+      await expectRefused(
+        otherSecret,
+        `/v1/string-metadata-keys?projectId=${project.projectId}`,
+        undefined,
+        404,
+        "project_not_found",
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey dev.translation
   it(
     "exports a bilingual file and imports it back with a correction",
     async () => {
@@ -499,6 +582,7 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.key.scope
   it(
     "refuses a key without the needed scope on each route, and changes nothing",
     async () => {
@@ -527,14 +611,14 @@ describe("public translations API", () => {
       const writes = (): Array<[string, RequestInit | undefined]> => [
         ["/translations/imports", importForm(sourcePath, "fr-FR", { thanks: "Merci bien" })],
         [`/translations/imports/${imported.id}`, undefined],
-        ["/translations/approve", jsonPost(selection)],
-        ["/translations/send-to-review", jsonPost(selection)],
-        ["/strings/batch", jsonPost({ strings: [{ key: "new", sourceText: "New" }] })],
-        ["/strings/bulk-update", jsonPost({ keys: ["greeting"], addTags: ["refused"] })],
+        ["/translations/approve", jsonRequest("POST", selection)],
+        ["/translations/send-to-review", jsonRequest("POST", selection)],
+        ["/strings/batch", jsonRequest("POST", { strings: [{ key: "new", sourceText: "New" }] })],
+        ["/strings/bulk-update", jsonRequest("POST", { keys: ["greeting"], addTags: ["refused"] })],
         ["/bilingual-file", bilingualForm("fr-FR", csv)],
       ];
       const reads: Array<[string, RequestInit | undefined]> = [
-        ["/translations/builds", jsonPost({ locales: ["fr-FR"] })],
+        ["/translations/builds", jsonRequest("POST", { locales: ["fr-FR"] })],
         [`/translations/builds/${build.id}`, undefined],
         [`/translations/builds/${build.id}/download`, undefined],
         ["/bilingual-file?locale=fr-FR&format=csv", undefined],
@@ -551,6 +635,7 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.translation.language
   it(
     "keeps a key limited to French out of German",
     async () => {
@@ -576,15 +661,15 @@ describe("public translations API", () => {
       ].join("\n");
       const german: Array<[string, RequestInit | undefined]> = [
         ["/translations/imports", importForm(sourcePath, "de-DE", { thanks: "Vielen Dank" })],
-        ["/translations/approve", jsonPost({ keys, locales: ["de-DE"] })],
-        ["/translations/send-to-review", jsonPost({ keys, locales: ["de-DE"] })],
-        ["/translations/builds", jsonPost({ locales: ["de-DE"] })],
+        ["/translations/approve", jsonRequest("POST", { keys, locales: ["de-DE"] })],
+        ["/translations/send-to-review", jsonRequest("POST", { keys, locales: ["de-DE"] })],
+        ["/translations/builds", jsonRequest("POST", { locales: ["de-DE"] })],
         [`/translations/builds/${germanBuild.id}/download`, undefined],
         ["/bilingual-file?locale=de-DE&format=csv", undefined],
         ["/bilingual-file", bilingualForm("de-DE", csv)],
         // Naming no language means every language, German too.
-        ["/translations/approve", jsonPost({ keys })],
-        ["/translations/builds", jsonPost({})],
+        ["/translations/approve", jsonRequest("POST", { keys })],
+        ["/translations/builds", jsonRequest("POST", {})],
       ];
       for (const [path, init] of german) {
         await expectRefused(frenchSecret, `${projectPath}${path}`, init, 403, "locale_forbidden");
@@ -603,7 +688,7 @@ describe("public translations API", () => {
           frenchSecret,
           `${projectPath}/translations/approve`,
           200,
-          jsonPost({ keys, locales: ["fr-FR"] }),
+          jsonRequest("POST", { keys, locales: ["fr-FR"] }),
         ),
       ).toEqual({ updated: 3 });
       const build = await runBuild(frenchSecret, projectPath, { locales: ["fr-FR"] });
@@ -615,6 +700,7 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.key.workspace
   it(
     "answers 404 for a build or import of another workspace",
     async () => {

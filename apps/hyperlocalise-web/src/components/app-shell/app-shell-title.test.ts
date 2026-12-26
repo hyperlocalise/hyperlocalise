@@ -53,6 +53,7 @@ describe("getAppShellTitle", () => {
     ["/org/acme/domains/hyperlocalise-com/keywords", "Keywords"],
     ["/org/acme/glossaries", "Glossaries"],
     ["/org/acme/glossaries/glos_1", "glos_1"],
+    ["/org/acme/evals", "Evals"],
     ["/org/acme/hyperlab", "Hyperlab"],
     ["/org/acme/hyperlab/experiments", "Experiments"],
     ["/org/acme/hyperlab/audiences", "Audiences"],
@@ -220,6 +221,15 @@ describe("getAppShellBreadcrumbs", () => {
       { label: "Translation Memories", href: "/org/acme/translation-memories" },
       { label: "Checkout TM", href: "/org/acme/translation-memories/tm_1" },
       { label: "Import report" },
+    ]);
+    expect(
+      getAppShellBreadcrumbs("/org/acme/translation-memories/tm_1/align", intl, {
+        translationMemoryName: "Checkout TM",
+      }),
+    ).toEqual([
+      { label: "Translation Memories", href: "/org/acme/translation-memories" },
+      { label: "Checkout TM", href: "/org/acme/translation-memories/tm_1" },
+      { label: "Align files" },
     ]);
   });
 
@@ -462,6 +472,18 @@ describe("getAppShellBreadcrumbs", () => {
     expect(getAppShellBreadcrumbs("/en/org/acme/settings/account", intl)).toEqual([
       { label: "Settings", href: "/org/acme/settings" },
       { label: "Account" },
+    ]);
+  });
+
+  it.each([
+    ["job-templates", "Job templates"],
+    ["project-templates", "Project templates"],
+    ["sign-in", "Sign-in & user sync"],
+    ["webhooks", "Webhooks"],
+  ])("names the settings page %s as the menu does", (subsection, label) => {
+    expect(getAppShellBreadcrumbs(`/org/acme/settings/${subsection}`, intl)).toEqual([
+      { label: "Settings", href: "/org/acme/settings" },
+      { label },
     ]);
   });
 

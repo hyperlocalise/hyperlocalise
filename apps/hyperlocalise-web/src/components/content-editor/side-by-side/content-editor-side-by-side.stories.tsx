@@ -14,30 +14,36 @@ import { useState } from "react";
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { AppShellSessionProvider } from "@/components/app-shell/store/app-shell-session-context";
 import type { ContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync";
-import { ContentEditorLiveSyncContext } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
+import { ContentEditorLiveSyncProvider } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorEditsStore } from "@/components/content-editor/project-file/live-sync/content-editor-edits-store";
-import { ContentEditorPresenceStore } from "@/components/content-editor/presence/content-editor-presence-store";
+import { ContentEditorPresenceStore } from "@/packages/content-editor/working-together/presence-store";
+import { segmentKeyText } from "@/packages/strings/describing-strings/string-key-text.story-helpers";
+import { Box } from "@/components/ui/layout/box";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import {
   contentEditorIntelligenceFixture,
   createContentEditorWorkspaceState,
   mockValidateFormat,
 } from "@/components/content-editor/shared/content-editor.fixture";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
 import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 import {
   CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY,
+  DEFAULT_CONTENT_EDITOR_DENSITY,
   writeContentEditorDensity,
   writeContentEditorSegmentNumbers,
-  type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
+import { type ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 
 const meta = {
   title: "CAT/Side by side",
   component: ContentEditorWorkspaceContainer,
   parameters: {
+    // Drawn at the width of a computer.
+    phone: { disable: true },
     layout: "fullscreen",
   },
   // The first-run card is a modal; these stories are about the workspace behind it.
@@ -48,7 +54,7 @@ const meta = {
       // The # column follows the density unless a story picks.
       window.localStorage.removeItem(CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY);
       return (
-        <div className="h-svh min-w-[1100px] bg-background text-foreground">
+        <div className="h-svh min-w-[1400px] bg-background text-foreground">
           <Story />
         </div>
       );
@@ -170,33 +176,43 @@ const sideBySideArgs = {
   },
 } satisfies Story["args"];
 
+/** What people see until they pick a row size: Compact rows. */
 export const Default: Story = {
   args: sideBySideArgs,
+  decorators: [
+    (Story) => {
+      writeContentEditorDensity(DEFAULT_CONTENT_EDITOR_DENSITY);
+      return <Story />;
+    },
+  ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByText("Source")).toBeInTheDocument();
-    await expect(canvas.getByText("Translation")).toBeInTheDocument();
-    await expect(canvas.getByText("en-US")).toBeInTheDocument();
-    await expect(canvas.getByText("vi")).toBeInTheDocument();
+    await expect(await canvas.findByText("Source")).toBeInTheDocument();
+    await expect(await canvas.findByText("Translation")).toBeInTheDocument();
+    await expect(await canvas.findByText("en-US")).toBeInTheDocument();
+    await expect(await canvas.findByText("vi")).toBeInTheDocument();
     await expect(canvas.queryByText("Key & context")).not.toBeInTheDocument();
-    await expect(canvas.getByRole("region", { name: "Editor panels" })).toBeInTheDocument();
-    await expect(canvas.getByText("dashboard.reviews.pending.card")).toBeInTheDocument();
-    await expect(canvas.getByRole("textbox", { name: "Target translation" })).toBeInTheDocument();
-    // The focused row's actions (the row and its toolbar can both show them).
-    await expect(canvas.getAllByRole("button", { name: /Copy source/i }).length).toBeGreaterThan(0);
-    await expect(canvas.getAllByRole("button", { name: /Clear target/i }).length).toBeGreaterThan(
-      0,
-    );
+    await expect(await canvas.findByRole("region", { name: "Editor panels" })).toBeInTheDocument();
     await expect(
-      canvas.getAllByRole("button", { name: /Generate AI suggestion/i }).length,
+      await canvas.findByText(segmentKeyText("dashboard.reviews.pending.card")),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("textbox", { name: "Target translation" }),
+    ).toBeInTheDocument();
+    // The focused row's actions (the row and its toolbar can both show them).
+    await expect(
+      (await canvas.findAllByRole("button", { name: /Copy source/i })).length,
+    ).toBeGreaterThan(0);
+    await expect(
+      (await canvas.findAllByRole("button", { name: /Clear target/i })).length,
     ).toBeGreaterThan(0);
     // The tools dock beside the grid: TM open, the rest in the right rail.
-    await expect(canvas.getByRole("tab", { name: /^Comments\b/ })).toBeInTheDocument();
-    await expect(canvas.getByRole("tab", { name: /^QA checks\b/ })).toBeInTheDocument();
+    await expect(await canvas.findByRole("tab", { name: /^Comments\b/ })).toBeInTheDocument();
+    await expect(await canvas.findByRole("tab", { name: /^QA checks\b/ })).toBeInTheDocument();
 
-    const imageKey = canvas.getByText("assets.dashboard.hero");
-    const imageRow = imageKey.closest(".grid.grid-cols-2");
+    const imageKey = await canvas.findByText(segmentKeyText("assets.dashboard.hero"));
+    const imageRow = imageKey.closest("[data-segment-row]");
     await expect(imageRow).not.toBeNull();
     await userEvent.click(
       within(imageRow as HTMLElement).getByRole("button", { name: /Click to translate/i }),
@@ -204,12 +220,56 @@ export const Default: Story = {
     await waitFor(() =>
       expect(canvas.getByRole("button", { name: /Treat as image/i })).toBeInTheDocument(),
     );
-    await expect(canvas.getByText("https://placehold.co/640x360/png")).toBeInTheDocument();
+    await expect(await canvas.findByText("https://placehold.co/640x360/png")).toBeInTheDocument();
+  },
+};
+
+/**
+ * A translator's first visit: four things to try, above the strings. Each ticks once it has
+ * really happened, and the layout question no longer opens.
+ */
+export const FirstVisit: Story = {
+  args: {
+    ...sideBySideArgs,
+    initialState: {
+      ...sideBySideArgs.initialState,
+      fileContext: { ...sideBySideArgs.initialState.fileContext, canAddComments: true },
+    },
+    nativeIssuesEnabled: true,
+  },
+  beforeEach: () => window.localStorage.clear(),
+  decorators: [
+    (Story) => {
+      writeContentEditorDensity(DEFAULT_CONTENT_EDITOR_DENSITY);
+      return (
+        <AppShellSessionProvider
+          canDeleteQueries={false}
+          currentUser={{ name: "Mina Tran", email: "mina@example.com", avatarUrl: null }}
+        >
+          <Box display="flex" flexDirection="column" height="full">
+            <Story />
+          </Box>
+        </AppShellSessionProvider>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const bar = within(await canvas.findByRole("region", { name: "Your first strings" }));
+    await expect(bar.getByRole("status")).toHaveTextContent("0 of 4");
+    await expect(
+      within(canvasElement.ownerDocument.body).queryByRole("dialog"),
+    ).not.toBeInTheDocument();
+
+    // The panel's own button, beside the best match.
+    const [useMatch] = await canvas.findAllByRole("button", { name: "Use" });
+    await userEvent.click(useMatch!);
+    await waitFor(() => expect(bar.getByRole("status")).toHaveTextContent("1 of 4"));
   },
 };
 
 function sideBySideRows(canvasElement: HTMLElement) {
-  return Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-index] > [data-density]"));
+  return Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-index] [data-segment-row]"));
 }
 
 export const ComfortableDensity: Story = {
@@ -234,8 +294,14 @@ export const ComfortableDensity: Story = {
     const target = cells.find((cell) => getComputedStyle(cell).gridArea === "target")!;
     await expect(source.getBoundingClientRect().top).toBe(target.getBoundingClientRect().top);
     // Comfortable keeps the per-cell footer with the key and has no floating toolbar.
-    await expect(canvas.getByText("dashboard.reviews.pending.card")).toBeInTheDocument();
+    await expect(
+      await canvas.findByText(segmentKeyText("dashboard.reviews.pending.card")),
+    ).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-slot="row-toolbar"]')).toBeNull();
+    // Compact keeps this in the row menu.
+    await expect(
+      (await canvas.findAllByRole("button", { name: /Generate AI suggestion/i })).length,
+    ).toBeGreaterThan(0);
   },
 };
 
@@ -245,7 +311,7 @@ export const CompactDensity: Story = {
     (Story) => {
       writeContentEditorDensity("compact");
       return (
-        <div className="h-svh min-w-[1100px] bg-background text-foreground">
+        <div className="h-svh min-w-[1400px] bg-background text-foreground">
           <Story />
         </div>
       );
@@ -257,9 +323,9 @@ export const CompactDensity: Story = {
 
     const rows = sideBySideRows(canvasElement);
     await expect(rows.every((row) => row.dataset.density === "compact")).toBe(true);
-    // A one-line string fits in about 28px.
+    // A one-line string and its key fit in about 51px.
     const shortestRow = Math.min(...rows.map((row) => row.getBoundingClientRect().height));
-    await expect(shortestRow).toBeLessThanOrEqual(32);
+    await expect(shortestRow).toBeLessThanOrEqual(52);
 
     // The focused row floats one toolbar; its buttons keep a 24px target.
     const toolbar = canvasElement.querySelector<HTMLElement>('[data-slot="row-toolbar"]');
@@ -270,9 +336,148 @@ export const CompactDensity: Story = {
     await expect(copyButton.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
     await expect(copyButton.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
 
-    // Cells are flat: no per-cell footer carrying the key.
-    await expect(canvas.queryByText("dashboard.reviews.pending.card")).not.toBeInTheDocument();
-    await expect(canvas.getByRole("textbox", { name: "Target translation" })).toBeInTheDocument();
+    // The key stays under the source text, so a row is as tall before and after it is opened.
+    await expect(
+      canvas.getByText(segmentKeyText("dashboard.reviews.pending.card")),
+    ).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("textbox", { name: "Target translation" }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** Where the first row ends, and the row under it starts. */
+function rowPlace(canvasElement: HTMLElement) {
+  const [first, second] = sideBySideRows(canvasElement);
+  return {
+    height: first.getBoundingClientRect().height,
+    nextRowTop: second.getBoundingClientRect().top,
+  };
+}
+
+const ROW_WITH_QA_ISSUE = "seg-01";
+
+function createQaIssueState() {
+  const state = createSideBySideState();
+  const segments = state.segments.map((segment) =>
+    // Too long, so its check fails once the string is open.
+    segment.id === ROW_WITH_QA_ISSUE ? { ...segment, maxLength: 10 } : segment,
+  );
+  return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
+}
+
+/**
+ * Nothing extra makes a Compact row taller or moves the rows under it (DESIGN.md, Spacing & layout).
+ * Something new that a row can show gets a step here.
+ */
+export const CompactKeepsRowHeight: Story = {
+  args: { ...sideBySideArgs, initialState: createQaIssueState() },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+    // The list redraws its rows, so each look finds them again.
+    const row = () => sideBySideRows(canvasElement)[0];
+    const place = () => rowPlace(canvasElement);
+    const closed = place();
+    await expect(row().dataset.focused).toBeUndefined();
+    await expect(closed.height).toBeLessThanOrEqual(52);
+
+    await step("Open the string", async () => {
+      await userEvent.click(within(row()).getByText("Các đánh giá đang chờ phê duyệt"));
+      await waitFor(() => expect(row().dataset.focused).toBe("true"));
+      await within(row()).findByRole("textbox", { name: "Target translation" });
+      await expect(place()).toEqual(closed);
+    });
+
+    await step("Show a failed check", async () => {
+      await waitFor(
+        () => expect(row().querySelector('button[data-status="fail"]')).toBeInTheDocument(),
+        { timeout: 5000 },
+      );
+      await expect(place()).toEqual(closed);
+    });
+
+    await step("Read the check in the side panel", async () => {
+      await userEvent.click(row().querySelector('button[data-status="fail"]')!);
+      await waitFor(() =>
+        expect(canvas.getByRole("tab", { name: /^QA checks\b/ })).toHaveAttribute(
+          "aria-selected",
+          "true",
+        ),
+      );
+      await expect(place()).toEqual(closed);
+    });
+  },
+};
+
+const LOCKED_STRING = "seg-01";
+
+function createLockedState() {
+  const state = createSideBySideState();
+  const segments = state.segments.map((segment) =>
+    segment.id === LOCKED_STRING
+      ? {
+          ...segment,
+          isLocked: true,
+          lockedBy: { name: "Mai Tran", at: "2026-12-18T12:00:00.000Z" },
+        }
+      : segment,
+  );
+  return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
+}
+
+/**
+ * A locked string has a padlock at the end of its row. Opening it says who locked it in a note that
+ * floats, so the row keeps its height.
+ */
+export const CompactLockedString: Story = {
+  args: {
+    ...sideBySideArgs,
+    initialState: createLockedState(),
+    review: { ...sideBySideArgs.review, onSetLocked: fn() },
+  },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+    const row = () => sideBySideRows(canvasElement)[0];
+    const place = () => rowPlace(canvasElement);
+    const closed = place();
+    // The first string is open from the start, so look at the padlock from another one.
+    await userEvent.click(within(sideBySideRows(canvasElement)[4]).getByText(/Thông báo/));
+    await waitFor(() => expect(row().dataset.focused).not.toBe("true"));
+    await expect(within(row()).getByRole("img", { name: /locked/ })).toBeInTheDocument();
+
+    await userEvent.click(within(row()).getByText("Các đánh giá đang chờ phê duyệt"));
+    await waitFor(() => expect(row().dataset.focused).toBe("true"));
+    await expect(await within(row()).findByRole("button", { name: /^Unlock/ })).toBeInTheDocument();
+    await expect(within(row()).getByText(/Locked by Mai Tran on Dec 18/)).toBeInTheDocument();
+    await expect(place()).toEqual(closed);
+  },
+};
+
+/** Every reason a string can't be translated: locked, source to review, and not in your task. */
+export const CompactStringsYouCannotEdit: Story = {
+  args: {
+    ...CompactLockedString.args,
+    initialState: (() => {
+      const state = createLockedState();
+      const reasons: Record<number, Partial<ContentEditorSegment>> = {
+        3: { sourceReviewPending: true },
+        7: { outsideTask: true },
+        8: { isLocked: true },
+      };
+      const segments = state.segments.map((segment, index) => ({ ...segment, ...reasons[index] }));
+      return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
+    })(),
+  },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(8));
+    // An empty string says why it is closed, and doesn't invite a click.
+    const row = sideBySideRows(canvasElement)[8];
+    await expect(within(row).getByText("Locked")).toBeVisible();
+    await expect(within(row).queryByText("Click to translate")).toBeNull();
   },
 };
 
@@ -281,7 +486,7 @@ function segmentNumbersDecorator(density: ContentEditorDensity): Decorator {
     writeContentEditorDensity(density);
     writeContentEditorSegmentNumbers(true);
     return (
-      <div className="h-svh min-w-[1100px] bg-background text-foreground">
+      <div className="h-svh min-w-[1400px] bg-background text-foreground">
         <Story />
       </div>
     );
@@ -317,9 +522,9 @@ export const SegmentNumbersCompact: Story = {
   play: async ({ canvasElement }) => {
     const rows = await expectSegmentNumbers(canvasElement);
     await expect(rows.every((row) => row.dataset.density === "compact")).toBe(true);
-    // The # column keeps a one-line row at about 28px.
+    // The # column keeps a one-line row at about 51px.
     const shortestRow = Math.min(...rows.map((row) => row.getBoundingClientRect().height));
-    await expect(shortestRow).toBeLessThanOrEqual(32);
+    await expect(shortestRow).toBeLessThanOrEqual(52);
   },
 };
 
@@ -441,7 +646,7 @@ export const PluralFormsCompact: Story = {
     (Story) => {
       writeContentEditorDensity("compact");
       return (
-        <div className="h-svh min-w-[1100px] bg-background text-foreground">
+        <div className="h-svh min-w-[1400px] bg-background text-foreground">
           <Story />
         </div>
       );
@@ -496,7 +701,7 @@ export const AndroidPluralsComfortable: Story = {
     const [, few, many] = pluralFormFields(canvasElement);
     await expect(few).toHaveAttribute("aria-invalid", "true");
     await expect(many).toHaveAttribute("aria-invalid", "true");
-    await expect(within(canvasElement).getByText("files_waiting")).toBeVisible();
+    await waitFor(() => expect(within(canvasElement).getByText("files_waiting")).toBeVisible());
   },
 };
 
@@ -506,7 +711,7 @@ export const AndroidPluralsCompact: Story = {
     (Story) => {
       writeContentEditorDensity("compact");
       return (
-        <div className="h-svh min-w-[1100px] bg-background text-foreground">
+        <div className="h-svh min-w-[1400px] bg-background text-foreground">
           <Story />
         </div>
       );
@@ -679,9 +884,9 @@ function withPeople(density: ContentEditorDensity): Decorator {
   return (Story) => {
     writeContentEditorDensity(density);
     return (
-      <ContentEditorLiveSyncContext.Provider value={liveSync}>
+      <ContentEditorLiveSyncProvider value={liveSync}>
         <Story />
-      </ContentEditorLiveSyncContext.Provider>
+      </ContentEditorLiveSyncProvider>
     );
   };
 }

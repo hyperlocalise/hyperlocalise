@@ -11,24 +11,23 @@
  * Version 2.0 or later.
  */
 /** A project's target languages as a person changes them in its locale settings. */
+import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
+import { expect } from "vite-plus/test";
 
-import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
+import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "./done-mark";
 import { organizationPath } from "../constants";
 import { openPage, waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { propertyField, toggleProperties } from "./property-menu";
 import { uiText } from "./ui-text";
 
-const UI_TIMEOUT_MS = 30_000;
-
-/** Opens a project's locale settings and clicks a target language, which adds or removes it. */
-export async function toggleTargetLocale(
-  page: Page,
-  project: NativeProjectFixture,
-  locale: string,
-) {
+/** Opens a project's locale settings. */
+export async function openLocaleSettings(page: Page, project: NativeProjectFixture) {
   await openPage(
     page,
     organizationPath(
@@ -37,14 +36,43 @@ export async function toggleTargetLocale(
     ),
     "page-project-settings",
   );
-  // The button does nothing before the page hydrates.
+  // The buttons do nothing before the page hydrates.
   await waitForSettledPage(page);
-  await page
-    .getByRole("button", {
-      name: formatLocaleOptionLabel({ formatMessage: (message) => uiText(message) }, locale),
-      exact: true,
-    })
-    .click({ timeout: UI_TIMEOUT_MS });
+}
+
+const targetLocalesLabel = () => uiText(projectSettingsPageContentMessages.targetLocalesDetail);
+
+/** The field of the open locale settings that opens the list of target languages. */
+export function targetLocalesField(page: Page) {
+  return propertyField(page.getByTestId("page-project-settings"), targetLocalesLabel());
+}
+
+/** Opens a project's locale settings and ticks a target language, which adds or removes it. */
+export async function toggleTargetLocale(
+  page: Page,
+  project: NativeProjectFixture,
+  locale: string,
+) {
+  await openLocaleSettings(page, project);
+  await toggleProperties(page.getByTestId("page-project-settings"), targetLocalesLabel(), [locale]);
+}
+
+/** Adds a target language in a project's locale settings, and waits until it is saved. */
+export async function addTargetLocale(page: Page, project: NativeProjectFixture, locale: string) {
+  const before = (await readTargetLocales(project.projectId)) ?? [];
+  await toggleTargetLocale(page, project, locale);
+  await saveLocalesButton(page).click();
+  await waitForLocalesSaved(page);
+  expect(await readTargetLocales(project.projectId)).toEqual([...before, locale].toSorted());
+}
+
+/** The project's target languages, as the database has them. */
+export async function readTargetLocales(projectId: string) {
+  const [project] = await db
+    .select({ targetLocales: schema.projects.targetLocales })
+    .from(schema.projects)
+    .where(eq(schema.projects.id, projectId));
+  return project?.targetLocales;
 }
 
 /** The button that saves the locale settings. */
@@ -57,8 +85,5 @@ export function saveLocalesButton(page: Page) {
 
 /** Waits for the message that the locales are saved. Until then, leaving the page asks first. */
 export async function waitForLocalesSaved(page: Page) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(projectSettingsPageContentMessages.localesSaved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
 }

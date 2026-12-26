@@ -13,20 +13,20 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorLayoutPersistenceController } from "../controllers/content-editor-layout-persistence-controller";
-import { createContentEditorLayoutPreset } from "../views/content-editor-layout-presets";
-import { findLayoutViewTabset } from "../views/content-editor-workspace-layout-slots";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { findLayoutViewTabset } from "@/packages/content-editor/arranging-panels/layout-slots";
 import {
   createDefaultContentEditorLayout,
   hideContentEditorLayoutView,
   moveContentEditorLayoutViewToSlot,
   selectVisibleLayoutViews,
   type ContentEditorLayoutModel,
-} from "../views/content-editor-workspace-layout-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
 import {
   ContentEditorLayoutStore,
   fixedContentEditorLayoutDeps,
   isContentEditorLayoutChangeBlockedByLock,
-} from "./content-editor-layout-store";
+} from "@/packages/content-editor/arranging-panels/layout-store";
 
 function withRightCollapsed(model: ContentEditorLayoutModel, collapsed: boolean) {
   const copy: ContentEditorLayoutModel = JSON.parse(JSON.stringify(model));

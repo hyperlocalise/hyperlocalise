@@ -12,30 +12,34 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
-import type { HyperlabClientKey } from "../../hyperlab/_components/hyperlab-api";
-import { ApiKeyStatusBadge, ViewHyperlabFlagsLink } from "../../hyperlab/_components/hyperlab-keys";
-import { hyperlabKeysMessages } from "../../hyperlab/_components/hyperlab-keys.messages";
-import {
-  HyperlabTable,
-  HyperlabTableCell,
-  HyperlabTableRow,
-} from "../../hyperlab/_components/hyperlab-ui";
-import { formatAccessTokenDate, type AccessTokenSummary } from "./access-token-lifecycle";
+import type { HyperlabClientKey } from "@/packages/hyperlab/managing-keys/key";
+import { ApiKeyStatusBadge } from "@/packages/hyperlab/managing-keys/key-status-badge";
+import { ViewHyperlabFlagsLink } from "../../hyperlab/_components/hyperlab-keys";
+import { HyperlabTable } from "@/packages/hyperlab/showing-pages/table";
+import { HyperlabTableCell } from "@/packages/hyperlab/showing-pages/table";
+import { HyperlabTableRow } from "@/packages/hyperlab/showing-pages/table";
+import { keysSectionMessages } from "@/packages/hyperlab/managing-keys/keys-section.messages";
+import { keyWordsMessages } from "@/packages/hyperlab/managing-keys/key-words.messages";
+import { formatKeyDate, type ApiKey } from "@/packages/workspace/managing-api-keys/api-keys";
 import { allApiKeysTableMessages as messages } from "./all-api-keys-table.messages";
-import { apiKeysPageContentMessages } from "./api-keys-page-content.messages";
+import { apiKeysPageContentMessages } from "@/packages/workspace/managing-api-keys/api-keys.messages";
 
 /** Personal access tokens and Hyperlab keys together, newest first. */
 export function AllApiKeysTable({
   organizationSlug,
   tokens,
+  done,
+  revokedMarkAt,
   hyperlabKeys,
   canRevokeHyperlabKeys,
   onEditToken,
@@ -43,11 +47,15 @@ export function AllApiKeysTable({
   onRevokeHyperlabKey,
 }: {
   organizationSlug: string;
-  tokens: readonly AccessTokenSummary[];
+  tokens: readonly ApiKey[];
+  /** What just worked, by token id. */
+  done?: DoneMarkState;
+  /** The `markAt` of `useRemovedRow`, by token id. */
+  revokedMarkAt?: (tokenId: string) => ReactNode;
   hyperlabKeys: readonly HyperlabClientKey[];
   canRevokeHyperlabKeys: boolean;
-  onEditToken: (token: AccessTokenSummary) => void;
-  onRevokeToken: (token: AccessTokenSummary) => void;
+  onEditToken: (token: ApiKey) => void;
+  onRevokeToken: (token: ApiKey) => void;
   onRevokeHyperlabKey: (key: HyperlabClientKey) => void;
 }) {
   const intl = useIntl();
@@ -61,27 +69,36 @@ export function AllApiKeysTable({
     <Rows spacing="1.5u">
       <HyperlabTable
         headers={[
-          <FormattedMessage key="name" {...hyperlabKeysMessages.columnName} />,
-          <FormattedMessage key="type" {...hyperlabKeysMessages.columnType} />,
-          <FormattedMessage key="prefix" {...hyperlabKeysMessages.columnPrefix} />,
-          <FormattedMessage key="used" {...hyperlabKeysMessages.columnLastUsed} />,
-          <FormattedMessage key="status" {...hyperlabKeysMessages.columnStatus} />,
+          <FormattedMessage key="name" {...keysSectionMessages.columnName} />,
+          <FormattedMessage key="type" {...messages.columnType} />,
+          <FormattedMessage key="prefix" {...keysSectionMessages.columnPrefix} />,
+          <FormattedMessage key="used" {...keysSectionMessages.columnLastUsed} />,
+          <FormattedMessage key="status" {...keysSectionMessages.columnStatus} />,
           <span key="actions" className="relative">
             <VisuallyHidden>
-              <FormattedMessage {...hyperlabKeysMessages.columnActions} />
+              <FormattedMessage {...keysSectionMessages.columnActions} />
             </VisuallyHidden>
           </span>,
         ]}
       >
         {rows.map((row) => {
+          const revokedMark = row.kind === "token" ? revokedMarkAt?.(row.item.id) : null;
           const canRevoke =
-            row.item.revokedAt === null && (row.kind === "token" || canRevokeHyperlabKeys);
+            !revokedMark &&
+            row.item.revokedAt === null &&
+            (row.kind === "token" || canRevokeHyperlabKeys);
           return (
-            <HyperlabTableRow key={`${row.kind}:${row.item.id}`}>
+            <HyperlabTableRow
+              key={`${row.kind}:${row.item.id}`}
+              flash={row.kind === "hyperlab" && Boolean(done?.labelAt(row.item.id))}
+            >
               <HyperlabTableCell>
-                <Text tagName="span" weight="medium" breakBehavior="word" size="inherit">
-                  {row.item.name}
-                </Text>
+                <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                  <Text tagName="span" weight="medium" breakBehavior="word" size="inherit">
+                    {row.item.name}
+                  </Text>
+                  {revokedMark ?? (row.kind === "token" ? done?.markAt(row.item.id) : null)}
+                </Row>
               </HyperlabTableCell>
               <HyperlabTableCell>
                 <FormattedMessage
@@ -95,15 +112,15 @@ export function AllApiKeysTable({
               </HyperlabTableCell>
               <HyperlabTableCell>
                 <span className="whitespace-nowrap tabular-nums">
-                  {formatAccessTokenDate(
+                  {formatKeyDate(
                     intl,
                     row.item.lastUsedAt,
-                    intl.formatMessage(hyperlabKeysMessages.neverUsed),
+                    intl.formatMessage(keyWordsMessages.neverUsed),
                   )}
                 </span>
               </HyperlabTableCell>
               <HyperlabTableCell>
-                <ApiKeyStatusBadge revoked={row.item.revokedAt !== null} />
+                <ApiKeyStatusBadge revoked={Boolean(revokedMark) || row.item.revokedAt !== null} />
               </HyperlabTableCell>
               <HyperlabTableCell align="end" overflow="nowrap">
                 {row.kind === "token" && canRevoke ? (
@@ -122,14 +139,14 @@ export function AllApiKeysTable({
                     size="sm"
                     variant="ghost"
                     tone="critical"
-                    aria-label={intl.formatMessage(hyperlabKeysMessages.revokeLabel, {
+                    aria-label={intl.formatMessage(keysSectionMessages.revokeLabel, {
                       name: row.item.name,
                     })}
                     onClick={() =>
                       row.kind === "token" ? onRevokeToken(row.item) : onRevokeHyperlabKey(row.item)
                     }
                   >
-                    <FormattedMessage {...hyperlabKeysMessages.revoke} />
+                    <FormattedMessage {...keysSectionMessages.revoke} />
                   </Button>
                 ) : null}
               </HyperlabTableCell>

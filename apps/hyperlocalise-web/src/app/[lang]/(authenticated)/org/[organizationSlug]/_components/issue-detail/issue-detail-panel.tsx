@@ -12,111 +12,56 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark } from "@/components/ui/done-mark";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  forwardRef,
-  useEffect,
-  useId,
-  useImperativeHandle,
-  useMemo,
-  useRef,
-  type ReactNode,
-} from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { observer } from "mobx-react-lite";
-import {
-  ArrowSquareOutIcon,
-  SidebarSimpleIcon,
-  DotsThreeCircleIcon,
-  FileIcon,
-  FlagIcon,
-  LayoutIcon,
-  TagIcon,
-  TranslateIcon,
-  TrashIcon,
-} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { Button } from "@/components/ui/button";
-import { useCopy } from "@/components/ui/use-copy";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  StatusPanelProperties,
-  StatusPanelProperty,
-  StatusPanelTitle,
-} from "@/components/ui/status-panel";
-import { Textarea } from "@/components/ui/textarea";
-import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
-import {
-  IssueColumnIcon,
-  resolveIssueSheetColumnIcon,
-} from "@/components/issue-column-icon/issue-column-icon";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import { issueSheetTemplateLabel } from "@/lib/projects/issue-sheet/issue-sheet-templates";
-import { cn } from "@/lib/primitives/cn";
+import { TypographyP } from "@/components/ui/typography";
+import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
+import { AGENT_MENTION_HREF } from "@/packages/documents/editing-markdown/mention-links";
+import { organizationImages } from "@/lib/files/organization-images";
+import { IssueDetailSkeleton } from "@/packages/queries/answering-queries/issue-detail-skeleton";
+import { IssueDetailView } from "@/packages/queries/answering-queries/issue-detail-view";
 
-import { IssueCustomColumnField } from "./issue-custom-column-field";
-import { IssueMarkdownField } from "./issue-markdown-field";
-import { issueMarkdownFieldMessages as markdownFieldMessages } from "./issue-markdown-field.messages";
-import { IssueCommentThread } from "./issue-comment-thread";
-import { IssueDuplicateBanner } from "./issue-duplicate-banner";
+import { WorkspaceIssueCommentThread } from "./workspace-issue-comment-thread";
+import { IssueDuplicateBanner } from "@/packages/queries/answering-queries/issue-duplicate-banner";
+import { useIssueDetailLinkScope } from "./issue-detail-link-scope";
+import { buildIssueCatHref, buildIssueDetailHref } from "./issue-detail-utils";
+import { WorkspaceIssueRelationshipRows } from "./workspace-issue-relationship-rows";
 import {
-  buildIssueCatHref,
-  isHttpOrHttpsUrl,
-  issuePriorityValues,
-  issueTypeLabel,
-  linkKindLabel,
-} from "./issue-detail-utils";
-import { IssueLocalePicker } from "./issue-locale-picker";
-import { IssueSourcePathPicker } from "./issue-source-path-picker";
-import { IssuePriorityIcon } from "./issue-priority-icon";
-import { IssueRelationshipSection } from "./issue-relationship-section";
-import { IssueStatusPanel } from "./issue-status-panel";
+  currentAgentReply,
+  currentStatusSince,
+  feedComments,
+  useIssueFeedQuery,
+} from "./use-issue-feed";
+import { WorkspaceIssueStatusPanel } from "./workspace-issue-status-panel";
+import { issueStatusPanelMessages as statusPanelMessages } from "@/packages/queries/answering-queries/issue-status-panel.messages";
+import { useIssueCommentMutations } from "./use-issue-comments";
 import {
-  customColumnValueFromIssue,
+  isDraftableCustomColumn,
   isIssueSheetColumnVisible,
-  isMainContentCustomColumn,
-  isSidebarCustomColumn,
   listDetailPanelColumns,
-} from "./issue-sheet-column-utils";
-import { ownerNoteFromIssue } from "./store/issue-detail-draft-store";
+} from "@/packages/queries/answering-queries/issue-sheet-column-utils";
 import {
   IssueDetailDraftStoreProvider,
   useIssueDetailDraftStore,
 } from "./store/issue-detail-draft-store-context";
-import { IssueTypePicker, type IssueTypeValue } from "./issue-type-picker";
-import { IssueWatchControl } from "./issue-watch-control";
+import { WorkspaceIssueWatchControl } from "./workspace-issue-watch-control";
 import { useAssignableIssueMembersQuery } from "./use-assignable-issue-members";
 import { useIssueDetailMutations } from "./use-issue-detail-mutations";
 import { useIssueDetailQuery } from "./use-issue-detail-query";
 import { useIssueRelationshipsQuery } from "./use-issue-relationships-query";
 import { useIssueSheetColumnsQuery } from "./use-issue-sheet-columns-query";
-import { issueDetailPanelMessages as messages } from "./issue-detail-panel.messages";
+import { issueDetailPanelMessages as messages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
 import { type IssueDetailSidebarScope } from "./issue-detail-sidebar-state";
 import { useIssueDetailSidebarOpen } from "./use-issue-detail-sidebar-open";
-import { issueSheetSharedMessages as sharedMessages } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
 import { useProjectPageQuery } from "../../projects/[projectId]/_components/project-page-shell";
-import {
-  issueContentFieldClassName,
-  issuePropertyControlClassName,
-} from "./issue-property-control";
 
 export type IssueDetailPanelHandle = {
   isDirty: () => boolean;
@@ -125,65 +70,6 @@ export type IssueDetailPanelHandle = {
   endCloseConfirm: () => void;
   discardPending: () => void;
 };
-
-function ReadOnlyValue({
-  value,
-  empty,
-  className,
-}: {
-  value: string | null;
-  empty: string;
-  className?: string;
-}) {
-  return (
-    <TypographyP className={cn("leading-5", className)} size="small" tone="content">
-      {value?.trim() ? value : empty}
-    </TypographyP>
-  );
-}
-
-function LinkedContextRow({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <Box display="grid" spacing="0.5u">
-      <Text tagName="span" size="xsmall" tone="subtle">
-        {label}
-      </Text>
-      <Text tagName="div" size="small" tone="content">
-        {children}
-      </Text>
-    </Box>
-  );
-}
-
-function IssueDetailSkeleton() {
-  return (
-    <div className="grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-none">
-      <Box
-        display="flex"
-        minHeight="0"
-        flexDirection="column"
-        spacing="2u"
-        overflow="scrollY"
-        paddingX="3u"
-        paddingY="2.5u"
-      >
-        <Skeleton height={8} width="2/3" />
-        <Skeleton height={40} width="full" />
-        <Skeleton height={24} width="full" />
-      </Box>
-      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border px-5 py-5 md:border-t-0 md:border-s">
-        <Skeleton height={8} width="full" />
-        <Skeleton height={7} width={24} align="end" />
-        <Skeleton height={7} width={20} align="end" />
-        <Skeleton height={7} width={28} align="end" />
-        <Skeleton height={7} width={16} align="end" />
-        <Box paddingTop="1u">
-          <Skeleton height={7} width={24} align="end" />
-        </Box>
-      </aside>
-    </div>
-  );
-}
 
 type IssueDetailPanelProps = {
   organizationSlug: string;
@@ -206,6 +92,15 @@ export const IssueDetailPanel = forwardRef<IssueDetailPanelHandle, IssueDetailPa
   },
 );
 
+/** The parts of a change that are text. */
+function onlyText(change: Record<string, unknown> = {}): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(change).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+}
+
 const IssueDetailPanelView = observer(
   forwardRef<IssueDetailPanelHandle, IssueDetailPanelProps>(function IssueDetailPanelView(
     {
@@ -221,10 +116,8 @@ const IssueDetailPanelView = observer(
     ref,
   ) {
     const intl = useIntl();
-    const { copy: copyIssueId } = useCopy({
-      successToast: intl.formatMessage(messages.copiedIssueId),
-    });
-    const emptyValue = intl.formatMessage(sharedMessages.emptyValue);
+    // Named after the field it stands beside. The title's stands above it, beside the identifier.
+    const done = useDoneMark();
     const issueQuery = useIssueDetailQuery({
       organizationSlug,
       projectId,
@@ -244,28 +137,72 @@ const IssueDetailPanelView = observer(
       projectId,
       issueId,
     });
-    const relationships = relationshipsQuery.data ?? [];
-    const actorUserId = assignableMembersQuery.data?.members.find(
-      (member) => member.isCurrentUser,
-    )?.userId;
+    // The same feed as the comments, for the agent's row in the side panel.
+    const feedQuery = useIssueFeedQuery({
+      organizationSlug,
+      projectId,
+      issueId: issueQuery.data?.id ?? "",
+    });
+    const agentReply = currentAgentReply(feedComments(feedQuery.data?.pages ?? []));
+    const statusSince = currentStatusSince(issueQuery.data, feedQuery.data?.pages ?? []);
+    const canAskAgent = useOptionalAppShellSession()?.canAskAgentInQueries ?? false;
+    const { createComment, retryAgentReply } = useIssueCommentMutations({
+      organizationSlug,
+      projectId,
+      issueId: issueQuery.data?.id ?? "",
+    });
+    const failure = useFailureNotice();
+    // The field that the notice is about, which shows it.
+    const [failedField, setFailedField] = useState("");
+    const showFailure = (field: string, title: string, cause?: Error | string) => {
+      setFailedField(field);
+      failure.show(title, cause);
+    };
+    const askAgent = () => {
+      const onError = () =>
+        showFailure("agent", intl.formatMessage(statusPanelMessages.askAgentError));
+      failure.clear();
+      if (agentReply?.status === "failed") {
+        retryAgentReply.mutate(agentReply.askedInCommentId, { onError });
+        return;
+      }
+      // The same comment someone would write, so the thread shows who asked and what for.
+      const question = intl.formatMessage(statusPanelMessages.askAgentComment);
+      createComment.mutate(
+        { body: `[@${AGENT_DISPLAY_NAME}](${AGENT_MENTION_HREF}) ${question}` },
+        { onError },
+      );
+    };
+    const linkScope = useIssueDetailLinkScope();
+    const members = assignableMembersQuery.data?.members ?? [];
+    const actorUserId = members.find((member) => member.isCurrentUser)?.userId;
+
+    const draftStore = useIssueDetailDraftStore();
 
     const { updateIssue, setValue, deleteIssue, cancelPending } = useIssueDetailMutations({
       organizationSlug,
       projectId,
       issueId,
       actorUserId,
-      onSaved: () => toast.success(intl.formatMessage(messages.saved)),
+      memberName: (userId) => members.find((member) => member.userId === userId)?.displayName,
+      isTextColumn: (key) =>
+        columnsQuery.data?.some(
+          (column) => column.key === key && isDraftableCustomColumn(column),
+        ) ?? false,
+      onSaved: (field) => done.show(intl.formatMessage(messages.saved), field),
+      onSaveStarted: failure.clear,
+      onSaveFailed: (field, error) =>
+        showFailure(field, intl.formatMessage(messages.updateFailed), error),
+      onRefused: ({ fields, values }) =>
+        draftStore.restoreRefused({ ...onlyText(fields), values: onlyText(values) }),
       onDeleted,
     });
 
     const issue = issueQuery.data;
-    const draftStore = useIssueDetailDraftStore();
     const titleDraft = draftStore.titleDraft;
     const descriptionDraft = draftStore.descriptionDraft;
     const ownerNoteDraft = draftStore.ownerNoteDraft;
     const customColumnDrafts = draftStore.customColumnDrafts;
-    const isDeleteOpen = draftStore.isDeleteOpen;
-    const sidebarId = useId();
     const [sidebarOpen, setSidebarOpen] = useIssueDetailSidebarOpen(
       sidebarStorageScope,
       issueId,
@@ -335,7 +272,11 @@ const IssueDetailPanelView = observer(
 
         const plan = draftStore.buildSavePlan(current, detailColumnsRef.current);
         if (!plan.ok) {
-          toast.error(intl.formatMessage(messages.titleRequired));
+          showFailure(
+            "title",
+            intl.formatMessage(messages.updateFailed),
+            intl.formatMessage(messages.titleRequired),
+          );
           throw new Error(plan.error);
         }
 
@@ -354,47 +295,6 @@ const IssueDetailPanelView = observer(
       },
     }));
 
-    const priorityItems = useMemo(
-      () => issuePriorityValues.map((value) => ({ value, label: value })),
-      [],
-    );
-
-    const sidebarCustomColumns = useMemo(
-      () => detailColumns.filter(isSidebarCustomColumn),
-      [detailColumns],
-    );
-    const mainCustomColumns = useMemo(
-      () => detailColumns.filter(isMainContentCustomColumn),
-      [detailColumns],
-    );
-
-    const saveCustomColumnValue = (columnKey: string, value: unknown) => {
-      if (draftStore.suppressAutoSave) {
-        return;
-      }
-      setValue.mutate({ columnKey, value });
-    };
-
-    const saveCustomColumnDraft = (columnKey: string) => {
-      if (draftStore.suppressAutoSave) {
-        return;
-      }
-      const current = issueRef.current;
-      if (!current) {
-        return;
-      }
-      const draft = draftStore.customColumnDrafts[columnKey];
-      if (draft === undefined) {
-        return;
-      }
-      if (draft === customColumnValueFromIssue(current, columnKey)) {
-        return;
-      }
-      setValue.mutate({ columnKey, value: draft });
-    };
-
-    const showCustomColumns = columnsQuery.isSuccess;
-
     if (issueQuery.isLoading) {
       return (
         <Box
@@ -405,9 +305,9 @@ const IssueDetailPanelView = observer(
           flexSize="grow"
           flexDirection="column"
         >
-          <TypographyP className="sr-only">
+          <VisuallyHidden>
             <FormattedMessage {...messages.loading} />
-          </TypographyP>
+          </VisuallyHidden>
           <IssueDetailSkeleton />
         </Box>
       );
@@ -415,7 +315,7 @@ const IssueDetailPanelView = observer(
 
     if (issueQuery.isError) {
       return (
-        <Box paddingX="3u" paddingY="2.5u">
+        <Box paddingX="3u" paddingY="2u">
           <LoadError
             title={<FormattedMessage {...messages.loadError} />}
             onRetry={() => void issueQuery.refetch()}
@@ -426,7 +326,7 @@ const IssueDetailPanelView = observer(
 
     if (!issue) {
       return (
-        <Box paddingX="3u" paddingY="2.5u">
+        <Box paddingX="3u" paddingY="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.notFound} />
           </TypographyP>
@@ -436,553 +336,106 @@ const IssueDetailPanelView = observer(
 
     const canEdit = issue.canEdit !== false;
     const contentEditorHref = buildIssueCatHref(organizationSlug, projectId, issue);
-    const showExternalLink = Boolean(
-      issue.linkUrl && issue.linkUrl !== contentEditorHref && isHttpOrHttpsUrl(issue.linkUrl),
-    );
-    const sidebarToggleLabel = intl.formatMessage(
-      sidebarOpen ? messages.collapseSidebar : messages.expandSidebar,
-    );
     const priority = typeof issue.values.priority === "string" ? issue.values.priority : "";
-    const hasLinkedContext = Boolean(
-      issue.translationKeyId || issue.key || issue.sourceText || issue.segmentId || issue.linkKind,
-    );
-
-    const saveTitle = () => {
-      if (draftStore.suppressAutoSave) {
-        return;
-      }
-      const next = titleDraft.trim();
-      if (!next || next === issue.title) {
-        return;
-      }
-      updateIssue.mutate({ title: next });
-    };
-
-    const saveDescription = () => {
-      if (draftStore.suppressAutoSave) {
-        return;
-      }
-      if (descriptionDraft === issue.description) {
-        return;
-      }
-      updateIssue.mutate({ description: descriptionDraft });
-    };
-
-    const saveOwnerNote = () => {
-      if (draftStore.suppressAutoSave) {
-        return;
-      }
-      const current = ownerNoteFromIssue(issue);
-      if (ownerNoteDraft === current) {
-        return;
-      }
-      setValue.mutate({ columnKey: "owner_note", value: ownerNoteDraft });
-    };
-
-    const confirmDelete = async () => {
+    const confirmDelete = () => {
       cancelPending();
-      await deleteIssue.mutateAsync();
-      draftStore.setDeleteOpen(false);
+      deleteIssue.mutate(undefined, { onSuccess: () => draftStore.setDeleteOpen(false) });
     };
 
     return (
-      <>
-        <div
-          className={cn(
-            "grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden lg:grid-rows-none",
-            sidebarOpen ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : "lg:grid-cols-[minmax(0,1fr)]",
-          )}
-          aria-busy={isSaving}
-        >
-          <Box
-            display="flex"
-            minHeight="0"
-            minWidth="0"
-            flexDirection="column"
-            spacing="1.5u"
-            overflow="scrollY"
-            paddingX="3u"
-            paddingY="2.5u"
-          >
-            <IssueDuplicateBanner
-              organizationSlug={organizationSlug}
-              relationships={relationships}
-            />
-            <Row spacing="1u" alignX="spaceBetween" alignY="center">
-              <button
-                type="button"
-                className="font-mono text-xs text-muted-foreground tabular-nums hover:text-foreground"
-                onClick={() => void copyIssueId(issue.identifier)}
-              >
-                {issue.identifier}
-              </button>
-              <Row spacing="0.5u" alignY="center" width="auto">
-                {canDelete && canEdit ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          size="icon-sm"
-                          variant="ghost"
-                          aria-label={intl.formatMessage(messages.queryActions)}
-                          disabled={isSaving}
-                        />
-                      }
-                    >
-                      <DotsThreeCircleIcon className="size-4" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="min-w-40">
-                      <DropdownMenuItem
-                        variant="destructive"
-                        disabled={isSaving}
-                        onClick={() => draftStore.setDeleteOpen(true)}
-                      >
-                        <FormattedMessage {...messages.deleteQuery} />
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : null}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  // Small screens stack the properties under the query, where they always show.
-                  className="hidden aria-expanded:bg-transparent aria-expanded:hover:bg-muted lg:inline-flex"
-                  aria-label={sidebarToggleLabel}
-                  title={sidebarToggleLabel}
-                  aria-expanded={sidebarOpen}
-                  aria-controls={sidebarId}
-                  onClick={() => setSidebarOpen(!sidebarOpen)}
-                >
-                  <SidebarSimpleIcon className="size-4 -scale-x-100 rtl:scale-x-100" />
-                </Button>
-              </Row>
-            </Row>
-            {canEdit ? (
-              <Textarea
-                value={titleDraft}
-                onChange={(event) => draftStore.setTitleDraft(event.currentTarget.value)}
-                onBlur={saveTitle}
-                disabled={isSaving}
-                aria-label={intl.formatMessage(messages.fieldTitle)}
-                rows={1}
-                className={cn(
-                  issueContentFieldClassName,
-                  "min-h-10 shrink-0 overflow-hidden text-lg font-semibold md:min-h-10 md:text-xl",
-                )}
-              />
-            ) : (
-              <TypographyH2 className="px-2 text-lg font-semibold md:text-xl">
-                {issue.title}
-              </TypographyH2>
-            )}
-
-            <IssueMarkdownField
-              key={`${issue.id}-description`}
-              value={descriptionDraft}
-              onChange={(value) => draftStore.setDescriptionDraft(value)}
-              onCommit={saveDescription}
-              disabled={isSaving}
-              readOnly={!canEdit}
-              placeholder={intl.formatMessage(messages.fieldDescription)}
-              emptyMessage={intl.formatMessage(markdownFieldMessages.emptyDescription)}
-              ariaLabel={intl.formatMessage(messages.fieldDescription)}
-              imageUpload={{ organizationSlug, projectId }}
-            />
-
-            {showOwnerNoteField ? (
-              <section className="mt-2 grid gap-2 border-t border-border pt-4">
-                <TypographyP size="small" weight="medium" tone="content">
-                  <FormattedMessage {...messages.fieldOwnerNote} />
-                </TypographyP>
-                <IssueMarkdownField
-                  key={`${issue.id}-owner-note`}
-                  value={ownerNoteDraft}
-                  onChange={(value) => draftStore.setOwnerNoteDraft(value)}
-                  onCommit={saveOwnerNote}
-                  disabled={isSaving}
-                  readOnly={!canEdit}
-                  placeholder={intl.formatMessage(messages.fieldOwnerNotePlaceholder)}
-                  emptyMessage={intl.formatMessage(markdownFieldMessages.emptyOwnerNote)}
-                  ariaLabel={intl.formatMessage(messages.fieldOwnerNote)}
-                  imageUpload={{ organizationSlug, projectId }}
-                />
-              </section>
-            ) : null}
-
-            {showCustomColumns
-              ? mainCustomColumns.map((column) => (
-                  <section key={column.id} className="mt-2 grid gap-2 border-t border-border pt-4">
-                    <TypographyP
-                      className="inline-flex items-center gap-1.5"
-                      size="small"
-                      weight="medium"
-                      tone="content"
-                    >
-                      <IssueColumnIcon iconId={column.icon} className="text-muted-foreground" />
-                      {column.label}
-                    </TypographyP>
-                    <IssueCustomColumnField
-                      column={column}
-                      value={issue.values[column.key]}
-                      draft={customColumnDrafts[column.key] ?? ""}
-                      emptyValue={emptyValue}
-                      disabled={isSaving}
-                      readOnly={!canEdit}
-                      variant="main"
-                      members={assignableMembersQuery.data?.members ?? []}
-                      membersLoading={assignableMembersQuery.isLoading}
-                      imageUpload={{ organizationSlug, projectId }}
-                      onDraftChange={(value) => draftStore.setCustomColumnDraft(column.key, value)}
-                      onCommit={() => saveCustomColumnDraft(column.key)}
-                      onChange={(value) => saveCustomColumnValue(column.key, value)}
-                    />
-                  </section>
-                ))
-              : null}
-
-            {hasLinkedContext ? (
-              <section className="mt-2 grid gap-3 border-t border-border pt-4">
-                <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-                  <TypographyP
-                    className="inline-flex items-center gap-1.5"
-                    size="small"
-                    weight="medium"
-                    tone="content"
-                  >
-                    <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
-                    <FormattedMessage {...messages.linkedContext} />
-                  </TypographyP>
-                  {issue.translationKeyId && canEdit ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={isSaving}
-                      onClick={() => {
-                        updateIssue.mutate(
-                          { translationKeyId: null },
-                          {
-                            onSuccess: () => {
-                              toast.success(intl.formatMessage(messages.stringUnlinked));
-                            },
-                          },
-                        );
-                      }}
-                    >
-                      <FormattedMessage {...messages.unlinkString} />
-                    </Button>
-                  ) : null}
-                </Row>
-                <Box display="grid" spacing="1.5u">
-                  {issue.key ? (
-                    <LinkedContextRow label={<FormattedMessage {...messages.fieldKey} />}>
-                      <ReadOnlyValue value={issue.key} empty={emptyValue} />
-                    </LinkedContextRow>
-                  ) : null}
-                  {issue.segmentId ? (
-                    <LinkedContextRow label={<FormattedMessage {...messages.fieldSegmentId} />}>
-                      <ReadOnlyValue value={issue.segmentId} empty={emptyValue} />
-                    </LinkedContextRow>
-                  ) : null}
-                  {issue.sourceText ? (
-                    <LinkedContextRow label={<FormattedMessage {...messages.fieldSourceText} />}>
-                      <ReadOnlyValue value={issue.sourceText} empty={emptyValue} />
-                    </LinkedContextRow>
-                  ) : null}
-                  {issue.linkKind ? (
-                    <LinkedContextRow label={<FormattedMessage {...messages.fieldLink} />}>
-                      <ReadOnlyValue
-                        value={linkKindLabel(intl, issue.linkKind)}
-                        empty={emptyValue}
-                      />
-                    </LinkedContextRow>
-                  ) : null}
-                </Box>
-              </section>
-            ) : null}
-
-            <IssueRelationshipSection
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              issueId={issue.id}
-              relationships={relationships}
-              isLoading={relationshipsQuery.isLoading}
-              isError={relationshipsQuery.isError}
-              disabled={isSaving}
-              canEdit={canEdit}
-            />
-
-            <IssueWatchControl
+      <IssueDetailView
+        issue={issue}
+        draftStore={draftStore}
+        canEdit={canEdit}
+        canDelete={canDelete}
+        isSaving={isSaving}
+        showOwnerNote={showOwnerNoteField}
+        columns={detailColumns}
+        columnsError={
+          columnsQuery.isError
+            ? { onRetry: () => void columnsQuery.refetch(), isRetrying: columnsQuery.isFetching }
+            : null
+        }
+        members={members}
+        isLoadingMembers={assignableMembersQuery.isLoading}
+        images={organizationImages({ organizationSlug, projectId })}
+        sidebarOpen={sidebarOpen}
+        onSidebarOpenChange={setSidebarOpen}
+        done={done}
+        failure={failure.notice}
+        failedField={failedField}
+        onSave={(changes) => updateIssue.mutate(changes)}
+        onSaveValue={(columnKey, value) => setValue.mutate({ columnKey, value })}
+        deletion={{
+          isPending: deleteIssue.isPending,
+          error: deleteIssue.error,
+          onConfirm: confirmDelete,
+          onReset: deleteIssue.reset,
+        }}
+        banner={
+          <IssueDuplicateBanner
+            relationships={relationshipsQuery.data ?? []}
+            getIssueHref={({ projectId: otherProjectId, issueId: otherIssueId }) =>
+              buildIssueDetailHref({
+                organizationSlug,
+                projectId: otherProjectId,
+                issueId: otherIssueId,
+                scope: linkScope,
+              })
+            }
+          />
+        }
+        discussion={
+          <>
+            <WorkspaceIssueWatchControl
               organizationSlug={organizationSlug}
               projectId={projectId}
               issueId={issue.id}
               isWatching={issue.isWatching}
               disabled={isSaving}
             />
-
-            <IssueCommentThread
+            <WorkspaceIssueCommentThread
               organizationSlug={organizationSlug}
               projectId={projectId}
               issueId={issue.id}
             />
-          </Box>
-
-          <aside
-            id={sidebarId}
-            className={cn(
-              // Below the query on small screens, so it must leave the query itself room to scroll.
-              "flex min-h-0 flex-col gap-1 overflow-y-auto border-t border-border px-5 py-5 max-lg:max-h-[50dvh] lg:border-t-0 lg:border-s",
-              !sidebarOpen && "lg:hidden",
-            )}
-          >
-            {columnsQuery.isError ? (
-              <LoadError
-                size="compact"
-                title={<FormattedMessage {...messages.loadColumnsError} />}
-                onRetry={() => void columnsQuery.refetch()}
-                retrying={columnsQuery.isFetching}
-              />
-            ) : null}
-
-            <Rows spacing="3u">
-              <IssueStatusPanel
+          </>
+        }
+        statusPanel={
+          <WorkspaceIssueStatusPanel
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            issue={issue}
+            contentEditorHref={contentEditorHref}
+            relationshipRows={
+              <WorkspaceIssueRelationshipRows
                 organizationSlug={organizationSlug}
-                issue={issue}
-                contentEditorHref={contentEditorHref}
-                externalLink={
-                  showExternalLink && issue.linkUrl
-                    ? {
-                        href: issue.linkUrl,
-                        label: issue.linkLabel || intl.formatMessage(messages.openLink),
-                      }
-                    : null
-                }
-                relationships={relationships}
-                members={assignableMembersQuery.data?.members ?? []}
-                membersLoading={assignableMembersQuery.isLoading}
-                canEdit={canEdit}
+                projectId={projectId}
+                issueId={issue.id}
+                relationships={relationshipsQuery.data ?? []}
+                isLoading={relationshipsQuery.isLoading}
+                isError={relationshipsQuery.isError}
                 disabled={isSaving}
-                onChange={(changes) => updateIssue.mutate(changes)}
+                canEdit={canEdit}
               />
-
-              <Box>
-                <StatusPanelTitle>
-                  <FormattedMessage {...messages.properties} />
-                </StatusPanelTitle>
-                <StatusPanelProperties>
-                  <StatusPanelProperty
-                    inset
-                    icon={TagIcon}
-                    label={<FormattedMessage {...messages.fieldType} />}
-                  >
-                    {canEdit ? (
-                      <IssueTypePicker
-                        value={issue.issueType as IssueTypeValue}
-                        onValueChange={(value) => {
-                          updateIssue.mutate({ issueType: value });
-                        }}
-                        disabled={isSaving}
-                        appearance="plain"
-                        aria-label={intl.formatMessage(messages.fieldType)}
-                        triggerClassName={issuePropertyControlClassName}
-                      />
-                    ) : (
-                      <ReadOnlyValue
-                        value={issueTypeLabel(intl, issue.issueType)}
-                        empty={emptyValue}
-                        className="truncate px-2"
-                      />
-                    )}
-                  </StatusPanelProperty>
-
-                  {showPriorityField ? (
-                    <StatusPanelProperty
-                      inset
-                      icon={FlagIcon}
-                      label={<FormattedMessage {...messages.fieldPriority} />}
-                    >
-                      {canEdit ? (
-                        <Select
-                          value={priority || null}
-                          items={priorityItems}
-                          onValueChange={(value) => {
-                            if (value) {
-                              setValue.mutate({ columnKey: "priority", value });
-                            }
-                          }}
-                          disabled={isSaving}
-                        >
-                          <SelectTrigger
-                            aria-label={intl.formatMessage(messages.fieldPriority)}
-                            className={issuePropertyControlClassName}
-                          >
-                            {priority ? (
-                              <Row
-                                tagName="span"
-                                spacing="1u"
-                                alignY="center"
-                                width="auto"
-                                minWidth="0"
-                              >
-                                <IssuePriorityIcon priority={priority} size="sm" />
-                                <Text tagName="span" lineClamp={1} size="inherit">
-                                  {priorityItems.find((item) => item.value === priority)?.label ??
-                                    priority}
-                                </Text>
-                              </Row>
-                            ) : (
-                              <SelectValue placeholder={emptyValue} />
-                            )}
-                          </SelectTrigger>
-                          <SelectContent>
-                            {priorityItems.map((item) => (
-                              <SelectItem key={item.value} value={item.value} label={item.label}>
-                                <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                                  <IssuePriorityIcon priority={item.value} size="sm" />
-                                  {item.label}
-                                </Row>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <ReadOnlyValue
-                          value={priority}
-                          empty={emptyValue}
-                          className="truncate px-2"
-                        />
-                      )}
-                    </StatusPanelProperty>
-                  ) : null}
-
-                  {issue.templateKey ? (
-                    <StatusPanelProperty
-                      inset
-                      icon={LayoutIcon}
-                      label={<FormattedMessage {...messages.fieldTemplate} />}
-                    >
-                      <ReadOnlyValue
-                        value={issueSheetTemplateLabel(intl, issue.templateKey)}
-                        empty={emptyValue}
-                        className="truncate px-2"
-                      />
-                    </StatusPanelProperty>
-                  ) : null}
-
-                  <StatusPanelProperty
-                    inset
-                    icon={TranslateIcon}
-                    label={<FormattedMessage {...messages.fieldLocale} />}
-                  >
-                    {canEdit ? (
-                      <IssueLocalePicker
-                        value={issue.targetLocale}
-                        locales={projectQuery.data?.targetLocales ?? []}
-                        allowClear
-                        disabled={isSaving}
-                        size="sm"
-                        triggerClassName={issuePropertyControlClassName}
-                        aria-label={intl.formatMessage(messages.fieldLocale)}
-                        onValueChange={(targetLocale) => {
-                          updateIssue.mutate({ targetLocale });
-                        }}
-                      />
-                    ) : (
-                      <ReadOnlyValue
-                        value={
-                          issue.targetLocale
-                            ? formatLocaleOptionLabel(intl, issue.targetLocale)
-                            : null
-                        }
-                        empty={emptyValue}
-                        className="truncate px-2"
-                      />
-                    )}
-                  </StatusPanelProperty>
-
-                  <StatusPanelProperty
-                    inset
-                    icon={FileIcon}
-                    label={<FormattedMessage {...messages.fieldSourcePath} />}
-                  >
-                    {canEdit ? (
-                      <IssueSourcePathPicker
-                        organizationSlug={organizationSlug}
-                        projectId={projectId}
-                        value={issue.sourcePath}
-                        emptyValue={emptyValue}
-                        disabled={isSaving}
-                        triggerClassName={issuePropertyControlClassName}
-                        onChange={(sourcePath) => {
-                          if (sourcePath === issue.sourcePath) {
-                            return;
-                          }
-                          updateIssue.mutate({
-                            sourcePath,
-                            segmentId: null,
-                            translationKeyId: null,
-                          });
-                        }}
-                      />
-                    ) : (
-                      <ReadOnlyValue
-                        value={issue.sourcePath}
-                        empty={emptyValue}
-                        className="truncate px-2"
-                      />
-                    )}
-                  </StatusPanelProperty>
-
-                  {showCustomColumns
-                    ? sidebarCustomColumns.map((column) => (
-                        <StatusPanelProperty
-                          inset
-                          key={column.id}
-                          icon={resolveIssueSheetColumnIcon(column.icon)}
-                          label={column.label}
-                        >
-                          <IssueCustomColumnField
-                            column={column}
-                            value={issue.values[column.key]}
-                            draft={customColumnDrafts[column.key] ?? ""}
-                            emptyValue={emptyValue}
-                            disabled={isSaving}
-                            readOnly={!canEdit}
-                            variant="sidebar"
-                            members={assignableMembersQuery.data?.members ?? []}
-                            membersLoading={assignableMembersQuery.isLoading}
-                            imageUpload={{ organizationSlug, projectId }}
-                            onDraftChange={(value) =>
-                              draftStore.setCustomColumnDraft(column.key, value)
-                            }
-                            onCommit={() => saveCustomColumnDraft(column.key)}
-                            onChange={(value) => saveCustomColumnValue(column.key, value)}
-                          />
-                        </StatusPanelProperty>
-                      ))
-                    : null}
-                </StatusPanelProperties>
-              </Box>
-            </Rows>
-          </aside>
-        </div>
-        <ConfirmDialog
-          open={canDelete && canEdit && isDeleteOpen}
-          onOpenChange={(open) => {
-            draftStore.setDeleteOpen(open);
-          }}
-          title={<FormattedMessage {...messages.deleteConfirmTitle} />}
-          description={<FormattedMessage {...messages.deleteConfirmDescription} />}
-          cancelLabel={<FormattedMessage {...messages.deleteCancel} />}
-          confirmLabel={<FormattedMessage {...messages.deleteConfirmAction} />}
-          icon={TrashIcon}
-          destructive
-          pending={deleteIssue.isPending}
-          onConfirm={() => void confirmDelete()}
-        />
-      </>
+            }
+            statusSince={statusSince}
+            markAt={done.markAt}
+            priority={showPriorityField ? priority : undefined}
+            projectLocales={projectQuery.data?.targetLocales ?? []}
+            shortcutsEnabled={sidebarOpen}
+            onPriorityChange={(value) => setValue.mutate({ columnKey: "priority", value })}
+            agentReply={agentReply}
+            askingAgent={createComment.isPending || retryAgentReply.isPending}
+            onAskAgent={canAskAgent ? askAgent : undefined}
+            members={members}
+            membersLoading={assignableMembersQuery.isLoading}
+            canEdit={canEdit}
+            disabled={isSaving}
+            onChange={(changes) => updateIssue.mutate(changes)}
+          />
+        }
+      />
     );
   }),
 );

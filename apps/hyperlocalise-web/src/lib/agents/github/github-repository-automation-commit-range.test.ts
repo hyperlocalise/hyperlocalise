@@ -114,6 +114,8 @@ describe("resolveGithubRepositoryAutomationCommitRange", () => {
     expect(findLatestSucceededCommitAfterMock).toHaveBeenCalledWith({
       githubInstallationRepositoryId: "repo-row-1",
       triggerBranch: "main",
+      configVersion: 1,
+      workflows: job().workflows,
     });
   });
 
@@ -139,6 +141,8 @@ describe("resolveGithubRepositoryAutomationCommitRange", () => {
     expect(findLatestSucceededCommitAfterMock).toHaveBeenCalledWith({
       githubInstallationRepositoryId: "repo-row-1",
       triggerBranch: "develop",
+      configVersion: 1,
+      workflows: job().workflows,
     });
   });
 

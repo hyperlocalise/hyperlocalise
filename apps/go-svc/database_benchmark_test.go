@@ -1,12 +1,16 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -113,6 +117,27 @@ func BenchmarkDatabaseBranchMerge(b *testing.B) {
 	}
 }
 
+// A new branch starts as a copy of all strings and translations of main.
+func BenchmarkDatabaseBranchCreate(b *testing.B) {
+	testenv.QuietLogs(b)
+	for _, stringCount := range []int{10_000, 100_000} {
+		b.Run(fmt.Sprintf("strings=%d", stringCount), func(b *testing.B) {
+			_, scope := editorCatTestAPI(b, "admin")
+			seedLargeProject(b, scope, stringCount)
+			pool, _ := testenv.PoolWithConnections(b, goSvcMaxDBConns)
+			api := &projectAPI{pool: pool, membership: scope.Membership("admin")}
+			branches := scope.OrgPath("/projects/" + scope.ProjectID + "/branches")
+			round := 0
+			for b.Loop() {
+				round++
+				created := projectMutationRequest(api, scope, http.MethodPost, branches, map[string]any{"name": fmt.Sprintf("feature-%d", round)})
+				require.Equal(b, http.StatusCreated, created.Code, created.Body.String())
+				require.Contains(b, created.Body.String(), fmt.Sprintf(`"keyCount":%d`, stringCount))
+			}
+		})
+	}
+}
+
 func progressRequest(b *testing.B, scope *testenv.Scope, pool *pgxpool.Pool, path string) {
 	b.Helper()
 	api := &projectAPI{pool: pool, membership: scope.Membership("admin")}
@@ -129,7 +154,7 @@ func BenchmarkDatabaseProgress(b *testing.B) {
 	_, err := scope.Pool.Exec(b.Context(), `update project_translation_keys set source_word_count = 5 where project_id = $1`, scope.ProjectID)
 	require.NoError(b, err)
 	pool, _ := testenv.PoolWithConnections(b, goSvcMaxDBConns)
-	for _, path := range []string{"/locale-progress", "/file-progress?locale=fr"} {
+	for _, path := range []string{"/locale-progress", "/file-progress?locale=fr", "/file-progress"} {
 		b.Run(fmt.Sprintf("strings=%d%s", stringCount, path), func(b *testing.B) {
 			for b.Loop() {
 				progressRequest(b, scope, pool, path)
@@ -150,6 +175,144 @@ func BenchmarkDatabaseFirstProgress(b *testing.B) {
 			seedLargeProject(b, scope, stringCount)
 			b.StartTimer()
 			progressRequest(b, scope, pool, "/locale-progress")
+		}
+	})
+}
+
+func BenchmarkDatabaseQaReport(b *testing.B) {
+	testenv.QuietLogs(b)
+	for _, findingCount := range []int{10_000, 100_000} {
+		b.Run(fmt.Sprintf("findings=%d", findingCount), func(b *testing.B) {
+			api, scope := qaReportTestAPI(b, "admin")
+			// Two languages with about 1.1 findings for each string and language.
+			seedLargeProject(b, scope, findingCount/2)
+			runID := seedLargeQaScan(b, scope, findingCount)
+			api.pool, _ = testenv.PoolWithConnections(b, goSvcMaxDBConns)
+
+			send := func(b *testing.B, method, path, body string) {
+				b.Helper()
+				rec := qaReportRequest(api, scope, method, path, body)
+				require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+			}
+			findings := scope.OrgPath("/qa-reports/findings?limit=100&offset=")
+			for _, read := range []struct{ name, path string }{
+				{"list first page", findings + "0"},
+				{"list last page", fmt.Sprintf("%s%d", findings, findingCount-100)},
+				{"filter by check", findings + "0&checkType=glossary_violation&locale=fr"},
+				{"open the scan", scope.OrgPath("/projects/" + scope.ProjectID + "/qa-reports/" + runID)},
+			} {
+				b.Run(read.name, func(b *testing.B) {
+					for b.Loop() {
+						send(b, http.MethodGet, read.path, "")
+					}
+				})
+			}
+
+			// As after a deployment or a scan, when the task has not read this scan before.
+			b.Run("list first page of an unread scan", func(b *testing.B) {
+				for b.Loop() {
+					task := &qaReportAPI{pool: api.pool, membership: api.membership}
+					rec := qaReportRequest(task, scope, http.MethodGet, findings+"0", "")
+					require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+				}
+			})
+
+			// The QA pages' exports read their findings page by page, up to 20,000 of them.
+			for _, export := range []struct{ name, path string }{
+				{"export the scorecard", scope.OrgPath("/projects/" + scope.ProjectID + "/qa-reports/" + runID + "?status=all&limit=1000&offset=")},
+				{"export the workspace", scope.OrgPath("/qa-reports/findings?status=all&limit=1000&offset=")},
+			} {
+				b.Run(export.name, func(b *testing.B) {
+					for b.Loop() {
+						for offset := 0; offset < min(findingCount, 20_000); offset += qaFindingsMaxLimit {
+							send(b, http.MethodGet, export.path+strconv.Itoa(offset), "")
+						}
+					}
+				})
+			}
+
+			for _, count := range []int{1, 100} {
+				b.Run(fmt.Sprintf("ignore/findings=%d", count), func(b *testing.B) {
+					var ids []string
+					require.NoError(b, scope.Pool.QueryRow(b.Context(), `select array_agg(id::text) from (
+						select id from translation_qa_findings where run_id = $1 order by id limit $2) f`, runID, count).Scan(&ids))
+					encoded, err := json.Marshal(ids)
+					require.NoError(b, err)
+					round := 0
+					for b.Loop() {
+						// Ignore in odd rounds and reopen in even ones, so that every round writes.
+						round++
+						status := []string{"open", "ignored"}[round%2]
+						send(b, http.MethodPost, scope.OrgPath("/qa-reports/findings/review"),
+							fmt.Sprintf(`{"findingIds":%s,"status":"%s","reason":"Correct as it is"}`, encoded, status))
+					}
+				})
+			}
+
+			// The part of finishing a scan that go-svc does. The web app carries reviews over.
+			b.Run("score a finished scan", func(b *testing.B) {
+				body := fmt.Sprintf(`{"organizationId":"%s","projectId":"%s","runId":"%s","wordCountByLocale":{"fr":500000,"de":500000},"totalWordCountByLocale":{"fr":500000,"de":500000}}`,
+					scope.OrganizationID, scope.ProjectID, runID)
+				for b.Loop() {
+					rec := httptest.NewRecorder()
+					api.internalScore(rec, httptest.NewRequest(http.MethodPost, "/internal/qa/score", strings.NewReader(body)))
+					require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+				}
+			})
+		})
+	}
+}
+
+// The matches for one string and for a page of the grid, from a memory of 200,000 entries in one
+// language, next to another workspace's memory of the same size. Every fourth string's source is
+// in the memory as it is, and the others are changed.
+func BenchmarkDatabaseEditorMemoryMatches(b *testing.B) {
+	testenv.QuietLogs(b)
+	const entryCount = 200_000
+	_, other := editorCatTestAPI(b, "translator")
+	seedLargeMemory(b, other, entryCount)
+	api, scope := editorCatTestAPI(b, "translator")
+	memoryID := seedLargeMemory(b, scope, entryCount)
+	_, err := scope.Pool.Exec(b.Context(), "vacuum analyze memory_entries")
+	require.NoError(b, err)
+	rows, err := scope.Pool.Query(b.Context(), `
+		select source_text from memory_entries where memory_id = $1 order by hashtext(source_text), id limit $2`,
+		memoryID, 4*editorCatTmBestMatchMaxSegments)
+	require.NoError(b, err)
+	sources, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	require.NoError(b, err)
+	segments := make([]editorCatTmBestMatchSegment, len(sources))
+	for i, source := range sources {
+		if i%4 != 0 {
+			source += " changed"
+		}
+		segments[i] = editorCatTmBestMatchSegment{ExternalStringID: fmt.Sprintf("s%d", i), SourceText: source}
+	}
+	pool, _ := testenv.PoolWithConnections(b, goSvcMaxDBConns)
+	api.Pool = pool
+	request := func(b *testing.B, path string, payload any) {
+		b.Helper()
+		body, err := json.Marshal(payload)
+		require.NoError(b, err)
+		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/"+path), string(body))
+		require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+		require.Contains(b, rec.Body.String(), "matchPercent")
+	}
+
+	b.Run("one string", func(b *testing.B) {
+		// The strings differ a lot in length, so each operation asks for ten.
+		for b.Loop() {
+			for _, segment := range segments[:10] {
+				request(b, "concordance", map[string]string{"sourceLocale": "en", "targetLocale": "fr", "sourceText": segment.SourceText})
+			}
+		}
+	})
+	b.Run("a page of the grid", func(b *testing.B) {
+		for page := 0; b.Loop(); page++ {
+			start := page % 4 * editorCatTmBestMatchMaxSegments
+			request(b, "tm-best-matches", editorCatTmBestMatchesBody{
+				SourceLocale: "en", TargetLocale: "fr", Segments: segments[start : start+editorCatTmBestMatchMaxSegments],
+			})
 		}
 	})
 }

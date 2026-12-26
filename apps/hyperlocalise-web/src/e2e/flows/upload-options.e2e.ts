@@ -10,16 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileImportSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
-import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { projectContentEditorBehaviorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
+import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { importFiltersDialogMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
+import { projectContentEditorBehaviorMessages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -39,9 +42,10 @@ import {
   pickUploadFileInBrowser,
   uploadButton,
   uploadPickedFile,
+  waitForImport,
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 /** Several uploads, and each import waits for background work. */
 const TEST_TIMEOUT_MS = 420_000;
@@ -150,46 +154,14 @@ async function countStored(string: Strings[string]) {
   };
 }
 
-/** The versions of a file, newest first. */
-async function readVersions(projectId: string, path: string, branch = "main") {
-  const { repositorySourceFiles: files, repositorySourceFileVersions: versions } = schema;
-  return db
-    .select({ id: versions.id, ingestState: versions.ingestState })
-    .from(versions)
-    .innerJoin(files, eq(files.id, versions.repositorySourceFileId))
-    .where(
-      and(eq(files.projectId, projectId), eq(files.sourcePath, path), eq(files.branchName, branch)),
-    )
-    .orderBy(desc(versions.createdAt), desc(versions.id));
-}
-
-/**
- * Runs `upload` and waits until the version it adds is imported. The strings alone would not show
- * that an upload which changes nothing is done.
- */
-async function waitForImport(
-  projectId: string,
-  path: string,
-  branch: string | undefined,
-  upload: () => Promise<void>,
-) {
-  const before = await readVersions(projectId, path, branch);
-  await upload();
-  await vi.waitFor(async () => {
-    const versions = await readVersions(projectId, path, branch);
-    expect(versions).toHaveLength(before.length + 1);
-    expect(versions[0]!.ingestState).toBe("ingested");
-  }, BACKGROUND_WORK);
-}
-
 function uploadOption(page: Page, label: MessageDescriptor) {
   return page.getByRole("checkbox", { name: uiText(label), exact: true });
 }
 
 const keepApprovedOption = (page: Page) =>
-  uploadOption(page, projectFilesPageContentMessages.keepApprovedTranslations);
+  uploadOption(page, filesToUploadMessages.keepApprovedTranslations);
 const deleteMissingOption = (page: Page) =>
-  uploadOption(page, projectFilesPageContentMessages.deleteMissingKeys);
+  uploadOption(page, filesToUploadMessages.deleteMissingKeys);
 
 /** Both upload options are there and unticked. */
 async function expectOptionsUnticked(page: Page) {
@@ -258,10 +230,7 @@ async function chooseSourceChangeSetting(
       ? projectContentEditorBehaviorMessages.sourceChangeStayApproved
       : projectContentEditorBehaviorMessages.sourceChangeNeedsReview;
   await page.getByRole("option", { name: uiText(label), exact: true }).click();
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(projectContentEditorBehaviorMessages.saved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
   expect(await readSourceChangeSetting(project.projectId)).toBe(choice);
 }
 
@@ -305,6 +274,7 @@ describe("upload options for approvals and missing strings", () => {
     );
   }
 
+  // @journey files.version.keep
   it(
     "keeps the translations of changed strings approved when asked, for that upload only",
     async () => {
@@ -327,6 +297,7 @@ describe("upload options for approvals and missing strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.keep
   it(
     "follows the project setting for approved translations, and leaves the others' status alone",
     async () => {
@@ -375,6 +346,7 @@ describe("upload options for approvals and missing strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.delete
   it(
     "deletes a missing string for good when asked, only in that file and on that branch",
     async () => {
@@ -428,6 +400,7 @@ describe("upload options for approvals and missing strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.delete
   it(
     "deletes nothing when the file is the same, nor when its import filters change afterwards",
     async () => {
@@ -442,7 +415,8 @@ describe("upload options for approvals and missing strings", () => {
       // Saving the filters reads the same upload again, and the uploaded file still has `help`.
       const dialog = await openFileSetting(page, project, CART, "importFilters");
       await dialog
-        .getByLabel(uiText(projectFileImportSettingsDialogMessages.excludeKeyPathsLabel), {
+        .getByRole("textbox", {
+          name: uiText(importFiltersDialogMessages.excludeKeyPathsLabel),
           exact: true,
         })
         .fill("help");
@@ -457,6 +431,7 @@ describe("upload options for approvals and missing strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.keep
   it(
     "starts each upload with both options unticked",
     async () => {
@@ -470,9 +445,7 @@ describe("upload options for approvals and missing strings", () => {
       await pickUploadFileInBrowser(page, project, sourceFile(CART, FIRST_VERSION));
       await expectOptionsUnticked(page);
       await tickBoth();
-      await page
-        .getByRole("button", { name: uiText(projectFilesPageContentMessages.remove), exact: true })
-        .click();
+      await page.getByRole("button", { name: uiPattern(fileDropAreaMessages.removeFile) }).click();
       await deleteMissingOption(page).waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
 
       await pickUploadFile(page, sourceFile(CART, FIRST_VERSION));

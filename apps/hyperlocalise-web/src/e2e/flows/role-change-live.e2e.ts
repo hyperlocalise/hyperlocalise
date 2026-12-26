@@ -18,7 +18,7 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -167,6 +167,7 @@ async function expectWorkosRole(
 describe("a role change", () => {
   useE2eBrowser();
 
+  // @journey people.role.change
   it(
     "gives a promoted translator manager access on their open page, MCP and API key, without signing out",
     async () => {
@@ -238,6 +239,7 @@ describe("a role change", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role.change
   it(
     "takes manager access from a demoted manager's open page, MCP session and API key, after their caches were filled",
     async () => {
@@ -300,6 +302,7 @@ describe("a role change", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role.change
   it(
     "takes admin actions from an admin's open page when they lower their own role",
     async () => {

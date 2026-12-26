@@ -91,16 +91,13 @@ export function NavbarMobileAuthCta({
 
   if (auth.isAuthenticated) {
     return (
-      <Button
-        className="px-3.5"
-        render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}
-      >
+      <Button render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}>
         <FormattedMessage {...navbarMessages.dashboard} />
       </Button>
     );
   }
 
-  return <DownloadIrisButton className="px-3.5" showBadge={false} source="navbar_mobile" />;
+  return <DownloadIrisButton showBadge={false} source="navbar_mobile" />;
 }
 
 export function NavbarMobileAuthFooter({
@@ -124,10 +121,7 @@ export function NavbarMobileAuthFooter({
 
   if (auth.isAuthenticated) {
     return (
-      <SheetClose
-        render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}
-        className="w-full"
-      >
+      <SheetClose render={<Link href={rewriteAppLocalePath(dashboardHref, locale)} />}>
         <Button size="lg" width="full" render={<span />}>
           <FormattedMessage {...navbarMessages.dashboard} />
         </Button>
@@ -139,15 +133,14 @@ export function NavbarMobileAuthFooter({
     <>
       <SheetClose
         render={<Link href={signInHref} prefetch={false} />}
-        className="w-full"
         onClick={() => trackMarketingCtaClick("sign_in", "navbar")}
       >
         <Button variant="ghost" size="lg" width="full" render={<span />}>
           <FormattedMessage {...navbarMessages.signIn} />
         </Button>
       </SheetClose>
-      <SheetClose render={downloadIrisLink} className="w-full" onClick={handleDownloadIrisClick}>
-        <Button size="lg" width="full" className="gap-2" render={<span />}>
+      <SheetClose render={downloadIrisLink} onClick={handleDownloadIrisClick}>
+        <Button size="lg" width="full" render={<span />}>
           <DownloadIrisLabel />
         </Button>
       </SheetClose>

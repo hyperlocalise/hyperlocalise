@@ -15,16 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const connectorSettingsMessages = defineMessages({
-  sourceLocale: {
-    defaultMessage: "Source locale",
-    id: "H3GCPPhLAU",
-    description: "Label of the dropdown that picks the language the original copy is written in",
-  },
-  chooseSourceLocale: {
-    defaultMessage: "Choose a source locale",
-    id: "lB+REo9iDa",
-    description: "Placeholder of the source language dropdown",
-  },
   iterableTemplates: {
     defaultMessage: "Templates (optional)",
     id: "zsJXkte59F",
@@ -58,25 +48,10 @@ export const connectorSettingsMessages = defineMessages({
     id: "2iotSRvus9",
     description: "Help text for the choice about translations that Iterable already has",
   },
-  loadingLibrary: {
-    defaultMessage: "Loading library…",
-    id: "vrhuB9e495",
-    description: "Shown while a list of marketing content loads",
-  },
   iterableLibraryLoadError: {
-    defaultMessage: "Failed to load Iterable library.",
-    id: "HMVIBBsuKg",
+    defaultMessage: "Couldn't load the Iterable library.",
+    id: "mgH0r6x3NE",
     description: "Error in place of the pickers of Iterable content",
-  },
-  search: {
-    defaultMessage: "Search",
-    id: "ry+0w5C2Eb",
-    description: "Placeholder of the search field in a picker of marketing content",
-  },
-  noItemsFound: {
-    defaultMessage: "No items found.",
-    id: "TfXxW6ydhV",
-    description: "Shown when a search in a picker of marketing content matches nothing",
   },
   contentToTranslate: {
     defaultMessage: "Content to translate (optional)",
@@ -85,34 +60,14 @@ export const connectorSettingsMessages = defineMessages({
   },
   mailchimpContentHint: {
     defaultMessage:
-      "Leave all unchecked to import everything listed. Drag-and-drop templates are shown but not importable — use campaigns or HTML templates.",
-    id: "gF+V/+6cA5",
+      "Leave all unchecked to import everything listed. Drag-and-drop templates are shown but not importable. Use campaigns or HTML templates.",
+    id: "Y7llZVbQtb",
     description: "Help text below the Mailchimp content tree",
   },
   existingMailchimpTranslations: {
     defaultMessage: "Existing Mailchimp translations",
     id: "AMFoQYCgIg",
     description: "Label of the choice of what to do with translations that Mailchimp already has",
-  },
-  noneYet: {
-    defaultMessage: "None yet.",
-    id: "0photjGYAH",
-    description: "Shown under a group of marketing content that has no items",
-  },
-  connectHubspotFirst: {
-    defaultMessage: "Connect HubSpot in Integrations before choosing content.",
-    id: "kNIuWia7Ls",
-    description: "Shown in place of the HubSpot content tree when HubSpot is not connected",
-  },
-  hubspotContentLoadError: {
-    defaultMessage: "Could not load HubSpot content.",
-    id: "ZhAwU7laKE",
-    description: "Error in place of the HubSpot content tree",
-  },
-  connection: {
-    defaultMessage: "Connection",
-    id: "1vQsq8Wiyn",
-    description: "Label of the dropdown that picks a saved Webflow or Storyblok connection",
   },
   connectWebflowFirst: {
     defaultMessage:
@@ -141,8 +96,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown while the collections of the connected site or help center load",
   },
   webflowCollectionsLoadError: {
-    defaultMessage: "Failed to load Webflow collections.",
-    id: "XgIf3hbGuJ",
+    defaultMessage: "Couldn't load Webflow collections.",
+    id: "OYdDw4oU9h",
     description: "Error in place of the list of Webflow collections",
   },
   noWebflowCollections: {
@@ -152,8 +107,8 @@ export const connectorSettingsMessages = defineMessages({
   },
   webflowCollectionsHint: {
     defaultMessage:
-      "Choose at least one collection. Only PlainText, RichText, and Option fields are imported.",
-    id: "EtCJr8B3RE",
+      "Choose at least one collection. Only plain text and rich text fields are imported.",
+    id: "KzV+dhSIEt",
     description:
       "Help text below the list of Webflow collections. PlainText, RichText and Option are Webflow field types.",
   },
@@ -168,8 +123,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown while the languages of the Webflow site load",
   },
   siteLocaleLoadError: {
-    defaultMessage: "Failed to load the site primary locale.",
-    id: "kkskX7anEe",
+    defaultMessage: "Couldn't load the site primary locale.",
+    id: "iG4VP4ULbf",
     description: "Error in place of the primary language of the Webflow site",
   },
   webflowSourceLocaleHint: {
@@ -208,8 +163,8 @@ export const connectorSettingsMessages = defineMessages({
   },
   hubspotContentHint: {
     defaultMessage:
-      "Tick the blog posts to translate. Nothing is imported until at least one post is ticked. Push writes unpublished drafts — it never publishes.",
-    id: "JhQobphFSo",
+      "Tick the blog posts to translate. Nothing is imported until at least one post is ticked. Push writes unpublished drafts and never publishes.",
+    id: "RBq37MGjjp",
     description: "Help text below the HubSpot content tree",
   },
   existingHubspotTranslations: {
@@ -249,8 +204,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown while the folders of the Storyblok space load",
   },
   storyblokSpaceLoadError: {
-    defaultMessage: "Failed to load the Storyblok space.",
-    id: "ELYupbOo1C",
+    defaultMessage: "Couldn't load the Storyblok space.",
+    id: "qQRVqrk+2/",
     description: "Error in place of the list of Storyblok folders",
   },
   noFolders: {
@@ -315,6 +270,104 @@ export const connectorSettingsMessages = defineMessages({
     id: "+QKtgU1ZSn",
     description: "Explains what pushing translations to Storyblok does",
   },
+  connectZendeskFirst: {
+    defaultMessage: "Connect Zendesk in Integrations first, then pick the help center here.",
+    id: "ttTnO6f3K7",
+    description: "Shown in place of the Zendesk connection dropdown when there is no connection",
+  },
+  selectZendeskConnection: {
+    defaultMessage: "Select a Zendesk connection",
+    id: "V9b1VAA3zm",
+    description: "Placeholder of the Zendesk connection dropdown",
+  },
+  zendeskLoadError: {
+    defaultMessage: "Couldn't load the Zendesk help center. Check the connection in Integrations.",
+    id: "e/9ReOPLxH",
+    description: "Error in place of the sections and languages of a Zendesk help center",
+  },
+  zendeskSections: {
+    defaultMessage: "Sections",
+    id: "b3KPbP9pOq",
+    description: "Label of the list of Zendesk help center sections to import articles from",
+  },
+  loadingZendeskSections: {
+    defaultMessage: "Loading sections…",
+    id: "3mzIziF/30",
+    description: "Shown while the sections of the Zendesk help center load",
+  },
+  noZendeskSections: {
+    defaultMessage: "This help center has no sections yet.",
+    id: "EsCRjx9HjQ",
+    description: "Shown when the Zendesk help center has no sections",
+  },
+  zendeskSectionsHint: {
+    defaultMessage:
+      "Leave all unticked to import the whole help center. A ticked section includes the sections inside it.",
+    id: "kOWOeTgCNQ",
+    description: "Help text below the list of Zendesk help center sections",
+  },
+  noMatchingZendeskLanguage: {
+    defaultMessage: "Not switched on in the help center, skipped",
+    id: "ORn/IgLcbj",
+    description:
+      "Shown in place of the matching language when a project language has no match in Zendesk",
+  },
+  sharedZendeskLanguage: {
+    defaultMessage: "Another project language already uses the matching language, skipped",
+    id: "Pq/BqUN0Tx",
+    description:
+      "Shown in place of the matching language when two project languages match one Zendesk language",
+  },
+  zendeskSourceMissing: {
+    defaultMessage:
+      "The project's source language is not switched on in this help center, so nothing can be imported.",
+    id: "TNx6A6+u86",
+    description: "Error below the languages of a Zendesk help center",
+  },
+  zendeskLanguagesHint: {
+    defaultMessage:
+      "Articles written in another language than the project's source language are skipped. Switch languages on in Zendesk under the help center's language settings.",
+    id: "aG+bGi8GQd",
+    description: "Help text below the list of Zendesk languages",
+  },
+  zendeskIncludeDrafts: {
+    defaultMessage: "Import draft articles too",
+    id: "j6JsubkSRc",
+    description: "Checkbox in the Zendesk settings of an automation",
+  },
+  existingZendeskTranslations: {
+    defaultMessage: "Existing Zendesk translations",
+    id: "5giqS/03v6",
+    description: "Label of the choice of what to do with translations that Zendesk already has",
+  },
+  existingZendeskTranslationsHint: {
+    defaultMessage:
+      "When an article already has a translation with the same paragraphs, import it into the project. The default never overwrites work already in Hyperlocalise.",
+    id: "fkSPXuoPCz",
+    description: "Help text for the choice about translations that Zendesk already has",
+  },
+  zendeskPublish: {
+    defaultMessage: "Publish pushed translations",
+    id: "eSigiOzwsa",
+    description: "Checkbox in the Zendesk settings of an automation",
+  },
+  zendeskPublishHint: {
+    defaultMessage:
+      "When off, new translations are saved as drafts, and translations that are already published are left as they are. When on, they go live at once. Translations of a draft article always stay drafts.",
+    id: "w/90htfI+C",
+    description: "Help text of the checkbox that publishes translations in Zendesk",
+  },
+  zendeskOverwrite: {
+    defaultMessage: "Replace translations that were changed in Zendesk",
+    id: "tUq+erLn8t",
+    description: "Checkbox in the Zendesk settings of an automation",
+  },
+  zendeskOverwriteHint: {
+    defaultMessage:
+      "When off, a push skips a translation that someone edited in Zendesk since the last import or push.",
+    id: "Bwr8kVYuYE",
+    description: "Help text of the checkbox that lets a push replace changed translations",
+  },
   helpCenter: {
     defaultMessage: "Help Center",
     id: "gNcY+Sq+33",
@@ -326,8 +379,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown while the Intercom help centers load",
   },
   helpCentersLoadError: {
-    defaultMessage: "Failed to load Intercom help centers.",
-    id: "d+L//aomjk",
+    defaultMessage: "Couldn't load Intercom help centers.",
+    id: "XiEtzqd5Ts",
     description: "Error in place of the Intercom Help Center dropdown",
   },
   selectHelpCenter: {
@@ -362,8 +415,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown in place of settings that need a Help Center to be picked",
   },
   intercomCollectionsLoadError: {
-    defaultMessage: "Failed to load Intercom collections.",
-    id: "r+NBEs0dk/",
+    defaultMessage: "Couldn't load Intercom collections.",
+    id: "cdUlrOR0kw",
     description: "Error in place of the picker of Intercom collections",
   },
   allCollections: {
@@ -417,8 +470,8 @@ export const connectorSettingsMessages = defineMessages({
   },
   customerIoContentHint: {
     defaultMessage:
-      "Leave everything unchecked to discover all broadcasts, campaigns, newsletters, and transactional messages. Tick a resource for all its actions, or expand it to pick individual actions. Push only updates content — it never sends.",
-    id: "pQMtZAPdGU",
+      "Leave everything unchecked to discover all broadcasts, campaigns, newsletters, and transactional messages. Tick a resource for all its actions, or expand it to pick individual actions. Push only updates content and never sends.",
+    id: "hh30auw9Ap",
     description: "Help text below the Customer.io content tree",
   },
   existingTranslations: {
@@ -483,8 +536,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Shown while the Sanity document types load",
   },
   documentTypesLoadError: {
-    defaultMessage: "Failed to load document types.",
-    id: "JQPZ+F3wvC",
+    defaultMessage: "Couldn't load document types.",
+    id: "PL6f55wrS+",
     description: "Error in place of the picker of Sanity document types",
   },
   noDocumentTypes: {
@@ -631,41 +684,9 @@ export const connectorSettingsMessages = defineMessages({
     description: "Checkbox in the Braze template settings of an automation",
   },
   brazeLibraryLoadError: {
-    defaultMessage: "Failed to load Braze library.",
-    id: "dOLMhrG51C",
+    defaultMessage: "Couldn't load the Braze library.",
+    id: "VZBQn595Nb",
     description: "Error in place of the pickers of Braze content",
-  },
-  loadingActions: {
-    defaultMessage: "Loading actions…",
-    id: "bAsyeaFLXa",
-    description: "Shown while the messages inside a Customer.io campaign load",
-  },
-  actionsLoadError: {
-    defaultMessage: "Could not load message actions.",
-    id: "wiMtUoub6P",
-    description: "Error in place of the messages inside a Customer.io campaign",
-  },
-  noActions: {
-    defaultMessage:
-      "No localizable actions. Selecting this item will not import any file until a default-language email, in-app, push, SMS, Slack, Twilio, or WhatsApp action exists.",
-    id: "hC9Y6rItNK",
-    description: "Shown when a Customer.io campaign has no messages that can be translated",
-  },
-  dragAndDrop: {
-    defaultMessage: "Drag-and-drop",
-    id: "TSmyUe7iG2",
-    description:
-      "Says why a Mailchimp template cannot be imported: it was made in the drag-and-drop editor",
-  },
-  connectMailchimpFirst: {
-    defaultMessage: "Connect Mailchimp in Integrations before choosing content.",
-    id: "zZ6GS8j+xd",
-    description: "Shown in place of the Mailchimp content tree when Mailchimp is not connected",
-  },
-  mailchimpContentLoadError: {
-    defaultMessage: "Could not load Mailchimp content.",
-    id: "DZaBB5wTXx",
-    description: "Error in place of the Mailchimp content tree",
   },
   brazeCampaignPermissions: {
     defaultMessage:
@@ -706,8 +727,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Checkbox in the Braze campaign settings of an automation",
   },
   brazeCampaignsLoadError: {
-    defaultMessage: "Failed to load Braze campaigns.",
-    id: "yXp07ippqa",
+    defaultMessage: "Couldn't load Braze campaigns.",
+    id: "ev7szxQm0k",
     description: "Error in place of the pickers of Braze campaigns",
   },
   mailchimpExistingHint: {
@@ -716,28 +737,6 @@ export const connectorSettingsMessages = defineMessages({
     id: "wBO1Jc8DAe",
     description:
       "Help text for the choice about translations that Mailchimp already has. {pattern} shows how the copies are named.",
-  },
-  selectedCount: {
-    defaultMessage: "{count, number} selected",
-    id: "5ZfUhnjvRK",
-    description: "How many items of a group of marketing content are ticked",
-  },
-  selectItem: {
-    defaultMessage: "Select {name}",
-    id: "P29DSZAjUI",
-    description: "Screen reader name of the checkbox beside one item of marketing content",
-  },
-  collapseItem: {
-    defaultMessage: "Collapse {name}",
-    id: "AaKhNUwIjM",
-    description:
-      "Screen reader name of the button that hides the items of a group. {name} is the group.",
-  },
-  expandItem: {
-    defaultMessage: "Expand {name}",
-    id: "VSpBl8itDc",
-    description:
-      "Screen reader name of the button that shows the items of a group. {name} is the group.",
   },
   sourceLanguage: {
     defaultMessage: "{language} (source)",
@@ -793,103 +792,6 @@ export const connectorSettingsMessages = defineMessages({
     description:
       "Help text below the language tag field. BCP-47 is the standard for language tags.",
   },
-  defaultLanguageAction: {
-    defaultMessage: "{type} · Default",
-    id: "W6iXjKufaO",
-    description: "Beside a Customer.io message: its type, and that it is in the default language",
-  },
-  hiddenVariants: {
-    defaultMessage:
-      "{count, plural, one {# translated variant hidden.} other {# translated variants hidden.}}",
-    id: "djyh/pQj6Q",
-    description: "Says how many translations of Customer.io messages are not listed",
-  },
-  broadcastsLoadError: {
-    defaultMessage: "Could not load broadcasts.",
-    id: "uBIFceGZhW",
-    description: "Error in place of the Customer.io broadcasts",
-  },
-  campaignsLoadError: {
-    defaultMessage: "Could not load campaigns.",
-    id: "ddhH+e2AKg",
-    description: "Error in place of the Customer.io campaigns",
-  },
-  newslettersLoadError: {
-    defaultMessage: "Could not load newsletters.",
-    id: "C8UDV2DRl7",
-    description: "Error in place of the Customer.io newsletters",
-  },
-  transactionalLoadError: {
-    defaultMessage: "Could not load transactional messages.",
-    id: "9ZVN4wDScp",
-    description: "Error in place of the Customer.io transactional messages",
-  },
-  noMailchimpCampaigns: {
-    defaultMessage: "No importable campaigns found.",
-    id: "XdeYllasff",
-    description: "Shown when Mailchimp has no campaigns that can be imported",
-  },
-  noMailchimpTemplates: {
-    defaultMessage: "No importable templates found.",
-    id: "sc6Lw3k/N5",
-    description: "Shown when Mailchimp has no templates that can be imported",
-  },
-  groupBroadcasts: {
-    defaultMessage: "Broadcasts",
-    id: "BnqbUFkzUs",
-    description: "Group of Customer.io broadcasts in a content tree",
-  },
-  groupCampaigns: {
-    defaultMessage: "Campaigns",
-    id: "FZQnAPxFAi",
-    description: "Group of marketing campaigns in a content tree",
-  },
-  groupNewsletters: {
-    defaultMessage: "Newsletters",
-    id: "+fMxDOP7jb",
-    description: "Group of Customer.io newsletters in a content tree",
-  },
-  groupTransactional: {
-    defaultMessage: "Transactional",
-    id: "uAcj/jU/JY",
-    description: "Group of Customer.io transactional messages in a content tree",
-  },
-  groupEmails: {
-    defaultMessage: "Emails",
-    id: "RdCu21oBlr",
-    description: "Group of HubSpot emails in a content tree",
-  },
-  groupBlogPosts: {
-    defaultMessage: "Blog posts",
-    id: "RXK64qHpWo",
-    description: "Group of HubSpot blog posts in a content tree",
-  },
-  groupForms: {
-    defaultMessage: "Forms",
-    id: "/fpLDXt48Y",
-    description: "Group of HubSpot forms in a content tree",
-  },
-  groupTemplates: {
-    defaultMessage: "Templates",
-    id: "KWLOG1feIp",
-    description: "Group of Mailchimp templates in a content tree",
-  },
-  policySeedEmpty: {
-    defaultMessage: "Only empty locales",
-    id: "PK2/olZEb+",
-    description: "Choice about existing translations: import them only where the project has none",
-  },
-  policyRefreshImported: {
-    defaultMessage: "Refresh imported locales",
-    id: "2BX08B4gB1",
-    description:
-      "Choice about existing translations: also update the ones that came from the connected tool",
-  },
-  policyOverwriteAll: {
-    defaultMessage: "Overwrite all locales",
-    id: "U3WV6ppGKo",
-    description: "Choice about existing translations: replace what the project has",
-  },
   summaryChooseDataset: {
     defaultMessage: "Choose a dataset to detect locale documents",
     id: "Ucr+MKnatt",
@@ -908,8 +810,8 @@ export const connectorSettingsMessages = defineMessages({
       "Summary of the Locales collection section. {documentType} is the Sanity document type.",
   },
   summaryNoMatches: {
-    defaultMessage: "No matching documents — try other field names",
-    id: "h+VFLBDNBl",
+    defaultMessage: "No matching documents. Try other field names",
+    id: "WAZF70CppR",
     description: "Summary of the Locales collection section when custom settings find no languages",
   },
   summaryNoLocales: {

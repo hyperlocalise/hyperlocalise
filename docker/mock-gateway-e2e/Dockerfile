@@ -12,7 +12,7 @@ RUN apk add --no-cache openssl \
         -keyout ca-key.pem -out ca.pem \
     && openssl req -newkey rsa:2048 -nodes -subj "/CN=mock-gateway" \
         -keyout server-key.pem -out server.csr \
-    && names="$(node --input-type=module -e 'import { ROUTES } from "/app/routes.mjs"; console.log(Object.keys(ROUTES).map((host) => `DNS:${host}`).join())')" \
+    && names="$(node --input-type=module -e 'import { ROUTES, WEBSITE_DOMAIN } from "/app/routes.mjs"; console.log([...Object.keys(ROUTES), `*.${WEBSITE_DOMAIN}`].map((host) => `DNS:${host}`).join())')" \
     && printf "subjectAltName=%s\nextendedKeyUsage=serverAuth\n" "$names" > server.ext \
     && openssl x509 -req -in server.csr -CA ca.pem -CAkey ca-key.pem -CAcreateserial -days 3650 \
         -extfile server.ext -out server.pem \
@@ -21,6 +21,6 @@ RUN apk add --no-cache openssl \
     && mkdir /ca && chown node:node /ca
 COPY docker/mock-gateway-e2e/dns.mjs docker/mock-gateway-e2e/server.mjs /app/
 USER node
-# 443: the services, over HTTPS. 53: DNS. 4070: the test controls, over plain HTTP.
-EXPOSE 443 53/udp 4070
+# 443: the services, over HTTPS. 53: DNS. 4070: the test controls, over plain HTTP. 4071: the proxy.
+EXPOSE 443 53/udp 4070 4071
 CMD ["node", "/app/server.mjs"]

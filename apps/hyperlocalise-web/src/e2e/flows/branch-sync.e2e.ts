@@ -12,7 +12,7 @@
  */
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -33,7 +33,7 @@ import {
   branchRow,
   confirmMerge,
   createBranch,
-  hideRemovedSwitch,
+  hideRemovedCheckbox,
   holdImport,
   openBranchesPage,
   openMergeDialog,
@@ -86,6 +86,7 @@ describe("syncing a version branch from its parent", () => {
     expect(await readLastSyncedAt(project.projectId, BRANCH)).toBeNull();
   }, TEST_TIMEOUT_MS);
 
+  // @journey branch.sync
   it(
     "brings in the parent's changes, keeps the branch's, and leaves no conflict to merge",
     async () => {
@@ -117,12 +118,13 @@ describe("syncing a version branch from its parent", () => {
         ...NO_CHANGES,
         changed: 1,
       });
-      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
       expect(await readStrings(projectId, "main")).toEqual(synced);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.sync.clash
   it(
     "keeps the branch's translation when both sides changed it, and writes nothing on a second sync",
     async () => {
@@ -154,6 +156,7 @@ describe("syncing a version branch from its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.sync.removed
   it(
     "does not bring back strings the branch deleted or hid, even when the parent rewords them",
     async () => {
@@ -184,6 +187,7 @@ describe("syncing a version branch from its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.sync.removed
   it(
     "does not bring back strings after the branch replaced all it had synced",
     async () => {
@@ -201,6 +205,7 @@ describe("syncing a version branch from its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.sync.removed
   it(
     "leaves out a string the parent removed, and brings it in once the parent restores it",
     async () => {
@@ -227,6 +232,7 @@ describe("syncing a version branch from its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.sync.removed
   it(
     "keeps a string the parent removed on the branch, and does not merge it back",
     async () => {
@@ -243,13 +249,14 @@ describe("syncing a version branch from its parent", () => {
 
       const branchesPage = await openBranchesPage(page, project);
       const dialog = await openMergeDialog(page, branchesPage, BRANCH, NO_CHANGES);
-      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
       expect(await readStrings(projectId, "main")).toEqual({ ...shown, help });
       expect(await readHiddenKeys(projectId, "main")).toEqual(["help"]);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.sync.removed
   it(
     "merges the removals the branch made before and after a sync",
     async () => {
@@ -278,14 +285,15 @@ describe("syncing a version branch from its parent", () => {
         changed: 1,
         removed: 2,
       });
-      await hideRemovedSwitch(dialog).click();
-      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBase);
+      await hideRemovedCheckbox(dialog).click();
+      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
       expect(await readStrings(projectId, "main")).toEqual({ ...onMain, pay });
       expect(await readHiddenKeys(projectId, "main")).toEqual(["help", "promo"]);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.sync
   it(
     "brings in on the next sync what an import on the parent saved after this one",
     async () => {
@@ -313,6 +321,7 @@ describe("syncing a version branch from its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.sync.clash
   it(
     "keeps a translation approved when the parent reworded the string and approved it again",
     async () => {
@@ -334,12 +343,13 @@ describe("syncing a version branch from its parent", () => {
 
       const branchesPage = await openBranchesPage(page, project);
       const dialog = await openMergeDialog(page, branchesPage, BRANCH, NO_CHANGES);
-      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
       expect(await readStrings(projectId, "main")).toEqual(onMain);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.sync.clash
   it(
     "leaves a locked translation alone, and does not merge its old text over the parent's",
     async () => {
@@ -356,12 +366,13 @@ describe("syncing a version branch from its parent", () => {
 
       const branchesPage = await openBranchesPage(page, project);
       const dialog = await openMergeDialog(page, branchesPage, BRANCH, NO_CHANGES);
-      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
       expect(await readStrings(projectId, "main")).toEqual(onMain);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.sync.child
   it(
     "syncs a child branch from its own parent, not from main",
     async () => {
@@ -405,6 +416,7 @@ describe("syncing a version branch from its parent", () => {
     };
   }
 
+  // @journey branch.sync.refused
   it(
     "offers no sync on main or on a merged branch, and refuses both",
     async () => {
@@ -419,7 +431,7 @@ describe("syncing a version branch from its parent", () => {
       expect(await requestSync("main")).toBe(404);
 
       const dialog = await openMergeDialog(page, branchesPage, BRANCH, NO_CHANGES);
-      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
       await syncButton(branchesPage, BRANCH).waitFor({
         state: "detached",
         timeout: PAGE_TIMEOUT_MS,
@@ -433,6 +445,7 @@ describe("syncing a version branch from its parent", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.sync.refused
   it(
     "offers a translator no sync, and answers their request with 403",
     async () => {

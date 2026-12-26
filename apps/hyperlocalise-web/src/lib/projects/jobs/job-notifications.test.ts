@@ -281,6 +281,80 @@ describe("decideJobChangeNotification", () => {
   });
 });
 
+describe("a mark as urgent", () => {
+  const changed = { ...event, type: "job.urgency_changed" as const, actorUserId: "manager" };
+  const urgent = { ...job, isUrgent: true };
+
+  it("tells the owner of an open task that it, or a file in it, is urgent", () => {
+    for (const marked of [urgent, { ...job, urgentSourceFileIds: ["file-1"] }]) {
+      expect(decideJobChangeNotification(changed, marked)).toEqual({
+        type: "job_marked_urgent",
+        recipientUserId: "owner",
+        actorUserId: "manager",
+        dedupeKey: "job_marked_urgent:job_1:event_1",
+      });
+    }
+  });
+
+  it("stays quiet when nothing is urgent any more, and for the owner's own mark", () => {
+    expect(decideJobChangeNotification(changed, job)).toBeNull();
+    expect(decideJobChangeNotification({ ...changed, actorUserId: "owner" }, urgent)).toBeNull();
+    expect(decideJobChangeNotification(changed, { ...urgent, status: "succeeded" })).toBeNull();
+    expect(decideJobChangeNotification(changed, { ...urgent, ownerUserId: null })).toBeNull();
+  });
+});
+
+describe("a new due date", () => {
+  const changed = { ...event, type: "job.due_date_changed" as const };
+
+  it("tells the owner of an open task, unless they changed it themselves", () => {
+    expect(decideJobChangeNotification({ ...changed, actorUserId: "manager" }, job)).toEqual({
+      type: "job_due_changed",
+      recipientUserId: "owner",
+      actorUserId: "manager",
+      dedupeKey: "job_due_changed:job_1:event_1",
+    });
+    expect(decideJobChangeNotification({ ...changed, actorUserId: "owner" }, job)).toBeNull();
+  });
+
+  it("stays quiet for finished tasks, tasks without an owner and AI jobs", () => {
+    for (const quiet of [
+      { ...job, status: "succeeded" },
+      { ...job, ownerUserId: null },
+      { ...job, kind: "translation" },
+    ]) {
+      expect(decideJobChangeNotification({ ...changed, actorUserId: null }, quiet)).toBeNull();
+    }
+  });
+});
+
+describe("a failed job", () => {
+  const failed = {
+    ...event,
+    type: "job.status_changed" as const,
+    fromStatus: "running" as const,
+    toStatus: "failed" as const,
+    actorUserId: null,
+  };
+  const aiJob = { ...job, kind: "translation", status: "failed", ownerUserId: null };
+
+  it("tells whoever started it, or the author of the workflow that did", () => {
+    expect(decideJobChangeNotification(failed, aiJob)).toMatchObject({
+      type: "job_failed",
+      recipientUserIds: ["manager"],
+      dedupeKey: "job_failed:job_1:event_1",
+    });
+    expect(decideJobChangeNotification(failed, { ...aiJob, makerUserId: "author" })).toMatchObject({
+      recipientUserIds: ["author"],
+    });
+  });
+
+  it("tells nobody when it runs again already, or nobody is known to have started it", () => {
+    expect(decideJobChangeNotification(failed, { ...aiJob, status: "running" })).toBeNull();
+    expect(decideJobChangeNotification(failed, { ...aiJob, makerUserId: null })).toBeNull();
+  });
+});
+
 describe("decideJobDueReminder", () => {
   const now = new Date("2026-12-04T10:00:00Z");
 
@@ -347,6 +421,13 @@ describe("isJobChangeEventSilent", () => {
         toStatus: "queued",
         assigneeType: "user",
       }),
+    ).toBe(false);
+    expect(
+      isJobChangeEventSilent({
+        type: "job.details_changed",
+        toStatus: "queued",
+        assigneeType: "user",
+      }),
     ).toBe(true);
     expect(
       isJobChangeEventSilent({
@@ -373,7 +454,7 @@ describe("isJobChangeEventSilent", () => {
         toStatus: "failed",
         assigneeType: null,
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 });
 

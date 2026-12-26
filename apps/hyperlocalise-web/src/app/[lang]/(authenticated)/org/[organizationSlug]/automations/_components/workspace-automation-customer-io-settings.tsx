@@ -12,20 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
+import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
 
 import {
   CustomerIoResourceTree,
@@ -33,14 +26,6 @@ import {
   toggleCustomerIoTreeSelection,
 } from "./customer-io-resource-tree";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
-
-type ExistingTranslationPolicy = "seed_empty" | "refresh_imported" | "overwrite_all";
-
-const POLICY_LABELS: Record<ExistingTranslationPolicy, MessageDescriptor> = {
-  seed_empty: connectorSettingsMessages.policySeedEmpty,
-  refresh_imported: connectorSettingsMessages.policyRefreshImported,
-  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
-};
 
 export function WorkspaceAutomationCustomerIoSettings({
   organizationSlug,
@@ -53,15 +38,14 @@ export function WorkspaceAutomationCustomerIoSettings({
   customerIoConnected: boolean;
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
-  const intl = useIntl();
   const pickersEnabled = form.customerIoEnabled && customerIoConnected;
 
   return (
-    <div className="space-y-4">
-      <Text size="xsmall" tone="subtle">
+    <Rows spacing="2u">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...connectorSettingsMessages.customerIoScope} />
       </Text>
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Text tagName="span" size="small" weight="medium">
           <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
         </Text>
@@ -96,47 +80,20 @@ export function WorkspaceAutomationCustomerIoSettings({
             );
           }}
         />
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.customerIoContentHint} />
         </Text>
-      </div>
-
-      <Rows spacing="1u">
-        <Label htmlFor="customer-io-existing-translation-policy">
-          <FormattedMessage {...connectorSettingsMessages.existingTranslations} />
-        </Label>
-        <Select
-          value={form.customerIoExistingTranslationPolicy}
-          onValueChange={(policy) => {
-            if (
-              policy !== "seed_empty" &&
-              policy !== "refresh_imported" &&
-              policy !== "overwrite_all"
-            ) {
-              return;
-            }
-            onChange({ ...form, customerIoExistingTranslationPolicy: policy });
-          }}
-        >
-          <SelectTrigger id="customer-io-existing-translation-policy" width="full">
-            <SelectValue>
-              {intl.formatMessage(POLICY_LABELS[form.customerIoExistingTranslationPolicy])}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(
-              Object.entries(POLICY_LABELS) as Array<[ExistingTranslationPolicy, MessageDescriptor]>
-            ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
-                {intl.formatMessage(label)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Text size="xsmall" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.existingCustomerIoTranslationsHint} />
-        </Text>
       </Rows>
+
+      <ExistingTranslationsField
+        id="customer-io-existing-translation-policy"
+        label={<FormattedMessage {...connectorSettingsMessages.existingTranslations} />}
+        hint={
+          <FormattedMessage {...connectorSettingsMessages.existingCustomerIoTranslationsHint} />
+        }
+        value={form.customerIoExistingTranslationPolicy}
+        onChange={(policy) => onChange({ ...form, customerIoExistingTranslationPolicy: policy })}
+      />
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
@@ -147,6 +104,6 @@ export function WorkspaceAutomationCustomerIoSettings({
         />
         <FormattedMessage {...connectorSettingsMessages.overwriteCustomerIoTranslations} />
       </label>
-    </div>
+    </Rows>
   );
 }

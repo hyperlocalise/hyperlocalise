@@ -8,17 +8,18 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/workosflags"
 	"github.com/stretchr/testify/require"
 	"github.com/workos/workos-go/v11"
 )
 
 func TestWorkosWorkspaceFlagsEnabled(t *testing.T) {
-	flags := workosWorkspaceFlags{}
-	enabled, err := flags.Enabled(t.Context(), "org_1", "user_1", workspaceDomainsFlag)
+	flags := workosflags.Checker{}
+	enabled, err := flags.Enabled(t.Context(), "org_1", "user_1", workspaceQueryAgentRepliesFlag)
 	require.NoError(t, err)
 	require.False(t, enabled)
 
-	flags.client = workos.NewClient("sk_test", workos.WithBaseURL("https://api.workos.test"))
+	flags.Client = workos.NewClient("sk_test", workos.WithBaseURL("https://api.workos.test"))
 	enabled, err = flags.Enabled(t.Context(), "org_1", "user_1", " ")
 	require.NoError(t, err)
 	require.False(t, enabled)
@@ -32,36 +33,36 @@ func TestFlagSlugEnabledFromOrganizationAndUserLists(t *testing.T) {
 		case strings.Contains(r.URL.Path, "/organizations/"):
 			orgCalls++
 			if strings.Contains(r.URL.Path, "org_on") {
-				_, _ = w.Write([]byte(workosFlagListJSON(workspaceDomainsFlag, true)))
+				_, _ = w.Write([]byte(workosFlagListJSON(workspaceQueryAgentRepliesFlag, true)))
 				return
 			}
 			_, _ = w.Write([]byte(`{"data":[],"list_metadata":{"before":null,"after":null}}`))
 		case strings.Contains(r.URL.Path, "/user_management/users/"):
 			userCalls++
 			if strings.Contains(r.URL.Path, "user_on") {
-				_, _ = w.Write([]byte(workosFlagListJSON(workspaceDomainsFlag, true)))
+				_, _ = w.Write([]byte(workosFlagListJSON(workspaceQueryAgentRepliesFlag, true)))
 				return
 			}
-			_, _ = w.Write([]byte(`{"data":[{"object":"feature_flag","id":"flag_off","slug":"` + workspaceDomainsFlag + `","name":"Domains","enabled":false,"created_at":"2026-01-15T12:00:00.000Z","updated_at":"2026-01-15T12:00:00.000Z"}],"list_metadata":{"before":null,"after":null}}`))
+			_, _ = w.Write([]byte(`{"data":[{"object":"feature_flag","id":"flag_off","slug":"` + workspaceQueryAgentRepliesFlag + `","name":"Query agent replies","enabled":false,"created_at":"2026-01-15T12:00:00.000Z","updated_at":"2026-01-15T12:00:00.000Z"}],"list_metadata":{"before":null,"after":null}}`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
 	}))
 	t.Cleanup(server.Close)
-	flags := workosWorkspaceFlags{client: workos.NewClient("sk_test", workos.WithBaseURL(server.URL))}
+	flags := workosflags.Checker{Client: workos.NewClient("sk_test", workos.WithBaseURL(server.URL))}
 
-	enabled, err := flags.Enabled(t.Context(), "org_on", "user_off", workspaceDomainsFlag)
+	enabled, err := flags.Enabled(t.Context(), "org_on", "user_off", workspaceQueryAgentRepliesFlag)
 	require.NoError(t, err)
 	require.True(t, enabled)
 	require.Equal(t, 1, orgCalls)
 	require.Zero(t, userCalls)
 
-	enabled, err = flags.Enabled(t.Context(), "org_off", "user_on", workspaceDomainsFlag)
+	enabled, err = flags.Enabled(t.Context(), "org_off", "user_on", workspaceQueryAgentRepliesFlag)
 	require.NoError(t, err)
 	require.True(t, enabled)
 	require.Equal(t, 1, userCalls)
 
-	enabled, err = flags.Enabled(t.Context(), "org_off", "user_off", workspaceDomainsFlag)
+	enabled, err = flags.Enabled(t.Context(), "org_off", "user_off", workspaceQueryAgentRepliesFlag)
 	require.NoError(t, err)
 	require.False(t, enabled)
 }

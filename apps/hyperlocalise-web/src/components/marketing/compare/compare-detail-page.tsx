@@ -39,7 +39,6 @@ import {
   CompareBand,
   CompareHeroShell,
   MeshPanel,
-  ON_MESH_SECONDARY_BUTTON_CLASS,
   SUPPORT_ORDER,
   SUPPORT_STYLES,
   SectionIntro,
@@ -287,7 +286,6 @@ function DetailHero({
           <div className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center">
             <Button
               shape="pill"
-              className="px-5"
               render={<a href={REQUEST_DEMO_URL} rel="noopener noreferrer" target="_blank" />}
               size="lg"
             >
@@ -295,7 +293,8 @@ function DetailHero({
             </Button>
             {integrationHref ? (
               <Button
-                className={ON_MESH_SECONDARY_BUTTON_CLASS}
+                shape="pill"
+                surface="dark"
                 render={<Link href={integrationHref} />}
                 size="lg"
                 variant="outline"
@@ -952,8 +951,8 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
           </p>
           <MarketingConversionCtaButtons
             className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row"
-            primaryButtonClassName="rounded-full px-5"
-            secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
+            shape="pill"
+            surface="dark"
           />
         </MeshPanel>
         <p className="mx-auto mt-8 max-w-3xl text-center text-xs leading-5 text-muted-foreground">

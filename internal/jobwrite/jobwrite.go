@@ -1,5 +1,5 @@
 // Package jobwrite writes `jobs` rows and records their changes (creation, a new status, assignee,
-// due date, title or description) in job_change_events in the same transaction, so outbound
+// due date, urgency, title or description) in job_change_events in the same transaction, so outbound
 // webhooks, Job changed workflows and the `job_available` notice hear about every change and never
 // about one that rolled back.
 //
@@ -22,6 +22,7 @@ const (
 	EventStatusChanged   = "job.status_changed"
 	EventAssigneeChanged = "job.assignee_changed"
 	EventDueDateChanged  = "job.due_date_changed"
+	EventUrgencyChanged  = "job.urgency_changed"
 	EventDetailsChanged  = "job.details_changed"
 )
 
@@ -35,8 +36,10 @@ type Row struct {
 	OwnerUserID    *string
 	AssigneeType   *string
 	DueAt          *time.Time
-	Title          *string
-	Description    *string
+	// Urgency is whether the job is marked as urgent, and which of its files are. Only its changes matter.
+	Urgency     string
+	Title       *string
+	Description *string
 }
 
 // ChangeTypes names what changed between two states of one job.
@@ -50,6 +53,9 @@ func ChangeTypes(before, after Row) []string {
 	}
 	if !sameOptionalTime(before.DueAt, after.DueAt) {
 		types = append(types, EventDueDateChanged)
+	}
+	if before.Urgency != after.Urgency {
+		types = append(types, EventUrgencyChanged)
 	}
 	if !SameOptionalString(before.Title, after.Title) || !SameOptionalString(before.Description, after.Description) {
 		types = append(types, EventDetailsChanged)
@@ -77,6 +83,7 @@ func sameOptionalTime(a, b *time.Time) bool {
 const trackedColumnsAs = `j.id as t_id, j.organization_id::text as t_organization_id, j.project_id as t_project_id,
             j.kind::text as t_kind, j.status::text as t_status, j.owner_user_id::text as t_owner_user_id,
             j.assignee_type::text as t_assignee_type, j.due_at as t_due_at,
+            j.is_urgent::text || array_to_string(j.urgent_source_file_ids, ',') as t_urgency,
             j.input_payload->'metadata'->>'title' as t_title,
             j.input_payload->'metadata'->>'description' as t_description`
 
@@ -94,9 +101,9 @@ func UpdateTracked(ctx context.Context, tx pgx.Tx, actorUserID, set, where strin
             returning `+trackedColumnsAs+`
         )
         select b.t_id, b.t_organization_id, b.t_project_id, b.t_kind, b.t_status, b.t_owner_user_id,
-            b.t_assignee_type, b.t_due_at, b.t_title, b.t_description,
+            b.t_assignee_type, b.t_due_at, b.t_urgency, b.t_title, b.t_description,
             a.t_id, a.t_organization_id, a.t_project_id, a.t_kind, a.t_status, a.t_owner_user_id,
-            a.t_assignee_type, a.t_due_at, a.t_title, a.t_description
+            a.t_assignee_type, a.t_due_at, a.t_urgency, a.t_title, a.t_description
         from after a join before b on b.t_id = a.t_id
         order by a.t_id`, args...)
 	if err != nil {
@@ -108,9 +115,9 @@ func UpdateTracked(ctx context.Context, tx pgx.Tx, actorUserID, set, where strin
 		var c change
 		if err := rows.Scan(
 			&c.before.ID, &c.before.OrganizationID, &c.before.ProjectID, &c.before.Kind, &c.before.Status,
-			&c.before.OwnerUserID, &c.before.AssigneeType, &c.before.DueAt, &c.before.Title, &c.before.Description,
+			&c.before.OwnerUserID, &c.before.AssigneeType, &c.before.DueAt, &c.before.Urgency, &c.before.Title, &c.before.Description,
 			&c.after.ID, &c.after.OrganizationID, &c.after.ProjectID, &c.after.Kind, &c.after.Status,
-			&c.after.OwnerUserID, &c.after.AssigneeType, &c.after.DueAt, &c.after.Title, &c.after.Description,
+			&c.after.OwnerUserID, &c.after.AssigneeType, &c.after.DueAt, &c.after.Urgency, &c.after.Title, &c.after.Description,
 		); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("scan updated job: %w", err)

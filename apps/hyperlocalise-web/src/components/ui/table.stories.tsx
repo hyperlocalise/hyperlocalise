@@ -10,17 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { NoValue } from "./no-value";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Badge } from "./badge";
 import { Button } from "./button";
+import { Checkbox } from "./checkbox";
 import { Rows } from "./layout/rows";
 import {
   Table,
   TableBody,
   TableCell,
+  TableDetailRow,
   TableGroupRow,
   TableHead,
   TableHeader,
@@ -34,6 +37,21 @@ import {
 const meta = {
   title: "UI/Table",
   component: Table,
+  subcomponents: {
+    TableHeader,
+    TableBody,
+    TableRow,
+    TableHead,
+    TableCell,
+    TableRowHeader,
+    TableDetailRow,
+    TableGroupRow,
+    TableStateRow,
+    TableLoadingRows,
+  },
+  tags: ["autodocs"],
+  args: { density: "default", frame: "outline", layout: "auto", rowHover: true },
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof Table>;
 
 export default meta;
@@ -76,6 +94,19 @@ function LanguageRows() {
   ));
 }
 
+/** Name it with `aria-label`. Numbers line up with `numeric`, and `TableRowHeader` names a row. */
+export const Default: Story = {
+  render: (args) => (
+    <Table {...args} aria-label="Languages">
+      <LanguageHeader />
+      <TableBody>
+        <LanguageRows />
+      </TableBody>
+    </Table>
+  ),
+};
+
+/** `compact` for long tables that people scan, and `comfortable` for a few rows. */
 export const Densities: Story = {
   render: () => (
     <Rows spacing="3u">
@@ -136,6 +167,7 @@ function SortableTable() {
   );
 }
 
+/** `sort` and `onSort` on a `TableHead` make its name a button. */
 export const Sortable: Story = {
   render: () => <SortableTable />,
   play: async ({ canvasElement }) => {
@@ -154,6 +186,7 @@ export const Sortable: Story = {
   },
 };
 
+/** `maxHeight` with `stickyHeader` for long tables. `minWidth` lets wide ones scroll sideways. */
 export const StickyHeaderAndScrolling: Story = {
   render: () => (
     <div style={{ width: 420 }}>
@@ -197,6 +230,7 @@ export const StickyHeaderAndScrolling: Story = {
   },
 };
 
+/** `TableGroupRow` names the rows below it. With `onToggle` it also opens and closes them. */
 export const Groups: Story = {
   render: function GroupsStory() {
     const [collapsed, setCollapsed] = useState(false);
@@ -238,7 +272,9 @@ export const Groups: Story = {
             <TableRowHeader mono weight="regular">
               cart.title
             </TableRowHeader>
-            <TableCell>—</TableCell>
+            <TableCell>
+              <NoValue />
+            </TableCell>
             <TableCell>カート</TableCell>
           </TableRow>
         </TableBody>
@@ -247,8 +283,54 @@ export const Groups: Story = {
   },
 };
 
+/** `TableDetailRow` slides open under a row. The row's name is the button that opens it. */
+export const DetailRows: Story = {
+  render: function Render(args) {
+    const [open, setOpen] = useState<string | null>("ja-JP");
+    return (
+      <Table {...args} aria-label="Languages">
+        <LanguageHeader />
+        <TableBody>
+          {LANGUAGES.flatMap((language) => [
+            <TableRow key={language.code}>
+              <TableRowHeader>
+                <Button
+                  variant="link"
+                  size="xs"
+                  aria-expanded={open === language.code}
+                  onClick={() => setOpen(open === language.code ? null : language.code)}
+                >
+                  {language.name}
+                </Button>
+              </TableRowHeader>
+              <TableCell mono>{language.code}</TableCell>
+              <TableCell numeric>{language.strings}</TableCell>
+              <TableCell numeric>{language.reviewed}</TableCell>
+              <TableCell>{language.status}</TableCell>
+            </TableRow>,
+            <TableDetailRow
+              key={`${language.code}-details`}
+              colSpan={5}
+              open={open === language.code}
+            >
+              {`${language.strings - language.reviewed} strings still need review.`}
+            </TableDetailRow>,
+          ])}
+        </TableBody>
+      </Table>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("644 strings still need review.")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "French" }));
+    await expect(canvas.getByText("94 strings still need review.")).toBeInTheDocument();
+  },
+};
+
 /** On a phone each row stacks its cells, and every value shows its column's name. */
 export const StackedOnPhones: Story = {
+  tags: ["!autodocs"],
   globals: { viewport: { value: "mobile1", isRotated: false } },
   render: () => (
     <Table frame="outline" rowHover stackBelow="medium" aria-label="Languages">
@@ -276,6 +358,79 @@ export const StackedOnPhones: Story = {
   ),
 };
 
+/** Numbers keep their columns on a phone. The first column stays while the others slide. */
+export const FirstColumnStays: Story = {
+  tags: ["!autodocs"],
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  render: () => (
+    <Table frame="outline" stickyFirstColumn minWidth="large" aria-label="Languages">
+      <LanguageHeader />
+      <TableBody>
+        {LANGUAGES.map((language) => (
+          <TableRow key={language.code}>
+            <TableRowHeader>{language.name}</TableRowHeader>
+            <TableCell mono tone="subtle">
+              {language.code}
+            </TableCell>
+            <TableCell numeric>{language.strings}</TableCell>
+            <TableCell numeric>{language.reviewed}</TableCell>
+            <TableCell>
+              <Badge variant="outline">{language.status}</Badge>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const table = canvas.getByRole("table", { name: "Languages" });
+    const container = table.parentElement;
+    if (!container) throw new Error("The table has no container.");
+    const [first] = canvas.getAllByRole("rowheader");
+    if (!first) throw new Error("The table has no rows.");
+    const start = first.getBoundingClientRect().left;
+    await waitFor(() => expect(container).toHaveAttribute("data-more-end"));
+    const isRtl = getComputedStyle(container).direction === "rtl";
+    container.scrollLeft = container.scrollWidth * (isRtl ? -1 : 1);
+    await waitFor(() => expect(container).not.toHaveAttribute("data-more-end"));
+    await expect(Math.abs(first.getBoundingClientRect().left - start)).toBeLessThan(2);
+  },
+};
+
+/** With `stackAtStart`, a checkbox stays beside the values of its row. */
+export const StackedWithSelection: Story = {
+  tags: ["!autodocs"],
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  render: () => (
+    <Table frame="outline" rowHover stackBelow="medium" aria-label="Languages">
+      <TableHeader background="muted">
+        <TableRow>
+          <TableHead width="icon" hideLabel>
+            Select
+          </TableHead>
+          <TableHead>Language</TableHead>
+          <TableHead numeric>Strings</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {LANGUAGES.map((language, index) => (
+          <TableRow key={language.code} selected={index === 0}>
+            <TableCell stackAtStart>
+              <Checkbox defaultChecked={index === 0} aria-label={`Select ${language.name}`} />
+            </TableCell>
+            <TableRowHeader>{language.name}</TableRowHeader>
+            <TableCell label="Strings" numeric>
+              {language.strings}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+};
+
+/** `TableLoadingRows` keeps the room for the rows, and `TableStateRow` stands in for them. */
 export const LoadingEmptyAndError: Story = {
   render: () => (
     <Rows spacing="3u">
@@ -318,13 +473,5 @@ export const LoadingEmptyAndError: Story = {
         </TableBody>
       </Table>
     </Rows>
-  ),
-};
-
-export const RightToLeft: Story = {
-  render: () => (
-    <div dir="rtl">
-      <SortableTable />
-    </div>
   ),
 };

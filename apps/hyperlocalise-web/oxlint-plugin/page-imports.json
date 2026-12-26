@@ -1,0 +1,69 @@
+{
+  "src/components/app-shell/app-shell-breadcrumb.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell"
+  ],
+  "src/components/app-shell/app-shell-client.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta"
+  ],
+  "src/components/app-shell/app-shell-command-menu-actions.ts": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-config"
+  ],
+  "src/components/app-shell/app-shell-command-menu-content.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflows-api",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/job-row",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-view-helpers",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/workspace-jobs-query"
+  ],
+  "src/components/app-shell/app-shell-command-menu.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-active-tms-provider",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-live-projects"
+  ],
+  "src/components/app-shell/app-shell-navigation.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications-api",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell"
+  ],
+  "src/components/app-shell/app-shell.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/org-tms-query-provider",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-active-tms-provider"
+  ],
+  "src/components/app-shell/chat-dock/chat-dock-panel.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-conversation-message-list",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-reply-composer"
+  ],
+  "src/components/app-shell/chat-dock/chat-dock.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api"
+  ],
+  "src/components/app-shell/crowdin-user-pat-connect-dialog.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta"
+  ],
+  "src/components/app-shell/tms-user-connection-prompt.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta"
+  ],
+  "src/components/app-shell/vendor-shell-client.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/leave-workspace-dialog"
+  ],
+  "src/components/content-editor/guideline/use-content-editor-guidance.ts": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell"
+  ],
+  "src/components/content-editor/issues/content-editor-editor-issues-section.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog"
+  ],
+  "src/components/content-editor/issues/content-editor-linked-issues-dialog.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog"
+  ],
+  "src/components/content-editor/issues/content-editor-string-queries-panel.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-issue-grouped-list"
+  ],
+  "src/components/marketing/product/visual-workflow-playground.tsx": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor"
+  ],
+  "src/lib/seo/llms-content.ts": [
+    "src/app/[lang]/(marketing)/localisation-audit/localisation-audit-route-metadata",
+    "src/app/[lang]/(marketing)/product/[slug]/product-route-metadata",
+    "src/app/[lang]/(marketing)/startups/startups-route-metadata",
+    "src/app/[lang]/(marketing)/use-cases/[slug]/use-case-route-metadata"
+  ]
+}

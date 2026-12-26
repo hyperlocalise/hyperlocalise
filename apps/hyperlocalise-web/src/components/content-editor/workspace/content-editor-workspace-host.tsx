@@ -54,7 +54,7 @@ import {
 } from "react-resizable-panels";
 
 import { Button } from "@/components/ui/button";
-import { Title } from "@/components/ui/typography";
+import { Title, Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { PopoutDocumentContext } from "@/components/ui/popout-document";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -64,45 +64,44 @@ import { ContentEditorLayoutOnboarding } from "./content-editor-layout-onboardin
 import { contentEditorLayoutOnboardingMessages as onboardingMessages } from "./content-editor-layout-onboarding.messages";
 import { ContentEditorLayoutPanelMenu } from "./content-editor-layout-panel-menu";
 import { ContentEditorLayoutToasts } from "./content-editor-layout-toasts";
-import { ContentEditorViewBadge } from "./content-editor-view-badge";
-import { contentEditorLayoutMessages as layoutMessages } from "./content-editor-layout.messages";
-import { ContentEditorWorkspaceCompass } from "./content-editor-workspace-compass";
-import { contentEditorWorkspaceCompassMessages as compassMessages } from "./content-editor-workspace-compass.messages";
+import { ContentEditorViewBadge } from "@/packages/content-editor/arranging-panels/panel-badge";
+import { contentEditorLayoutMessages as layoutMessages } from "@/packages/content-editor/arranging-panels/layout.messages";
+import { ContentEditorWorkspaceCompass } from "@/packages/content-editor/arranging-panels/docking-compass";
+import { contentEditorWorkspaceCompassMessages as compassMessages } from "@/packages/content-editor/arranging-panels/docking-compass.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
-import { useContentEditorDragThreshold } from "./use-content-editor-drag-threshold";
+import { useContentEditorDragThreshold } from "@/packages/content-editor/arranging-panels/use-drag-threshold";
 import { CONTENT_EDITOR_WORKSPACE_ID, isRightToLeft } from "./content-editor-workspace-dom";
 import {
   contentEditorDropPlaceFromModel,
   formatContentEditorDropPlace,
   panelName,
   type ContentEditorDropPlace,
-} from "./content-editor-workspace-drop-place";
+} from "@/packages/content-editor/arranging-panels/drop-place";
 import { contentEditorWorkspaceHostMessages as messages } from "./content-editor-workspace-host.messages";
 import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
-import { isContentEditorLayoutChangeBlockedByLock } from "./store/content-editor-layout-store";
+import { isContentEditorLayoutChangeBlockedByLock } from "@/packages/content-editor/arranging-panels/layout-store";
 import {
   CONTENT_EDITOR_VIEWS,
   getContentEditorView,
   type ContentEditorViewDefinition,
-} from "./views/content-editor-view-registry";
+} from "@/packages/content-editor/arranging-panels/panels";
 import { ContentEditorViewOutlet } from "./views/content-editor-view-outlet";
 import { useViewAvailabilityContext } from "./views/use-content-editor-view-availability";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
-  contentEditorLayoutFamilyForFileFamily,
   isContentEditorViewId,
   type ContentEditorLayoutModel,
   type ContentEditorLayoutTab,
   type ContentEditorLayoutTabData,
   type ContentEditorLayoutTabset,
   type ContentEditorLayoutTabsetData,
-} from "./views/content-editor-workspace-layout-model";
-import { selectFileFamily, selectViewBadge } from "./views/content-editor-workspace-view-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
+import { selectViewBadge } from "./views/content-editor-workspace-view-model";
 
 import {
   ContentEditorEditorPanelSkeleton,
   ContentEditorIntelligencePanelSkeleton,
-} from "./content-editor-workspace-skeleton";
+} from "@/packages/content-editor/arranging-panels/panel-skeletons";
 import { ContentEditorSideBySidePanelSkeleton } from "../side-by-side/content-editor-side-by-side-panel";
 
 /*
@@ -129,10 +128,10 @@ export const ContentEditorWorkspacePopoutsContext = createContext<PopoutWindows<
 
 // Tabs placed beside the content stack into a 46px rail of icons, like today's Details rail.
 const HEADER_CLASS_NAME =
-  "flex shrink-0 items-center gap-1 border-b border-border bg-background px-1 data-[tab-placement=left]:flex-col-reverse data-[tab-placement=left]:justify-end data-[tab-placement=left]:border-e data-[tab-placement=left]:border-b-0 data-[tab-placement=left]:bg-muted/40 data-[tab-placement=left]:px-0 data-[tab-placement=left]:py-1.5 data-[tab-placement=right]:flex-col-reverse data-[tab-placement=right]:justify-end data-[tab-placement=right]:border-s data-[tab-placement=right]:border-b-0 data-[tab-placement=right]:bg-muted/40 data-[tab-placement=right]:px-0 data-[tab-placement=right]:py-1.5";
+  "flex shrink-0 items-center gap-1 border-b border-border bg-background px-1 data-[tab-placement=left]:flex-col-reverse data-[tab-placement=left]:justify-end data-[tab-placement=left]:border-e data-[tab-placement=left]:border-b-0 data-[tab-placement=left]:bg-muted-faint data-[tab-placement=left]:px-0 data-[tab-placement=left]:py-1.5 data-[tab-placement=right]:flex-col-reverse data-[tab-placement=right]:justify-end data-[tab-placement=right]:border-s data-[tab-placement=right]:border-b-0 data-[tab-placement=right]:bg-muted-faint data-[tab-placement=right]:px-0 data-[tab-placement=right]:py-1.5";
 
 const RAIL_TAB_CLASS_NAME =
-  "in-data-[tab-placement=left]:size-9 in-data-[tab-placement=left]:justify-center in-data-[tab-placement=left]:rounded-lg in-data-[tab-placement=left]:px-0 in-data-[tab-placement=right]:size-9 in-data-[tab-placement=right]:justify-center in-data-[tab-placement=right]:rounded-lg in-data-[tab-placement=right]:px-0 in-data-[tab-placement=left]:data-tab-selected:bg-background in-data-[tab-placement=left]:data-tab-selected:shadow-resting in-data-[tab-placement=left]:data-tab-selected:ring-1 in-data-[tab-placement=left]:data-tab-selected:ring-border in-data-[tab-placement=right]:data-tab-selected:bg-background in-data-[tab-placement=right]:data-tab-selected:shadow-resting in-data-[tab-placement=right]:data-tab-selected:ring-1 in-data-[tab-placement=right]:data-tab-selected:ring-border";
+  "in-data-[tab-placement=left]:size-9 in-data-[tab-placement=left]:justify-center in-data-[tab-placement=left]:rounded-lg in-data-[tab-placement=left]:px-0 in-data-[tab-placement=right]:size-9 in-data-[tab-placement=right]:justify-center in-data-[tab-placement=right]:rounded-lg in-data-[tab-placement=right]:px-0 in-data-[tab-placement=left]:data-tab-selected:bg-background in-data-[tab-placement=left]:data-tab-selected:shadow-resting in-data-[tab-placement=left]:data-tab-selected:ring-1 in-data-[tab-placement=left]:data-tab-selected:ring-inset in-data-[tab-placement=left]:data-tab-selected:ring-border in-data-[tab-placement=right]:data-tab-selected:bg-background in-data-[tab-placement=right]:data-tab-selected:shadow-resting in-data-[tab-placement=right]:data-tab-selected:ring-1 in-data-[tab-placement=right]:data-tab-selected:ring-inset in-data-[tab-placement=right]:data-tab-selected:ring-border";
 
 function isOnlyEditorTabset(tabset: ContentEditorLayoutTabset) {
   return tabset.tabs.length === 1 && tabset.tabs[0]?.data?.view === "segment";
@@ -177,7 +176,7 @@ const CLASS_NAMES: WorkspaceClassNames<TabData, TabsetData> = {
   tabList:
     "flex min-w-0 items-center gap-0.5 py-1 data-[tab-placement=top]:flex-1 data-[tab-placement=top]:overflow-x-auto data-[tab-placement=top]:px-1 data-[tab-placement=top]:[scrollbar-width:none] data-[tab-placement=bottom]:flex-1 data-[tab-placement=bottom]:overflow-x-auto data-[tab-placement=bottom]:px-1 data-[tab-placement=bottom]:[scrollbar-width:none] data-[tab-placement=left]:min-h-0 data-[tab-placement=left]:w-11.25 data-[tab-placement=left]:flex-1 data-[tab-placement=left]:flex-col data-[tab-placement=left]:gap-1 data-[tab-placement=right]:min-h-0 data-[tab-placement=right]:w-11.25 data-[tab-placement=right]:flex-1 data-[tab-placement=right]:flex-col data-[tab-placement=right]:gap-1",
   tab: cn(
-    "relative flex h-(--editor-header-h,2rem) min-w-0 shrink-0 cursor-default items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none select-none hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-tab-selected:bg-muted data-tab-selected:text-foreground",
+    "relative flex h-(--editor-header-h,2rem) min-w-0 shrink-0 cursor-default items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none select-none hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-tab-selected:bg-muted data-tab-selected:text-foreground",
     RAIL_TAB_CLASS_NAME,
     TAB_DROP_MARK_CLASS_NAME,
   ),
@@ -193,6 +192,8 @@ const CLASS_NAMES: WorkspaceClassNames<TabData, TabsetData> = {
 
 /** The slot of the tabset a component is rendered in, derived from the layout. */
 function useParentTabsetSlot() {
+  // Calls a store method: the React Compiler would cache its answer.
+  "use no memo";
   const tabset = useParentTabset();
   const layout = useContentEditorWorkspace().layout;
   return tabset ? layout.slotOf(tabset.id) : null;
@@ -234,7 +235,11 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
     const content = (
       <>
         <Icon className="size-4 shrink-0" aria-hidden />
-        <span className="max-w-40 truncate">{label}</span>
+        <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
+          {label}
+        </Text>
+        {/* The space keeps the name and the count two words for tools that read the text. */}
+        {badge ? " " : null}
         {badge ? <ContentEditorViewBadge badge={badge} /> : null}
         {/* Closing a panel only hides it; surfaces can't be closed, so they get no button. */}
         {locked ? null : (
@@ -289,7 +294,7 @@ const COLLAPSE_ICONS = {
 } as const;
 
 const HEADER_BUTTON_CLASS_NAME =
-  "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
+  "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-hidden";
 
 /** A sidebar panel's header: its name (the rail shows only icons), « / » and ⋯. */
 const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorkspaceSidebarHeader({
@@ -305,38 +310,46 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
   const canCollapse = Boolean(tabset && state?.isCollapsible && !state.isMaximized);
   const label = intl.formatMessage(messages.collapsePanel);
   return (
-    <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border ps-3 pe-1">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      minHeight="bar"
+      alignY="center"
+      spacing="0.5u"
+      border="bottom"
+      paddingStart="1.5u"
+      paddingEnd="0.5u"
+    >
       <Title
         tagName="h2"
         minWidth="0"
         flexSize="grow"
         lineClamp={1}
-        size="xxsmall"
-        weight="medium"
+        typographyRole="row-title"
         tone="content"
       >
         <FormattedMessage {...view.title} />
       </Title>
       {canCollapse ? (
-        <Button
-          type="button"
-          variant="quiet"
-          size="icon-compact"
-          aria-label={label}
-          title={label}
-          onClick={() => tabset?.collapse()}
-        >
-          <CollapseIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="quiet"
+                size="icon-compact"
+                aria-label={label}
+                onClick={() => tabset?.collapse()}
+              />
+            }
+          >
+            <CollapseIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
+          </TooltipTrigger>
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
       ) : null}
-      {tabset ? (
-        <ContentEditorLayoutPanelMenu
-          view={view}
-          tabsetId={tabset.id}
-          triggerClassName={HEADER_BUTTON_CLASS_NAME}
-        />
-      ) : null}
-    </div>
+      {tabset ? <ContentEditorLayoutPanelMenu view={view} tabsetId={tabset.id} /> : null}
+    </Box>
   );
 });
 
@@ -387,7 +400,6 @@ const ContentEditorWorkspaceTabsetPanelMenu = observer(
       <ContentEditorLayoutPanelMenu
         view={getContentEditorView(selected.data.view)}
         tabsetId={tabset.id}
-        triggerClassName={HEADER_BUTTON_CLASS_NAME}
       />
     );
   },
@@ -553,6 +565,7 @@ function ContentEditorDockedWorkspace({
   className,
   ...props
 }: WorkspaceProps<TabData, TabsetData>) {
+  const guidance = useContentEditorWorkspace().guidance;
   const containerRef = useRef<HTMLDivElement>(null);
   const { keyboardPlace, getKeyboardMoveAnnouncement } = useKeyboardMoveAnnouncement(containerRef);
   useContentEditorDragThreshold(containerRef);
@@ -563,7 +576,12 @@ function ContentEditorDockedWorkspace({
         className={cn("h-full min-h-0 min-w-0 flex-1", className)}
         getKeyboardMoveAnnouncement={getKeyboardMoveAnnouncement}
       />
-      <ContentEditorWorkspaceCompass containerRef={containerRef} keyboardPlace={keyboardPlace} />
+      <ContentEditorWorkspaceCompass
+        containerRef={containerRef}
+        keyboardPlace={keyboardPlace}
+        isHintSeen={() => guidance.hasSeen(CONTENT_EDITOR_TIPS.dragHint)}
+        onHintSeen={() => guidance.markSeen(CONTENT_EDITOR_TIPS.dragHint)}
+      />
     </Box>
   );
 }
@@ -697,7 +715,7 @@ export const ContentEditorWorkspaceHost = observer(function ContentEditorWorkspa
   loading?: boolean;
 }) {
   const store = useContentEditorWorkspace();
-  const family = contentEditorLayoutFamilyForFileFamily(selectFileFamily(store));
+  const family = store.layoutFamily;
   const layout = store.layout;
   // Open the family's layout before paint, not while rendering: other observers read it.
   useLayoutEffect(() => {

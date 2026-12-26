@@ -19,8 +19,8 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { cdnDestinationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/cdn-destination-form.messages";
-import { cdnDestinationsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/cdn-destinations-page-content.messages";
+import { cdnDestinationFormMessages as formMessages } from "@/packages/workspace/connecting-storage/destination-form.messages";
+import { cdnDestinationsPageContentMessages as messages } from "@/packages/workspace/connecting-storage/destinations.messages";
 import { decryptCdnDestinationSecret } from "@/lib/ota/destinations";
 
 import { e2eUrl } from "../constants";
@@ -36,6 +36,7 @@ import { REFUSED_STATUSES } from "../helpers/access-fixture";
 import { waitForActivityEvents } from "../helpers/activity-log-fixture";
 import { errorAlerts } from "../helpers/alerts";
 import { signInMember } from "../helpers/content-editor-fixture";
+import { deleteDialog } from "../helpers/delete-dialog";
 import { localIds } from "../helpers/library-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
 import {
@@ -125,6 +126,7 @@ function openReplaceDialog(page: Page, name: string) {
 describe("Your own S3 bucket", () => {
   useE2eBrowser();
 
+  // @journey deliver.bucket
   it(
     "connects a bucket, tests it and publishes to it, without showing the secret again",
     { timeout: TEST_TIMEOUT },
@@ -188,6 +190,7 @@ describe("Your own S3 bucket", () => {
     },
   );
 
+  // @journey deliver.bucket.keys
   it(
     "keeps the working keys when new ones fail, and releases with the new ones once replaced",
     { timeout: TEST_TIMEOUT },
@@ -234,6 +237,7 @@ describe("Your own S3 bucket", () => {
     },
   );
 
+  // @journey deliver.bucket.refused
   it(
     "says why a bucket cannot be used, and saves it once that is fixed",
     { timeout: TEST_TIMEOUT },
@@ -283,6 +287,7 @@ describe("Your own S3 bucket", () => {
     },
   );
 
+  // @journey deliver.bucket.refused
   it("refuses private and plain HTTP addresses", { timeout: TEST_TIMEOUT }, async () => {
     const { page, admin, organizationId, bucket, keys, request } = await startWithBucket();
     const valid = destinationInput("Own storage", bucket, keys);
@@ -329,6 +334,7 @@ describe("Your own S3 bucket", () => {
     expect(await readDestinations(organizationId)).toEqual([]);
   });
 
+  // @journey deliver.bucket.remove
   it(
     "keeps a bucket that a distribution uses, and removes it once the distribution is revoked",
     { timeout: TEST_TIMEOUT },
@@ -348,14 +354,15 @@ describe("Your own S3 bucket", () => {
       const blocked = await openDialog(
         page,
         page.getByRole("button", { name: uiText(messages.viewUsage) }),
-        uiText(messages.removeTitle, { name: "Own storage" }),
+        uiText(messages.removeBlockedTitle, { name: "Own storage" }),
       );
-      await blocked.getByText(uiText(messages.removeBlockedTitle)).waitFor();
       await blocked
         .getByRole("link", { name: uiText(messages.openDistribution, { name: "Mobile app" }) })
         .waitFor();
       expect(
-        await blocked.getByRole("button", { name: uiText(messages.remove), exact: true }).count(),
+        await blocked
+          .getByRole("button", { name: uiText(messages.removeDestination), exact: true })
+          .count(),
       ).toBe(0);
 
       expect(await request("DELETE", `/${destinationId}`)).toMatchObject({
@@ -379,18 +386,19 @@ describe("Your own S3 bucket", () => {
       );
       expect(revoked.ok(), await revoked.text()).toBe(true);
       await openStorage(page, admin.organizationSlug, destinationId);
-      const removal = await openDialog(
-        page,
-        page.getByRole("button", { name: uiText(messages.removeDestination) }),
-        uiText(messages.removeTitle, { name: "Own storage" }),
-      );
-      await removal.getByRole("button", { name: uiText(messages.remove), exact: true }).click();
-      await removal.waitFor({ state: "hidden", timeout: BUCKET_CHECK_TIMEOUT_MS });
+      const removal = deleteDialog(page, {
+        title: uiText(messages.removeTitle, { name: "Own storage" }),
+        confirm: uiText(messages.removeDestination),
+      });
+      await page.getByRole("button", { name: uiText(messages.removeDestination) }).click();
+      await removal.confirm.click();
+      await removal.dialog.waitFor({ state: "hidden", timeout: BUCKET_CHECK_TIMEOUT_MS });
       await page.getByText(uiText(messages.emptyTitle)).waitFor();
       expect(await readDestinations(organizationId)).toEqual([]);
     },
   );
 
+  // @journey deliver.bucket.roles
   it(
     "lets a translator see the bucket but not change it, and hides it from another workspace",
     { timeout: TEST_TIMEOUT },

@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/chunktranslate"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/projecttm"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -31,35 +34,31 @@ type chunkWork struct {
 	SourceLocale      string
 	SourceExtension   string
 	StrictTerminology bool
+	// MemoryExamples is whether the model sees similar translations from the project's memories.
+	MemoryExamples bool
 	// Which project and file the chunk belongs to, for the logs. StoredFileID is the uploaded file,
 	// SourceFileID the project file it is a version of. Each may be "".
 	ProjectID    string
 	StoredFileID string
 	SourceFileID string
+	// AIDisabledBy is set when AI was switched off after the run started.
+	AIDisabledBy aipolicy.DisabledBy
 }
 
-// pendingString is one string of a chunk that still needs an answer. A string with attempts was
-// sent back once with feedback; its next answer is final.
-type pendingString struct {
-	Key             string
-	SourceText      string
-	Attempts        int
-	GlossaryRetried bool
+// translation is the part of the work the shared translation needs.
+func (w chunkWork) translation() chunktranslate.Work {
+	return chunktranslate.Work{
+		Locale: w.Locale, SourceLocale: w.SourceLocale, SourceExtension: w.SourceExtension, Model: w.Model,
+		Prompt: w.Prompt, RetryFeedback: w.RetryFeedback, StrictTerminology: w.StrictTerminology,
+	}
 }
 
-// segmentDecision is the new state of one string of the chunk.
-type segmentDecision struct {
-	Key    string
-	Status string
-	// Text is the model's answer, or the source text for a string held for people.
-	Text            string
-	FromSource      bool
-	GlossaryRetried bool
-	// FailureCode is why a failed string has no usable answer.
-	FailureCode string
-	// Asked is how many times the model was asked for this string in this invocation.
-	Asked int
-}
+type (
+	pendingString   = chunktranslate.PendingString
+	segmentDecision = chunktranslate.Decision
+	chunkResult     = chunktranslate.Result
+	translateFunc   = chunktranslate.Func
+)
 
 // chunkOutcome is what translating a chunk produced. Decisions are written whatever happens;
 // Final settles the chunk and fails every string still pending.
@@ -108,6 +107,10 @@ type chunkStore interface {
 	LoadChunk(ctx context.Context, chunkID string) (chunkWork, bool, error)
 	MarkReceived(ctx context.Context, chunkID string) error
 	PendingStrings(ctx context.Context, work chunkWork) ([]pendingString, error)
+	// Examples are approved translations similar to each string, in the order of items.
+	Examples(ctx context.Context, work chunkWork, items []pendingString) ([][]promptctx.TranslationExample, error)
+	// AIDisabledBy reads the switches again, before each call to the model.
+	AIDisabledBy(ctx context.Context, work chunkWork) (aipolicy.DisabledBy, error)
 	Settle(ctx context.Context, outcome chunkOutcome) (settleResult, error)
 }
 
@@ -115,14 +118,24 @@ type postgresStore struct {
 	pool *pgxpool.Pool
 }
 
-const loadChunkSQL = `
+func (s *postgresStore) AIDisabledBy(ctx context.Context, work chunkWork) (aipolicy.DisabledBy, error) {
+	return aipolicy.Read(ctx, s.pool, work.OrganizationID, work.ProjectID)
+}
+
+var loadChunkSQL = `
 select c.job_id, c.id::text, c.locale, c.status, c.prompt_input, c.retry_feedback,
        r.workflow_run_id, r.status, coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''),
-       r.organization_id::text, r.model, r.source_locale, r.source_extension, r.strict_terminology,
-       coalesce(j.project_id::text, ''), coalesce(r.plan->>'sourceFileId', ''), coalesce(r.plan->>'repositorySourceFileId', '')
+       r.organization_id::text, coalesce(nullif(r.plan->'localeModels'->>c.locale, ''), r.model), r.source_locale, r.source_extension, r.strict_terminology,
+       coalesce((r.plan->'pretranslation'->>'memoryExamples')::boolean, false)
+         and not coalesce((r.plan->>'ignoreTranslationMemory')::boolean, false),
+       coalesce(j.project_id::text, ''), coalesce(r.plan->>'sourceFileId', ''), coalesce(r.plan->>'repositorySourceFileId', ''),
+       coalesce(` + aipolicy.Level("o", "t", "p") + `, '')
 from file_translation_chunks c
 join file_translation_runs r on r.job_id = c.job_id
 left join jobs j on j.id = c.job_id
+left join organizations o on o.id = r.organization_id
+left join projects p on p.id = j.project_id and p.organization_id = o.id
+left join teams t on t.id = p.team_id
 where c.id = $1::uuid`
 
 func (s *postgresStore) LoadChunk(ctx context.Context, chunkID string) (chunkWork, bool, error) {
@@ -133,8 +146,8 @@ func (s *postgresStore) LoadChunk(ctx context.Context, chunkID string) (chunkWor
 	err := s.pool.QueryRow(ctx, loadChunkSQL, chunkID).Scan(
 		&work.JobID, &work.ChunkID, &work.Locale, &work.Status, &promptRaw, &feedbackRaw,
 		&work.RunID, &work.RunStatus, &work.JobStatus, &work.JobRunID,
-		&work.OrganizationID, &work.Model, &work.SourceLocale, &work.SourceExtension, &work.StrictTerminology,
-		&work.ProjectID, &work.StoredFileID, &work.SourceFileID,
+		&work.OrganizationID, &work.Model, &work.SourceLocale, &work.SourceExtension, &work.StrictTerminology, &work.MemoryExamples,
+		&work.ProjectID, &work.StoredFileID, &work.SourceFileID, &work.AIDisabledBy,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return chunkWork{}, false, nil
@@ -173,6 +186,17 @@ func (s *postgresStore) PendingStrings(ctx context.Context, work chunkWork) ([]p
 		var item pendingString
 		err := row.Scan(&item.Key, &item.SourceText, &item.Attempts, &item.GlossaryRetried)
 		return item, err
+	})
+}
+
+func (s *postgresStore) Examples(ctx context.Context, work chunkWork, items []pendingString) ([][]promptctx.TranslationExample, error) {
+	texts := make([]string, len(items))
+	for i, item := range items {
+		texts[i] = item.SourceText
+	}
+	return projecttm.SimilarTranslations(ctx, s.pool, projecttm.ExampleSearch{
+		ProjectID: work.ProjectID, SourceLocale: work.SourceLocale, TargetLocale: work.Locale,
+		Texts: texts, Limit: projecttm.JobExamples,
 	})
 }
 
@@ -407,14 +431,15 @@ type progressInput struct {
 }
 
 // writeLocaleProgress records a locale_progress event when the locale's settled count has moved
-// at least one progress step since the last one, or reached every string. The caller holds the
+// at least one progress step since the last one, or reached every string. Strings held for people
+// are settled, but the event does not count them as translated. The caller holds the
 // run's row lock, so counts never go backwards between events.
 func writeLocaleProgress(ctx context.Context, tx pgx.Tx, input progressInput) (int, error) {
-	var settled int
+	var settled, held int
 	if err := tx.QueryRow(ctx, `
-select count(*) from file_translation_segments
+select count(*), count(*) filter (where status = 'held') from file_translation_segments
 where job_id = $1 and locale = $2 and status in ('prefilled', 'accepted', 'review', 'held')`,
-		input.JobID, input.Locale).Scan(&settled); err != nil {
+		input.JobID, input.Locale).Scan(&settled, &held); err != nil {
 		return 0, fmt.Errorf("count locale progress: %w", err)
 	}
 	reported := map[string]int{}
@@ -424,7 +449,9 @@ where job_id = $1 and locale = $2 and status in ('prefilled', 'accepted', 'revie
 	if !shouldReportProgress(settled, reported[input.Locale], input.ProgressStep, input.StringCount) {
 		return 0, nil
 	}
-	payload, err := json.Marshal(map[string]int{"translatedCount": settled, "totalCount": input.StringCount})
+	payload, err := json.Marshal(joblifecycle.LocaleProgress{
+		TranslatedCount: settled - held, HeldCount: held, TotalCount: input.StringCount,
+	})
 	if err != nil {
 		return 0, err
 	}

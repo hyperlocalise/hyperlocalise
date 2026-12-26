@@ -39,8 +39,9 @@ import {
 } from "@/components/ui/popout-document";
 
 /**
- * Holds one dialog. It renders at the end of the page, or of the modal around it. Pass `container`
- * to keep the theme of a light or dark area.
+ * A task to finish or leave before going back to the page, such as a short form. To ask "are you
+ * sure", use `ConfirmDialog`. For something long beside the page, use `Sheet`. It renders at the end
+ * of the page, or of the modal around it. Pass `container` to keep the theme of a light or dark area.
  */
 function Dialog({ container, ...props }: SDK.DialogProps) {
   const defaultContainer = useTopLayerContainer();
@@ -67,18 +68,42 @@ type DialogSurfaceProps = WithoutStyling<
   Omit<React.ComponentProps<typeof SDK.DialogContent>, "children" | "container">
 > & { children?: React.ReactNode };
 
+/** The focused element, also inside the shadow root of a web component such as the file tree. */
+function focusedElement(root: DocumentOrShadowRoot): HTMLElement | null {
+  const active = root.activeElement;
+  if (active?.shadowRoot?.activeElement) return focusedElement(active.shadowRoot);
+  return active instanceof HTMLElement && active !== document.body ? active : null;
+}
+
+/**
+ * Notes what had the focus before the dialog. It must come before the dialog's children: a field
+ * with `autoFocus` takes the focus while the page is still being drawn, before the dialog looks
+ * where the focus was, so a dialog without a trigger could not give it back.
+ */
+function RememberOpener({ openerRef }: { openerRef: React.RefObject<HTMLElement | null> }) {
+  const ownerDocument = useTopLayerContainer()?.ownerDocument;
+  React.useLayoutEffect(() => {
+    openerRef.current = focusedElement(ownerDocument ?? document);
+    // Only when the dialog opens: later the focus is inside it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+
 /** The backdrop and an unstyled panel, for `DialogContent` and full-screen viewers. */
 function DialogSurface({
   overlayTone = "standard",
   panelClassName,
   children,
   ref,
+  finalFocus,
   ...props
 }: DialogSurfaceProps & {
   overlayTone?: keyof typeof dialogOverlayToneClassNames;
   panelClassName: string;
 }) {
   const [panel, panelRef] = useModalPanel(ref);
+  const openerRef = React.useRef<HTMLElement | null>(null);
   // The server has no page to render it into.
   if (!useHydrated()) return null;
   return (
@@ -88,9 +113,12 @@ function DialogSurface({
       />
       <SDK.DialogContent
         {...withoutLayoutOverrides(props)}
+        // Nothing noted, or it is gone: the focus goes to the trigger or to what is near it.
+        finalFocus={finalFocus ?? (() => openerRef.current)}
         ref={panelRef}
         className={panelClassName}
       >
+        <RememberOpener openerRef={openerRef} />
         <ModalPortalContext value>
           <ModalPanelContext value={panel}>{children}</ModalPanelContext>
         </ModalPortalContext>
@@ -140,6 +168,7 @@ function DialogContent({
   spacing = "3u",
   children,
   showCloseButton = true,
+  closeCorner = "inset",
   ...props
 }: DialogSurfaceProps & {
   /** Maximum width from the `sm` breakpoint up. Phones always get the full width. */
@@ -158,6 +187,8 @@ function DialogContent({
   /** Gap between the header, body and footer. */
   spacing?: LayoutSpace;
   showCloseButton?: boolean;
+  /** `snug` lines the close button up with the title of a `DialogHeader inset="compact"`. */
+  closeCorner?: "inset" | "snug";
 }) {
   const layoutClassName = cn(paddingClassNames[padding], gapClassNames[spacing]);
   const scrollsAsOne = scroll === "content";
@@ -167,7 +198,7 @@ function DialogContent({
         render={
           <SDK.DialogClose
             render={
-              <Button variant="ghost" className="absolute top-4 end-4" size="icon-sm">
+              <Button variant="ghost" corner={closeCorner} size="icon-sm">
                 <XIcon />
                 <span className="sr-only">
                   <FormattedMessage {...dialogMessages.close} />
@@ -195,7 +226,7 @@ function DialogContent({
       )}
     >
       {scrollsAsOne ? (
-        <ScrollArea overscroll="contain" className="rounded-[inherit]">
+        <ScrollArea overscroll="contain" frame="inherit">
           <div className={cn("relative grid", layoutClassName)}>
             {children}
             {closeButton}
@@ -250,9 +281,9 @@ function DialogHeader({ inset = "none", divider = false, ...props }: DialogSecti
 /** The part of a `scroll="body"` dialog that scrolls. */
 function DialogBody(props: WithoutStyling<React.ComponentProps<"div">>) {
   return (
-    // The negative margin keeps focus rings of full-width fields inside the scroll area.
-    <ScrollArea overscroll="contain" className="-mx-1 min-h-0 flex-1">
-      <div {...withoutLayoutOverrides(props)} data-slot="dialog-body" className="px-1" />
+    // The bleed keeps focus rings of full-width fields inside the scroll area.
+    <ScrollArea overscroll="contain" height="fill" bleed="0.5u">
+      <div {...withoutLayoutOverrides(props)} data-slot="dialog-body" />
     </ScrollArea>
   );
 }

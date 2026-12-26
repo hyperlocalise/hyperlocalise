@@ -12,13 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { PageHeader } from "@/components/ui/page-header";
 import { type ReactNode } from "react";
-import { FunnelSimpleIcon } from "@phosphor-icons/react";
 import { defineMessages, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ExpandingSearchField, SearchField } from "@/components/ui/search-field";
 
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
@@ -58,8 +58,8 @@ export type WorkspaceListHeaderProps = {
     onChange: (value: string) => void;
     placeholder?: string;
   };
+  /** A `ViewToolbarFilterMenu`. Its active filters go in a row below the header. */
   filters?: ReactNode;
-  activeFilterCount?: number;
   actions?: ReactNode;
   searchAlwaysOpen?: boolean;
 };
@@ -72,7 +72,6 @@ export function WorkspaceListHeader({
   onViewChange,
   search,
   filters,
-  activeFilterCount = 0,
   actions,
   statusLabel,
   searchAlwaysOpen = false,
@@ -89,7 +88,8 @@ export function WorkspaceListHeader({
   return (
     <PageHeader
       title={title}
-      actions={
+      actions={actions}
+      controls={
         <>
           {search ? (
             searchAlwaysOpen ? (
@@ -98,39 +98,25 @@ export function WorkspaceListHeader({
               <ExpandingSearchField {...searchProps} />
             )
           ) : null}
-          {filters ? (
-            <Popover>
-              <PopoverTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="pill"
-                    size={activeFilterCount ? "compact" : "icon-compact"}
-                    aria-label={intl.formatMessage(workspaceListHeaderMessages.filters)}
-                    data-active={activeFilterCount ? "" : undefined}
-                  />
-                }
-              >
-                <FunnelSimpleIcon />
-                {activeFilterCount || null}
-              </PopoverTrigger>
-              <PopoverContent align="end" width="lg">
-                {filters}
-              </PopoverContent>
-            </Popover>
-          ) : null}
+          {filters}
           {statusLabel ? (
-            <span className="text-xs text-muted-foreground">{statusLabel}</span>
+            <Text tagName="span" size="xsmall" tone="subtle">
+              {statusLabel}
+            </Text>
           ) : null}
-          {actions}
         </>
       }
     >
       {views.length > 0 ? (
-        <div
+        <Row
           role="group"
           aria-label={intl.formatMessage(workspaceListHeaderMessages.view)}
-          className="flex min-w-0 flex-wrap items-center gap-1.5"
+          spacing="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+          minWidth="0"
         >
           <span className="me-1 text-xs font-medium text-muted-foreground">
             {intl.formatMessage(workspaceListHeaderMessages.view)}
@@ -147,7 +133,7 @@ export function WorkspaceListHeader({
               {view.label}
             </Button>
           ))}
-        </div>
+        </Row>
       ) : null}
     </PageHeader>
   );

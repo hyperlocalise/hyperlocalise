@@ -16,43 +16,88 @@ import {
   CommentSchema,
   CommentType,
   EntityKind,
+  type GlossaryConcept,
+  type LanguageResources,
+  type ListStatus,
   TranslationOrigin,
   TranslationSchema,
   TranslationStatus,
   type Comment,
+  type JobStatus,
   type Key,
+  type QaScanStatus,
+  type Query,
+  type QueryReply,
+  QueryReplySchema,
+  QuerySchema,
   type Record as EntityRecord,
   type SegmentLock,
+  type SourceImportStatus,
   type Translation,
 } from "./gen/harmonia/v1/entities_pb";
 import { type Mutation, MutationSchema, type Rejected } from "./gen/harmonia/v1/mutation_pb";
-import type { Scope } from "./gen/harmonia/v1/subscribe_pb";
+import { type Scope, ScopeKind } from "./gen/harmonia/v1/subscribe_pb";
 import type { Delta } from "./gen/harmonia/v1/delta_pb";
 
 export type Owner = { userId: string; organizationId: string };
-/** One scope's synced rows. Never change a row in place: readers compare them by reference. */
-export type Cache = {
-  cursor: string;
-  /** Translations by key id. */
-  rows: Map<string, Translation>;
-  /** Keys by id. */
-  keys: Map<string, Key>;
-  /** Comments by id. */
-  comments: Map<string, Comment>;
-  /** Segment locks by key id. */
-  locks: Map<string, SegmentLock>;
+/** The kinds of synced row. A scope of one kind leaves the maps of the others empty. */
+export type CacheRows = {
+  /** Translations. */
+  rows: Translation;
+  keys: Key;
+  comments: Comment;
+  locks: SegmentLock;
+  jobs: JobStatus;
+  /** QA scans. */
+  scans: QaScanStatus;
+  /** Source file imports. */
+  imports: SourceImportStatus;
+  queries: Query;
+  /** Replies to queries. */
+  queryReplies: QueryReply;
+  /** The approved terms that apply to a project in one locale. */
+  concepts: GlossaryConcept;
+  /** The one row that a language resources scope always has, with its accepted words. */
+  languageResources: LanguageResources;
+  /** Whether a list that REST answers has changed. */
+  lists: ListStatus;
 };
+export type CacheKind = keyof CacheRows;
+/** What each kind of row is found by in the cache, and stored by in the browser. */
+export const ROW_ID: { [K in CacheKind]: (row: CacheRows[K]) => string } = {
+  rows: (row) => row.keyId,
+  keys: (row) => row.id,
+  comments: (row) => row.id,
+  locks: (row) => row.keyId,
+  jobs: (row) => row.id,
+  scans: (row) => row.id,
+  imports: (row) => row.id,
+  queries: (row) => row.id,
+  queryReplies: (row) => row.id,
+  concepts: (row) => row.id,
+  languageResources: (row) => row.id,
+  lists: (row) => row.id,
+};
+export const CACHE_KINDS = Object.keys(ROW_ID) as CacheKind[];
+/** One scope's synced rows. Never change a row in place: readers compare them by reference. */
+export type Cache = { cursor: string } & { [K in CacheKind]: Map<string, CacheRows[K]> };
 /** What the editor knew when the person made an edit. It stays in the browser. */
 export type EditContext = {
   /** Version of the row the person saw, or 0 for none. */
   baseVersion?: bigint;
   /** The translation before a save. A save of the same text only changes its status. */
   baseText?: string;
+  /** What the person wrote in a query's column. Other values, such as a choice, have none. */
+  valueText?: string;
+  /** The name of a query's new assignee, which the edit itself has no room for. */
+  assigneeName?: string;
 };
 export type Pending = {
   scope: Scope;
   mutation: Mutation;
   baseText?: string;
+  valueText?: string;
+  assigneeName?: string;
   /** Milliseconds since 1970. */
   createdAt?: number;
 };
@@ -72,19 +117,48 @@ export type Queue = {
   rejected?: RejectedEdit[];
 };
 
-export function emptyCache(cursor = ""): Cache {
-  return { cursor, rows: new Map(), keys: new Map(), comments: new Map(), locks: new Map() };
+/** Whether a change brings back terms that were too many to sync, which it does not include. */
+export function bringsTermsBack({ languageResources }: Cache, { changes }: Delta) {
+  return changes.some(({ change }) => {
+    if (change.case !== "upsert" || change.value.entity.case !== "languageResources") return false;
+    const { id, glossaryTooLarge } = change.value.entity.value;
+    return !glossaryTooLarge && languageResources.get(id)?.glossaryTooLarge;
+  });
 }
 
-export function scopeKey(scope: Scope) {
-  return JSON.stringify([
-    scope.organizationId,
-    scope.projectId,
-    scope.branch,
-    scope.fileId,
-    scope.locale,
-  ]);
+export function emptyCache(cursor = ""): Cache {
+  const maps = Object.fromEntries(CACHE_KINDS.map((kind) => [kind, new Map()]));
+  return { cursor, ...maps } as Cache;
 }
+
+/** Browsers hold rows under this key, so a file's must stay as it is. */
+export function scopeKey(scope: Scope) {
+  const { organizationId, projectId, branch, fileId, locale, kind, userId } = scope;
+  const parts: (string | number)[] = [organizationId, projectId, branch, fileId, locale];
+  // A scope queued with an edit before kinds existed has none.
+  if (kind) parts.push(kind);
+  if (userId) parts.push(userId);
+  return JSON.stringify(parts);
+}
+
+/** The server compares these every second or two, and tells only those on a WebSocket. */
+const WEBSOCKET_KINDS: readonly ScopeKind[] = [
+  ScopeKind.PROJECT_STATUS,
+  ScopeKind.WORKSPACE_PROJECTS,
+  ScopeKind.PROJECT_FILES,
+  ScopeKind.WORKSPACE_TASKS,
+  ScopeKind.PERSON_TASKS,
+  ScopeKind.WORKSPACE_GUIDELINES,
+];
+
+/** Whether a scope can only be followed over a WebSocket, and not over the HTTP fallback. */
+export const needsWebSocket = ({ kind }: Scope) => WEBSOCKET_KINDS.includes(kind);
+
+/** Progress comes from the change log, so unlike the other signals it also works over HTTP. */
+const SIGNAL_KINDS: readonly ScopeKind[] = [...WEBSOCKET_KINDS, ScopeKind.PROJECT_PROGRESS];
+
+/** Whether the browser keeps a scope's rows. A status is of no use on the next visit. */
+export const isStored = ({ kind }: Scope) => !SIGNAL_KINDS.includes(kind);
 
 export interface Replica {
   load(owner: Owner, scope: Scope): Promise<Cache>;
@@ -105,29 +179,71 @@ export interface Replica {
 export function pendingEdit(
   scope: Scope,
   intent: EditIntent,
-  { baseVersion = BigInt(0), baseText }: EditContext = {},
+  { baseVersion = BigInt(0), ...context }: EditContext = {},
 ): Pending {
   return {
     scope,
     mutation: create(MutationSchema, { mutationId: crypto.randomUUID(), baseVersion, intent }),
-    baseText,
+    ...context,
     createdAt: Date.now(),
   };
 }
 
 /** Text only this edit holds, which must not be lost when the server refuses it. */
-export function ownText({ mutation, baseText }: Pending): string | undefined {
-  const { intent } = mutation;
-  if (intent.case === "addComment") return intent.value.text;
-  if (intent.case === "saveTranslation" && intent.value.text !== baseText) return intent.value.text;
-  return undefined;
+export function ownText(edit: Pending): string | undefined {
+  const { intent } = edit.mutation;
+  return intent.case === "saveTranslation" && intent.value.text === edit.baseText
+    ? undefined
+    : editText(edit);
 }
 
 /** The text an edit carries, also when the server may have it already. */
-export function editText({ mutation: { intent } }: Pending): string | undefined {
-  return intent.case === "addComment" || intent.case === "saveTranslation"
-    ? intent.value.text
+export function editText({ mutation: { intent }, valueText }: Pending): string | undefined {
+  switch (intent.case) {
+    case "addComment":
+    case "saveTranslation":
+      return intent.value.text;
+    case "addQueryReply":
+      return intent.value.body;
+    case "createQuery":
+    case "updateQuery":
+      return (
+        [intent.value.title, intent.value.description].filter(Boolean).join("\n\n") || undefined
+      );
+    case "setQueryValue":
+      return valueText || undefined;
+    default:
+      return undefined;
+  }
+}
+
+/** The query whose own fields or column values an edit changes. A reply changes neither. */
+export function changedQueryId({ mutation: { intent } }: Pending) {
+  return intent.case === "setQueryStatus" ||
+    intent.case === "updateQuery" ||
+    intent.case === "setQueryValue"
+    ? intent.value.queryId
     : undefined;
+}
+
+/** The ids of the row an edit adds, and of the row it goes away with. */
+function addedIds({ mutation: { intent } }: Pending) {
+  switch (intent.case) {
+    case "addComment":
+      return [intent.value.commentId, intent.value.keyId];
+    case "createQuery":
+      return [intent.value.queryId];
+    case "addQueryReply":
+      return [intent.value.replyId, intent.value.queryId];
+    default:
+      return [];
+  }
+}
+
+/** Whether a delta says that the row an edit adds is deleted already. */
+export function deletesAddedRow({ changes }: Delta, edit: Pending) {
+  const ids = addedIds(edit);
+  return changes.some(({ change }) => change.case === "tombstone" && ids.includes(change.value.id));
 }
 
 /** Whether a refused edit waits for the person: it holds their own text, or their decision. */
@@ -164,7 +280,35 @@ export function supersedes(edit: Pending, refused: Pending) {
   );
 }
 
-type EditedRows = Pick<Cache, "rows" | "comments">;
+/** Takes the first edit off the queue, as {@link Replica.settle} does. */
+export function settleQueue(queue: Queue, mutationId: string, outcome: Outcome) {
+  const head = queue.edits[0];
+  if (head?.mutation.mutationId !== mutationId) return;
+  queue.edits.shift();
+  if ("rejection" in outcome) {
+    if (!isKeptWhenRefused(head)) return;
+    queue.rejected = [
+      ...(queue.rejected ?? []).filter((rejected) => !supersedes(head, rejected)),
+      { ...head, rejection: outcome.rejection },
+    ];
+    return;
+  }
+  // Only advance edits based on our own successful edit, such as an approval of the text just
+  // saved. A concurrent writer must still produce a conflict, including after a reconnect.
+  for (const edit of queue.edits) {
+    if (changesSameCell(edit, head) && edit.mutation.baseVersion === head.mutation.baseVersion)
+      edit.mutation.baseVersion = outcome.version;
+  }
+}
+
+type EditedRows = Pick<Cache, "rows" | "comments" | "queries" | "queryReplies">;
+
+const CLOSED_QUERY_STATUSES: readonly string[] = ["resolved", "wont_fix"];
+
+/** What a new status, and the time of the change, make of a query. */
+function withStatus(status: string, changedAt: Query["updatedAt"]) {
+  return { status, resolvedAt: CLOSED_QUERY_STATUSES.includes(status) ? changedAt : undefined };
+}
 
 /**
  * Shows an edit in the rows as the server will write it: before it is confirmed, or at `version`
@@ -248,6 +392,115 @@ export function overlay(cache: EditedRows, edit: Pending, owner: Owner, version?
           version: version ?? existing.version,
         }),
       );
+      return;
+    }
+    case "createQuery": {
+      const {
+        queryId,
+        issueType,
+        status,
+        $typeName: _type,
+        $unknown: _unknown,
+        ...fields
+      } = intent.value;
+      const existing = cache.queries.get(queryId);
+      if (existing && (version === undefined || isKnown(existing, version))) return;
+      const createdAt = timestampFromMs(edit.createdAt ?? 0);
+      cache.queries.set(
+        queryId,
+        create(QuerySchema, {
+          ...fields,
+          id: queryId,
+          issueType: issueType || "general_question",
+          ...withStatus(status || "open", createdAt),
+          reporterUserId: owner.userId,
+          assigneeName: edit.assigneeName ?? "",
+          createdAt,
+          updatedAt: createdAt,
+          version: version ?? BigInt(0),
+        }),
+      );
+      return;
+    }
+    case "addQueryReply": {
+      const { replyId, queryId, parentId, body, mentionedUserIds, mentionedQueryIds } =
+        intent.value;
+      const existing = cache.queryReplies.get(replyId);
+      if (existing && (version === undefined || isKnown(existing, version))) return;
+      const createdAt = timestampFromMs(edit.createdAt ?? 0);
+      const parent = cache.queryReplies.get(parentId);
+      cache.queryReplies.set(
+        replyId,
+        create(QueryReplySchema, {
+          id: replyId,
+          queryId,
+          parentId,
+          body,
+          mentionedUserIds,
+          mentionedQueryIds,
+          depth: parent ? parent.depth + 1 : 0,
+          authorUserId: owner.userId,
+          createdAt,
+          updatedAt: createdAt,
+          version: version ?? BigInt(0),
+        }),
+      );
+      return;
+    }
+    case "setQueryStatus": {
+      const existing = cache.queries.get(intent.value.queryId);
+      if (!existing || isKnown(existing, version)) return;
+      const changedAt = timestampFromMs(edit.createdAt ?? 0);
+      const { status } = intent.value;
+      cache.queries.set(
+        existing.id,
+        create(QuerySchema, {
+          ...existing,
+          ...withStatus(status, changedAt),
+          updatedAt: changedAt,
+          version: version ?? existing.version,
+        }),
+      );
+      return;
+    }
+    case "updateQuery": {
+      const { queryId, status, $typeName: _type, $unknown: _unknown, ...fields } = intent.value;
+      const existing = cache.queries.get(queryId);
+      if (!existing || isKnown(existing, version)) return;
+      const changedAt = timestampFromMs(edit.createdAt ?? 0);
+      const changes = Object.fromEntries(
+        Object.entries(fields).filter(([, value]) => value !== undefined),
+      );
+      const isMoved =
+        fields.translationKeyId !== undefined &&
+        fields.translationKeyId !== existing.translationKeyId;
+      cache.queries.set(
+        existing.id,
+        create(QuerySchema, {
+          ...existing,
+          ...changes,
+          ...(status === undefined ? {} : withStatus(status, changedAt)),
+          ...(fields.assigneeUserId === undefined ? {} : { assigneeName: edit.assigneeName ?? "" }),
+          // Only the server knows the other string.
+          ...(isMoved ? { keyName: "", sourceText: "" } : {}),
+          updatedAt: changedAt,
+          version: version ?? existing.version,
+        }),
+      );
+      return;
+    }
+    case "setQueryValue": {
+      const { queryId, columnKey, value } = intent.value;
+      const existing = cache.queries.get(queryId);
+      if (!existing || isKnown(existing, version)) return;
+      cache.queries.set(
+        existing.id,
+        create(QuerySchema, {
+          ...existing,
+          values: { ...existing.values, [columnKey]: value },
+          version: version ?? existing.version,
+        }),
+      );
     }
   }
 }
@@ -281,7 +534,34 @@ export function applyRecord(cache: Cache, { entity }: EntityRecord) {
       const { keyId, id } = entity.value;
       if (cache.locks.get(keyId)?.id !== id) cache.locks.set(keyId, entity.value);
       else upsertVersion(cache.locks, keyId, entity.value);
+      return;
     }
+    // A query's version goes back when a column is deleted. The last one received is the newest.
+    case "query":
+      cache.queries.set(entity.value.id, entity.value);
+      return;
+    case "queryReply":
+      cache.queryReplies.set(entity.value.id, entity.value);
+      return;
+    // Terms and words are only read here, so what the server sent last is the newest.
+    case "glossaryConcept":
+      cache.concepts.set(entity.value.id, entity.value);
+      return;
+    case "languageResources":
+      cache.languageResources.set(entity.value.id, entity.value);
+      return;
+    case "listStatus":
+      cache.lists.set(entity.value.id, entity.value);
+      return;
+    // A status has no version: the last one received is the newest.
+    case "jobStatus":
+      cache.jobs.set(entity.value.id, entity.value);
+      return;
+    case "qaScanStatus":
+      cache.scans.set(entity.value.id, entity.value);
+      return;
+    case "sourceImportStatus":
+      cache.imports.set(entity.value.id, entity.value);
   }
 }
 
@@ -306,6 +586,27 @@ function applyTombstone(
     case EntityKind.SEGMENT_LOCK:
       // The log does not say which key a deleted lock was on.
       for (const lock of cache.locks.values()) if (lock.id === id) cache.locks.delete(lock.keyId);
+      return;
+    case EntityKind.JOB_STATUS:
+      cache.jobs.delete(id);
+      return;
+    case EntityKind.QA_SCAN_STATUS:
+      cache.scans.delete(id);
+      return;
+    case EntityKind.SOURCE_IMPORT_STATUS:
+      cache.imports.delete(id);
+      return;
+    case EntityKind.QUERY:
+      cache.queries.delete(id);
+      // Its replies went with it, and get no tombstones of their own.
+      for (const reply of cache.queryReplies.values())
+        if (reply.queryId === id) cache.queryReplies.delete(reply.id);
+      return;
+    case EntityKind.QUERY_REPLY:
+      cache.queryReplies.delete(id);
+      return;
+    case EntityKind.GLOSSARY_CONCEPT:
+      cache.concepts.delete(id);
   }
 }
 

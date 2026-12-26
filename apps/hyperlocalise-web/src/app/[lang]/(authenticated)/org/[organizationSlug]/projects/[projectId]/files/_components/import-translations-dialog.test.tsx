@@ -110,6 +110,11 @@ function postedForms() {
   }));
 }
 
+async function choose(row: string, option: string) {
+  await userEvent.click(screen.getByRole("combobox", { name: row }));
+  await userEvent.click(await screen.findByRole("option", { name: option }));
+}
+
 beforeEach(() => {
   mocks.startUpload.mockResolvedValue({
     uploadId: "upload-1",
@@ -149,6 +154,46 @@ describe("ImportTranslationsDialog", () => {
     expect(form?.get("locale")).toBe("fr");
     expect(form?.get("branch")).toBe("feature-checkout");
     expect(form?.get("status")).toBe("needs_review");
+  });
+
+  it("suggests each file's language from its folder, and keeps files with the same name apart", async () => {
+    const inFolder = (path: string) => {
+      const file = new File(["<resources/>"], "strings.xml", { type: "text/xml", lastModified: 1 });
+      Object.defineProperty(file, "webkitRelativePath", { value: path });
+      return file;
+    };
+    render(
+      dialogTree(createQueryClient(), {
+        sourcePaths: ["app/res/values/strings.xml"],
+        initialSourcePath: null,
+        targetLocales: ["fr", "de"],
+      }),
+    );
+    expect(screen.getByRole("button", { name: "Choose folder" })).toBeTruthy();
+    await chooseFiles([
+      inFolder("res/values-fr/strings.xml"),
+      inFolder("res/values-de/strings.xml"),
+    ]);
+    expect(await screen.findByText("res/values-fr/strings.xml")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Import 2 files" }));
+
+    expect(postedForms().map((form) => [form.get("sourcePath"), form.get("locale")])).toEqual([
+      ["app/res/values/strings.xml", "fr"],
+      ["app/res/values/strings.xml", "de"],
+    ]);
+  });
+
+  it("does not take a folder's source file for the project's only language", async () => {
+    const file = new File(["<resources/>"], "strings.xml", { type: "text/xml" });
+    Object.defineProperty(file, "webkitRelativePath", { value: "res/values/strings.xml" });
+    render(
+      dialogTree(createQueryClient(), {
+        sourcePaths: ["app/res/values/strings.xml"],
+        initialSourcePath: null,
+      }),
+    );
+    await chooseFiles([file]);
+    expect(await screen.findByText("Choose a locale")).toBeTruthy();
   });
 
   it("omits branch when the files page is on the default line", async () => {
@@ -196,7 +241,7 @@ describe("ImportTranslationsDialog", () => {
   it("approves nothing when review is still wanted", async () => {
     render(dialogTree(createQueryClient()));
     await chooseFiles([jsonFile()]);
-    await userEvent.click(screen.getByRole("button", { name: "None" }));
+    await choose("Approve", "None");
     expect(
       screen.getByText(
         "Rows whose text changed need review in the Content Editor. Unchanged rows keep their status.",
@@ -210,7 +255,7 @@ describe("ImportTranslationsDialog", () => {
   it("approves every row only when asked", async () => {
     render(dialogTree(createQueryClient()));
     await chooseFiles([jsonFile()]);
-    await userEvent.click(screen.getByRole("button", { name: "All rows" }));
+    await choose("Approve", "All rows");
     await userEvent.click(screen.getByRole("button", { name: "Import file" }));
 
     expect(postedForms()[0]?.get("status")).toBe("approved");
@@ -219,11 +264,9 @@ describe("ImportTranslationsDialog", () => {
   it("keeps approved translations unless asked to replace them", async () => {
     render(dialogTree(createQueryClient()));
     await chooseFiles([jsonFile()]);
-    expect(
-      screen
-        .getByRole("checkbox", { name: "Replace approved translations" })
-        .getAttribute("aria-checked"),
-    ).toBe("false");
+    expect(screen.getByRole("combobox", { name: "Approved text" }).textContent).toContain(
+      "Keep it",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Import file" }));
 
     expect(postedForms()[0]?.get("overwriteApproved")).toBe(false);
@@ -233,8 +276,8 @@ describe("ImportTranslationsDialog", () => {
   it("replaces approved translations when an approver asks", async () => {
     render(dialogTree(createQueryClient()));
     await chooseFiles([jsonFile()]);
-    await userEvent.click(screen.getByRole("button", { name: "Changed rows" }));
-    await userEvent.click(screen.getByRole("checkbox", { name: "Replace approved translations" }));
+    await choose("Approve", "Changed rows");
+    await choose("Approved text", "Replace it");
     await userEvent.click(screen.getByRole("button", { name: "Import file" }));
 
     expect(postedForms()[0]?.get("status")).toBe("approve_changed");
@@ -250,12 +293,10 @@ describe("ImportTranslationsDialog", () => {
         "Imported translations wait for review. Only reviewers and managers can approve on import.",
       ),
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Changed rows" })).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: "Replace approved translations" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Approved text" })).toBeNull();
     // Rows equal to the source are not approved text, so this stays theirs to choose.
-    await userEvent.click(
-      screen.getByRole("checkbox", { name: "Import rows that match the source text" }),
-    );
+    await choose("Same as source", "Import them");
     await userEvent.click(screen.getByRole("button", { name: "Import file" }));
 
     expect(postedForms()[0]?.get("status")).toBe("needs_review");
@@ -273,7 +314,7 @@ describe("ImportTranslationsDialog", () => {
     );
     await chooseFiles([new File([BILINGUAL_XLIFF], "acme-checkout.fr.xliff")]);
 
-    expect(await screen.findByText("fr-FR · from file")).toBeTruthy();
+    expect(await screen.findByText("French (France)")).toBeTruthy();
     expect(screen.getByText("checkout/acme-checkout.xliff")).toBeTruthy();
     expect(screen.getByText("1 of 2 units translated")).toBeTruthy();
 
@@ -306,9 +347,9 @@ describe("ImportTranslationsDialog", () => {
     );
     await chooseFiles([new File([catalog], "Localizable.xcstrings")]);
 
-    expect(await screen.findByText("de-DE · from file")).toBeTruthy();
-    expect(screen.getByText("fr-FR · from file")).toBeTruthy();
-    expect(screen.queryByText("ja-JP · from file")).toBeNull();
+    expect(await screen.findByText("German (Germany)")).toBeTruthy();
+    expect(screen.getByText("French (France)")).toBeTruthy();
+    expect(screen.queryByText("Japanese (Japan)")).toBeNull();
 
     // One catalog is one file, imported once per locale.
     await userEvent.click(screen.getByRole("button", { name: "Import file" }));
@@ -326,11 +367,7 @@ describe("ImportTranslationsDialog", () => {
     expect(
       await screen.findByText("Upload a .json file or an XLIFF file for this source file."),
     ).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
-    expect(
-      screen.getByText("Some files can't import into the source file you chose."),
-    ).toBeTruthy();
-    expect(postedForms()).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Import file" })).toHaveProperty("disabled", true);
 
     await userEvent.click(screen.getByRole("button", { name: "Remove fr.po" }));
     await chooseFiles([new File([BILINGUAL_XLIFF], "fr.xliff")]);
@@ -362,11 +399,9 @@ describe("ImportTranslationsDialog", () => {
   it("asks for a locale before importing when the file names none", async () => {
     render(dialogTree(createQueryClient(), { targetLocales: ["de", "fr"] }));
     await chooseFiles([new File(['{"greeting":"Salut"}'], "messages.json")]);
-    await userEvent.click(screen.getByRole("button", { name: "Import file" }));
 
-    expect(
-      screen.getByText("Choose a source file and a target locale for each file."),
-    ).toBeTruthy();
-    expect(postedForms()).toHaveLength(0);
+    expect(await screen.findByText("The file doesn't say its locale. Choose one.")).toBeTruthy();
+    expect(screen.getByText("Files that need a choice: 1 of 1")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Import file" })).toHaveProperty("disabled", true);
   });
 });

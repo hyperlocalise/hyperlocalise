@@ -16,8 +16,9 @@ import { useId, useMemo, useState, type Ref } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { List } from "@/components/ui/list";
-import { Text } from "@/components/ui/typography";
+import { Grid } from "@/components/ui/layout/grid";
+import { List, ListItem } from "@/components/ui/list";
+import { Text, Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -57,7 +58,7 @@ export function LocalePicker({
   const groups = groupLocalePickerEntries(entries, query);
 
   return (
-    <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="2.5u">
+    <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="3u">
       <SearchField
         ref={searchInputRef}
         disabled={disabled}
@@ -67,14 +68,21 @@ export function LocalePicker({
         placeholder={intl.formatMessage(localeDialogMessages.searchPlaceholder)}
       />
 
-      <ScrollArea overscroll="contain" className="-mx-2 min-h-40">
-        <Box paddingX="1u" paddingBottom="0.5u">
+      <ScrollArea overscroll="contain" bleed="1u">
+        <Box paddingBottom="0.5u">
           {groups.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground" role="status">
+            <Box
+              tagName="p"
+              paddingY="5u"
+              textAlign="center"
+              textSize="small"
+              textTone="subtle"
+              role="status"
+            >
               <FormattedMessage {...localeDialogMessages.noResults} values={{ query }} />
-            </p>
+            </Box>
           ) : (
-            <div className="grid gap-x-6 gap-y-6 sm:grid-cols-3">
+            <Grid columns={{ small: 3, base: 1 }} spacingX="3u" spacingY="3u">
               {groups.map(({ group, entries: groupEntries }) => (
                 <LocaleRegionColumn
                   key={group}
@@ -85,7 +93,7 @@ export function LocalePicker({
                   onSelect={onSelect}
                 />
               ))}
-            </div>
+            </Grid>
           )}
         </Box>
       </ScrollArea>
@@ -110,19 +118,21 @@ function LocaleRegionColumn({
 
   return (
     <Rows tagName="section" aria-labelledby={headingId} spacing="1u">
-      <h3 id={headingId} className="px-2 text-sm font-semibold text-foreground">
-        <FormattedMessage {...REGION_GROUP_MESSAGES[group]} />
-      </h3>
+      <Box paddingX="1u">
+        <Title id={headingId} tagName="h3" typographyRole="group-title">
+          <FormattedMessage {...REGION_GROUP_MESSAGES[group]} />
+        </Title>
+      </Box>
       <List spacing="0.25u">
         {entries.map((entry) => (
-          <li key={entry.locale}>
+          <ListItem key={entry.locale}>
             <LocaleOptionButton
               entry={entry}
               isActive={entry.locale === activeLocale}
               disabled={disabled}
               onSelect={onSelect}
             />
-          </li>
+          </ListItem>
         ))}
       </List>
     </Rows>
@@ -148,11 +158,11 @@ function LocaleOptionButton({
       disabled={disabled}
       onClick={() => onSelect(entry.locale)}
       className={cn(
-        "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-start transition-colors outline-none hover:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+        "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-start transition-colors outline-none hover:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
         isActive && "bg-muted",
       )}
     >
-      <span aria-hidden="true" className="text-base leading-5">
+      <span aria-hidden="true" className="font-flag text-base leading-5">
         {entry.flag}
       </span>
       <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">

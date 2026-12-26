@@ -14,9 +14,10 @@ import { asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileTreeContextMenuMessages as menuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { translationAsSourceSentMarkMessages as markMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/translation-as-source-sent-mark.messages";
-import { useTranslationAsSourceDialogMessages as dialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/use-translation-as-source-dialog.messages";
+import { projectFileTreeContextMenuMessages as menuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { sentFilesMessages as markMessages } from "@/packages/files/browsing-files/sent-files.messages";
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
+import { sendTranslationDialogMessages as dialogMessages } from "@/packages/files/sending-translations/send-translation-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
 
@@ -41,12 +42,16 @@ import {
   chooseFileAction,
   fileMenuItem,
   fileRow,
+  fileRowText,
   openFileMenu,
   openFilesPage,
   uploadFileInBrowser,
 } from "../helpers/project-files";
+import { propertyField } from "../helpers/property-menu";
 import { BACKGROUND_WORK, createApiKey, uploadSourceFile } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { waitForDone } from "@/e2e/helpers/done-mark";
+import { sentFilesMessages } from "@/packages/files/browsing-files/sent-files.messages";
 
 /** Several uploads and sends, and each import waits for background work. */
 const TEST_TIMEOUT_MS = 420_000;
@@ -179,7 +184,7 @@ async function openSendDialog(
 }
 
 function projectSelect(dialog: Locator) {
-  return dialog.getByRole("combobox", { name: uiText(dialogMessages.projectLabel), exact: true });
+  return propertyField(dialog, uiText(dialogMessages.projectLabel));
 }
 
 function sendButton(dialog: Locator) {
@@ -187,11 +192,8 @@ function sendButton(dialog: Locator) {
 }
 
 /** The button that sends over a file the other project has from elsewhere. */
-function replaceButton(dialog: Locator, to: NativeProjectFixture) {
-  return dialog.getByRole("button", {
-    name: uiText(dialogMessages.replaceIn, { project: to.projectName }),
-    exact: true,
-  });
+function replaceButton(dialog: Locator) {
+  return dialog.getByRole("button", { name: uiText(dialogMessages.replace), exact: true });
 }
 
 /** Presses a send button of the open dialog, and waits until the other project has the file. */
@@ -199,10 +201,7 @@ async function confirmSend(page: Page, to: NativeProjectFixture, dialog: Locator
   await addVersion(to, async () => {
     // The button is off until the dialog knows what the other project has at that path.
     await button.click({ timeout: UI_TIMEOUT_MS });
-    await page
-      .locator("[data-sonner-toast]")
-      .filter({ hasText: uiText(dialogMessages.sendSuccess, { project: to.projectName }) })
-      .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    await waitForDone(page, sentFilesMessages.sent);
     await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
   });
 }
@@ -234,9 +233,9 @@ async function requestSend(
   return { status: response.status(), body: (await response.json()) as unknown };
 }
 
-/** The mark at the end of a file's row on the open Files page. */
+/** What a file's row says on the open Files page. */
 function rowMark(page: Page, sourcePath: string) {
-  return fileRow(page, sourcePath).locator('[data-item-section="decoration"]');
+  return fileRowText(fileRow(page, sourcePath));
 }
 
 /** Opens the Files page and waits until a file's row has this mark, with this in its tooltip. */
@@ -251,8 +250,10 @@ async function expectMark(
   const mark = rowMark(page, sourcePath);
   await vi.waitFor(
     async () => {
-      expect(await mark.textContent()).toBe(text);
-      expect(await mark.locator("[title]").first().getAttribute("title")).toMatch(tooltip);
+      expect(await mark.textContent()).toContain(text);
+      expect(
+        await fileRow(page, sourcePath).locator("[title]").first().getAttribute("title"),
+      ).toMatch(tooltip);
     },
     { timeout: UI_TIMEOUT_MS, interval: 250 },
   );
@@ -324,6 +325,7 @@ describe("a translation as the source of another project", () => {
     await waitForStatus(/^approved$/);
   }
 
+  // @journey files.source
   it(
     "sends approved English under its own path, and updates it after a change",
     async () => {
@@ -434,6 +436,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source
   it(
     "sends a Word file under the same path, with every string in its place",
     async () => {
@@ -464,6 +467,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.refused
   it(
     "refuses to send while strings have no approved translation, and names them",
     async () => {
@@ -489,6 +493,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.refused
   it(
     "does not offer a project in another English, and refuses a send to it",
     async () => {
@@ -512,6 +517,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.replaced
   it(
     "replaces a file the other project has from elsewhere only after the person agrees",
     async () => {
@@ -537,7 +543,7 @@ describe("a translation as the source of another project", () => {
         .waitFor({ state: "visible" });
       expect(await sendButton(dialog).count()).toBe(0);
       await dialog
-        .getByRole("button", { name: uiText(dialogMessages.cancel), exact: true })
+        .getByRole("button", { name: uiText(formDialogMessages.cancel), exact: true })
         .click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       // The server asks too, whatever the dialog did.
@@ -548,7 +554,7 @@ describe("a translation as the source of another project", () => {
       expect(await readProject(second.projectId)).toEqual(uploaded);
 
       const agreed = await openSendDialog(page, first, second, CHINESE_FILE);
-      await confirmSend(page, second, agreed, replaceButton(agreed, second));
+      await confirmSend(page, second, agreed, replaceButton(agreed));
       expect(await readStrings(second.projectId)).toEqual({
         title: string(ENGLISH_STRINGS.title),
         pay: string(ENGLISH_STRINGS.pay),
@@ -566,6 +572,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.replaced
   it(
     "says in the first project that a direct upload replaced the file it sent",
     async () => {
@@ -587,11 +594,12 @@ describe("a translation as the source of another project", () => {
       );
       // Sending again would write over that upload, so it asks first.
       const dialog = await openSendDialog(page, first, second, CHINESE_FILE);
-      await replaceButton(dialog, second).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await replaceButton(dialog).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.removed
   it(
     "hides a string removed from the first project's file, and keeps its translation",
     async () => {
@@ -619,6 +627,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.refused
   it(
     "refuses to send to a project whose main branch is protected",
     async () => {
@@ -636,6 +645,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.refused
   it(
     "offers the action on main only, and for supported formats only",
     async () => {

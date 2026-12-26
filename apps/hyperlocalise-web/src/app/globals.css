@@ -21,10 +21,71 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Windows has no flag emoji, so Chrome and Edge there show two letters. `--font-flag` names this
+ * font after the ones that have flags, so only devices without them download it.
+ */
+@font-face {
+  font-family: "Twemoji Country Flags";
+  src: url("/fonts/twemoji-country-flags.woff2") format("woff2");
+  font-display: swap;
+}
+
+/*
  * Palette (--ds-*) in oklch: light values in :root, dark values in .dark. Product UI uses the
  * semantic tokens below (intents, categories, surfaces); see DESIGN-TOKENS.md for when to use
  * which. A `light` or `dark` class pins either palette on a surface that must not follow the theme.
  */
+
+/*
+ * Text in a language with tall or detailed letters, which also have no capitals and no slanted
+ * forms. LARGER_TEXT_LANGUAGES (lib/i18n/content-language.ts) lists the same languages.
+ */
+@custom-variant larger-text {
+  &:is(
+    :lang(ar),
+    :lang(fa),
+    :lang(ur),
+    :lang(ps),
+    :lang(sd),
+    :lang(ckb),
+    :lang(ug),
+    :lang(hi),
+    :lang(mr),
+    :lang(ne),
+    :lang(sa),
+    :lang(bn),
+    :lang(as),
+    :lang(pa),
+    :lang(gu),
+    :lang(or),
+    :lang(ta),
+    :lang(te),
+    :lang(kn),
+    :lang(ml),
+    :lang(si),
+    :lang(th),
+    :lang(lo),
+    :lang(km),
+    :lang(my),
+    :lang(bo),
+    :lang(dz),
+    :lang(am),
+    :lang(ti),
+    :lang(zh),
+    :lang(yue),
+    :lang(ja),
+    :lang(ko)
+  ) {
+    @slot;
+  }
+}
+
+@theme {
+  /* Micro step under Tailwind's text-xs: badges, counts and keys. 11px / 16px. Not inline, because
+     some scripts need it larger (see "Every script" below). */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: calc(1 / 0.6875);
+}
 
 @theme inline {
   /* Only the colors declared here become utilities: Tailwind's default palette is off. */
@@ -151,14 +212,13 @@
   --color-overlay: var(--overlay);
   --color-surface: var(--surface-bg);
   --color-surface-raised: var(--surface-raised-bg);
-  /* Micro step under Tailwind's text-xs: badges, counts and keys. 11px / 16px. */
-  --text-2xs: 0.6875rem;
-  --text-2xs--line-height: calc(1 / 0.6875);
   --shadow-resting: var(--surface-resting-shadow);
   --shadow-raised: var(--surface-raised-shadow);
   --shadow-floating: var(--surface-floating-shadow);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
+  --font-flag:
+    "Apple Color Emoji", "Noto Color Emoji", "Twemoji Mozilla", "Twemoji Country Flags", sans-serif;
   --font-mono: var(--font-google-sans-code);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -170,6 +230,12 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
   --color-sidebar: var(--sidebar);
+  --color-chart-band-1: var(--chart-band-1);
+  --color-chart-band-2: var(--chart-band-2);
+  --color-chart-band-3: var(--chart-band-3);
+  --color-chart-band-4: var(--chart-band-4);
+  --color-chart-band-new: var(--chart-band-new);
+  --color-chart-other: var(--chart-other);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -208,27 +274,16 @@
   --color-card: var(--card);
 }
 
-/* `font-heading` uses the same Google Sans Flex family as body text. */
-html {
-  --font-sans: var(--font-google-sans-flex);
-  --font-heading: var(--font-sans);
-}
-
 /*
- * Right-to-left text, on an RTL page or in a `dir="auto"` element of an LTR page. Google Sans
- * has the Arabic and Hebrew letters that Google Sans Flex lacks. It goes first, because the
- * Google Sans Flex variable ends in a device font that has its own Arabic and Hebrew letters.
+ * Google Sans Flex first, then Google Sans for the letters Flex lacks: Arabic, Cyrillic, Greek,
+ * Hebrew, Thai, the scripts of India and more. Browsers download only the scripts a page shows.
+ * Chinese, Japanese and Korean are in neither, so they use the device's font, which browsers pick by
+ * `lang`. Flex must not bring a fallback of its own (see root-layout-fonts.ts), or Arial would come
+ * before Google Sans.
  */
-[dir]:dir(rtl) {
-  --font-sans: var(--font-google-sans), var(--font-google-sans-flex);
+html {
+  --font-sans: var(--font-google-sans-flex), var(--font-google-sans), sans-serif;
   --font-heading: var(--font-sans);
-}
-
-@layer base {
-  /* Set again here: a `dir="auto"` element inherits its parent's resolved family. */
-  [dir]:dir(rtl) {
-    font-family: var(--font-sans);
-  }
 }
 
 /* Arabic letters join, and any letter spacing pulls them apart. */
@@ -237,18 +292,71 @@ html {
 }
 
 /*
- * Use semantic language metadata for locale-aware typography.
- * Apply `lang` to specific elements only when their content language differs
- * from the page-level `<html lang="...">`.
- *
- * Korean: `word-break: keep-all` avoids breaking inside words; see
- * https://developer.mozilla.org/en-US/docs/Web/CSS/word-break and
- * https://developer.mozilla.org/en-US/docs/Web/CSS/line-break
+ * Every script. All of this reads `lang`, so text in another language than the page needs its own
+ * `lang`, such as a source or a translation. Text people wrote in an unknown language has `lang=""`
+ * and keeps the size of the page.
  */
-[lang="ko"],
-[lang="ko-KR"] {
-  word-break: keep-all;
-  line-break: normal;
+@layer base {
+  /* Languages with tall or detailed letters get one pixel more: 2xs is 12px, and xs is 13px / 18px. */
+  [lang]:not([lang=""]) {
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: calc(1 / 0.6875);
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+
+    @variant larger-text {
+      --text-2xs: 0.75rem;
+      --text-2xs--line-height: calc(1 / 0.75);
+      --text-xs: 0.8125rem;
+      --text-xs--line-height: calc(1.125 / 0.8125);
+    }
+  }
+
+  /* Korean breaks between words, not inside them. */
+  [lang]:lang(ko) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* Japanese breaks between phrases where the browser can find them. */
+  [lang]:lang(ja) {
+    word-break: normal;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
+    line-break: strict;
+  }
+
+  /* Chinese has no spaces, so it can't inherit Korean's rule on a Korean page. */
+  [lang]:is(:lang(zh), :lang(yue)) {
+    word-break: normal;
+  }
+
+  /* `truncate` cuts at the side only (see the utility), so it needs what `overflow: hidden` gave. */
+  .truncate {
+    min-width: 0;
+    min-height: 0;
+  }
+}
+
+/*
+ * A text cut off at its end keeps the marks above and below its letters. `overflow: hidden` cuts
+ * them, and Vietnamese then reads as another word.
+ */
+@utility truncate {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* These scripts have no slanted letters, and spacing pulls their letters and marks apart. */
+.italic {
+  @variant larger-text {
+    font-style: normal;
+  }
+}
+[class*="tracking-"] {
+  @variant larger-text {
+    letter-spacing: normal;
+  }
 }
 
 :root,
@@ -467,11 +575,16 @@ html {
   --input: var(--ds-gray-alpha-400);
   --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);
+  /*
+   * Series on charts, checked in every pair for color blindness and at 3:1 on the page, so any of
+   * them can be left out. No red, amber or green: those mean a status.
+   */
   --chart-1: var(--ds-blue-600);
-  --chart-2: var(--ds-green-600);
-  --chart-3: var(--ds-teal-600);
-  --chart-4: var(--ds-purple-600);
-  --chart-5: var(--ds-pink-600);
+  --chart-2: var(--ds-teal-800);
+  --chart-3: var(--ds-purple-800);
+  --chart-4: var(--ds-pink-700);
+  --chart-5: var(--ds-amber-900);
+  --chart-other: var(--ds-gray-600);
   /*
    * Match band tiers on Reports' charts, closest match darkest: one hue in steps checked apart
    * (blue 800 sits too close to 700). New work, with no match, is a grey lighter than the lightest.
@@ -712,6 +825,12 @@ html {
   --sidebar-accent-foreground: var(--ds-gray-1000);
   --sidebar-border: var(--ds-gray-alpha-400);
   --sidebar-ring: var(--ds-blue-900);
+  /* The same series on a dark page. Amber is too bright here, so brown is a step of its own. */
+  --chart-2: var(--ds-teal-600);
+  --chart-3: var(--ds-purple-600);
+  --chart-4: var(--ds-pink-900);
+  --chart-5: oklch(54% 0.14 55);
+  --chart-other: var(--ds-gray-700);
   /*
    * The dark blue ramp is not in step order, so the tiers name their steps: closest brightest,
    * new work a grey as dim as the dimmest.
@@ -779,6 +898,22 @@ html {
 }
 @utility z-popover {
   z-index: var(--layer-popover);
+}
+/* A finger needs more room than a mouse. Makes a small control react 44px high on touch screens and
+   leaves its look alone. The sides grow little, so that two buttons beside each other don't overlap.
+   The control needs a position of its own, such as `relative`. */
+@utility touch-area {
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: min(-2px, calc((100% - 2rem) / 2));
+      top: 50%;
+      height: 100%;
+      min-height: 2.75rem;
+      translate: 0 -50%;
+    }
+  }
 }
 @utility duration-enter {
   --tw-duration: var(--duration-enter);
@@ -1017,6 +1152,43 @@ html {
   }
 }
 
+@keyframes done-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes done-mark-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes done-mark-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A `DoneMark` that goes by itself. The second animation ends when the mark is taken away, after
+   the time that `useDoneMark` puts in `--done-mark-shown`. */
+@utility done-mark-motion {
+  animation: done-mark-in var(--duration-enter) var(--ease-out-quint);
+  &[data-leaves] {
+    animation:
+      done-mark-in var(--duration-enter) var(--ease-out-quint),
+      done-mark-out var(--duration-exit) var(--ease-out-quint)
+        calc(var(--done-mark-shown) - var(--duration-exit)) forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: done-mark-fade;
+    &[data-leaves] {
+      animation-name: done-mark-fade, done-mark-out;
+    }
+  }
+}
+
 /* Holds a blue highlight, then fades to the element's own colours. */
 @keyframes suggestion-flash {
   0%,
@@ -1027,7 +1199,7 @@ html {
   }
 }
 
-/* Document editor canvas (components/document-editor). */
+/* Document editor canvas (packages/documents/editing-documents). */
 .document-editor-content {
   font-size: 1rem;
   line-height: 1.7;
@@ -1222,16 +1394,6 @@ html {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.document-suggestion-diff ins {
-  text-decoration: none;
-  border-radius: 0.25rem;
-  background: color-mix(in oklab, var(--color-success) 18%, transparent);
-}
-.document-suggestion-diff del {
-  border-radius: 0.25rem;
-  color: var(--muted-foreground);
-  background: color-mix(in oklab, var(--color-destructive) 12%, transparent);
-}
 .document-suggestion-actions {
   display: flex;
   justify-content: flex-end;
@@ -1269,8 +1431,14 @@ html {
    stacks and fans on hover; this only restyles it. */
 .toaster {
   font-family: var(--font-sans);
-  --toast-mute: color-mix(in srgb, var(--foreground) 52%, var(--card));
+  --toast-mute: color-mix(in srgb, var(--foreground) 62%, var(--card));
   --toast-wash: color-mix(in srgb, var(--foreground) 6%, var(--card));
+}
+
+/* Toasts sit above the bar for selected rows, whose actions are in the same corner. Sonner sets its
+   own distance in the style attribute, so this one has to be important. */
+body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
+  bottom: 7rem !important;
 }
 
 .toaster [data-sonner-toast][data-styled="true"] {
@@ -1343,7 +1511,10 @@ html {
   box-shadow: 0 0 0 2px var(--ring);
 }
 
-.toaster [data-sonner-toast][data-styled="true"] [data-cancel] {
+/* Sonner has a paler background of its own in dark mode, which only a longer selector beats. */
+.toaster[data-sonner-toaster][data-sonner-theme]
+  [data-sonner-toast][data-styled="true"]
+  [data-cancel] {
   background: var(--toast-wash);
   color: inherit;
 }
@@ -1409,7 +1580,9 @@ html {
   --ok: var(--ds-green-700);
   --pane-edge: var(--border);
   --signal: var(--ring);
+  --upl-r: 20px;
   --upl-refuse: var(--destructive);
+  --upl-spring: cubic-bezier(0.3, 1.36, 0.4, 1);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1514,7 +1687,7 @@ html {
 
 .upl-say span {
   font-size: 12px;
-  color: color-mix(in srgb, var(--fill-on, #17181a) 52%, var(--fill-slab, #ffffff));
+  color: var(--muted-foreground);
   letter-spacing: 0em;
 }
 
@@ -1802,6 +1975,32 @@ html {
   --agent-trot-tilt: -1;
 }
 
+/* One hop when the work is finished. */
+.agent-hop {
+  animation: agent-hop 0.45s var(--ease-out-quint) both;
+}
+
+@keyframes agent-hop {
+  45% {
+    transform: translateY(-8px) rotate(calc(-8deg * var(--agent-trot-tilt, 1)));
+  }
+}
+
+[dir="rtl"] .agent-hop {
+  --agent-trot-tilt: -1;
+}
+
+.agent-say {
+  animation: agent-say var(--duration-enter) var(--ease-out-quint) 120ms both;
+}
+
+@keyframes agent-say {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
 @keyframes agent-trot {
   from {
     transform: translateY(1px) rotate(calc(-4deg * var(--agent-trot-tilt, 1)));
@@ -1813,7 +2012,9 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .agent-rainbow::before,
-  .agent-trot {
+  .agent-trot,
+  .agent-hop,
+  .agent-say {
     animation: none;
   }
 
@@ -1869,8 +2070,8 @@ html {
   }
 }
 
-/* First-run explainers on empty workspace lists (WorkspaceEmptyState). Each
-   sketch loops every six seconds: the unicorn hops down one row every 0.6s and
+/* First-run explainers (FirstRun in components/ui/first-run.tsx). Each
+   sketch plays once, over six seconds: the unicorn hops down one row every 0.6s and
    the row finishes as it lands, staggered with an inline animation-delay.
    With reduced motion they rest on their finished frame. */
 @keyframes empty-state-unicorn {
@@ -2016,6 +2217,31 @@ html {
   --editor-item-py: 0.25rem;
   --editor-item-py-tight: 0.25rem;
   --editor-item-min-h: 1.75rem;
+}
+
+/*
+ * Source and translation text by language. A row's lines are as high as its larger language needs
+ * (`data-larger-text` on the workspace), so the source and the translation stay side by side.
+ */
+[data-larger-text][data-density="comfortable"] {
+  --editor-line-height: 1.375rem;
+}
+[data-larger-text][data-density="compact"] {
+  --editor-line-height: 1.25rem;
+}
+[data-density="comfortable"] [lang]:not([lang=""]) {
+  --editor-font-size: 0.875rem;
+
+  @variant larger-text {
+    --editor-font-size: 0.9375rem;
+  }
+}
+[data-density="compact"] [lang]:not([lang=""]) {
+  --editor-font-size: 0.8125rem;
+
+  @variant larger-text {
+    --editor-font-size: 0.875rem;
+  }
 }
 
 /*

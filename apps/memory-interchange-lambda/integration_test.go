@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange/fixtures"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -32,14 +33,8 @@ type memoryFixture struct {
 
 func newMemoryFixture(t testing.TB) memoryFixture {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run memory interchange database tests")
-	}
 	ctx := t.Context()
-	pool, err := pgxpool.New(ctx, url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
+	pool := testenv.NewPool(t)
 	require.NoError(t, pool.Ping(ctx))
 
 	store := memory.New()
@@ -710,6 +705,58 @@ func TestMemoryExportNamesOnlyVisibleProjects(t *testing.T) {
 	require.NotContains(t, export(`{"metadata":"project","visibleProjects":["other"]}`), "Secret launch")
 	require.NotContains(t, export(`{"metadata":"project"}`), "Secret launch")
 	require.NotContains(t, export(`{"metadata":"keys","visibleProjects":"all"}`), "Secret launch")
+}
+
+func TestMemoryExportHoldsOnlyTheSelection(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.seedEntry(t, "en", "ja", "Discount code", "割引コード")
+	f.seedEntry(t, "en", "de", "Discount code", "Rabattcode")
+	f.seedEntry(t, "en", "de", "Sign in", "Anmelden")
+	f.exec(t, `update memory_entries set review_status='rejected' where memory_id=$1 and target_text='Rabattcode'`, f.memoryID)
+	var id string
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select id::text from memory_entries where memory_id=$1 and target_text='Rabattcode'`, f.memoryID).Scan(&id))
+
+	for name, test := range map[string]struct {
+		options string
+		want    []string
+	}{
+		"chosen entries":            {`{"reviewStatus":"all","entryIds":["` + id + `"]}`, []string{"Rabattcode"}},
+		"matching entries":          {`{"reviewStatus":"all","filters":{"search":"discount"}}`, []string{"割引コード", "Rabattcode"}},
+		"matching, one status":      {`{"reviewStatus":"all","filters":{"reviewStatus":"approved","targetLocale":"de"}}`, []string{"Anmelden"}},
+		"matching, languages shown": {`{"reviewStatus":"all","filters":{"search":"discount"},"readLocales":["ja"]}`, []string{"割引コード"}},
+		"no filters":                {`{"reviewStatus":"all","filters":{}}`, []string{"割引コード", "Rabattcode", "Anmelden"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			attemptID := f.attempt(t, "export", "export", "csv", "", test.options)
+			require.NoError(t, f.run(t, attemptID, "export"))
+			body := f.readResult(t, *f.state(t, attemptID).ResultKey)
+			for _, text := range []string{"割引コード", "Rabattcode", "Anmelden"} {
+				require.Equal(t, slices.Contains(test.want, text), strings.Contains(body, text), text)
+			}
+		})
+	}
+	for _, options := range []string{`{"entryIds":[]}`, `{"entryIds":"x"}`, `{"filters":{"reviewStatus":"x"}}`, `{"filters":[]}`} {
+		attemptID := f.attempt(t, "export", "export", "csv", "", options)
+		require.Error(t, f.run(t, attemptID, "export"), options)
+	}
+}
+
+func TestMemoryExportHoldsOnlyTheExportersLanguages(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.seedEntry(t, "en", "ja", "Discount", "割引")
+	f.seedEntry(t, "en", "de", "Discount", "Rabatt")
+
+	attemptID := f.attempt(t, "export", "export", "csv", "", `{"readLocales":["ja"]}`)
+	require.NoError(t, f.run(t, attemptID, "export"))
+	body := f.readResult(t, *f.state(t, attemptID).ResultKey)
+	require.Contains(t, body, "割引")
+	require.NotContains(t, body, "Rabatt")
+
+	for _, options := range []string{`{"readLocales":"ja"}`, `{"readLocales":null}`, `{"readLocales":[1]}`} {
+		attemptID = f.attempt(t, "export", "export", "csv", "", options)
+		require.Error(t, f.run(t, attemptID, "export"))
+		require.Equal(t, "failed", f.state(t, attemptID).Status)
+	}
 }
 
 func TestMemoryImportUpdatesFileJobEntriesFromEveryFormat(t *testing.T) {

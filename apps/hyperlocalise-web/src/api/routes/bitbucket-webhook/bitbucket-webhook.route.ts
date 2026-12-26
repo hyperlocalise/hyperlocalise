@@ -28,11 +28,19 @@ import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
 import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
-import { startProjectContentSyncRun } from "@/lib/projects/content-sync/project-content-sync";
+import {
+  contentSyncRunsOnPush,
+  startProjectContentSyncRun,
+} from "@/lib/projects/content-sync/project-content-sync";
 import type { ProjectContentSyncQueue } from "@/lib/workflow/types";
 import { createProjectContentSyncQueue } from "@/workflows/adapters";
 
 const logger = createLogger("bitbucket-webhook");
+
+/** A webhook's uuid without the braces that Bitbucket writes only in some places. */
+function webhookId(value: string | undefined) {
+  return value?.replace(/[{}]/g, "").toLowerCase() || null;
+}
 
 /**
  * Push events from the webhook a Bitbucket project sync registers on its repository. A push to
@@ -74,53 +82,67 @@ export function createBitbucketWebhookRoutes(
         return c.json({ error: "invalid_payload" }, 400);
       }
 
-      const [sync] = await db
+      const syncs = await db
         .select()
         .from(schema.projectContentSyncs)
-        .where(eq(schema.projectContentSyncs.projectId, projectId))
-        .limit(1);
-      const config = sync ? normalizeContentSyncConfig(sync.syncConfig) : null;
-      if (
-        !sync ||
-        !config ||
-        config.provider !== "bitbucket" ||
-        config.syncOnPush !== true ||
-        bitbucketPayloadRepositoryUuid(payload.value) !== config.connectionId
-      ) {
+        .where(eq(schema.projectContentSyncs.projectId, projectId));
+      const onPush = syncs.flatMap((sync) => {
+        const config = normalizeContentSyncConfig(sync.syncConfig);
+        return config?.provider === "bitbucket" &&
+          contentSyncRunsOnPush(config) &&
+          bitbucketPayloadRepositoryUuid(payload.value) === config.connectionId
+          ? [{ sync, config }]
+          : [];
+      });
+      // Each sync has a webhook of its own, so two syncs of one repository get two deliveries.
+      const hook = webhookId(c.req.header("x-hook-uuid"));
+      const named = onPush.filter(
+        ({ config }) => hook && webhookId(config.bitbucketWebhookId) === hook,
+      );
+      const matching = named.length > 0 ? named : onPush;
+      if (matching.length === 0) {
         log.info("bitbucket push ignored: no sync on push for this repository");
         return c.body(null, 204);
       }
 
-      // The sync reads its branch, else the repository's main branch, which a push doesn't name.
-      let branch = config.branch?.trim() ?? "";
-      if (!branch) {
-        const access = await loadBitbucketAccess({ localOrganizationId: sync.organizationId });
-        const repository = isErr(access)
-          ? access
-          : await getBitbucketRepository({ ...access.value, fullName: config.resourceKey });
-        if (isErr(repository) || !repository.value.mainBranch) {
-          log.warn("bitbucket push ignored: the main branch could not be read");
-          return c.body(null, 204);
+      const pushed = bitbucketPushedBranches(payload.value);
+      let answered = false;
+      for (const { sync, config } of matching) {
+        // The sync reads its branch, else the repository's main branch, which a push doesn't name.
+        let branch = config.branch?.trim() ?? "";
+        if (!branch) {
+          const access = await loadBitbucketAccess({ localOrganizationId: sync.organizationId });
+          const repository = isErr(access)
+            ? access
+            : await getBitbucketRepository({ ...access.value, fullName: config.resourceKey });
+          if (isErr(repository) || !repository.value.mainBranch) {
+            log.warn({ syncId: sync.id }, "bitbucket push ignored: main branch not readable");
+            continue;
+          }
+          branch = repository.value.mainBranch;
         }
-        branch = repository.value.mainBranch;
-      }
-      if (!bitbucketPushedBranches(payload.value).includes(branch)) {
-        return c.body(null, 204);
-      }
+        if (!pushed.includes(branch)) {
+          continue;
+        }
 
-      const started = await startProjectContentSyncRun({
-        sync,
-        trigger: "push",
-        userId: null,
-        queue: options.projectContentSyncQueue ?? createProjectContentSyncQueue(),
-      });
-      if (isErr(started)) {
-        // A run already going will read the branch as it is now.
-        log.info("bitbucket push while a sync is running; not queued again");
-        return c.body(null, 202);
+        const started = await startProjectContentSyncRun({
+          sync,
+          trigger: "push",
+          userId: null,
+          queue: options.projectContentSyncQueue ?? createProjectContentSyncQueue(),
+        });
+        answered = true;
+        if (isErr(started)) {
+          // A push during a run starts another when that one ends; an archived project takes no files.
+          log.info(
+            { reason: started.error.code },
+            "bitbucket push did not start a content sync run",
+          );
+        } else {
+          log.info({ runId: started.value.id }, "bitbucket push started a content sync run");
+        }
       }
-      log.info({ runId: started.value.id }, "bitbucket push started a content sync run");
-      return c.body(null, 202);
+      return c.body(null, answered ? 202 : 204);
     },
   );
 }

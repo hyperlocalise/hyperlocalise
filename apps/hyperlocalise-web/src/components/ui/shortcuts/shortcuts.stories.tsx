@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, screen, userEvent } from "storybook/test";
+import { expect, screen, waitFor, userEvent } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -25,11 +25,17 @@ import { useShortcutGroup } from "./use-shortcut-group";
 const meta = {
   title: "UI/Shortcuts",
   component: Shortcut,
-  args: { keys: "mod+k" },
+  subcomponents: { ShortcutHint },
+  tags: ["autodocs"],
+  args: { keys: "mod+k", all: false },
+  argTypes: { keys: { control: "text" } },
 } satisfies Meta<typeof Shortcut>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** `mod` is ⌘ on a Mac and Ctrl elsewhere. */
+export const Default: Story = {};
 
 /** One press, either of two, and one key after another. */
 export const Keys: Story = {
@@ -65,7 +71,7 @@ function DemoPage() {
     <Tooltip>
       <TooltipTrigger
         render={
-          <Button className="relative">
+          <Button>
             Save
             <ShortcutHint keys="mod+s" />
           </Button>
@@ -89,6 +95,8 @@ export const List: Story = {
   ),
   play: async () => {
     await userEvent.keyboard("{Shift>}?{/Shift}");
-    await expect(await screen.findByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible(),
+    );
   },
 };

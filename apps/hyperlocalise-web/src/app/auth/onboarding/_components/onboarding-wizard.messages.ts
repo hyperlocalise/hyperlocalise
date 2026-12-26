@@ -79,8 +79,8 @@ export const onboardingWizardMessages = defineMessages({
     description: "Validation error when a workspace name contains profanity or a reserved word",
   },
   slugConflict: {
-    defaultMessage: "Unable to create a unique workspace URL right now. Please retry.",
-    id: "NIwDVdLvI2",
+    defaultMessage: "Couldn't create a unique workspace URL. Try again.",
+    id: "V79HiZ1sPy",
     description: "Error when workspace slug generation conflicts during onboarding",
   },
   unavailable: {
@@ -90,8 +90,8 @@ export const onboardingWizardMessages = defineMessages({
     description: "Error when workspace creation is not configured on the server",
   },
   missingSlug: {
-    defaultMessage: "We created the workspace, but could not prepare its URL. Please retry.",
-    id: "xX2Nm+qioI",
+    defaultMessage: "We created the workspace, but couldn't prepare its URL. Try again.",
+    id: "4gMQ+ZekaF",
     description: "Error when workspace was created without a usable slug",
   },
   createFailed: {

@@ -12,16 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GlossariesIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
+import { IconTile } from "@/components/ui/icon-tile";
+import { Box } from "@/components/ui/layout/box";
 import { formatFileSize } from "@/components/ui/format-file-size";
 import { useRef, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import {
-  BookOpenTextIcon,
-  CheckCircleIcon,
-  DatabaseIcon,
-  UploadSimpleIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { CheckCircleIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -31,7 +28,6 @@ import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { WorkspaceSetupHeadline } from "@/components/workspace-setup/workspace-setup-layout";
 import { MEMORY_IMPORT_EXTENSIONS } from "@/lib/memory/interchange-formats";
-import { cn } from "@/lib/primitives/cn";
 
 import {
   GLOSSARY_IMPORT_EXTENSIONS,
@@ -72,34 +68,40 @@ export function KnowledgeFileSlot({
   const locked = disabled || status === "importing" || status === "imported";
 
   return (
-    <Rows spacing="0.75u">
-      <div
-        className={cn(
-          "flex items-center gap-3 rounded-xl border px-3.5 py-3",
-          file ? "border-border bg-background" : "border-dashed border-border bg-muted",
-          error ? "border-destructive" : null,
-        )}
+    <Rows spacing="1u">
+      <Box
+        display="flex"
+        alignY="center"
+        spacing="1.5u"
+        padding="1.5u"
+        border="standard"
+        borderRadius="panel"
+        borderTone={error ? "critical" : "standard"}
+        borderStyle={file ? undefined : "dashed"}
+        background={file ? "canvas" : "muted"}
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
-          {icon}
-        </span>
-        <div className="flex min-w-0 grow flex-col gap-0.5">
+        <IconTile tone="content">{icon}</IconTile>
+        <Box display="flex" flexDirection="column" spacing="0.25u" flexSize="fill">
           <Text size="small" weight="medium">
             {label}
           </Text>
           <Text size="small" tone="subtle" lineClamp={1}>
             {file ? `${file.name} · ${formatFileSize(intl, file.size)}` : hint}
           </Text>
-        </div>
+        </Box>
         {status === "importing" ? (
-          <Text tagName="span" size="small" tone="subtle" className="flex items-center gap-1.5">
-            <Spinner className="size-3.5" />
-            <FormattedMessage {...messages.importing} />
+          <Text tagName="span" size="small" tone="subtle">
+            <Row tagName="span" spacing="1u" alignY="center" width="auto">
+              <Spinner size="sm" />
+              <FormattedMessage {...messages.importing} />
+            </Row>
           </Text>
         ) : status === "imported" ? (
-          <Text tagName="span" size="small" tone="positive" className="flex items-center gap-1.5">
-            <CheckCircleIcon aria-hidden weight="fill" />
-            <FormattedMessage {...messages.imported} />
+          <Text tagName="span" size="small" tone="positive">
+            <Row tagName="span" spacing="1u" alignY="center" width="auto">
+              <CheckCircleIcon aria-hidden weight="fill" />
+              <FormattedMessage {...messages.imported} />
+            </Row>
           </Text>
         ) : file ? (
           <Button
@@ -136,7 +138,7 @@ export function KnowledgeFileSlot({
             event.target.value = "";
           }}
         />
-      </div>
+      </Box>
       {error ? (
         <Text size="small" tone="critical" role="alert">
           {error}
@@ -172,9 +174,9 @@ const ConnectedKnowledgeSlot = observer(function ConnectedKnowledgeSlot({
     <KnowledgeFileSlot
       icon={
         kind === "glossary" ? (
-          <BookOpenTextIcon aria-hidden className="size-4" />
+          <GlossariesIcon aria-hidden className="size-4" />
         ) : (
-          <DatabaseIcon aria-hidden className="size-4" />
+          <TranslationMemoriesIcon aria-hidden className="size-4" />
         )
       }
       label={
@@ -213,10 +215,10 @@ export const KnowledgeStep = observer(function KnowledgeStep() {
           />
         }
       />
-      <div className="flex w-full max-w-[460px] flex-col gap-3">
+      <Box width="full" maxWidth="step" display="flex" flexDirection="column" spacing="1.5u">
         <ConnectedKnowledgeSlot kind="glossary" />
         <ConnectedKnowledgeSlot kind="memory" />
-      </div>
+      </Box>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         <Button
           type="button"

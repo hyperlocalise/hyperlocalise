@@ -13,10 +13,10 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectBranchesPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
-import { projectFileImportSettingsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
-import { projectFileMessageFormatDialogMessages as formatMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-message-format-dialog.messages";
-import { projectFileSegmentationDialogMessages as segmentationMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-segmentation-dialog.messages";
+import { branchesPageMessages as messages } from "@/packages/projects/managing-branches/branches-page.messages";
+import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
+import { placeholderFormatDialogMessages as formatMessages } from "@/packages/files/changing-files/placeholder-format-dialog.messages";
+import { segmentationDialogMessages as segmentationMessages } from "@/packages/files/changing-files/segmentation-dialog.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -29,7 +29,12 @@ import {
   signInMember,
   type SeededString,
 } from "../helpers/content-editor-fixture";
-import { openFileSetting, readFileSettings, saveSettingButton } from "../helpers/file-settings";
+import {
+  openFileSetting,
+  readFileSettings,
+  saveSettingButton,
+  chooseSplit,
+} from "../helpers/file-settings";
 import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import {
   provisionNativeProjectFixture,
@@ -58,6 +63,7 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 /** Two uploads, each with a background import, and three settings dialogs. */
@@ -117,11 +123,7 @@ async function expectRefused(
   ]);
   const body = (await response.json()) as { error: string; message: string };
   expect({ status: response.status(), error: body.error }).toEqual(refusal);
-  await page
-    .locator('[data-sonner-toast][data-type="error"]')
-    .filter({ hasText: body.message })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await expectFailure(page, body.message);
 }
 
 /** Confirms deleting a branch that the server must keep. */
@@ -140,6 +142,9 @@ async function expectDeleteRefused(
     { status: 409, error },
     () => confirmDelete(dialog),
   );
+  // The dialog stays open with the reason in it.
+  await dialog.press("Escape");
+  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
   expect(await branchRow(branchesPage, branchName).isVisible()).toBe(true);
   expect(await readBranches(project.projectId)).toEqual(before);
   return branchesPage;
@@ -174,6 +179,7 @@ async function openBranchesPageWithApi(page: Page, project: NativeProjectFixture
 describe("creating version branches", () => {
   useE2eBrowser();
 
+  // @journey branch.create
   it(
     "copies the strings, translations and reviews of main, and then changes on its own",
     async () => {
@@ -218,6 +224,7 @@ describe("creating version branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.create.from
   it(
     "copies the branch chosen under Copy from, and goes back to main once that one is deleted",
     async () => {
@@ -250,6 +257,7 @@ describe("creating version branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.create.refused
   it(
     "refuses an invalid name and one that is taken",
     async () => {
@@ -281,6 +289,7 @@ describe("creating version branches", () => {
 describe("protecting version branches", () => {
   useE2eBrowser();
 
+  // @journey branch.protect
   it(
     "keeps the files, settings and the branch itself until protection is turned off",
     async () => {
@@ -325,7 +334,7 @@ describe("protecting version branches", () => {
         branchName,
       );
       await filters
-        .getByLabel(uiText(importMessages.excludeKeyPathsLabel), { exact: true })
+        .getByRole("textbox", { name: uiText(importMessages.excludeKeyPathsLabel), exact: true })
         .fill("title");
       await expectRefused(page, { method: "PATCH", path: "/files/import-settings" }, refusal, () =>
         saveSettingButton(filters, "importFilters").click(),
@@ -337,9 +346,7 @@ describe("protecting version branches", () => {
         "segmentation",
         branchName,
       );
-      await segmentation
-        .getByRole("checkbox", { name: uiText(segmentationMessages.enableLabel), exact: true })
-        .check();
+      await chooseSplit(segmentation, segmentationMessages.templateDefault);
       await expectRefused(page, { method: "PATCH", path: "/files/segmentation" }, refusal, () =>
         saveSettingButton(segmentation, "segmentation").click(),
       );
@@ -350,7 +357,9 @@ describe("protecting version branches", () => {
         "placeholderFormat",
         branchName,
       );
-      await format.getByLabel(uiText(formatMessages.formatLabel), { exact: true }).click();
+      await format
+        .getByRole("combobox", { name: uiText(formatMessages.formatLabel), exact: true })
+        .click();
       await page
         .getByRole("option", { name: uiText(formatMessages.formatIcu), exact: true })
         .click();
@@ -379,6 +388,7 @@ describe("protecting version branches", () => {
 describe("deleting version branches", () => {
   useE2eBrowser();
 
+  // @journey branch.delete
   it(
     "asks first, and then deletes the branch with its content and nothing else",
     async () => {
@@ -406,6 +416,7 @@ describe("deleting version branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.delete.refused
   it(
     "refuses to delete a branch that others were made from until they are gone",
     async () => {
@@ -431,6 +442,7 @@ describe("deleting version branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.delete.refused
   it(
     "never deletes main",
     async () => {
@@ -461,6 +473,7 @@ describe("who can manage version branches", () => {
   useE2eBrowser();
 
   // The other tests are signed in as an admin.
+  // @journey branch.roles
   it.each(["localization_manager", "developer"] as const)(
     "lets a %s create, protect and delete one",
     async (role) => {
@@ -478,6 +491,7 @@ describe("who can manage version branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.roles
   it.each(["reviewer", "translator", "member"] as const)(
     "only shows the branches to a %s, and refuses their requests",
     async (role) => {

@@ -296,3 +296,37 @@ func TestFormatNotificationActor(t *testing.T) {
 	require.Equal(t, "user_3", idOnly["displayName"])
 	require.Equal(t, "", idOnly["email"])
 }
+
+// A failed run belongs to no project. Only the people who may open workflows and automations, who
+// read every project, see it: someone who lost that role no longer does.
+func TestNotificationsFailedRunIsForWorkspaceOperators(t *testing.T) {
+	api, scope := notificationsTestAPI(t, "localization_manager")
+	_, err := scope.Pool.Exec(t.Context(), `
+        with workflow as (
+            insert into visual_workflows (organization_id, author_user_id, name) values ($1, $2, 'Nightly sync') returning id
+        )
+        insert into issue_notifications (organization_id, recipient_user_id, visual_workflow_id, type, dedupe_key, payload)
+        select $1, $2, id, 'run_failed', 'run_failed:1', '{"issueTitle":"Nightly sync"}'::jsonb from workflow`,
+		scope.OrganizationID, scope.UserID)
+	require.NoError(t, err)
+	require.Len(t, listApprovalNotifications(t, api, scope), 1)
+
+	scope.SetRole(t, "translator")
+	api.membership = scope.Membership("translator")
+	require.Empty(t, listApprovalNotifications(t, api, scope))
+}
+
+// AI credit belongs to the workspace alone: no project, and no other subject.
+func TestNotificationsAICreditIsForWorkspaceOperators(t *testing.T) {
+	api, scope := notificationsTestAPI(t, "admin")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into issue_notifications (organization_id, recipient_user_id, type, dedupe_key, payload)
+        values ($1, $2, 'ai_credit_low', 'ai_credit_low:1', '{"issueTitle":"Acme"}'::jsonb)`,
+		scope.OrganizationID, scope.UserID)
+	require.NoError(t, err)
+	require.Len(t, listApprovalNotifications(t, api, scope), 1)
+
+	scope.SetRole(t, "translator")
+	api.membership = scope.Membership("translator")
+	require.Empty(t, listApprovalNotifications(t, api, scope))
+}

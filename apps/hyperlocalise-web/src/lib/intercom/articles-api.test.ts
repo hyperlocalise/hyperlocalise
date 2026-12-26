@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   intercomApiArticlesListResponse,
@@ -18,7 +18,6 @@ import {
   intercomApiHelpCentersFixture,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/intercom-api.fixture";
 import { INTERCOM_ARTICLE_BODY_MARKDOWN } from "@/lib/intercom/intercom-article-markdown.fixture";
-import type { IntercomApiArticle } from "@/lib/intercom/intercom-api.types";
 
 import {
   articleBelongsToCollections,
@@ -35,19 +34,8 @@ import {
   mapIntercomCollectionSummary,
   mapIntercomHelpCenterSummary,
   parseIntercomNumericId,
-  resolveIntercomLocaleRemoteEditedAt,
-  updateIntercomArticleTranslatedContent,
+  saveIntercomTranslationDraft,
 } from "./articles-api";
-
-function createArticleListPage(data: IntercomApiArticle[]) {
-  return {
-    data,
-    hasNextPage: () => false,
-    getNextPage: async () => {
-      throw new Error("no next page");
-    },
-  };
-}
 
 describe("mapIntercomArticleSummary", () => {
   it("reads GET /articles list items in Intercom API 2.16 shape", () => {
@@ -71,10 +59,7 @@ describe("mapIntercomArticleSummary", () => {
       state: "published",
       parentIds: [38],
       defaultLocale: "en",
-      localeUpdatedAt: {
-        de: 1672317851,
-        fr: 1672317900,
-      },
+      lastEditedAt: 1672318164,
       body: "Welcome to Acme. Create an account, invite your team, and send your first message.",
       localeContent: {
         de: {
@@ -88,7 +73,6 @@ describe("mapIntercomArticleSummary", () => {
       id: "4410",
       state: "draft",
       parentIds: [52],
-      localeUpdatedAt: {},
     });
   });
 
@@ -338,7 +322,7 @@ describe("listIntercomArticlesSince", () => {
         },
       },
       articles: {
-        list: async () => createArticleListPage(intercomApiArticlesListResponse.data),
+        list: async () => intercomApiArticlesListResponse.data,
         search: async () => ({ data: { articles: [] } }),
       },
     };
@@ -373,7 +357,7 @@ describe("listIntercomArticlesSince", () => {
         },
       },
       articles: {
-        list: async () => createArticleListPage(intercomApiArticlesListResponse.data),
+        list: async () => intercomApiArticlesListResponse.data,
         search: async (request: { help_center_id?: number; state?: string }) => {
           expect(request).toMatchObject({ help_center_id: 123, state: "published" });
           return { data: { articles: [standalone] } };
@@ -416,16 +400,19 @@ describe("listIntercomArticlesSince", () => {
         },
       },
       articles: {
-        list: async () => createArticleListPage([]),
-        search: async (request: { starting_after?: string }) => {
+        list: async () => [],
+        search: async (
+          _request: unknown,
+          { queryParams }: { queryParams: { starting_after?: string } },
+        ) => {
           searchCalls += 1;
-          if (!request.starting_after) {
+          if (!queryParams.starting_after) {
             return {
               data: { articles: [firstStandalone] },
               pages: { next: { starting_after: "cursor-2" } },
             };
           }
-          expect(request.starting_after).toBe("cursor-2");
+          expect(queryParams.starting_after).toBe("cursor-2");
           return { data: { articles: [secondStandalone] }, pages: {} };
         },
       },
@@ -453,7 +440,7 @@ describe("listIntercomArticlesSince", () => {
         },
       },
       articles: {
-        list: async () => createArticleListPage(intercomApiArticlesListResponse.data),
+        list: async () => intercomApiArticlesListResponse.data,
         search: async () => ({ data: { articles: [] } }),
       },
     };
@@ -469,38 +456,23 @@ describe("listIntercomArticlesSince", () => {
     expect(articles.map((article) => article.id)).toEqual(["4410"]);
   });
 
-  it("stops GET /articles pagination once the watermark is reached", async () => {
-    let nextCalls = 0;
-    const newer = {
-      ...intercomApiArticlesListResponse.data[1]!,
-      id: "9003",
-      updated_at: 1678000000,
+  it("finds an old article with a new translation behind the watermark", async () => {
+    const article = (id: string, updatedAt: number, frenchUpdatedAt: number) => ({
+      id,
+      updated_at: updatedAt,
       state: "published",
       parent_ids: [38],
-    };
-    const older = {
-      ...intercomApiArticlesListResponse.data[1]!,
-      id: "9004",
-      updated_at: 1670000000,
-      state: "published",
-      parent_ids: [38],
-    };
+      translated_content: { fr: { title: "Bonjour", updated_at: frenchUpdatedAt } },
+    });
     const client = {
-      helpCenters: {
-        collections: {
-          list: async () => [{ id: "38", help_center_id: 123 }],
-        },
-      },
+      helpCenters: { collections: { list: async () => [{ id: "38", help_center_id: 123 }] } },
       articles: {
-        list: async () => ({
-          data: [newer, older],
-          hasNextPage: () => true,
-          getNextPage: async () => {
-            nextCalls += 1;
-            throw new Error("watermark should stop pagination");
-          },
-        }),
-        search: async () => ({ data: { articles: [] } }),
+        list: async () => [
+          article("1", 1678000000, 1678000000),
+          article("2", 1670000000, 1670000000),
+          article("3", 1660000000, 1675000000),
+        ],
+        search: async () => ({ data: [] }),
       },
     };
 
@@ -511,8 +483,7 @@ describe("listIntercomArticlesSince", () => {
       helpCenterId: "123",
     });
 
-    expect(nextCalls).toBe(0);
-    expect(articles.map((article) => article.id)).toEqual(["9003"]);
+    expect(articles.map(({ id }) => id)).toEqual(["1", "3"]);
   });
 
   it("drops standalone search hits older than the watermark", async () => {
@@ -535,7 +506,7 @@ describe("listIntercomArticlesSince", () => {
         },
       },
       articles: {
-        list: async () => createArticleListPage([]),
+        list: async () => [],
         search: async () => ({ data: { articles: [standalone] } }),
       },
     };
@@ -609,27 +580,6 @@ describe("intercomArticleToImportPayload", () => {
   });
 });
 
-describe("resolveIntercomLocaleRemoteEditedAt", () => {
-  it("uses the later of updated_at and draft_updated_at", () => {
-    const article = mapIntercomArticleSummary({
-      id: "1",
-      title: "Hello",
-      default_locale: "en",
-      translated_content: {
-        type: "article_translated_content",
-        de: {
-          type: "article_content",
-          title: "Hallo",
-          updated_at: 100,
-          draft_updated_at: 250,
-        },
-      },
-    });
-
-    expect(resolveIntercomLocaleRemoteEditedAt(article, "de")).toBe(250);
-  });
-});
-
 describe("getIntercomArticle", () => {
   it("propagates provider failures instead of treating them as missing", async () => {
     const client = {
@@ -685,75 +635,69 @@ describe("getIntercomArticle", () => {
   });
 });
 
-describe("updateIntercomArticleTranslatedContent", () => {
-  it("writes translated_content drafts with body_markdown", async () => {
-    const updates: unknown[] = [];
-    const client = {
-      articles: {
-        update: async (payload: unknown) => {
-          updates.push(payload);
-        },
-      },
-    };
-
-    await updateIntercomArticleTranslatedContent({
-      client: client as never,
-      articleId: "2048",
-      authorId: 19,
-      locale: "de",
-      title: "Hallo",
-      description: "Hilfe",
-      body: "Go to *Settings*.",
+describe("saveIntercomTranslationDraft", () => {
+  const fields = {
+    title: "Utiliser les articles",
+    description: "Centre d'aide",
+    body: INTERCOM_ARTICLE_BODY_MARKDOWN,
+  };
+  const article = (frenchState?: string) =>
+    mapIntercomArticleSummary({
+      id: "2048",
+      state: "published",
+      author_id: 19,
+      translated_content: frenchState ? { fr: { title: "Articles", state: frenchState } } : {},
     });
+  const content = {
+    title: fields.title,
+    description: fields.description,
+    body_markdown: fields.body,
+    author_id: 19,
+  };
 
-    expect(updates).toEqual([
-      {
+  it.each([undefined, "draft"])(
+    "saves a translation that is not published as a draft (%s)",
+    async (state) => {
+      const update = vi.fn(async (_request: unknown) => ({
+        id: "2048",
+        translated_content: { fr: { ...content, body_markdown: "As Intercom keeps it" } },
+      }));
+
+      const saved = await saveIntercomTranslationDraft({
+        client: { articles: { update } } as never,
+        article: article(state),
+        locale: "fr",
+        fields,
+      });
+
+      expect(saved?.body).toBe("As Intercom keeps it");
+      expect(update).toHaveBeenCalledExactlyOnceWith({
         article_id: 2048,
         translated_content: {
           type: "article_translated_content",
-          de: {
-            type: "article_content",
-            title: "Hallo",
-            description: "Hilfe",
-            body_markdown: "Go to *Settings*.",
-            state: "draft",
-            author_id: 19,
-          },
+          fr: { type: "article_content", ...content, state: "draft" },
         },
-      },
-    ]);
-    expect(JSON.stringify(updates)).not.toContain('"body":');
-  });
+      });
+    },
+  );
 
-  it("pushes the real Intercom body_markdown as a draft only", async () => {
-    const updates: unknown[] = [];
-    const client = {
-      articles: {
-        update: async (payload: unknown) => {
-          updates.push(payload);
-        },
-      },
-    };
+  it("keeps a published translation online, with the draft next to it", async () => {
+    const fetch = vi.fn(async (..._args: unknown[]) =>
+      Response.json({ id: "2048", translated_content: { fr: content } }),
+    );
 
-    await updateIntercomArticleTranslatedContent({
-      client: client as never,
-      articleId: "2048",
-      authorId: 19,
+    await saveIntercomTranslationDraft({
+      client: { fetch } as never,
+      article: article("published"),
       locale: "fr",
-      title: "Utiliser les articles",
-      description: "Centre d'aide",
-      body: INTERCOM_ARTICLE_BODY_MARKDOWN,
+      fields,
     });
 
-    const update = updates[0] as {
-      translated_content: { fr: { body_markdown: string; state: string } };
-    };
-    expect(update.translated_content.fr.state).toBe("draft");
-    expect(update.translated_content.fr.body_markdown).toContain("{#h_bb4813e5c6}");
-    expect(update.translated_content.fr.body_markdown).toContain(
-      ':::callout backgroundColor="#feedaf80"',
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      "articles/2048/draft",
+      { method: "PUT", body: JSON.stringify({ translated_content: { fr: content } }) },
+      { headers: expect.objectContaining({ "Intercom-Version": "Preview" }) },
     );
-    expect(JSON.stringify(updates)).not.toContain('"body":');
   });
 });
 

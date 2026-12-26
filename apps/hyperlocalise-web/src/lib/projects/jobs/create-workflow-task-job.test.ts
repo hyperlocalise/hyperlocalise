@@ -88,6 +88,25 @@ describe("createWorkflowTaskJob", () => {
     expect(mocks.startTaskAnalysis).toHaveBeenCalledTimes(3);
   });
 
+  it("refuses an archived project", async () => {
+    const { organization, project } = await projectFixture.createStoredProjectFixture();
+    await db
+      .update(schema.projects)
+      .set({ isActive: false })
+      .where(eq(schema.projects.id, project.id));
+
+    const result = await createWorkflowTaskJob({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceFileId: "file_any",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      step: "proofread",
+    });
+
+    expect(result).toMatchObject({ ok: false, error: { code: "project_archived" } });
+  });
+
   it("does not create a task from another member's workspace file", async () => {
     const { organization, project, user } = await projectFixture.createStoredProjectFixture();
     const file = await insertStoredSourceFile({

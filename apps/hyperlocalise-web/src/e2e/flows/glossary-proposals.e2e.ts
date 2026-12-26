@@ -14,17 +14,17 @@
  * Glossary proposals: a contributor proposes a term, a manager approves or rejects it, and only an
  * approved term reaches the editor, its QA check and AI translation.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { glossaryProposalsMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-proposals.messages";
-import { glossarySettingsTabMessages as settingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-settings-tab.messages";
-import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import {
-  contentEditorGlossaryChecksMessages as checks,
-  contentEditorIntelligencePanelMessages as panel,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { glossaryProposalsMessages as messages } from "@/packages/glossaries/reviewing-proposals/glossary-proposals.messages";
+import { glossarySettingsPanelMessages as settingsMessages } from "@/packages/glossaries/editing-glossaries/glossary-settings-panel.messages";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import { contentEditorGlossaryChecksMessages as checks } from "../../packages/content-editor/using-glossaries/glossary-checks.messages";
+import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
@@ -212,6 +212,7 @@ async function openString(page: Page, { project, file }: World) {
 describe("glossary proposals", () => {
   useE2eBrowser();
 
+  // @journey term.propose
   it(
     "HL-1659: uses a proposed term in the editor, QA and AI only after a manager approves it",
     async () => {
@@ -229,7 +230,7 @@ describe("glossary proposals", () => {
           translation: "tableau de bord",
           reason,
         });
-        await waitForText(session.page, uiText(messages.sent));
+        await waitForDone(session.page, doneMarkMessages.sent);
         await form.waitFor({ state: "hidden" });
         const ids = await liveConceptIds(glossary.id, "dashboard");
         expect(ids).toHaveLength(1);
@@ -267,7 +268,7 @@ describe("glossary proposals", () => {
 
       await openProposals(page, world);
       await approveButton(page, "tableau de bord").click({ timeout: UI_TIMEOUT_MS });
-      await waitForText(page, uiText(messages.approved, { count: 1 }));
+      await waitForDone(page, messages.approvedMark);
       // Approving the translation approves the new concept and its source term too.
       const approved = {
         status: "approved",
@@ -284,7 +285,11 @@ describe("glossary proposals", () => {
       const card = conceptCard(page, "dashboard");
       await card.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // Only the first card is open, but a closed one lists its terms too.
-      await expectTermStatus(card, "tableau de bord", uiText(panel.glossaryPreferred));
+      await expectTermStatus(
+        card,
+        "tableau de bord",
+        uiText(glossaryConceptCardMessages.glossaryPreferred),
+      );
       await openEditorTool(page, "qa");
       await typeTranslation(page, after, withoutTerm);
       await expectQaCheck(page, missing);
@@ -294,6 +299,7 @@ describe("glossary proposals", () => {
     AI_TEST_TIMEOUT_MS,
   );
 
+  // @journey term.propose.reject
   it(
     "HL-1659: keeps a rejected term out of the editor, and tells its proposer why in the inbox",
     async () => {
@@ -314,7 +320,7 @@ describe("glossary proposals", () => {
         .click();
       await dialog.getByLabel(uiText(messages.rejectNote), { exact: true }).fill(note);
       await dialog.getByRole("button", { name: uiText(messages.reject), exact: true }).click();
-      await waitForText(page, uiText(messages.rejected, { count: 1 }));
+      await waitForDone(page, messages.rejectedMark);
 
       const rejected = {
         status: "rejected",
@@ -361,6 +367,7 @@ describe("glossary proposals", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.propose.many
   it(
     "HL-1659: approves several selected proposals at once, and leaves the others waiting",
     async () => {
@@ -403,6 +410,7 @@ describe("glossary proposals", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.propose.many
   it(
     "HL-1659: tells the second of two managers that a proposal was already reviewed",
     async () => {
@@ -426,7 +434,7 @@ describe("glossary proposals", () => {
         await switchTo(page, manager);
         await openProposals(page, world);
         await approveButton(page, "tableau de bord").click({ timeout: UI_TIMEOUT_MS });
-        await waitForText(page, uiText(messages.approved, { count: 1 }));
+        await waitForDone(page, messages.approvedMark);
         const reviewed = await readReview(conceptId);
         expect(reviewed.terms["tableau de bord"]).toMatchObject({
           status: "approved",
@@ -467,6 +475,7 @@ describe("glossary proposals", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.propose.refused
   it(
     "HL-1659: refuses a proposal for a term the glossary already has in that language",
     async () => {
@@ -495,6 +504,7 @@ describe("glossary proposals", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.propose.refused
   it(
     "HL-1659: takes no proposals once Let contributors propose terms is off",
     async () => {
@@ -516,7 +526,7 @@ describe("glossary proposals", () => {
       await allow.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await allow.getAttribute("aria-checked")).toBe("true");
       await allow.click();
-      await waitForText(page, uiText(settingsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       expect((await readGlossarySettings(glossary.id))?.allowProposals).toBe(false);
 
       await switchTo(page, contributor);
@@ -532,6 +542,7 @@ describe("glossary proposals", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.propose.roles
   it(
     "HL-1659: does not let a contributor review a proposal, in the app or through the API",
     async () => {

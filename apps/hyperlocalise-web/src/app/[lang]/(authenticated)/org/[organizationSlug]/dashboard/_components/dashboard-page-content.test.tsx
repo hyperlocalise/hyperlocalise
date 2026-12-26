@@ -18,18 +18,20 @@ import { act, render, waitFor } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { WorkspaceOverviewSnapshot } from "@/lib/workspace/overview-snapshot-model";
+import type { WorkspaceOverviewSnapshot } from "@/packages/workspace/viewing-overview/overview";
 
-import { dashboardOverviewFixture } from "./dashboard.fixture";
 import { DashboardPageContent } from "./dashboard-page-content";
-import type { OverviewSectionStatuses } from "./dashboard-page-view";
+import { overviewJobFixture } from "./overview-jobs.fixture";
+import type { OverviewSectionStatuses } from "@/packages/workspace/viewing-overview/overview-page";
 import {
-  overviewJobFixture,
+  overviewFixture,
   overviewRiskFixture,
   overviewSummaryFixture,
-} from "./overview-state.fixture";
-import type { OverviewViewer } from "./overview-state-model";
-import type { OverviewAdaptiveState } from "./use-overview-adaptive-state";
+} from "@/packages/workspace/viewing-overview/viewing-overview.fixture";
+import type {
+  OverviewAdaptiveState,
+  OverviewViewer,
+} from "@/packages/workspace/viewing-overview/overview-mode";
 
 const apiMocks = vi.hoisted(() => ({
   metrics: vi.fn(),
@@ -47,6 +49,7 @@ const apiMocks = vi.hoisted(() => ({
   tmsJobs: vi.fn(),
   provider: vi.fn(),
   qaReports: vi.fn(),
+  account: vi.fn(),
 }));
 
 let latestViewProps: {
@@ -54,6 +57,7 @@ let latestViewProps: {
   automationsEnabled?: boolean;
   sectionStatus?: OverviewSectionStatuses;
   adaptive: OverviewAdaptiveState;
+  onHideGetStarted?: () => void;
 } | null = null;
 
 vi.mock("next/navigation", () => ({
@@ -70,8 +74,12 @@ vi.mock("@/components/app-shell/store/app-shell-store-context", () => ({
   useAppShellStore: () => ({ chatDock: { openNewTab: vi.fn() } }),
 }));
 
-vi.mock("@/components/qa/qa-attention-card", () => ({
-  QaAttentionCard: () => null,
+vi.mock("@/components/user-preferences/user-preferences-provider", () => ({
+  useOptionalUserPreferences: () => apiMocks.account(),
+}));
+
+vi.mock("@/components/qa/workspace-qa-attention-card", () => ({
+  WorkspaceQaAttentionCard: () => null,
 }));
 
 vi.mock("./slack-connect-invite-banner", () => ({
@@ -146,6 +154,7 @@ const manager: OverviewViewer = {
   canCreateProject: true,
   canAddContent: true,
   canInviteMembers: true,
+  canImportLanguageAssets: true,
 };
 const noRisks = {
   native: { total: 0, items: [] },
@@ -171,6 +180,7 @@ function renderDashboard(
         <IntlProvider locale="en" messages={{}}>
           <DashboardPageContent
             organizationSlug="acme"
+            userId="user_1"
             automationsEnabled={automationsEnabled}
             queriesEnabled={queriesEnabled}
             viewer={viewer}
@@ -184,6 +194,8 @@ function renderDashboard(
 describe("DashboardPageContent", () => {
   beforeEach(() => {
     latestViewProps = null;
+    apiMocks.account.mockReset();
+    apiMocks.account.mockReturnValue(null);
     apiMocks.metrics.mockReset();
     apiMocks.activity.mockReset();
     apiMocks.projects.mockReset();
@@ -232,11 +244,11 @@ describe("DashboardPageContent", () => {
   });
 
   it("loads overview sections from dedicated go-svc endpoints", async () => {
-    apiMocks.metrics.mockResolvedValue({ metrics: dashboardOverviewFixture.metrics });
-    apiMocks.activity.mockResolvedValue({ activity: dashboardOverviewFixture.activity });
-    apiMocks.projects.mockResolvedValue({ projects: dashboardOverviewFixture.projects });
-    apiMocks.board.mockResolvedValue({ board: dashboardOverviewFixture.board });
-    apiMocks.automations.mockResolvedValue({ automations: dashboardOverviewFixture.automations });
+    apiMocks.metrics.mockResolvedValue({ metrics: overviewFixture.metrics });
+    apiMocks.activity.mockResolvedValue({ activity: overviewFixture.activity });
+    apiMocks.projects.mockResolvedValue({ projects: overviewFixture.projects });
+    apiMocks.board.mockResolvedValue({ board: overviewFixture.board });
+    apiMocks.automations.mockResolvedValue({ automations: overviewFixture.automations });
 
     renderDashboard();
 
@@ -256,9 +268,9 @@ describe("DashboardPageContent", () => {
   });
 
   it("loads stored extras for the live preview project ids", async () => {
-    apiMocks.metrics.mockResolvedValue({ metrics: dashboardOverviewFixture.metrics });
+    apiMocks.metrics.mockResolvedValue({ metrics: overviewFixture.metrics });
     apiMocks.activity.mockResolvedValue({ activity: [] });
-    apiMocks.projects.mockResolvedValue({ projects: dashboardOverviewFixture.projects });
+    apiMocks.projects.mockResolvedValue({ projects: overviewFixture.projects });
     apiMocks.board.mockResolvedValue({ board: [] });
     apiMocks.automations.mockResolvedValue({ automations: [] });
     apiMocks.liveProjects.mockReturnValue({
@@ -285,7 +297,7 @@ describe("DashboardPageContent", () => {
   it("lets activity render while metrics is still loading", async () => {
     const metrics = deferred<{ metrics: WorkspaceOverviewSnapshot["metrics"] }>();
     apiMocks.metrics.mockReturnValue(metrics.promise);
-    apiMocks.activity.mockResolvedValue({ activity: dashboardOverviewFixture.activity });
+    apiMocks.activity.mockResolvedValue({ activity: overviewFixture.activity });
     apiMocks.projects.mockResolvedValue({ projects: [] });
     apiMocks.board.mockResolvedValue({ board: [] });
     apiMocks.automations.mockResolvedValue({ automations: [] });
@@ -300,9 +312,9 @@ describe("DashboardPageContent", () => {
   });
 
   it("keeps stored projects when live TMS fails", async () => {
-    apiMocks.metrics.mockResolvedValue({ metrics: dashboardOverviewFixture.metrics });
+    apiMocks.metrics.mockResolvedValue({ metrics: overviewFixture.metrics });
     apiMocks.activity.mockResolvedValue({ activity: [] });
-    apiMocks.projects.mockResolvedValue({ projects: dashboardOverviewFixture.projects });
+    apiMocks.projects.mockResolvedValue({ projects: overviewFixture.projects });
     apiMocks.board.mockResolvedValue({ board: [] });
     apiMocks.automations.mockResolvedValue({ automations: [] });
     apiMocks.liveProjects.mockReturnValue({
@@ -316,7 +328,7 @@ describe("DashboardPageContent", () => {
 
     await waitFor(() => {
       expect(latestViewProps?.overview.projects.map((project) => project.id)).toEqual(
-        dashboardOverviewFixture.projects.map((project) => project.id),
+        overviewFixture.projects.map((project) => project.id),
       );
       expect(latestViewProps?.sectionStatus?.projects?.isError).toBe(false);
     });
@@ -324,7 +336,7 @@ describe("DashboardPageContent", () => {
 
   it("marks metrics as failed instead of leaving zero counts as success", async () => {
     apiMocks.metrics.mockRejectedValue(new Error("metrics unavailable"));
-    apiMocks.activity.mockResolvedValue({ activity: dashboardOverviewFixture.activity });
+    apiMocks.activity.mockResolvedValue({ activity: overviewFixture.activity });
     apiMocks.projects.mockResolvedValue({ projects: [] });
     apiMocks.board.mockResolvedValue({ board: [] });
     apiMocks.automations.mockResolvedValue({ automations: [] });
@@ -340,7 +352,7 @@ describe("DashboardPageContent", () => {
 
   it("keeps cached metrics visible when a refresh fails", async () => {
     apiMocks.metrics
-      .mockResolvedValueOnce({ metrics: dashboardOverviewFixture.metrics })
+      .mockResolvedValueOnce({ metrics: overviewFixture.metrics })
       .mockRejectedValueOnce(new Error("metrics refresh failed"));
     apiMocks.activity.mockResolvedValue({ activity: [] });
     apiMocks.projects.mockResolvedValue({ projects: [] });
@@ -363,7 +375,7 @@ describe("DashboardPageContent", () => {
   });
 
   it("does not fetch automations when the feature is off", async () => {
-    apiMocks.metrics.mockResolvedValue({ metrics: dashboardOverviewFixture.metrics });
+    apiMocks.metrics.mockResolvedValue({ metrics: overviewFixture.metrics });
     apiMocks.activity.mockResolvedValue({ activity: [] });
     apiMocks.projects.mockResolvedValue({ projects: [] });
     apiMocks.board.mockResolvedValue({ board: [] });
@@ -398,14 +410,15 @@ describe("DashboardPageContent", () => {
       canCreateProject: false,
       canAddContent: false,
       canInviteMembers: false,
+      canImportLanguageAssets: false,
     };
 
     beforeEach(() => {
       apiMocks.metrics.mockResolvedValue({
-        metrics: { ...dashboardOverviewFixture.metrics, issues: { open: 0, p1: 0 } },
+        metrics: { ...overviewFixture.metrics, issues: { open: 0, p1: 0 } },
       });
       apiMocks.activity.mockResolvedValue({ activity: [] });
-      apiMocks.projects.mockResolvedValue({ projects: dashboardOverviewFixture.projects });
+      apiMocks.projects.mockResolvedValue({ projects: overviewFixture.projects });
       apiMocks.board.mockResolvedValue({ board: [] });
       apiMocks.automations.mockResolvedValue({ automations: [] });
     });
@@ -548,6 +561,39 @@ describe("DashboardPageContent", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it("shows the first steps until they are hidden, and keeps that on the account", async () => {
+      const update = vi.fn().mockResolvedValue(undefined);
+      const account = (overrides: object) => ({
+        isLoading: false,
+        isError: false,
+        joinedAt: null,
+        preferences: { editorTipsSeen: ["news:1"] },
+        update,
+        ...overrides,
+      });
+      apiMocks.summary.mockResolvedValue({
+        summary: {
+          ...doneSummary,
+          setup: { ...doneSummary.setup, hasTeammates: false, hasDelivery: false, isNew: true },
+        },
+      });
+
+      apiMocks.account.mockReturnValue(account({ isLoading: true }));
+      const loading = renderDashboard();
+      await waitFor(() => expect(latestViewProps?.adaptive.summary).toBeDefined());
+      expect(latestViewProps?.adaptive.mode.kind).toBe("loading");
+      loading.unmount();
+
+      apiMocks.account.mockReturnValue(account({}));
+      renderDashboard();
+      await waitFor(() => expect(latestViewProps?.adaptive.getStarted?.nextStep).toBe("teammates"));
+      act(() => latestViewProps?.onHideGetStarted?.());
+      expect(latestViewProps?.adaptive.getStarted).toBeNull();
+      expect(update).toHaveBeenCalledWith({
+        editorTipsSeen: ["news:1", expect.stringMatching(/^getstarted:hidden:/)],
+      });
     });
 
     it("does not ask for queries without access to them", async () => {

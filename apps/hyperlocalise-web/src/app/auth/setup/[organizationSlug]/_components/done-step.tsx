@@ -12,19 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { IconTile } from "@/components/ui/icon-tile";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
-import {
-  CaretRightIcon,
-  CheckCircleIcon,
-  FileTextIcon,
-  LightningIcon,
-  ScrollIcon,
-} from "@phosphor-icons/react";
+import { CaretRightIcon, CheckCircleIcon, FileTextIcon } from "@phosphor-icons/react";
+import { GuidelineIcon, JobsIcon } from "@/components/ui/app-icons";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -47,10 +45,9 @@ const ACTIVITY_CHECK_LAG_MS = 60;
 function ActivityLine({ index, children }: { index: number; children: ReactNode }) {
   const delayMs = ACTIVITY_LEAD_MS + index * ACTIVITY_STAGGER_MS;
   return (
-    <Text
-      tagName="li"
-      size="small"
-      className="flex items-center gap-2.5 transition-[opacity,translate] duration-enter ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
+    // oxlint-disable-next-line hyperlocalise/no-raw-html -- its own entrance, timed by its place
+    <li
+      className="flex items-center gap-2.5 text-sm transition-[opacity,translate] duration-enter ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
       style={{ transitionDelay: `${delayMs}ms` }}
     >
       <CheckCircleIcon
@@ -60,7 +57,7 @@ function ActivityLine({ index, children }: { index: number; children: ReactNode 
         style={{ transitionDelay: `${delayMs + ACTIVITY_CHECK_LAG_MS}ms` }}
       />
       {children}
-    </Text>
+    </li>
   );
 }
 
@@ -76,25 +73,23 @@ function NextStepLink({
   description: ReactNode;
 }) {
   return (
-    <li>
+    <Box tagName="li">
       <Link
         href={href}
         className="flex items-center gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-accent-muted"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
-          {icon}
-        </span>
-        <span className="flex min-w-0 grow flex-col gap-0.5">
+        <IconTile tone="content">{icon}</IconTile>
+        <Box tagName="span" display="flex" flexDirection="column" spacing="0.25u" flexSize="fill">
           <Text tagName="span" size="small" weight="medium">
             {title}
           </Text>
           <Text tagName="span" size="small" tone="subtle">
             {description}
           </Text>
-        </span>
+        </Box>
         <CaretRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </Link>
-    </li>
+    </Box>
   );
 }
 
@@ -114,6 +109,22 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           values={{ project: project.name, count: project.targetLocales.length }}
         />
       ),
+    });
+  }
+  if (store.uploadedFileCount > 0) {
+    activityLines.push({
+      key: "files",
+      content: (
+        <FormattedMessage {...messages.activityFiles} values={{ count: store.uploadedFileCount }} />
+      ),
+    });
+  }
+  for (const sync of store.syncs) {
+    // One that didn't start is still on the project's Sync page.
+    if (sync.startError) continue;
+    activityLines.push({
+      key: `sync-${sync.id}`,
+      content: <FormattedMessage {...messages.activitySync} values={{ name: sync.name }} />,
     });
   }
   if (store.glossary.status === "imported") {
@@ -155,12 +166,26 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           ))}
         </List>
       </Rows>
-      <section className="flex w-full max-w-[460px] flex-col gap-3">
+      <Box
+        tagName="section"
+        width="full"
+        maxWidth="step"
+        display="flex"
+        flexDirection="column"
+        spacing="1.5u"
+      >
         <WorkspaceSetupSectionHeading>
           <FormattedMessage {...messages.nextHeading} />
         </WorkspaceSetupSectionHeading>
         <List spacing="1u">
-          {project ? (
+          {project && store.hasContent ? (
+            <NextStepLink
+              href={`${projectPath}/jobs?create=1`}
+              icon={<JobsIcon aria-hidden className="size-4" />}
+              title={<FormattedMessage {...messages.nextJobTitle} />}
+              description={<FormattedMessage {...messages.nextJobDescription} />}
+            />
+          ) : project ? (
             <NextStepLink
               href={projectPath}
               icon={<FileTextIcon aria-hidden className="size-4" />}
@@ -175,18 +200,18 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           ) : null}
           <NextStepLink
             href={`${orgPath}/knowledge`}
-            icon={<ScrollIcon aria-hidden className="size-4" />}
+            icon={<GuidelineIcon aria-hidden className="size-4" />}
             title={<FormattedMessage {...messages.nextGuidelinesTitle} />}
             description={<FormattedMessage {...messages.nextGuidelinesDescription} />}
           />
           <NextStepLink
             href={`${orgPath}/ai-engine`}
-            icon={<LightningIcon aria-hidden className="size-4" />}
+            icon={<UnicornIcon aria-hidden className="size-4" />}
             title={<FormattedMessage {...messages.nextProviderTitle} />}
             description={<FormattedMessage {...messages.nextProviderDescription} />}
           />
         </List>
-      </section>
+      </Box>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {project ? (
           <Button size="lg" render={<Link href={projectPath} />}>

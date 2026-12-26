@@ -42,6 +42,7 @@ import { cn } from "@/lib/primitives/cn";
 import type { LocalisationAuditResultCopy } from "./localisation-audit-page-content";
 import {
   auditToneBadgeClass,
+  auditToneIntent,
   auditToneTextClass,
   CRITERION_STATUS_TONE,
 } from "./localisation-audit-tone";
@@ -114,15 +115,17 @@ function FindingEvidence({
         {clipped ? `${evidence.slice(0, EVIDENCE_PREVIEW_CHARS).trimEnd()}…` : evidence}
       </p>
       {evidence.length > EVIDENCE_PREVIEW_CHARS ? (
-        <Button
-          type="button"
-          variant="link"
-          className="mt-1.5 text-foreground"
-          aria-expanded={expanded}
-          onClick={() => setExpanded((value) => !value)}
-        >
-          {expanded ? copy.evidenceShowLess : copy.evidenceShowMore}
-        </Button>
+        <Box paddingTop="1u">
+          <Button
+            type="button"
+            variant="link"
+            tone="content"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {expanded ? copy.evidenceShowLess : copy.evidenceShowMore}
+          </Button>
+        </Box>
       ) : null}
     </>
   );
@@ -168,8 +171,9 @@ export function FindingList({
           >
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Badge
-                variant="outline"
-                className={cn("capitalize", auditToneBadgeClass(severityTone(finding.severity)))}
+                intent={auditToneIntent(severityTone(finding.severity))}
+                appearance="muted"
+                capitalization="capitalize"
               >
                 {finding.severity}
               </Badge>
@@ -356,43 +360,43 @@ function CheckGroup({
     </ul>
   );
 
-  if (!collapsible) {
-    return (
-      <div className="mt-8 first:mt-0">
-        <h3 className="font-medium">{heading}</h3>
-        {description ? (
-          <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
-            {description}
-          </TypographyP>
-        ) : null}
-        {list}
-      </div>
-    );
-  }
+  const descriptionText = description ? (
+    <Box paddingTop="0.5u">
+      <TypographyP maxWidth="42rem" size="small" tone="subtle">
+        {description}
+      </TypographyP>
+    </Box>
+  ) : null;
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="mt-8 first:mt-0">
-      <Row
-        spacing="1.5u"
-        alignX="spaceBetween"
-        alignY="center"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <h3 className="font-medium">{heading}</h3>
-        <CollapsibleTrigger className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-          {open ? collapseLabel : expandLabel}
-          <CaretDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
-        </CollapsibleTrigger>
-      </Row>
-      {description ? (
-        <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
-          {description}
-        </TypographyP>
-      ) : null}
-      <CollapsibleContent>{list}</CollapsibleContent>
-    </Collapsible>
+    <div className="mt-8 first:mt-0">
+      {collapsible ? (
+        <Collapsible open={open} onOpenChange={setOpen}>
+          <Row
+            spacing="1.5u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
+            <h3 className="font-medium">{heading}</h3>
+            <CollapsibleTrigger variant="text">
+              {open ? collapseLabel : expandLabel}
+              <CaretDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
+            </CollapsibleTrigger>
+          </Row>
+          {descriptionText}
+          <CollapsibleContent>{list}</CollapsibleContent>
+        </Collapsible>
+      ) : (
+        <>
+          <h3 className="font-medium">{heading}</h3>
+          {descriptionText}
+          {list}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -470,14 +474,16 @@ export function LocalisationAuditChecks({
 
   return (
     <div>
-      <TypographyP className="mt-2 max-w-2xl" tone="subtle">
-        {copy.criteriaSummary({
-          passed: allGrouped.passed.length,
-          watch: allGrouped.watch.length,
-          failed: allGrouped.failed.length,
-          na: allGrouped.notApplicable.length,
-        })}
-      </TypographyP>
+      <Box paddingTop="1u">
+        <TypographyP maxWidth="42rem" tone="subtle">
+          {copy.criteriaSummary({
+            passed: allGrouped.passed.length,
+            watch: allGrouped.watch.length,
+            failed: allGrouped.failed.length,
+            na: allGrouped.notApplicable.length,
+          })}
+        </TypographyP>
+      </Box>
 
       <div
         role="group"
@@ -497,13 +503,11 @@ export function LocalisationAuditChecks({
               variant="pill"
               size="sm"
               aria-pressed={active}
+              data-active={active ? "" : undefined}
               onClick={() => setFilter(value)}
-              className="gap-1.5 font-normal aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
             >
               {value === "all" ? copy.checksFilterAll : labels[value]}
-              <span className={cn("tabular-nums", active ? "opacity-70" : "opacity-60")}>
-                {count}
-              </span>
+              <span className="tabular-nums">{count}</span>
             </Button>
           );
         })}

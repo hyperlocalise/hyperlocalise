@@ -19,19 +19,25 @@
 import type { Locator, Page } from "playwright";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { createDistributionDialogMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/create-distribution-dialog.messages";
-import { distributionChangeDialogsMessages as changeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-change-dialogs.messages";
-import { distributionDetailMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-detail.messages";
-import { distributionSettingsDialogMessages as settingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-settings-dialog.messages";
-import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-distributions-tab.messages";
-import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
-import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
 import type { AppLocale } from "@/lib/app-i18n/locales";
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { errorAlerts } from "../helpers/alerts";
 import { seedTranslations } from "../helpers/content-editor-fixture";
+import {
+  DESKTOP,
+  LONG_TEXT,
+  LONG_WORD,
+  MIN_CONTRAST,
+  PHONE,
+  expectDialogFits,
+  expectFocusReturns,
+  expectInsideWindow,
+  expectNoSidewaysScroll,
+  textContrast,
+} from "../helpers/accessibility";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import {
   changeTranslation,
@@ -46,95 +52,21 @@ import {
   signInWithHyperlab,
 } from "../helpers/releases-fixture";
 import { uiText } from "../helpers/ui-text";
+import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
+import { distributionsMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
+import { distributionChangeDialogsMessages as changeMessages } from "@/packages/releases/changing-distributions/distribution-change-dialogs.messages";
+import { releaseReviewDialogMessages as reviewMessages } from "@/packages/releases/reviewing-releases/release-review-dialog.messages";
+import { createDistributionDialogMessages as createMessages } from "@/packages/releases/setting-up-distributions/create-distribution-dialog.messages";
+import { distributionFieldsMessages } from "@/packages/releases/setting-up-distributions/distribution-fields.messages";
+import { distributionSettingsDialogMessages as settingsMessages } from "@/packages/releases/setting-up-distributions/distribution-settings-dialog.messages";
+import { distributionDetailMessages as detailMessages } from "@/packages/releases/viewing-distributions/distribution-detail.messages";
 
 const TEST_TIMEOUT = 120_000;
-const DESKTOP = { width: 1280, height: 720 };
-const PHONE = { width: 375, height: 812 };
-/** WCAG AA for text of a normal size. */
-const MIN_CONTRAST = 4.5;
-const LONG_WORD = "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamten".repeat(4);
-const LONG_TEXT = `${"Une traduction bien plus longue que le texte source. ".repeat(12)}${LONG_WORD}`;
-
-/** The page itself must not scroll sideways: only a table may, inside its own box. */
-async function expectNoSidewaysScroll(page: Page) {
-  const { content, width } = await page.evaluate(() => ({
-    content: document.documentElement.scrollWidth,
-    width: document.documentElement.clientWidth,
-  }));
-  expect(content).toBeLessThanOrEqual(width);
-}
-
-async function expectInsideWindow(page: Page, locator: Locator) {
-  const box = (await locator.boundingBox())!;
-  const { width, height } = page.viewportSize()!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(width);
-  expect(box.y + box.height).toBeLessThanOrEqual(height);
-}
-
-/** An open dialog fits the window, does not scroll sideways, and its last button can be reached. */
-async function expectDialogFits(page: Page, dialog: Locator, action: Locator) {
-  // The dialog may still be growing into place.
-  await dialog.evaluate((element) =>
-    Promise.all(element.getAnimations({ subtree: false }).map((animation) => animation.finished)),
-  );
-  await expectInsideWindow(page, dialog);
-  const overflow = await dialog.evaluate((element) => {
-    const parts = [element, ...element.querySelectorAll<HTMLElement>(".overflow-y-auto")];
-    return Math.max(...parts.map((part) => part.scrollWidth - part.clientWidth));
-  });
-  expect(overflow).toBeLessThanOrEqual(0);
-  await action.scrollIntoViewIfNeeded();
-  await expectInsideWindow(page, action);
-}
-
-/** The contrast of an element's text with the first solid background behind it. */
-async function textContrast(locator: Locator) {
-  return locator.evaluate((element) => {
-    const context = document.createElement("canvas").getContext("2d", {
-      willReadFrequently: true,
-    })!;
-    const paint = (colors: string[]) => {
-      context.clearRect(0, 0, 1, 1);
-      for (const color of colors) {
-        context.fillStyle = color;
-        context.fillRect(0, 0, 1, 1);
-      }
-      return [...context.getImageData(0, 0, 1, 1).data] as [number, number, number, number];
-    };
-    const layers: string[] = [];
-    for (let node: Element | null = element; node; node = node.parentElement) {
-      const color = getComputedStyle(node).backgroundColor;
-      layers.unshift(color);
-      if (paint([color])[3] === 255) {
-        break;
-      }
-    }
-    const luminance = (rgb: number[]) => {
-      const [red, green, blue] = rgb.slice(0, 3).map((value) => {
-        const channel = value / 255;
-        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
-    };
-    const background = luminance(paint(layers));
-    const text = luminance(paint([...layers, getComputedStyle(element).color]));
-    return {
-      background,
-      ratio: (Math.max(background, text) + 0.05) / (Math.min(background, text) + 0.05),
-    };
-  });
-}
-
-const hasFocusInside = (locator: Locator) =>
-  locator.evaluate((element) => element.contains(document.activeElement));
-const isFocused = (locator: Locator) =>
-  locator.evaluate((element) => element === document.activeElement);
 
 describe("Releases: keyboard and announcements", () => {
   useE2eBrowser();
 
+  // @journey home.devices > deliver.access
   it(
     "opens each dialog from the keyboard and gives focus back to its button",
     { timeout: TEST_TIMEOUT },
@@ -144,49 +76,33 @@ describe("Releases: keyboard and announcements", () => {
       const project = await provisionReleasesFixture(identity);
       const { id } = await createLiveDistribution(page, project, { name: "Keyboard" });
 
-      async function expectFocusReturns(trigger: Locator, title: string) {
-        await trigger.focus();
-        await page.keyboard.press("Enter");
-        const dialog = page.getByRole("dialog", { name: title });
-        await dialog.waitFor();
-        await expect.poll(() => hasFocusInside(dialog)).toBe(true);
-        // Focus stays in the dialog, however far a person tabs.
-        for (let press = 0; press < 25; press += 1) {
-          await page.keyboard.press("Tab");
-        }
-        expect(await hasFocusInside(dialog)).toBe(true);
-        await page.keyboard.press("Escape");
-        // On a button with a tooltip, the first Escape only closes the tooltip.
-        await dialog.waitFor({ state: "hidden", timeout: 1_000 }).catch(async () => {
-          await page.keyboard.press("Escape");
-          await dialog.waitFor({ state: "hidden" });
-        });
-        await expect.poll(() => isFocused(trigger)).toBe(true);
-      }
-
       await openReleases(page, project);
       await expectFocusReturns(
-        page.getByRole("button", { name: uiText(tabMessages.addButton) }),
-        uiText(tabMessages.dialogTitle),
+        page,
+        page.getByRole("button", { name: uiText(distributionsMessages.addButton) }),
+        uiText(createMessages.dialogTitle),
       );
       await expectFocusReturns(
+        page,
         page.getByRole("button", {
-          name: uiText(settingsMessages.openSettingsLabel, { name: "Keyboard" }),
+          name: uiText(distributionsMessages.openSettingsLabel, { name: "Keyboard" }),
         }),
         uiText(settingsMessages.title),
       );
       await expectFocusReturns(
-        page.getByRole("button", { name: uiText(reviewMessages.openReview), exact: true }),
+        page,
+        page.getByRole("button", { name: uiText(distributionsMessages.openReview), exact: true }),
         uiText(reviewMessages.title, { name: "Keyboard" }),
       );
 
       await openReleases(page, project, { distribution: id });
       for (const [button, title] of [
         [detailMessages.move, uiText(changeMessages.moveTitle, { name: "Keyboard" })],
-        [tabMessages.rotate, uiText(changeMessages.rotateTitle)],
-        [tabMessages.revoke, uiText(changeMessages.revokeTitle, { name: "Keyboard" })],
+        [changeMessages.rotate, uiText(changeMessages.rotateTitle)],
+        [detailMessages.revoke, uiText(changeMessages.revokeTitle, { name: "Keyboard" })],
       ] as const) {
         await expectFocusReturns(
+          page,
           page.getByRole("button", { name: uiText(button), exact: true }),
           title,
         );
@@ -194,6 +110,7 @@ describe("Releases: keyboard and announcements", () => {
     },
   );
 
+  // @journey deliver.access
   it("announces what is missing and what failed", { timeout: TEST_TIMEOUT }, async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -202,9 +119,9 @@ describe("Releases: keyboard and announcements", () => {
     await openReleases(page, project);
     const alert = (text: string) => errorAlerts(page).filter({ hasText: text });
 
-    await page.getByRole("button", { name: uiText(tabMessages.addButton) }).click();
-    const create = page.getByRole("dialog", { name: uiText(tabMessages.dialogTitle) });
-    await create.getByRole("button", { name: uiText(createMessages.continue) }).click();
+    await page.getByRole("button", { name: uiText(distributionsMessages.addButton) }).click();
+    const create = page.getByRole("dialog", { name: uiText(createMessages.dialogTitle) });
+    await create.getByRole("button", { name: uiText(createMessages.create) }).click();
     for (const problem of [
       createMessages.nameRequired,
       createMessages.filesRequired,
@@ -212,7 +129,7 @@ describe("Releases: keyboard and announcements", () => {
     ]) {
       await alert(uiText(problem)).waitFor();
     }
-    await create.getByRole("button", { name: uiText(tabMessages.cancel) }).click();
+    await create.getByRole("button", { name: uiText(changeMessages.cancel) }).click();
     await create.waitFor({ state: "hidden" });
 
     const saving = "**/ota-distributions/*";
@@ -221,11 +138,13 @@ describe("Releases: keyboard and announcements", () => {
     );
     await page
       .getByRole("button", {
-        name: uiText(settingsMessages.openSettingsLabel, { name: "Errors" }),
+        name: uiText(distributionsMessages.openSettingsLabel, { name: "Errors" }),
       })
       .click();
     const settings = page.getByRole("dialog", { name: uiText(settingsMessages.title) });
-    const name = settings.getByRole("textbox", { name: uiText(tabMessages.nameLabel) });
+    const name = settings.getByRole("textbox", {
+      name: uiText(distributionFieldsMessages.nameLabel),
+    });
     await name.fill("Renamed");
     await settings.getByRole("button", { name: uiText(settingsMessages.save) }).click();
     await alert(uiText(settingsMessages.saveFailedTitle)).waitFor();
@@ -239,14 +158,14 @@ describe("Releases: keyboard and announcements", () => {
       route.fulfill({ status: 500, contentType: "application/json", body: "{}" }),
     );
     await page
-      .getByRole("button", { name: uiText(reviewMessages.openReview), exact: true })
+      .getByRole("button", { name: uiText(distributionsMessages.openReview), exact: true })
       .click();
     const failed = alert(uiText(reviewMessages.loadFailed));
     await failed.waitFor({ timeout: RELEASE_TIMEOUT_MS });
     await page.unroute(reviewing);
     await failed.getByRole("button", { name: uiText(loadErrorMessages.retry) }).click();
     await page
-      .getByRole("list", { name: uiText(reviewMessages.summaryLabel) })
+      .getByRole("group", { name: uiText(reviewMessages.changeFilterLabel) })
       .waitFor({ timeout: RELEASE_TIMEOUT_MS });
   });
 });
@@ -300,6 +219,7 @@ describe("Releases: layout", () => {
     }
   }
 
+  // @journey home.devices > deliver.access
   it("fits a phone, with long names and translations", { timeout: TEST_TIMEOUT }, async () => {
     const page = getE2ePage();
     const session = await signInWithHyperlab(page);
@@ -327,7 +247,7 @@ describe("Releases: layout", () => {
       review,
       review.getByRole("button", { name: uiText(reviewMessages.publish, { count: 2 }) }),
     );
-    await review.getByRole("button", { name: uiText(reviewMessages.cancel) }).click();
+    await review.getByRole("button", { name: uiText(formDialogMessages.cancel) }).click();
     await review.waitFor({ state: "hidden" });
 
     await page
@@ -340,10 +260,11 @@ describe("Releases: layout", () => {
     await expectDialogFits(
       page,
       settings,
-      settings.getByRole("button", { name: uiText(tabMessages.cancel) }),
+      settings.getByRole("button", { name: uiText(changeMessages.cancel) }),
     );
   });
 
+  // @journey home.devices > deliver.access
   it("stays readable in the dark theme", { timeout: TEST_TIMEOUT }, async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -359,7 +280,7 @@ describe("Releases: layout", () => {
       review.getByRole("heading", { name: uiText(reviewMessages.title, { name: "Dark" }) }),
       review.getByText("Salut", { exact: true }),
       review.getByText("Bonjour", { exact: true }),
-      review.getByText(uiText(reviewMessages.summaryUpdated, { count: 1 })),
+      review.getByText(uiText(reviewMessages.badgeUpdated), { exact: true }).last(),
       review.getByRole("button", { name: uiText(reviewMessages.publish, { count: 2 }) }),
     ]) {
       expect((await textContrast(text)).ratio).toBeGreaterThanOrEqual(MIN_CONTRAST);
@@ -368,6 +289,7 @@ describe("Releases: layout", () => {
     expect(background).toBeLessThan(0.1);
   });
 
+  // @journey deliver.access
   it(
     "mirrors for right-to-left, and shows Arabic from the right in any layout",
     { timeout: TEST_TIMEOUT },
@@ -388,7 +310,7 @@ describe("Releases: layout", () => {
       const review = await openReview(page, "Arabic");
       expect(await directionOf(review)).toBe("ltr");
       expect(await directionOf(review.getByText("أهلا وسهلا", { exact: true }))).toBe("rtl");
-      await review.getByRole("button", { name: uiText(reviewMessages.cancel) }).click();
+      await review.getByRole("button", { name: uiText(formDialogMessages.cancel) }).click();
       await review.waitFor({ state: "hidden" });
 
       // The app has no right-to-left language yet, so the test turns the page around itself.
@@ -403,7 +325,7 @@ describe("Releases: layout", () => {
       expect(first.x).toBeGreaterThan(last.x);
       await expectNoSidewaysScroll(page);
       await page
-        .getByRole("button", { name: uiText(reviewMessages.openReview), exact: true })
+        .getByRole("button", { name: uiText(distributionsMessages.openReview), exact: true })
         .click();
       const mirrored = page.getByRole("dialog", {
         name: uiText(reviewMessages.title, { name: "Arabic" }),
@@ -420,6 +342,7 @@ describe("Releases: layout", () => {
     },
   );
 
+  // @journey deliver.access
   it("has room for longer interface languages", { timeout: TEST_TIMEOUT }, async () => {
     const page = getE2ePage();
     const session = await signInWithHyperlab(page);

@@ -292,6 +292,7 @@ func TestIssueSheetListFilters(t *testing.T) {
 		"?issueType=source_mistake":     {"source 100% wrong"},
 		"?locale=fr":                    {"qa"},
 		"?search=100%25":                {"source 100% wrong"},
+		"?search=source_100":            {},
 		"?assignee=" + scope.UserID:     {"mine", "mine done"},
 	} {
 		require.ElementsMatch(t, want, list(query), query)
@@ -306,4 +307,30 @@ func TestIssueSheetListFilters(t *testing.T) {
 		require.Equal(t, http.StatusBadRequest, rec.Code, query)
 		require.Contains(t, rec.Body.String(), "invalid_issue_sheet_query", query)
 	}
+}
+
+// Installed copies of Iris read the saved comment from comment, the web app from issueComment.
+func TestIssueCommentAnswersUnderBothNames(t *testing.T) {
+	api, scope := issueSheetTestAPIRole(t, true, "admin")
+	mustSetProjectTeam(t, scope, scope.ProjectID, scope.MustTeam(t, "default", "Default", "member"))
+	_, identifier := mustOrgIssueFull(t, scope, scope.ProjectID, 1, "Basket", "open", "", nil)
+
+	send := func(method, path, body string, status int) string {
+		t.Helper()
+		rec := issueSheetServe(api, scope.WorkOSUserID, issueSheetAuthedRequest(method,
+			issueSheetPath(scope, identifier+"/comments"+path), bulkActionBody(t, map[string]any{"body": body})))
+		require.Equal(t, status, rec.Code, rec.Body.String())
+		var answer map[string]struct {
+			ID   string `json:"id"`
+			Body string `json:"body"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &answer))
+		require.Equal(t, body, answer["comment"].Body)
+		require.NotEmpty(t, answer["comment"].ID)
+		require.Equal(t, answer["issueComment"], answer["comment"])
+		return answer["comment"].ID
+	}
+
+	id := send(http.MethodPost, "", "Is this formal?", http.StatusCreated)
+	require.Equal(t, id, send(http.MethodPatch, "/"+id, "Is this informal?", http.StatusOK))
 }

@@ -22,25 +22,19 @@ import type {
   VisualWorkScope,
 } from "@/lib/visual-workflows/schema/types";
 
-import { countableScope, uncountableReason, workStepProjectId, workStepScope } from "./work-what";
-
-/** What a scope covers in a project right now, as the count route gives it. */
-export type WorkPreview = {
-  counts: { files: number; languages: number; strings: number; words: number };
-  languages: string[];
-  files: { path: string; name: string }[];
-};
-
-export type LanguageGroup = { id: string; name: string; locales: string[] };
-
-/** A project file a step can be told to work on, by the id steps know it by. */
-export type WorkFileOption = { sourceFileId: string; path: string };
-
-/**
- * The project's files the picker read. `complete` is false when the project may have more files
- * than one read returns, so a picked id missing from `files` may still be a real file.
- */
-export type WorkFileList = { files: WorkFileOption[]; complete: boolean };
+import {
+  countableScope,
+  uncountableReason,
+  workStepProjectId,
+  workStepScope,
+} from "@/packages/workflows/choosing-work/work-scope";
+import {
+  WORK_FILE_LIMIT,
+  type LanguageGroup,
+  type WorkFileList,
+  type WorkPreview,
+  type WorkStepCount,
+} from "@/packages/workflows/choosing-work/work-options";
 
 /** Where the What line reads counts, language groups and files; tests pass their own. */
 export type WorkWhatSources = {
@@ -66,8 +60,6 @@ export type WorkWhatSources = {
   ) => Promise<WorkFileList>;
 };
 
-/** The picker reads at most this many of a project's files. */
-export const WORK_FILE_LIMIT = 1_000;
 /** How long the count waits after the last change before it asks again. */
 export const WORK_PREVIEW_DEBOUNCE_MS = 400;
 
@@ -82,7 +74,7 @@ export async function listLanguageGroups(
     { param: { organizationSlug } },
     { init: { signal } },
   );
-  if (!response.ok) throw await readApiResponseError(response, "Unable to load language groups");
+  if (!response.ok) throw await readApiResponseError(response, "Couldn't load language groups");
   return (await response.json()).languageGroups;
 }
 
@@ -92,7 +84,7 @@ const hostedSources: Omit<WorkWhatSources, "listFiles"> = {
       { param: { organizationSlug }, json: { projectId, scope } },
       { init: { signal } },
     );
-    if (!response.ok) throw await readApiResponseError(response, "Unable to count the work");
+    if (!response.ok) throw await readApiResponseError(response, "Couldn't count the work");
     return (await response.json()).preview;
   },
   listGroups: listLanguageGroups,
@@ -101,7 +93,7 @@ const hostedSources: Omit<WorkWhatSources, "listFiles"> = {
       param: { organizationSlug },
       json: body,
     });
-    if (!response.ok) throw await readApiResponseError(response, "Unable to create the group");
+    if (!response.ok) throw await readApiResponseError(response, "Couldn't create the group");
     return (await response.json()).languageGroup;
   },
   updateGroup: async (organizationSlug, groupId, body) => {
@@ -109,14 +101,14 @@ const hostedSources: Omit<WorkWhatSources, "listFiles"> = {
       param: { organizationSlug, groupId },
       json: body,
     });
-    if (!response.ok) throw await readApiResponseError(response, "Unable to save the group");
+    if (!response.ok) throw await readApiResponseError(response, "Couldn't save the group");
     return (await response.json()).languageGroup;
   },
   deleteGroup: async (organizationSlug, groupId) => {
     const response = await org["language-groups"][":groupId"].$delete({
       param: { organizationSlug, groupId },
     });
-    if (!response.ok) throw await readApiResponseError(response, "Unable to delete the group");
+    if (!response.ok) throw await readApiResponseError(response, "Couldn't delete the group");
   },
 };
 
@@ -217,11 +209,6 @@ function useDebounced<T>(value: T, delayMs: number): T {
   }, [value, delayMs]);
   return settled;
 }
-
-/** What stands between a step and its count, or a count that is loading, failed or known. */
-export type WorkStepCount =
-  | { status: "needs_project" | "at_run" | "unfinished" | "step_missing" | "loading" | "failed" }
-  | { status: "ready"; preview: WorkPreview; stale: boolean };
 
 /**
  * What a step's What covers in its project right now. It asks the count route a moment after the

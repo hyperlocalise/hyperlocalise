@@ -13,8 +13,8 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { issueCommentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment.messages";
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
+import { issueCommentMessages } from "@/packages/queries/answering-queries/issue-comment.messages";
+import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { E2E_BASE_URL, E2E_DEFAULT_LOCALE } from "../constants";
@@ -32,6 +32,7 @@ function issueDetailUrl(input: { organizationSlug: string; projectId: string; is
 describe("issue comment mentions", () => {
   useE2eBrowser();
 
+  // @journey query.work.reply
   it("shows member email in the mention picker", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -61,6 +62,7 @@ describe("issue comment mentions", () => {
     await mentionMenu.getByText(fixture.member.email).waitFor({ state: "visible" });
   }, 120_000);
 
+  // @journey query.work.reply
   it("notifies a newly mentioned member when a comment is edited", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"reflect"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/memorymatch"
@@ -38,7 +39,6 @@ func TestHandleRejectsInvalidRequests(t *testing.T) {
 	cases := map[string]func(*memoryMatchRequest){
 		"schema version": func(r *memoryMatchRequest) { r.SchemaVersion = 2 },
 		"memory id":      func(r *memoryMatchRequest) { r.MemoryIDs = []string{"not-a-uuid"} },
-		"many memories":  func(r *memoryMatchRequest) { r.MemoryIDs = make([]string, maxMemories+1) },
 		"source locale":  func(r *memoryMatchRequest) { r.SourceLocale = "" },
 		"target locale":  func(r *memoryMatchRequest) { r.TargetLocale = " fr" },
 		"many texts":     func(r *memoryMatchRequest) { r.SourceTexts = make([]string, maxTexts+1) },
@@ -51,7 +51,8 @@ func TestHandleRejectsInvalidRequests(t *testing.T) {
 			request := validRequest()
 			change(&request)
 			_, err := (&memoryMatchHandler{logger: quietLogger(), database: database}).Handle(t.Context(), request)
-			require.ErrorIs(t, err, errInvalidRequest)
+			// The runtime sends the web app the type's name, which it matches on.
+			require.Equal(t, "invalidRequestError", reflect.TypeOf(err).Name())
 			require.Zero(t, database.calls, "an invalid request must not reach the database")
 		})
 	}

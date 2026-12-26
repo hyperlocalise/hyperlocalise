@@ -12,7 +12,7 @@
  */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { createGoogleDriveMswHandlers } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-msw-handlers";
 import { googleDriveFoldersFixture } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive.fixture";
@@ -65,8 +65,10 @@ export const Loading: Story = {
 export const LoadFailed: Story = {
   parameters: { msw: { handlers: createGoogleDriveMswHandlers({ state: "error" }) } },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("Could not load Google Drive folders.", {}, { timeout: 15_000 }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByText("Couldn't load Google Drive folders.", {}, { timeout: 15_000 }),
+      ).toBeVisible(),
+    );
   },
 };

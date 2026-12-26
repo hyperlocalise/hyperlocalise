@@ -37,6 +37,7 @@ go_integration_test(
     deps = [
         "//internal/i18n/memoryinterchange",
         "//internal/memorymatch",
+        "//internal/testenv",
         "@com_github_jackc_pgx_v5//pgxpool",
     ],
 )

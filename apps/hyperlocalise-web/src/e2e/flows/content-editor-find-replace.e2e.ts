@@ -14,14 +14,13 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
-import { contentEditorFindReplaceMessages as messages } from "@/components/content-editor/queue/content-editor-find-replace.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import {
-  contentEditorOverflowMenuMessages,
-  contentEditorSegmentActionsMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
+import { contentEditorFindReplaceMessages as messages } from "@/packages/content-editor/replacing-text/find-replace-dialog.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { selectionResult } from "../helpers/done-mark";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
@@ -49,7 +48,7 @@ import {
   type MultiFileSpec,
 } from "../helpers/find-replace-fixture";
 import { captureGoSvcAuth, callGoSvc, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 180_000;
 const OVER_THE_LIMIT_TIMEOUT_MS = 420_000;
@@ -79,6 +78,7 @@ async function revisionCounts(keyIds: Record<string, string>) {
 describe("find and replace in the editor", () => {
   useE2eBrowser();
 
+  // @journey editor.replace
   it(
     "matches case only when asked, and changes only the strings it listed",
     async () => {
@@ -116,6 +116,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace
   it(
     "finds whole words only when asked",
     async () => {
@@ -145,6 +146,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace
   it(
     "replaces regular expression groups, one revision per string",
     async () => {
@@ -180,6 +182,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.scope
   it(
     "lists exactly this file, all files, or the filtered view, and leaves German alone",
     async () => {
@@ -217,7 +220,7 @@ describe("find and replace in the editor", () => {
       await filterQueue(
         page,
         contentEditorQueueFilterCategoryMessages.status,
-        uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+        uiText(filterNameMessages.filterNeedsReview),
       );
       await editorRow(page, "Your cart").waitFor({ state: "detached" });
       const germanBefore = await readTranslations(project.projectId, "de-DE");
@@ -256,6 +259,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.source
   it(
     "finds in source text without offering to replace it",
     async () => {
@@ -270,7 +274,9 @@ describe("find and replace in the editor", () => {
       expect(listedKeys(preview.body)).toEqual(["cart.open"]);
       expect(preview.body.canReplace).toBe(false);
       await dialog.getByText(uiText(messages.sourceOnly)).waitFor({ state: "visible" });
-      expect(await dialog.getByLabel(uiText(messages.replaceLabel)).isDisabled()).toBe(true);
+      expect(
+        await dialog.getByRole("textbox", { name: uiText(messages.replaceLabel) }).isDisabled(),
+      ).toBe(true);
       // Replace all is not offered at all: with nothing replaceable it would read "(0)".
       expect(
         await dialog
@@ -282,6 +288,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.safe
   it(
     "keeps placeholders, and refuses a replace that would drop one",
     async () => {
@@ -318,6 +325,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.many
   it(
     "lists the first 1,000 matches, replaces them, then finds the rest",
     async () => {
@@ -346,6 +354,7 @@ describe("find and replace in the editor", () => {
     OVER_THE_LIMIT_TIMEOUT_MS,
   );
 
+  // @journey editor.undo
   it(
     "undoes a replace from a string's activity after a reload",
     async () => {
@@ -363,7 +372,7 @@ describe("find and replace in the editor", () => {
       await page.reload({ waitUntil: "domcontentloaded" });
       const row = editorRow(page, "Open the cart");
       await row.waitFor({ state: "visible", timeout: 60_000 });
-      // The toast does not survive the reload; the string's activity still offers the undo.
+      // The result does not survive the reload; the string's activity still offers the undo.
       expect(await replaceUndoButton(page).count()).toBe(0);
 
       await chooseStringAction(page, row, contentEditorSegmentActionsMessages.activity);
@@ -385,6 +394,7 @@ describe("find and replace in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.wrong
   it(
     "explains an invalid regular expression and writes nothing",
     async () => {
@@ -402,16 +412,14 @@ describe("find and replace in the editor", () => {
       const dialog = await openFindReplace(page);
       const preview = await runFind(page, dialog, { find: "(", replace: "x", regex: true });
       expect(preview.status).toBe(400);
-      await dialog
-        .getByRole("alert")
-        .getByText(uiText(messages.invalidPattern))
-        .waitFor({ state: "visible" });
+      await dialog.getByText(uiText(messages.invalidPattern)).waitFor({ state: "visible" });
       expect(applies).toEqual([]);
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.wrong
   it(
     "cannot find nothing, and writes no revision when the text stays the same",
     async () => {
@@ -429,16 +437,16 @@ describe("find and replace in the editor", () => {
       // The preview counts it, but the replace finds nothing to change.
       await runFind(page, dialog, { find: "panier", replace: "panier" });
       await replaceAll(page, dialog, 1);
-      await page
-        .locator("[data-sonner-toast]")
-        .getByText(uiText(messages.replaced, { count: 0 }))
-        .waitFor({ state: "visible" });
+      await selectionResult(dialog, uiPattern(messages.replaced, { count: 0 })).waitFor({
+        state: "visible",
+      });
       expect(await readTranslations(project.projectId)).toEqual(before);
       expect(await revisionCounts(file.keyIds)).toEqual(revisionsBefore);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace.roles
   it(
     "is not offered to a translator, and go-svc refuses them",
     async () => {

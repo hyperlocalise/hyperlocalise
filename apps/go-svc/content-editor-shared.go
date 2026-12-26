@@ -63,6 +63,7 @@ var (
 	filenameFromSourcePath                   = contenteditor.FilenameFromSourcePath
 	formatEditorCatAuthor                    = contenteditor.FormatAuthor
 	formatGlossaryTime                       = contenteditor.FormatGlossaryTime
+	formatProjectManageAccessSQL             = contenteditor.FormatProjectManageAccessSQL
 	formatProjectReadAccessSQL               = contenteditor.FormatProjectReadAccessSQL
 	formatQaProjectTeamAccessSQL             = contenteditor.FormatQaProjectTeamAccessSQL
 	grantRoleActions                         = contenteditor.GrantRoleActions
@@ -81,12 +82,13 @@ var (
 	ownedFileTaskSQL                         = contenteditor.OwnedFileTaskSQL
 	parseEditorCatUUID                       = contenteditor.ParseUUID
 	projectGrantAccessSQL                    = contenteditor.ProjectGrantAccessSQL
+	projectGrantAllLocalesAccessSQL          = contenteditor.ProjectGrantAllLocalesAccessSQL
+	projectGrantLocaleAccessSQL              = contenteditor.ProjectGrantLocaleAccessSQL
 	projectGrantAccessSQLParams              = contenteditor.ProjectGrantAccessSQLParams
 	queryEditorCatGroupID                    = contenteditor.QueryGroupID
 	recordEditorCatRevision                  = contenteditor.RecordRevision
 	rejectProtectedEditorCatKeys             = contenteditor.RejectProtectedKeys
 	requireTranslatorTaskKeys                = contenteditor.RequireTranslatorTaskKeys
-	resolveAccessibleRecipients              = contenteditor.ResolveAccessibleRecipients
 	resolveOrganizationActorAllowingVendorIf = contenteditor.ResolveOrganizationActorAllowingVendorIf
 	runEditorCatQaCheck                      = contenteditor.RunQaCheck
 	startImmediateNotificationEmails         = contenteditor.StartImmediateNotificationEmails

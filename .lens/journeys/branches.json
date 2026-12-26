@@ -1,0 +1,150 @@
+{
+  "title": "Branches",
+  "order": 17,
+  "about": "Working on the text of a feature apart from the main text.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "make",
+      "title": "Make a branch",
+      "steps": [
+        {
+          "id": "branch.create",
+          "title": "Make a branch with a copy of the text",
+          "who": "Developer",
+          "steps": [
+            { "id": "branch.create.from", "title": "From another branch", "who": "Developer" },
+            {
+              "id": "branch.create.refused",
+              "title": "An invalid or taken name",
+              "who": "Developer"
+            }
+          ]
+        },
+        { "id": "branch.protect", "title": "Protect it", "who": "Manager" },
+        {
+          "id": "branch.delete",
+          "title": "Delete it",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "branch.delete.refused",
+              "title": "Others were made from it, or it is main",
+              "who": "Developer"
+            }
+          ]
+        },
+        { "id": "branch.roles", "title": "Who may do it", "who": "Anyone" }
+      ]
+    },
+    {
+      "id": "work",
+      "title": "Work on it",
+      "steps": [
+        {
+          "id": "branch.file",
+          "title": "Upload and translate on the branch only",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "branch.file.translate",
+              "title": "Import, edit, approve and download",
+              "who": "Translator"
+            },
+            { "id": "branch.file.stay", "title": "The app stays on the branch", "who": "Anyone" },
+            { "id": "branch.file.gone", "title": "The branch does not exist", "who": "Anyone" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sync",
+      "title": "Keep up with main",
+      "steps": [
+        {
+          "id": "branch.sync",
+          "title": "Bring in main's changes",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "branch.sync.clash",
+              "title": "Both sides changed a string",
+              "who": "Developer"
+            },
+            {
+              "id": "branch.sync.removed",
+              "title": "A string was removed on one side",
+              "who": "Developer"
+            },
+            {
+              "id": "branch.sync.child",
+              "title": "From the branch it was made from",
+              "who": "Developer"
+            },
+            {
+              "id": "branch.sync.refused",
+              "title": "On main, when merged, or for a translator",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "merge",
+      "title": "Merge",
+      "steps": [
+        {
+          "id": "branch.merge",
+          "title": "Merge into main",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "branch.merge.clash",
+              "title": "Choose who wins a conflict",
+              "who": "Developer"
+            },
+            {
+              "id": "branch.merge.files",
+              "title": "New files come along, in their order",
+              "who": "Developer"
+            },
+            {
+              "id": "branch.merge.removed",
+              "title": "Removed strings, as chosen",
+              "who": "Developer"
+            },
+            {
+              "id": "branch.merge.status",
+              "title": "Locks and approvals on main",
+              "who": "Developer"
+            },
+            {
+              "id": "branch.merge.history",
+              "title": "Its jobs and history move too",
+              "who": "Developer"
+            },
+            {
+              "id": "branch.merge.child",
+              "title": "A branch of a branch, or a protected parent",
+              "who": "Developer"
+            },
+            {
+              "id": "branch.merge.script",
+              "title": "From a script",
+              "who": "Developer",
+              "steps": [
+                {
+                  "id": "branch.merge.script.refused",
+                  "title": "A child is still open, or the key may not",
+                  "who": "Developer"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -13,22 +13,33 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
+const domainSearchDataOffMessage = "Search data is not turned on for this workspace"
+
 func (h *handler) registerDomainResearch(mux *http.ServeMux, verifier SessionVerifier) {
 	base := orgRoutePrefix + "/domains/linked-domains/{linkedDomainId}/research"
 	read := func(actor workspaceActor) bool { return actor.canReadProjects() }
 	write := func(actor workspaceActor) bool { return actor.canWriteProjects() }
 	route := func(pattern string, allow func(workspaceActor) bool, fn func(*http.Request, workspaceActor) (any, int, error)) {
-		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle(workspaceDomainsFlag, "Workspace domains is not enabled for this organization", "Insufficient permissions", allow, fn))
+		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle("Insufficient permissions", allow, fn))
+	}
+	// DataForSEO charges for each lookup, so a workspace needs the flag for all that comes from it.
+	searchData := func(pattern string, allow func(workspaceActor) bool, fn func(*http.Request, workspaceActor) (any, int, error)) {
+		route(pattern, allow, func(r *http.Request, actor workspaceActor) (any, int, error) {
+			if err := h.workspace.requireFlag(r.Context(), actor, workspaceDomainsFlag, domainSearchDataOffMessage); err != nil {
+				return nil, 0, err
+			}
+			return fn(r, actor)
+		})
 	}
 	route("GET "+base, read, h.getDomainResearch)
-	route("GET "+base+"/overview", read, h.getDomainOverview)
-	route("POST "+base+"/overview/refresh", write, h.refreshDomainOverview)
-	route("POST "+base+"/keywords/expand", write, h.expandDomainKeywords)
-	route("POST "+base+"/keywords/save", write, h.saveDomainKeywords)
-	route("POST "+base+"/serp", read, h.inspectDomainSerp)
-	route("POST "+base+"/ranks", write, h.trackDomainKeywords)
-	route("POST "+base+"/ranks/refresh", write, h.refreshDomainRanks)
-	route("POST "+orgRoutePrefix+"/domains/research/market-visibility", write, h.orgDomainMarketVisibility)
+	searchData("GET "+base+"/overview", read, h.getDomainOverview)
+	searchData("POST "+base+"/overview/refresh", write, h.refreshDomainOverview)
+	searchData("POST "+base+"/keywords/expand", write, h.expandDomainKeywords)
+	searchData("POST "+base+"/keywords/save", write, h.saveDomainKeywords)
+	searchData("POST "+base+"/serp", read, h.inspectDomainSerp)
+	searchData("POST "+base+"/ranks", write, h.trackDomainKeywords)
+	searchData("POST "+base+"/ranks/refresh", write, h.refreshDomainRanks)
+	searchData("POST "+orgRoutePrefix+"/domains/research/market-visibility", write, h.orgDomainMarketVisibility)
 }
 
 type linkedDomainRecord struct {
@@ -394,9 +405,16 @@ func (h *handler) trackDomainKeywords(r *http.Request, actor workspaceActor) (an
 			insert into domain_research_tracked_keywords (
 				organization_id, linked_domain_id, keyword, market_id, location_code, language_code, device,
 				volume, position, url, last_checked_at
-			) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+			) values ($1,$2,$3,$4,$5,$6,$7,
+				-- A keyword that was typed in has no volume of its own: use what its research saved.
+				coalesce(nullif($8::int, 0), (
+					select volume from domain_research_keywords
+					where linked_domain_id=$2 and location_code=$5 and language_code=$6 and lower(keyword)=lower($3)
+					limit 1
+				), 0),
+				$9,$10,$11)
 			on conflict (linked_domain_id, location_code, language_code, keyword, device)
-			do update set volume=excluded.volume, market_id=excluded.market_id,
+			do update set volume=coalesce(nullif(excluded.volume, 0), domain_research_tracked_keywords.volume), market_id=excluded.market_id,
 				previous_position=domain_research_tracked_keywords.position,
 				position=excluded.position, url=excluded.url, last_checked_at=excluded.last_checked_at, updated_at=now()
 			returning id`,

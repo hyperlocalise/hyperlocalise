@@ -14,22 +14,27 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { Download, FileChooser, Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { projectFilesBranchFilterViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-branch-filter-view.messages";
+import { translateFileDialogMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { branchFilterMessages } from "@/packages/projects/managing-branches/branch-filter.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
+import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { BACKGROUND_WORK } from "./public-api";
+import { chooseProperty } from "./property-menu";
 import { uiText } from "./ui-text";
+import { waitForDone } from "./done-mark";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
 /** Time for an AI job on a file, and the follow-up it starts when it fails, to end. */
@@ -39,7 +44,7 @@ const FILE_JOB_WORK = { timeout: 180_000, interval: 1_000 };
 export type UploadFile = { name: string; mimeType: string; content: string | Buffer };
 
 /** The address of a project's Files page, on `main` or on the version branch named here. */
-function filesPageUrl(project: NativeProjectFixture, branch?: string) {
+export function filesPageUrl(project: NativeProjectFixture, branch?: string) {
   const query = branch ? `?${new URLSearchParams({ branch })}` : "";
   return e2eUrl(
     organizationPath(project.organizationSlug, `/projects/${project.projectId}/files${query}`),
@@ -73,7 +78,7 @@ export async function openFilesPage(
 /** The Files page's branch picker. It shows the branch the page is on. */
 export function filesBranchPicker(page: Page): Locator {
   return page.getByRole("combobox", {
-    name: uiText(projectFilesBranchFilterViewMessages.branchLabel),
+    name: uiText(branchFilterMessages.branchLabel),
     exact: true,
   });
 }
@@ -98,7 +103,12 @@ export async function waitForFilesBranch(page: Page, branch: string) {
 
 /** The row of the file at this path in the Files page tree. */
 export function fileRow(page: Page, sourcePath: string): Locator {
-  return page.locator(`[data-item-path="${sourcePath}"]`);
+  return page.locator(`[data-source-path="${sourcePath}"]`);
+}
+
+/** What the row of a file says: its name, the folders the tree leaves out, and its status. */
+export function fileRowText(row: Locator): Locator {
+  return row.locator('[data-item-section="decoration"]');
 }
 
 /** Chooses an action from a file's menu. */
@@ -169,7 +179,7 @@ export async function openUploadPicker(page: Page): Promise<FileChooser> {
 /** The button that opens the file picker. Only people who may upload source files have it. */
 export function addFilesButton(page: Page): Locator {
   return page.getByRole("button", {
-    name: uiText(projectFilesPageContentMessages.addFiles),
+    name: uiText(addFilesButtonMessages.addFiles),
     exact: true,
   });
 }
@@ -177,7 +187,7 @@ export function addFilesButton(page: Page): Locator {
 /** The button that uploads the picked files. */
 export function uploadButton(page: Page): Locator {
   return page.getByRole("button", {
-    name: uiText(projectFilesPageContentMessages.upload),
+    name: uiText(filesToUploadMessages.upload),
     exact: true,
   });
 }
@@ -206,15 +216,44 @@ export async function uploadPickedFile(page: Page, filename: string) {
 export async function uploadPickedFiles(page: Page, filenames: string[]) {
   await uploadButton(page).click();
   // The row of a file that was there before shows at once, so it does not prove the upload.
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({
-      hasText: uiText(projectFilesPageContentMessages.uploadSuccess, { count: filenames.length }),
-    })
-    .waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
+  await waitForDone(page, projectFilesPageContentMessages.uploadSuccess, {
+    count: filenames.length,
+  });
   for (const filename of filenames) {
     await fileRow(page, filename).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
   }
+}
+
+/** The versions of a file, newest first. */
+export async function readVersions(projectId: string, path: string, branch = "main") {
+  const { repositorySourceFiles: files, repositorySourceFileVersions: versions } = schema;
+  return db
+    .select({ id: versions.id, ingestState: versions.ingestState })
+    .from(versions)
+    .innerJoin(files, eq(files.id, versions.repositorySourceFileId))
+    .where(
+      and(eq(files.projectId, projectId), eq(files.sourcePath, path), eq(files.branchName, branch)),
+    )
+    .orderBy(desc(versions.createdAt), desc(versions.id));
+}
+
+/**
+ * Runs `upload` and waits until the version it adds is imported. The strings alone would not show
+ * that an upload which changes nothing is done.
+ */
+export async function waitForImport(
+  projectId: string,
+  path: string,
+  branch: string | undefined,
+  upload: () => Promise<void>,
+) {
+  const before = await readVersions(projectId, path, branch);
+  await upload();
+  await vi.waitFor(async () => {
+    const versions = await readVersions(projectId, path, branch);
+    expect(versions).toHaveLength(before.length + 1);
+    expect(versions[0]!.ingestState).toBe("ingested");
+  }, BACKGROUND_WORK);
 }
 
 /**
@@ -230,7 +269,7 @@ export async function openTranslateDialog(
   await openFilesPage(page, project, sourcePath, branch);
   await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.translateWithAgent);
   const dialog = page.getByRole("dialog", {
-    name: uiText(createTranslationJobDialogMessages.title),
+    name: uiText(translateFileDialogMessages.title),
   });
   await dialog.waitFor({ state: "visible", timeout: 30_000 });
   return dialog;
@@ -238,9 +277,7 @@ export async function openTranslateDialog(
 
 /** Starts the job of an open translate dialog. Returns before the job, which runs in the background. */
 export async function submitTranslateDialog(dialog: Locator) {
-  await dialog
-    .getByRole("button", { name: uiText(createTranslationJobDialogMessages.submit) })
-    .click();
+  await dialog.getByRole("button", { name: uiText(translateFileDialogMessages.submit) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 }
 
@@ -309,6 +346,18 @@ export async function readPlaywrightDownload(download: Download): Promise<Buffer
   }
 }
 
+/** Leaves out translations that are not approved, in the open Download translations dialog. */
+export async function chooseApprovedOnly(dialog: Locator) {
+  await dialog
+    .getByRole("combobox", { name: uiText(downloadTranslationsDialogMessages.stringsLabel) })
+    .click();
+  // The row goes on with a line that explains it.
+  await dialog
+    .page()
+    .getByRole("option", { name: uiText(downloadTranslationsDialogMessages.approvedOnly) })
+    .click();
+}
+
 /** Downloads one language of a file from its menu, with only approved translations in it. */
 export async function downloadApprovedTranslations(page: Page, sourcePath: string, locale: string) {
   return downloadTranslations(page, sourcePath, locale, { approvedOnly: true });
@@ -325,10 +374,14 @@ export async function downloadTranslations(
   const dialog = page.getByRole("dialog", {
     name: uiText(downloadTranslationsDialogMessages.title),
   });
-  await dialog.getByRole("radio", { name: locale, exact: true }).check();
-  await dialog
-    .getByRole("checkbox", { name: uiText(downloadTranslationsDialogMessages.approvedOnly) })
-    .setChecked(approvedOnly);
+  await chooseProperty(
+    dialog,
+    uiText(downloadTranslationsDialogMessages.targetLocaleLabel),
+    locale,
+  );
+  if (approvedOnly) {
+    await chooseApprovedOnly(dialog);
+  }
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     dialog

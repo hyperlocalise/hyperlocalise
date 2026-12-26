@@ -21,6 +21,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
@@ -143,6 +144,7 @@ export function ImageLightboxEditLayer({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isComposing(event)) return;
       const current = editRef.current;
       if (event.key === "Escape") {
         // Also from the string search, which takes focus once a box is drawn. The dialog
@@ -365,9 +367,14 @@ export function ImageLightboxEditLayer({
             role="button"
             tabIndex={-1}
             aria-pressed={isSelected}
-            aria-label={intl.formatMessage(imageLightboxMessages.markerLabel, {
-              label: marker.label,
-            })}
+            aria-label={
+              marker.number === undefined
+                ? intl.formatMessage(imageLightboxMessages.markerLabel, { label: marker.label })
+                : intl.formatMessage(imageLightboxMessages.numberedMarkerLabel, {
+                    number: marker.number,
+                    label: marker.label,
+                  })
+            }
             data-marker-id={marker.id}
             data-tone={marker.tone}
             className={cn(
@@ -412,6 +419,7 @@ export function ImageLightboxEditLayer({
       })}
       {edit.draft && !(preview && preview.id === null) ? (
         <div
+          role="img"
           data-testid="image-lightbox-draft-marker"
           aria-label={intl.formatMessage(imageLightboxMessages.draftMarker)}
           className="pointer-events-none absolute rounded-sm border-2 border-dashed border-info bg-info-muted"

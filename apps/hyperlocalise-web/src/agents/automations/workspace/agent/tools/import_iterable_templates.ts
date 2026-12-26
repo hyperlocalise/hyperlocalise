@@ -25,7 +25,7 @@ import {
 export function createImportIterableTemplatesTool(session: WorkspaceOrchestratorSession) {
   return defineAgentTool({
     description:
-      "Import Iterable templates and snippets into the attached native project as source files.",
+      "Import Iterable templates and snippets into the attached native project as source files, and open native translation jobs when configured.",
     inputSchema: z.object({
       summary: z.string().optional().describe("Optional operator note for the run record."),
     }),
@@ -56,7 +56,7 @@ export function createImportIterableTemplatesTool(session: WorkspaceOrchestrator
 
       if (result.failed > 0 && result.imported === 0) {
         session.terminalStatus = "failed";
-        session.terminalError = "iterable_import_failed";
+        session.terminalError = result.warnings[0] ?? "iterable_import_failed";
       }
 
       session.stepResults.import_iterable_templates = output;

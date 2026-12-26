@@ -20,6 +20,11 @@ const mocks = vi.hoisted(() => ({
   getLatestRepositorySourceFileVersion: vi.fn(),
   getStoredFileContent: vi.fn(),
   pdfApply: vi.fn(),
+  loadScannedPdfText: vi.fn(),
+}));
+
+vi.mock("@/lib/projects/files/scanned-pdf-text", () => ({
+  loadScannedPdfText: (...args: unknown[]) => mocks.loadScannedPdfText(...args),
 }));
 
 vi.mock("@/lib/projects/translations/project-translation-service", () => ({
@@ -106,6 +111,30 @@ describe("loadProjectPdfTranslationDownload", () => {
       values: { "page-1#1": "Bonjour" },
       targetLocale: "fr-FR",
     });
+  });
+
+  it("sends the text read from a scan, for strings without a translation", async () => {
+    mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
+      prefilled: { "page-1#1": "Contrat" },
+      loadedKeyCount: 2,
+      translatedKeyCount: 1,
+    });
+    mocks.getLatestRepositorySourceFileVersion.mockResolvedValue({ storedFileId: "stored_1" });
+    mocks.getStoredFileContent.mockResolvedValue({ content: new Uint8Array([1]) });
+    mocks.loadScannedPdfText.mockResolvedValue([["Agreement"], [], ["Signed"]]);
+    mocks.pdfApply.mockResolvedValue({ content: new Uint8Array([4]), overflowKeys: [] });
+
+    await loadProjectPdfTranslationDownload(INPUT);
+    expect(mocks.loadScannedPdfText).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      storedFileId: "stored_1",
+    });
+    expect(mocks.pdfApply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        values: { "page-1#1": "Contrat" },
+        scanText: { "page-1#1": "Agreement", "page-3#1": "Signed" },
+      }),
+    );
   });
 
   it("maps go-svc script failures to pdf_script_unsupported", async () => {

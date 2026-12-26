@@ -16,8 +16,8 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
+import { activityLogsPageContentMessages } from "@/packages/workspace/following-activity/activity-logs.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -95,7 +95,7 @@ async function switchTo(page: Page, person: Person) {
 
 function markDoneButton(scope: Page | Locator) {
   return scope.getByRole("button", {
-    name: uiText(nativeJobDetailContentMessages.markTaskDone),
+    name: uiText(jobStatusDialogsMessages.markTaskDone),
     exact: true,
   });
 }
@@ -114,7 +114,7 @@ async function markTaskDone(page: Page, project: NativeProjectFixture, taskId: s
   const confirm = page.getByRole("alertdialog");
   await markDoneButton(confirm).click();
   const completeAnyway = confirm.getByRole("button", {
-    name: uiText(nativeJobDetailContentMessages.completeTaskAnyway),
+    name: uiText(jobStatusDialogsMessages.completeTaskAnyway),
     exact: true,
   });
   await vi.waitFor(async () => {
@@ -144,6 +144,7 @@ function filePath(name: string) {
 describe("Master TM promotion when a task chain finishes", () => {
   useE2eBrowser();
 
+  // @journey tm.master.auto
   it(
     "promotes the task's approved strings into auto Master TMs once the last step is done",
     async () => {
@@ -279,6 +280,7 @@ describe("Master TM promotion when a task chain finishes", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.master.auto
   it(
     "promotes after a single step or a cancelled later step, never twice, and never fails a task",
     async () => {

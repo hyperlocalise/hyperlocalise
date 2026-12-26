@@ -91,8 +91,8 @@ export const issueSheetPageContentMessages = defineMessages({
     description: "Loading state shown while Issue Sheet rows are fetching",
   },
   loadIssuesError: {
-    defaultMessage: "Queries could not be loaded.",
-    id: "PfMYbXS/4p",
+    defaultMessage: "Couldn't load queries.",
+    id: "sPGd7YAya9",
     description: "Error state when Queries rows fail to load",
   },
   openInContentEditor: {
@@ -129,60 +129,5 @@ export const issueSheetPageContentMessages = defineMessages({
     defaultMessage: "Request failed",
     id: "v5cHP+g65A",
     description: "Fallback error when an Issue Sheet API request fails",
-  },
-  addColumnTitle: {
-    defaultMessage: "Add column",
-    id: "R68TUJrkVn",
-    description: "Title of the dialog to add a custom Issue Sheet column",
-  },
-  addColumnDescription: {
-    defaultMessage: "Add a project-specific workflow column to Queries.",
-    id: "KAvyqkZVul",
-    description: "Description of the dialog to add a custom Queries column",
-  },
-  columnIconLabel: {
-    defaultMessage: "Icon",
-    id: "u7sdfAXaot",
-    description: "Icon field label in the add Issue Sheet column dialog",
-  },
-  columnLabelField: {
-    defaultMessage: "Label",
-    id: "L0cbBkfUu2",
-    description: "Label field in the add Issue Sheet column dialog",
-  },
-  columnLabelPlaceholder: {
-    defaultMessage: "Column label, e.g. Sprint",
-    id: "7zCB6p8hxw",
-    description: "Placeholder for the custom column label input",
-  },
-  columnKeyPlaceholder: {
-    defaultMessage: "column_key",
-    id: "a6hpjYmFM1",
-    description: "Placeholder for the custom column key input",
-  },
-  columnTypePlaceholder: {
-    defaultMessage: "Column type",
-    id: "duqEj6Omtc",
-    description: "Placeholder for the custom column type select",
-  },
-  columnOptionsPlaceholder: {
-    defaultMessage: "For select: Backlog, Sprint 24, Blocked",
-    id: "e1VRshKvtz",
-    description: "Placeholder for optional select values when creating a custom column",
-  },
-  addColumnSubmit: {
-    defaultMessage: "Add column",
-    id: "vcWkRHmX1+",
-    description: "Submit button in the add column dialog",
-  },
-  columnAdded: {
-    defaultMessage: "Column added",
-    id: "NO+1ZaqMKM",
-    description: "Toast when a custom Issue Sheet column is created successfully",
-  },
-  columnCreateFailed: {
-    defaultMessage: "Column create failed",
-    id: "EAE54Sl6XL",
-    description: "Fallback toast when creating a custom Issue Sheet column fails",
   },
 });

@@ -27,12 +27,17 @@ import {
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
+import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import {
   assertOrganizationCanEnqueueTranslationJobInTransaction,
   OrganizationJobBudgetExceededError,
 } from "@/lib/security/organization-operation-budget";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
+
+const logger = createLogger("enqueue-string-translation-job");
 
 export type EnqueueStringTranslationJobInput = {
   organizationId: string;
@@ -136,10 +141,15 @@ export async function enqueueStringTranslationJob(
   if (!project) {
     return { ok: false, code: "project_not_found", message: "Project not found." };
   }
+  if (await projectIsArchived(input.projectId)) {
+    return { ok: false, ...PROJECT_ARCHIVED_ERROR };
+  }
 
   const aiFeatures = await ensureTranslationAiFeaturesAllowed({
     organizationId: input.organizationId,
+    projectId: input.projectId,
     metadata: input.metadata,
+    targetLocales: input.targetLocales,
   });
   if (!aiFeatures.ok) {
     return { ok: false, code: aiFeatures.error.code, message: aiFeatures.error.message };
@@ -225,7 +235,11 @@ export async function enqueueStringTranslationJob(
         projectId: input.projectId,
         type: "string",
       });
-    } catch {
+    } catch (error) {
+      logger.error(
+        { jobId: created.id, projectId: input.projectId, ...safeErrorLogFields(error) },
+        "string translation job could not be queued",
+      );
       await updateJobs(db, {
         set: { status: "failed", lastError: "Translation job queue unavailable." },
         where: and(

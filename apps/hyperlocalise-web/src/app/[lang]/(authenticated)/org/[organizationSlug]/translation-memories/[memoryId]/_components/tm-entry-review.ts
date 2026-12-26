@@ -11,11 +11,12 @@
  * Version 2.0 or later.
  */
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import type { MemoryEntryBulkReviewStatus } from "@/lib/go-svc/go-svc-memory-api";
 import type { MemoryEntryReviewSummary } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { parseLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
-import type { TmEntryBulkFilters } from "./tm-entry-list-state";
+import type { TmEntryBulkFilters } from "../store/tm-entry-list-state";
 
 export const TM_ENTRY_REVIEW_SUMMARY_QUERY_KEY = "translation-memory-review-summary" as const;
 
@@ -100,7 +101,7 @@ export async function bulkReviewTmEntries(input: {
   organizationSlug: string;
   memoryId: string;
   target: TmEntryBulkTarget;
-  reviewStatus: "approved" | "rejected";
+  reviewStatus: MemoryEntryBulkReviewStatus;
   fallbackMessage: string;
   onProgress?: (updated: number) => void;
   signal?: AbortSignal;

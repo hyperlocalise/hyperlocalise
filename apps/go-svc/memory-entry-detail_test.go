@@ -194,6 +194,9 @@ func TestMemoryEntryDetailFromScripted(t *testing.T) {
 			{op: opQuery, table: [][]any{
 				{"event_1", "updated", "user", memoryUnitUserID, 2, nil, nil, memoryUnitUpdatedAt, nil},
 			}},
+			{op: opQuery},
+			{op: opQueryRow, scan: []any{nil, nil}},
+			{op: opQuery},
 		}}
 		value, status, err := memoryEntryDetailFrom(ctx, pool, memoryUnitNative(), memoryUnitEntryID)
 		require.NoError(t, err)
@@ -230,6 +233,9 @@ func TestMemoryEntryDetailFromScripted(t *testing.T) {
 			{op: opQuery, table: [][]any{
 				{"event_1", "created", "user", memoryUnitUserID, 1, []string{"sourceText"}, json.RawMessage(`{"provenance":"manual"}`), memoryUnitCreatedAt, "Ada"},
 			}},
+			{op: opQuery},
+			{op: opQueryRow, scan: []any{nil, nil}},
+			{op: opQuery},
 		}}
 		value, _, err := memoryEntryDetailFrom(ctx, pool, memoryUnitNative(), memoryUnitEntryID)
 		require.NoError(t, err)
@@ -243,7 +249,7 @@ func TestMemoryEntryDetailFromScripted(t *testing.T) {
 	t.Run("no actors skips the name lookup", func(t *testing.T) {
 		values := memoryUnitEntryValues("Hello", 1, "hello")
 		values[11] = nil
-		pool := &scriptPool{steps: []dbStep{{op: opQueryRow, scan: values}, {op: opQuery}, {op: opQuery}}}
+		pool := &scriptPool{steps: []dbStep{{op: opQueryRow, scan: values}, {op: opQuery}, {op: opQuery}, {op: opQuery}, {op: opQueryRow, scan: []any{nil, nil}}, {op: opQuery}}}
 		value, _, err := memoryEntryDetailFrom(ctx, pool, memoryUnitNative(), memoryUnitEntryID)
 		require.NoError(t, err)
 		require.Len(t, value.(map[string]any)["auditEvents"].([]memoryEntryAuditEvent), 2)
@@ -257,6 +263,8 @@ func TestMemoryEntryDetailFromScripted(t *testing.T) {
 		"names rows":    {entryRow, {op: opQuery, rowsErr: boom}},
 		"variants":      {entryRow, {op: opQuery}, {op: opQuery, err: boom}},
 		"variants scan": {entryRow, {op: opQuery}, {op: opQuery, table: [][]any{{"variant_1"}}}},
+		"versions":      {entryRow, {op: opQuery}, {op: opQuery}, {op: opQuery}, {op: opQuery, err: boom}},
+		"usage":         {entryRow, {op: opQuery}, {op: opQuery}, {op: opQuery}, {op: opQuery}, {op: opQueryRow, err: boom}},
 		"variants rows": {entryRow, {op: opQuery}, {op: opQuery, rowsErr: boom}},
 		"events":        {entryRow, {op: opQuery}, {op: opQuery}, {op: opQuery, err: boom}},
 		"events scan":   {entryRow, {op: opQuery}, {op: opQuery}, {op: opQuery, table: [][]any{{"event_1"}}}},

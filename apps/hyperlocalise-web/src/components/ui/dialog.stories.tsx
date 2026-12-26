@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { FolderOpenIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { toast } from "sonner";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
@@ -40,19 +40,43 @@ import { Box } from "./layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 
+type DialogArgs = ComponentProps<typeof Dialog> &
+  Pick<ComponentProps<typeof DialogContent>, "size" | "height" | "scroll" | "showCloseButton">;
+
+const contentProp = { table: { category: "DialogContent" } };
+
 const meta = {
   title: "UI/Dialog",
   component: Dialog,
-} satisfies Meta<typeof Dialog>;
+  subcomponents: { DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter },
+  tags: ["autodocs"],
+  args: { size: "lg", height: "auto", scroll: "none", showCloseButton: true },
+  argTypes: {
+    size: { ...contentProp, control: "inline-radio", options: ["sm", "md", "lg", "xl"] },
+    height: { ...contentProp, control: "inline-radio", options: ["auto", "tall"] },
+    scroll: { ...contentProp, control: "inline-radio", options: ["none", "content", "body"] },
+    showCloseButton: { ...contentProp, control: "boolean" },
+    open: { control: false },
+    defaultOpen: { control: false },
+    modal: { control: false },
+    container: { control: false },
+    children: { control: false },
+  },
+} satisfies Meta<DialogArgs>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<DialogArgs>;
 
-export const Overview: Story = {
-  render: () => (
-    <Dialog defaultOpen>
-      <DialogTrigger render={<Button />}>Open dialog</DialogTrigger>
-      <DialogContent>
+async function open(name: string) {
+  await userEvent.click(screen.getByRole("button", { name }));
+}
+
+/** A title, a sentence on what it is for, and the actions. The main action goes last. */
+export const Default: Story = {
+  render: ({ size, height, scroll, showCloseButton, ...dialog }) => (
+    <Dialog {...dialog}>
+      <DialogTrigger render={<Button />}>New job</DialogTrigger>
+      <DialogContent size={size} height={height} scroll={scroll} showCloseButton={showCloseButton}>
         <DialogHeader>
           <DialogTitle>Create localization job</DialogTitle>
           <DialogDescription>
@@ -66,11 +90,15 @@ export const Overview: Story = {
     </Dialog>
   ),
   play: async () => {
-    await expect(await screen.findByText("Create localization job")).toBeInTheDocument();
+    await open("New job");
+    const text = await screen.findByText("Create localization job");
+    await waitFor(() => expect(text).toBeVisible());
   },
 };
 
+/** Popups inside a dialog keep its theme, and Escape closes one layer at a time. */
 export const NestedOverlays: Story = {
+  tags: ["!autodocs"],
   render: function NestedOverlaysStory() {
     const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
@@ -134,7 +162,7 @@ export const NestedOverlays: Story = {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     await waitFor(() => expect(publish).toHaveFocus());
 
-    await expect(dialog).toBeVisible();
+    await waitFor(() => expect(dialog).toBeVisible());
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await waitFor(() => expect(trigger).toHaveFocus());
@@ -143,6 +171,7 @@ export const NestedOverlays: Story = {
 
 /** Toasts stay above an open dialog, and using one doesn't close the dialog. */
 export const WithToast: Story = {
+  tags: ["!autodocs"],
   render: function WithToastStory() {
     const [undone, setUndone] = useState(false);
     return (
@@ -177,37 +206,60 @@ export const WithToast: Story = {
     });
     await userEvent.click(undo);
     await waitFor(() => expect(screen.getByText("Change undone.")).toBeVisible());
-    await expect(screen.getByRole("dialog", { name: "Edit glossary" })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("dialog", { name: "Edit glossary" })).toBeVisible(),
+    );
   },
 };
 
-/** Refusing to close keeps the dialog open, for forms with unsaved changes. */
+/** Ask before a form with unsaved changes closes: refuse in `onOpenChange`, and offer a way out. */
 export const UnsavedChanges: Story = {
   render: function UnsavedChangesStory() {
+    const [open, setOpen] = useState(false);
     const [asked, setAsked] = useState(false);
     return (
-      <Dialog open onOpenChange={() => setAsked(true)}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setAsked(!next);
+          if (next) setOpen(true);
+        }}
+      >
+        <DialogTrigger render={<Button variant="outline" />}>Edit issue</DialogTrigger>
         <DialogContent>
           <DialogTitle>Edit issue</DialogTitle>
           <DialogDescription>{asked ? "Discard your changes?" : "Unsaved."}</DialogDescription>
           <Input aria-label="Title" defaultValue="Wrong plural" autoFocus />
+          {asked ? (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setAsked(false)}>
+                Keep editing
+              </Button>
+              <Button variant="destructive" onClick={() => setOpen(false)}>
+                Discard
+              </Button>
+            </DialogFooter>
+          ) : null}
         </DialogContent>
       </Dialog>
     );
   },
   play: async () => {
+    await open("Edit issue");
     const title = await screen.findByRole("textbox", { name: "Title" });
     await waitFor(() => expect(title).toHaveFocus());
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.getByText("Discard your changes?")).toBeVisible());
-    await expect(screen.getByRole("dialog", { name: "Edit issue" })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Edit issue" })).toBeVisible());
     await expect(title).toHaveFocus();
   },
 };
 
+/** For long lists: `scroll="body"` keeps the header and the actions in view. */
 export const ScrollingBody: Story = {
   render: () => (
-    <Dialog defaultOpen>
+    <Dialog>
+      <DialogTrigger render={<Button variant="outline" />}>Review strings</DialogTrigger>
       <DialogContent size="lg" scroll="body">
         <DialogHeader>
           <DialogTitle>Review strings</DialogTitle>
@@ -215,9 +267,9 @@ export const ScrollingBody: Story = {
         </DialogHeader>
         <DialogBody aria-label="Strings" role="region">
           {Array.from({ length: 60 }, (_, index) => (
-            <p key={index} className="border-b py-2">
+            <Box key={index} border="bottom" paddingY="1u">
               checkout.step_{index + 1}
-            </p>
+            </Box>
           ))}
         </DialogBody>
         <DialogFooter>
@@ -227,6 +279,7 @@ export const ScrollingBody: Story = {
     </Dialog>
   ),
   play: async () => {
+    await open("Review strings");
     const body = await screen.findByRole("region", { name: "Strings" });
     const viewport = body.closest<HTMLElement>("[data-slot=scroll-area-viewport]");
     await waitFor(() => expect(viewport).toHaveAttribute("data-overflow-y"));
@@ -239,10 +292,11 @@ export const ScrollingBody: Story = {
   },
 };
 
-/** The whole panel scrolls, the close button with it. */
+/** For text to read through: `scroll="content"` scrolls the whole panel, the close button with it. */
 export const ScrollingContent: Story = {
   render: () => (
-    <Dialog defaultOpen>
+    <Dialog>
+      <DialogTrigger render={<Button variant="outline" />}>Read release notes</DialogTrigger>
       <DialogContent size="lg" scroll="content">
         <DialogHeader>
           <DialogTitle>Release notes</DialogTitle>
@@ -258,6 +312,7 @@ export const ScrollingContent: Story = {
     </Dialog>
   ),
   play: async () => {
+    await open("Read release notes");
     const dialog = await screen.findByRole("dialog");
     await expect(dialog.getBoundingClientRect().height).toBeLessThanOrEqual(window.innerHeight);
     const publish = await screen.findByRole("button", { name: "Publish" });
@@ -271,7 +326,8 @@ export const ScrollingContent: Story = {
 /** A form with its own scrolling body: the header and footer bring their own padding. */
 export const Sections: Story = {
   render: () => (
-    <Dialog defaultOpen>
+    <Dialog>
+      <DialogTrigger render={<Button variant="outline" />}>Choose file</DialogTrigger>
       <DialogContent size="lg" scroll="body" height="tall" padding="0" spacing="0">
         <DialogHeader inset="standard" divider>
           <DialogTitle icon={<FolderOpenIcon aria-hidden />}>
@@ -290,6 +346,7 @@ export const Sections: Story = {
     </Dialog>
   ),
   play: async () => {
+    await open("Choose file");
     const dialog = await screen.findByRole("dialog");
     await expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
     const footer = (await screen.findByRole("button", { name: "Open file" })).parentElement!;
@@ -304,7 +361,8 @@ export const Sections: Story = {
 /** A quick-create form: the title is a quiet label and the actions stay in a row on phones. */
 export const Compact: Story = {
   render: () => (
-    <Dialog defaultOpen>
+    <Dialog>
+      <DialogTrigger render={<Button variant="outline" />}>New issue</DialogTrigger>
       <DialogContent size="xl" padding="0" spacing="0">
         <DialogHeader inset="compact">
           <DialogTitle variant="label">New issue</DialogTitle>
@@ -321,8 +379,42 @@ export const Compact: Story = {
     </Dialog>
   ),
   play: async () => {
+    await open("New issue");
     await expect(
       await screen.findByRole("dialog", { name: "New issue", description: "Describe the issue." }),
     ).toBeInTheDocument();
+  },
+};
+
+function OpenedFromCode() {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <Button variant="outline">Another button</Button>
+      <Button variant="outline" onClick={() => setIsOpen(true)}>
+        Rename file
+      </Button>
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rename file</DialogTitle>
+          </DialogHeader>
+          <Input aria-label="File name" autoFocus />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** Without a `DialogTrigger`, the focus still goes back to the button that opened the dialog. */
+export const FocusReturnsWithoutTrigger: Story = {
+  render: () => <OpenedFromCode />,
+  play: async () => {
+    const button = await screen.findByRole("button", { name: "Rename file" });
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "File name" })).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(button).toHaveFocus());
   },
 };

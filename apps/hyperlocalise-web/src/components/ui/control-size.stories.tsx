@@ -16,6 +16,7 @@ import { expect, within } from "storybook/test";
 
 import { Button } from "./button";
 import { Field, FieldGroup, FieldLabel } from "./field";
+import { Box } from "./layout/box";
 import { Input } from "./input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "./input-group";
 import {
@@ -61,8 +62,8 @@ export const MixedRows: Story = {
               </Button>
               <Input size={size} aria-label="Search strings" placeholder="Search strings" />
               <Select items={locales} defaultValue="zh-Hant-HK">
-                <SelectTrigger size={size} aria-label="Locale" className="w-28 shrink-0">
-                  <SelectValue className="min-w-0">
+                <SelectTrigger size={size} aria-label="Locale" width="2xs">
+                  <SelectValue>
                     {({ value }) => (
                       <span className="truncate">
                         {locales.find((locale) => locale.value === value)?.label}
@@ -91,7 +92,6 @@ export const MixedRows: Story = {
                   <InputGroup size={size}>
                     <InputGroupInput
                       id={`callback-${size}`}
-                      size={size}
                       defaultValue="https://example.com/translation/workflows/callback"
                     />
                     <InputGroupAddon align="inline-end">
@@ -109,21 +109,23 @@ export const MixedRows: Story = {
           </section>
         ))}
       </div>
-      <FieldGroup className="max-w-xs">
-        <Field invalid>
-          <FieldLabel htmlFor="inline-name">Inline name</FieldLabel>
-          <Input
-            id="inline-name"
-            variant="inline"
-            aria-invalid
-            defaultValue="Name already in use"
-          />
-        </Field>
-        <Field disabled>
-          <FieldLabel htmlFor="locked-name">Locked name</FieldLabel>
-          <Input id="locked-name" disabled defaultValue="Translation workflow" />
-        </Field>
-      </FieldGroup>
+      <Box maxWidth="form">
+        <FieldGroup>
+          <Field invalid>
+            <FieldLabel htmlFor="inline-name">Inline name</FieldLabel>
+            <Input
+              id="inline-name"
+              variant="inline"
+              aria-invalid
+              defaultValue="Name already in use"
+            />
+          </Field>
+          <Field disabled>
+            <FieldLabel htmlFor="locked-name">Locked name</FieldLabel>
+            <Input id="locked-name" disabled defaultValue="Translation workflow" />
+          </Field>
+        </FieldGroup>
+      </Box>
     </div>
   ),
   play: async ({ canvas, userEvent }) => {

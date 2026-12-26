@@ -15,15 +15,17 @@ import type { Dialog, Locator, Page, Route } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
-import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
-import { issueSheetSharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
-import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
-import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
+import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
+import { issueStatusPanelMessages } from "@/packages/queries/answering-queries/issue-status-panel.messages";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
+import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
+import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
+import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { markdownEditorMessages } from "@/components/markdown-editor/markdown-editor.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
+import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { mentioningMessages } from "@/packages/documents/editing-markdown/mentioning/mentioning.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -46,7 +48,6 @@ import {
   SAVED,
   seedTaskForFile,
   signInMember,
-  skipEditorIntroduction,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
@@ -226,7 +227,7 @@ async function openWithCommentsFilter(
 /** Opens the row's dialog of linked queries. */
 async function openLinkedIssues(page: Page, row: Locator) {
   await openRow(row);
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.addToIssueSheet);
+  await chooseStringAction(page, row, stringTextActionsMessages.addToIssueSheet);
   const dialog = page.getByRole("dialog", { name: uiText(linkedMessages.title), exact: true });
   await dialog.waitFor({ timeout: UI_TIMEOUT });
   return dialog;
@@ -279,6 +280,7 @@ function linkButton(scope: Page | Locator, message: MessageDescriptor) {
 describe("comments, mentions and linked issues on a string", () => {
   useE2eBrowser();
 
+  // @journey query.comment
   it(
     "takes a question to the mentioned manager, who replies, resolves and reopens it",
     async () => {
@@ -297,7 +299,7 @@ describe("comments, mentions and linked issues on a string", () => {
       );
       await mention(page, MANAGER);
       await page.keyboard.type(question);
-      await button(page, contentEditorEditorPanelMessages.addComment).click();
+      await button(page, commentsMessages.addComment).click();
 
       const [asked] = await waitForComments(keyId, 1);
       expect(asked).toMatchObject({
@@ -336,7 +338,6 @@ describe("comments, mentions and linked issues on a string", () => {
         page.getByRole("region", { name: uiText(inboxNotificationsMessages.stringPanelLabel) }),
         inboxNotificationsMessages.openString,
       ).click();
-      await skipEditorIntroduction(page);
       await editorRow(page, CANCEL)
         .and(page.locator("[data-focused]"))
         .waitFor({ timeout: UI_TIMEOUT });
@@ -381,6 +382,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.thread
   it(
     "keeps a string with a resolved thread in Comments: With",
     async () => {
@@ -413,6 +415,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.raise
   it(
     "creates and links queries that lead from the string and back to it",
     async () => {
@@ -453,7 +456,7 @@ describe("comments, mentions and linked issues on a string", () => {
 
       const [editor] = await Promise.all([
         page.context().waitForEvent("page", { timeout: UI_TIMEOUT }),
-        linkButton(page, issueDetailPanelMessages.openInContentEditor).click(),
+        linkButton(page, issueStatusPanelMessages.openInEditor).click(),
       ]);
       try {
         await editorRow(editor, CANCEL)
@@ -466,6 +469,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.raise
   it(
     "saves each query with its type, and tells only the manager about a source mistake",
     async () => {
@@ -473,10 +477,10 @@ describe("comments, mentions and linked issues on a string", () => {
       await openContentEditor(page, project, file.sourcePath);
       const linked = await openLinkedIssues(page, editorRow(page, CART));
       const types = [
-        ["context_request", issueSheetSharedMessages.issueTypeContextRequest],
-        ["source_mistake", issueSheetSharedMessages.issueTypeSourceMistake],
-        ["translation_mistake", issueSheetSharedMessages.issueTypeTranslationMistake],
-        ["general_question", issueSheetSharedMessages.issueTypeGeneralQuestion],
+        ["context_request", issueLabelMessages.issueTypeContextRequest],
+        ["source_mistake", issueLabelMessages.issueTypeSourceMistake],
+        ["translation_mistake", issueLabelMessages.issueTypeTranslationMistake],
+        ["general_question", issueLabelMessages.issueTypeGeneralQuestion],
       ] as const;
       for (const [issueType, label] of types) {
         const title = `Raised as ${issueType}`;
@@ -500,6 +504,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.screenshot
   it(
     "answers a request for context with a screenshot the translator sees",
     async () => {
@@ -543,6 +548,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.outside
   it(
     "neither offers nor notifies a member who is not on the project",
     async () => {
@@ -566,11 +572,11 @@ describe("comments, mentions and linked issues on a string", () => {
 
       await page.keyboard.type(`@${OUTSIDER.firstName}`);
       await page
-        .getByText(uiText(markdownEditorMessages.mentionEmpty), { exact: true })
+        .getByText(uiText(mentioningMessages.mentionEmpty), { exact: true })
         .waitFor({ timeout: UI_TIMEOUT });
       expect(await option(OUTSIDER).count()).toBe(0);
       await page.keyboard.type(` ${OUTSIDER.lastName} can you check?`);
-      await button(page, contentEditorEditorPanelMessages.addComment).click();
+      await button(page, commentsMessages.addComment).click();
 
       const [comment] = await waitForComments(file.keyIds.cart!, 1);
       expect(comment!.text).toContain(fullName(OUTSIDER));
@@ -583,6 +589,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.failed
   it(
     "refuses a blank comment, and keeps the text when posting fails",
     async () => {
@@ -590,7 +597,7 @@ describe("comments, mentions and linked issues on a string", () => {
       const keyId = file.keyIds.cart!;
       await openContentEditor(page, project, file.sourcePath);
       await openComments(page, CART);
-      const send = button(page, contentEditorEditorPanelMessages.addComment);
+      const send = button(page, commentsMessages.addComment);
       expect(await send.isDisabled()).toBe(true);
       await composer(page).click();
       await page.keyboard.type("   ");
@@ -630,6 +637,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.safe
   it(
     "shows a script in a comment as text",
     async () => {
@@ -646,7 +654,7 @@ describe("comments, mentions and linked issues on a string", () => {
         await openComments(page, CART);
         await composer(page).click();
         await page.keyboard.type(script);
-        await button(page, contentEditorEditorPanelMessages.addComment).click();
+        await button(page, commentsMessages.addComment).click();
         await waitForComments(file.keyIds.cart!, 1);
         // Once as it was posted, and once as another visit reads it.
         for (const reload of [false, true]) {
@@ -666,6 +674,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.thread
   it(
     "lets a translator resolve their own thread and nobody else's",
     async () => {

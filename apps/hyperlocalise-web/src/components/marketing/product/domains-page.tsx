@@ -279,7 +279,13 @@ function LiveSiteSection() {
                 paddingY="2u"
                 textSize="xsmall"
               >
-                <Text tagName="span" minWidth="0" breakBehavior="all" tone="subtle" size="inherit">
+                <Text
+                  tagName="span"
+                  minWidth="0"
+                  breakBehavior="anywhere"
+                  tone="subtle"
+                  size="inherit"
+                >
                   daylight.example.com/{previewLanguages.find((item) => item.id === language)?.path}
                   /journal/a-different-light
                 </Text>
@@ -435,8 +441,9 @@ function SearchSnippetSection() {
                 key={item.id}
                 variant={market === item.id ? "default" : "secondary"}
                 size="xs"
+                shape="pill"
+                tone={market === item.id ? undefined : "muted"}
                 onClick={() => setMarket(item.id)}
-                className={cn("rounded-full px-3", market !== item.id && "text-muted-foreground")}
               >
                 <FormattedMessage {...messages[item.name]} />
               </Button>
@@ -591,7 +598,7 @@ export function DomainsPage() {
               <div className="flex flex-col items-start gap-3 lg:items-center">
                 <Button
                   size="lg"
-                  className="bg-[#ebc36a] text-[#172541] hover:bg-[#f2db9b]"
+                  variant="gold"
                   render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
                 >
                   <FormattedMessage {...messages.requestDemo} />{" "}

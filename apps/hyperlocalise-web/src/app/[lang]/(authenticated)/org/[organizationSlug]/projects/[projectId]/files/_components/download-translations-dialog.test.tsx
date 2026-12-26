@@ -12,10 +12,9 @@
  */
 // @vitest-environment happy-dom
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactElement, ReactNode } from "react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { IntlProvider } from "react-intl";
-import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -25,12 +24,20 @@ import {
 
 import { DownloadTranslationsDialog } from "./download-translations-dialog";
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }));
-
 vi.mock("@/lib/projects/files/translation-build-client", () => ({
   startTranslationBuild: vi.fn(),
   waitForTranslationBuild: vi.fn(),
   translationBuildDownloadHref: () => "/zip",
+}));
+
+const updatePreferences = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+
+vi.mock("@/components/user-preferences/user-preferences-provider", () => ({
+  useOptionalUserPreferences: () => ({
+    isLoading: false,
+    preferences: { editorTipsSeen: [] },
+    update: updatePreferences,
+  }),
 }));
 
 function renderDialog(ui: ReactElement) {
@@ -39,6 +46,15 @@ function renderDialog(ui: ReactElement) {
       {ui}
     </IntlProvider>,
   );
+}
+
+const field = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}:`) });
+
+/** Opens a field's list and picks the row with this text. */
+function choose(name: string, text: string) {
+  fireEvent.click(field(name));
+  const row = screen.getAllByRole("option").find((option) => option.textContent?.includes(text));
+  fireEvent.click(row!);
 }
 
 describe("DownloadTranslationsDialog", () => {
@@ -78,6 +94,7 @@ describe("DownloadTranslationsDialog", () => {
         projectId="proj_1"
         sourcePaths={["marketing/home.json", "marketing/pricing.json"]}
         initialSourcePath="marketing/home.json"
+        sourceLocale="en-US"
         targetLocales={["fr-FR", "de-DE"]}
       />,
     );
@@ -101,6 +118,10 @@ describe("DownloadTranslationsDialog", () => {
       "/api/orgs/acme/projects/proj_1/files/translations/download?sourcePath=marketing%2Fhome.json&locale=fr-FR",
     );
     expect(clickSpy).toHaveBeenCalled();
+    // Ends Get started on Overview: the service has no record of a single file.
+    expect(updatePreferences).toHaveBeenCalledWith({
+      editorTipsSeen: ["getstarted:downloaded:acme"],
+    });
     expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 0);
     expect(revokeObjectUrlMock).not.toHaveBeenCalled();
 
@@ -109,6 +130,27 @@ describe("DownloadTranslationsDialog", () => {
     }
 
     expect(revokeObjectUrlMock).toHaveBeenCalledWith("blob:translation");
+  });
+
+  it("says what the project delivers, and does not offer to download the rest", () => {
+    renderDialog(
+      <DownloadTranslationsDialog
+        open
+        onOpenChange={() => undefined}
+        organizationSlug="acme"
+        projectId="proj_1"
+        sourcePaths={["marketing/home.json"]}
+        initialSourcePath="marketing/home.json"
+        sourceLocale="en-US"
+        targetLocales={["fr-FR"]}
+        deliveryRequirement="two_reviews"
+      />,
+    );
+
+    const strings = screen.getByRole("group", { name: "Strings" });
+    expect(within(strings).queryByRole("combobox")).toBeNull();
+    expect(strings).toHaveTextContent("2 reviewers");
+    expect(strings).toHaveTextContent("Set by this project.");
   });
 
   it("keeps the chosen language and files when the lists refresh while it is open", () => {
@@ -121,19 +163,19 @@ describe("DownloadTranslationsDialog", () => {
           projectId="proj_1"
           sourcePaths={["marketing/home.json", "marketing/pricing.json"]}
           initialSourcePath="marketing/home.json"
+          sourceLocale="en-US"
           targetLocales={["fr-FR", "de-DE"]}
         />
       </IntlProvider>
     );
     const { rerender } = render(dialog());
-    fireEvent.click(screen.getByRole("radio", { name: "de-DE" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
+    choose("Target locale", "de-DE");
+    choose("Source files", "pricing.json");
 
     rerender(dialog());
 
-    expect(screen.getByRole("radio", { name: "de-DE" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "marketing/home.json" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "marketing/pricing.json" })).toBeChecked();
+    expect(field("Target locale")).toHaveTextContent("German (Germany)");
+    expect(screen.getByText("2 files in one zip")).toBeInTheDocument();
   });
 
   it("sends the branch and the chosen export options", async () => {
@@ -159,12 +201,14 @@ describe("DownloadTranslationsDialog", () => {
         projectId="proj_1"
         sourcePaths={["marketing/home.json"]}
         initialSourcePath="marketing/home.json"
+        sourceLocale="en-US"
         targetLocales={["fr-FR", "de-DE"]}
         branch="release-2"
       />,
     );
 
-    fireEvent.click(screen.getByLabelText("Approved translations only"));
+    fireEvent.click(screen.getByRole("combobox", { name: "Strings" }));
+    fireEvent.click(screen.getByRole("option", { name: /^Approved translations only/ }));
     fireEvent.click(screen.getByLabelText("Skip files with no translations"));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Download" }));
@@ -177,7 +221,43 @@ describe("DownloadTranslationsDialog", () => {
     );
   });
 
-  it("names the files a zip leaves out, and counts those past the fifth", async () => {
+  it("downloads a pseudo-translation, also in a project without languages", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: vi.fn(() => "blob:x"),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    renderDialog(
+      <DownloadTranslationsDialog
+        open
+        onOpenChange={() => undefined}
+        organizationSlug="acme"
+        projectId="proj_1"
+        sourcePaths={["home.json"]}
+        initialSourcePath="home.json"
+        sourceLocale="en-US"
+        targetLocales={[]}
+        deliveryRequirement="two_reviews"
+      />,
+    );
+
+    expect(field("Target locale")).toHaveTextContent("Pseudo-translation (en-XC)");
+    expect(screen.queryByRole("group", { name: "Strings" })).toBeNull();
+    choose("Target locale", "en-XB");
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/orgs/acme/projects/proj_1/files/translations/download?sourcePath=home.json&locale=en-XB&pseudo=true",
+      ),
+    );
+  });
+
+  it("stays open to name the files a zip leaves out", async () => {
     const build = {
       id: "build_1",
       projectId: "proj_1",
@@ -188,6 +268,7 @@ describe("DownloadTranslationsDialog", () => {
       approvedOnly: false,
       skipUntranslatedStrings: false,
       skipUntranslatedFiles: true,
+      pseudo: false,
       pathTemplate: "{{target}}/{{sourcePath}}",
       progress: { total: 8, done: 8 },
       fileCount: 1,
@@ -213,33 +294,71 @@ describe("DownloadTranslationsDialog", () => {
     });
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
 
+    const onOpenChange = vi.fn();
+    renderDialog(
+      <DownloadTranslationsDialog
+        open
+        onOpenChange={onOpenChange}
+        organizationSlug="acme"
+        projectId="proj_1"
+        sourcePaths={["a.json"]}
+        initialSourcePath="a.json"
+        sourceLocale="en-US"
+        targetLocales={["fr-FR", "de-DE"]}
+      />,
+    );
+    choose("Target locale", "All 2 target locales");
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+
+    const leftOut = (await screen.findByText(/^7 files were left out/)).closest("li")!;
+    expect(screen.getByText("Downloaded 1 file")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(
+      within(leftOut)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "a.json (🇩🇪de-DEGerman (Germany))",
+      "b.json (🇩🇪de-DEGerman (Germany))",
+      "c.json (🇩🇪de-DEGerman (Germany))",
+      "d.json (🇩🇪de-DEGerman (Germany))",
+      "e.json (🇩🇪de-DEGerman (Germany))",
+      "f.json (🇩🇪de-DEGerman (Germany))",
+      "g.docx (🇫🇷fr-FRFrench (France))",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("says in the dialog why a download failed, and asks for a file when none is chosen", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: "export_failed", message: "The file is damaged." }), {
+          status: 422,
+        }),
+      ),
+    );
     renderDialog(
       <DownloadTranslationsDialog
         open
         onOpenChange={() => undefined}
         organizationSlug="acme"
         projectId="proj_1"
-        sourcePaths={["a.json"]}
+        sourcePaths={["a.json", "b.json"]}
         initialSourcePath="a.json"
-        targetLocales={["fr-FR", "de-DE"]}
+        sourceLocale="en-US"
+        targetLocales={["fr-FR"]}
       />,
     );
-    fireEvent.click(screen.getByRole("radio", { name: "All target locales" }));
-    fireEvent.click(screen.getByRole("button", { name: "Download" }));
 
-    await waitFor(() => expect(toast.warning).toHaveBeenCalledOnce());
-    const [title, options] = vi.mocked(toast.warning).mock.calls[0]!;
-    expect(title).toMatch(/^7 files were left out/);
-    renderDialog(<>{options?.description as ReactNode}</>);
-    expect(
-      screen.getAllByRole("listitem", { hidden: true }).map((item) => item.textContent),
-    ).toEqual([
-      "a.json (de-DE)",
-      "b.json (de-DE)",
-      "c.json (de-DE)",
-      "d.json (de-DE)",
-      "e.json (de-DE)",
-      "and 2 more",
-    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't download translationsThe file is damaged.",
+    );
+
+    choose("Source files", "Clear");
+    expect(screen.getByText("Select at least one source file.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
   });
 });

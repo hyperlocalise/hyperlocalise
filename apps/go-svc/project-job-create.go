@@ -18,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/sync/errgroup"
 )
@@ -34,6 +35,10 @@ const (
 	jobStartTimeout     = 20 * time.Second
 	jobStartConcurrency = 5
 
+	// maxJobSourceVersions is the most file versions one job takes its changed strings from
+	// (maxKeyJobFiles in job.schema.ts).
+	maxJobSourceVersions = 100
+
 	sourceFileNotFoundMessage = "Source file not found"
 )
 
@@ -42,12 +47,15 @@ const (
 var jobScopeNeeding = map[string]string{"untranslated": "translation", "unapproved": "approval"}
 
 type jobCreateBody struct {
-	Kind                    string               `json:"kind"`
-	Title                   string               `json:"title"`
-	Description             string               `json:"description"`
-	FileIDs                 []string             `json:"fileIds"`
-	TargetLocales           []string             `json:"targetLocales"`
-	Scope                   string               `json:"scope"`
+	Kind          string   `json:"kind"`
+	Title         string   `json:"title"`
+	Description   string   `json:"description"`
+	FileIDs       []string `json:"fileIds"`
+	TargetLocales []string `json:"targetLocales"`
+	Scope         string   `json:"scope"`
+	// SourceVersionIDs keeps an "untranslated" job for the agent to the strings that these file
+	// versions added or changed, as sourceChanges names them.
+	SourceVersionIDs        []string             `json:"sourceVersionIds"`
 	ReviewStep              bool                 `json:"reviewStep"`
 	ReviewerUserID          string               `json:"reviewerUserId"`
 	AssigneeUserIDs         []string             `json:"assigneeUserIds"`
@@ -61,6 +69,10 @@ type jobCreateBody struct {
 	// translation is a translate task for the people in assigneeUserIds, or for nobody yet. A
 	// proofread task is always for people.
 	AssignToAgent bool `json:"assignToAgent"`
+	// SplitByWords gives each person in assigneeUserIds a part of the files' strings with about as
+	// many words, instead of whole files.
+	SplitByWords bool `json:"splitByWords"`
+	jobModelBody
 }
 
 type jobCreateAssignee struct {
@@ -89,17 +101,22 @@ type jobCreateRequest struct {
 	metadata  map[string]string
 	proofread bool
 	// translateTask is a translation done by people, not the agent: a task for people.
-	translateTask  bool
-	needing        string
-	locales        []string
-	ownerID        *string
-	reviewStep     bool
-	reviewerID     *string
-	audience       *jobAudience
-	dueAt          *time.Time
-	branch         string
-	ignoreMemory   bool
-	pretranslation map[string]any
+	translateTask bool
+	needing       string
+	// sourceVersionIDs limits the strings to the ones these file versions added or changed.
+	sourceVersionIDs []string
+	locales          []string
+	ownerID          *string
+	reviewStep       bool
+	reviewerID       *string
+	audience         *jobAudience
+	dueAt            *time.Time
+	branch           string
+	ignoreMemory     bool
+	pretranslation   map[string]any
+	jobModel
+	// splitOwners are the people the strings are split between by words, or empty.
+	splitOwners []string
 }
 
 // newJob is one job to write.
@@ -119,6 +136,12 @@ type newJob struct {
 	file    *nativejob.SourceStoredFile
 	fileIDs []string
 	needing string
+	// stringIDs are the strings of a key job when they are already chosen: a part of a split.
+	stringIDs []string
+	// excludeOwnerBefore keeps the owner of the job this one comes after from ever owning it.
+	excludeOwnerBefore bool
+	// skippedStrings is how many strings were left out because an open task already has them.
+	skippedStrings int
 	// repositorySourceFileID is the project file of a file job, once it is written.
 	repositorySourceFileID *string
 }
@@ -151,6 +174,9 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 	if err != nil {
 		return nil, 0, err
 	}
+	if err := refuseArchivedProject(ctx, api.pool, projectID); err != nil {
+		return nil, 0, err
+	}
 	if err := api.assertProjectBranchWritable(r, actor, projectID, request.branch); err != nil {
 		return nil, 0, err
 	}
@@ -171,7 +197,13 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 	}
 	if !request.proofread {
 		if !request.translateTask {
-			if err := api.ensureJobAIAllowed(ctx, actor.organizationID, ""); err != nil {
+			if request.jobModel, err = api.pinJobModel(ctx, actor, projectID, body.jobModelBody, request.locales); err != nil {
+				return nil, 0, err
+			}
+			if err := api.ensureJobAIAllowed(ctx, actor.organizationID, projectID, request.modelSource, request.locales); err != nil {
+				return nil, 0, err
+			}
+			if err := api.refuseJobWaitingForSourceReview(ctx, projectID, request.branch, files, request.needing != ""); err != nil {
 				return nil, 0, err
 			}
 		}
@@ -182,7 +214,20 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 		}
 	}
 
+	if len(request.splitOwners) > 0 {
+		return api.createSplitJobs(ctx, actor, projectID, *project.SourceLocale, request, files)
+	}
 	jobs := request.plan(*project.SourceLocale, files, time.Now())
+	// Several jobs share one estimate, so none of them keeps it.
+	agentJobs := 0
+	for _, job := range jobs {
+		if !job.person {
+			agentJobs++
+		}
+	}
+	if agentJobs != 1 {
+		request.estimatedCost = nil
+	}
 	if err := api.insertNewJobs(ctx, actor, projectID, request, jobs); err != nil {
 		return nil, 0, err
 	}
@@ -193,7 +238,14 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 	for _, job := range jobs {
 		created = append(created, map[string]string{"id": job.id, "title": job.title})
 	}
-	return map[string]any{"jobs": created}, http.StatusCreated, nil
+	// A review follows the strings of the job before it, so only first steps count.
+	skipped := 0
+	for _, job := range jobs {
+		if job.after == nil {
+			skipped += job.skippedStrings
+		}
+	}
+	return map[string]any{"jobs": created, "skippedStringCount": skipped}, http.StatusCreated, nil
 }
 
 // check reads the body into a request, refusing one that asks for something a job cannot be.
@@ -219,12 +271,29 @@ func (b jobCreateBody) check(actor projectActor) (jobCreateRequest, error) {
 		}
 		request.needing = needing
 	}
+	if len(b.SourceVersionIDs) > 0 {
+		if request.needing != "translation" || !b.AssignToAgent || b.ReviewStep || b.SplitByWords {
+			return request, invalidJobBody("Changed strings can only be an untranslated job for the agent")
+		}
+		if len(b.SourceVersionIDs) > maxJobSourceVersions {
+			return request, invalidJobBody("Too many source versions")
+		}
+		for _, id := range b.SourceVersionIDs {
+			if uuid.Validate(id) != nil {
+				return request, invalidJobBody("Invalid source version")
+			}
+		}
+		request.sourceVersionIDs = b.SourceVersionIDs
+	}
 	if strings.TrimSpace(b.DueAt) != "" {
 		due, ok := parseJobDueAt(b.DueAt)
 		if !ok {
 			return request, invalidJobBody("Invalid due date")
 		}
 		request.dueAt = &due
+	}
+	if b.hasModel() && (!b.AssignToAgent || request.proofread) {
+		return request, projectFailure(http.StatusBadRequest, "invalid_job_model", "Only agent translations can select a model.")
 	}
 	if b.AssignToAgent {
 		if request.proofread {
@@ -259,6 +328,11 @@ func (b jobCreateBody) check(actor projectActor) (jobCreateRequest, error) {
 	if request.reviewStep {
 		request.reviewerID = nonBlank(strings.TrimSpace(b.ReviewerUserID))
 	}
+	if b.SplitByWords {
+		if request.splitOwners, err = b.splitOwners(request.reviewerID); err != nil {
+			return request, err
+		}
+	}
 	if request.audience != nil {
 		// The assignees are for the task for people: a proofread task, or the review after AI work.
 		if request.needing != "" || (!request.proofread && !request.reviewStep) {
@@ -284,7 +358,7 @@ func (b jobCreateBody) checkPretranslation(actor projectActor, forPeople bool) (
 	if err != nil || patch.MemoryThreshold != nil &&
 		(*patch.MemoryThreshold < nativeproject.MinPretranslationMemoryThreshold || *patch.MemoryThreshold > nativeproject.MaxPretranslationMemoryThreshold) {
 		return nil, projectFailure(http.StatusBadRequest, "invalid_pretranslation",
-			"pretranslation takes memoryThreshold (50 to 100), confirmExactMatches, lockExactMatches, aiFill and strictTerminology")
+			"pretranslation takes memoryThreshold (50 to 100), confirmExactMatches, lockExactMatches, aiFill, strictTerminology and memoryExamples")
 	}
 	if forPeople {
 		return nil, projectFailure(http.StatusBadRequest, "invalid_pretranslation", "A task for people has no pre-translation")
@@ -328,7 +402,7 @@ func (b jobCreateBody) audience() (*jobAudience, error) {
 		if !isUUID36(entry.ID) {
 			return nil, invalidJobAssignees("Each assignee is a userId or a teamId")
 		}
-		for _, role := range uniqueStrings(assignee.Roles) {
+		for _, role := range queries.UniqueIDs(assignee.Roles) {
 			if taskAudienceRoles[role] {
 				entry.Roles = append(entry.Roles, role)
 			}
@@ -369,6 +443,7 @@ func (q jobCreateRequest) plan(sourceLocale string, files []nativejob.SourceStor
 		jobs := []*newJob{q.keyJob(sourceLocale, fileIDs, "translation", q.needing, q.ownerID)}
 		if q.reviewStep {
 			// Nothing the translation takes is approved yet, so this picks the same strings.
+			// SkipStringsInOpenTasks leaves out what another open task is still translating.
 			review := q.keyJob(sourceLocale, fileIDs, "proofread", "approval", q.reviewerID)
 			review.waitFor(jobs[0])
 			jobs = append(jobs, review)
@@ -420,6 +495,11 @@ func (q jobCreateRequest) keyJob(sourceLocale string, fileIDs []string, kind, ne
 		metadata["workflowTaskStep"] = "translate"
 		job.payload["metadata"] = metadata
 		return job
+	}
+	if needing == "translation" && len(q.sourceVersionIDs) == 0 {
+		// The job takes rejected strings as untranslated, so AI translation must replace their text.
+		// A job for changed strings leaves them for a person, as sourceChanges counts them.
+		job.payload["replaceRejected"] = true
 	}
 	if needing == "approval" {
 		// AI translation leaves text that is not approved yet alone unless asked to replace it.
@@ -641,6 +721,9 @@ func (api *projectAPI) insertNewJobs(ctx context.Context, actor projectActor, pr
 			return err
 		}
 	}
+	if err := refuseArchivedProject(ctx, tx, projectID); err != nil {
+		return err
+	}
 	for _, job := range jobs {
 		if err := insertNewJob(ctx, tx, actor, projectID, request, job); err != nil {
 			return mapJobCreateError(err)
@@ -687,8 +770,18 @@ func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID 
 	if job.audience != nil {
 		mode, strategy, claimWithinHours = job.audience.mode, job.audience.strategy, job.audience.claimWithinHours
 	}
-	// A review given to several people never goes to whoever did the work before it.
-	excludeAfterOwner := job.audience != nil && job.after != nil
+	// A review given to several people, or of a part of a split, never goes to whoever did the work before it.
+	excludeAfterOwner := (job.audience != nil || job.excludeOwnerBefore) && job.after != nil
+	// Only the agent's own jobs run on a model.
+	var estimatedCost *string
+	if !job.person {
+		if metadata, ok := job.payload["metadata"].(map[string]string); ok && len(request.modelMetadata) > 0 {
+			withModel := maps.Clone(metadata)
+			maps.Copy(withModel, request.modelMetadata)
+			job.payload["metadata"] = withModel
+		}
+		estimatedCost = request.estimatedCost
+	}
 	payload, err := json.Marshal(job.payload)
 	if err != nil {
 		return fmt.Errorf("encode job input: %w", err)
@@ -696,11 +789,11 @@ func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID 
 	if _, err := tx.Exec(ctx, `
         insert into jobs
             (id, organization_id, project_id, created_by_user_id, owner_user_id, assignee_type, kind, status, input_payload,
-             due_at, after_job_id, assignment_mode, auto_strategy, claim_within_hours, exclude_after_job_owner)
+             due_at, after_job_id, assignment_mode, auto_strategy, claim_within_hours, exclude_after_job_owner, estimated_ai_cost_usd)
         values ($1, $2, $3, $4::uuid, $5::uuid, $6::job_assignee_type, $7::job_kind, $8::job_status, $9::jsonb,
-            $10, $11, $12::job_assignment_mode, $13::job_auto_assign_strategy, $14, $15)`,
+            $10, $11, $12::job_assignment_mode, $13::job_auto_assign_strategy, $14, $15, $16)`,
 		job.id, actor.organizationID, projectID, createdBy, job.ownerID, assigneeType, job.kind, job.status, string(payload),
-		request.dueAt, job.after, mode, strategy, claimWithinHours, excludeAfterOwner); err != nil {
+		request.dueAt, job.after, mode, strategy, claimWithinHours, excludeAfterOwner, estimatedCost); err != nil {
 		return fmt.Errorf("insert job: %w", err)
 	}
 	// The job change outbox, as the web app's insertJobs records it.
@@ -716,12 +809,23 @@ func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID 
 		job.id, detailsType, versionID); err != nil {
 		return fmt.Errorf("insert job details: %w", err)
 	}
-	if job.file == nil {
+	if job.stringIDs != nil {
+		if err := linkJobStrings(ctx, tx, job.id, job.stringIDs); err != nil {
+			return err
+		}
+	} else if job.file == nil {
 		if err := insertNewJobStrings(ctx, tx, actor.organizationID, projectID, request, job); err != nil {
 			return err
 		}
 	}
 	if job.person {
+		if job.file == nil && job.needing != "" {
+			skipped, err := nativejob.SkipStringsInOpenTasks(ctx, tx, actor.organizationID, projectID, job.id, request.locales, stringLeftToDoSQL(job.needing))
+			if err != nil {
+				return err
+			}
+			job.skippedStrings = skipped
+		}
 		if err := nativejob.RefuseTaskSharingStrings(ctx, tx, actor.organizationID, projectID, job.id); err != nil {
 			return err
 		}
@@ -740,6 +844,19 @@ func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID 
 	return nil
 }
 
+// stringLeftToDoSQL is whether the string k is left to do in the language wanted.locale, by the rules
+// file progress counts with (stringLeftToDoSql in key-job.ts): a rejected translation is no
+// translation, and a plural form the language does not use is no work.
+func stringLeftToDoSQL(needing string) string {
+	done := `t.status <> 'rejected' and btrim(t.text) <> ''`
+	if needing == "approval" {
+		done = `t.status = 'approved'`
+	}
+	return `(` + pluralFormAppliesSQL("k", "wanted.locale") + ` and not exists (
+        select 1 from project_translations t
+        where t.translation_key_id = k.id and t.target_locale = wanted.locale and ` + done + `))`
+}
+
 // insertNewJobStrings gives a key job the visible strings of its files that still need work in at
 // least one of its languages (insertKeyJobKeys in key-job.ts). Each version branch has its own copy
 // of a file's strings, so only those on the asked branch count.
@@ -747,10 +864,6 @@ func insertNewJobStrings(ctx context.Context, tx pgx.Tx, organizationID, project
 	branch := nativejob.NormalizeBranchName(request.branch)
 	if branch == "" {
 		branch = "main"
-	}
-	done := `btrim(t.text) <> ''`
-	if job.needing == "approval" {
-		done = `t.status = 'approved'`
 	}
 	rows, err := tx.Query(ctx, `
         select k.id::text from project_translation_keys k
@@ -760,14 +873,10 @@ func insertNewJobStrings(ctx context.Context, tx pgx.Tx, organizationID, project
                 join repository_source_files sf on sf.id = v.repository_source_file_id
                 where v.organization_id = $1 and v.project_id = $2 and sf.branch_name = $3 and v.stored_file_id = any($4::text[])
             )
-            and exists (
-                select 1 from unnest($5::text[]) as wanted(locale)
-                where not exists (
-                    select 1 from project_translations t
-                    where t.translation_key_id = k.id and t.target_locale = wanted.locale and `+done+`
-                )
-            )
-        limit $6`, organizationID, projectID, branch, job.fileIDs, request.locales, maxKeyJobStrings+1)
+            and `+editorCatExcludeCalloutFenceSQL("k")+`
+            and exists (select 1 from unnest($5::text[]) as wanted(locale) where `+stringLeftToDoSQL(job.needing)+`)
+            and (cardinality($7::uuid[]) = 0 or k.source_changed_version_id = any($7::uuid[]))
+        limit $6`, organizationID, projectID, branch, job.fileIDs, request.locales, maxKeyJobStrings+1, append([]string{}, request.sourceVersionIDs...))
 	if err != nil {
 		return fmt.Errorf("select key job strings: %w", err)
 	}
@@ -781,8 +890,12 @@ func insertNewJobStrings(ctx context.Context, tx pgx.Tx, organizationID, project
 	if len(ids) > maxKeyJobStrings {
 		return projectFailure(http.StatusBadRequest, "too_many_strings", "A key job holds at most 5,000 strings")
 	}
+	return linkJobStrings(ctx, tx, job.id, ids)
+}
+
+func linkJobStrings(ctx context.Context, tx pgx.Tx, jobID string, stringIDs []string) error {
 	if _, err := tx.Exec(ctx, `
-        insert into translation_job_keys (job_id, translation_key_id) select $1, unnest($2::uuid[])`, job.id, ids); err != nil {
+        insert into translation_job_keys (job_id, translation_key_id) select $1, unnest($2::uuid[])`, jobID, stringIDs); err != nil {
 		return fmt.Errorf("insert key job strings: %w", err)
 	}
 	return nil

@@ -15,18 +15,19 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
-import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
-import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
-import { saveAsTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/save-as-template-dialog.messages";
-import { projectTemplateDialogMessages as templateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-template-dialog.messages";
-import { projectTemplatesPageContentMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
+import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
+import { saveAsTemplateDialogMessages } from "@/packages/projects/editing-projects/save-as-template-dialog.messages";
+import { projectTemplateDialogMessages as templateMessages } from "@/packages/projects/setting-up-project-templates/project-template-dialog.messages";
+import { projectTemplatesPageContentMessages as pageMessages } from "@/packages/projects/setting-up-project-templates/project-templates.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath, organizationProjectsPath } from "../constants";
 import {
   getE2ePage,
@@ -60,7 +61,9 @@ import {
   readTemplates,
   readTemplateSettings,
 } from "../helpers/project-template-fixture";
-import { uiText } from "../helpers/ui-text";
+import { chooseProperty, propertyField, toggleProperties } from "../helpers/property-menu";
+import { languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 // The roles of a template's translation memories are in translation-memory-roles.e2e.ts.
 
@@ -88,29 +91,14 @@ function textbox(scope: Page | Locator, message: MessageDescriptor) {
   return scope.getByRole("textbox", { name: uiText(message), exact: true });
 }
 
-function localeLabel(locale: string) {
-  return formatLocaleOptionLabel({ formatMessage: (message) => uiText(message) }, locale);
+/** Picks a source language in the project dialog. */
+function chooseProjectSource(dialog: Locator, locale: string) {
+  return chooseProperty(dialog, uiText(projectDialogMessages.sourceLocaleLabel), locale);
 }
 
-/** Picks an option of a select. */
-async function chooseOption(page: Page, select: Locator, name: string) {
-  await select.click();
-  const option = page.getByRole("option", { name, exact: true });
-  await option.click();
-  await option.waitFor({ state: "hidden" });
-}
-
-async function chooseSourceLocale(page: Page, dialog: Locator, locale: string) {
-  await chooseOption(
-    page,
-    dialog.getByRole("combobox", { name: uiText(projectLocalePickerMessages.sourceLocaleLabel) }),
-    localeLabel(locale),
-  );
-}
-
-/** Adds a target language, or removes one that is chosen. */
-async function toggleTargetLocale(dialog: Locator, locale: string) {
-  await dialog.getByRole("button", { name: localeLabel(locale), exact: true }).click();
+/** Adds target languages in the project dialog, or removes the ones that are chosen. */
+function toggleProjectTargets(dialog: Locator, locales: readonly string[]) {
+  return toggleProperties(dialog, uiText(projectDialogMessages.targetLocalesLabel), locales);
 }
 
 /** go-svc's answer to the request that this click sends to `/v1/orgs/{slug}/{resource}`. */
@@ -132,15 +120,6 @@ async function saveAnswer(
   const body =
     response.status() === 204 ? {} : ((await response.json()) as Record<string, unknown>);
   return { status: response.status(), body };
-}
-
-/** Waits for a message in the corner of the page. */
-async function waitForToast(page: Page, text: string) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: text })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 async function openProjects(page: Page, slug: string) {
@@ -185,15 +164,14 @@ async function openProjectDialog(page: Page, slug: string, templateName: string)
   await openProjects(page, slug);
   const dialog = await openDialog(
     page,
-    button(page, projectsPageContentMessages.createProject),
-    uiText(projectsPageContentMessages.createProjectTitle),
+    button(page, projectsPageViewMessages.createProject),
+    uiText(projectsPageViewMessages.createProjectTitle),
   );
-  const picker = dialog.getByRole("combobox", {
-    name: uiText(projectDialogMessages.templateLabel),
-  });
+  const label = uiText(projectDialogMessages.templateLabel);
+  const picker = propertyField(dialog, label);
   await picker.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   expect(await picker.innerText()).toContain(uiText(projectDialogMessages.blankProject));
-  await chooseOption(page, picker, templateName);
+  await chooseProperty(dialog, label, templateName);
   // The name, not the template's ID.
   await expect.poll(() => picker.innerText(), { timeout: UI_TIMEOUT_MS }).toContain(templateName);
   return dialog;
@@ -206,7 +184,7 @@ async function saveNewProject(page: Page, dialog: Locator, name: string) {
     page,
     "POST",
     "projects",
-    button(dialog, projectDialogMessages.saveProject),
+    button(dialog, projectDialogMessages.createProject),
   );
   expect(answer.status, JSON.stringify(answer.body)).toBe(201);
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
@@ -278,6 +256,7 @@ async function readProjectMemories(projectId: string) {
 describe("project templates", () => {
   useE2eBrowser();
 
+  // @journey project.template
   it(
     "saves a project as a template and gives its settings, not its content, to a new project",
     async () => {
@@ -299,11 +278,13 @@ describe("project templates", () => {
         automaticallyGroupIdenticalStrings: true,
         sourceTextEditable: true,
         approvedTranslationsOnSourceChange: "stay_approved" as const,
+        deliveryRequirement: "two_reviews" as const,
         pretranslationMemoryThreshold: 85,
         pretranslationConfirmExactMatches: true,
         pretranslationLockExactMatches: true,
         pretranslationAiFill: false,
         pretranslationStrictTerminology: true,
+        pretranslationMemoryExamples: true,
         qaCheckPolicy: {
           ...DEFAULT_QA_POLICY,
           numbers_mismatch: { enabled: true, severity: "error" as const, dismissible: false },
@@ -343,7 +324,7 @@ describe("project templates", () => {
       );
       expect(saved.status, JSON.stringify(saved.body)).toBe(201);
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-      await waitForToast(page, uiText(projectsPageContentMessages.templateSaved));
+      await waitForDone(page, projectsPageViewMessages.templateSaved);
 
       const templates = await readTemplates(organizationId);
       expect(templates.map(({ name }) => name)).toEqual([templateName]);
@@ -369,6 +350,110 @@ describe("project templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.copy > project.copy.people
+  it(
+    "copies a project's settings and people, not its content, and leaves people out when asked",
+    async () => {
+      const { page, owner, organizationId, slug } = await signInNewAdmin();
+      const project = await provisionNativeProjectFixture(owner, "Copied E2E", {
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR", "de-DE"],
+      });
+      const teamId = await createTeam(organizationId, "Copy team");
+      await setProjectTeam(project.projectId, teamId);
+      const memory = await seedMemory(organizationId);
+      await attachMemory(project, memory.id, { writable: true });
+      await db
+        .update(schema.projects)
+        .set({
+          description: "Checkout",
+          deliveryRequirement: "approved",
+          qaScanCadence: "daily",
+          qaCheckPolicy: {
+            ...DEFAULT_QA_POLICY,
+            custom_check: {
+              enabled: true,
+              severity: "error",
+              rules: [{ id: "names", name: "No rivals", kind: "forbidden", pattern: "globex" }],
+            },
+          },
+          qaScoringPolicy: { ...DEFAULT_QA_SCORING_POLICY, passThreshold: 88 },
+        })
+        .where(eq(schema.projects.id, project.projectId));
+      const guests = await createTeam(organizationId, "Copy guests");
+      await db.insert(schema.projectAccessGrants).values({
+        organizationId,
+        projectId: project.projectId,
+        teamId: guests,
+        role: "reviewer",
+        locales: ["fr-FR"],
+      });
+      await seedSourceFile(project, "locales/app.json", [
+        { key: "home.hello", sourceText: "Hello", text: "Bonjour" },
+      ]);
+
+      const openCopy = async () => {
+        await openProjects(page, slug);
+        await chooseMenuItem(
+          page,
+          page.getByRole("button", {
+            name: uiText(projectsTableMessages.actionsForProject, {
+              projectName: project.projectName,
+            }),
+            exact: true,
+          }),
+          uiText(projectsTableMessages.copyProject),
+        );
+        const dialog = page.getByRole("dialog", {
+          name: uiText(projectsPageViewMessages.copyProjectTitle),
+        });
+        await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        return dialog;
+      };
+      const people = (dialog: Locator) =>
+        dialog.getByRole("checkbox", { name: uiText(projectDialogMessages.copyAccessLabel) });
+      const readGrants = (projectId: string) =>
+        db
+          .select({
+            teamId: schema.projectAccessGrants.teamId,
+            role: schema.projectAccessGrants.role,
+            locales: schema.projectAccessGrants.locales,
+          })
+          .from(schema.projectAccessGrants)
+          .where(eq(schema.projectAccessGrants.projectId, projectId));
+
+      let dialog = await openCopy();
+      expect(await textbox(dialog, projectDialogMessages.nameLabel).inputValue()).toBe(
+        uiText(projectsPageViewMessages.copyProjectName, { projectName: project.projectName }),
+      );
+      expect(await people(dialog).isChecked()).toBe(true);
+      const copyId = await saveNewProject(page, dialog, `Copy with people ${Date.now()}`);
+      await waitForDone(page, doneMarkMessages.created);
+
+      const settings = await readProjectSettings(copyId);
+      expect(settings).toEqual(await readProjectSettings(project.projectId));
+      expect(settings).toMatchObject({ teamId, memoryIds: [memory.id], description: "Checkout" });
+      const [copy] = await db
+        .select({ qaScanCadence: schema.projects.qaScanCadence })
+        .from(schema.projects)
+        .where(eq(schema.projects.id, copyId));
+      expect(copy!.qaScanCadence).toBe("daily");
+      expect(await countProjectContent(copyId)).toEqual({ files: 0, strings: 0, jobs: 0 });
+      expect(await readGrants(copyId)).toEqual([
+        { teamId: guests, role: "reviewer", locales: ["fr-FR"] },
+      ]);
+
+      dialog = await openCopy();
+      await people(dialog).click();
+      await toggleProjectTargets(dialog, ["de-DE"]);
+      const privateId = await saveNewProject(page, dialog, `Copy without people ${Date.now()}`);
+      expect(await readGrants(privateId)).toEqual([]);
+      expect(await readProjectSettings(privateId)).toMatchObject({ targetLocales: ["fr-FR"] });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey project.template.edit
   it(
     "creates, edits and deletes a template in settings without changing the projects made from it",
     async () => {
@@ -388,8 +473,8 @@ describe("project templates", () => {
         uiText(templateMessages.createTitle),
       );
       await textbox(dialog, templateMessages.nameLabel).fill(firstName);
-      await chooseSourceLocale(page, dialog, "en-GB");
-      await toggleTargetLocale(dialog, "it-IT");
+      await chooseProperty(dialog, uiText(templateMessages.sourceLocaleLabel), "en-GB");
+      await toggleProperties(dialog, uiText(templateMessages.targetLocalesLabel), ["it-IT"]);
       await textbox(dialog, templateMessages.projectDescriptionLabel).fill("Mobile app");
       await textbox(dialog, templateMessages.translationContextLabel).fill("Short labels");
       const created = await saveAnswer(
@@ -421,15 +506,11 @@ describe("project templates", () => {
 
       dialog = await editTemplate(firstName);
       await textbox(dialog, templateMessages.nameLabel).fill(editedName);
-      await toggleTargetLocale(dialog, "de-DE");
-      await chooseOption(
-        page,
-        dialog.getByRole("combobox", { name: uiText(templateMessages.teamLabel), exact: true }),
-        teamName,
-      );
+      await toggleProperties(dialog, uiText(templateMessages.targetLocalesLabel), ["de-DE"]);
+      await chooseProperty(dialog, uiText(templateMessages.teamLabel), teamName);
       await textbox(dialog, templateMessages.translationContextLabel).fill("Informal tone");
       await dialog
-        .getByRole("switch", { name: uiText(templateMessages.sourceTextEditableLabel) })
+        .getByRole("checkbox", { name: uiText(templateMessages.sourceTextEditableHint) })
         .click();
       await textbox(dialog, templateMessages.placeholderPatternsLabel).fill("%[a-z]+%");
       await saveEdit();
@@ -441,7 +522,7 @@ describe("project templates", () => {
         description: "Mobile app",
         translationContext: "Informal tone",
         sourceLocale: "en-GB",
-        targetLocales: ["de-DE", "it-IT"],
+        targetLocales: ["it-IT", "de-DE"],
         teamId,
         sourceTextEditable: true,
         approvedTranslationsOnSourceChange: "needs_review",
@@ -465,7 +546,7 @@ describe("project templates", () => {
       // Neither a later edit nor deleting the template reaches the project.
       await openTemplates(page, slug);
       dialog = await editTemplate(editedName);
-      await toggleTargetLocale(dialog, "it-IT");
+      await toggleProperties(dialog, uiText(templateMessages.targetLocalesLabel), ["it-IT"]);
       await textbox(dialog, templateMessages.projectDescriptionLabel).fill("Changed later");
       await textbox(dialog, templateMessages.translationContextLabel).fill("Changed later");
       await saveEdit();
@@ -478,7 +559,7 @@ describe("project templates", () => {
       await templateRow(page, editedName)
         .getByRole("button", { name: uiText(pageMessages.deleteLabel, { name: editedName }) })
         .click();
-      const confirm = page.getByRole("alertdialog", { name: uiText(pageMessages.deleteTitle) });
+      const confirm = page.getByRole("alertdialog", { name: uiPattern(pageMessages.deleteTitle) });
       expect(
         await saveAnswer(
           page,
@@ -494,6 +575,7 @@ describe("project templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.template.edit
   it(
     "refuses a template name that is in use",
     async () => {
@@ -515,7 +597,7 @@ describe("project templates", () => {
           button(dialog, saveAsTemplateDialogMessages.save),
         ),
       ).toMatchObject({ status: 409, body: { error: "project_template_name_taken" } });
-      await waitForToast(page, NAME_TAKEN);
+      await expectFailure(page, NAME_TAKEN);
       // The dialog stays open, so the person can pick another name.
       expect(await dialog.isVisible()).toBe(true);
 
@@ -530,6 +612,7 @@ describe("project templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.template.values
   it(
     "uses the project dialog's values, and refuses a source language its glossary does not have",
     async () => {
@@ -548,28 +631,26 @@ describe("project templates", () => {
       const dialog = await openProjectDialog(page, slug, templateName);
       const projectName = `Dialog values ${Date.now()}`;
       await textbox(dialog, projectDialogMessages.nameLabel).fill(projectName);
-      await chooseSourceLocale(page, dialog, "en-GB");
+      await chooseProjectSource(dialog, "en-GB");
       expect(
         await saveAnswer(
           page,
           "POST",
           "projects",
-          button(dialog, projectDialogMessages.saveProject),
+          button(dialog, projectDialogMessages.createProject),
         ),
       ).toMatchObject({ status: 400, body: { error: "glossary_source_locale_mismatch" } });
-      await waitForToast(page, GLOSSARY_MISMATCH);
+      await dialog
+        .getByRole("alert")
+        .filter({ hasText: GLOSSARY_MISMATCH })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // No half-made project is left, nor the memory it would have had.
       expect(await readWorkspaceNames(organizationId)).toEqual(before);
 
       // The dialog is still open: with the first source language back, it saves.
-      await chooseSourceLocale(page, dialog, "en-US");
-      await toggleTargetLocale(dialog, "fr-FR");
-      await toggleTargetLocale(dialog, "es-ES");
-      const settings = button(dialog, projectDialogMessages.settings);
+      await chooseProjectSource(dialog, "en-US");
+      await toggleProjectTargets(dialog, ["fr-FR", "es-ES"]);
       const description = textbox(dialog, projectDialogMessages.descriptionLabel);
-      if (!(await description.isVisible())) {
-        await settings.click();
-      }
       expect(await description.inputValue()).toBe("From the template");
       await description.fill("Typed in the dialog");
       const projectId = await saveNewProject(page, dialog, projectName);
@@ -588,6 +669,7 @@ describe("project templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.template.gone
   it(
     "drops a deleted glossary and memory from the template",
     async () => {
@@ -643,6 +725,7 @@ describe("project templates", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.template.roles
   it(
     "lets everyone who can create a project use a template, and only managers change one",
     async () => {

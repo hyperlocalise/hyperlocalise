@@ -11,17 +11,17 @@ Translators and other roles without billing access see only the **Time** and **C
 
 Pick dates with the range control at the top of the page. Ready-made ranges include the last 7, 28, or 90 days, this month, last month, this quarter, and **Since Reports started**. You can also choose fixed days on the calendar or type `YYYY-MM-DD` bounds. All days are UTC, from the day Reports first recorded work for the workspace through today.
 
-Headline numbers compare with the previous period of the same length. Most tabs can lag live work by up to about one capture cycle (typically a few minutes after editor saves). When recent work is still being counted, the page shows that summaries are updating. The **AI usage** tab reads billing directly, so it does not use that lag; charges billing has not recorded yet appear as pending.
+Headline numbers compare with the previous period of the same length. Most tabs can lag live work by up to about one capture cycle (typically a few minutes after editor saves). While a large translation or review job is running, its project can lag by up to about an hour: its strings are counted once the job ends. When recent work is still being counted, the page shows that summaries are updating. The **AI usage** tab reads billing directly, so it does not use that lag; charges billing has not recorded yet appear as pending.
 
 ## Workspace tabs
 
 | Tab | What it shows |
 | --- | --- |
 | **Activity** | Words or strings that arrived and finished in the range, progress on open work, and review volume. Filter by project, task, target locale, and translation vs review step. |
-| **Word counts** | Volume by translation-memory match band (exact, high, fuzzy, low, new, and unavailable). Group by project, language, task step, or band. Includes a chart over time with weekly or daily intervals. |
+| **Word counts** | Volume by translation-memory match band (exact, high, fuzzy, low, new, and unavailable). A switch shows whether it counts translation or review work. Group by project, language, task step, or band. Includes a chart over time with weekly or daily intervals. |
 | **Contributors** | Each person's finished work, how much they kept unchanged or heavily edited, time logged, and what their work cost. Includes a post-edit analysis. |
 | **Time** | Time people logged plus automated run time, by project and task. |
-| **AI usage** | AI calls, tokens, images, and videos grouped by origin and model, with billing's charge when recorded. |
+| **AI usage** | AI calls, tokens, source characters translated by Lara, images, and videos grouped by origin and model, with billing's charge when recorded. |
 | **Costs** | Spent amounts from people's finished work and billed AI, by project. Manual expense lines are not included. |
 | **Cost estimate** | Price up to 50 chosen tasks, or all current strings in one project, from rate cards and match bands. **Create quote** turns it into an Excel workbook or a printable PDF for a client. Nothing is stored when you run an estimate. |
 | **Budgets** | Project budgets, rate cards, and what is still to come on open payable work. |
@@ -30,7 +30,7 @@ Tab choice, dates, and filters stay in the URL so you can share a view.
 
 ## Contributors and post-edit analysis
 
-The **Contributors** tab lists everyone who finished strings or logged time in the dates: their languages, finished units, units kept unchanged, units heavily edited (the given text now matches under 75%), time logged, and, with billing access, what their work cost. Download it as CSV to pay freelancers. Filter by project, task, language, and step as on other tabs.
+The **Contributors** tab lists everyone who finished strings or logged time in the dates: their languages, finished units, units kept unchanged, units heavily edited (the given text now matches under 75%), time logged, and, with billing access, what their work cost. Download it as CSV to pay freelancers. It opens on work at every step, so a string that one person translated and another reviewed counts for both. Filter by project, task, language, and step to narrow it.
 
 **Post-edit analysis** compares each string a person finished with the text they were given (AI, machine, imported, or another person's draft) and bands how close it stayed, as memory matches are banded: unchanged (100%), 95–99%, 85–94%, 75–84%, 50–74%, and rewritten (under 50%). Work written without a draft shows as **No text given**. A reviewer is compared with the translator's text, not the AI's.
 
@@ -39,6 +39,8 @@ A person's work in a removed member's name shows as **Removed member** until tho
 ## Task and job Report tab
 
 Open a native file translation or human task job and select **Report** to see that task's words, match analysis, logged time, and (with billing access) cost and pricing. While strings are being scored against translation memory, the tab polls analysis state every few seconds and explains when a quote is not exact (for example memory could not be read for a language after retries).
+
+For a job run by AI, the task's words are the strings the job had to translate. Strings the project had already translated are left out, since they were counted when they were saved. A string counts as finished when the project took the job's translation. It stays unfinished when the job left it for people, or when someone translated, locked, or hid it while the job ran.
 
 Set task pricing (rate card, time estimate, fixed fee) on this tab while the task is open and no finished work is recorded on that step. Pricing applies per workflow step (translate, post-edit, proofread).
 
@@ -54,6 +56,31 @@ Each line's **Band shares by** setting picks which band its shares apply to:
 A task uses its own card for the step when set; otherwise the project budget's card; otherwise the card selected on the page. A language with no line on the chosen card is **not priced**, not zero.
 
 Administrators with **billing:write** create and edit rate cards and budgets.
+
+## Get a report by email
+
+You can get any report except **Cost estimate** by email, without opening the page. This needs `billing:read` access.
+
+1. Open **Reports**, choose the report, and set its filters.
+2. Select **Email this report**.
+3. Choose how often it comes: every day, every week on a day you pick, or every month on the 1st.
+4. Select **Schedule email**.
+
+Each email has the main figures, the first rows of the table, the report as a CSV file, and a link to the report with the same filters and dates.
+
+| How often | What it covers |
+| --- | --- |
+| Every day | The day before |
+| Every week | The 7 days before |
+| Every month | The month before |
+
+**Budgets** has no dates, so its email shows the budgets as they are that morning.
+
+Emails come at about 7:00 in your time zone. Reports counts UTC days, so where 7:00 is before the UTC day has ended, the email comes shortly after 01:00 UTC instead. In Sydney, for example, that is late morning. If recent work is still being counted, the email waits up to three hours for it.
+
+A schedule belongs to the person who made it, and only they get the email. Scheduling the same report with the same filters again changes the schedule you have. You can have up to 20 in each workspace.
+
+To see, change, or stop your report emails, select **Email this report** on any report, or follow **Change or stop it** in an email. No email comes after you leave the workspace, lose access to Reports' money tabs, or the report's project is deleted.
 
 ## MCP, API, and exports
 

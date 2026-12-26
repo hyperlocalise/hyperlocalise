@@ -10,16 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { stripLeakedInternalMarkupFromStoredMessage } from "@/components/content-editor/message-format/content-editor-internal-markup";
-import { strictestMaxLength } from "@/components/content-editor/groups/content-editor-group-copies";
-import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { stripLeakedInternalMarkupFromStoredMessage } from "@/packages/strings/showing-messages/internal-markup";
+import { strictestMaxLength } from "@/packages/content-editor/translating-identical-strings/string-copies";
+import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type {
   ContentEditorFileContext,
   ContentEditorQueueSegment,
   ContentEditorSegment,
   ContentEditorSegmentComment,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import type { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 
@@ -166,7 +166,9 @@ export function toQueueSegment(
     | "sourceTextEditable"
     | "isHidden"
     | "isLocked"
+    | "lockedBy"
     | "outsideTask"
+    | "sourceReviewPending"
     | "occurrenceCount"
     | "otherCopiesMaxLength"
     | "groupStatus"
@@ -200,7 +202,9 @@ export function toQueueSegment(
       : {}),
     ...(segment.isHidden ? { isHidden: true } : {}),
     ...(segment.isLocked ? { isLocked: true } : {}),
+    ...(segment.isLocked && segment.lockedBy ? { lockedBy: segment.lockedBy } : {}),
     ...(segment.outsideTask ? { outsideTask: true } : {}),
+    ...(segment.sourceReviewPending ? { sourceReviewPending: true } : {}),
     ...(segment.sourceTextEditable ? { sourceTextEditable: true } : {}),
     ...(segment.occurrenceCount ? { occurrenceCount: segment.occurrenceCount } : {}),
     ...(segment.otherCopiesMaxLength ? { otherCopiesMaxLength: segment.otherCopiesMaxLength } : {}),

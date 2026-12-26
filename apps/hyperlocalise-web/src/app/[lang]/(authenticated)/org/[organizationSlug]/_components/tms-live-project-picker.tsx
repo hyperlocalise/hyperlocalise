@@ -14,17 +14,11 @@
  */
 import { useIntl } from "react-intl";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 
 import { useTmsLiveProjects } from "../_hooks/use-tms-live-projects";
 import { tmsLiveProjectPickerMessages as messages } from "./tms-live-project-picker.messages";
-import { WorkspaceFilterField, workspaceFilterTriggerClassName } from "./workspace-resource-shared";
+import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
 
 export function TmsLiveProjectPicker({
   organizationSlug,
@@ -50,9 +44,9 @@ export function TmsLiveProjectPicker({
   }));
 
   return (
-    <WorkspaceFilterField
+    <FilterField
       label={intl.formatMessage(messages.fieldLabel)}
-      className="w-full sm:max-w-sm"
+      width="xl"
       renderControl={(controlProps) => (
         <Select
           value={value || null}
@@ -62,7 +56,7 @@ export function TmsLiveProjectPicker({
           }
           disabled={disabled || tmsProjectsQuery.isLoading}
         >
-          <SelectTrigger {...controlProps} className={workspaceFilterTriggerClassName}>
+          <FilterSelectTrigger {...controlProps}>
             <SelectValue
               placeholder={
                 tmsProjectsQuery.isLoading
@@ -70,7 +64,7 @@ export function TmsLiveProjectPicker({
                   : intl.formatMessage(allowAll ? messages.allProjects : messages.selectProject)
               }
             />
-          </SelectTrigger>
+          </FilterSelectTrigger>
           <SelectContent>
             {allowAll ? (
               <SelectItem value="__all__" label={intl.formatMessage(messages.allProjects)}>

@@ -12,7 +12,7 @@
  */
 import { describe, it } from "vite-plus/test";
 
-import { overviewStateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/overview-state.messages";
+import { overviewStateMessages } from "@/packages/workspace/viewing-overview/overview-state.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { uiText } from "../helpers/ui-text";
@@ -20,6 +20,7 @@ import { uiText } from "../helpers/ui-text";
 describe("dashboard", () => {
   useE2eBrowser();
 
+  // @journey home.overview
   it("shows workspace overview panels for a signed-in admin", async () => {
     const page = getE2ePage();
     await loginAsAdmin(page);

@@ -242,14 +242,28 @@ func (api *dictionaryAPI) patchDictionary(r *http.Request, actor dictionaryActor
 	if err := payload.validate(false); err != nil {
 		return nil, 0, err
 	}
-	updated, err := scanDictionary(api.pool.QueryRow(r.Context(), `update spellcheck_word_libraries as d set name=coalesce($3,name), description=coalesce($4,description), status=coalesce($5::asset_status,status), shared_locales=coalesce($6::text[],shared_locales), words_version=words_version+(case when coalesce($6::text[],shared_locales)<>shared_locales then 1 else 0 end), updated_at=now() where id=$1 and organization_id=$2 returning `+dictionaryColumns, d.ID, actor.organizationID, payload.Name, payload.Description, payload.Status, payload.SharedLocales))
+	ctx := r.Context()
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	updated, err := scanDictionary(tx.QueryRow(ctx, `update spellcheck_word_libraries as d set name=coalesce($3,name), description=coalesce($4,description), status=coalesce($5::asset_status,status), shared_locales=coalesce($6::text[],shared_locales), words_version=words_version+(case when coalesce($6::text[],shared_locales)<>shared_locales then 1 else 0 end), updated_at=now() where id=$1 and organization_id=$2 returning `+dictionaryColumns, d.ID, actor.organizationID, payload.Name, payload.Description, payload.Status, payload.SharedLocales))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, missingDictionary()
 	}
 	if err != nil {
 		return nil, 0, err
 	}
-	updated.WordCount, err = dictionaryCount(r.Context(), api.pool, updated.ID)
+	if updated.Status != d.Status || !slices.Equal(updated.SharedLocales, d.SharedLocales) {
+		if err := actor.languageLog().Dictionary(ctx, tx, updated.ID); err != nil {
+			return nil, 0, err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
+	}
+	updated.WordCount, err = dictionaryCount(ctx, api.pool, updated.ID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -295,9 +309,20 @@ func (api *dictionaryAPI) patchDictionary(r *http.Request, actor dictionaryActor
 }
 
 func (api *dictionaryAPI) deleteDictionary(r *http.Request, actor dictionaryActor, d dictionaryRecord) (any, int, error) {
-	_, err := api.pool.Exec(r.Context(), `delete from spellcheck_word_libraries where id=$1 and organization_id=$2`, d.ID, actor.organizationID)
+	ctx := r.Context()
+	tx, err := api.pool.Begin(ctx)
 	if err != nil {
-		return nil, 204, err
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `delete from spellcheck_word_libraries where id=$1 and organization_id=$2`, d.ID, actor.organizationID); err != nil {
+		return nil, 0, err
+	}
+	if err := actor.languageLog().Dictionary(ctx, tx, d.ID); err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
 	}
 	api.publishActivity(r.Context(), activityLogEventInput{
 		ActorUserID:    actor.userID,
@@ -323,8 +348,12 @@ func (api *dictionaryAPI) listDictionaries(r *http.Request, actor dictionaryActo
 	// Require team access before filtering by projectId; otherwise any member could
 	// probe dictionaries attached to private team projects.
 	if projectID != "" {
-		if _, projectErr := api.ownedProject(r.Context(), actor, projectID); projectErr != nil {
-			return map[string]any{"dictionaries": []dictionaryRecord{}}, 200, nil
+		if _, err := api.ownedProject(r.Context(), actor, projectID); err != nil {
+			// Only a project the actor cannot see lists nothing; a failed lookup is an error.
+			if _, refused := errors.AsType[*dictionaryError](err); refused {
+				return map[string]any{"dictionaries": []dictionaryRecord{}}, 200, nil
+			}
+			return nil, 0, err
 		}
 	}
 	where := `d.organization_id=$1 and ($2='' or exists(select 1 from project_spellcheck_word_libraries a where a.library_id=d.id and a.organization_id=$1 and a.project_id=$2)) and d.name ilike all($3::text[])`
@@ -377,6 +406,8 @@ func (api *dictionaryAPI) listDictionaries(r *http.Request, actor dictionaryActo
 	return map[string]any{"dictionaries": records, "total": total}, 200, err
 }
 
+// withDictionaryWords runs a change to a dictionary's words. An archived
+// dictionary is read-only.
 func (api *dictionaryAPI) withDictionaryWords(ctx context.Context, actor dictionaryActor, id string, fn func(pgx.Tx) error) error {
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
@@ -387,12 +418,15 @@ func (api *dictionaryAPI) withDictionaryWords(ctx context.Context, actor diction
 		return err
 	}
 	// Lock the owner row as well so deleting a library cannot race a word mutation.
-	var owned string
-	if err := tx.QueryRow(ctx, `select id from spellcheck_word_libraries where id=$1 and organization_id=$2 for update`, id, actor.organizationID).Scan(&owned); err != nil {
-		if err == pgx.ErrNoRows {
+	var status string
+	if err := tx.QueryRow(ctx, `select status from spellcheck_word_libraries where id=$1 and organization_id=$2 for update`, id, actor.organizationID).Scan(&status); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return missingDictionary()
 		}
 		return err
+	}
+	if status == "archived" {
+		return dictionaryFailure(409, "dictionary_archived", "This dictionary is archived. Restore it to change its words.")
 	}
 	if err := fn(tx); err != nil {
 		return err

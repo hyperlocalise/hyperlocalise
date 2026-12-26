@@ -10,33 +10,27 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useState, type ReactNode, type Ref } from "react";
+import { useId, useState, type ComponentProps, type ReactNode, type Ref } from "react";
 import { CheckIcon, CircleIcon, type Icon, ProhibitIcon, XIcon } from "@phosphor-icons/react";
 
 import { AgentLoader } from "@/components/ui/agent-progress";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
 /**
  * - `working`: an agent is on it right now.
  * - `waiting`: not started, or no longer known to be going.
- * - `finished`: an agent ended its work. Grey, because nobody has checked it.
- * - `passed`: a check passed, a person approved, or the result is saved.
+ * - `passed`: it went well: an agent finished, a check passed, a person approved, or the result is
+ *   saved. Green, as `done` is on a `StatusBadge`.
  * - `failed`: it needs a fix.
  * - `stopped`: it ended without a result.
  */
-export type StatusPanelStatus =
-  | "working"
-  | "waiting"
-  | "finished"
-  | "passed"
-  | "failed"
-  | "stopped";
+export type StatusPanelStatus = "working" | "waiting" | "passed" | "failed" | "stopped";
 
 const DISC_CLASS_NAMES = {
-  finished: "bg-muted text-muted-foreground",
   passed: "bg-success-muted text-success",
   failed: "bg-destructive-muted text-destructive",
 } as const;
@@ -63,12 +57,11 @@ export function StatusIcon({
 
   switch (status) {
     case "working":
-      return <AgentLoader label={label} className={sizeClassName} />;
+      return <AgentLoader label={label} size={size === "small" ? "small" : "medium"} />;
     case "waiting":
       return <CircleIcon {...a11y} className={quietClassName} />;
     case "stopped":
       return <ProhibitIcon {...a11y} className={quietClassName} />;
-    case "finished":
     case "passed":
     case "failed":
       return (
@@ -118,19 +111,49 @@ export function StatusPanelColumn({
 }
 
 /** For a section beside the groups that is not made of status rows, such as a list of properties. */
-export function StatusPanelTitle({ id, children }: { id?: string; children: ReactNode }) {
+export function StatusPanelTitle({
+  id,
+  tagName: Heading = "h2",
+  strong = false,
+  children,
+}: {
+  id?: string;
+  /** Lower it where the panel sits under a heading of its own. */
+  tagName?: "h2" | "h3" | "h4";
+  /** Dark and heavier, for a panel people read all day and scan by its headings. */
+  strong?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <h2 id={id} className="text-sm/5 font-normal text-subtle-foreground">
+    <Heading
+      id={id}
+      className={cn(
+        "text-sm/5",
+        strong ? "font-medium text-foreground" : "font-normal text-subtle-foreground",
+      )}
+    >
       {children}
-    </h2>
+    </Heading>
   );
 }
 
-export function StatusPanelGroup({ title, children }: { title: string; children: ReactNode }) {
+export function StatusPanelGroup({
+  title,
+  titleTagName,
+  titleStrong,
+  children,
+}: {
+  title: string;
+  titleTagName?: ComponentProps<typeof StatusPanelTitle>["tagName"];
+  titleStrong?: boolean;
+  children: ReactNode;
+}) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} data-slot="status-panel-group">
-      <StatusPanelTitle id={titleId}>{title}</StatusPanelTitle>
+      <StatusPanelTitle strong={titleStrong} id={titleId} tagName={titleTagName}>
+        {title}
+      </StatusPanelTitle>
       <ul role="list" className="mt-1.5 list-none">
         {children}
       </ul>
@@ -140,6 +163,18 @@ export function StatusPanelGroup({ title, children }: { title: string; children:
 
 const DETAIL_CLASS_NAME =
   "ms-auto flex shrink-0 items-center gap-2 ps-2 text-xs text-subtle-foreground tabular-nums";
+
+/** Buttons at the end of a line, out of sight until it is pointed at or focused, or on touch. */
+function LineAction({ children }: { children: ReactNode }) {
+  return (
+    <span
+      data-slot="status-panel-action"
+      className="-me-1 flex shrink-0 items-center opacity-0 transition-opacity [&:not([data-slot=status-panel-detail]+*)]:ms-auto group-hover/line:opacity-100 focus-within:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:opacity-100"
+    >
+      {children}
+    </span>
+  );
+}
 
 /**
  * One line of a group. Give it `children`, a few `StatusPanelItem`s, only while someone needs to
@@ -151,6 +186,7 @@ export function StatusPanelRow({
   icon,
   label,
   detail,
+  action,
   children,
 }: {
   /** Says the status aloud when neither `label` nor `detail` does. */
@@ -158,6 +194,8 @@ export function StatusPanelRow({
   label: ReactNode;
   /** At the end of the line: a word or two, a count, a link or a `StatusPanelBar`. */
   detail?: ReactNode;
+  /** A small icon button that changes or removes what the line shows. */
+  action?: ReactNode;
   children?: ReactNode;
 } & (
   | { status: StatusPanelStatus; icon?: never }
@@ -171,10 +209,15 @@ export function StatusPanelRow({
 
   return (
     <li data-slot="status-panel-row" data-status={status} className="text-sm">
-      <div className="flex min-h-7 items-center gap-2 [&>svg]:size-3.5 [&>svg]:shrink-0">
+      <div className="group/line flex min-h-7 items-center gap-2 [&>svg]:size-3.5 [&>svg]:shrink-0">
         {status ? <StatusIcon status={status} size="small" label={statusLabel} /> : icon}
         <span className="min-w-0 truncate">{label}</span>
-        {detail ? <span className={DETAIL_CLASS_NAME}>{detail}</span> : null}
+        {detail ? (
+          <span data-slot="status-panel-detail" className={DETAIL_CLASS_NAME}>
+            {detail}
+          </span>
+        ) : null}
+        {action ? <LineAction>{action}</LineAction> : null}
       </div>
       <Collapsible open={open}>
         <CollapsibleContent>
@@ -194,21 +237,32 @@ export function StatusPanelRow({
 export function StatusPanelItem({
   media,
   detail,
+  action,
+  failure,
   children,
 }: {
   /** A 16px avatar or icon. */
   media?: ReactNode;
   detail?: ReactNode;
+  /** As on a `StatusPanelRow`. */
+  action?: ReactNode;
+  /** The `notice` of `useFailureNotice`, for an `action` that did not work. */
+  failure?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <li
-      data-slot="status-panel-item"
-      className="flex min-h-6.5 items-center gap-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0"
-    >
-      {media}
-      <span className="min-w-0 truncate">{children}</span>
-      {detail ? <span className={DETAIL_CLASS_NAME}>{detail}</span> : null}
+    <li data-slot="status-panel-item">
+      <div className="group/line flex min-h-6.5 items-center gap-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0">
+        {media}
+        <span className="min-w-0 truncate">{children}</span>
+        {detail ? (
+          <span data-slot="status-panel-detail" className={DETAIL_CLASS_NAME}>
+            {detail}
+          </span>
+        ) : null}
+        {action ? <LineAction>{action}</LineAction> : null}
+      </div>
+      {failure}
     </li>
   );
 }
@@ -216,24 +270,55 @@ export function StatusPanelItem({
 // The value reads as plain text. What marks it as a control shows once it is pointed at, focused or
 // open, and always on a touch screen, where nothing can point at it.
 const CONTROL_CLASS_NAME =
-  "-mx-2 flex min-h-7 items-center [&_button]:h-7 [&_input]:h-7 [&_button]:border-transparent [&_button>svg:last-child]:size-3.5 [&_button>svg:last-child]:opacity-0 [&_button>svg:last-child]:transition-opacity [&_button:is(:hover,:focus-visible,[aria-expanded=true])>svg:last-child]:opacity-100 pointer-coarse:[&_button>svg:last-child]:opacity-100";
+  "-mx-2 flex min-h-7 items-center [&_button]:h-7 [&_input]:h-7 [&_button]:border-transparent [&_button>svg:last-child]:size-3.5 [&_button>svg:last-child]:opacity-0 [&_button>svg:last-child]:transition-opacity [&_button:is(:hover,:focus-visible,[aria-expanded=true])>svg:last-child]:opacity-100 pointer-coarse:[&_button>svg:last-child]:opacity-100 [&_[data-slot=control-failure]]:px-2 [&_[data-slot=control-failure]_button]:h-5";
 
 /**
  * A row or an item that is a control with 8px of padding at its sides, such as a status `Select`
  * or a person picker. Its text and icon line up with the rows around it.
  */
-export function StatusPanelControl({ children }: { children: ReactNode }) {
+export function StatusPanelControl({
+  detail,
+  children,
+}: {
+  /** As on a `StatusPanelRow`, beside the control. */
+  detail?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <li data-slot="status-panel-control">
-      <div className={CONTROL_CLASS_NAME}>{children}</div>
+    <li data-slot="status-panel-control" className={cn(detail && "flex items-center text-sm")}>
+      <div className={cn(CONTROL_CLASS_NAME, detail && "min-w-0 flex-1")}>{children}</div>
+      {detail ? (
+        <span data-slot="status-panel-detail" className={DETAIL_CLASS_NAME}>
+          {detail}
+        </span>
+      ) : null}
     </li>
   );
 }
 
+const LABEL_WIDTH_CLASS_NAMES = {
+  default: undefined,
+  narrow: "[--status-panel-label-width:6.5rem]",
+  fit: "[--status-panel-label-width:auto]",
+} as const;
+
 /** Names and values under the status rows, with the same type and line height. */
-export function StatusPanelProperties({ children }: { children: ReactNode }) {
+export function StatusPanelProperties({
+  labelWidth = "default",
+  children,
+}: {
+  /**
+   * `narrow` is for a slim panel whose labels are all one short word. `fit` leaves the values
+   * unaligned, for a list whose labels are mostly hidden.
+   */
+  labelWidth?: keyof typeof LABEL_WIDTH_CLASS_NAMES;
+  children: ReactNode;
+}) {
   return (
-    <dl data-slot="status-panel-properties" className="mt-1.5">
+    <dl
+      data-slot="status-panel-properties"
+      className={cn("mt-1.5", LABEL_WIDTH_CLASS_NAMES[labelWidth])}
+    >
       {children}
     </dl>
   );
@@ -242,27 +327,65 @@ export function StatusPanelProperties({ children }: { children: ReactNode }) {
 export function StatusPanelProperty({
   icon: PropertyIcon,
   label,
+  labelHidden = false,
   inset = false,
   children,
 }: {
   /** Shows what kind of value it is, in the same grey as the label. */
   icon?: Icon;
   label: ReactNode;
+  /** For a value that says what it is, such as a file name: the icon stands in for the name. */
+  labelHidden?: boolean;
   /** The value has 8px of padding at its sides, as a control does. */
   inset?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 text-sm/5">
-      <dt className="flex min-w-0 items-center gap-2 py-1 text-subtle-foreground">
+    <div className="grid grid-cols-[var(--status-panel-label-width,7.5rem)_minmax(0,1fr)] items-start gap-2 text-sm/5">
+      <dt
+        className={cn(
+          "flex min-w-0 items-center py-1 text-subtle-foreground",
+          !labelHidden && "gap-2",
+        )}
+      >
         {PropertyIcon ? <PropertyIcon aria-hidden className="size-3.5 shrink-0" /> : null}
-        <span className="truncate">{label}</span>
+        {/* An empty line holds the icon level with the value's first line. */}
+        {labelHidden ? (
+          <>
+            <VisuallyHidden>{label}</VisuallyHidden>
+            <span aria-hidden>{"\u200b"}</span>
+          </>
+        ) : (
+          <span className="truncate">{label}</span>
+        )}
       </dt>
       <dd className={cn("min-w-0 wrap-break-word", inset ? CONTROL_CLASS_NAME : "py-1")}>
         {children}
       </dd>
     </div>
   );
+}
+
+/** Buttons beside a property's value. They are taller than its line, but don't push the row apart. */
+export function StatusPanelPropertyActions({
+  end = false,
+  children,
+}: {
+  /** At the end of the row, where a list of properties lines its buttons up. */
+  end?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span className={cn("-my-0.5 flex shrink-0 items-center", end && "ms-auto")}>{children}</span>
+  );
+}
+
+/**
+ * A `compact` field in place of a property's value. It is 8px taller than the line it replaces, so
+ * it grows past the line equally above and below and stays level with the icon and label.
+ */
+export function StatusPanelPropertyField({ children }: { children: ReactNode }) {
+  return <div className="-my-1 min-w-0">{children}</div>;
 }
 
 const SEGMENT_CLASS_NAMES = {

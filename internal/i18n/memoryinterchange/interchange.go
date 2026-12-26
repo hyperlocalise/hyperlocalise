@@ -155,6 +155,8 @@ type Issue struct {
 	Message   string
 	UnitIndex *int
 	Tuid      *string
+	// Units is how many units the issue covers when it stands for several; 0 means one.
+	Units int
 }
 
 func Parse(format, content string) ([]Candidate, []Issue, *string, error) {
@@ -189,6 +191,9 @@ func parseCanonicalMemoryLocale(raw string) (string, bool) {
 	return tag.String(), true
 }
 
+// CanonicalLocale returns the locale the way imports store it, or false when it is not a language.
+func CanonicalLocale(raw string) (string, bool) { return parseCanonicalMemoryLocale(raw) }
+
 func looksLikeBCP47Tag(value string) bool {
 	_, ok := parseCanonicalMemoryLocale(value)
 	return ok
@@ -211,30 +216,36 @@ func csvHasFourColumnDataRows(rows [][]string, start int) bool {
 
 // parseCSVCrowdinTwoColumn reads rows under a two-locale header. decode undoes the escaping the
 // file format adds to a cell.
-func parseCSVCrowdinTwoColumn(rows [][]string, decode func(string) string) []Candidate {
+func parseCSVCrowdinTwoColumn(rows [][]string, decode func(string) string) ([]Candidate, []Issue) {
 	if len(rows) < 2 || len(rows[0]) != 2 {
-		return nil
+		return nil, nil
 	}
 	if !startsWithLocalePair(rows[0]) {
-		return nil
+		return nil, nil
 	}
 	sourceLocale, ok := parseCanonicalMemoryLocale(decode(strings.TrimSpace(rows[0][0])))
 	if !ok {
-		return nil
+		return nil, nil
 	}
 	targetLocale, ok := parseCanonicalMemoryLocale(decode(strings.TrimSpace(rows[0][1])))
 	if !ok {
-		return nil
+		return nil, nil
 	}
+	issues := issueList{}
 	candidates := make([]Candidate, 0, len(rows)-1)
 	for i := 1; i < len(rows); i++ {
 		row := rows[i]
+		if isBlankRow(row) {
+			continue
+		}
 		if len(row) < 2 {
+			issues.addIssue(missingTextIssue(i + 1))
 			continue
 		}
 		sourceText := decode(row[0])
 		targetText := decode(row[1])
 		if strings.TrimSpace(sourceText) == "" || strings.TrimSpace(targetText) == "" {
+			issues.addIssue(missingTextIssue(i + 1))
 			continue
 		}
 		candidates = append(candidates, Candidate{
@@ -242,7 +253,14 @@ func parseCSVCrowdinTwoColumn(rows [][]string, decode func(string) string) []Can
 			SourceText: sourceText, TargetText: targetText, MatchScore: 100, UnitIndex: i + 1,
 		})
 	}
-	return candidates
+	return candidates, issues.result()
+}
+
+func missingTextIssue(rowNum int) Issue {
+	return Issue{
+		Severity: "warning", Code: "missing_text",
+		Message: fmt.Sprintf("Skipping row %d: the source or target text is empty.", rowNum), UnitIndex: &rowNum,
+	}
 }
 
 func csvInvalidLocaleIssue(rowNum int, field, raw string) Issue {
@@ -285,19 +303,25 @@ func ParseCSV(content string) ([]Candidate, []Issue) {
 		}
 	}
 	if !csvHasFourColumnDataRows(rows, start) {
-		if crowdin := parseCSVCrowdinTwoColumn(rows, unescapeFormula); len(crowdin) > 0 {
-			return crowdin, nil
+		if crowdin, skipped := parseCSVCrowdinTwoColumn(rows, unescapeFormula); len(crowdin) > 0 {
+			return crowdin, skipped
 		}
 		if len(rows[0]) != 2 || !startsWithLocalePair(rows[0]) {
 			return nil, []Issue{missingColumnsIssue()}
 		}
 	}
 	candidates := make([]Candidate, 0, len(rows)-start)
-	issues := []Issue{}
+	issues := issueList{}
 	for i := start; i < len(rows); i++ {
 		row := rows[i]
 		rowNum := i + 1
 		if len(row) < 4 {
+			if len(row) == 3 && startsWithLocalePair(row) {
+				issues.addIssue(missingTextIssue(rowNum))
+			}
+			continue
+		}
+		if isBlankRow(row) {
 			continue
 		}
 		score := 100
@@ -308,22 +332,23 @@ func ParseCSV(content string) ([]Candidate, []Issue) {
 		}
 		sourceLocale, ok := parseCanonicalMemoryLocale(unescapeFormula(strings.TrimSpace(row[0])))
 		if !ok {
-			issues = append(issues, csvInvalidLocaleIssue(rowNum, "source", row[0]))
+			issues.addIssue(csvInvalidLocaleIssue(rowNum, "source", row[0]))
 			continue
 		}
 		targetLocale, ok := parseCanonicalMemoryLocale(unescapeFormula(strings.TrimSpace(row[1])))
 		if !ok {
-			issues = append(issues, csvInvalidLocaleIssue(rowNum, "target", row[1]))
+			issues.addIssue(csvInvalidLocaleIssue(rowNum, "target", row[1]))
 			continue
 		}
 		sourceText := unescapeFormula(row[2])
 		targetText := unescapeFormula(row[3])
 		if strings.TrimSpace(sourceText) == "" || strings.TrimSpace(targetText) == "" {
+			issues.addIssue(missingTextIssue(rowNum))
 			continue
 		}
 		candidates = append(candidates, Candidate{SourceLocale: sourceLocale, TargetLocale: targetLocale, SourceText: sourceText, TargetText: targetText, MatchScore: score, UnitIndex: rowNum})
 	}
-	return candidates, issues
+	return candidates, issues.result()
 }
 
 // tmxUnitAttributes holds the <tu> attributes ParseTMX keeps.
@@ -406,14 +431,14 @@ func isTMXContextProp(propType string) bool {
 // (which may be *all*). Unit dates, authors, context and review-status props are kept on
 // each candidate.
 func ParseTMX(content string) ([]Candidate, []Issue, *string) {
-	issues := []Issue{}
+	issues := issueList{}
 	var headerSrclang *string
 	candidates := []Candidate{}
 	decoder := xml.NewDecoder(strings.NewReader(content))
 	unitIndex := 0
 	for {
 		tok, err := decoder.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
@@ -520,7 +545,7 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 			}
 			if len(tuvs) < 2 {
 				idx := unitIndex
-				issues = append(issues, Issue{Severity: "error", Code: "invalid_tu", Message: "Translation unit requires at least two tuv segments", UnitIndex: &idx, Tuid: tuid})
+				issues.issues = append(issues.issues, Issue{Severity: "error", Code: "invalid_tu", Message: "Translation unit requires at least two tuv segments", UnitIndex: &idx, Tuid: tuid})
 				continue
 			}
 			unitSrclang := unit.srclang
@@ -540,7 +565,20 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 				if target.locale == source.locale && target.text == source.text {
 					continue
 				}
-				if strings.TrimSpace(target.text) == "" || target.locale == "" {
+				if target.locale == "" || source.locale == "" {
+					unit := unitIndex
+					issues.addIssue(Issue{
+						Severity: "warning", Code: "invalid_locale", UnitIndex: &unit, Tuid: tuid,
+						Message: fmt.Sprintf("Skipping a translation of unit %d: its source or target does not name a valid language.", unitIndex),
+					})
+					continue
+				}
+				if strings.TrimSpace(target.text) == "" || strings.TrimSpace(source.text) == "" {
+					unit := unitIndex
+					issues.addIssue(Issue{
+						Severity: "warning", Code: "missing_text", UnitIndex: &unit, Tuid: tuid,
+						Message: fmt.Sprintf("Skipping the %s translation of unit %d: the source or target text is empty.", target.locale, unitIndex),
+					})
 					continue
 				}
 				var externalKey *string
@@ -557,7 +595,7 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 			}
 		}
 	}
-	return candidates, issues, headerSrclang
+	return candidates, issues.result(), headerSrclang
 }
 
 // SerializeCSV writes the fixed CSV layout of the API exports. The status and context are last, so

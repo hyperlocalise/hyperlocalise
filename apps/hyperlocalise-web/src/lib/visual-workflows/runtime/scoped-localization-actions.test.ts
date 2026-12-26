@@ -47,6 +47,7 @@ import { claimTask } from "@/lib/projects/jobs/task-audience";
 import type { TranslationQaScanScope } from "@/lib/qa/types";
 
 import type { VisualAssignmentRule, VisualWorkScope } from "../schema/types";
+import { runQaChecksAction } from "./localization-actions";
 import {
   runScopedCheckProgressAction,
   runScopedCreateTaskAction,
@@ -972,6 +973,56 @@ describe("runScopedQaChecksAction", () => {
 
     const empty = await runScopedQaChecksAction({ ...base, scope, trigger: triggerOf() });
     expect(empty).toMatchObject({ ok: false, error: { code: "qa_scope_empty" } });
+  });
+
+  it("checks only a finished task's own strings when the task covers several files", async () => {
+    const { project, base } = await setUp();
+    const task = outputOf(
+      await runScopedCreateTaskAction({
+        ...base,
+        step: "edit",
+        assigneeWorkosUserId: "",
+        title: "",
+      }),
+    );
+    const [french] = task.tasks as Array<{ jobId: string; language: string }>;
+    // Strings of another file, which the task does not hold.
+    const other = await insertWorkFile(project, "locales/other.json", { workflowRunId: "sync-2" });
+    await insertWorkKey(project, other, "other.title", { words: 1 });
+    const [run] = await db
+      .insert(schema.translationQaRuns)
+      .values({
+        organizationId: project.organizationId,
+        projectId: project.id,
+        trigger: "manual",
+        summary: { byCheckType: {}, bySeverity: {}, byLocale: {} },
+      })
+      .returning({ id: schema.translationQaRuns.id });
+    mocks.runProjectTranslationQaScan.mockResolvedValue({ ok: true, runId: run!.id });
+    const check = () =>
+      runQaChecksAction({
+        organizationId: base.organizationId,
+        projectId: project.id,
+        jobId: french!.jobId,
+      });
+
+    expect(outputOf(await check())).toMatchObject({ targetLocales: [french!.language] });
+    const { scope } = mocks.runProjectTranslationQaScan.mock.lastCall![0] as {
+      scope: TranslationQaScanScope;
+    };
+    expect(scope).toEqual({
+      translationKeyIds: expect.any(Array),
+      targetLocales: [french!.language],
+    });
+    expect(scope.translationKeyIds!.toSorted()).toEqual(
+      (await jobKeyIds(french!.jobId)).toSorted(),
+    );
+
+    // A task whose strings are all gone has nothing to check, which is not a pass.
+    await db
+      .delete(schema.translationJobKeys)
+      .where(eq(schema.translationJobKeys.jobId, french!.jobId));
+    expect(await check()).toMatchObject({ ok: false, error: { code: "qa_scope_empty" } });
   });
 
   it("scans the whole project, strings with no file too, when the scope is the project", async () => {

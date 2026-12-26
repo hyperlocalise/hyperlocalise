@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -27,7 +28,22 @@ const (
 
 	SourceChangeStayApproved = "stay_approved"
 	SourceChangeNeedsReview  = "needs_review"
+
+	// What a project asks of a translation before delivering it (projects.delivery_requirement).
+	DeliveryAny        = "any"
+	DeliveryApproved   = "approved"
+	DeliveryOneReview  = "one_review"
+	DeliveryTwoReviews = "two_reviews"
 )
+
+// ValidDeliveryRequirement is whether projects.delivery_requirement can hold value.
+func ValidDeliveryRequirement(value string) bool {
+	switch value {
+	case DeliveryAny, DeliveryApproved, DeliveryOneReview, DeliveryTwoReviews:
+		return true
+	}
+	return false
+}
 
 var (
 	// ErrTeamNotFound means the team is not in the workspace, or the actor is not a member.
@@ -56,9 +72,13 @@ type Actor struct {
 type Settings struct {
 	AutomaticallyGroupIdenticalStrings bool
 	SourceTextEditable                 bool
+	// SourceReviewRequired asks for source text to be approved before it is translated.
+	SourceReviewRequired bool
 	// ApprovedTranslationsOnSourceChange is SourceChangeStayApproved or SourceChangeNeedsReview
 	// (or "", which means SourceChangeNeedsReview).
 	ApprovedTranslationsOnSourceChange string
+	// DeliveryRequirement is a Delivery constant (or "", which means DeliveryAny).
+	DeliveryRequirement string
 	// Pretranslation nil is DefaultPretranslation.
 	Pretranslation *Pretranslation
 	// QACheckPolicy and QAScoringPolicy are validated JSON policies (see internal/qapolicy).
@@ -97,6 +117,8 @@ type Input struct {
 	// DefaultJobTemplateID is the job template the create-job dialog preselects. An ID that is
 	// not an active job template of the workspace is dropped.
 	DefaultJobTemplateID *string
+	// DueAt is when the whole project is due; nil for no date.
+	DueAt *time.Time
 }
 
 // Create inserts a native project and its attachments inside tx, and returns its ID. Callers
@@ -118,6 +140,10 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 		// A source change takes approval away unless the project chooses to keep it.
 		sourceChange = SourceChangeNeedsReview
 	}
+	delivery := in.Settings.DeliveryRequirement
+	if delivery == "" {
+		delivery = DeliveryAny
+	}
 	pretranslation := DefaultPretranslation()
 	if in.Settings.Pretranslation != nil {
 		pretranslation = *in.Settings.Pretranslation
@@ -138,11 +164,12 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 					approved_translations_on_source_change, default_job_template_id,
 					pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
 					pretranslation_lock_exact_matches, pretranslation_ai_fill,
-					pretranslation_strict_terminology
+					pretranslation_strict_terminology, delivery_requirement, due_at, source_review_required,
+					pretranslation_memory_examples
 				) values ($1,$2,$3,$4,$5,$6,$7,$8,'native',$9,$10::jsonb,$11,$12,$13,
 					(select jt.id from job_templates jt
 						where jt.id::text = $14 and jt.organization_id = $2 and jt.archived_at is null),
-					$15,$16,$17,$18,$19)
+					$15,$16,$17,$18,$19,$20,$21,$22,$23)
 				on conflict (organization_id, identifier) do nothing
 				returning id`,
 				projectID, actor.OrganizationID, teamID, actor.UserID, in.Name, identifier,
@@ -151,6 +178,7 @@ func Create(ctx context.Context, tx DB, actor Actor, in Input) (string, error) {
 				in.DefaultJobTemplateID,
 				pretranslation.MemoryThreshold, pretranslation.ConfirmExactMatches,
 				pretranslation.LockExactMatches, pretranslation.AIFill, pretranslation.StrictTerminology,
+				delivery, in.DueAt, in.Settings.SourceReviewRequired, pretranslation.MemoryExamples,
 			).Scan(&id)
 			return id, err
 		},

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
+import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { afterAll, afterEach, beforeAll, beforeEach, inject, onTestFailed } from "vite-plus/test";
 
 import {
@@ -36,6 +36,7 @@ import {
   isTracingEnabled,
   type TestDiagnosticsSession,
 } from "./diagnostics";
+import { e2eBrowserType } from "./browser-type";
 import { newE2eContext } from "./context";
 
 export { captureOnboardingWorkspace };
@@ -114,8 +115,8 @@ export function useE2eBrowser() {
   beforeAll(async () => {
     const wsEndpoint = getSharedBrowserWsEndpoint();
     const browser = wsEndpoint
-      ? await chromium.connect(wsEndpoint)
-      : await chromium.launch({ headless: true });
+      ? await e2eBrowserType().connect(wsEndpoint)
+      : await e2eBrowserType().launch({ headless: true });
     const browserContext = await newE2eContext(browser);
     let tracingActive = false;
     if (isTracingEnabled()) {
@@ -159,9 +160,9 @@ export function useE2eBrowser() {
     });
     active.diagnostics = session;
 
-    onTestFailed(async () => {
+    onTestFailed(async ({ task }) => {
       active.currentTestFailed = true;
-      await session.captureFailure();
+      await session.captureFailure(task.result?.errors);
     });
   });
 
@@ -173,7 +174,7 @@ export function useE2eBrowser() {
     const session = sharedContext.diagnostics;
     sharedContext.diagnostics = null;
     const failed = sharedContext.currentTestFailed || ctx.task.result?.state === "fail";
-    await session.finish(failed);
+    await session.finish(failed, ctx.task.result?.errors);
   });
 
   afterAll(async () => {
@@ -204,7 +205,8 @@ export function getE2ePage() {
   return sharedContext.page;
 }
 
-function trackIdentity(identity: EmulatorIdentity) {
+/** Has the suite delete this identity's person and workspace at the end. */
+export function trackIdentity(identity: EmulatorIdentity) {
   if (!sharedContext) {
     return;
   }
@@ -241,8 +243,11 @@ export async function loginWithRole(
 }
 
 /** Provisions a user with its own workspace without signing in; cleaned up with the suite. */
-export async function provisionWorkspaceIdentity(role: OrganizationMembershipRole = "admin") {
-  const identity = await provisionEmulatorIdentity({ mode: "admin", role });
+export async function provisionWorkspaceIdentity(
+  role: OrganizationMembershipRole = "admin",
+  options: { emailDomain?: string } = {},
+) {
+  const identity = await provisionEmulatorIdentity({ mode: "admin", role, ...options });
   trackIdentity(identity);
   return identity;
 }
@@ -315,14 +320,11 @@ export async function loginAsIdentity(
     });
   }
 
-  const isSharedPageContext = sharedContext?.browserContext === page.context();
-  const alreadyDismissed =
-    isSharedPageContext && sharedContext.dismissedAnnouncerUserIds.has(identity.workosUserId);
+  const shared = sharedContext?.browserContext === page.context() ? sharedContext : null;
+  const alreadyDismissed = shared?.dismissedAnnouncerUserIds.has(identity.workosUserId);
   if (!alreadyDismissed) {
     await dismissUpdateAnnouncer(page);
-    if (isSharedPageContext) {
-      sharedContext.dismissedAnnouncerUserIds.add(identity.workosUserId);
-    }
+    shared?.dismissedAnnouncerUserIds.add(identity.workosUserId);
   }
 
   return identity;
@@ -354,7 +356,10 @@ export async function waitForSettledPage(page: Page) {
  * hydrates, and a click that lands before hydration does nothing.
  */
 export async function openDialog(page: Page, trigger: Locator, dialogName: string) {
-  const dialog = page.getByRole("dialog", { name: dialogName });
+  // A question is an `alertdialog`.
+  const dialog = page
+    .getByRole("dialog", { name: dialogName })
+    .or(page.getByRole("alertdialog", { name: dialogName }));
   for (let attempt = 0; attempt < DIALOG_OPEN_ATTEMPTS; attempt += 1) {
     await dismissUpdateAnnouncer(page, 0);
     await trigger.click();

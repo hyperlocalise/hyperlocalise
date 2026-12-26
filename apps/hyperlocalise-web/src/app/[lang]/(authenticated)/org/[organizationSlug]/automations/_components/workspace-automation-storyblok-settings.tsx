@@ -14,40 +14,28 @@
  */
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { List } from "@/components/ui/list";
+import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Language } from "@/components/ui/language";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { resolveStoryblokLanguage } from "@/lib/storyblok/storyblok-locale";
 import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
+import { ConnectionField } from "@/packages/automations/choosing-content/connection-field";
+import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
-
-const STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS = {
-  seed_empty: connectorSettingsMessages.policySeedEmpty,
-  refresh_imported: connectorSettingsMessages.policyRefreshImported,
-  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
-} as const;
-
-type StoryblokExistingTranslationPolicy = keyof typeof STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS;
 
 export function WorkspaceAutomationStoryblokSettings({
   organizationSlug,
@@ -137,57 +125,18 @@ export function WorkspaceAutomationStoryblokSettings({
       flexDirection="column"
       spacing="2u"
     >
-      <Rows spacing="1u">
-        <Label htmlFor="storyblok-connection">
-          <FormattedMessage {...connectorSettingsMessages.connection} />
-        </Label>
-        {connections.length === 0 ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...connectorSettingsMessages.connectStoryblokFirst} />
-          </Text>
-        ) : (
-          <Select
-            value={form.storyblokConnectionId || undefined}
-            onValueChange={(connectionId) => {
-              if (!connectionId) {
-                return;
-              }
-              onChange({ ...form, storyblokConnectionId: connectionId, storyblokFolderSlugs: [] });
-            }}
-            disabled={!storyblokConnected}
-          >
-            <SelectTrigger
-              id="storyblok-connection"
-              width="full"
-              aria-invalid={Boolean(errors.storyblokConnectionId)}
-            >
-              <SelectValue
-                placeholder={intl.formatMessage(
-                  connectorSettingsMessages.selectStoryblokConnection,
-                )}
-              >
-                {selectedConnection?.displayName}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {connections.map((connection) => (
-                <SelectItem
-                  key={connection.id}
-                  value={connection.id}
-                  label={connection.displayName}
-                >
-                  {connection.displayName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        {errors.storyblokConnectionId ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
-            {errors.storyblokConnectionId}
-          </p>
-        ) : null}
-      </Rows>
+      <ConnectionField
+        id="storyblok-connection"
+        value={form.storyblokConnectionId}
+        connections={connections}
+        placeholder={intl.formatMessage(connectorSettingsMessages.selectStoryblokConnection)}
+        emptyHint={<FormattedMessage {...connectorSettingsMessages.connectStoryblokFirst} />}
+        error={errors.storyblokConnectionId}
+        disabled={!storyblokConnected}
+        onChange={(connectionId) =>
+          onChange({ ...form, storyblokConnectionId: connectionId, storyblokFolderSlugs: [] })
+        }
+      />
 
       <Rows spacing="1u">
         <Label>
@@ -211,9 +160,9 @@ export function WorkspaceAutomationStoryblokSettings({
             <FormattedMessage {...connectorSettingsMessages.noFolders} />
           </Text>
         ) : (
-          <List spacing="0.75u">
+          <List spacing="1u">
             {folders.map((folder) => (
-              <li key={folder.id}>
+              <ListItem key={folder.id}>
                 <label className="flex items-center gap-2 text-sm">
                   <Checkbox
                     checked={form.storyblokFolderSlugs.includes(folder.fullSlug)}
@@ -227,11 +176,11 @@ export function WorkspaceAutomationStoryblokSettings({
                     </Text>
                   </Text>
                 </label>
-              </li>
+              </ListItem>
             ))}
           </List>
         )}
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.foldersHint} />
         </Text>
       </Rows>
@@ -254,15 +203,15 @@ export function WorkspaceAutomationStoryblokSettings({
             <FormattedMessage {...connectorSettingsMessages.noStoryblokLanguages} />
           </Text>
         ) : localeMappingRows.length > 0 ? (
-          <List size="xsmall" tone="subtle" spacing="0.5u">
+          <List size="small" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
-              <li key={row.projectLocale}>
-                {formatLocaleOptionLabel(intl, row.projectLocale)}
+              <ListItem key={row.projectLocale}>
+                <Language locale={row.projectLocale} />
                 {" → "}
                 {row.language
                   ? `${row.language.name || row.language.code} (${row.language.code})`
                   : intl.formatMessage(connectorSettingsMessages.noMatchingStoryblokLanguage)}
-              </li>
+              </ListItem>
             ))}
           </List>
         ) : (
@@ -270,52 +219,20 @@ export function WorkspaceAutomationStoryblokSettings({
             <FormattedMessage {...connectorSettingsMessages.pickProjectWithTargets} />
           </Text>
         )}
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.storyblokSourceHint} />
         </Text>
       </Rows>
 
-      <Rows spacing="1u">
-        <Label htmlFor="storyblok-existing-translation-policy">
-          <FormattedMessage {...connectorSettingsMessages.existingStoryblokTranslations} />
-        </Label>
-        <Select
-          value={form.storyblokExistingTranslationPolicy}
-          onValueChange={(policy) => {
-            const next = policy as StoryblokExistingTranslationPolicy;
-            if (next !== "seed_empty" && next !== "refresh_imported" && next !== "overwrite_all") {
-              return;
-            }
-            onChange({ ...form, storyblokExistingTranslationPolicy: next });
-          }}
-        >
-          <SelectTrigger id="storyblok-existing-translation-policy" width="full">
-            <SelectValue>
-              {intl.formatMessage(
-                STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS[
-                  form.storyblokExistingTranslationPolicy
-                ],
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(
-              Object.entries(STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [StoryblokExistingTranslationPolicy, MessageDescriptor]
-              >
-            ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
-                {intl.formatMessage(label)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Text size="xsmall" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.existingStoryblokTranslationsHint} />
-        </Text>
-      </Rows>
+      <ExistingTranslationsField
+        id="storyblok-existing-translation-policy"
+        label={<FormattedMessage {...connectorSettingsMessages.existingStoryblokTranslations} />}
+        hint={<FormattedMessage {...connectorSettingsMessages.existingStoryblokTranslationsHint} />}
+        value={form.storyblokExistingTranslationPolicy}
+        onChange={(policy) => onChange({ ...form, storyblokExistingTranslationPolicy: policy })}
+      />
 
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...connectorSettingsMessages.storyblokPushHint} />
       </Text>
     </Box>

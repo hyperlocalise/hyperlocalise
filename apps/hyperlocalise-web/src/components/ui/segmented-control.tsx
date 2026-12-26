@@ -18,31 +18,36 @@ import { cva } from "class-variance-authority";
 
 import { buttonVariants } from "@/components/ui/button";
 
+import { cn } from "@/lib/primitives/cn";
+
 import { withoutLayoutOverrides, type WithoutStyling } from "./layout/tokens";
 
 type SegmentedControlVariant = "tray" | "pill" | "outline";
 type SegmentedControlSize = "xs" | "compact" | "default";
 
-const segmentedControlVariants = cva("inline-flex w-fit max-w-fit flex-wrap items-center", {
-  variants: {
-    variant: {
-      /** Joined options in a muted tray. The chosen one is raised. */
-      tray: "relative isolate gap-0.5 rounded-lg bg-muted",
-      /** Separate round options, for the views at the top of a list. */
-      pill: "gap-1.5",
-      /** Separate outlined options, for a setting in a form. */
-      outline: "gap-1.5",
+const segmentedControlVariants = cva(
+  "group/segmented-control inline-flex w-fit max-w-fit flex-wrap items-center",
+  {
+    variants: {
+      variant: {
+        /** Joined options in a muted tray. The chosen one is raised. */
+        tray: "relative isolate gap-0.5 rounded-lg bg-muted",
+        /** Separate round options, for the views at the top of a list. */
+        pill: "gap-1.5",
+        /** Separate outlined options, for a setting in a form. */
+        outline: "gap-1.5",
+      },
+      size: { xs: "", compact: "", default: "" },
     },
-    size: { xs: "", compact: "", default: "" },
+    compoundVariants: [
+      { variant: "tray", size: ["xs", "compact"], class: "p-0.5" },
+      { variant: "tray", size: "default", class: "p-[3px]" },
+    ],
   },
-  compoundVariants: [
-    { variant: "tray", size: ["xs", "compact"], class: "p-0.5" },
-    { variant: "tray", size: "default", class: "p-[3px]" },
-  ],
-});
+);
 
 const trayItemVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-feedback hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-checked:text-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "relative touch-area inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-feedback group-data-instant/segmented-control:transition-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-checked:text-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       size: {
@@ -89,7 +94,7 @@ function SegmentedControl<Value extends string>({
   children,
   ...props
 }: SegmentedControlProps<Value>) {
-  // The raised background slides for a click and jumps for the arrow keys, which people hold down.
+  // The chosen look slides or fades in for a click and jumps for the arrow keys, which people hold down.
   const [instant, setInstant] = React.useState(false);
   const context = React.useMemo(() => ({ variant, size }), [variant, size]);
 
@@ -98,6 +103,7 @@ function SegmentedControl<Value extends string>({
       <SDK.SegmentedControl<Value>
         data-slot="segmented-control"
         data-variant={variant}
+        data-instant={instant ? "" : undefined}
         {...withoutLayoutOverrides(props)}
         onValueChange={(value, details) => {
           setInstant(details.reason !== "item-press");
@@ -106,10 +112,7 @@ function SegmentedControl<Value extends string>({
         className={segmentedControlVariants({ variant, size })}
       >
         {variant === "tray" ? (
-          <SDK.SegmentedControlIndicator
-            data-instant={instant ? "" : undefined}
-            className="absolute top-0 left-0 -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) translate-x-(--segmented-control-indicator-left) translate-y-(--segmented-control-indicator-top) rounded-md bg-background shadow-resting dark:bg-input/30 transition-[translate,width,height] duration-move ease-out-quint not-data-visible:hidden data-instant:transition-none data-[activation-direction=none]:transition-none motion-reduce:transition-none"
-          />
+          <SDK.SegmentedControlIndicator className="absolute top-0 left-0 -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) translate-x-(--segmented-control-indicator-left) translate-y-(--segmented-control-indicator-top) rounded-md bg-background shadow-resting dark:bg-input/30 transition-[translate,width,height] duration-move ease-out-quint not-data-visible:hidden group-data-instant/segmented-control:transition-none data-[activation-direction=none]:transition-none motion-reduce:transition-none" />
         ) : null}
         {children}
       </SDK.SegmentedControl>
@@ -129,11 +132,12 @@ function SegmentedControlItem(
       className={
         variant === "tray"
           ? trayItemVariants({ size })
-          : buttonVariants({
-              variant,
-              size: size === "default" ? "sm" : size,
-              className: SEPARATE_ITEM_CLASS[variant],
-            })
+          : // Without `cn` the button's own corners, border and background win over the variant's.
+            cn(
+              buttonVariants({ variant, size: size === "default" ? "sm" : size }),
+              SEPARATE_ITEM_CLASS[variant],
+              "group-data-instant/segmented-control:transition-none",
+            )
       }
     />
   );

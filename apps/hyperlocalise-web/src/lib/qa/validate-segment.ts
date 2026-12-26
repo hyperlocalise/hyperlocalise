@@ -33,6 +33,7 @@ import type {
   TranslationQaGlossaryTerm,
   TranslationQaSegmentInput,
 } from "./types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 
 const PLACEHOLDER_PATTERN = /\{[^{}\s]+\}|%\d*\$?[sd]|%\w+/gu;
 // An ICU plural, selectordinal or select block: `{count, plural, …}`.
@@ -275,35 +276,57 @@ function glossaryTermsForLocale(
   return glossaryTermsForTargetLocale(terms, targetLocale);
 }
 
-export function validateTranslationSegment(input: TranslationQaSegmentInput): TranslationQaCheck[] {
-  const checks: TranslationQaCheck[] = [];
-  const source = input.sourceText;
-  const target = input.targetText;
-  const sourceTrimmed = source.trim();
-  const targetTrimmed = target.trim();
-
-  if (targetTrimmed === "") {
-    checks.push({
-      checkType: "not_localized",
-      severity: "error",
-      category: "qa",
-      message:
-        sourceTrimmed === ""
-          ? "Target value is empty while source is also empty."
-          : "Target value is empty.",
-      relatedTokens: [],
-    });
+/**
+ * A translation with no text gets one check only, as in Go's `ValidateSegment`: `whitespace_only`
+ * for only spaces, else `not_localized`, which also covers only spaces when `whitespace_only` is
+ * not run.
+ */
+function blankTargetCheck(
+  source: string,
+  target: string,
+  runs: (checkType: TranslationQaCheckType) => boolean,
+): TranslationQaCheck | null {
+  if (target.trim() !== "") {
+    return null;
   }
-
-  if (target !== "" && targetTrimmed === "") {
-    checks.push({
+  if (target !== "" && runs("whitespace_only")) {
+    return {
       checkType: "whitespace_only",
       severity: "warning",
       category: "qa",
       message: "Target value contains only whitespace.",
       relatedTokens: [],
-    });
+    };
   }
+  if (!runs("not_localized")) {
+    return null;
+  }
+  return {
+    checkType: "not_localized",
+    severity: "error",
+    category: "qa",
+    message:
+      source.trim() === ""
+        ? "Target value is empty while source is also empty."
+        : "Target value is empty.",
+    relatedTokens: [],
+  };
+}
+
+/** `runs` tells which checks the caller keeps. The caller still filters the result itself. */
+export function validateTranslationSegment(
+  input: TranslationQaSegmentInput,
+  runs: (checkType: TranslationQaCheckType) => boolean = () => true,
+): TranslationQaCheck[] {
+  const checks: TranslationQaCheck[] = [];
+  const source = input.sourceText;
+  const target = input.targetText;
+  const blank = blankTargetCheck(source, target, runs);
+  if (blank) {
+    return [blank];
+  }
+  const sourceTrimmed = source.trim();
+  const targetTrimmed = target.trim();
 
   if (targetTrimmed !== "" && sourceTrimmed !== "" && sourceTrimmed === targetTrimmed) {
     checks.push({

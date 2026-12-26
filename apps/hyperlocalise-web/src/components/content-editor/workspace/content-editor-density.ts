@@ -11,15 +11,18 @@
  * Version 2.0 or later.
  */
 import {
+  isContentEditorDensity,
+  type ContentEditorDensity,
+} from "@/packages/content-editor/browsing-strings/row-density";
+import {
+  isContentEditorChangesBaseline,
+  type ContentEditorChangesBaseline,
+} from "@/packages/content-editor/comparing-versions/changes-baseline";
+import {
   readBrowserLocalStorageItem,
   writeBrowserLocalStorageItem,
 } from "@/lib/primitives/browser-local-storage/browser-local-storage";
-
-/**
- * Row size of the editor grid and tool lists. The workspace root carries it as
- * `data-density`, which sets the `--editor-*` tokens in `globals.css`.
- */
-export type ContentEditorDensity = "comfortable" | "compact";
+import { DEFAULT_USER_EDITOR_DENSITY } from "@/lib/database/schema/user-preferences";
 
 /**
  * This browser's copy of the account's row size, so the editor opens at the right
@@ -46,54 +49,8 @@ export const CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY = "content-editor-tm-mat
 export const CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY =
   "content-editor-density-prompt-seen:v1";
 
-export const DEFAULT_CONTENT_EDITOR_DENSITY: ContentEditorDensity = "comfortable";
-
-/** Height of a one-line side-by-side row, for the virtualizer's first estimate. */
-export const SIDE_BY_SIDE_ROW_HEIGHT: Record<ContentEditorDensity, number> = {
-  comfortable: 72,
-  compact: 28,
-};
-
-/** Height of a queue list item with a one-line source, for the virtualizer's first estimate. */
-export const QUEUE_ROW_HEIGHT: Record<ContentEditorDensity, number> = {
-  comfortable: 88,
-  compact: 54,
-};
-
-/**
- * The line under each cell that every row keeps: the key under the source and the character
- * count under the translation. Comfortable's row height already counts its key footer.
- */
-const SIDE_BY_SIDE_META_LINE_HEIGHT: Record<ContentEditorDensity, number> = {
-  comfortable: 24,
-  compact: 16,
-};
-
-/** One extra line of text, the typical wrap for a string longer than one line. */
-const SIDE_BY_SIDE_WRAPPED_LINE_ALLOWANCE: Record<ContentEditorDensity, number> = {
-  comfortable: 20,
-  compact: 18,
-};
-
-/**
- * First height estimate for a side-by-side row. With One line per segment on, every
- * row that isn't open is exactly one line, so the one-line height is exact; with it
- * off, long strings wrap and the virtualizer corrects the estimate as rows are measured.
- */
-export function sideBySideRowEstimate(density: ContentEditorDensity, oneLine: boolean) {
-  const oneLineHeight = SIDE_BY_SIDE_ROW_HEIGHT[density];
-  return oneLine
-    ? oneLineHeight
-    : oneLineHeight +
-        SIDE_BY_SIDE_META_LINE_HEIGHT[density] +
-        SIDE_BY_SIDE_WRAPPED_LINE_ALLOWANCE[density];
-}
-
-export function isContentEditorDensity(
-  value: string | null | undefined,
-): value is ContentEditorDensity {
-  return value === "comfortable" || value === "compact";
-}
+/** Until the account loads, on a browser with no copy of its row size. The same as for new accounts. */
+export const DEFAULT_CONTENT_EDITOR_DENSITY: ContentEditorDensity = DEFAULT_USER_EDITOR_DENSITY;
 
 export function readContentEditorDensity(): ContentEditorDensity {
   const stored = readBrowserLocalStorageItem(CONTENT_EDITOR_DENSITY_STORAGE_KEY);
@@ -136,4 +93,27 @@ export function readContentEditorTmMatchColumn(): boolean {
 
 export function writeContentEditorTmMatchColumn(show: boolean) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY, String(show));
+}
+
+/** This browser's choice to show what changed in the open string's translation. Off by default. */
+export const CONTENT_EDITOR_TRACK_CHANGES_STORAGE_KEY = "content-editor-track-changes:v1";
+
+/** This browser's choice of which earlier text the open string is compared with. */
+export const CONTENT_EDITOR_CHANGES_BASELINE_STORAGE_KEY = "content-editor-changes-baseline:v1";
+
+export function readContentEditorTrackChanges(): boolean {
+  return readBrowserLocalStorageItem(CONTENT_EDITOR_TRACK_CHANGES_STORAGE_KEY) === "true";
+}
+
+export function writeContentEditorTrackChanges(track: boolean) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_TRACK_CHANGES_STORAGE_KEY, String(track));
+}
+
+export function readContentEditorChangesBaseline(): ContentEditorChangesBaseline {
+  const stored = readBrowserLocalStorageItem(CONTENT_EDITOR_CHANGES_BASELINE_STORAGE_KEY);
+  return isContentEditorChangesBaseline(stored) ? stored : "before_edits";
+}
+
+export function writeContentEditorChangesBaseline(baseline: ContentEditorChangesBaseline) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_CHANGES_BASELINE_STORAGE_KEY, baseline);
 }

@@ -14,7 +14,7 @@ import { makeAutoObservable, reaction } from "mobx";
 
 import type { ProjectFileContentEditorTranslation } from "@/api/routes/project/project.schema";
 import { segmentStatusFromTarget } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
-import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentStatus } from "@/packages/strings/describing-strings/string-types";
 
 import type { ContentEditorIntelligenceStore } from "./content-editor-intelligence-store";
 import type { ContentEditorQueueStore } from "./content-editor-queue-store";
@@ -241,7 +241,19 @@ export class ContentEditorSegmentTargetSync {
    */
   releaseDraft(segmentId: string, options?: { evenIfDirty?: boolean }) {
     const draft = this.stores.segments.drafts.get(segmentId);
-    if (!this.source || !draft || (draft.isDirty && !options?.evenIfDirty)) return false;
+    if (!draft || (draft.isDirty && !options?.evenIfDirty)) return false;
+    if (!this.source) {
+      // Without a lazy source, as on a TMS project, the draft itself holds the server's text.
+      const target = this.appliedTargets.get(segmentId);
+      if (!options?.evenIfDirty || target === undefined) return false;
+      this.committedTexts.delete(segmentId);
+      this.preSaveTexts.delete(segmentId);
+      draft.applyServerTarget(
+        target?.text ?? "",
+        this.localStatusOverrides.get(segmentId) ?? this.serverStatus(segmentId, target),
+      );
+      return true;
+    }
     this.stores.segments.drafts.delete(segmentId);
     this.committedTexts.delete(segmentId);
     this.preSaveTexts.delete(segmentId);

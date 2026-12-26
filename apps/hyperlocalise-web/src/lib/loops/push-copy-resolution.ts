@@ -12,14 +12,7 @@
  */
 import { isLoopsNotFoundError, selectLoopsCopyByName, type LoopsClient } from "./client";
 
-export type ResolvedTransactionalCopy = {
-  copyId: string;
-  draftEmailMessageId: string | null;
-  expectedRevisionId: string | null;
-  created: boolean;
-};
-
-export type ResolvedCampaignCopy = {
+export type ResolvedLoopsCopy = {
   copyId: string;
   emailMessageId: string | null;
   expectedRevisionId: string | null;
@@ -65,18 +58,18 @@ type CopyResolutionInput = {
 function duplicateCopiesWarning(copyName: string, duplicateCount: number): string {
   return (
     `${copyName}: found ${duplicateCount + 1} copies in Loops; ` +
-    "reusing the newest — delete the extras in the Loops dashboard"
+    "reusing the newest. Delete the extras in the Loops dashboard"
   );
 }
 
 async function loadTransactionalDraft(
   client: LoopsClient,
   copyId: string,
-): Promise<{ draftEmailMessageId: string | null; expectedRevisionId: string | null } | null> {
+): Promise<{ emailMessageId: string | null; expectedRevisionId: string | null } | null> {
   try {
     const draft = await client.ensureTransactionalDraft(copyId);
     return {
-      draftEmailMessageId: draft.draftEmailMessageId,
+      emailMessageId: draft.draftEmailMessageId,
       expectedRevisionId: draft.draftEmailMessageContentRevisionId,
     };
   } catch (error) {
@@ -116,7 +109,7 @@ async function loadCampaignMessage(
  */
 export async function resolveTransactionalCopy(
   input: CopyResolutionInput,
-): Promise<ResolvedTransactionalCopy> {
+): Promise<ResolvedLoopsCopy> {
   const tried = new Set<string>();
   if (input.storedCopyId) {
     tried.add(input.storedCopyId);
@@ -141,7 +134,7 @@ export async function resolveTransactionalCopy(
   const created = await input.client.createTransactionalEmail(input.copyName);
   return {
     copyId: created.id,
-    draftEmailMessageId: created.draftEmailMessageId,
+    emailMessageId: created.draftEmailMessageId,
     expectedRevisionId: created.draftEmailMessageContentRevisionId,
     created: true,
   };
@@ -153,9 +146,7 @@ export async function resolveTransactionalCopy(
  * missing cannot be repaired through the API (no delete endpoint), so it fails
  * with an actionable message instead of stacking another duplicate.
  */
-export async function resolveCampaignCopy(
-  input: CopyResolutionInput,
-): Promise<ResolvedCampaignCopy> {
+export async function resolveCampaignCopy(input: CopyResolutionInput): Promise<ResolvedLoopsCopy> {
   const tried = new Set<string>();
   if (input.storedCopyId) {
     tried.add(input.storedCopyId);

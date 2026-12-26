@@ -20,40 +20,20 @@ import {
   QA_FILTER_ALL,
   type QaFindingFilterState,
   type QaFindingFocus,
-} from "@/components/qa/qa-filters-store";
-import {
-  DEFAULT_QA_POLICY,
-  normalizeQaLocale,
-  type QaCheckLevel,
-  type QaCheckPolicy,
-} from "@/lib/qa/qa-policy";
-import type { MqmSeverity, QaScoringPolicy } from "@/lib/qa/qa-scoring";
-import type { TranslationQaCheckType } from "@/lib/qa/types";
-
-export type QaCadence = "off" | "daily";
-export type QaSettingsTab = "checks" | "score" | "schedule";
-/** A check's level as the settings show it: off, warning, or blocking (`error`). */
-export type QaCheckLevelChoice = "off" | "warning" | "error";
-
-function levelFromChoice(choice: QaCheckLevelChoice, fallback: QaCheckLevel): QaCheckLevel {
-  return choice === "off"
-    ? { enabled: false, severity: fallback.severity }
-    : { enabled: true, severity: choice };
-}
+} from "@/packages/qa/reviewing-findings/qa-filters-store";
+import { QaSearchStore } from "@/packages/qa/reviewing-findings/qa-search-store";
+import { QaSettingsStore } from "@/packages/qa/setting-checks/qa-settings-store";
 
 export class QaProjectUiStore {
   readonly organizationSlug: string;
   readonly projectId: string;
+  readonly search = new QaSearchStore();
+  readonly settings = new QaSettingsStore();
   locale = QA_FILTER_ALL;
   checkType = QA_FILTER_ALL;
   severity = QA_FILTER_ALL;
   status = DEFAULT_QA_STATUS_FILTER;
   selectedRunId: string | null = null;
-  settingsOpen = false;
-  settingsTab: QaSettingsTab = "checks";
-  draftCadence: QaCadence | null = null;
-  draftPolicy: QaCheckPolicy | null = null;
-  draftScoring: QaScoringPolicy | null = null;
 
   constructor(organizationSlug: string, projectId: string) {
     this.organizationSlug = organizationSlug;
@@ -62,11 +42,7 @@ export class QaProjectUiStore {
   }
 
   get isFiltered() {
-    return hasQaFindingFilters(this);
-  }
-
-  get hasSettingsDraft() {
-    return this.draftCadence !== null || this.draftPolicy !== null || this.draftScoring !== null;
+    return hasQaFindingFilters(this) || this.search.text !== "";
   }
 
   setFilter(key: keyof QaFindingFilterState, value: string) {
@@ -99,6 +75,7 @@ export class QaProjectUiStore {
     this.checkType = empty.checkType;
     this.severity = empty.severity;
     this.status = empty.status;
+    this.search.clear();
   }
 
   selectLatestRun() {
@@ -112,102 +89,5 @@ export class QaProjectUiStore {
 
   resetAfterScanStart() {
     this.selectedRunId = null;
-  }
-
-  openSettings() {
-    this.settingsOpen = true;
-  }
-
-  /** Closing without saving discards unsaved setting changes. */
-  closeSettings() {
-    this.settingsOpen = false;
-    this.settingsTab = "checks";
-    this.clearSettingsDraft();
-  }
-
-  setSettingsTab(tab: QaSettingsTab) {
-    this.settingsTab = tab;
-  }
-
-  setDraftCadence(cadence: QaCadence) {
-    this.draftCadence = cadence;
-  }
-
-  updateRule(
-    currentPolicy: QaCheckPolicy,
-    check: TranslationQaCheckType,
-    change: Partial<QaCheckPolicy[TranslationQaCheckType]>,
-  ) {
-    this.draftPolicy = {
-      ...currentPolicy,
-      [check]: { ...currentPolicy[check], ...change },
-    };
-  }
-
-  setCheckLevel(
-    currentPolicy: QaCheckPolicy,
-    check: TranslationQaCheckType,
-    choice: QaCheckLevelChoice,
-  ) {
-    this.updateRule(currentPolicy, check, levelFromChoice(choice, currentPolicy[check]));
-  }
-
-  setCheckDismissible(
-    currentPolicy: QaCheckPolicy,
-    check: TranslationQaCheckType,
-    dismissible: boolean,
-  ) {
-    this.updateRule(currentPolicy, check, { dismissible });
-  }
-
-  /** `null` puts the locale back on the check's own level. */
-  setLocaleLevel(
-    currentPolicy: QaCheckPolicy,
-    check: TranslationQaCheckType,
-    locale: string,
-    choice: QaCheckLevelChoice | null,
-  ) {
-    const setting = currentPolicy[check];
-    const key = normalizeQaLocale(locale);
-    const locales = { ...setting.locales };
-    if (choice === null) {
-      delete locales[key];
-    } else {
-      locales[key] = levelFromChoice(choice, locales[key] ?? setting);
-    }
-    const { locales: _previous, ...rest } = setting;
-    this.draftPolicy = {
-      ...currentPolicy,
-      [check]: Object.keys(locales).length > 0 ? { ...rest, locales } : rest,
-    };
-  }
-
-  resetChecksToDefaults() {
-    this.draftPolicy = structuredClone(DEFAULT_QA_POLICY);
-  }
-
-  updateScoring(currentScoring: QaScoringPolicy, change: Partial<QaScoringPolicy>) {
-    this.draftScoring = { ...currentScoring, ...change };
-  }
-
-  /** `null` puts the check back on its QA severity (warning → minor, error → major). */
-  updatePenalty(
-    currentScoring: QaScoringPolicy,
-    check: TranslationQaCheckType,
-    penalty: MqmSeverity | null,
-  ) {
-    const penalties = { ...currentScoring.penalties };
-    if (penalty) {
-      penalties[check] = penalty;
-    } else {
-      delete penalties[check];
-    }
-    this.draftScoring = { ...currentScoring, penalties };
-  }
-
-  clearSettingsDraft() {
-    this.draftCadence = null;
-    this.draftPolicy = null;
-    this.draftScoring = null;
   }
 }

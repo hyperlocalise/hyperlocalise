@@ -225,3 +225,20 @@ func mapPhraseJob(projectID string, job phraseJob, locales []phraseJobLocale) Ta
 		},
 	}
 }
+
+// job returns nil when the project has no such job.
+func (p *phraseStrings) job(ctx context.Context, projectID, jobID string) (*phraseJob, error) {
+	projectID, jobID = strings.TrimSpace(projectID), strings.TrimSpace(jobID)
+	if projectID == "" || jobID == "" {
+		return nil, nil
+	}
+	var job phraseJob
+	path := phraseJobsPath(projectID) + "/" + url.PathEscape(jobID) + "?omit_translation_keys=false"
+	if err := p.client.doJSON(ctx, http.MethodGet, path, nil, &job); err != nil {
+		if phraseNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &job, nil
+}

@@ -51,7 +51,7 @@ func TestOverviewSummary(t *testing.T) {
 		scope := testenv.Seed(t, testenv.Options{Role: "admin"})
 		api := &overviewAPI{pool: scope.Pool, membership: scope.Membership("admin")}
 		summary := overviewGet[overviewSummary](t, api, scope, "summary", "summary")
-		require.Equal(t, overviewSetup{}, summary.Setup)
+		require.Equal(t, overviewSetup{IsNew: true}, summary.Setup)
 		require.Zero(t, summary.ProjectCount)
 		require.Empty(t, summary.ProjectIDs)
 		require.Nil(t, summary.FailedAutomations)
@@ -73,6 +73,82 @@ func TestOverviewSummary(t *testing.T) {
 
 		projects := overviewGet[[]overviewProjectItem](t, api, scope, "projects", "projects")
 		require.Equal(t, summary.Native.NextDueAt, projects[0].NextDueAt)
+	})
+
+	t.Run("follows the first steps up to the first delivery", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "admin", false)
+		setup := func() overviewSetup {
+			return overviewGet[overviewSummary](t, api, scope, "summary", "summary").Setup
+		}
+		exec := func(sql string, args ...any) {
+			t.Helper()
+			_, err := scope.Pool.Exec(t.Context(), sql, args...)
+			require.NoError(t, err)
+		}
+		var syncID string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+            insert into project_content_syncs (organization_id, project_id, sync_config)
+            values ($1, $2, '{}'::jsonb) returning id`, scope.OrganizationID, scope.ProjectID).Scan(&syncID))
+		runSync := func(status string) {
+			t.Helper()
+			exec(`insert into project_content_sync_runs (sync_id, organization_id, project_id, trigger, status, started_at)
+                values ($1, $2, $3, 'manual', $4, now())`, syncID, scope.OrganizationID, scope.ProjectID, status)
+		}
+
+		// A new project's own empty memory is not the team's work, and a failed job translated nothing.
+		exec(`insert into memories (organization_id, name) values ($1, 'Default')`, scope.OrganizationID)
+		mustOverviewJob(t, scope, scope.ProjectID, "translation", "failed", "", "3 days")
+		// This sync only brings the source content in, and a later one that fails sends nothing out.
+		exec(`insert into project_content_sync_runs (sync_id, organization_id, project_id, trigger, status, started_at)
+            values ($1, $2, $3, 'manual', 'succeeded', now() - interval '2 days')`, syncID, scope.OrganizationID, scope.ProjectID)
+		require.False(t, setup().HasLanguageAssets)
+		require.False(t, setup().HasJob)
+		require.False(t, setup().HasDelivery)
+
+		exec(`insert into glossaries (organization_id, name, source_locale) values ($1, 'Terms', 'en-US')`, scope.OrganizationID)
+		mustOverviewJob(t, scope, scope.ProjectID, "translation", "succeeded", "", "1 day")
+		require.True(t, setup().HasLanguageAssets)
+		require.True(t, setup().HasJob)
+		runSync("failed")
+		require.False(t, setup().HasDelivery)
+		runSync("succeeded")
+		require.True(t, setup().HasDelivery)
+	})
+
+	t.Run("counts a download of several files as a delivery, not a pseudo one", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "admin", false)
+		for _, pseudo := range []bool{true, false} {
+			_, err := scope.Pool.Exec(t.Context(), `
+                insert into project_translation_builds
+                    (organization_id, project_id, status, locales, path_template, file_count, pseudo)
+                values ($1, $2, 'finished', '["de-DE"]'::jsonb, '%locale%', 2, $3)`,
+				scope.OrganizationID, scope.ProjectID, pseudo)
+			require.NoError(t, err)
+			require.Equal(t, !pseudo, overviewGet[overviewSummary](t, api, scope, "summary", "summary").Setup.HasDelivery)
+		}
+	})
+
+	t.Run("counts an imported translation memory", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "admin", false)
+		var memoryID string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(),
+			`insert into memories (organization_id, name) values ($1, 'Website') returning id`, scope.OrganizationID).Scan(&memoryID))
+		for _, status := range []string{"failed", "completed"} {
+			_, err := scope.Pool.Exec(t.Context(), `
+                insert into memory_import_attempts (organization_id, memory_id, status, format) values ($1, $2, $3, 'tmx')`,
+				scope.OrganizationID, memoryID, status)
+			require.NoError(t, err)
+			require.Equal(t, status == "completed",
+				overviewGet[overviewSummary](t, api, scope, "summary", "summary").Setup.HasLanguageAssets)
+		}
+	})
+
+	t.Run("a workspace stops being new", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "admin", false)
+		_, err := scope.Pool.Exec(t.Context(),
+			`update organizations set created_at = now() - interval '61 days' where id = $1`, scope.OrganizationID)
+		require.NoError(t, err)
+		require.False(t, overviewGet[overviewSummary](t, api, scope, "summary", "summary").Setup.IsNew)
 	})
 
 	t.Run("counts an automation by its latest run", func(t *testing.T) {
@@ -202,6 +278,12 @@ func TestOverviewPersonal(t *testing.T) {
 		require.NoError(t, err)
 	}
 	comment(other, "1 minute")
+	// The agent's context does not answer the person's question, so the query still waits.
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into issue_sheet_comments (organization_id, project_id, issue_id, path, author_kind, body, created_at)
+        values ($1, $2, $3, $4, 'agent', 'Context', now() + interval '1 minute')`,
+		scope.OrganizationID, scope.ProjectID, waiting, uuid.NewString())
+	require.NoError(t, err)
 
 	personal := overviewGet[overviewPersonal](t, api, scope, "personal", "personal")
 	require.Equal(t, 1, personal.JobsCompleted.Count)

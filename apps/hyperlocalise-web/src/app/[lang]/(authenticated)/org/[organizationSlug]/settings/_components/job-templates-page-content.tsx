@@ -1,3 +1,5 @@
+"use client";
+
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -10,35 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-"use client";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
 
-import { PageHeader } from "@/components/ui/page-header";
-import { useId, useMemo, useState } from "react";
-import {
-  ArchiveIcon,
-  ArrowCounterClockwiseIcon,
-  EyeIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
-
-import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
-import { EmptyScene } from "@/components/ui/empty-scene";
-import { LoadError } from "@/components/ui/load-error";
-import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Row } from "@/components/ui/layout/row";
-import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
-import { Switch } from "@/components/ui/switch";
-import { Text } from "@/components/ui/typography";
+import { useJobTemplateAssigneeOptions } from "@/components/job-templates/use-job-template-assignee-options";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { goSvcErrorMessage, withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type {
   JobTemplateBody,
@@ -48,18 +28,13 @@ import {
   allJobTemplatesQueryKey,
   jobTemplatesQueryKey,
 } from "@/lib/projects/job-templates/job-templates-query-key";
-import { List, ListItem } from "@/components/ui/list";
+import {
+  JobTemplatesPageView,
+  type SavedJobTemplate,
+} from "@/packages/jobs/setting-up-job-templates/job-templates-page-view";
+import { jobTemplatesPageContentMessages as messages } from "@/packages/jobs/setting-up-job-templates/job-templates.messages";
 
-import { JobTemplateDialog } from "./job-template-dialog";
-import { createJobTemplatePreset, jobTemplateFormFromRecord } from "./job-template-form";
-import { jobTemplatesPageContentMessages as messages } from "./job-templates-page-content.messages";
-import { SettingsPageBody } from "./settings-page-chrome";
-
-type DialogState =
-  | { mode: "create" }
-  | { mode: "edit" | "view"; template: JobTemplateRecord; conflict?: boolean }
-  | null;
-
+/** Loads and saves the job templates of a workspace. */
 export function JobTemplatesPageContent({
   organizationSlug,
   canManage,
@@ -70,9 +45,8 @@ export function JobTemplatesPageContent({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
-  const showArchivedId = useId();
   const [showArchived, setShowArchived] = useState(false);
-  const [dialog, setDialog] = useState<DialogState>(null);
+  const [needsAssignees, setNeedsAssignees] = useState(false);
 
   const templatesQuery = useQuery({
     queryKey: jobTemplatesQueryKey(organizationSlug, { archived: showArchived }),
@@ -88,11 +62,33 @@ export function JobTemplatesPageContent({
     },
   });
 
-  const assigneeOptionsQuery = useJobTemplateAssigneeOptions(organizationSlug, dialog !== null);
-  const assigneeOptions = assigneeOptionsQuery.data ?? { people: [], teams: [] };
+  const assigneeOptions = useJobTemplateAssigneeOptions(organizationSlug, needsAssignees);
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: allJobTemplatesQueryKey(organizationSlug) });
+  async function save({
+    body,
+    template,
+  }: {
+    body: JobTemplateBody;
+    template?: JobTemplateRecord;
+  }): Promise<SavedJobTemplate> {
+    try {
+      const { jobTemplate } = template
+        ? await client.jobTemplate.update(organizationSlug, template.id, {
+            ...body,
+            expectedRevision: template.revision,
+          })
+        : await client.jobTemplate.create(organizationSlug, body);
+      return { status: "saved", id: jobTemplate.id };
+    } catch (error) {
+      const code = error instanceof GoSvcClientError ? error.code : null;
+      if (code === "job_template_name_taken") return { status: "name_taken" };
+      if (code === "job_template_revision_conflict" && template) {
+        const latest = await loadTemplate(template.id);
+        if (latest) return { status: "conflict", latest };
+      }
+      throw new Error(goSvcErrorMessage(error, ""), { cause: error });
+    }
+  }
 
   async function loadTemplate(templateId: string): Promise<JobTemplateRecord | null> {
     try {
@@ -102,274 +98,32 @@ export function JobTemplatesPageContent({
     }
   }
 
-  const saveTemplate = useMutation({
-    mutationFn: async ({
-      body,
-      template,
-    }: {
-      body: JobTemplateBody;
-      template?: JobTemplateRecord;
-    }) => {
-      const saved = template
-        ? await client.jobTemplate.update(organizationSlug, template.id, {
-            ...body,
-            expectedRevision: template.revision,
-          })
-        : await client.jobTemplate.create(organizationSlug, body);
-      return saved.jobTemplate;
-    },
-    onSuccess: () => {
-      void invalidate();
-      setDialog(null);
-      toast.success(intl.formatMessage(messages.saved));
-    },
-    onError: async (error, { template }) => {
-      const code = error instanceof GoSvcClientError ? error.code : null;
-      if (code === "job_template_revision_conflict" && template) {
-        // Load what the other person saved, and let the editor start again from it.
-        void invalidate();
-        const latest = await loadTemplate(template.id);
-        if (latest) {
-          setDialog({ mode: "edit", template: latest, conflict: true });
-          return;
-        }
-      }
-      toast.error(
-        code === "job_template_name_taken"
-          ? intl.formatMessage(messages.nameTaken)
-          : goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)),
-      );
-    },
-  });
-
-  const setArchived = useMutation({
-    mutationFn: async ({
-      template,
-      archived,
-    }: {
-      template: JobTemplateRecord;
-      archived: boolean;
-    }) => {
-      try {
-        if (archived) {
-          await client.jobTemplate.archive(organizationSlug, template.id);
-        } else {
-          await client.jobTemplate.restore(organizationSlug, template.id);
-        }
-      } catch (error) {
-        const fallback = intl.formatMessage(
-          archived ? messages.archiveFailed : messages.restoreFailed,
-        );
-        throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
-      }
-      return archived;
-    },
-    onSuccess: (archived) => {
-      void invalidate();
-      toast.success(intl.formatMessage(archived ? messages.archived : messages.restored));
-    },
-    onError: (error) => toast.error(error.message),
-  });
-
-  const initialValues = useMemo(
-    () =>
-      dialog && dialog.mode !== "create"
-        ? jobTemplateFormFromRecord(dialog.template)
-        : createJobTemplatePreset("blank"),
-    [dialog],
-  );
-  const templates = templatesQuery.data ?? [];
-
   return (
-    <SettingsPageBody data-testid="page-job-templates">
-      <PageHeader
-        titleVisibility="visible"
-        title={<FormattedMessage {...messages.pageTitle} />}
-        description={<FormattedMessage {...messages.pageDescription} />}
-        actions={
-          <Box display="flex" flexSize="fixed" alignY="center" spacing="2u">
-            <Row spacing="1u" alignY="center" width="auto">
-              <Switch
-                id={showArchivedId}
-                checked={showArchived}
-                onCheckedChange={(checked) => setShowArchived(checked)}
-              />
-              <Label htmlFor={showArchivedId} className="text-sm font-normal">
-                <FormattedMessage {...messages.showArchived} />
-              </Label>
-            </Row>
-            {canManage ? (
-              <Button type="button" onClick={() => setDialog({ mode: "create" })}>
-                <PlusIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.addButton} />
-              </Button>
-            ) : null}
-          </Box>
-        }
-      />
-
-      {templatesQuery.isPending ? (
-        <div className="flex justify-center py-10">
-          <Spinner />
-        </div>
-      ) : templatesQuery.isError ? (
-        <LoadError
-          title={templatesQuery.error.message}
-          onRetry={() => void templatesQuery.refetch()}
-        />
-      ) : templates.length === 0 ? (
-        <Empty frame="dashed">
-          <EmptyHeader>
-            <EmptyScene scene="memory" />
-            <EmptyDescription>
-              <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <List spacing="1.5u">
-          {templates.map((template) => {
-            const isArchived = Boolean(template.archivedAt);
-            return (
-              <ListItem key={template.id}>
-                <Box borderRadius="panel" border="standard" padding="2u">
-                  <Row
-                    spacing="2u"
-                    alignX="spaceBetween"
-                    alignY="start"
-                    wrap="wrap"
-                    constrainChildren={false}
-                  >
-                    <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
-                      <Row
-                        spacing="1u"
-                        alignY="center"
-                        wrap="wrap"
-                        constrainChildren={false}
-                        width="auto"
-                        minWidth="0"
-                      >
-                        <Text lineClamp={1} weight="medium" size="inherit">
-                          {template.name}
-                        </Text>
-                        {isArchived ? (
-                          <Badge variant="outline">
-                            <FormattedMessage {...messages.archivedBadge} />
-                          </Badge>
-                        ) : null}
-                      </Row>
-                      {template.description ? (
-                        <Text size="small" tone="subtle">
-                          {template.description}
-                        </Text>
-                      ) : null}
-                      <ol
-                        aria-label={intl.formatMessage(messages.stepsSummaryLabel)}
-                        className="flex flex-wrap items-center gap-1.5 text-sm"
-                      >
-                        {template.head === "ai_translate" ? (
-                          <li>
-                            <Badge variant="secondary">
-                              <FormattedMessage {...messages.aiHeadBadge} />
-                            </Badge>
-                          </li>
-                        ) : null}
-                        {template.steps.map((step, index) => (
-                          <Row
-                            tagName="li"
-                            key={step.id}
-                            spacing="0.75u"
-                            alignY="center"
-                            width="auto"
-                          >
-                            {index > 0 || template.head === "ai_translate" ? (
-                              <Text tagName="span" aria-hidden tone="subtle" size="inherit">
-                                →
-                              </Text>
-                            ) : null}
-                            <span>
-                              {step.title ||
-                                intl.formatMessage(
-                                  step.step === "proofread"
-                                    ? messages.stepProofread
-                                    : step.step === "translate"
-                                      ? messages.stepTranslate
-                                      : messages.stepPostEdit,
-                                )}
-                            </span>
-                          </Row>
-                        ))}
-                      </ol>
-                      <Text size="xsmall" tone="subtle">
-                        {intl.formatMessage(messages.revision, { revision: template.revision })}
-                      </Text>
-                    </Box>
-                    <Box display="flex" flexSize="fixed" spacing="1u">
-                      {canManage && !isArchived ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setDialog({ mode: "edit", template })}
-                        >
-                          <PencilSimpleIcon data-icon="inline-start" />
-                          <FormattedMessage {...messages.edit} />
-                        </Button>
-                      ) : (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setDialog({ mode: "view", template })}
-                        >
-                          <EyeIcon data-icon="inline-start" />
-                          <FormattedMessage {...messages.view} />
-                        </Button>
-                      )}
-                      {canManage ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={setArchived.isPending}
-                          onClick={() => setArchived.mutate({ template, archived: !isArchived })}
-                        >
-                          {isArchived ? (
-                            <ArrowCounterClockwiseIcon data-icon="inline-start" />
-                          ) : (
-                            <ArchiveIcon data-icon="inline-start" />
-                          )}
-                          <FormattedMessage
-                            {...(isArchived ? messages.restore : messages.archive)}
-                          />
-                        </Button>
-                      ) : null}
-                    </Box>
-                  </Row>
-                </Box>
-              </ListItem>
-            );
-          })}
-        </List>
-      )}
-
-      <JobTemplateDialog
-        open={dialog !== null}
-        mode={dialog?.mode ?? "create"}
-        initialValues={initialValues}
-        assigneeOptions={assigneeOptions}
-        isSaving={saveTemplate.isPending}
-        conflict={dialog?.mode === "edit" && Boolean(dialog.conflict)}
-        onOpenChange={(open) => {
-          if (!open) setDialog(null);
-        }}
-        onSubmit={(body) =>
-          saveTemplate.mutate({
-            body,
-            template: dialog?.mode === "edit" ? dialog.template : undefined,
-          })
-        }
-      />
-    </SettingsPageBody>
+    <JobTemplatesPageView
+      templates={templatesQuery.data}
+      isPending={templatesQuery.isPending}
+      loadError={templatesQuery.isError ? templatesQuery.error.message : null}
+      canManage={canManage}
+      showArchived={showArchived}
+      assigneeOptions={assigneeOptions}
+      onShowArchivedChange={setShowArchived}
+      onEditorOpen={() => setNeedsAssignees(true)}
+      onRetry={() => void templatesQuery.refetch()}
+      onReload={async () => {
+        await queryClient.invalidateQueries({
+          queryKey: allJobTemplatesQueryKey(organizationSlug),
+        });
+        // The new list reaches the page a tick later. Without it, a restored row would flicker.
+        await new Promise((resolve) => setTimeout(resolve));
+      }}
+      onSave={save}
+      onSetArchived={async (templateId, archived) => {
+        await withGoSvcErrorReason<unknown>(
+          archived
+            ? client.jobTemplate.archive(organizationSlug, templateId)
+            : client.jobTemplate.restore(organizationSlug, templateId),
+        );
+      }}
+    />
   );
 }

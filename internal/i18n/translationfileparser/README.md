@@ -11,6 +11,7 @@
 - `.ts` Qt Linguist catalogs via `TSFileParser` content detection and `QtLinguistParser`
 - `.arb` via `ARBParser` (Flutter Application Resource Bundle)
 - `.xlf` / `.xliff` via `XLIFFParser` (XLIFF 1.2 and 2.x)
+- `.sdlxliff` (Trados Studio) and `.mqxliff` / `.mqxlz` (memoQ) via `BilingualDocumentParser`
 - `.po` via `POFileParser` (GNU gettext)
 - `.html` via `HTMLParser`
 - `.liquid` via `LiquidParser`
@@ -38,7 +39,7 @@
 
 ## Strategy API
 
-- `NewDefaultStrategy()` returns a strategy pre-registered with JSON, JSONC, YAML/YML, JS/TS locale module, Qt Linguist TS, XLIFF, PO, Apple strings/catalog, Markdown/MDX, AsciiDoc, CSV, TSV, TOML, Liquid, HTML, ARB, PHP array, Fluent, Android XML strings, generic XML/RESX/RESW, Java properties, INI, SubRip/WebVTT/SBV subtitle, SVG text, Lottie, Excel, Word, and PowerPoint parsers.
+- `NewDefaultStrategy()` returns a strategy pre-registered with JSON, JSONC, YAML/YML, JS/TS locale module, Qt Linguist TS, XLIFF, Trados and memoQ bilingual files, PO, Apple strings/catalog, Markdown/MDX, AsciiDoc, CSV, TSV, TOML, Liquid, HTML, ARB, PHP array, Fluent, Android XML strings, generic XML/RESX/RESW, Java properties, INI, SubRip/WebVTT/SBV subtitle, SVG text, Lottie, Excel, Word, and PowerPoint parsers.
 - `Register(ext, parser)` allows adding/replacing parser implementations by extension.
 - `Parse(path, content)` resolves parser by extension and returns `map[string]string`.
 
@@ -135,6 +136,15 @@
 - Supports `<trans-unit>` (1.2) and `<unit>` (2.x).
 - Uses `<target>` when present, falls back to `<source>` when target is empty.
 - Unit and segment `<note>` / `<notes>` text is returned as entry context by `ParseWithContext` and `ParseIngestEntries`.
+
+### Trados and memoQ bilingual files
+
+- `.sdlxliff`, `.mqxliff` and `.mqxlz` (a zip with one `.mqxliff` and its skeleton) are XLIFF 1.2 with a status and a lock on each segment.
+- Parsing always returns the source text, also when the file has a target. `ReadBilingualDocument` returns each segment with its target, status (`untranslated`, `draft` or `confirmed`) and lock.
+- Segments that hold only tags are left out. Trados comment and tracked change marks are not part of the text; deleted text is dropped.
+- `MarshalBilingualDocument` never changes a locked segment. A segment whose text stays the same keeps its bytes. A changed one is confirmed when its key is approved and a draft when it is not, and keeps its comments.
+- The file keeps its own spelling of the target language (`fr-FR` for the project's `fr`). When it is in another language, its translations, statuses and locks are cleared first.
+- A Trados file that was never split into segments returns `ErrBilingualDocumentNotSegmented`.
 
 ### PO
 

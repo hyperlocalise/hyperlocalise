@@ -21,14 +21,9 @@ import { projectOverviewLanguagesMessages as languagesMessages } from "@/app/[la
 import { projectOverviewPanelsMessages as panelsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-panels.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
-import {
-  getE2ePage,
-  loginAsAdmin,
-  openPage,
-  useE2eBrowser,
-  waitForSettledPage,
-} from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
   readTranslations,
   SAVED,
@@ -40,7 +35,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { expectToast, jobPath, seedJobChain, uploadSources } from "../helpers/job-page-fixture";
+import { jobPath, seedJobChain, uploadSources } from "../helpers/job-page-fixture";
 import { createBranch } from "../helpers/project-branches";
 import {
   saveLocalesButton,
@@ -49,9 +44,12 @@ import {
 } from "../helpers/project-locales";
 import {
   expectLanguageRow,
+  expectNextStep,
+  expectNoOverviewButtons,
   languageName,
   languageRow,
   openOverview,
+  overviewButton,
   readLanguageOrder,
   readProgressFromDatabase,
 } from "../helpers/project-overview";
@@ -86,21 +84,6 @@ async function openEmptyOverview(page: Page, project: NativeProjectFixture) {
     organizationPath(project.organizationSlug, `/projects/${project.projectId}`),
     "page-project-overview",
   );
-}
-
-/** Waits until the overview suggests this as the next step. */
-async function expectNextStep(page: Page, message: MessageDescriptor) {
-  await page
-    .getByRole("heading", { name: uiText(message), exact: true, level: 2 })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-}
-
-/** A button of the page or of a dialog, not of the sidebar, which has a **Review** section. */
-function button(page: Page, message: MessageDescriptor) {
-  const scope = page.getByTestId("page-project-overview").or(page.getByRole("dialog"));
-  const options = { name: uiText(message), exact: true };
-  // Some of the page's buttons open another page, so they are links.
-  return scope.getByRole("button", options).or(scope.getByRole("link", options));
 }
 
 /** Waits until a language's row shows what the database says about it, and returns that. */
@@ -141,6 +124,7 @@ async function readAiJobs(projectId: string) {
 describe("project overview", () => {
   useE2eBrowser();
 
+  // @journey project.overview
   it(
     "suggests the next step for each state of a project",
     async () => {
@@ -155,7 +139,7 @@ describe("project overview", () => {
       ]);
       await openOverview(page, project);
       await expectNextStep(page, focusMessages.readyTitle);
-      await button(page, focusMessages.translateChanges).waitFor({ state: "visible" });
+      await overviewButton(page, focusMessages.translateChanges).waitFor({ state: "visible" });
       await expectLanguageRow(page, FRENCH, {
         translated: 0,
         approved: 0,
@@ -168,7 +152,7 @@ describe("project overview", () => {
       });
       await openOverview(page, project);
       await expectNextStep(page, focusMessages.readyForReviewTitle);
-      await button(page, focusMessages.reviewInEditor).waitFor({ state: "visible" });
+      await overviewButton(page, focusMessages.reviewInEditor).waitFor({ state: "visible" });
       await expectLanguageRow(page, FRENCH, {
         translated: 100,
         approved: 0,
@@ -187,6 +171,7 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.share
   it(
     "shows each language's share of the words in the database, without hidden strings",
     async () => {
@@ -215,13 +200,13 @@ describe("project overview", () => {
       // 2, 6 and 3 words. Fixed numbers too, so the database reader cannot hide a mistake.
       expect(await expectRowMatchesDatabase(page, project, FRENCH)).toEqual({
         words: 11,
-        translated: 72.73,
-        approved: 18.18,
+        translated: 72,
+        approved: 18,
       });
       expect(await expectRowMatchesDatabase(page, project, GERMAN)).toEqual({
         words: 11,
-        translated: 27.27,
-        approved: 27.27,
+        translated: 27,
+        approved: 27,
       });
 
       await toggleTargetLocale(page, project, JAPANESE);
@@ -239,6 +224,7 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.share
   it(
     "does not show 100% while one short string of a large file is left",
     async () => {
@@ -261,12 +247,12 @@ describe("project overview", () => {
       await expectNextStep(page, focusMessages.readyTitle);
       expect(await expectRowMatchesDatabase(page, project, FRENCH)).toEqual({
         words: 20_101,
-        translated: 99.99,
-        approved: 99.99,
+        translated: 99,
+        approved: 99,
       });
       await expectLanguageRow(page, FRENCH, {
-        translated: 99.99,
-        approved: 99.99,
+        translated: 99,
+        approved: 99,
         status: uiText(languagesMessages.statusWordsLeft, { count: 1 }),
       });
 
@@ -274,8 +260,8 @@ describe("project overview", () => {
       await openOverview(page, project);
       await expectNextStep(page, focusMessages.readyTitle);
       await expectLanguageRow(page, FRENCH, {
-        translated: 99.99,
-        approved: 99.99,
+        translated: 99,
+        approved: 99,
         status: uiText(languagesMessages.statusStringsLeft, { count: 1 }),
       });
 
@@ -287,6 +273,7 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.start
   it(
     "translates only the selected languages and shows their progress when the job ends",
     async () => {
@@ -302,8 +289,8 @@ describe("project overview", () => {
       ]);
 
       await openOverview(page, project);
-      await button(page, focusMessages.chooseLanguages).click({ timeout: UI_TIMEOUT_MS });
-      const translateSelected = button(page, languagesMessages.translateSelected);
+      await overviewButton(page, focusMessages.chooseLanguages).click({ timeout: UI_TIMEOUT_MS });
+      const translateSelected = overviewButton(page, languagesMessages.translateSelected);
       expect(await translateSelected.isDisabled()).toBe(true);
       for (const locale of [FRENCH, GERMAN]) {
         await page
@@ -320,7 +307,7 @@ describe("project overview", () => {
       await dialog
         .getByRole("button", { name: uiText(panelsMessages.startTranslation), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(panelsMessages.translationStarted, { count: 1 }));
+      await waitForDone(page, panelsMessages.translationStarted, { count: 1 });
 
       await vi.waitFor(async () => {
         expect(await readAiJobs(projectId)).toEqual([
@@ -358,6 +345,7 @@ describe("project overview", () => {
     AI_TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.find
   it(
     "filters languages by status, searches for one and sorts by progress",
     async () => {
@@ -391,7 +379,7 @@ describe("project overview", () => {
       await expectOrder(all.slice(0, 6));
 
       const chooseFrom = async (current: MessageDescriptor, option: MessageDescriptor) => {
-        await button(page, current).click({ timeout: UI_TIMEOUT_MS });
+        await overviewButton(page, current).click({ timeout: UI_TIMEOUT_MS });
         // A filter's name ends with how many languages it has.
         await page.getByRole("menuitemradio", { name: uiPattern(option) }).click();
       };
@@ -401,7 +389,7 @@ describe("project overview", () => {
       await expectOrder([FRENCH]);
       await chooseFrom(languagesMessages.statusApproved, languagesMessages.statusNotStarted);
       await expectOrder(byName(untouched));
-      await button(page, languagesMessages.removeStatusFilter).click();
+      await overviewButton(page, languagesMessages.removeStatusFilter).click();
       await expectOrder(all.slice(0, 6));
 
       const search = page.getByRole("searchbox", {
@@ -412,7 +400,7 @@ describe("project overview", () => {
       await expectOrder([SPANISH]);
       await search.fill(JAPANESE);
       await expectOrder([JAPANESE]);
-      await button(page, languagesMessages.clearSearch).click();
+      await overviewButton(page, languagesMessages.clearSearch).click();
       await expectOrder(all.slice(0, 6));
 
       // Languages that are equally far stay in order of their names.
@@ -424,6 +412,7 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview
   it(
     "shows a failed job under what needs attention and opens that job",
     async () => {
@@ -451,7 +440,7 @@ describe("project overview", () => {
         .filter({ hasText: uiText(focusMessages.jobFailedTitle, { name: title }) })
         .getByRole("button", { name: uiText(focusMessages.inspectJob), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
-      await button(page, panelsMessages.viewFullJob).click({ timeout: UI_TIMEOUT_MS });
+      await overviewButton(page, panelsMessages.viewFullJob).click({ timeout: UI_TIMEOUT_MS });
       await page.getByTestId("page-job-detail").waitFor({
         state: "visible",
         timeout: PAGE_TIMEOUT_MS,
@@ -461,6 +450,7 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.branch
   it(
     "shows the numbers of the selected branch",
     async () => {
@@ -506,21 +496,16 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.translator
   it(
     "does not offer a translator actions they cannot use",
     async () => {
       const { page, identity, project } = await signInWithProject([FRENCH, GERMAN]);
       await signInMember(page, identity, "translator");
-      const expectNoButtons = async (...messages: MessageDescriptor[]) => {
-        await waitForSettledPage(page);
-        for (const message of messages) {
-          expect(await button(page, message).count(), uiText(message)).toBe(0);
-        }
-      };
-
       await openEmptyOverview(page, project);
       await expectNextStep(page, focusMessages.notSetUpTitle);
-      await expectNoButtons(
+      await expectNoOverviewButtons(
+        page,
         focusMessages.uploadFiles,
         focusMessages.connectRepository,
         focusMessages.addLanguages,
@@ -530,7 +515,8 @@ describe("project overview", () => {
       await openOverview(page, project);
       await expectNextStep(page, focusMessages.readyTitle);
       await expectLanguageRow(page, FRENCH, { translated: 0, approved: 0 });
-      await expectNoButtons(
+      await expectNoOverviewButtons(
+        page,
         headerMessages.createJob,
         focusMessages.translateChanges,
         focusMessages.chooseLanguages,
@@ -545,7 +531,8 @@ describe("project overview", () => {
       await seedTranslations(project, GERMAN, { title: needsReview("Ihr Warenkorb") });
       await openOverview(page, project);
       await expectNextStep(page, focusMessages.readyForReviewTitle);
-      await expectNoButtons(
+      await expectNoOverviewButtons(
+        page,
         headerMessages.createJob,
         focusMessages.reviewInEditor,
         languagesMessages.review,

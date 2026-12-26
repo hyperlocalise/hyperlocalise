@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -199,6 +200,8 @@ type Project struct {
 type Error struct {
 	Status        int
 	Code, Message string
+	// Details is extra data for the client, sent as "details" when set.
+	Details map[string]any
 }
 
 func (e *Error) Error() string { return e.Code }
@@ -280,18 +283,6 @@ func FilenameFromSourcePath(sourcePath string) string {
 	return base
 }
 
-// sourceLooksLikeMediaURLSQL mirrors looksLikeEditorCatImageURL and
-// looksLikeEditorCatVideoURL for SQL grouping (pathname suffix after host).
-func sourceLooksLikeMediaURLSQL(sourceTextColumn string) string {
-	trimmed := "trim(" + sourceTextColumn + ")"
-	path := "split_part(split_part(lower(regexp_replace(" + trimmed + ", '^https?://[^/?#]+', '', 'i')), '?', 1), '#', 1)"
-	return "((" + trimmed + " like 'http://%' or " + trimmed + " like 'https://%') and " + path + " ~ '\\.(png|jpe?g|webp|mp4)$')"
-}
-
-func groupSeparatesMediaSQL(alias string) string {
-	return "(coalesce(" + alias + ".metadata->>'contentKind', '') in ('image_url','video_url') or " + sourceLooksLikeMediaURLSQL(alias+".source_text") + ")"
-}
-
 // GroupIdentitySQL is what makes strings identical. Media strings only match
 // themselves. An Office string also carries its inline tags, because its placeholders record
 // only their position: a bold label and an italic one share text but not tags. HTML
@@ -299,7 +290,7 @@ func groupSeparatesMediaSQL(alias string) string {
 func GroupIdentitySQL(alias string) string {
 	officeTags := "case when strpos(" + alias + ".source_text, chr(30) || 'HLOXPH_') > 0 and " + alias + ".inline_tags is not null" +
 		" then chr(31) || " + alias + ".inline_tags::text else '' end"
-	return "case when " + groupSeparatesMediaSQL(alias) + " then 'media:' || " + alias + ".id::text else 'text:' || " + alias + ".source_text || " + officeTags + " end"
+	return "case when " + sourcereview.MediaSQL(alias) + " then 'media:' || " + alias + ".id::text else 'text:' || " + alias + ".source_text || " + officeTags + " end"
 }
 
 func ParseUUID(raw string) (string, error) {

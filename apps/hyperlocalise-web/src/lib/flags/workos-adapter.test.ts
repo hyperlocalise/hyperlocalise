@@ -215,14 +215,14 @@ describe("annotateNavigationByWorkspaceFlags", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const annotated = annotateNavigationByWorkspaceFlags(groups, {
       aiFeatures: false,
+      aiDisabled: false,
       automations: false,
       knowledge: false,
       visualMock: false,
       visualWorkflows: false,
       queriesBoard: false,
-      domains: false,
+      domainSearchData: false,
       glossarySearch: false,
-      hyperlab: false,
     });
 
     const queriesItem = annotated
@@ -248,14 +248,14 @@ describe("annotateNavigationByWorkspaceFlags", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const annotated = annotateNavigationByWorkspaceFlags(groups, {
       aiFeatures: true,
+      aiDisabled: false,
       automations: true,
       knowledge: true,
       visualMock: true,
       visualWorkflows: true,
       queriesBoard: true,
-      domains: true,
+      domainSearchData: true,
       glossarySearch: true,
-      hyperlab: true,
     });
 
     const flaggedItems = annotated
@@ -271,14 +271,14 @@ describe("filterNavigationByWorkspaceFlags", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const filtered = filterNavigationByWorkspaceFlags(groups, {
       aiFeatures: false,
+      aiDisabled: false,
       automations: false,
       knowledge: false,
       visualMock: false,
       visualWorkflows: false,
       queriesBoard: false,
-      domains: false,
+      domainSearchData: false,
       glossarySearch: false,
-      hyperlab: false,
     });
 
     const itemLabels = filtered.flatMap((group) => group.items.map((item) => item.label));
@@ -298,14 +298,14 @@ describe("filterNavigationByWorkspaceFlags", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const filtered = filterNavigationByWorkspaceFlags(groups, {
       aiFeatures: true,
+      aiDisabled: false,
       automations: true,
       knowledge: true,
       visualMock: true,
       visualWorkflows: true,
       queriesBoard: true,
-      domains: true,
+      domainSearchData: true,
       glossarySearch: true,
-      hyperlab: true,
     });
 
     const itemLabels = filtered.flatMap((group) => group.items.map((item) => item.label));
@@ -324,14 +324,14 @@ describe("groupPreviewNavigationGroups", () => {
   it("moves preview items into a Try section and leaves enabled items in place", () => {
     const groups = annotateNavigationByWorkspaceFlags(buildGlobalNavigationGroups("acme", intl), {
       aiFeatures: false,
+      aiDisabled: false,
       automations: false,
       knowledge: false,
       visualMock: false,
       visualWorkflows: false,
       queriesBoard: false,
-      domains: false,
+      domainSearchData: false,
       glossarySearch: false,
-      hyperlab: false,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
 
@@ -356,14 +356,14 @@ describe("groupPreviewNavigationGroups", () => {
   it("omits the Try section when no items are in preview", () => {
     const groups = annotateNavigationByWorkspaceFlags(buildGlobalNavigationGroups("acme", intl), {
       aiFeatures: true,
+      aiDisabled: false,
       automations: true,
       knowledge: true,
       visualMock: true,
       visualWorkflows: true,
       queriesBoard: true,
-      domains: true,
+      domainSearchData: true,
       glossarySearch: true,
-      hyperlab: true,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
 

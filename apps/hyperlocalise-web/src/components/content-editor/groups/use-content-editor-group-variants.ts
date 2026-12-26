@@ -15,17 +15,14 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+import {
+  isGroupTranslationDivergent,
+  type GroupedSegment,
+} from "@/packages/strings/describing-strings/repeat-count";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
 
-import { flattenCatGroupCopies } from "./content-editor-group-copies";
+import { flattenStringCopies } from "@/packages/content-editor/translating-identical-strings/string-copies";
 import { useContentEditorGrouping } from "./content-editor-grouping-context";
-
-type GroupedSegment = { occurrenceCount?: number; divergentLocales?: string[] };
-
-/** True when the copies behind a grouped row do not share one translation in `locale`. */
-export function isGroupTranslationDivergent(segment: GroupedSegment, locale: string) {
-  return (segment.occurrenceCount ?? 0) > 1 && Boolean(segment.divergentLocales?.includes(locale));
-}
 
 export function useHasGroupTranslationVariants(segment: GroupedSegment, locale: string) {
   const grouping = useContentEditorGrouping();
@@ -100,7 +97,7 @@ export function useContentEditorGroupCopies(input: {
     enabled,
   });
   const copies = useMemo(
-    () => (query.data ? flattenCatGroupCopies(query.data) : undefined),
+    () => (query.data ? flattenStringCopies(query.data) : undefined),
     [query.data],
   );
   return {

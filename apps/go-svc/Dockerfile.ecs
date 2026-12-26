@@ -20,8 +20,8 @@ RUN chmod 0644 /dictionaries-staging/hunspell/*.aff /dictionaries-staging/hunspe
 
 # Fail the image build if the complete supported dictionary set is not staged.
 RUN set -eux; \
-    test "$(find /dictionaries-staging/hunspell -maxdepth 1 -type f -name '*.aff' | wc -l)" -eq 30; \
-    test "$(find /dictionaries-staging/hunspell -maxdepth 1 -type f -name '*.dic' | wc -l)" -eq 30; \
+    test "$(find /dictionaries-staging/hunspell -maxdepth 1 -type f -name '*.aff' | wc -l)" -eq 40; \
+    test "$(find /dictionaries-staging/hunspell -maxdepth 1 -type f -name '*.dic' | wc -l)" -eq 40; \
     find /dictionaries-staging/hunspell -maxdepth 1 -type f \( -name '*.aff' -o -name '*.dic' \) -exec test -r {} \;
 
 FROM ${GO_IMAGE} AS builder
@@ -84,7 +84,7 @@ COPY apps/go-svc ./apps/go-svc
 # cache mounts (local Docker, a persistent CI builder). Modules stay in the
 # image layer above so a builder without cache mounts still reuses them.
 RUN --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=1 GOOS=linux go build -tags cgo_hunspell -o /dev/null ./apps/go-svc/internal/hunspell
+    CGO_ENABLED=1 GOOS=linux go build -tags cgo_hunspell -o /dev/null ./internal/hunspell
 RUN --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=1 GOOS=linux orchestrion go build -tags cgo_hunspell -trimpath -ldflags="-s -w" -o /service ./apps/go-svc
 

@@ -27,7 +27,11 @@ import {
   useTopLayerContainer,
 } from "@/components/ui/popout-document";
 
-/** Renders like `Dialog`, and takes the same `container`. */
+/**
+ * A question that must be answered before going on: a press outside doesn't close it. For a plain
+ * "are you sure", use `ConfirmDialog`, which also shows progress and errors. Renders like `Dialog`,
+ * and takes the same `container`.
+ */
 function AlertDialog({ container, ...props }: SDK.AlertDialogProps) {
   const defaultContainer = useTopLayerContainer();
   return <SDK.AlertDialog container={container ?? defaultContainer} {...props} />;
@@ -76,6 +80,8 @@ function AlertDialogContent({
         className={cn(
           MODAL_PANEL_CLASS_NAME,
           "group/alert-dialog-content gap-6 p-6",
+          // On a low window or a phone the whole question scrolls, so its buttons can be reached.
+          "max-h-[calc(100dvh-1rem)] overflow-auto overscroll-contain",
           alertDialogSizeClassNames[size],
         )}
       >

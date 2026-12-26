@@ -24,7 +24,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Tool, ToolHeader } from "@/components/ai-elements/tool";
+import { Tool, ToolHeader } from "@/packages/ai/chatting-with-ai/tool";
 import { IntegrationLogoMark } from "@/components/marketing/integrations/integration-logo-mark";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
@@ -306,10 +306,10 @@ function GuidelinesChat({
               </div>
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
+                variant="floating"
+                size="compact"
                 shape="pill"
-                className="h-8 gap-1.5 bg-background text-xs font-medium"
+
                 onClick={onStart}
               >
                 <FileMagnifyingGlassIcon className="size-3.5" />

@@ -11,6 +11,9 @@
  * Version 2.0 or later.
  */
 
+import { glossaryConceptListMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
+import { exportGlossaryDialogMessages } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog.messages";
+import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Locator, Page, Request, Route } from "playwright";
 import type { MessageDescriptor } from "react-intl";
@@ -18,8 +21,8 @@ import { expect, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
-import { glossaryInterchangeHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-interchange-history.messages";
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
+import { glossaryRunMessages } from "@/packages/glossaries/exchanging-terms/glossary-runs.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -29,7 +32,7 @@ import { IMPORT_WORK, chooseMenuItem, csvFile, waitForPathId } from "./library-f
 import { uiText } from "./ui-text";
 
 const detailMessages = glossaryDetailPageContentMessages;
-const historyMessages = glossaryInterchangeHistoryMessages;
+const historyMessages = glossaryRunMessages;
 const importMessages = glossaryImportMessages;
 
 /** Time for the app to show something it already has, such as a polled status. */
@@ -464,8 +467,8 @@ export async function openImportPage(page: Page) {
   await dismissUpdateAnnouncer(page, 1_000);
   await chooseMenuItem(
     page,
-    page.getByRole("button", { name: uiText(detailMessages.moreActions) }),
-    uiText(detailMessages.importGlossary),
+    page.getByRole("button", { name: uiText(glossaryHeaderMessages.moreActions) }),
+    uiText(glossaryHeaderMessages.importGlossary),
   );
   const importPage = page.getByTestId("page-glossary-import-new");
   await importPage.waitFor({ state: "visible", ...UI_WAIT });
@@ -498,21 +501,37 @@ export async function openExportDialog(page: Page) {
   await dismissUpdateAnnouncer(page, 1_000);
   await chooseMenuItem(
     page,
-    page.getByRole("button", { name: uiText(detailMessages.moreActions) }),
-    uiText(detailMessages.exportGlossary),
+    page.getByRole("button", { name: uiText(glossaryHeaderMessages.moreActions) }),
+    uiText(glossaryHeaderMessages.exportGlossary),
   );
-  const dialog = page.getByRole("dialog", { name: uiText(detailMessages.exportGlossaryTitle) });
+  const dialog = page.getByRole("dialog", {
+    name: uiText(exportGlossaryDialogMessages.exportGlossaryTitle),
+  });
   await dialog.waitFor({ state: "visible" });
   return dialog;
 }
 
-export function exportScopeButton(dialog: Locator, scope: "complete" | "filtered") {
-  // "Current filters" carries the number of active filters after it.
-  return scope === "complete"
-    ? dialog.getByRole("button", { name: uiText(detailMessages.exportScopeComplete), exact: true })
-    : dialog.getByRole("button", {
-        name: new RegExp(`^${escapeRegExp(uiText(detailMessages.exportScopeFiltered))}`),
-      });
+/** The field that says what goes in the file. It can only change while the list has a filter on. */
+export function exportScopeField(dialog: Locator) {
+  return dialog.getByRole("combobox", {
+    name: uiText(exportGlossaryDialogMessages.exportScopeLabel),
+  });
+}
+
+/** Picks the row that starts with this text. A note or the number of filters comes after it. */
+async function pickExportOption(field: Locator, text: string) {
+  await field.click();
+  const option = field.page().getByRole("option", { name: new RegExp(`^${escapeRegExp(text)}`) });
+  await option.click();
+  await option.waitFor({ state: "hidden" });
+}
+
+/** Chooses the file format in the open export dialog. */
+export async function chooseExportFormat(dialog: Locator, format: GlossaryFormat) {
+  await pickExportOption(
+    dialog.getByRole("combobox", { name: uiText(exportGlossaryDialogMessages.exportFormatLabel) }),
+    format.toUpperCase(),
+  );
 }
 
 /** Chooses a format and scope in the open export dialog, ready to start. */
@@ -521,12 +540,25 @@ export async function chooseExport(
   format: GlossaryFormat,
   scope: "complete" | "filtered",
 ) {
-  await dialog.getByRole("button", { name: format.toUpperCase(), exact: true }).click();
-  await exportScopeButton(dialog, scope).click();
+  await chooseExportFormat(dialog, format);
+  const scopeField = exportScopeField(dialog);
+  // Without a filter there is only the complete glossary.
+  if (scope === "complete" && (await scopeField.isDisabled())) return;
+  await pickExportOption(
+    scopeField,
+    uiText(
+      scope === "complete"
+        ? exportGlossaryDialogMessages.exportScopeComplete
+        : exportGlossaryDialogMessages.exportScopeFiltered,
+    ),
+  );
 }
 
 export function exportStartButton(dialog: Locator) {
-  return dialog.getByRole("button", { name: uiText(detailMessages.exportStart), exact: true });
+  return dialog.getByRole("button", {
+    name: uiText(exportGlossaryDialogMessages.exportStart),
+    exact: true,
+  });
 }
 
 /**
@@ -597,7 +629,7 @@ export function countDownloads(page: Page) {
  * click that lands before then does nothing, so it clicks until the search box opens.
  */
 export async function searchConcepts(page: Page, text: string) {
-  const label = uiText(detailMessages.searchConceptsLabel);
+  const label = uiText(glossaryConceptListMessages.searchConceptsLabel);
   const box = page.getByRole("searchbox", { name: label });
   for (let attempt = 0; attempt < 3 && !(await box.isVisible()); attempt += 1) {
     await page.getByRole("button", { name: label, exact: true }).click();

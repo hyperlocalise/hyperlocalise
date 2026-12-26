@@ -12,15 +12,15 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/hunspell"
+	"github.com/hyperlocalise/hyperlocalise/internal/hunspell"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
 )
 
 var (
-	validDictDir     = filepath.Join("internal", "hunspell", "testdata", "valid")
-	malformedDictDir = filepath.Join("internal", "hunspell", "testdata", "malformed")
-	nonUTF8DictDir   = filepath.Join("internal", "hunspell", "testdata", "non_utf8")
-	noSetDictDir     = filepath.Join("internal", "hunspell", "testdata", "no_set")
+	validDictDir     = filepath.Join("..", "..", "internal", "hunspell", "testdata", "valid")
+	malformedDictDir = filepath.Join("..", "..", "internal", "hunspell", "testdata", "malformed")
+	nonUTF8DictDir   = filepath.Join("..", "..", "internal", "hunspell", "testdata", "non_utf8")
+	noSetDictDir     = filepath.Join("..", "..", "internal", "hunspell", "testdata", "no_set")
 )
 
 func newTestHunspellChecker(t *testing.T, dictDir string, dictionaries map[string]spellcheck.DictionaryFiles) *hunspellSpellChecker {
@@ -372,6 +372,18 @@ func TestHunspellSpellCheckerLoadsADictionaryOnFirstUse(t *testing.T) {
 	}
 	if want := []string{"used.aff", "variant.aff", "bad.aff"}; !reflect.DeepEqual(loaded, want) {
 		t.Errorf("loaded %v, want each used dictionary tried once: %v", loaded, want)
+	}
+}
+
+func TestHunspellSpellCheckerSharesADictionaryBetweenLocales(t *testing.T) {
+	files := spellcheck.DictionaryFiles{AffFile: "test.aff", DicFile: "test.dic"}
+	checker := newTestHunspellChecker(t, validDictDir, map[string]spellcheck.DictionaryFiles{"en": files, "en-US": files})
+	if checker.handles["en"] != checker.handles["en-US"] {
+		t.Error("two locales with the same files should share one dictionary")
+	}
+	issues, err := checker.Check(context.Background(), "en", spellcheck.NewWords("hello", "helo"))
+	if err != nil || len(issues) != 1 {
+		t.Errorf("Check(en) = %+v, %v, want one issue", issues, err)
 	}
 }
 

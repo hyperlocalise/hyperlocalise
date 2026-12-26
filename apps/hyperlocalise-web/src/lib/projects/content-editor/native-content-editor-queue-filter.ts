@@ -10,19 +10,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { awaitsSourceReviewSql } from "@/lib/projects/source-review/source-review";
 import { sql, type SQL } from "drizzle-orm";
 
-import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
+import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
 import { schema } from "@/lib/database/client";
-import type {
-  ContentEditorAdvancedQueueFilter,
-  ContentEditorScreenshotFilter,
+import {
+  ANY_QUEUE_FILTER_QUALIFIER,
+  type ContentEditorAdvancedQueueFilter,
+  type ContentEditorScreenshotFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { isTranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 import { parseTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { translationQaScanCheckTypes } from "@/lib/qa/types";
+import { translationQaScanCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 
 const nativeMachineTranslationProvenances = ["translation_job", "agent", "import"] as const;
 
@@ -40,7 +42,8 @@ function translationMatchSql(input: {
 }
 
 /**
- * The strings the last content sync or upload added or changed, whichever is later. go-svc's
+ * The strings the last content sync of each repository or the last upload added or changed,
+ * whichever is later. go-svc's
  * `sourceChangeVersionsSQL` (project-source-changes.go) picks the same versions and says why.
  * `branch` is a name, or a query for one.
  */
@@ -56,21 +59,21 @@ export function changedSinceSyncSql(input: {
       and vf.branch_name = ${input.branch}`;
   return sql`${schema.projectTranslationKeys.sourceChangedVersionId} in (
     with sync_runs as (
-      select r.id::text as id, r.status, r.started_at, r.completed_at
+      select r.id::text as id, r.sync_id, r.status, r.started_at, r.completed_at
       from project_content_sync_runs r
       where r.organization_id = ${input.organizationId}
         and r.project_id = ${input.projectId}
         and ${DEFAULT_PROJECT_BRANCH_NAME} = ${input.branch}
     ), last_sync as (
-      select r.started_at, coalesce(r.completed_at, r.started_at) as completed_at,
+      select distinct on (r.sync_id) r.sync_id, r.started_at,
+        coalesce(r.completed_at, r.started_at) as completed_at,
         (
           select max(p.started_at) from sync_runs p
-          where p.status = 'succeeded' and p.started_at < r.started_at
+          where p.sync_id = r.sync_id and p.status = 'succeeded' and p.started_at < r.started_at
         ) as previous_started_at
       from sync_runs r
       where r.status = 'succeeded'
-      order by r.started_at desc
-      limit 1
+      order by r.sync_id, r.started_at desc
     ), uploads as (
       select v.id, v.workflow_run_id, v.created_at
       ${versions} and not exists (
@@ -101,9 +104,9 @@ export function changedSinceSyncSql(input: {
       )
       or not exists (select 1 from last_upload) and exists (
         select 1 from last_sync s
-        where v.created_at >= s.started_at or v.workflow_run_id in (
+        where v.created_at >= (select max(started_at) from last_sync) or v.workflow_run_id in (
           select r.id from sync_runs r
-          where r.started_at <= s.started_at
+          where r.sync_id = s.sync_id
             and (s.previous_started_at is null or r.started_at > s.previous_started_at)
         )
       )
@@ -325,6 +328,14 @@ function nativeTranslatedBySql(
 }
 
 /**
+ * Whether a translation counts as one for the Untranslated, Translated and Partially translated
+ * filters. A rejected text does not, as in file progress and jobs on untranslated strings, so a
+ * translator finds the strings a reviewer sent back. Go keeps the same rule in
+ * `editorCatTranslatedSQL`.
+ */
+const translatedSql = sql`trim(${schema.projectTranslations.text}) != '' and ${schema.projectTranslations.status} != 'rejected'`;
+
+/**
  * Keeps the keys that are translated (or approved) in some of the project's target languages but
  * not all. A plural form the source lacks only counts in the languages that use it.
  */
@@ -334,9 +345,7 @@ function nativePartialStatusSql(
 ) {
   const translations = schema.projectTranslations;
   const keys = schema.projectTranslationKeys;
-  const state = approved
-    ? sql`${translations.status} = 'approved'`
-    : sql`trim(${translations.text}) != ''`;
+  const state = approved ? sql`${translations.status} = 'approved'` : translatedSql;
   return sql`(
     select count(*) filter (where exists (
       select 1 from ${translations}
@@ -444,7 +453,7 @@ export function nativeQueueFilterCondition(input: {
           select 1
           from ${schema.projectTranslations}
           where ${translationMatch}
-            and trim(${schema.projectTranslations.text}) != ''
+            and ${translatedSql}
         )`);
         if (!showsHidden) {
           fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
@@ -499,6 +508,9 @@ export function nativeQueueFilterCondition(input: {
           fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
         }
         break;
+      case "source_review":
+        fragments.push(awaitsSourceReviewSql());
+        break;
       case "source_changed":
         fragments.push(sql`exists (
           select 1
@@ -514,6 +526,19 @@ export function nativeQueueFilterCondition(input: {
 
   const advanced = input.advancedFilter;
   if (advanced) {
+    const qualifier = (value: string) => (value === ANY_QUEUE_FILTER_QUALIFIER ? undefined : value);
+    if (advanced.queries) {
+      fragments.push(nativeHasIssuesSql(input, qualifier(advanced.queries)));
+    }
+    if (advanced.translatedBy) {
+      fragments.push(nativeTranslatedBySql(input, qualifier(advanced.translatedBy)));
+    }
+    if (advanced.origin) {
+      fragments.push(nativeOriginSql(input, qualifier(advanced.origin)));
+    }
+    if (advanced.machineTranslated) {
+      fragments.push(nativeMachineTranslatedSql(input, qualifier(advanced.machineTranslated)));
+    }
     const timeZone = nativeQueueFilterTimeZone(input.timeZone);
     const added = nativeDateBoundSql(
       schema.projectTranslationKeys.createdAt,
@@ -536,7 +561,7 @@ export function nativeQueueFilterCondition(input: {
     if (advanced.translationStatus === "untranslated") {
       fragments.push(sql`not exists (
         select 1 from ${schema.projectTranslations}
-        where ${translationMatch} and trim(${schema.projectTranslations.text}) != ''
+        where ${translationMatch} and ${translatedSql}
       )`);
       if (!showsHidden && filter !== "untranslated") {
         fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
@@ -548,7 +573,7 @@ export function nativeQueueFilterCondition(input: {
     if (advanced.translationStatus === "translated") {
       fragments.push(sql`exists (
         select 1 from ${schema.projectTranslations}
-        where ${translationMatch} and trim(${schema.projectTranslations.text}) != ''
+        where ${translationMatch} and ${translatedSql}
       )`);
     }
     if (advanced.approvalStatus === "approved") {

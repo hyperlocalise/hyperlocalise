@@ -15,18 +15,25 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
-import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
-import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
-import { projectFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-form.messages";
-import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
-import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
+import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
+import { projectDueDateMessages } from "@/packages/projects/tracking-projects/project-due-date.messages";
+import { projectFormMessages } from "@/packages/projects/editing-projects/project-form.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
+import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
+import { dateInputMessages } from "@/components/ui/date-input.messages";
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
+import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath, organizationProjectsPath } from "../constants";
 import {
   getE2ePage,
@@ -36,25 +43,30 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
-import { provisionEditorFixture, signInMember } from "../helpers/content-editor-fixture";
+import {
+  provisionEditorFixture,
+  seedSourceFile,
+  signInMember,
+} from "../helpers/content-editor-fixture";
+import { fillTitle, pickLocales } from "../helpers/create-job-dialog";
+import { openCreateJobDialog, submitCreateJob } from "../helpers/job-template-fixture";
 import { attachGlossary } from "../helpers/glossary-access-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
+import { expectAsksBeforeLeaving } from "../helpers/leave-guard";
 import { chooseMenuItem, localIds, seedGlossary } from "../helpers/library-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
+import { chooseProperty, propertyField, toggleProperties } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
 
 /** The languages a new project starts with in the dialog. */
 const SUGGESTED_TARGETS = ["fr-FR", "de-DE"];
-
-function localeLabel(locale: string) {
-  return formatLocaleOptionLabel({ formatMessage: (message) => uiText(message) }, locale);
-}
 
 /** Signs in a new admin with a workspace of their own. */
 async function signInNewAdmin() {
@@ -72,7 +84,7 @@ async function openProjects(page: Page, slug: string) {
 
 /** The table of projects, without the recently opened ones above it. */
 function projectsTable(page: Page) {
-  return page.getByRole("table", { name: uiText(projectsPageContentMessages.pageTitle) });
+  return page.getByRole("table", { name: uiText(projectsPageViewMessages.pageTitle) });
 }
 
 /** The link to a project in the table. */
@@ -82,7 +94,7 @@ function projectLink(page: Page, name: string) {
 
 function createProjectButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(projectsPageContentMessages.createProject),
+    name: uiText(projectsPageViewMessages.createProject),
     exact: true,
   });
 }
@@ -91,7 +103,7 @@ async function openCreateDialog(page: Page) {
   return openDialog(
     page,
     createProjectButton(page),
-    uiText(projectsPageContentMessages.createProjectTitle),
+    uiText(projectsPageViewMessages.createProjectTitle),
   );
 }
 
@@ -111,7 +123,7 @@ async function openEditDialog(page: Page, projectName: string) {
     uiText(projectsTableMessages.editProject),
   );
   const dialog = page.getByRole("dialog", {
-    name: uiText(projectsPageContentMessages.editProjectTitle),
+    name: uiText(projectsPageViewMessages.editProjectTitle),
   });
   await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return dialog;
@@ -125,24 +137,22 @@ function nameField(dialog: Locator) {
   return dialog.getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) });
 }
 
-/** The source language picker of the project form or the locale settings. */
-function sourceLocalePicker(scope: Page | Locator) {
-  return scope.getByRole("combobox", {
-    name: uiText(projectLocalePickerMessages.sourceLocaleLabel),
-  });
+/** The source language on the open locale settings, where it can change. */
+function sourceLocalePicker(page: Page) {
+  return propertyField(
+    page.getByTestId("page-project-settings"),
+    uiText(projectSettingsPageContentMessages.sourceLocaleDetail),
+  );
 }
 
-/** Picks a source language in the project form or the locale settings. */
-async function chooseSourceLocale(page: Page, scope: Page | Locator, locale: string) {
-  await sourceLocalePicker(scope).click();
-  const option = page.getByRole("option", { name: localeLabel(locale), exact: true });
-  await option.click();
-  await option.waitFor({ state: "hidden" });
+/** Picks a source language in the project form. */
+function chooseSourceLocale(dialog: Locator, locale: string) {
+  return chooseProperty(dialog, uiText(projectDialogMessages.sourceLocaleLabel), locale);
 }
 
-/** The button that adds a target language, or removes one that is chosen. */
-function targetLocaleButton(scope: Page | Locator, locale: string) {
-  return scope.getByRole("button", { name: localeLabel(locale), exact: true });
+/** Adds target languages in the project form, or removes the ones that are chosen. */
+function toggleTargetLocales(dialog: Locator, locales: readonly string[]) {
+  return toggleProperties(dialog, uiText(projectDialogMessages.targetLocalesLabel), locales);
 }
 
 /** go-svc's answer to the next save that this click sends. */
@@ -158,15 +168,6 @@ async function saveAnswer(page: Page, method: "POST" | "PATCH", click: () => Pro
   ]);
   const body = (await response.json()) as { error?: string };
   return { status: response.status(), error: body.error };
-}
-
-/** Waits for a message in the corner of the page. */
-async function waitForToast(page: Page, text: string) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: text })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 async function openSettings(
@@ -201,7 +202,7 @@ async function saveIdentifier(page: Page, project: NativeProjectFixture, identif
   );
   expect(answer).toEqual({ status: 200, error: undefined });
   // Until the page says so, leaving it asks first.
-  await waitForToast(page, uiText(projectSettingsPageContentMessages.generalSaved));
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Opens a project by its link in the list and waits for its page to show the name. */
@@ -282,6 +283,7 @@ async function readIssues(projectId: string) {
 describe("creating, editing and finding projects", () => {
   useE2eBrowser();
 
+  // @journey project.create
   it(
     "creates a project with the details and languages that were chosen",
     async () => {
@@ -292,17 +294,15 @@ describe("creating, editing and finding projects", () => {
       await openProjects(page, slug);
       const dialog = await openCreateDialog(page);
       await nameField(dialog).fill(name);
-      await chooseSourceLocale(page, dialog, "en-GB");
+      await chooseSourceLocale(dialog, "en-GB");
       // Swaps one of the suggested languages, so the test does not pass on the defaults.
-      await targetLocaleButton(dialog, "de-DE").click();
-      await targetLocaleButton(dialog, "it-IT").click();
-      await button(dialog, projectDialogMessages.settings).click();
+      await toggleTargetLocales(dialog, ["de-DE", "it-IT"]);
       await dialog
         .getByRole("textbox", { name: uiText(projectDialogMessages.descriptionLabel) })
         .fill(description);
       expect(
         await saveAnswer(page, "POST", () =>
-          button(dialog, projectDialogMessages.saveProject).click(),
+          button(dialog, projectDialogMessages.createProject).click(),
         ),
       ).toEqual({ status: 201, error: undefined });
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
@@ -337,20 +337,22 @@ describe("creating, editing and finding projects", () => {
       ).toBe(description);
 
       await openSettings(page, project, "locales");
-      expect(await sourceLocalePicker(page).textContent()).toContain("en-GB");
-      for (const [locale, chosen] of [
-        ["fr-FR", "true"],
-        ["it-IT", "true"],
-        ["de-DE", "false"],
+      expect(await sourceLocalePicker(page).textContent()).toContain(
+        formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, "en-GB"),
+      );
+      const settings = page.getByTestId("page-project-settings");
+      for (const [locale, count] of [
+        ["fr-FR", 1],
+        ["it-IT", 1],
+        ["de-DE", 0],
       ] as const) {
-        expect(await targetLocaleButton(page, locale).getAttribute("aria-pressed"), locale).toBe(
-          chosen,
-        );
+        expect(await settings.getByText(locale, { exact: true }).count(), locale).toBe(count);
       }
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.edit
   it(
     "shows a new name and identifier where the project is listed and opened",
     async () => {
@@ -382,6 +384,31 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.edit.leave
+  it(
+    "asks before the settings are left with changes that are not saved",
+    async () => {
+      const { page, identity } = await signInNewAdmin();
+      const project = await provisionNativeProjectFixture(identity, "Leave settings E2E");
+      await saveIdentifier(page, project, "KEPT");
+      await identifierField(page).fill("LOST");
+      await expectAsksBeforeLeaving(
+        page,
+        page.getByRole("link", { name: uiText(projectsPageViewMessages.pageTitle) }).first(),
+        async () => expect(await identifierField(page).inputValue()).toBe("LOST"),
+      );
+      await projectLink(page, project.projectName).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      expect(await readProject(project.projectId)).toMatchObject({ identifier: "KEPT" });
+      await openSettings(page, project, "general");
+      expect(await identifierField(page).inputValue()).toBe("KEPT");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey project.edit.issues
   it(
     "keeps the IDs of issues made before the identifier changed",
     async () => {
@@ -410,6 +437,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.find
   it(
     "finds projects by name and lists the recently opened ones, latest first",
     async () => {
@@ -428,7 +456,7 @@ describe("creating, editing and finding projects", () => {
       await openProjects(page, slug);
       await bothShown();
       const search = page.getByTestId("page-projects").getByRole("searchbox", {
-        name: uiText(projectsPageContentMessages.searchLabel),
+        name: uiText(projectsPageViewMessages.searchLabel),
         exact: true,
       });
       await search.fill("CHECKOUT");
@@ -439,7 +467,7 @@ describe("creating, editing and finding projects", () => {
       await projectLink(page, checkout.projectName).waitFor({ state: "hidden" });
       // The button is the part of the message inside <clear>.
       const clearLabel = /<clear>(.+)<\/clear>/.exec(
-        String(projectsPageContentMessages.noSearchResults.defaultMessage),
+        String(projectsPageViewMessages.noSearchResults.defaultMessage),
       )![1]!;
       // The search field has a clear button with the same name, which shows only an icon.
       await page
@@ -453,7 +481,7 @@ describe("creating, editing and finding projects", () => {
       const recentIds = () =>
         page
           .locator("section")
-          .filter({ hasText: uiText(projectsPageContentMessages.recentlyOpened) })
+          .filter({ hasText: uiText(projectsPageViewMessages.recentlyOpened) })
           .locator("a")
           .evaluateAll((links) =>
             links.map((link) => link.getAttribute("href")?.split("/projects/")[1]),
@@ -476,6 +504,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.create.refused
   it(
     "refuses a project without a name or target language, or with its source as a target",
     async () => {
@@ -485,7 +514,7 @@ describe("creating, editing and finding projects", () => {
 
       await openProjects(page, slug);
       const dialog = await openCreateDialog(page);
-      const save = button(dialog, projectDialogMessages.saveProject);
+      const save = button(dialog, projectDialogMessages.createProject);
       const showsError = (message: MessageDescriptor) =>
         dialog
           .getByRole("alert")
@@ -496,23 +525,19 @@ describe("creating, editing and finding projects", () => {
       await showsError(projectFormMessages.nameRequired);
 
       await nameField(dialog).fill("Refused E2E");
-      for (const locale of SUGGESTED_TARGETS) {
-        await targetLocaleButton(dialog, locale).click();
-      }
+      await toggleTargetLocales(dialog, SUGGESTED_TARGETS);
       await save.click();
       await showsError(projectFormMessages.targetLocalesRequired);
 
-      // The source language has no button among the targets, so a person has to type it.
-      expect(await targetLocaleButton(dialog, "en-US").count()).toBe(0);
-      await dialog
-        .getByRole("button", { name: uiText(projectLocalePickerMessages.addOtherTargetLocale) })
-        .click();
-      await dialog
-        .getByPlaceholder(uiText(projectLocalePickerMessages.otherTargetLocalePlaceholder))
-        .fill("en-US");
-      await button(dialog, projectLocalePickerMessages.add).click();
-      await showsError(projectLocalePickerMessages.targetMatchesSource);
-      expect(await targetLocaleButton(dialog, "en-US").count()).toBe(0);
+      // The source language is not among the targets, and typing its code finds nothing either.
+      await propertyField(dialog, uiText(projectDialogMessages.targetLocalesLabel)).click();
+      await page.getByRole("option").first().waitFor({ state: "visible" });
+      expect(await page.getByRole("option").filter({ hasText: "en-US" }).count()).toBe(0);
+      await page.keyboard.type("en-US");
+      await page
+        .getByText(uiText(propertyMenuMessages.empty), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await page.keyboard.press("Escape");
       expect(await readProjectNames(organizationId)).toEqual([]);
 
       // The server checks the same, for a caller that skips the form.
@@ -532,6 +557,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.create.refused
   it(
     "refuses an identifier that is in use, starts with a digit or is too long",
     async () => {
@@ -550,7 +576,7 @@ describe("creating, editing and finding projects", () => {
         error: "identifier_taken",
       });
       // go-svc writes this text.
-      await waitForToast(page, "This project identifier is already in use");
+      await expectFailure(page, "This project identifier is already in use");
 
       for (const wrong of ["1SHOP", "ABCDEFGHIJK"]) {
         await identifierField(page).fill(wrong);
@@ -574,6 +600,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.edit.source
   it(
     "changes the source language only while no file or glossary depends on it",
     async () => {
@@ -587,16 +614,23 @@ describe("creating, editing and finding projects", () => {
       ]);
 
       await openSettings(page, withFile, "locales");
-      expect(await sourceLocalePicker(page).isDisabled()).toBe(true);
       await page
         .getByText(uiText(projectSettingsPageContentMessages.sourceLocaleLockedDescription))
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await sourceLocalePicker(page).count()).toBe(0);
+
+      const showsFailure = (text: string) =>
+        page
+          .getByRole("dialog")
+          .getByRole("alert")
+          .filter({ hasText: text })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       // The edit form on the Projects page leaves the check to the server.
       const changeSource = async (project: NativeProjectFixture) => {
         await openProjects(page, slug);
         const dialog = await openEditDialog(page, project.projectName);
-        await chooseSourceLocale(page, dialog, "en-GB");
+        await chooseSourceLocale(dialog, "en-GB");
         const answer = await saveAnswer(page, "PATCH", () =>
           button(dialog, projectDialogMessages.saveProject).click(),
         );
@@ -608,14 +642,14 @@ describe("creating, editing and finding projects", () => {
         sourceLocale: "en-US",
       });
       // go-svc writes this text, and the next one.
-      await waitForToast(page, "The source locale cannot change once the project has strings");
+      await showsFailure("The source locale cannot change once the project has strings");
 
       expect(await changeSource(withGlossary)).toEqual({
         status: 400,
         error: "project_source_locale_attached_glossaries",
         sourceLocale: "en-US",
       });
-      await waitForToast(page, "attached glossaries use a different source locale");
+      await showsFailure("attached glossaries use a different source locale");
 
       expect(await changeSource(empty)).toEqual({
         status: 200,
@@ -626,6 +660,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.create.leave
   it(
     "asks before it discards what was typed in the form",
     async () => {
@@ -644,7 +679,7 @@ describe("creating, editing and finding projects", () => {
       await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await nameField(dialog).inputValue()).toBe(typed);
 
-      await button(dialog, projectDialogMessages.cancel).click();
+      await button(dialog, formDialogMessages.cancel).click();
       await button(confirm, projectDialogMessages.discard).click();
       await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
@@ -653,13 +688,14 @@ describe("creating, editing and finding projects", () => {
       // The form is empty again, and closes at once when nothing was changed.
       await openCreateDialog(page);
       expect(await nameField(dialog).inputValue()).toBe("");
-      await button(dialog, projectDialogMessages.cancel).click();
+      await button(dialog, formDialogMessages.cancel).click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await confirm.count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.create.roles
   it(
     "lets admins, localization managers and developers create and edit, but not a translator",
     async () => {
@@ -677,7 +713,7 @@ describe("creating, editing and finding projects", () => {
         const createDialog = await openCreateDialog(page);
         await nameField(createDialog).fill(name);
         const created = await saveAnswer(page, "POST", () =>
-          button(createDialog, projectDialogMessages.saveProject).click(),
+          button(createDialog, projectDialogMessages.createProject).click(),
         );
         expect(created.status, `${role} creates`).toBe(201);
         await createDialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
@@ -719,6 +755,92 @@ describe("creating, editing and finding projects", () => {
         }),
       ).toMatchObject(forbidden);
       expect(await readProjectNames(organizationId)).toEqual([...expectedNames].sort());
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey project.due > project.due.jobs
+  it(
+    "sets a due date for the whole project, which new jobs start with and open jobs follow",
+    async () => {
+      const { page, identity, slug } = await signInNewAdmin();
+      const project = await provisionNativeProjectFixture(identity, "Due E2E", {
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR"],
+      });
+      const { projectId } = project;
+      await seedSourceFile(project, "app.json", [{ key: "hello", sourceText: "Hello", text: "" }]);
+      const year = new Date().getUTCFullYear() + 1;
+      const readDates = async () => {
+        const [row] = await db
+          .select({ dueAt: schema.projects.dueAt })
+          .from(schema.projects)
+          .where(eq(schema.projects.id, projectId));
+        const jobs = await db
+          .select({ dueAt: schema.jobs.dueAt })
+          .from(schema.jobs)
+          .where(eq(schema.jobs.projectId, projectId));
+        return { project: row!.dueAt, jobs: jobs.map(({ dueAt }) => dueAt) };
+      };
+      const setDate = async (current: RegExp, day: string, jobsMoved: number) => {
+        await openPage(
+          page,
+          `${organizationProjectsPath(slug)}/${projectId}`,
+          "page-project-overview",
+        );
+        await waitForSettledPage(page);
+        await page.getByRole("button", { name: current }).click();
+        const field = page.getByRole("textbox", {
+          name: uiText(projectDueDateMessages.label),
+          exact: true,
+        });
+        await field.fill(day);
+        await field.press("Enter");
+        await waitForDone(page, projectDueDateMessages.saved, { count: jobsMoved });
+      };
+
+      await setDate(new RegExp(uiText(projectDueDateMessages.set)), `${year}-03-15`, 0);
+      const first = (await readDates()).project;
+      expect(first).not.toBeNull();
+
+      const dialog = await openCreateJobDialog(page, project, ["app.json"]);
+      await fillTitle(dialog, "Follows the project");
+      await pickLocales(page, dialog, ["fr-FR"]);
+      await submitCreateJob(dialog);
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect((await readDates()).jobs).toEqual([first]);
+      const next = await openCreateJobDialog(page, project, ["app.json"]);
+      const due = next.getByRole("button", { name: uiText(createJobDialogMessages.dueDateLabel) });
+      expect(await due.textContent()).toContain("15");
+      await due.click();
+      await page
+        .getByRole("dialog", { name: uiText(dateInputMessages.chooseDate) })
+        .getByRole("button", { name: uiText(dateInputMessages.clear), exact: true })
+        .click();
+      await next
+        .getByRole("button", { name: uiText(createJobDialogMessages.noDueDate), exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      // The job is finished or still open, depending on how fast the agent is: keep it open.
+      await updateJobs(db, {
+        set: { status: "waiting_for_review" },
+        where: eq(schema.jobs.projectId, projectId),
+      });
+      await setDate(new RegExp(uiText(projectDueDateMessages.label)), `${year}-04-20`, 1);
+      const moved = await readDates();
+      expect(moved.project!.getTime()).toBeGreaterThan(first!.getTime());
+      expect(moved.jobs).toEqual([moved.project]);
+
+      await db
+        .update(schema.projects)
+        .set({ dueAt: new Date("2025-01-10T12:00:00Z") })
+        .where(eq(schema.projects.id, projectId));
+      await openProjects(page, slug);
+      await projectsTable(page)
+        .getByRole("row")
+        .filter({ hasText: project.projectName })
+        .locator('[data-slot="due-date"][data-urgency="overdue"]')
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
   );

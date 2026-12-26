@@ -8,6 +8,9 @@ inputs:
   binary-path:
     description: Path to the Lambda executable produced by the build command
     required: true
+  assets-path:
+    description: Folder whose contents go into the artifact next to the executable
+    default: ""
   s3-key:
     description: S3 object key for the Lambda artifact
     required: true
@@ -36,6 +39,7 @@ runs:
       env:
         BUILD_COMMAND: ${{ inputs.build-command }}
         BINARY_PATH: ${{ inputs.binary-path }}
+        ASSETS_PATH: ${{ inputs.assets-path }}
       run: |
         set -euo pipefail
 
@@ -57,6 +61,14 @@ runs:
           echo "Lambda artifact must contain exactly one root-level executable" >&2
           unzip -Z1 "${artifact_path}" >&2
           exit 1
+        fi
+
+        if [[ -n "${ASSETS_PATH}" ]]; then
+          if [[ -z "$(find "${ASSETS_PATH}" -type f -print -quit)" ]]; then
+            echo "Lambda assets folder is missing or empty: ${ASSETS_PATH}" >&2
+            exit 1
+          fi
+          (cd "${ASSETS_PATH}" && zip -qr "${artifact_path}" .)
         fi
 
         echo "artifact-path=${artifact_path}" >> "${GITHUB_OUTPUT}"

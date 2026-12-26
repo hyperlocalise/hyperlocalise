@@ -719,7 +719,7 @@ func TestEditorCatQueueHTMLKeysAndDocumentView(t *testing.T) {
 	require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 	require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
 	require.Equal(t,
-		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape("pages/formatting-test.html")+"&locale=fr",
+		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape("pages/formatting-test.html")+"&locale=fr&preview=true",
 		*body.ContentEditorQueue.DocumentView.TargetAssetURL)
 }
 
@@ -807,7 +807,7 @@ func TestEditorCatQueueOfficeKeysAndGeneratedFileView(t *testing.T) {
 			require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 			require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
 			require.Equal(t,
-				"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr",
+				"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr&preview=true",
 				*body.ContentEditorQueue.DocumentView.TargetAssetURL)
 
 			target := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/target?sourcePath="+sourcePath+"&targetLocale=fr"), "")
@@ -833,7 +833,7 @@ func TestEditorCatQueuePdfKeysAndGeneratedFileView(t *testing.T) {
 	require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 	require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
 	require.Equal(t,
-		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr",
+		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr&preview=true",
 		*body.ContentEditorQueue.DocumentView.TargetAssetURL)
 
 	target := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/target?sourcePath="+sourcePath+"&targetLocale=fr"), "")
@@ -1120,6 +1120,40 @@ func TestEditorCatConcordanceCaseAndContext(t *testing.T) {
 		"key":"dialog.close","context":"Button that closes the dialog"}`)
 	require.Equal(t, map[string]int{"Fermer": 101, "Proche": 100}, scores(matches))
 	require.Equal(t, "Fermer", matches[0].TargetText)
+}
+
+// A match that differs only in its numbers comes with the string's own, keeps its score, and says
+// what the memory has.
+func TestEditorCatConcordanceSwapsNumbersIn(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Showing 10 of 20 results", "10 résultats sur 20")
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Showing 10 of 20 files", "10 fichiers sur 20")
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"),
+		`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Showing 25 of 80 results"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Concordance struct {
+			TranslationMemoryMatches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	matches := body.Concordance.TranslationMemoryMatches
+	require.Len(t, matches, 2)
+	require.Equal(t, "25 résultats sur 80", matches[0].TargetText)
+	require.Equal(t, "10 résultats sur 20", matches[0].OriginalTargetText)
+	require.Less(t, matches[0].MatchPercent, 100, "a person still checks it")
+	require.Equal(t, "10 fichiers sur 20", matches[1].TargetText, "other words: nothing is swapped")
+	require.Empty(t, matches[1].OriginalTargetText)
+
+	// Both matches were suggested, and count once for this person and string.
+	require.Eventually(t, func() bool {
+		var entries, suggestions int
+		err := scope.Pool.QueryRow(t.Context(), `select count(*), coalesce(sum(u.suggested_count), 0)
+			from memory_entry_usage u join memory_entries e on e.id=u.memory_entry_id where e.memory_id=$1`, memoryID).Scan(&entries, &suggestions)
+		return err == nil && entries == 2 && suggestions == 2
+	}, 5*time.Second, 10*time.Millisecond)
 }
 
 // The editor offers pending entries as matches, flagged and after an approved one of the same

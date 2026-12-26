@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
+	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -50,9 +51,9 @@ func ThreadRootID(parentID *string, commentID string) string {
 	return commentID
 }
 
-// requireCommentThreadRoot checks that a reply's parent is a root comment on the same string and
-// language. It returns nil for a new root comment.
-func (api *Editor) requireCommentThreadRoot(ctx context.Context, actor Actor, project Project, keyID, targetLocale string, parentCommentID *string) (*string, error) {
+// requireCommentThreadRoot checks that a reply's parent is a root comment on the same string or
+// file and in the same language. It returns nil for a new root comment.
+func (api *Editor) requireCommentThreadRoot(ctx context.Context, actor Actor, project Project, target CommentTarget, targetLocale string, parentCommentID *string) (*string, error) {
 	if parentCommentID == nil || Trim(*parentCommentID) == "" {
 		return nil, nil
 	}
@@ -65,8 +66,9 @@ func (api *Editor) requireCommentThreadRoot(ctx context.Context, actor Actor, pr
 	err = api.Pool.QueryRow(ctx, `
         select parent_id::text, type
         from project_translation_comments
-        where id=$1 and organization_id=$2 and project_id=$3 and translation_key_id=$4 and target_locale=$5`,
-		parentID, actor.OrganizationID, project.ID, keyID, targetLocale,
+        where id=$1 and organization_id=$2 and project_id=$3 and target_locale=$5
+            and coalesce(translation_key_id, repository_source_file_id) = $4`,
+		parentID, actor.OrganizationID, project.ID, target.SegmentID(), targetLocale,
 	).Scan(&parentOfParent, &commentType)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, Failure(404, "cat_comment_not_found", "Comment not found")
@@ -165,15 +167,17 @@ type stringCommentNotification struct {
 	actorUserID      string
 	commentID        string
 	threadRootID     string
-	translationKeyID string
+	target           CommentTarget
 	sourcePath       string
 	targetLocale     string
 	text             string
 	mentionedUserIDs []string
+	mentionedGroups  MentionedGroups
 }
 
-// notifyStringComment tells mentioned people, and everyone already in the thread, about a new
-// string comment. Best effort: a failure is logged and never fails the comment.
+// notifyStringComment tells people about a new string comment: whoever it mentions by name or in a group, everyone already
+// in the thread, and the person who works on the string (its translator, or else the owner of an open
+// task on it). Best effort: a failure is logged and never fails the comment.
 func (api *Editor) notifyStringComment(r *http.Request, input stringCommentNotification) {
 	if err := api.fanOutStringComment(r.Context(), input); err != nil {
 		slog.WarnContext(r.Context(), "string_comment_notification_failed",
@@ -182,36 +186,101 @@ func (api *Editor) notifyStringComment(r *http.Request, input stringCommentNotif
 }
 
 func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentNotification) error {
-	var keyName string
-	if err := api.Pool.QueryRow(ctx, `select key from project_translation_keys where id=$1`, input.translationKeyID).Scan(&keyName); err != nil {
-		return err
-	}
-
-	mentioned, err := ResolveAccessibleRecipients(ctx, api.Pool, input.organizationID, input.projectID, input.actorUserID, input.mentionedUserIDs)
-	if err != nil {
-		return err
-	}
-
-	participants := []string{}
-	if input.threadRootID != input.commentID {
-		participants, err = stringCommentThreadParticipants(ctx, api.Pool, input.threadRootID)
-		if err != nil {
+	keyName := FilenameFromSourcePath(input.sourcePath)
+	fileID := input.target.FileID
+	if input.target.KeyID != "" {
+		if err := api.Pool.QueryRow(ctx, `
+            select key, coalesce(repository_source_file_id::text, '') from project_translation_keys where id=$1`,
+			input.target.KeyID).Scan(&keyName, &fileID); err != nil {
 			return err
 		}
 	}
-	mentionedSet := map[string]bool{}
-	for _, id := range mentioned {
-		mentionedSet[id] = true
-	}
-	others := make([]string, 0, len(participants))
-	for _, id := range participants {
-		if !mentionedSet[id] {
-			others = append(others, id)
-		}
-	}
-	others, err = ResolveAccessibleRecipients(ctx, api.Pool, input.organizationID, input.projectID, input.actorUserID, others)
+	tasks, err := openTaskOwners(ctx, api.Pool, input, fileID)
 	if err != nil {
 		return err
+	}
+	told := map[string]bool{input.actorUserID: true}
+	reach := func(candidates []string) ([]stringCommentRecipient, error) {
+		recipients := []stringCommentRecipient{}
+		for _, userID := range candidates {
+			if userID == "" || told[userID] {
+				continue
+			}
+			taskID, ok, err := reachStringCommentReader(ctx, api.Pool, input, tasks, userID)
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				told[userID] = true
+				recipients = append(recipients, stringCommentRecipient{userID: userID, taskID: taskID})
+			}
+		}
+		return recipients, nil
+	}
+
+	mentioned, err := reach(input.mentionedUserIDs)
+	if err != nil {
+		return err
+	}
+	groupMembers, err := input.mentionedGroups.Members(ctx, api.Pool, input.organizationID, input.projectID)
+	if err != nil {
+		return err
+	}
+	for _, userID := range groupMembers {
+		if !told[userID] {
+			told[userID] = true
+			mentioned = append(mentioned, stringCommentRecipient{userID: userID})
+		}
+	}
+	if input.mentionedGroups.Everyone {
+		// Whoever has the string now is part of everyone, also from a vendor team.
+		owners := make([]string, 0, len(tasks))
+		for _, task := range tasks {
+			owners = append(owners, task.ownerUserID)
+		}
+		working, err := reach(owners)
+		if err != nil {
+			return err
+		}
+		mentioned = append(mentioned, working...)
+	}
+	translator, err := stringTranslator(ctx, api.Pool, input)
+	if err != nil {
+		return err
+	}
+	var others []stringCommentRecipient
+	if input.threadRootID != input.commentID {
+		participants, err := stringCommentThreadParticipants(ctx, api.Pool, input.threadRootID)
+		if err != nil {
+			return err
+		}
+		workers := []string{translator}
+		for _, task := range tasks {
+			workers = append(workers, task.ownerUserID)
+		}
+		workers, err = toldAboutStringComment(ctx, api.Pool, input.threadRootID, workers)
+		if err != nil {
+			return err
+		}
+		others, err = reach(append(participants, workers...))
+		if err != nil {
+			return err
+		}
+	} else {
+		others, err = reach([]string{translator})
+		if err != nil {
+			return err
+		}
+		// Without a translator to tell, whoever has the string now. One person is enough.
+		for _, task := range tasks {
+			if len(mentioned)+len(others) > 0 {
+				break
+			}
+			others, err = reach([]string{task.ownerUserID})
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	payload := map[string]any{
@@ -219,28 +288,37 @@ func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentN
 		"projectId":        input.projectID,
 		"commentId":        input.commentID,
 		"commentExcerpt":   CommentExcerpt(input.text),
-		"translationKeyId": input.translationKeyID,
-		"externalStringId": input.translationKeyID,
+		"externalStringId": input.target.SegmentID(),
 		"sourcePath":       input.sourcePath,
 		"targetLocale":     input.targetLocale,
 		"threadCommentId":  input.threadRootID,
+	}
+	if input.target.KeyID != "" {
+		payload["translationKeyId"] = input.target.KeyID
 	}
 	payloadJSON, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
 	notificationIDs := make([]string, 0, len(mentioned)+len(others))
-	insert := func(recipient, notifType string) error {
+	insert := func(recipient stringCommentRecipient, notifType string) error {
+		// A notification has one subject: the comment, or the task its reader opens the string from.
+		var commentID, taskID *string
+		if recipient.taskID != "" {
+			taskID = &recipient.taskID
+		} else {
+			commentID = &input.commentID
+		}
 		var id string
 		err := api.Pool.QueryRow(ctx, `
             insert into issue_notifications (
-                organization_id, project_id, recipient_user_id, actor_user_id, translation_comment_id,
+                organization_id, project_id, recipient_user_id, actor_user_id, translation_comment_id, job_id,
                 type, dedupe_key, payload
-            ) values ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
+            ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
             on conflict (recipient_user_id, dedupe_key) do nothing
             returning id::text`,
-			input.organizationID, input.projectID, recipient, input.actorUserID, input.commentID,
-			notifType, "string_"+notifType+":"+input.commentID+":"+recipient, string(payloadJSON),
+			input.organizationID, input.projectID, recipient.userID, input.actorUserID, commentID, taskID,
+			notifType, stringNotificationDedupeKey(notifType, input.commentID, recipient.userID), string(payloadJSON),
 		).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -270,6 +348,97 @@ func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentN
 		email(ctx, api.Pool)
 	}
 	return nil
+}
+
+// stringNotificationDedupeKey is the dedupe key of a notification about a string comment, a sent
+// back string's reason included.
+func stringNotificationDedupeKey(notifType, commentID, recipientUserID string) string {
+	return "string_" + notifType + ":" + commentID + ":" + recipientUserID
+}
+
+// stringCommentRecipient is someone to tell about a string comment. taskID is the task they open the
+// string from, for someone who cannot open the project.
+type stringCommentRecipient struct {
+	userID, taskID string
+}
+
+// openStringTask is an open task that covers the string or file of a comment.
+type openStringTask struct {
+	ownerUserID, id string
+	// onFile is set for a task on a file, which its owner can open without the project.
+	onFile bool
+}
+
+func openTaskOwners(ctx context.Context, db DB, input stringCommentNotification, fileID string) ([]openStringTask, error) {
+	rows, err := db.Query(ctx, taskaudience.OpenTaskOwnersSQL(),
+		input.organizationID, input.projectID, input.targetLocale, input.target.KeyID, fileID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (openStringTask, error) {
+		var task openStringTask
+		err := row.Scan(&task.ownerUserID, &task.id, &task.onFile)
+		return task, err
+	})
+}
+
+// reachStringCommentReader says whether a person can read the comment, by the rule a string sent back
+// follows: they work on the project, or they have an open task on the string, as someone in a vendor
+// team does. The task's id is returned only for the second.
+func reachStringCommentReader(ctx context.Context, db DB, input stringCommentNotification, tasks []openStringTask, userID string) (string, bool, error) {
+	opensProject, err := UserHasIssueProjectAccess(ctx, db, input.organizationID, input.projectID, userID)
+	if err != nil || opensProject {
+		return "", opensProject, err
+	}
+	for _, task := range tasks {
+		if task.ownerUserID != userID || !task.onFile {
+			continue
+		}
+		member, err := isActiveMember(ctx, db, input.organizationID, userID)
+		return task.id, member, err
+	}
+	return "", false, nil
+}
+
+// stringTranslator is who wrote the string's current text in the comment's language, or "".
+func stringTranslator(ctx context.Context, db DB, input stringCommentNotification) (string, error) {
+	if input.target.KeyID == "" {
+		return "", nil
+	}
+	var translationID, translator string
+	err := db.QueryRow(ctx, `
+        select id::text from project_translations
+        where organization_id = $1 and translation_key_id = $2 and target_locale = $3`,
+		input.organizationID, input.target.KeyID, input.targetLocale).Scan(&translationID)
+	if err == nil {
+		err = db.QueryRow(ctx, sentBackRecipientSQL, translationID, input.organizationID).Scan(&translator)
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return translator, err
+}
+
+// toldAboutStringComment keeps the people who were told about the thread's first comment because the
+// string is theirs, or who got the string back with it. They hear how the thread goes on.
+func toldAboutStringComment(ctx context.Context, db DB, rootID string, userIDs []string) ([]string, error) {
+	keys := make([]string, 0, 2*len(userIDs))
+	for _, userID := range userIDs {
+		if userID != "" {
+			keys = append(keys, stringNotificationDedupeKey("comment", rootID, userID), stringNotificationDedupeKey("sent_back", rootID, userID))
+		}
+	}
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	rows, err := db.Query(ctx, `
+        select distinct recipient_user_id::text from issue_notifications
+        where recipient_user_id = any(array_remove($1::text[], '')::uuid[]) and dedupe_key = any($2::text[])`,
+		userIDs, keys)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // stringCommentThreadParticipants is everyone who wrote in the thread or was mentioned in it.

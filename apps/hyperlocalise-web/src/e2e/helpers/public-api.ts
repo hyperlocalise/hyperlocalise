@@ -12,14 +12,21 @@
  */
 import { randomUUID } from "node:crypto";
 
+import JSZip from "jszip";
 import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { apiKeysPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/api-keys-page-content.messages";
+import { apiKeysPageContentMessages } from "@/packages/workspace/managing-api-keys/api-keys.messages";
 
 import { organizationPath } from "../constants";
-import { openDialog, openPage } from "../fixtures/browser";
+import {
+  loginAsIdentity,
+  openDialog,
+  openPage,
+  provisionWorkspaceIdentity,
+} from "../fixtures/browser";
 import type { EmulatorIdentity } from "./emulator-identity";
+import { takeShownOnce } from "./copy-once-dialog";
 import { uiText } from "./ui-text";
 
 export const PUBLIC_API_URL = process.env.E2E_PUBLIC_API_URL ?? "http://localhost:8081";
@@ -33,7 +40,10 @@ export async function openCreateApiKeyDialog(page: Page, identity: EmulatorIdent
   );
   return openDialog(
     page,
-    page.getByRole("button", { name: uiText(apiKeysPageContentMessages.createButton) }),
+    // Workspaces with Hyperlab have a second button beside it, so there it has another name.
+    page
+      .getByRole("button", { name: uiText(apiKeysPageContentMessages.createButton) })
+      .or(page.getByRole("button", { name: uiText(apiKeysPageContentMessages.createTokenButton) })),
     uiText(apiKeysPageContentMessages.createDialogTitle),
   );
 }
@@ -66,15 +76,7 @@ export async function createApiKey(
     .getByRole("button", { name: uiText(apiKeysPageContentMessages.createKey) })
     .click();
 
-  const createdDialog = page.getByRole("dialog", {
-    name: uiText(apiKeysPageContentMessages.createdDialogTitle),
-  });
-  await createdDialog.waitFor({ state: "visible", timeout: 30_000 });
-  const secret = await createdDialog.locator("input").first().inputValue();
-  await createdDialog
-    .getByRole("button", { name: uiText(apiKeysPageContentMessages.done) })
-    .click();
-  await createdDialog.waitFor({ state: "hidden" });
+  const secret = await takeShownOnce(page, uiText(apiKeysPageContentMessages.createdDialogTitle));
   return { keyName, secret };
 }
 
@@ -95,11 +97,10 @@ export async function editApiKeyScopes(page: Page, keyName: string, scopes: read
 /** Revokes the key with this name on the settings page, which must be open. */
 export async function revokeApiKey(page: Page, keyName: string) {
   const row = page.getByRole("row").filter({ hasText: keyName });
-  const confirm = await openDialog(
-    page,
-    row.getByRole("button", { name: uiText(apiKeysPageContentMessages.revoke) }),
-    uiText(apiKeysPageContentMessages.revokeDialogTitle),
-  );
+  await row.getByRole("button", { name: uiText(apiKeysPageContentMessages.revoke) }).click();
+  const confirm = page.getByRole("alertdialog", {
+    name: uiText(apiKeysPageContentMessages.revokeDialogTitle, { name: keyName }),
+  });
   await confirm.getByRole("button", { name: uiText(apiKeysPageContentMessages.revokeKey) }).click();
   // The dialog closes once the key is revoked. Until then it hides the page behind it from role
   // lookups, so the row already counts as hidden.
@@ -143,13 +144,17 @@ type ApiString = { id: string; key: string; sourceText: string; filePath: string
 const UPLOAD_TYPES: Record<string, string> = {
   ".json": "application/json",
   ".png": "image/png",
+  ".mp4": "video/mp4",
+  ".pdf": "application/pdf",
   ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 
 /**
  * Uploads a source file to a native project, as JSON unless `filename` says otherwise. Office
- * files and images are bytes; the rest can be text.
+ * files and images are bytes; the rest can be text. It goes to `main` unless `branch` names a
+ * version branch. Uploads with the same `batchId` count as one sync, as `hl sync push` sends them.
  */
 export async function uploadSourceFile(
   apiKey: string,
@@ -157,10 +162,18 @@ export async function uploadSourceFile(
   sourcePath: string,
   content: string | Uint8Array<ArrayBuffer>,
   filename = "messages.json",
+  branch?: string,
+  batchId?: string,
 ) {
   const form = new FormData();
   form.set("projectId", projectId);
   form.set("sourcePath", sourcePath);
+  if (branch) {
+    form.set("branch", branch);
+  }
+  if (batchId) {
+    form.set("workflowRunId", batchId);
+  }
   const extension = filename.slice(filename.lastIndexOf(".")).toLowerCase();
   const type = UPLOAD_TYPES[extension] ?? "text/plain";
   form.set("file", new Blob([content], { type }), filename);
@@ -186,4 +199,93 @@ export async function waitForStrings(
     expect(strings).toHaveLength(count);
     return strings;
   }, BACKGROUND_WORK);
+}
+
+/** A request that sends JSON. */
+export function jsonRequest(
+  method: "POST" | "PATCH" | "PUT" | "DELETE",
+  body: unknown,
+): RequestInit {
+  return {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
+}
+
+/** Calls public-api with a request it must refuse, and checks the status and error code. */
+export async function expectRefused(
+  secret: string,
+  path: string,
+  init: RequestInit | undefined,
+  status: number,
+  error: string,
+) {
+  const response = await publicApiRequest(secret, path, init);
+  const body = (await response.json()) as { error: string };
+  expect(
+    { status: response.status, error: body.error },
+    `${init?.method ?? "GET"} ${path}`,
+  ).toEqual({ status, error });
+  return response;
+}
+
+export type BuildRecord = {
+  id: string;
+  status: string;
+  locales: string[];
+  fileCount: number;
+  skipped: Array<{ sourcePath: string; locale: string; reason: string }>;
+  failures: unknown[];
+  error: string | null;
+};
+
+/** Starts a build and waits until it has ended. */
+export async function runBuild(secret: string, projectPath: string, body: object) {
+  const { build: queued } = await publicApiJson<{ build: BuildRecord }>(
+    secret,
+    `${projectPath}/translations/builds`,
+    202,
+    jsonRequest("POST", body),
+  );
+  return vi.waitFor(async () => {
+    const { build } = await publicApiJson<{ build: BuildRecord }>(
+      secret,
+      `${projectPath}/translations/builds/${queued.id}`,
+    );
+    expect(["finished", "failed"]).toContain(build.status);
+    return build;
+  }, BACKGROUND_WORK);
+}
+
+/** The files of a finished build's zip, by path, each as parsed JSON. */
+export async function downloadBuild(secret: string, projectPath: string, buildId: string) {
+  const response = await publicApiRequest(
+    secret,
+    `${projectPath}/translations/builds/${buildId}/download`,
+  );
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toContain("application/zip");
+  const zip = await JSZip.loadAsync(await response.arrayBuffer());
+  const files: Record<string, unknown> = {};
+  for (const entry of Object.values(zip.files)) {
+    if (!entry.dir) {
+      files[entry.name] = JSON.parse(await entry.async("string"));
+    }
+  }
+  return files;
+}
+
+/** Deletes something through public-api, which answers with no body. */
+export async function publicApiDelete(apiKey: string, path: string) {
+  const response = await publicApiRequest(apiKey, path, { method: "DELETE" });
+  expect(response.status, `DELETE ${path}: ${await response.text()}`).toBe(204);
+}
+
+/** Signs the page in as the admin of a new workspace and returns a key of it with every scope. */
+export async function createOtherWorkspaceKey(page: Page) {
+  await page.context().clearCookies();
+  const other = await provisionWorkspaceIdentity();
+  await loginAsIdentity(page, other);
+  return (await createApiKey(page, other)).secret;
 }

@@ -1,0 +1,360 @@
+{
+  "title": "People, roles and access",
+  "order": 1,
+  "about": "How people get in, what their role allows, and how they lose access again.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "start",
+      "title": "Set up a workspace",
+      "steps": [
+        {
+          "id": "people.signin",
+          "title": "Sign in",
+          "who": "Anyone",
+          "steps": [
+            { "id": "people.signin.out", "title": "Sign out", "who": "Anyone" },
+            {
+              "id": "people.signin.sso",
+              "title": "Sign in through the company's own sign-in service",
+              "who": "Anyone"
+            }
+          ]
+        },
+        {
+          "id": "people.setup",
+          "title": "Create a workspace and go through setup",
+          "who": "Admin",
+          "steps": [
+            { "id": "people.setup.skip", "title": "Skip the optional steps", "who": "Admin" },
+            {
+              "id": "people.setup.refused",
+              "title": "A bad name, file or email is refused, and setup goes on",
+              "who": "Admin"
+            },
+            {
+              "id": "people.setup.closed",
+              "title": "Setup is closed to people without access",
+              "who": "Anyone"
+            }
+          ]
+        },
+        {
+          "id": "people.sample",
+          "title": "Load sample content, and remove it",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "people.sample.real",
+              "title": "Real projects that used it keep working",
+              "who": "Admin"
+            },
+            {
+              "id": "people.sample.failed",
+              "title": "Removing it fails halfway, and is tried again",
+              "who": "Admin"
+            },
+            {
+              "id": "people.sample.roles",
+              "title": "Only managers can load or remove it",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "people.rename",
+          "title": "Rename the workspace",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "people.rename.slug",
+              "title": "Change its address, and keys and members keep working",
+              "who": "Admin"
+            },
+            {
+              "id": "people.rename.links",
+              "title": "Old links lead to the workspace picker",
+              "who": "Anyone"
+            },
+            {
+              "id": "people.rename.refused",
+              "title": "A taken or invalid address is refused",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
+          "id": "people.ai",
+          "title": "Switch AI off for the workspace",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "people.ai.team",
+              "title": "Switch it off for one team's projects",
+              "who": "Admin"
+            },
+            {
+              "id": "people.ai.project",
+              "title": "Switch it off for one project",
+              "who": "Admin or localization manager"
+            },
+            {
+              "id": "people.ai.back",
+              "title": "Switch it back on after a confirmation",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
+          "id": "people.archive",
+          "title": "Archive the workspace, and everyone is refused",
+          "who": "Admin"
+        },
+        { "id": "people.pages", "title": "Every settings page opens", "who": "Admin" }
+      ]
+    },
+    {
+      "id": "invite",
+      "title": "Bring people in",
+      "steps": [
+        {
+          "id": "people.invite",
+          "title": "Invite a person with a role and a team",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "people.invite.others",
+              "title": "Nobody else can use the invitation",
+              "who": "Anyone"
+            },
+            {
+              "id": "people.invite.twice",
+              "title": "The same person is invited or accepts twice",
+              "who": "Admin"
+            },
+            {
+              "id": "people.invite.expired",
+              "title": "The invitation expired, and a new one works",
+              "who": "Admin"
+            },
+            {
+              "id": "people.invite.refused",
+              "title": "The invitation is refused, and nothing is left behind",
+              "who": "Admin"
+            },
+            {
+              "id": "people.invite.many",
+              "title": "Invite several people at once",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
+          "id": "people.teams",
+          "title": "Create a team",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "people.teams.add",
+              "title": "Add a person, who gets the team's projects and libraries",
+              "who": "Admin"
+            },
+            {
+              "id": "people.teams.manager",
+              "title": "A team manager runs their own team only",
+              "who": "Manager"
+            },
+            { "id": "people.teams.change", "title": "Rename or delete a team", "who": "Admin" }
+          ]
+        },
+        {
+          "id": "people.agency",
+          "title": "Give an agency its own team",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "people.agency.invite",
+              "title": "The agency's lead invites translators and reviewers",
+              "who": "Agency"
+            },
+            {
+              "id": "people.agency.remove",
+              "title": "The lead removes their own freelancer",
+              "who": "Agency"
+            },
+            {
+              "id": "people.agency.leaves",
+              "title": "The agency leaves, and its work and cost stay",
+              "who": "Admin"
+            },
+            {
+              "id": "people.agency.sees",
+              "title": "A freelancer sees their tasks and nothing else",
+              "who": "Agency"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roles",
+      "title": "What a role allows",
+      "steps": [
+        {
+          "id": "people.role",
+          "title": "Each role does only what it may",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "people.role.change",
+              "title": "A role changes while the person is working",
+              "who": "Admin"
+            },
+            {
+              "id": "people.role.last",
+              "title": "The last admin can't leave or step down",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
+          "id": "people.workspaces",
+          "title": "Work in two workspaces",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "people.workspaces.create",
+              "title": "Create a second workspace from the menu",
+              "who": "Anyone"
+            },
+            {
+              "id": "people.workspaces.apart",
+              "title": "Nothing of one workspace shows in the other",
+              "who": "Anyone"
+            },
+            {
+              "id": "people.workspaces.removed",
+              "title": "Removed from one, the person keeps the other",
+              "who": "Anyone"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "share",
+      "title": "Share a project",
+      "steps": [
+        {
+          "id": "people.share",
+          "title": "Share a project with a person or a team",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "people.share.language",
+              "title": "Only for some languages",
+              "who": "Translator"
+            },
+            {
+              "id": "people.share.level",
+              "title": "Viewer, translator, reviewer and manager each get their rights",
+              "who": "Anyone"
+            },
+            {
+              "id": "people.share.live",
+              "title": "A lower level applies to the next save",
+              "who": "Anyone"
+            },
+            {
+              "id": "people.share.list",
+              "title": "See everyone who has access, and why",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "people.teamonly",
+          "title": "People see only their own teams' projects",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "people.teamonly.languages",
+              "title": "The owning team is limited to some languages",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leave",
+      "title": "People leave",
+      "steps": [
+        {
+          "id": "people.remove",
+          "title": "An admin removes a person",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "people.remove.directory",
+              "title": "The company's sign-in service removes them",
+              "who": "System"
+            }
+          ]
+        },
+        {
+          "id": "people.leave",
+          "title": "A person leaves the workspace",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "people.leave.warned",
+              "title": "They see which keys and automations stop",
+              "who": "Anyone"
+            },
+            {
+              "id": "people.leave.automation",
+              "title": "An automation that used their account is taken over",
+              "who": "Admin"
+            },
+            {
+              "id": "people.leave.sync",
+              "title": "A repository sync that used their account asks for a reconnect",
+              "who": "Admin"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "log",
+      "title": "See who did what",
+      "steps": [
+        {
+          "id": "people.log",
+          "title": "Read the activity log",
+          "who": "Admin",
+          "steps": [
+            { "id": "people.log.filter", "title": "Filter it, and load more", "who": "Admin" },
+            {
+              "id": "people.log.people",
+              "title": "Entries of removed or nameless people keep a name",
+              "who": "Admin"
+            },
+            {
+              "id": "people.log.exact",
+              "title": "One entry for each change, and none for a refused one",
+              "who": "System"
+            },
+            {
+              "id": "people.log.closed",
+              "title": "Only managers can open it, and only their own",
+              "who": "Anyone"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

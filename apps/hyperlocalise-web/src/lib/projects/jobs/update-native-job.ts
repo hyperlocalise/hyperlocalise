@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { isDeepStrictEqual } from "node:util";
-import { and, asc, eq, type SQL } from "drizzle-orm";
+import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { JobStatus } from "@/lib/job-change-events/job-change-events-contract";
@@ -20,6 +20,7 @@ import type { JobDetailField } from "@/lib/job-events/job-events-contract";
 import { assertAssignableIssueAssignee } from "@/lib/projects/issue-sheet/issue-sheet-assignee";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
+import { excludedOwnerSql } from "./different-reviewer";
 import {
   canOwnFileTaskOutsideTeam,
   isFileTaskForPeople,
@@ -59,6 +60,7 @@ export type UpdateNativeJobError =
   | { code: "vendor_owner_not_allowed"; message: string }
   | { code: "team_not_assignable"; message: string }
   | { code: "assignee_not_in_task_audience"; message: string }
+  | { code: "assignee_same_as_previous_review"; message: string }
   | { code: "project_required"; message: string }
   | { code: "version_conflict"; message: string }
   | { code: "status_conflict"; message: string }
@@ -331,6 +333,26 @@ export async function updateNativeJob(input: {
             return err({
               code: "assignee_not_in_task_audience" as const,
               message: "This task can only be given to someone in its audience",
+            });
+          }
+        }
+        // A task for one named person has no audience, but still never goes to someone left out of
+        // it, or who did an earlier step it asks a different reviewer for.
+        if (existing.assignmentMode === "direct" && resolvedOwnerId !== existing.ownerUserId) {
+          const [task] = await tx
+            .select({
+              excluded: excludedOwnerSql({
+                job: sql`"jobs"`,
+                user: sql`${resolvedOwnerId}::uuid`,
+              }),
+            })
+            .from(schema.jobs)
+            .where(eq(schema.jobs.id, existing.id));
+          if (task?.excluded) {
+            return err({
+              code: "assignee_same_as_previous_review" as const,
+              message:
+                "This person is left out of the task, or has another step of the same work. Choose someone else.",
             });
           }
         }

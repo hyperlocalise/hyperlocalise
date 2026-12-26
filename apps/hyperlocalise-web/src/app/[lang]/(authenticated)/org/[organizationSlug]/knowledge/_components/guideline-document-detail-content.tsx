@@ -12,75 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PageHeader } from "@/components/ui/page-header";
-import { useId, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DownloadSimpleIcon, FileTextIcon, PencilSimpleIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { LoadError } from "@/components/ui/load-error";
-import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
-import { LocaleNameList } from "@/components/locale-name/locale-name";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
-import { Title, TypographyP } from "@/components/ui/typography";
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
-import {
-  guidelineDocumentLocales,
-  type GuidelineDocument,
-} from "@/lib/go-svc/go-svc-guidelines-api";
 import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { GuidelineView } from "@/packages/guidelines/editing-guidelines/guideline-view";
 
-import { GuidelineDocumentAssignments } from "./guideline-document-assignments";
-import { guidelineDocumentDetailMessages as messages } from "./guideline-document-detail-content.messages";
 import {
   guidelineDocumentsQueryKey,
-  guidelineDocumentDisplayStatus,
   guidelineDocumentsRefetchInterval,
+  toGuideline,
+  withGuidelineFailureReason,
 } from "./guideline-documents";
-import { GuidelineTextDocumentDialog } from "./guideline-text-document-dialog";
+import { WorkspaceGuidelineProjects } from "./workspace-guideline-projects";
+import { WorkspaceGuidelineSourcePanel } from "./workspace-guideline-source-panel";
+import { WorkspaceGuidelineTextDialog } from "./workspace-guideline-text-dialog";
 
-function StatusBadge({ status }: { status: GuidelineDocument["status"] }) {
-  if (status === "ready") {
-    return (
-      <Badge variant="outline">
-        <FormattedMessage {...messages.ready} />
-      </Badge>
-    );
-  }
-  if (status === "failed") {
-    return (
-      <Badge variant="destructive">
-        <FormattedMessage {...messages.failed} />
-      </Badge>
-    );
-  }
-  return (
-    <Badge variant="secondary">
-      <FormattedMessage {...messages.processing} />
-    </Badge>
-  );
-}
-
-/**
- * Dedicated page for a single guideline document: metadata, content
- * preview, and (for org-wide documents) project assignments.
- */
+/** The page of one guideline, in the workspace or in one of its projects. */
 export function GuidelineDocumentDetailContent({
   organizationSlug,
   projectId,
@@ -94,17 +44,8 @@ export function GuidelineDocumentDetailContent({
 }) {
   // Project pages are readonly; project scope is managed on the org detail page.
   const canEdit = projectId ? false : canUpdate;
-  const intl = useIntl();
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
-  const switchId = useId();
-  const [editing, setEditing] = useState(false);
-  const [downloading, setDownloading] = useState(false);
-
-  const backHref = projectId
-    ? buildProjectPath(organizationSlug, projectId, "knowledge")
-    : buildOrganizationPath(organizationSlug, "knowledge");
-
   const documentQuery = useQuery({
     queryKey: ["guideline-document", organizationSlug, projectId, documentId],
     enabled: !loading,
@@ -113,183 +54,83 @@ export function GuidelineDocumentDetailContent({
     refetchInterval: ({ state }) =>
       guidelineDocumentsRefetchInterval(state.data ? [state.data] : undefined),
   });
-  const refetchDocument = documentQuery.refetch;
-
-  const updateMandatory = useMutation({
-    mutationFn: (mandatory: boolean) =>
-      client.guidelines.updateDocument(organizationSlug, documentId, { mandatory }, projectId),
-    onError: () => toast.error(intl.formatMessage(messages.updateFailed)),
-    onSettled: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["guideline-document", organizationSlug, projectId, documentId],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
-      });
-    },
-  });
-
-  if (loading || documentQuery.isPending) {
-    return (
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-        <Skeleton height={8} width={48} />
-        <Skeleton height={32} width="full" />
-      </div>
-    );
-  }
-
   const document = documentQuery.data;
-  if (documentQuery.isError || !document) {
-    return (
-      <div className="mx-auto w-full max-w-4xl">
-        <LoadError
-          title={<FormattedMessage {...messages.loadFailed} />}
-          onRetry={() => void refetchDocument()}
-        />
-      </div>
-    );
-  }
-  const isText = document.contentType.startsWith("text/");
-  const preview = (document.content ?? "").trim();
-  const mandatory = updateMandatory.isPending
-    ? (updateMandatory.variables ?? document.mandatory)
-    : document.mandatory;
-
-  const runDownload = async () => {
-    setDownloading(true);
-    try {
-      const file = await client.guidelines.downloadDocument(
-        organizationSlug,
-        documentId,
-        projectId,
-      );
-      saveGoSvcDownload(file, document.filename || "guideline");
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.downloadFailed),
-      );
-    } finally {
-      setDownloading(false);
-    }
-  };
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ["guideline-document", organizationSlug, projectId, documentId],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
+      }),
+    ]);
 
   return (
-    <div
-      data-testid="page-guideline-document"
-      className="mx-auto flex w-full max-w-4xl flex-col gap-6"
-    >
-      <PageHeader
-        titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.backToGuideline} />,
-          link: <Link href={backHref} />,
-        }}
-        title={document.title}
-        badge={<StatusBadge status={guidelineDocumentDisplayStatus(document)} />}
-        description={
-          <>
-            {" "}
-            {document.filename} ·{" "}
-            <LocaleNameList
-              locales={guidelineDocumentLocales(document)}
-              empty={intl.formatMessage(messages.allLocales)}
-            />{" "}
-            ·{" "}
-            {(document.isGlobal ?? false)
-              ? intl.formatMessage(messages.allProjects)
-              : intl.formatMessage(messages.selectedProjects)}{" "}
-            ·{" "}
-            <FormattedMessage
-              {...messages.characters}
-              values={{ count: document.characterCount }}
-            />
-          </>
-        }
-      />
-
-      <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
-        {canEdit ? (
-          <label
-            htmlFor={switchId}
-            className="flex items-center gap-2 text-sm text-muted-foreground"
-          >
-            <Switch
-              id={switchId}
-              size="sm"
-              checked={mandatory}
-              disabled={updateMandatory.isPending || document.status === "failed"}
-              onCheckedChange={(checked) => updateMandatory.mutate(checked)}
-            />
-            <FormattedMessage {...messages.mandatory} />
-          </label>
-        ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={downloading}
-          onClick={() => void runDownload()}
-        >
-          <DownloadSimpleIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.download} />
-        </Button>
-        {canEdit ? (
-          <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
-            <PencilSimpleIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.edit} />
-          </Button>
-        ) : null}
-      </Row>
-
-      <Rows tagName="section" spacing="1.5u">
-        <Title tagName="h2" typographyRole="card-title" weight="medium" tone="content">
-          <FormattedMessage {...messages.contentTitle} />
-        </Title>
-        {preview ? (
-          <Box borderRadius="panel" border="standard" paddingX="2u" paddingY="1.5u">
-            <MarkdownPreview chrome="minimal" value={document.content ?? ""} />
-          </Box>
-        ) : isText ? (
-          <Empty frame="dashed">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <FileTextIcon />
-              </EmptyMedia>
-              <EmptyTitle>
-                <FormattedMessage {...messages.emptyContentTitle} />
-              </EmptyTitle>
-              <EmptyDescription>
-                <FormattedMessage {...messages.emptyContentDescription} />
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.binaryContentNotice} />
-          </TypographyP>
-        )}
-      </Rows>
-
-      {document.projectId == null ? (
-        <GuidelineDocumentAssignments
-          organizationSlug={organizationSlug}
-          documentId={document.id}
-          canUpdate={canEdit}
+    <GuidelineView
+      guideline={document ? toGuideline(document) : null}
+      loading={loading || documentQuery.isPending}
+      onRetry={() => void documentQuery.refetch()}
+      backLink={
+        <Link
+          href={
+            projectId
+              ? buildProjectPath(organizationSlug, projectId, "knowledge")
+              : buildOrganizationPath(organizationSlug, "knowledge")
+          }
         />
-      ) : null}
-
-      {canEdit ? (
-        <GuidelineTextDocumentDialog
-          open={editing}
-          onOpenChange={setEditing}
+      }
+      canEdit={canEdit}
+      onAlwaysApplyChange={async (mandatory) => {
+        const update = withGuidelineFailureReason(() =>
+          client.guidelines.updateDocument(organizationSlug, documentId, { mandatory }, projectId),
+        );
+        await update.catch((error: unknown) => {
+          void refresh();
+          throw error;
+        });
+        await refresh();
+      }}
+      onDownload={() =>
+        withGuidelineFailureReason(async () => {
+          const file = await client.guidelines.downloadDocument(
+            organizationSlug,
+            documentId,
+            projectId,
+          );
+          saveGoSvcDownload(file, document?.filename || "guideline");
+        })
+      }
+      renderSource={({ onUnlinked }) =>
+        document?.source ? (
+          <WorkspaceGuidelineSourcePanel
+            organizationSlug={organizationSlug}
+            guidelineId={document.id}
+            source={document.source}
+            canUpdate={canEdit}
+            onUnlinked={onUnlinked}
+          />
+        ) : null
+      }
+      projects={
+        document && document.projectId == null ? (
+          <WorkspaceGuidelineProjects
+            organizationSlug={organizationSlug}
+            guidelineId={document.id}
+            isGlobal={document.isGlobal ?? false}
+            canUpdate={canEdit}
+          />
+        ) : null
+      }
+      renderEditDialog={({ open, onOpenChange, onSaved }) => (
+        <WorkspaceGuidelineTextDialog
+          open={open}
+          onOpenChange={onOpenChange}
           organizationSlug={organizationSlug}
           projectId={projectId}
-          document={editing ? document : null}
-          onSaved={() => {
-            void refetchDocument();
-          }}
+          guideline={open && document ? toGuideline(document) : null}
+          onSaved={onSaved}
         />
-      ) : null}
-    </div>
+      )}
+    />
   );
 }

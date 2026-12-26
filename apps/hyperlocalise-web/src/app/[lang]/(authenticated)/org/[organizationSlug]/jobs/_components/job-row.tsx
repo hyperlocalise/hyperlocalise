@@ -10,22 +10,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Text } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
 import type { ReactNode } from "react";
 import type { IntlShape } from "react-intl";
 
-import { cn } from "@/lib/primitives/cn";
-import {
-  formatJobFailureReason,
-  readJobFailureDetails,
-  shouldShowJobFailureDetails,
-} from "@/lib/projects/jobs/job-failure-details";
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import { formatRelativeTimestamp, type TimestampIntl } from "@/lib/time-zone/format-timestamp";
 
 import { jobsPageViewMessages } from "./jobs-page-view.messages";
-import { formatLocaleList, getCrowdinTargetLocales } from "./provider-crowdin-job-display";
+import { getCrowdinTargetLocales } from "./provider-crowdin-job-display";
 
 export type JobsScope = "all" | "personal";
 
@@ -35,6 +31,8 @@ export type ApiJob = {
   createdByUserId: string | null;
   ownerUserId?: string | null;
   assigneeType?: "user" | "agent" | null;
+  /** When the owner accepted the task; null while they have not answered. */
+  ownerAcceptedAt?: string | null;
   kind: "translation" | "research" | "review" | "proofread" | "sync" | "asset_management";
   type: "string" | "file" | "keys" | null;
   status: "queued" | "running" | "succeeded" | "failed" | "waiting_for_review" | "cancelled";
@@ -59,6 +57,9 @@ export type ApiJob = {
   externalTitle: string | null;
   externalDueDate: string | null;
   dueAt?: string | null;
+  /** A manager marked the whole job, or this many of its files, as urgent. */
+  urgent?: boolean;
+  urgentFileCount?: number;
   externalTargetLocales: string[] | null;
   externalAssignedUsers: string[] | null;
   externalSyncState: string | null;
@@ -81,20 +82,6 @@ export const jobsStatusOptions = [
 ] as const;
 
 export type JobsStatusFilter = (typeof jobsStatusOptions)[number];
-
-/**
- * `quiet` is a low-emphasis editor link for finished or background work, so the rows that need
- * someone keep the only primary buttons.
- */
-type JobLinkKind = "title" | "card" | "details" | "content-editor" | "quiet";
-
-export type JobsLinkRenderer = (props: {
-  href: string;
-  kind: JobLinkKind;
-  children: ReactNode;
-  className?: string;
-  ariaLabel?: string;
-}) => ReactNode;
 
 export type JobsErrorRenderer = (props: { error: unknown; organizationSlug: string }) => ReactNode;
 
@@ -124,29 +111,25 @@ export function JobSourceLabel({ job, compact = false }: { job: ApiJob; compact?
   const { name } = getTmsProviderBranding(job.externalProviderKind);
 
   return (
-    <span className="inline-flex min-w-0 max-w-full items-center gap-2">
+    <Row tagName="span" spacing="1u" alignY="center" width="content">
       <TmsProviderBrandMark providerKind={job.externalProviderKind} compact={compact} />
-      <span className={cn("truncate font-medium text-foreground", compact ? "text-xs" : "text-sm")}>
+      <Text
+        tagName="span"
+        lineClamp={1}
+        weight="medium"
+        tone="content"
+        size={compact ? "xsmall" : "small"}
+      >
         {name}
-      </span>
-    </span>
+      </Text>
+    </Row>
   );
 }
 
-function targetLocales(job: ApiJob) {
-  if (job.externalTargetLocales?.length) return job.externalTargetLocales.join(", ");
-  if (job.reviewTargetLocale) return job.reviewTargetLocale;
-  const nativeTargetLocales = getInputPayloadStringArray(job, "targetLocales");
-  if (nativeTargetLocales.length > 0) return nativeTargetLocales.join(", ");
-  return "—";
-}
-
-function assignees(job: ApiJob, intl?: IntlShape) {
+function assignees(job: ApiJob) {
   if (job.externalAssignedUsers?.length) return job.externalAssignedUsers.join(", ");
-  if (job.assigneeType === "agent") {
-    return intl ? intl.formatMessage(jobsPageViewMessages.assigneeAgent) : "Agent";
-  }
-  return "—";
+  if (job.assigneeType === "agent") return "Agent";
+  return "";
 }
 
 function formatJobName(value: string) {
@@ -270,7 +253,7 @@ export function jobMatchesFilters(
       job.externalProviderKind,
       job.externalStatus,
       job.lastError,
-      targetLocales(job),
+      ...getJobTargetLocaleIds(job),
       assignees(job),
       // The name may come from a title, so the file name is searched on its own too.
       nativeJobSourceFileDisplayLabel({
@@ -292,39 +275,4 @@ export function getJobTargetLocaleIds(job: ApiJob) {
       ? [job.reviewTargetLocale]
       : getInputPayloadStringArray(job, "targetLocales");
   return getCrowdinTargetLocales(null, fallbackTargetLocales);
-}
-
-export function taskDetailSummary(job: ApiJob, intl?: IntlShape) {
-  const locales = formatLocaleList(getJobTargetLocaleIds(job));
-  const people = assignees(job, intl);
-  const assignmentSummary =
-    locales === "—" && people === "—"
-      ? intl
-        ? intl.formatMessage(jobsPageViewMessages.noLocalesOrAssignees)
-        : "No locales or assignees"
-      : locales === "—"
-        ? people
-        : people === "—"
-          ? locales
-          : `${locales} · ${people}`;
-  const failure = readJobFailureDetails(job);
-  const failureParts = shouldShowJobFailureDetails(job, failure)
-    ? [
-        failure.reason ? formatJobFailureReason(failure.reason) : null,
-        failure.failedLocales.length > 0
-          ? intl
-            ? intl.formatMessage(jobsPageViewMessages.unfinishedLocales, {
-                locales: failure.failedLocales.join(", "),
-              })
-            : `Unfinished: ${failure.failedLocales.join(", ")}`
-          : null,
-      ].filter((part): part is string => Boolean(part))
-    : [];
-  if (failureParts.length === 0) {
-    return assignmentSummary;
-  }
-  if (locales === "—" && people === "—") {
-    return failureParts.join(" · ");
-  }
-  return `${assignmentSummary} · ${failureParts.join(" · ")}`;
 }

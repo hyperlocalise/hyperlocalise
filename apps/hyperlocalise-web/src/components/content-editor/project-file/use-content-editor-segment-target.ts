@@ -26,7 +26,7 @@ import {
 import { useIntl } from "react-intl";
 
 import type { ProjectFileContentEditorTranslation } from "@/api/routes/project/project.schema";
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { canUseGoSvcCat } from "@/components/content-editor/shared/content-editor-native-project";
 import type { ContentEditorServerTargetSource } from "@/components/content-editor/workspace/store/content-editor-segment-target-sync";
@@ -372,6 +372,20 @@ export function loadedSegmentTargetVersion(
   );
   if (target === undefined) return undefined;
   return target === null ? 0 : target.version;
+}
+
+/**
+ * The translation the editor loaded, which stands in for a version on TMS projects: a TMS gives
+ * none. Blank when it showed no translation; undefined when it has not loaded one.
+ */
+export function loadedSegmentTargetText(
+  queryClient: QueryClient,
+  input: ContentEditorSegmentTargetQueryInput,
+): string | undefined {
+  const target = queryClient.getQueryData<ProjectFileContentEditorTranslation | null>(
+    projectFileCatSegmentTargetQueryKey(input),
+  );
+  return target === null ? "" : target?.text;
 }
 
 export function useInvalidateCatSegmentTarget() {

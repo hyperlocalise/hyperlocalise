@@ -15,7 +15,8 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
+import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -104,6 +105,63 @@ export async function waitForAutomationRuns(automationId: string, count: number)
   }, BACKGROUND_WORK);
 }
 
+export const INSTRUCTIONS = "Do the planned work and nothing else.";
+
+/** Fills in a new automation's name, project and instructions on its page. */
+export async function startNewAutomation(page: Page, project: NativeProjectFixture, name: string) {
+  await openPage(
+    page,
+    organizationPath(project.organizationSlug, "/automations/new"),
+    "page-automation-new",
+  );
+  await waitForSettledPage(page);
+  await nameField(page).fill(name);
+  await chooseFormMenuItem(page, uiText(formMessages.selectProject), project.projectName);
+  // The instructions have no label.
+  await page.getByPlaceholder(uiText(formMessages.instructionsPlaceholder)).fill(INSTRUCTIONS);
+}
+
+/**
+ * Opens a ready-made automation from the list of all of them, and chooses its project. `card` is its
+ * name in the list, and `name` the one that it gives the new automation.
+ */
+export async function startFromTemplate(
+  page: Page,
+  project: NativeProjectFixture,
+  { card, name }: { card: string; name: string },
+) {
+  await openPage(
+    page,
+    organizationPath(project.organizationSlug, "/automations/create"),
+    "page-automations-create",
+  );
+  await waitForSettledPage(page);
+  // The tab holds every ready-made automation that can be used. The first few show at once.
+  await page.getByRole("tab", { name: "Popular", exact: true }).click();
+  await page.getByRole("button", { name: /^Show all \d+ templates$/ }).click();
+  await page
+    .getByRole("link")
+    .filter({ has: page.getByText(card, { exact: true }) })
+    .click();
+  await page.getByTestId("page-automation-new").waitFor({ state: "visible", timeout: 30_000 });
+  await waitForSettledPage(page);
+  expect(await nameField(page).inputValue()).toBe(name);
+  await chooseFormMenuItem(page, uiText(formMessages.selectProject), project.projectName);
+}
+
+/** Creates the filled-in automation and returns its id, from the page the app then opens. */
+export async function createAutomation(page: Page) {
+  await formButton(page, uiText(newPageMessages.createAutomation)).click();
+  await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
+  await page.getByTestId("page-automation").waitFor({ state: "visible", timeout: 30_000 });
+  await waitForSettledPage(page);
+  return new URL(page.url()).pathname.split("/").at(-1)!;
+}
+
+export function nameField(page: Page) {
+  return page.getByRole("textbox", { name: uiText(formMessages.automationNameLabel) });
+}
+
 /** Opens an automation's page and waits for it to hydrate. */
 export async function openAutomation(page: Page, organizationSlug: string, automationId: string) {
   await openPage(
@@ -162,7 +220,7 @@ export async function openRunHistoryRow(
 ): Promise<Locator> {
   await page.getByRole("tab", { name: uiText(formMessages.runHistoryTab), exact: true }).click();
   const row = page
-    .getByRole("button")
+    .getByRole("row")
     .filter({ hasText: labels.status })
     .filter({ hasText: labels.trigger })
     .first();

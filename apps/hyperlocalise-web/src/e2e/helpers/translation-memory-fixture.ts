@@ -15,10 +15,16 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
-import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
-import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
-import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
+import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
+import { memoryEntriesViewMessages } from "@/packages/memories/browsing-entries/memory-entries-view.messages";
+import { exportSelectedEntriesDialogMessages } from "@/packages/memories/exporting-entries/export-selected-entries-dialog.messages";
+import { exportFieldsMessages } from "@/packages/memories/exporting-entries/choosing-details/export-fields.messages";
+import { exportMemoryDialogMessages } from "@/packages/memories/exporting-entries/export-memory-dialog.messages";
+import { importMemoryDialogMessages } from "@/packages/memories/importing-entries/import-memory-dialog.messages";
+import { memoryImportOptionsFieldsMessages } from "@/packages/memories/importing-entries/memory-import-options-fields.messages";
+import { alignFilesPageMessages } from "@/packages/memories/aligning-files/align-files-page.messages";
+import { memoryImportReportMessages } from "@/packages/memories/reviewing-imports/memory-import-report.messages";
+import { memoryImportReviewMessages } from "@/packages/memories/reviewing-imports/memory-import-review.messages";
 import { db, schema } from "@/lib/database/client";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 
@@ -26,12 +32,11 @@ import { organizationPath } from "../constants";
 import { dismissUpdateAnnouncer, openPage } from "../fixtures/browser";
 import { captureGoSvcAuth, type GoSvcAuth } from "./glossary-access-fixture";
 import { downloadWith, parseCsv, type UploadFile } from "./glossary-interchange-fixture";
-import { chooseMenuItem, waitForMemoryImport, waitForPathId } from "./library-fixture";
+import { chooseMenuItem, IMPORT_WORK, waitForMemoryImport, waitForPathId } from "./library-fixture";
 import { uiText } from "./ui-text";
 
-const pageMessages = translationMemoryDetailPageContentMessages;
-const panelMessages = tmImportExportPanelMessages;
-const explorerMessages = tmEntryExplorerMessages;
+const pageMessages = memoryHeaderMessages;
+const explorerMessages = memoryEntriesViewMessages;
 
 const UI_TIMEOUT_MS = 30_000;
 
@@ -39,10 +44,10 @@ export type MemoryFormat = "tmx" | "xliff" | "xlsx" | "csv";
 export type EntryReviewStatus = "approved" | "pending" | "rejected";
 
 const FORMAT_LABELS = {
-  tmx: panelMessages.exportFormatTmx,
-  xliff: panelMessages.exportFormatXliff,
-  xlsx: panelMessages.exportFormatXlsx,
-  csv: panelMessages.exportFormatCsv,
+  tmx: exportFieldsMessages.exportFormatTmx,
+  xliff: exportFieldsMessages.exportFormatXliff,
+  xlsx: exportFieldsMessages.exportFormatXlsx,
+  csv: exportFieldsMessages.exportFormatCsv,
 } as const;
 
 /** One entry as a file or the database holds it. A field the entry does not have is empty. */
@@ -237,12 +242,17 @@ export function entryCheckbox(page: Page, sourceText: string) {
   });
 }
 
-/** An entry in the list. A click opens its details. */
+/** The source text of an entry in the list, which is a button that opens its details. */
+export function entryButton(page: Page, sourceText: string) {
+  // The page can have another button with the same words, such as Save changes in a dialog.
+  return page
+    .locator("[data-entry-id]")
+    .and(page.getByRole("button", { name: sourceText, exact: true }));
+}
+
+/** An entry in the list, with its translation. */
 export function entryRow(page: Page, sourceText: string) {
-  return page.getByRole("button", {
-    name: uiText(explorerMessages.openEntryAria, { sourceText }),
-    exact: true,
-  });
+  return page.getByRole("row").filter({ has: entryButton(page, sourceText) });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -258,23 +268,61 @@ export async function openExportDialog(
 ) {
   await openMemoryPage(page, organizationSlug, memoryId);
   await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.exportAction));
-  const dialog = page.getByRole("dialog", { name: uiText(panelMessages.exportTitle) });
+  const dialog = page.getByRole("dialog", { name: uiText(exportMemoryDialogMessages.exportTitle) });
   await dialog.waitFor({ state: "visible" });
   await chooseOption(
     dialog,
-    uiText(panelMessages.exportFormatLabel),
+    uiText(exportFieldsMessages.exportFormatLabel),
     uiText(FORMAT_LABELS[format]),
   );
   return dialog;
 }
 
-/** Presses one of the buttons of a labelled choice. */
-async function chooseOption(dialog: Locator, group: string, option: string) {
-  const button = dialog
-    .getByRole("group", { name: group, exact: true })
+/** Picks a value in one of the rows of an export dialog. */
+async function chooseOption(dialog: Locator, label: string, option: string) {
+  const page = dialog.page();
+  const select = dialog.getByRole("combobox", { name: label, exact: true });
+  await select.click();
+  // Some options have a line below them that explains them.
+  const row = page.getByRole("option").filter({ has: page.getByText(option, { exact: true }) });
+  await row.click();
+  await row.waitFor({ state: "hidden" });
+}
+
+/** Presses one of the buttons that stand side by side for an import option. */
+async function pressOption(scope: Locator, label: string, option: string) {
+  const button = scope
+    .getByRole("group", { name: label, exact: true })
     .getByRole("button", { name: option, exact: true });
   await button.click();
-  await vi.waitFor(async () => expect(await button.getAttribute("aria-pressed")).toBe("true"));
+  await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
+}
+
+/** A field of an export dialog that says its name before its value, such as "Include: Keys". */
+export function exportField(dialog: Locator, name: string) {
+  return dialog.getByRole("button", { name: `${name}:` });
+}
+
+/** Adds the project names, the only detail that is off at first. */
+async function includeProjectNames(dialog: Locator) {
+  const include = exportField(dialog, uiText(exportFieldsMessages.exportMetadataLabel));
+  await include.click();
+  const project = dialog
+    .page()
+    .getByRole("menuitemcheckbox", { name: uiText(exportFieldsMessages.exportMetadataProject) });
+  await project.click();
+  await vi.waitFor(async () => expect(await project.getAttribute("aria-checked")).toBe("true"));
+  // The list stays open for more, and Escape closes only the list.
+  await project.press("Escape");
+  await project.waitFor({ state: "hidden" });
+}
+
+/** Picks a locale of an export by its code. */
+async function chooseExportLocale(dialog: Locator, name: string, locale: string) {
+  await exportField(dialog, name).click();
+  const option = dialog.page().getByRole("option").filter({ hasText: locale });
+  await option.click();
+  await option.waitFor({ state: "hidden" });
 }
 
 /**
@@ -295,21 +343,27 @@ export async function exportMemory(
   if (options.reviewStatus === "all") {
     await chooseOption(
       dialog,
-      uiText(panelMessages.exportReviewStatusLabel),
-      uiText(panelMessages.exportReviewStatusAll),
+      uiText(exportMemoryDialogMessages.exportReviewStatusLabel),
+      uiText(exportMemoryDialogMessages.exportReviewStatusAll),
     );
   }
-  // The only field that is off at first.
-  await dialog.getByText(uiText(panelMessages.exportMetadataProject), { exact: true }).click();
+  await includeProjectNames(dialog);
   if (options.pair) {
-    await chooseLocale(dialog, uiText(panelMessages.sourceLocaleLabel), options.pair.sourceLocale);
-    await chooseLocale(dialog, uiText(panelMessages.targetLocaleLabel), options.pair.targetLocale);
+    const { sourceLocale, targetLocale } = options.pair;
+    await chooseExportLocale(
+      dialog,
+      uiText(exportMemoryDialogMessages.sourceLocaleLabel),
+      sourceLocale,
+    );
+    // It shows once the source is one locale instead of all of them.
+    await chooseExportLocale(
+      dialog,
+      uiText(exportMemoryDialogMessages.targetLocaleLabel),
+      targetLocale,
+    );
   }
   await dialog
-    .getByRole("button", {
-      name: uiText(options.pair ? panelMessages.exportPair : panelMessages.exportAll),
-      exact: true,
-    })
+    .getByRole("button", { name: uiText(exportMemoryDialogMessages.exportDownload), exact: true })
     .click();
   const attemptId = await waitForReport(page);
   expect(await waitForMemoryImport(attemptId, ["completed", "failed"])).toEqual({
@@ -319,11 +373,36 @@ export async function exportMemory(
   const file = await downloadWith(
     page,
     page.getByRole("button", {
-      name: uiText(tmImportAttemptDetailMessages.downloadExport),
+      name: uiText(memoryImportReportMessages.downloadExport),
       exact: true,
     }),
   );
   return { attemptId, ...file };
+}
+
+/** Exports from the open dialog for selected entries, with the project names, and downloads the file. */
+export async function downloadSelection(page: Page, format: MemoryFormat, count: number) {
+  const dialog = page.getByRole("dialog", {
+    name: uiText(exportSelectedEntriesDialogMessages.title),
+    exact: true,
+  });
+  await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await chooseOption(
+    dialog,
+    uiText(exportFieldsMessages.exportFormatLabel),
+    uiText(FORMAT_LABELS[format]),
+  );
+  await includeProjectNames(dialog);
+  // The download starts by itself, once the worker has made the file.
+  const file = await downloadWith(
+    page,
+    dialog.getByRole("button", {
+      name: uiText(exportSelectedEntriesDialogMessages.submit, { count }),
+      exact: true,
+    }),
+  );
+  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+  return sortUnits(await readExportedFile(page, format, file.body));
 }
 
 /** Waits for the report page of an import or export, and returns its id. */
@@ -469,60 +548,149 @@ export function memoryFile(name: string, body: Buffer | string): UploadFile {
 }
 
 /**
- * Chooses a file in the import dialog, which uploads it and starts a preview, and returns the
- * import's id once its report page is open. The dialog starts on **Need review** and **Keep
- * existing**.
+ * Chooses a file in the import dialog, which uploads it and reads its languages, and returns the
+ * import's id once its report page is open.
  */
 export async function startMemoryImport(
   page: Page,
   organizationSlug: string,
   memoryId: string,
   file: UploadFile,
-  options: { approved?: boolean; overwrite?: boolean } = {},
 ) {
   await openMemoryPage(page, organizationSlug, memoryId);
   await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.importAction));
-  const dialog = page.getByRole("dialog", { name: uiText(panelMessages.importDialogTitle) });
+  const dialog = page.getByRole("dialog", {
+    name: uiText(importMemoryDialogMessages.importDialogTitle),
+  });
   await dialog.waitFor({ state: "visible" });
-  if (options.approved) {
-    await chooseOption(
-      dialog,
-      uiText(panelMessages.importReviewStatusLabel),
-      uiText(panelMessages.importReviewStatusApproved),
-    );
-  }
-  if (options.overwrite) {
-    await chooseOption(
-      dialog,
-      uiText(panelMessages.importConflictModeLabel),
-      uiText(panelMessages.importConflictModeOverwrite),
-    );
-  }
   await dialog.locator('input[type="file"]').setInputFiles(file);
   return waitForReport(page);
+}
+
+/** What a person can choose on the languages step. It starts on Need review and Keep existing. */
+export type ImportChoices = { approved?: boolean; overwrite?: boolean };
+
+/** Presses the button of the languages step that previews the import. */
+export function previewImportButton(page: Page) {
+  return page.getByRole("button", {
+    name: uiText(memoryImportReviewMessages.preview),
+    exact: true,
+  });
+}
+
+/** Chooses the options of the languages step, previews, and waits for the review of that preview. */
+export async function previewMemoryImport(
+  page: Page,
+  attemptId: string,
+  choices: ImportChoices = {},
+) {
+  expect(await waitForMemoryImport(attemptId, ["preview_completed", "failed"])).toEqual({
+    status: "preview_completed",
+    failureCode: null,
+  });
+  const preview = previewImportButton(page);
+  await preview.waitFor({ state: "visible", timeout: 60_000 });
+  const report = page.getByTestId("page-translation-memory-import");
+  if (choices.approved) {
+    await pressOption(
+      report,
+      uiText(memoryImportOptionsFieldsMessages.importReviewStatusLabel),
+      uiText(memoryImportOptionsFieldsMessages.importReviewStatusApproved),
+    );
+  }
+  if (choices.overwrite) {
+    await pressOption(
+      report,
+      uiText(memoryImportOptionsFieldsMessages.importConflictModeLabel),
+      uiText(memoryImportOptionsFieldsMessages.importConflictModeOverwrite),
+    );
+  }
+  const earlier = (await readAttempt(attemptId)).completedAt;
+  await preview.click();
+  await vi.waitFor(async () => {
+    const attempt = await readAttempt(attemptId);
+    expect(attempt.status).toBe("preview_completed");
+    expect(attempt.completedAt).not.toEqual(earlier);
+  }, IMPORT_WORK);
+  await importEntriesButton(page).waitFor({ state: "visible", timeout: 60_000 });
+  return readAttempt(attemptId);
 }
 
 /** The button that writes a previewed file to the memory. */
 export function importEntriesButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(tmImportAttemptDetailMessages.importEntries),
+    name: uiText(memoryImportReportMessages.importEntries),
     exact: true,
   });
 }
 
 /**
- * Imports a file from the memory's page. It checks that the preview wrote nothing, presses
- * **Import entries**, and returns the finished import.
+ * Aligns two files on the memory's page, changes the pairs with `review`, imports the ones left
+ * selected, and returns the finished import.
+ */
+export async function alignMemoryFiles(
+  page: Page,
+  organizationSlug: string,
+  memoryId: string,
+  input: {
+    source: UploadFile;
+    target: UploadFile;
+    sourceLocale: string;
+    targetLocale: string;
+    review: () => Promise<void>;
+    /** How many pairs are selected after `review`. */
+    selected: number;
+  },
+) {
+  const before = await snapshotEntries(memoryId);
+  await openMemoryPage(page, organizationSlug, memoryId);
+  await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.alignAction));
+  await page.getByTestId("page-translation-memory-align").waitFor({ timeout: 60_000 });
+  // A chosen file replaces its input, so the first input left is always the next file's.
+  for (const file of [input.source, input.target]) {
+    await page.locator('input[type="file"]').first().setInputFiles(file);
+    await page.getByText(file.name, { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+  }
+  await chooseLocale(page, uiText(alignFilesPageMessages.sourceLocale), input.sourceLocale);
+  await chooseLocale(page, uiText(alignFilesPageMessages.targetLocale), input.targetLocale);
+  await page
+    .getByRole("button", { name: uiText(alignFilesPageMessages.align), exact: true })
+    .click();
+  await page.getByRole("table").waitFor({ timeout: 60_000 });
+  await input.review();
+  await page
+    .getByRole("button", {
+      name: uiText(alignFilesPageMessages.import, { count: input.selected }),
+      exact: true,
+    })
+    .click();
+  return confirmMemoryImport(page, memoryId, await waitForReport(page), before);
+}
+
+/**
+ * Imports a file from the memory's page, with the languages the app suggests. It checks that the
+ * preview wrote nothing, presses **Import entries**, and returns the finished import.
  */
 export async function importMemoryFile(
   page: Page,
   organizationSlug: string,
   memoryId: string,
   file: UploadFile,
-  options: { approved?: boolean; overwrite?: boolean } = {},
+  choices: ImportChoices = {},
 ) {
   const before = await snapshotEntries(memoryId);
-  const attemptId = await startMemoryImport(page, organizationSlug, memoryId, file, options);
+  const attemptId = await startMemoryImport(page, organizationSlug, memoryId, file);
+  await previewMemoryImport(page, attemptId, choices);
+  return confirmMemoryImport(page, memoryId, attemptId, before);
+}
+
+/** Presses **Import entries** once the preview is done. `before` is the memory before it began. */
+export async function confirmMemoryImport(
+  page: Page,
+  memoryId: string,
+  attemptId: string,
+  before: Awaited<ReturnType<typeof snapshotEntries>>,
+) {
   expect(await waitForMemoryImport(attemptId, ["preview_completed", "failed"])).toEqual({
     status: "preview_completed",
     failureCode: null,

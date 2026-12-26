@@ -12,126 +12,43 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState, useSyncExternalStore } from "react";
-import dynamic from "next/dynamic";
-import {
-  BookOpenTextIcon,
-  BookmarkIcon,
-  CopyIcon,
-  HeadsetIcon,
-  MinusCircleIcon,
-  TextTIcon,
-} from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useCallback } from "react";
 
-import type { InboxCurrentUser } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
+import type { InboxCurrentUser } from "@/packages/inbox/following-conversations/conversation";
 import {
   ChatDockBridge,
   ChatDockFooterControls,
   ChatDockPanelHost,
 } from "@/components/app-shell/chat-dock/chat-dock";
 import { ChatDockErrorBoundary } from "@/components/app-shell/chat-dock/chat-dock-error-boundary";
+import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 import { AiCreditFooterControl } from "@/components/billing/plan-usage-summary";
-import {
-  getCatGlossaryGuidanceServerSnapshot,
-  getCatGlossaryGuidanceStatus,
-  requestCatGlossaryGuidance,
-  subscribeCatGlossaryGuidance,
-} from "@/components/content-editor/intelligence/content-editor-glossary-guidance-event";
-import {
-  getCatIssueGuidanceServerSnapshot,
-  getCatIssueGuidanceStatus,
-  requestCatIssueGuidance,
-  subscribeCatIssueGuidance,
-} from "@/components/content-editor/issues/content-editor-issue-guidance-event";
-import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Column } from "@/components/ui/layout/column";
-import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
-import { Spinner } from "@/components/ui/spinner";
-import { SUPPORT_EMAIL } from "@/lib/support-contact";
 
-import { appShellFooterMessages } from "./app-shell-footer.messages";
+import { HelpMenu } from "./help-menu";
 
-const ContentEditorStyleGuideSheet = dynamic(
-  () =>
-    import("@/components/content-editor/style-guide/content-editor-style-guide-sheet").then(
-      (module) => ({
-        default: module.ContentEditorStyleGuideSheet,
-      }),
-    ),
-  { ssr: false },
-);
-
-const ContentEditorGuidelineSheet = dynamic(
-  () =>
-    import("@/components/content-editor/guideline/content-editor-guideline-sheet").then(
-      (module) => ({
-        default: module.ContentEditorGuidelineSheet,
-      }),
-    ),
-  { ssr: false },
-);
-
+/**
+ * The bar at the bottom of every page. In the content editor its start is about the open file, which
+ * the editor fills in, and what belongs to the workspace is at the end.
+ */
 export function AppShellFooter({
   organizationSlug,
-  projectId = null,
   showPlan,
-  showGlossaryGuidance = false,
-  showIssueGuidance = false,
-  showStyleGuide = false,
-  showGuideline = false,
-  canWriteProjects = false,
-  canManageGuidelines = false,
+  isContentEditor = false,
   currentUser,
 }: {
   organizationSlug: string;
-  projectId?: string | null;
   showPlan: boolean;
-  showGlossaryGuidance?: boolean;
-  showIssueGuidance?: boolean;
-  showStyleGuide?: boolean;
-  showGuideline?: boolean;
-  canWriteProjects?: boolean;
-  canManageGuidelines?: boolean;
+  isContentEditor?: boolean;
   currentUser?: InboxCurrentUser;
 }) {
-  const intl = useIntl();
+  const store = useAppShellStore();
+  const slotRef = useCallback(
+    (element: HTMLDivElement | null) => store.setFooterFileSlot(element),
+    [store],
+  );
   const showChatDock = Boolean(organizationSlug && currentUser);
-  const [styleGuideOpen, setStyleGuideOpen] = useState(false);
-  const [styleGuideMounted, setStyleGuideMounted] = useState(false);
-  const [guidelineOpen, setGuidelineOpen] = useState(false);
-  const [guidelineMounted, setGuidelineMounted] = useState(false);
-  const canShowGuideline = showGuideline && Boolean(projectId);
-  const canShowStyleGuide = showStyleGuide && Boolean(projectId) && !canShowGuideline;
-
-  useEffect(() => {
-    if (!canShowStyleGuide) {
-      setStyleGuideOpen(false);
-      setStyleGuideMounted(false);
-    }
-  }, [canShowStyleGuide]);
-
-  useEffect(() => {
-    if (!canShowGuideline) {
-      setGuidelineOpen(false);
-      setGuidelineMounted(false);
-    }
-  }, [canShowGuideline]);
-
-  const glossaryGuidanceStatus = useSyncExternalStore(
-    subscribeCatGlossaryGuidance,
-    getCatGlossaryGuidanceStatus,
-    getCatGlossaryGuidanceServerSnapshot,
-  );
-  const issueGuidanceStatus = useSyncExternalStore(
-    subscribeCatIssueGuidance,
-    getCatIssueGuidanceStatus,
-    getCatIssueGuidanceServerSnapshot,
-  );
 
   return (
     <footer className="fixed inset-x-0 bottom-0 z-docked flex flex-col bg-sidebar">
@@ -148,168 +65,33 @@ export function AppShellFooter({
           height="full"
           width="full"
           alignY="center"
-          paddingStart="2u"
+          alignX="spaceBetween"
+          spacing="1u"
+          paddingStart={isContentEditor ? "1u" : "2u"}
           paddingEnd="1.5u"
         >
-          <Columns spacing="1u" alignY="center" align={showPlan ? "spaceBetween" : "end"}>
-            {showPlan ? (
-              <Column width="content">
-                <AiCreditFooterControl organizationSlug={organizationSlug} />
-              </Column>
+          {isContentEditor ? (
+            <Box ref={slotRef} display="flex" flexSize="grow" height="full" minWidth="0" />
+          ) : (
+            <Box flexSize="fixed">
+              {showPlan ? <AiCreditFooterControl organizationSlug={organizationSlug} /> : null}
+            </Box>
+          )}
+          <Row spacing="0.5u" alignY="center" alignX="end" width="auto" minWidth="0">
+            {isContentEditor && showPlan ? (
+              <Box hideBelow="extraLarge">
+                <AiCreditFooterControl organizationSlug={organizationSlug} showMeter={false} />
+              </Box>
             ) : null}
-            <Column width="content">
-              <Row spacing="0.5u" alignY="center">
-                {canShowGuideline && projectId ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="compact"
-                    onClick={() => {
-                      setGuidelineMounted(true);
-                      setGuidelineOpen(true);
-                    }}
-                    aria-label={intl.formatMessage(appShellFooterMessages.guidelineAriaLabel)}
-                  >
-                    <BookmarkIcon data-icon="inline-start" />
-                    <FormattedMessage {...appShellFooterMessages.guidelineLabel} />
-                  </Button>
-                ) : null}
-                {canShowStyleGuide && projectId ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="compact"
-                    onClick={() => {
-                      setStyleGuideMounted(true);
-                      setStyleGuideOpen(true);
-                    }}
-                    aria-label={intl.formatMessage(appShellFooterMessages.styleGuideAriaLabel)}
-                  >
-                    <TextTIcon data-icon="inline-start" />
-                    <FormattedMessage {...appShellFooterMessages.styleGuideLabel} />
-                  </Button>
-                ) : null}
-                {showGlossaryGuidance ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="compact"
-                    onClick={requestCatGlossaryGuidance}
-                    aria-busy={glossaryGuidanceStatus.isLoading}
-                  >
-                    <BookOpenTextIcon data-icon="inline-start" />
-                    <FormattedMessage {...appShellFooterMessages.glossaryGuidanceLabel} />
-                    {glossaryGuidanceStatus.isLoading ? (
-                      <Spinner
-                        className="size-3.5 text-muted-foreground"
-                        aria-label={intl.formatMessage(
-                          appShellFooterMessages.glossaryGuidanceLoading,
-                        )}
-                      />
-                    ) : (
-                      <>
-                        {glossaryGuidanceStatus.matchCount > 0 ? (
-                          <span
-                            data-glossary-guidance-match-count
-                            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-muted px-1.5 text-xs font-semibold tabular-nums text-warning"
-                          >
-                            <span aria-hidden="true">{glossaryGuidanceStatus.matchCount}</span>
-                            <VisuallyHidden>
-                              <FormattedMessage
-                                {...appShellFooterMessages.glossaryGuidanceMatchCount}
-                                values={{ count: glossaryGuidanceStatus.matchCount }}
-                              />
-                            </VisuallyHidden>
-                          </span>
-                        ) : null}
-                        {glossaryGuidanceStatus.notRecommendedCount > 0 ? (
-                          <span
-                            data-glossary-guidance-not-recommended-count
-                            className="inline-flex h-5 items-center gap-0.5 rounded-full bg-destructive-muted pe-1.5 ps-1 text-xs font-semibold tabular-nums text-destructive"
-                          >
-                            <MinusCircleIcon className="size-3.5" aria-hidden="true" />
-                            <span aria-hidden="true">
-                              {glossaryGuidanceStatus.notRecommendedCount}
-                            </span>
-                            <VisuallyHidden>
-                              <FormattedMessage
-                                {...appShellFooterMessages.glossaryGuidanceNotRecommendedCount}
-                                values={{ count: glossaryGuidanceStatus.notRecommendedCount }}
-                              />
-                            </VisuallyHidden>
-                          </span>
-                        ) : null}
-                      </>
-                    )}
-                  </Button>
-                ) : null}
-                {showIssueGuidance && issueGuidanceStatus.available ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="compact"
-                    onClick={requestCatIssueGuidance}
-                    aria-label={intl.formatMessage(
-                      issueGuidanceStatus.openIssueCount > 0
-                        ? appShellFooterMessages.issueGuidanceAvailableAriaLabel
-                        : appShellFooterMessages.issueGuidanceAriaLabel,
-                      issueGuidanceStatus.openIssueCount > 0
-                        ? { count: issueGuidanceStatus.openIssueCount }
-                        : undefined,
-                    )}
-                  >
-                    <CopyIcon data-icon="inline-start" />
-                    <FormattedMessage {...appShellFooterMessages.issueGuidanceLabel} />
-                    {issueGuidanceStatus.openIssueCount > 0 ? (
-                      <Text
-                        tagName="span"
-                        numeric="tabular"
-                        size="xsmall"
-                        weight="medium"
-                        tone="critical"
-                      >
-                        {issueGuidanceStatus.openIssueCount}
-                      </Text>
-                    ) : null}
-                  </Button>
-                ) : null}
-                {showChatDock ? (
-                  <ChatDockFooterControls organizationSlug={organizationSlug} />
-                ) : null}
-                <Button
-                  variant="quiet"
-                  size="compact"
-
-                  render={<a href={`mailto:${SUPPORT_EMAIL}`} />}
-                  aria-label={intl.formatMessage(appShellFooterMessages.emailSupportAriaLabel)}
-                >
-                  <HeadsetIcon data-icon="inline-start" />
-                  <FormattedMessage {...appShellFooterMessages.supportLabel} />
-                </Button>
-              </Row>
-            </Column>
-          </Columns>
+            {showChatDock ? <ChatDockFooterControls organizationSlug={organizationSlug} /> : null}
+            {organizationSlug ? (
+              <Box hideBelow="medium">
+                <HelpMenu organizationSlug={organizationSlug} />
+              </Box>
+            ) : null}
+          </Row>
         </Box>
       </div>
-      {canShowGuideline && projectId && guidelineMounted ? (
-        <ContentEditorGuidelineSheet
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          open={guidelineOpen}
-          onOpenChange={setGuidelineOpen}
-          canWriteProjects={canWriteProjects}
-          canManageGuidelines={canManageGuidelines}
-        />
-      ) : null}
-      {canShowStyleGuide && projectId && styleGuideMounted ? (
-        <ContentEditorStyleGuideSheet
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          open={styleGuideOpen}
-          onOpenChange={setStyleGuideOpen}
-          canWriteProjects={canWriteProjects}
-        />
-      ) : null}
     </footer>
   );
 }

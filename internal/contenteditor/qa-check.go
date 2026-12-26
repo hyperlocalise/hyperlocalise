@@ -8,6 +8,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/qaenforce"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
+	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
 )
 
 const (
@@ -44,7 +45,7 @@ type QaReport struct {
 	Failed     []RevisionQaFailure `json:"failed"`
 }
 
-// defaultEditorCatQaModes matches DEFAULT_QA_POLICY in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// defaultEditorCatQaModes matches DEFAULT_QA_POLICY in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 var defaultEditorCatQaModes = map[string]bool{
 	segmentvalidate.QAModeNotLocalized:      true,
 	segmentvalidate.QAModeWhitespaceOnly:    true,
@@ -128,6 +129,7 @@ func RunQaCheck(input QaCheckInput) RevisionQaCheck {
 		MessageFormat:       segmentvalidate.ParseMessageFormat(input.Validation.MessageFormat),
 		PlaceholderPatterns: input.Validation.PlaceholderPatterns,
 		Modes:               modes,
+		CustomChecks:        qapolicy.CustomChecks(input.Policy, input.Validation.TargetLocale),
 	}) {
 		if check.Status == segmentvalidate.StatusFail || check.Status == segmentvalidate.StatusWarn {
 			failed = append(failed, RevisionQaFailure{ID: check.ID, Status: check.Status, Category: check.Category})

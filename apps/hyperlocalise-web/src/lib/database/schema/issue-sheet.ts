@@ -19,19 +19,25 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { agentRuns } from "./agents";
+import { agentRuns, workspaceAutomations } from "./agents";
 import { jobs } from "./jobs";
+import { guidelineDocuments } from "./knowledge-memory";
 import { organizations, users } from "./organizations";
+import { webhookEndpoints } from "./outbound-webhooks";
 import { projectTranslationComments, projectTranslationKeys } from "./project-strings";
+import { projectContentSyncs } from "./project-content-sync";
 import { projects } from "./projects";
 import { glossaries } from "./translation-memory";
 import { translationQaRuns } from "./translation-qa";
+import { visualWorkflowApprovalRequests } from "./visual-workflow-approvals";
+import { visualWorkflows } from "./visual-workflows";
 
 export type IssueSheetColumnConfig = {
   options?: { id: string; label: string; color?: string }[];
@@ -125,6 +131,10 @@ export const issueSheetIssues = pgTable(
     uniqueIndex("issue_sheet_issues_project_external_ref_key")
       .on(table.projectId, table.externalRef)
       .where(sql`${table.externalRef} IS NOT NULL`),
+    // QA pages look up the query that was created from each finding.
+    index("idx_issue_sheet_issues_project_qa_finding")
+      .on(table.projectId, sql`(${table.metadata} -> 'qaFinding' ->> 'findingId')`)
+      .where(sql`(${table.metadata} -> 'qaFinding' ->> 'findingId') IS NOT NULL`),
     check("issue_sheet_issues_number_check", sql`${table.number} >= 1`),
   ],
 );
@@ -199,6 +209,9 @@ export const issueSheetRowValues = pgTable(
   ],
 );
 
+export type IssueCommentAuthorKind = "user" | "agent";
+export type IssueCommentAgentReplyStatus = "queued" | "running" | "done" | "failed";
+
 /**
  * Stores discussion comments on issue sheet issues using Path Enumeration
  * (materialized path) for threaded replies without recursive CTEs.
@@ -222,6 +235,8 @@ export const issueSheetComments = pgTable(
     authorUserId: uuid("author_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
+    /** `agent` for the Hyperlocalise agent, which has no user row: `author_user_id` is then null. */
+    authorKind: text("author_kind").$type<IssueCommentAuthorKind>().notNull().default("user"),
     body: text("body").notNull(),
     mentionedUserIds: jsonb("mentioned_user_ids")
       .$type<string[]>()
@@ -251,6 +266,55 @@ export const issueSheetComments = pgTable(
       table.issueId,
     ),
     index("idx_issue_sheet_comments_parent").on(table.parentId),
+    check("issue_sheet_comments_author_kind_check", sql`${table.authorKind} in ('user', 'agent')`),
+  ],
+);
+
+/**
+ * One reply the Hyperlocalise agent owes to a comment that mentions it. go-svc writes the row with
+ * the comment and asks this app to run it (`issue-agent-reply-service.ts`). A comment gets at most
+ * one reply. `attempt` goes up on each retry, so a run that was given up on cannot post late.
+ */
+export const issueCommentAgentReplies = pgTable(
+  "issue_comment_agent_replies",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    issueId: uuid("issue_id")
+      .notNull()
+      .references(() => issueSheetIssues.id, { onDelete: "cascade" }),
+    requestCommentId: uuid("request_comment_id")
+      .notNull()
+      .references(() => issueSheetComments.id, { onDelete: "cascade" }),
+    replyCommentId: uuid("reply_comment_id").references(() => issueSheetComments.id, {
+      onDelete: "set null",
+    }),
+    requestedByUserId: uuid("requested_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    status: text("status").$type<IssueCommentAgentReplyStatus>().notNull().default("queued"),
+    attempt: integer("attempt").notNull().default(1),
+    errorCode: text("error_code"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("issue_comment_agent_replies_request_comment_key").on(table.requestCommentId),
+    index("idx_issue_comment_agent_replies_issue").on(table.issueId),
+    index("idx_issue_comment_agent_replies_reply_comment").on(table.replyCommentId),
+    check(
+      "issue_comment_agent_replies_status_check",
+      sql`${table.status} in ('queued', 'running', 'done', 'failed')`,
+    ),
   ],
 );
 
@@ -390,35 +454,114 @@ export type IssueNotificationType =
   | "job_opened"
   | "job_available"
   | "job_unclaimed"
+  /** Someone declined a task, and nobody is left who could do it (subject: the task). */
+  | "job_declined"
   | "job_completed"
   | "job_cancelled"
   | "job_due_soon"
   | "job_overdue"
+  /** The task's due date was changed or removed; for its owner. */
+  | "job_due_changed"
+  /** A manager marked the task, or some of its files, as urgent; for its owner. */
+  | "job_marked_urgent"
+  /** A task the reader made is past its due date in someone else's hands (actor: its owner). */
+  | "job_late"
+  /** A job the reader started ended with an error. */
+  | "job_failed"
   /** A reviewer sent a string back to the reader, its last translator (subject: the reason's comment). */
   | "sent_back"
+  /**
+   * The source text of approved strings the reader translated, has a task on or approved changed, so
+   * they are in review again (subject: the project, or the task they reach the strings through).
+   */
+  | "source_changed"
+  /** Someone answered the reader's query about a string of their task (subject: the task). */
+  | "query_answered"
   /** A manager approved or rejected terms the reader proposed (subject: the glossary). */
   | "glossary_proposal_approved"
-  | "glossary_proposal_rejected";
+  | "glossary_proposal_rejected"
+  /** Proposed terms wait for the reader's review: one unread for each glossary (subject: the glossary). */
+  | "glossary_proposals_waiting"
+  /** A workflow waits for the reader, or a team they are in, to approve (subject: the request). */
+  | "approval_requested"
+  /** The same request, when it is about to expire. It takes the place of the first notice. */
+  | "approval_due_soon"
+  /**
+   * Runs of a workflow or automation the reader made fail (subject: the workflow or automation). Sent
+   * once until a run works again.
+   */
+  | "run_failed"
+  /**
+   * A guideline's linked document can't be read any more (subject: the guideline). Sent once to the
+   * people who manage guidelines, until a check works again.
+   */
+  | "guideline_source_failed"
+  /** A project with open jobs is due within days, or past its due date; for localization managers. */
+  | "project_due_soon"
+  | "project_overdue"
+  /** Little or no AI credit is left (subject: the workspace). Each once per billing period, for admins. */
+  | "ai_credit_low"
+  | "ai_credit_used_up"
+  /** A webhook endpoint was switched off after too many failed deliveries; for admins. */
+  | "webhook_stopped"
+  /** A project's content sync fails. Sent once to admins, until a run works again. */
+  | "content_sync_failed";
 
 export type IssueNotificationPayload = {
   /**
    * Notification subject: the issue title, the project name for QA alerts, the job title for
-   * job notifications, or the string key for string comment notifications.
+   * job notifications, the string key for string comment notifications, the workflow or automation
+   * name for approval requests and failed runs, the project's name for its due date and content
+   * syncs, the webhook's description or host, or the workspace's name for AI credit.
    */
   issueTitle: string;
-  /** Missing for glossary notifications, which belong to no project. */
+  /** Missing for glossary and guideline notifications, approval requests and failed runs. */
   projectId?: string;
   /** Glossary proposal notifications: the glossary, and the proposed term's concept and language. */
   glossaryId?: string;
   glossaryName?: string;
   conceptId?: string;
-  /** How many proposals the review covered, when a bulk review sent one notification for all. */
+  /** How many proposals a review covered, or how many wait for the reader to review them. */
   proposalCount?: number;
   /** Why the terms were rejected: a preset reason and the reviewer's own words. */
   reasonCode?: string;
   reviewNote?: string;
+  /** `source_changed`: how many strings, in which files and on which branch. */
+  stringCount?: number;
+  sourcePaths?: string[];
+  branch?: string;
+  /**
+   * `source_changed` and `glossary_proposals_waiting`: the time of the newest change or proposal it
+   * covers; the next one starts after it.
+   */
+  changedUntil?: string;
+  /** The query a `query_answered` notification is about; its subject is the reader's task. */
+  queryId?: string;
+  /** The Inbox conversation an approval request is answered in. */
+  interactionId?: string;
+  /** `guideline_source_failed`: the guideline. Its reason is in `errorCode`. */
+  guidelineDocumentId?: string;
+  /** `run_failed`: the workflow or automation, the run and what went wrong. */
+  visualWorkflowId?: string;
+  automationId?: string;
+  runId?: string;
+  errorMessage?: string;
+  /** `content_sync_failed`: the sync and the service it reads. Its reason is in `errorCode`. */
+  contentSyncId?: string;
+  syncProvider?: string;
+  /** `project_due_soon` and `project_overdue`: jobs still open when it was sent. */
+  openJobCount?: number;
   jobKind?: string;
+  /** `job_declined`: why, in the words of the person who declined. */
+  declineReason?: string;
+  /** A task that is new to the reader: the source words of its strings, each string once. */
+  wordCount?: number;
   dueAt?: string | null;
+  /** `job_due_changed`: the due date the reader was last told, null when there was none. */
+  previousDueAt?: string | null;
+  /** `job_marked_urgent`: whether the whole task is urgent, and which of its files are. */
+  urgent?: boolean;
+  urgentFiles?: { id: string; path: string }[];
   targetLocale?: string | null;
   targetLocales?: string[];
   translationKeyId?: string;
@@ -431,6 +574,8 @@ export type IssueNotificationPayload = {
   errorCode?: string | null;
   commentId?: string;
   commentExcerpt?: string;
+  /** `agent` when the Hyperlocalise agent did it. The notification then has no actor user. */
+  actorKind?: "agent";
   previousStatus?: string;
   nextStatus?: string;
   /** A `sent_back` notification's task that the send back opened again for the reader. */
@@ -471,7 +616,8 @@ export const issueSheetSubscriptions = pgTable(
 /**
  * In-app inbox notifications for Issue Sheet activity (assignment, mentions,
  * comments, and relevant changes for subscribers), QA scan alerts, tasks, string comments and
- * glossary proposals. Every row references exactly one subject.
+ * glossary proposals. Every row references exactly one subject, except `source_changed`, which can be
+ * about its project alone.
  */
 export const issueNotifications = pgTable(
   "issue_notifications",
@@ -480,7 +626,8 @@ export const issueNotifications = pgTable(
     organizationId: uuid("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    // Null only for glossary notifications: a glossary belongs to the organization, not a project.
+    // Null only for glossaries, guidelines, approval requests, failed runs, webhooks and AI credit,
+    // which belong to the organization.
     projectId: text("project_id").references(() => projects.id, { onDelete: "cascade" }),
     recipientUserId: uuid("recipient_user_id")
       .notNull()
@@ -496,6 +643,25 @@ export const issueNotifications = pgTable(
       { onDelete: "cascade" },
     ),
     glossaryId: uuid("glossary_id").references(() => glossaries.id, { onDelete: "cascade" }),
+    approvalRequestId: uuid("approval_request_id").references(
+      () => visualWorkflowApprovalRequests.id,
+      { onDelete: "cascade" },
+    ),
+    visualWorkflowId: uuid("visual_workflow_id").references(() => visualWorkflows.id, {
+      onDelete: "cascade",
+    }),
+    automationId: uuid("automation_id").references(() => workspaceAutomations.id, {
+      onDelete: "cascade",
+    }),
+    guidelineDocumentId: uuid("guideline_document_id").references(() => guidelineDocuments.id, {
+      onDelete: "cascade",
+    }),
+    webhookEndpointId: uuid("webhook_endpoint_id").references(() => webhookEndpoints.id, {
+      onDelete: "cascade",
+    }),
+    contentSyncId: uuid("content_sync_id").references(() => projectContentSyncs.id, {
+      onDelete: "cascade",
+    }),
     type: text("type").$type<IssueNotificationType>().notNull(),
     dedupeKey: text("dedupe_key").notNull(),
     payload: jsonb("payload")
@@ -504,6 +670,8 @@ export const issueNotifications = pgTable(
       .default(sql`'{}'::jsonb`),
     readAt: timestamp("read_at", { withTimezone: true }),
     emailedAt: timestamp("emailed_at", { withTimezone: true }),
+    /** Sent to the reader in Slack, or not wanted there. */
+    slackedAt: timestamp("slacked_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -527,13 +695,19 @@ export const issueNotifications = pgTable(
     index("idx_issue_notifications_translation_comment").on(table.translationCommentId),
     check(
       "issue_notifications_single_subject",
-      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}) = 1`,
+      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}, ${table.approvalRequestId}, ${table.visualWorkflowId}, ${table.automationId}, ${table.guidelineDocumentId}, ${table.webhookEndpointId}, ${table.contentSyncId}) = case when ${table.type} in ('project_due_soon', 'project_overdue', 'ai_credit_low', 'ai_credit_used_up') or (${table.type} = 'source_changed' and ${table.jobId} is null) then 0 else 1 end`,
     ),
     check(
-      "issue_notifications_project_or_glossary",
-      sql`${table.projectId} is not null or ${table.glossaryId} is not null`,
+      "issue_notifications_project_or_organization_subject",
+      sql`${table.projectId} is not null or ${table.glossaryId} is not null or ${table.approvalRequestId} is not null or ${table.visualWorkflowId} is not null or ${table.automationId} is not null or ${table.guidelineDocumentId} is not null or ${table.webhookEndpointId} is not null or ${table.type} in ('ai_credit_low', 'ai_credit_used_up')`,
     ),
     index("idx_issue_notifications_glossary").on(table.glossaryId),
+    index("idx_issue_notifications_approval_request").on(table.approvalRequestId),
+    index("idx_issue_notifications_visual_workflow").on(table.visualWorkflowId),
+    index("idx_issue_notifications_automation").on(table.automationId),
+    index("idx_issue_notifications_guideline_document").on(table.guidelineDocumentId),
+    index("idx_issue_notifications_webhook_endpoint").on(table.webhookEndpointId),
+    index("idx_issue_notifications_content_sync").on(table.contentSyncId),
     index("idx_issue_notifications_email_digest").on(
       table.emailedAt,
       table.readAt,
@@ -542,7 +716,34 @@ export const issueNotifications = pgTable(
   ],
 );
 
-export type UserNotificationEmailFormat = "digest" | "immediate";
+/** `digest` groups the updates of each 15 minutes, `daily` those of a day into one morning email. */
+export const USER_NOTIFICATION_EMAIL_FORMATS = ["digest", "immediate", "daily"] as const;
+export type UserNotificationEmailFormat = (typeof USER_NOTIFICATION_EMAIL_FORMATS)[number];
+
+/** What a notification is about, as people choose it. The types in each: `notification-choices.ts`. */
+export const NOTIFICATION_GROUPS = [
+  "tasks",
+  "claimable",
+  "mentions",
+  "queries",
+  "qa",
+  "glossaries",
+  "projects",
+  "workspace",
+] as const;
+export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number];
+
+/** Slack starts with the few things that can't wait: tasks, mentions and a workspace in trouble. */
+export const DEFAULT_SLACK_OFF: NotificationGroup[] = [
+  "claimable",
+  "queries",
+  "qa",
+  "glossaries",
+  "projects",
+];
+
+/** How much someone hears of one project. Without a row they hear of everything. */
+export type ProjectNotificationLevel = "mentions" | "muted";
 
 /**
  * Account-scoped preferences for Issue Sheet Inbox email delivery.
@@ -560,8 +761,64 @@ export const userNotificationPreferences = pgTable("user_notification_preference
   // Whether to hear about tasks the person can claim (`job_available`). Not only email: off
   // means no Inbox notice either.
   availableTasksEnabled: boolean("available_tasks_enabled").notNull().default(true),
+  // Groups the person turned off for a channel. A new group or type is therefore on for everyone.
+  // The notifications are still made, and hidden or not emailed.
+  inboxOff: text("inbox_off").array().$type<NotificationGroup[]>().notNull().default([]),
+  emailOff: text("email_off").array().$type<NotificationGroup[]>().notNull().default([]),
+  slackOff: text("slack_off")
+    .array()
+    .$type<NotificationGroup[]>()
+    .notNull()
+    .default(DEFAULT_SLACK_OFF),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()
     .$onUpdateFn(() => new Date()),
 });
+
+/** Projects someone hears less of, in the Inbox and by email. */
+export const userProjectNotificationLevels = pgTable(
+  "user_project_notification_levels",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    level: text("level").$type<ProjectNotificationLevel>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.projectId] }),
+    index("idx_user_project_notification_levels_project").on(table.projectId),
+    check("user_project_notification_levels_level", sql`${table.level} in ('mentions', 'muted')`),
+  ],
+);
+
+/**
+ * People who get their notifications as Slack direct messages, for each workspace. The team is the
+ * Slack workspace they were found in: when an admin connects another one, this no longer counts.
+ */
+export const userSlackConnections = pgTable(
+  "user_slack_connections",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    slackTeamId: text("slack_team_id").notNull(),
+    slackUserId: text("slack_user_id").notNull(),
+    /** Only what happens after this is sent. */
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.organizationId] }),
+    index("idx_user_slack_connections_organization").on(table.organizationId),
+  ],
+);

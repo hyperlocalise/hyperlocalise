@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -130,16 +131,17 @@ type glossaryHistoryInput struct {
 	cascade bool
 }
 
-func appendGlossaryHistory(ctx context.Context, db dictionaryDB, event glossaryHistoryInput) error {
-	if event.eventType == "updated" && len(event.changes) == 0 {
-		return nil
-	}
-	if event.changes == nil {
-		event.changes = []glossaryHistoryChange{}
+// encodedGlossaryHistory is a history event's JSON columns.
+type encodedGlossaryHistory struct{ changedFields, changes, attributes string }
+
+func (event glossaryHistoryInput) encode() (encodedGlossaryHistory, error) {
+	changes := event.changes
+	if changes == nil {
+		changes = []glossaryHistoryChange{}
 	}
 	attributes := map[string]any{"resourceKind": event.resourceKind}
-	changedFields := make([]string, 0, len(event.changes))
-	for _, change := range event.changes {
+	changedFields := make([]string, 0, len(changes))
+	for _, change := range changes {
 		changedFields = append(changedFields, change.Field)
 		value := change.After
 		if value == nil {
@@ -157,13 +159,26 @@ func appendGlossaryHistory(ctx context.Context, db dictionaryDB, event glossaryH
 	}
 	changedFieldsJSON, err := json.Marshal(changedFields)
 	if err != nil {
-		return err
+		return encodedGlossaryHistory{}, err
 	}
-	changesJSON, err := json.Marshal(event.changes)
+	changesJSON, err := json.Marshal(changes)
 	if err != nil {
-		return err
+		return encodedGlossaryHistory{}, err
 	}
 	attributesJSON, err := json.Marshal(attributes)
+	if err != nil {
+		return encodedGlossaryHistory{}, err
+	}
+	return encodedGlossaryHistory{string(changedFieldsJSON), string(changesJSON), string(attributesJSON)}, nil
+}
+
+// appendGlossaryHistory records an event, and logs a changed concept for the open editors that show
+// its terms. Call it in the transaction that writes the change.
+func appendGlossaryHistory(ctx context.Context, db dictionaryDB, event glossaryHistoryInput) error {
+	if event.eventType == "updated" && len(event.changes) == 0 {
+		return nil
+	}
+	encoded, err := event.encode()
 	if err != nil {
 		return err
 	}
@@ -177,9 +192,58 @@ values ($1,$2,nullif($3,'')::uuid,nullif($4,'')::uuid,$5,'user',nullif($6,'')::u
   || coalesce((select jsonb_build_object('term', t.term, 'locale', t.locale) from glossary_terms t where t.id=nullif($4,'')::uuid),'{}'::jsonb)
   || $11::jsonb)`,
 		event.organizationID, event.glossaryID, event.conceptID, event.termID, event.eventType, event.actorUserID, max(event.version, 1), event.reason,
-		string(changedFieldsJSON), string(changesJSON), string(attributesJSON),
+		encoded.changedFields, encoded.changes, encoded.attributes,
 	)
-	return err
+	if err != nil || event.conceptID == "" || event.cascade {
+		return err
+	}
+	log := languagelog.Log{OrganizationID: event.organizationID, UserID: event.actorUserID}
+	return log.Concepts(ctx, db, event.glossaryID, event.conceptID)
+}
+
+// appendAddedGlossaryConceptsHistory records many new concepts and their terms with one statement,
+// and logs the concepts for the open editors that show their terms.
+func appendAddedGlossaryConceptsHistory(ctx context.Context, db dictionaryDB, actor glossaryActor, glossaryID string, concepts []glossaryConceptRecord) error {
+	var conceptIDs, termIDs, eventTypes, changedFields, changes, attributes []string
+	added := make([]string, 0, len(concepts))
+	add := func(event glossaryHistoryInput) error {
+		encoded, err := event.encode()
+		if err != nil {
+			return err
+		}
+		conceptIDs = append(conceptIDs, event.conceptID)
+		termIDs = append(termIDs, event.termID)
+		eventTypes = append(eventTypes, event.eventType)
+		changedFields = append(changedFields, encoded.changedFields)
+		changes = append(changes, encoded.changes)
+		attributes = append(attributes, encoded.attributes)
+		return nil
+	}
+	for _, concept := range concepts {
+		added = append(added, concept.ID)
+		if err := add(glossaryHistoryInput{
+			conceptID: concept.ID, resourceKind: "concept", eventType: "created",
+			changes: diffGlossaryHistoryFields(nil, glossaryConceptHistorySnapshot(concept), glossaryConceptHistoryFields),
+		}); err != nil {
+			return err
+		}
+		for _, term := range concept.Terms {
+			if err := add(glossaryHistoryInput{
+				conceptID: concept.ID, termID: term.ID, resourceKind: "term", eventType: glossaryTermAddedEvent(term), cascade: true,
+				attributes: map[string]any{"primaryTerm": concept.PrimaryTerm},
+				changes:    diffGlossaryHistoryFields(nil, glossaryTermHistorySnapshot(term), glossaryTermHistoryFields),
+			}); err != nil {
+				return err
+			}
+		}
+	}
+	if _, err := db.Exec(ctx, `insert into glossary_history_events (organization_id, glossary_id, concept_id, term_id, event_type, actor_kind, actor_user_id, version, changed_fields, changes, attributes)
+select $1::uuid, $2::uuid, e.concept_id::uuid, nullif(e.term_id,'')::uuid, e.event_type, 'user', $3::uuid, 1, e.changed_fields::jsonb, e.changes::jsonb, e.attributes::jsonb
+from unnest($4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[]) as e(concept_id, term_id, event_type, changed_fields, changes, attributes)`,
+		actor.organizationID, glossaryID, actor.userID, conceptIDs, termIDs, eventTypes, changedFields, changes, attributes); err != nil {
+		return err
+	}
+	return actor.languageLog().Concepts(ctx, db, glossaryID, added...)
 }
 
 // appendGlossaryTermHistory records a term that was added, as "created" or "proposed".
@@ -321,6 +385,11 @@ var (
 	glossaryHistoryPrimarySQL = glossaryHistoryAttributeSQL("primaryTerm", `c.primary_term`)
 )
 
+// glossaryHistoryReadableSQL leaves out the events of terms outside a reader's languages, given as
+// ?. An event that moved a term from one of the other languages holds its text there too.
+var glossaryHistoryReadableSQL = `(e.term_id is null or (` + glossaryHistoryLocaleSQL + `=any(?::text[])
+  and not exists(select 1 from jsonb_array_elements(e.changes) ch where ch->>'field'='locale' and ch->>'before'<>all(?::text[]))))`
+
 const glossaryHistoryFromSQL = ` from glossary_history_events e
 left join users u on u.id=e.actor_user_id
 left join glossary_terms t on t.id=e.term_id
@@ -328,11 +397,14 @@ left join glossary_concepts c on c.id=e.concept_id`
 
 // glossaryHistoryWhere builds the filters the history page, the activity feed and its CSV export
 // share.
-func glossaryHistoryWhere(query url.Values, glossaryID string) (string, []any, error) {
-	where, args := `e.glossary_id=$1`, []any{glossaryID}
+func glossaryHistoryWhere(query url.Values, g glossaryRecord) (string, []any, error) {
+	where, args := `e.glossary_id=$1`, []any{g.ID}
 	add := func(clause string, value any) {
 		args = append(args, value)
 		where += ` and ` + strings.ReplaceAll(clause, "?", "$"+strconv.Itoa(len(args)))
+	}
+	if g.readLocales != nil {
+		add(glossaryHistoryReadableSQL, g.readLocales)
 	}
 	for param, clause := range map[string]string{
 		"conceptId": `e.concept_id=?`, "termId": `e.term_id=?`, "actorUserId": `e.actor_user_id=?`,
@@ -378,7 +450,7 @@ func glossaryHistoryWhere(query url.Values, glossaryID string) (string, []any, e
 	if search := trimGlossaryInput(query.Get("search")); search != "" {
 		add(`(e.event_type ilike ? or e.actor_kind ilike ? or coalesce(e.reason,'') ilike ?
  or coalesce(u.first_name,'') ilike ? or coalesce(u.last_name,'') ilike ?
- or e.changed_fields::text ilike ? or e.changes::text ilike ? or e.attributes::text ilike ?)`, "%"+search+"%")
+ or e.changed_fields::text ilike ? or e.changes::text ilike ? or e.attributes::text ilike ?)`, containsPattern(search))
 	}
 	return where, args, nil
 }
@@ -442,7 +514,7 @@ func (api *glossaryAPI) pageGlossaryHistory(r *http.Request, g glossaryRecord) (
 	if err != nil {
 		return nil, 0, err
 	}
-	where, args, err := glossaryHistoryWhere(r.URL.Query(), g.ID)
+	where, args, err := glossaryHistoryWhere(r.URL.Query(), g)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -505,7 +577,7 @@ func (api *glossaryAPI) exportGlossaryHistoryRoute(r *http.Request, actor glossa
 	if err != nil {
 		return nil, 0, err
 	}
-	where, args, err := glossaryHistoryWhere(r.URL.Query(), g.ID)
+	where, args, err := glossaryHistoryWhere(r.URL.Query(), g)
 	if err != nil {
 		return nil, 0, err
 	}

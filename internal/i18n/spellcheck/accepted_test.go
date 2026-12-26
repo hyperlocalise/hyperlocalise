@@ -66,7 +66,7 @@ func TestNormalizeWord(t *testing.T) {
 		_, ok := NormalizeWord(invalid)
 		require.False(t, ok, invalid)
 	}
-	for _, valid := range []string{"Hyper Localise", "Node.js", "AT&T", ".NET", "Windows 11"} {
+	for _, valid := range []string{"Hyper Localise", "Node.js", "AT&T", ".NET", "Windows 11", "Intel·ligent"} {
 		word, ok := NormalizeWord(valid)
 		require.True(t, ok, valid)
 		require.Equal(t, valid, word)

@@ -13,12 +13,10 @@
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorSegmentEditsMessages } from "@/components/content-editor/segment/content-editor-segment-edits.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSegmentEditsMessages } from "@/packages/content-editor/changing-strings/split-and-join.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { db, schema } from "@/lib/database/client";
 import { segmentJoinText } from "@/lib/projects/files/segment-edits";
 
@@ -107,6 +105,7 @@ function joinedRow(page: Page) {
 describe("splitting and joining segments", () => {
   useE2eBrowser();
 
+  // @journey editor.split
   it(
     "splits a segment before a word, opens the first part, and joins the parts back",
     async () => {
@@ -126,6 +125,7 @@ describe("splitting and joining segments", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.split
   it(
     "joins two paragraphs, and splits them again only where they meet",
     async () => {
@@ -142,6 +142,7 @@ describe("splitting and joining segments", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.split
   it(
     "keeps the join point in a translation, and preserves it when joined again",
     async () => {
@@ -162,7 +163,7 @@ describe("splitting and joining segments", () => {
       await page.keyboard.type("Le vif renard brun");
       await page.keyboard.press("Enter");
       await page.keyboard.type("saute par-dessus le chien.");
-      await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
       const saved = [
         {
           text: segmentJoinText(["Le vif renard brun", "saute par-dessus le chien."]),
@@ -187,6 +188,7 @@ describe("splitting and joining segments", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.split.upload
   it(
     "keeps a split when the file is uploaded again, until its paragraph changes",
     async () => {
@@ -209,6 +211,7 @@ describe("splitting and joining segments", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.split.file
   it.each([
     { extension: ".md", source: markdownDocument, translated: markdownDocument },
     {
@@ -264,6 +267,7 @@ describe("splitting and joining segments", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.split.refused
   it(
     "does not offer to split or join the strings of a resource file",
     async () => {

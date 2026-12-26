@@ -13,7 +13,7 @@
 import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { MailchimpResourceTree } from "./mailchimp-resource-tree";
 
@@ -34,7 +34,7 @@ const library = {
       reason: "drag-and-drop (import campaigns or HTML templates instead)",
     },
   ],
-  warnings: ["Care guide is drag-and-drop — import the campaign instead."],
+  warnings: ["Care guide is drag-and-drop. Import the campaign instead."],
 };
 
 const emptyLibrary = {
@@ -97,9 +97,11 @@ export const ReadOnly: Story = {
 export const NotConnected: Story = {
   args: { connected: false, enabled: false },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("Connect Mailchimp in Integrations before choosing content."),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByText("Connect Mailchimp in Integrations before choosing content."),
+      ).toBeVisible(),
+    );
   },
 };
 

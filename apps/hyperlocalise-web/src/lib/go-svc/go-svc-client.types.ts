@@ -10,12 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AiDisabledBy } from "@/lib/ai/ai-policy";
 import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
-import type { ProjectIcon } from "@/lib/projects/project-icon";
-import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
-import type { QaScoringPolicy } from "@/lib/qa/qa-scoring";
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
+import type { QaCheckPolicy, QaCustomCheck } from "@/packages/qa/setting-checks/qa-policy";
+import type { QaScoringPolicy } from "@/packages/qa/setting-checks/qa-scoring";
+
+import type { AccountAvailabilityPeriod } from "./go-svc-account-api";
 
 export type GoSvcQueryValue = string | number | boolean | null | undefined;
 export type GoSvcQuery = Record<string, GoSvcQueryValue | readonly GoSvcQueryValue[]>;
@@ -163,11 +166,14 @@ export type WorkspaceSettingsRecord = {
   lifecycleStatus: "active" | "archived" | "deprecated";
   archivedAt: string | null;
   identityProvider: string;
+  /** AI is off for the whole workspace. */
+  aiDisabled: boolean;
 };
 
 export type UpdateWorkspaceBody = {
   name?: string;
   slug?: string;
+  aiDisabled?: boolean;
 };
 
 export type UpdateWorkspaceResponse = {
@@ -350,6 +356,43 @@ export type ReviewGlossaryProposalsBody = {
   note?: string;
 };
 
+export type GlossaryTermCandidateExample = {
+  /** The source text around the term, cut to a readable length. */
+  before: string;
+  match: string;
+  after: string;
+  projectName: string;
+  sourcePath: string | null;
+  key: string;
+};
+
+/** A word or phrase that comes back often in the source text and is not in the glossary yet. */
+export type GlossaryTermCandidate = {
+  term: string;
+  occurrences: number;
+  strings: number;
+  examples: GlossaryTermCandidateExample[];
+};
+
+export type GlossaryTermCandidatesQuery = {
+  projectId?: string;
+  /** Needs `projectId`. */
+  sourcePath?: string;
+  minOccurrences?: number;
+  maxWords?: number;
+};
+
+export type GlossaryTermCandidatesResponse = {
+  candidates: GlossaryTermCandidate[];
+  total: number;
+  ignoredCount: number;
+  scannedStrings: number;
+  /** The projects hold more text than one search reads. */
+  truncated: boolean;
+};
+
+export type GlossaryIgnoredTerm = { term: string; ignoredAt: string; ignoredBy: string | null };
+
 export type GlossaryHistoryCategory =
   | "review"
   | "proposal"
@@ -531,6 +574,35 @@ export type MemoryRecord = {
   updatedAt: string;
 } & GoSvcRecord;
 
+export type MemorySource = "native" | "external_tms";
+
+export type MemorySourceTotals = Record<MemorySource, number>;
+
+export type MemoryListQuery = GoSvcPageQuery & {
+  search?: string;
+  /** `all` also looks in the languages and projects of a memory. It is `name` when left out. */
+  searchIn?: "name" | "all";
+  /** With `searchIn: "all"`, the languages whose name was typed, at most 50. */
+  searchLocale?: readonly string[];
+  source?: MemorySource;
+  projectId?: string;
+  /** With `projectId`, also the memories synced from the TMS project it is linked to. */
+  linkedProject?: boolean;
+  provider?: string;
+  syncState?: string;
+  access?: "edit" | "view";
+  hasDrafts?: boolean;
+};
+
+export type MemoryLibraryTotals = {
+  memories: MemorySourceTotals;
+  /** Leaves out the memories whose TMS reports no count, which `uncountedMemories` counts. */
+  units: number;
+  uncountedMemories: number;
+  /** The projects that use at least one of the memories, each once. */
+  projects: number;
+};
+
 export type MemoryEntryListQuery = GoSvcPageQuery & {
   cursor?: string;
   search?: string;
@@ -623,6 +695,42 @@ export type MemoryEntryPage = {
   pagination: { limit: number; returned: number; hasMore: boolean };
 };
 
+/** A find and replace in the entries of a memory that match the filters. */
+export type MemoryEntryReplaceRequest = {
+  find: string;
+  replace: string;
+  /** The text to change. */
+  field: "target" | "source" | "both";
+  matchCase: boolean;
+  wholeWord: boolean;
+  filters: Record<string, string>;
+};
+
+export type MemoryEntryReplacePreview = {
+  /** How many entries the replace would change. */
+  matching: number;
+  /** How many have the text but stay as they are: they would be empty, too long, or lose markup. */
+  skipped: number;
+  /** How many of those stay because a placeholder or tag would change. */
+  skippedMarkup?: number;
+  /** More entries have the text than one preview reads. A replace still reaches all of them. */
+  truncated: boolean;
+  /** To send back with the replace, which leaves entries changed after it alone. */
+  asOf: string;
+  samples: {
+    id: string;
+    sourceLocale: string;
+    targetLocale: string;
+    sourceText: string;
+    targetText: string;
+    /** The new text of the field. For both, see replacedSource and replacedTarget. */
+    replacedText: string;
+    /** The new texts, null for one that stays the same. */
+    replacedSource?: string | null;
+    replacedTarget?: string | null;
+  }[];
+};
+
 export type MemoryEntryReviewSummary = {
   pending: number;
   rejected: number;
@@ -648,8 +756,57 @@ export type MemoryProject = {
   role: MemoryAttachmentRole;
   /** A Master TM promotes approved translations when a task chain finishes. */
   autoPromote: boolean;
+  /** Points taken off the memory's match scores in this project, 0 to 50. */
+  matchPenalty: number;
   sourceLocale: string | null;
   targetLocales: string[];
+  /** Every memory the project uses, first the one that wins. */
+  memories?: MemoryProjectMemory[];
+};
+
+/** One of the memories a project uses. */
+export type MemoryProjectMemory = { memoryId: string; name: string; priority: number };
+
+/** Lets the editor suggest matches in `fallbackLocale` where `locales` have none. */
+export type MemoryLocaleFallback = {
+  locales: string[];
+  fallbackLocale: string;
+  enabled: boolean;
+};
+
+/** How a memory makes suggestions in the editor and what projects add to it. */
+export type MemorySettings = {
+  suggestionMinScore: number;
+  draftPenalty: number;
+  autoAddFromProjects: boolean;
+  localeFallbacks: MemoryLocaleFallback[];
+};
+
+/** A project that does not use the memory yet. */
+export type AssignableMemoryProject = {
+  projectId: string;
+  projectName: string;
+  sourceLocale: string | null;
+  targetLocales: string[];
+  /** The memories it uses now, first the one that wins. */
+  memories: { memoryId: string; name: string }[];
+};
+
+/** How a project uses a memory. Fields left out keep an existing attachment's value. */
+export type MemoryAttachmentChange = {
+  projectId: string;
+  role?: MemoryAttachmentRole;
+  autoPromote?: boolean;
+  /** Points taken off the memory's match scores in this project, 0 to 50. */
+  matchPenalty?: number;
+};
+
+export type MemorySaveProjectsBody = {
+  attach?: MemoryAttachmentChange[];
+  update?: MemoryAttachmentChange[];
+  detach?: string[];
+  /** The whole memory order of a project. It must hold exactly the memories the project uses. */
+  orders?: { projectId: string; memoryIds: string[] }[];
 };
 
 /** One memory attached to a project, as the project's settings list it. */
@@ -662,6 +819,8 @@ export type ProjectMemoryAttachment = {
   writable: boolean;
   role: MemoryAttachmentRole;
   autoPromote: boolean;
+  /** Points taken off the memory's match scores in this project, 0 to 50. */
+  matchPenalty: number;
   /** On a Master TM, the approved translations it does not hold yet; null otherwise. */
   pendingPromotionCount: number | null;
 };
@@ -761,6 +920,10 @@ export type MemoryImportQueueRequest = {
   reviewStatus?: MemoryImportReviewStatus;
   /** Applying a preview keeps the preview's value unless this is set. */
   conflictMode?: MemoryImportConflictMode;
+  /** Where each language of the file is saved, or null to skip it. Only with a preview. */
+  localeMapping?: Record<string, string | null>;
+  /** The preview's `completedAt`. Refused with 409 when the preview has run again since. */
+  previewedAt?: string;
 };
 
 export type MemoryExportQuery = {
@@ -786,6 +949,8 @@ export type MemoryImportCancelResponse = {
   operation: "import";
   mode: "cancel";
   status: "failed";
+  /** The memory was made for this import and was still empty, so it is gone too. */
+  memoryDeleted?: boolean;
 };
 
 export type MemoryInterchangeDownloadUrl = {
@@ -802,6 +967,8 @@ export type TeamRecord = {
   name: string;
   /** An outside vendor's team: its people reach only the tasks they own. */
   isVendor: boolean;
+  /** AI is off for every project the team owns. */
+  aiDisabled: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -839,6 +1006,8 @@ export type MemberRecord = {
   status: "active" | "invited";
   canUpdateRole?: boolean;
   canRemove?: boolean;
+  /** When they are away or have time, now or within two weeks. */
+  availability?: AccountAvailabilityPeriod[];
 };
 
 export type MemberManagement = {
@@ -868,7 +1037,9 @@ export type ApiKeyPermission =
   | "files:write"
   | "memories:read"
   | "memories:write"
-  | "reports:read";
+  | "reports:read"
+  | "evals:read"
+  | "evals:write";
 
 export type ApiKeyOwner = {
   userId: string;
@@ -947,6 +1118,12 @@ export type GoSvcIssueSheetIssue = {
   isWatching: boolean;
   /** False when the person may read the query but not change it. */
   canEdit?: boolean;
+  /** The issue this query, or the QA finding it was made from, was sent to Linear as. */
+  linearIssue?: { identifier: string; url: string } | null;
+  /** The same in Jira. */
+  jiraIssue?: { identifier: string; url: string } | null;
+  /** The person may send the project's queries to Linear and Jira. Only on a single query. */
+  canSendToIssueTracker?: boolean;
   priority?: string | null;
 };
 
@@ -1081,6 +1258,8 @@ export type ValidateSegmentBody = {
   messageFormat?: string;
   /** The file's custom placeholder regular expressions. */
   placeholderPatterns?: readonly string[];
+  /** The project's own QA rules. */
+  customChecks?: readonly QaCustomCheck[];
   modes?: readonly string[];
   targetLocale?: string;
   acceptedWords?: readonly string[];
@@ -1107,6 +1286,28 @@ export type RenderTranslationFileRequest = {
    * answers `422 skip_untranslated_unsupported` for formats it cannot do this for.
    */
   skipUntranslated?: boolean;
+  /** The approved keys of `values`. Trados and memoQ files record it on the segment. */
+  approvedKeys?: string[];
+};
+
+/** A segment of a Trados or memoQ file that is translated or locked. */
+export type BilingualDocumentSegment = {
+  key: string;
+  /** Empty for a locked segment without a translation. */
+  target: string;
+  /** A translator or reviewer confirmed the translation in their tool. */
+  confirmed: boolean;
+  locked: boolean;
+};
+
+export type ReadTranslationFileResponse = {
+  entries: unknown;
+  /** Only for Trados and memoQ files. */
+  bilingual?: {
+    sourceLocale: string;
+    targetLocale: string;
+    segments: BilingualDocumentSegment[];
+  };
 };
 
 /** The "request" part of an extract; the file's bytes go in their own part. */
@@ -1154,6 +1355,8 @@ export type ProjectRecord = {
   defaultJobTemplateId?: string | null;
   /** The icon people picked. Null shows one picked from the project ID. */
   icon?: ProjectIcon | null;
+  /** When the whole project is due. Null for no date. */
+  dueAt?: string | null;
   /** True once the project has strings, translations or source files; the source locale is fixed. */
   sourceLocaleLocked?: boolean;
 } & GoSvcRecord;
@@ -1167,6 +1370,12 @@ export type CreateProjectBody = {
   targetLocales?: string[];
   /** Starts the project from a template. Fields left out come from the template. */
   templateId?: string;
+  /** Starts the project with another project's settings. Fields left out come from it. */
+  copyFromProjectId?: string;
+  /** Also shares the copy with the teams and people that project is shared with. */
+  copyAccess?: boolean;
+  /** When the whole project is due. */
+  dueAt?: string;
 };
 
 /** A saved starting point for native projects. */
@@ -1181,7 +1390,11 @@ export type ProjectTemplateRecord = {
   teamId: string | null;
   automaticallyGroupIdenticalStrings: boolean;
   sourceTextEditable: boolean;
+  /** Older go-svc builds leave it out; treat that as off. */
+  sourceReviewRequired?: boolean;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
+  /** Older go-svc builds leave it out; treat that as `any`. */
+  deliveryRequirement?: ProjectDeliveryRequirement;
   /** How new projects' translation jobs fill strings before the model runs. */
   pretranslation: PretranslationPolicy;
   /** Highest priority first. */
@@ -1227,6 +1440,8 @@ export type UpdateProjectBody = {
   defaultJobTemplateId?: string | null;
   /** The project icon, or null to go back to the one picked from the project ID. */
   icon?: ProjectIcon | null;
+  /** When the whole project is due, or null for no date. Open jobs due with it move along. */
+  dueAt?: string | null;
 };
 
 export type ProjectLocaleProgressCounts = {
@@ -1246,12 +1461,37 @@ export type ProjectLocaleProgressRow = {
 
 export type ApprovedTranslationsOnSourceChange = "stay_approved" | "needs_review";
 
+/** The strings of a project whose source text waits for approval, on one branch. */
+export type ProjectSourceReview = {
+  required: boolean;
+  waitingCount: number;
+  /** Every string left to translate waits, so there is no translation to start. */
+  blocksTranslation: boolean;
+  /** Whether this person may approve source text. */
+  canReview: boolean;
+};
+
+/**
+ * What a translation needs before it leaves the project. `any` leaves it to each way out; the
+ * review values also ask for an approval, and for finished review tasks by different people.
+ */
+export type ProjectDeliveryRequirement = "any" | "approved" | "one_review" | "two_reviews";
+
 export type ProjectContentEditorBehavior = {
   automaticallyGroupIdenticalStrings: boolean;
   groupingRevision: number;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
+  /** Older go-svc builds leave it out; treat that as `any`. */
+  deliveryRequirement?: ProjectDeliveryRequirement;
   /** Whether source text may be edited in the platform, not only in the files. */
   sourceTextEditable: boolean;
+  /**
+   * Whether source text waits for approval before it is translated. Older go-svc builds leave it
+   * out; treat that as off.
+   */
+  sourceReviewRequired?: boolean;
+  /** Whether this person may approve source text. */
+  canReviewSource?: boolean;
   canManage: boolean;
   /** Whether this person may edit source text in the content editor now. */
   canEditSourceText: boolean;
@@ -1264,6 +1504,10 @@ export type ProjectContentEditorBehavior = {
   canFindReplace?: boolean;
   /** How translation jobs fill strings before the model runs. */
   pretranslation: PretranslationPolicy;
+  /** The project's own AI switch. Older go-svc builds leave it out; treat that as AI on. */
+  aiDisabled?: boolean;
+  /** The widest switch that has AI off for the project: its workspace, its team or itself. */
+  aiDisabledBy?: AiDisabledBy | null;
 };
 
 export type ProjectContentEditorBehaviorPreview = {

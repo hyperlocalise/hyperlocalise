@@ -26,10 +26,9 @@ import { ContentEditorWorkspaceContext } from "./content-editor-workspace-contex
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
 import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
-import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
-import { createContentEditorLayoutPreset } from "./views/content-editor-layout-presets";
-import type { ContentEditorViewId } from "./views/content-editor-view-registry";
-import { replaceLayoutTabsets } from "./views/content-editor-workspace-layout-slots";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
+import { replaceLayoutTabsets } from "@/packages/content-editor/arranging-panels/layout-slots";
 
 vi.mock("./views/content-editor-view-outlet", () => ({
   ContentEditorViewOutlet: ({ id }: { id: string }) => <div data-testid={`view-${id}`} />,
@@ -49,6 +48,11 @@ function renderEditor() {
     </ContentEditorWorkspaceContext.Provider>,
   );
   return workspace;
+}
+
+async function openLayoutQuestion(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "View options" }));
+  await user.click(await screen.findByRole("button", { name: "Change starting layout" }));
 }
 
 /** Clicks a tab of the right sidebar, as the workspace reports it. */
@@ -74,12 +78,20 @@ describe("content editor layout onboarding", () => {
     toast.mockClear();
   });
 
-  it("asks how someone likes to work on their first visit, then tours the layout once", async () => {
+  it("doesn't open anything by itself on a first visit", async () => {
+    const workspace = renderEditor();
+    await waitFor(() => expect(workspace.layout.model).not.toBeNull());
+    expect(workspace.guidance.active).toBeNull();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("asks how someone likes to work from the View menu, then tours the layout once", async () => {
     const user = userEvent.setup();
     const workspace = renderEditor();
+    await openLayoutQuestion(user);
 
     const picker = await screen.findByRole("dialog", { name: "How do you like to work?" });
-    await user.click(within(picker).getByRole("button", { name: /^Review:/ }));
+    await user.click(within(picker).getByRole("button", { name: /^Review/ }));
 
     await waitFor(() =>
       expect(workspace.layout.model).toEqual(createContentEditorLayoutPreset("review", "strings")),
@@ -97,9 +109,10 @@ describe("content editor layout onboarding", () => {
     expect(workspace.guidance.hasSeen(CONTENT_EDITOR_TIPS.tour)).toBe(true);
   });
 
-  it("keeps the layout when the first-run card is skipped, and reopens it from View", async () => {
+  it("keeps the layout when the question is skipped, and asks again from View", async () => {
     const user = userEvent.setup();
     const workspace = renderEditor();
+    await openLayoutQuestion(user);
     const before = workspace.layout.model;
 
     const picker = await screen.findByRole("dialog", { name: "How do you like to work?" });
@@ -109,15 +122,13 @@ describe("content editor layout onboarding", () => {
     await user.click(await screen.findByRole("button", { name: "Skip tour" }));
     await waitFor(() => expect(workspace.guidance.active).toBeNull());
 
-    await user.click(screen.getByRole("button", { name: "View options" }));
-    await user.click(await screen.findByRole("button", { name: "Change starting layout" }));
+    await openLayoutQuestion(user);
     expect(
       await screen.findByRole("dialog", { name: "How do you like to work?" }),
     ).toBeInTheDocument();
   });
 
   it("explains how to move tabs until a panel has been moved", async () => {
-    markContentEditorFirstRunSeen();
     const workspace = renderEditor();
     expect(workspace.guidance.hasSeen(CONTENT_EDITOR_TIPS.tabTooltip)).toBe(false);
 
@@ -129,7 +140,6 @@ describe("content editor layout onboarding", () => {
   });
 
   it("offers once to show two panels side by side after switching between them", async () => {
-    markContentEditorFirstRunSeen();
     const workspace = renderEditor();
     await waitFor(() => expect(workspace.layout.model).not.toBeNull());
 

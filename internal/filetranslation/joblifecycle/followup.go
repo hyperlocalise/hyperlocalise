@@ -266,7 +266,7 @@ func (s *Store) CreateFileTranslationJob(ctx context.Context, input CreateFileJo
 	if err != nil {
 		return CreatedFileJob{}, fmt.Errorf("load project: %w", err)
 	}
-	if err := CheckAIFeatures(ctx, s.Pool, s.Autumn, input.OrganizationID, ModelSourceManaged); err != nil {
+	if err := CheckAIFeatures(ctx, s.Pool, s.Autumn, input.OrganizationID, input.ProjectID, ModelSourceManaged, nil); err != nil {
 		var refused *AIFeaturesError
 		if errors.As(err, &refused) {
 			return CreatedFileJob{}, &CreateJobError{Code: refused.Code, Message: refused.Message}
@@ -464,7 +464,7 @@ func (s *Store) checkExcelTargetColumns(ctx context.Context, input CreateFileJob
 	options, err := translationfileparser.ParseImportOptionsJSON(raw)
 	if err != nil {
 		// Settings stored in an older shape read as none.
-		return nil
+		return nil //nolint:nilerr // settings stored in an older shape read as none
 	}
 	missing := options.Excel.LocalesWithoutTargetColumn(input.SourceLocale, input.TargetLocales)
 	if len(missing) == 0 {

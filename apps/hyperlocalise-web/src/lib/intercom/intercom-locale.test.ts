@@ -33,6 +33,7 @@ describe("resolveIntercomLocaleKey", () => {
     expect(resolveIntercomLocaleKey("de-DE", ["en", "de", "fr"])).toBe("de");
     expect(resolveIntercomLocaleKey("es-ES", ["en", "es"])).toBe("es");
     expect(resolveIntercomLocaleKey("es-MX", ["en", "es"])).toBe("es");
+    expect(resolveIntercomLocaleKey("hr-HR", ["en", "hr"])).toBe("hr");
   });
 
   it("maps a language-only project locale onto a single Intercom regional locale", () => {

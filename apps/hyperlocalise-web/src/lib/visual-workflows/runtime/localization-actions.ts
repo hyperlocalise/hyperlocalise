@@ -20,17 +20,20 @@ import {
   jobUpdatedFields,
 } from "@/lib/activity-log/job-automation-events";
 import { db, schema } from "@/lib/database/client";
+import type { TranslationQaSummary } from "@/lib/database/schema/translation-qa";
 import { getRepositorySourceFileVersionForStoredFile } from "@/lib/file-storage/records";
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import { isErr, ok } from "@/lib/primitives/result/results";
-import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
-import { QA_DOMAIN_PROFILES, type QaDomain } from "@/lib/qa/quality-domains";
+import type { TranslationQaQuality } from "@/packages/qa/setting-checks/qa-scoring";
+import { QA_DOMAIN_PROFILES, type QaDomain } from "@/packages/qa/setting-checks/quality-domains";
 import type {
   TranslationQaCheck,
-  TranslationQaCheckType,
-  TranslationQaEstimationSummary,
   TranslationQaGlossaryTerm,
   TranslationQaScanScope,
 } from "@/lib/qa/types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
+import type { TranslationQaEstimationSummary } from "@/packages/qa/following-scans/qa-report";
 import { validateTranslationSegment } from "@/lib/qa/validate-segment";
 import { translationModelMetadata } from "@/lib/translation/translation-model-choice";
 import type { WorkflowTaskAudienceEntry } from "@/lib/projects/jobs/create-workflow-task-job";
@@ -45,6 +48,8 @@ import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 import { parseWorkflowList } from "./parse-workflow-list";
 
 export { parseWorkflowList };
+
+const logger = createLogger("visual-workflow-localization");
 
 const FINISHED_JOB_STATUSES = new Set(["succeeded", "failed", "cancelled"]);
 
@@ -870,8 +875,9 @@ export async function runUpdateJobAction(
 }
 
 /**
- * What a Run QA step checks: the file and languages it names, or else those of its job. Nothing
- * named checks the whole project.
+ * What a Run QA step checks: the file and languages it names, or else those of its job. A job on
+ * chosen strings, such as a task that covers several files, names no file: its own strings are
+ * checked. Nothing named checks the whole project.
  */
 async function resolveQaScope(
   input: ActionInput & {
@@ -888,6 +894,7 @@ async function resolveQaScope(
   let targetLocales = parseWorkflowList(input.targetLocales);
   let branchName: string | undefined;
   let boundRepositorySourceFileId: string | undefined;
+  let translationKeyIds: string[] | undefined;
   if (input.jobId) {
     const [job] = await db
       .select({
@@ -896,6 +903,7 @@ async function resolveQaScope(
         branch: sql<string | null>`${schema.jobs.inputPayload} ->> 'branch'`,
         targetLocales: sql<unknown>`${schema.jobs.inputPayload} -> 'targetLocales'`,
         repositorySourceFileId: schema.repositorySourceFileVersions.repositorySourceFileId,
+        detailType: schema.translationJobDetails.type,
       })
       .from(schema.jobs)
       .leftJoin(
@@ -931,6 +939,19 @@ async function resolveQaScope(
       boundRepositorySourceFileId = job.repositorySourceFileId ?? undefined;
     }
     if (targetLocales.length === 0) targetLocales = parseWorkflowList(job.targetLocales);
+    if (!sourceFileId && !boundRepositorySourceFileId && job.detailType === "keys") {
+      const rows = await db
+        .select({ id: schema.translationJobKeys.translationKeyId })
+        .from(schema.translationJobKeys)
+        .where(eq(schema.translationJobKeys.jobId, input.jobId));
+      if (rows.length === 0) {
+        return {
+          ok: false,
+          result: failure("qa_scope_empty", "The job to check has no strings left."),
+        };
+      }
+      translationKeyIds = rows.map((row) => row.id);
+    }
   }
 
   let repositorySourceFileId: string | undefined;
@@ -956,9 +977,10 @@ async function resolveQaScope(
   }
 
   const scope =
-    repositorySourceFileId || targetLocales.length > 0
+    repositorySourceFileId || translationKeyIds || targetLocales.length > 0
       ? {
           ...(repositorySourceFileId ? { repositorySourceFileId } : {}),
+          ...(translationKeyIds ? { translationKeyIds } : {}),
           ...(targetLocales.length > 0 ? { targetLocales } : {}),
         }
       : undefined;
@@ -974,29 +996,68 @@ export const qaBusyWait = {
 };
 
 /** Why a Run QA step asks for human review, in the order they are reported. */
-export type QaReviewReason = "domain_requires_review" | "qa_failed" | "low_estimated_quality";
+export type QaReviewReason =
+  | "domain_requires_review"
+  | "qa_failed"
+  | "checks_incomplete"
+  | "low_estimated_quality";
+
+/** A part of a QA scan that did not finish, so finding nothing there does not mean it is clean. */
+export type QaIncompleteCheck =
+  | "segments"
+  | "guidelines"
+  | "quality_estimate"
+  | "quality_score"
+  | "review_decisions";
+
+/** The parts of a scan that did not finish. The scan still publishes what it found. */
+export function qaIncompleteChecks(
+  summary: Pick<
+    TranslationQaSummary,
+    | "uncheckedSegmentCount"
+    | "guidelineCheckHaltCode"
+    | "guidelineChecksIncomplete"
+    | "estimationIncomplete"
+    | "scoreUnavailable"
+    | "carryIncomplete"
+  >,
+): QaIncompleteCheck[] {
+  const incomplete: QaIncompleteCheck[] = [];
+  if (summary.uncheckedSegmentCount) incomplete.push("segments");
+  if (summary.guidelineCheckHaltCode || summary.guidelineChecksIncomplete) {
+    incomplete.push("guidelines");
+  }
+  if (summary.estimationIncomplete) incomplete.push("quality_estimate");
+  if (summary.scoreUnavailable) incomplete.push("quality_score");
+  // Errors a reviewer marked by hand are among the decisions that were not carried over.
+  if (summary.carryIncomplete) incomplete.push("review_decisions");
+  return incomplete;
+}
 
 /**
  * Whether a Run QA step passes, and whether its work needs a person before it ships. With
  * quality scoring on, the score decides `passed`: every checked language reaches the threshold
  * and has no critical error. Without it, any error fails.
  *
- * `needsHumanReview` is true when QA did not pass, when the quality estimate flagged segments,
- * or when the project's content domain (medical, legal, financial) always requires review.
+ * `needsHumanReview` is true when QA did not pass, when part of the scan did not finish, when the
+ * quality estimate flagged segments, or when the project's content domain (medical, legal,
+ * financial) always requires review.
  */
 export function qaRunOutcome(input: {
   errorCount: number;
   quality?: TranslationQaQuality;
   estimation?: TranslationQaEstimationSummary;
   domain?: QaDomain;
+  incompleteChecks?: readonly QaIncompleteCheck[];
 }) {
-  const { quality, estimation } = input;
+  const { quality, estimation, incompleteChecks = [] } = input;
   const passed = quality ? quality.passed : input.errorCount === 0;
   const reviewReasons: QaReviewReason[] = [];
   if (input.domain && QA_DOMAIN_PROFILES[input.domain].requiresHumanReview) {
     reviewReasons.push("domain_requires_review");
   }
   if (!passed) reviewReasons.push("qa_failed");
+  if (incompleteChecks.length > 0) reviewReasons.push("checks_incomplete");
   if (estimation && estimation.belowThresholdCount > 0) {
     reviewReasons.push("low_estimated_quality");
   }
@@ -1016,6 +1077,7 @@ export function qaRunOutcome(input: {
     reviewSegmentCount: estimation ? estimation.belowThresholdCount : 0,
     needsHumanReview: reviewReasons.length > 0,
     reviewReasons,
+    incompleteChecks: [...incompleteChecks],
   };
 }
 
@@ -1076,7 +1138,15 @@ export async function runQaChecksAction(
       if (scan.ok || scan.code !== "scan_in_progress" || Date.now() >= busyUntil) break;
       await qaBusyWait.sleep(QA_BUSY_POLL_MS);
     }
-  } catch {
+  } catch (error) {
+    logger.error(
+      {
+        runId: input.visualWorkflowRunId,
+        projectId: input.projectId,
+        ...safeErrorLogFields(error),
+      },
+      "workflow QA scan failed",
+    );
     return failure("qa_scan_failed", "The QA checks did not finish.");
   }
   if (!scan.ok) {
@@ -1111,6 +1181,7 @@ export async function runQaChecksAction(
         quality: run?.summary.quality,
         estimation: run?.summary.estimation,
         domain: run?.summary.qualityDomain,
+        incompleteChecks: run ? qaIncompleteChecks(run.summary) : [],
       }),
       errorCount,
       warningCount: run?.warningCount ?? 0,
@@ -1165,16 +1236,21 @@ export function evaluateInlineTranslationQa(input: {
 }): VisualWorkflowNodeExecutionResult {
   const policies = input.projectPolicies ?? {};
   const selected = new Set(input.selectedChecks ?? []);
-  const checks = validateTranslationSegment({
-    sourceText: input.source,
-    targetText: input.translation,
-    targetLocale: input.targetLocale,
-    maxLength: optionalPositiveNumber(policies.maxLength),
-    glossaryTerms: inlineGlossaryTerms(input.glossaryReferences ?? [], input.targetLocale),
-    placeholderPatterns: Array.isArray(policies.placeholderPatterns)
-      ? policies.placeholderPatterns.filter((value): value is string => typeof value === "string")
-      : undefined,
-  }).filter((check) => selected.size === 0 || selected.has(check.checkType));
+  const runs = (checkType: TranslationQaCheckType) =>
+    selected.size === 0 || selected.has(checkType);
+  const checks = validateTranslationSegment(
+    {
+      sourceText: input.source,
+      targetText: input.translation,
+      targetLocale: input.targetLocale,
+      maxLength: optionalPositiveNumber(policies.maxLength),
+      glossaryTerms: inlineGlossaryTerms(input.glossaryReferences ?? [], input.targetLocale),
+      placeholderPatterns: Array.isArray(policies.placeholderPatterns)
+        ? policies.placeholderPatterns.filter((value): value is string => typeof value === "string")
+        : undefined,
+    },
+    runs,
+  ).filter((check) => runs(check.checkType));
 
   const deterministicFindings: InlineQaFinding[] = checks.map((check) => ({
     checkType: check.checkType,

@@ -12,26 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Rows } from "@/components/ui/layout/rows";
-import { PageHeader } from "@/components/ui/page-header";
-import { useMemo } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
 
-import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
-import { LoadError } from "@/components/ui/load-error";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
-import { Box } from "@/components/ui/layout/box";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Text } from "@/components/ui/typography";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import type { GlossaryInterchangeRun } from "@/lib/go-svc/go-svc-client.types";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-
-import { glossaryInterchangeHistoryMessages as messages } from "./glossary-interchange-history.messages";
-import { formatGlossaryInterchangeRunName } from "./glossary-interchange-run-name";
+import { GlossaryRunHistory } from "@/packages/glossaries/exchanging-terms/glossary-run-history";
 
 const PAGE_SIZE = 20;
 
@@ -46,72 +32,7 @@ function isAbandonedUpload(run: GlossaryInterchangeRun) {
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const message =
-    status === "completed"
-      ? messages.completed
-      : status === "failed"
-        ? messages.failed
-        : status === "upload_pending"
-          ? messages.uploadPending
-          : messages.running;
-  const variant =
-    status === "completed" ? "success" : status === "failed" ? "destructive" : "secondary";
-  return (
-    <Badge variant={variant}>
-      <FormattedMessage {...message} />
-    </Badge>
-  );
-}
-
-function RunCard({
-  organizationSlug,
-  glossaryId,
-  run,
-}: {
-  organizationSlug: string;
-  glossaryId: string;
-  run: GlossaryInterchangeRun;
-}) {
-  const intl = useIntl();
-  const runName = formatGlossaryInterchangeRunName(run, intl);
-  return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-      <Rows spacing="0.5u" minWidth="0">
-        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-          <Text weight="medium">{runName}</Text>
-          <Badge variant="outline">{run.format.toUpperCase()}</Badge>
-          {run.mode === "preview" ? (
-            <Badge variant="outline">
-              <FormattedMessage {...messages.preview} />
-            </Badge>
-          ) : null}
-          <StatusBadge status={run.status} />
-        </Row>
-        <Text size="xsmall" tone="subtle">
-          {intl.formatDate(new Date(run.createdAt), { dateStyle: "medium", timeStyle: "short" })}
-        </Text>
-        {run.errorMessage ? (
-          <Text size="xsmall" tone="critical">
-            {run.errorMessage}
-          </Text>
-        ) : null}
-      </Rows>
-      <Button
-        size="sm"
-        variant="outline"
-        render={
-          <OrgNavLink
-            href={`/org/${organizationSlug}/glossaries/${glossaryId}/imports/${run.id}`}
-          />
-        }
-      >
-        <FormattedMessage {...messages.viewReport} />
-      </Button>
-    </div>
-  );
-}
-
+/** `GlossaryRunHistory` with the imports and exports of one glossary. */
 export function GlossaryInterchangeHistory({
   organizationSlug,
   glossaryId,
@@ -119,7 +40,6 @@ export function GlossaryInterchangeHistory({
   organizationSlug: string;
   glossaryId: string;
 }) {
-  const intl = useIntl();
   const { client, loading } = useGoSvcClient();
   const glossaryQuery = useQuery({
     queryKey: ["glossary", organizationSlug, glossaryId],
@@ -147,77 +67,19 @@ export function GlossaryInterchangeHistory({
         ? 3000
         : false,
   });
-  const runs = useMemo(
-    () => query.data?.pages.flatMap((page) => page.runs) ?? [],
-    [query.data?.pages],
-  );
+  const glossaryHref = `/org/${organizationSlug}/glossaries/${glossaryId}`;
 
   return (
-    <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-imports">
-      <PageHeader
-        titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.back} />,
-          link: <OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}`} />,
-        }}
-        title={<FormattedMessage {...messages.title} />}
-        description={<FormattedMessage {...messages.description} />}
-        meta={
-          glossaryQuery.data?.glossary.name ? (
-            <FormattedMessage
-              {...messages.glossary}
-              values={{ name: glossaryQuery.data.glossary.name }}
-            />
-          ) : null
-        }
-      />
-      {loading || query.isPending ? (
-        <Box display="grid" spacing="1.5u" aria-label={intl.formatMessage(messages.loading)}>
-          {[1, 2, 3].map((item) => (
-            <Skeleton key={item} height={24} width="full" />
-          ))}
-        </Box>
-      ) : null}
-      {query.isError ? (
-        <LoadError
-          size="compact"
-          title={<FormattedMessage {...messages.error} />}
-          onRetry={() => void query.refetch()}
-        />
-      ) : null}
-      {!loading && !query.isPending && !query.isError && runs.length === 0 ? (
-        <Empty size="compact" frame="dashed">
-          <EmptyHeader>
-            <EmptyDescription>
-              <FormattedMessage {...messages.empty} />
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : null}
-      {runs.length > 0 ? (
-        <Box display="grid" spacing="1.5u">
-          {runs.map((run) => (
-            <RunCard
-              key={run.id}
-              organizationSlug={organizationSlug}
-              glossaryId={glossaryId}
-              run={run}
-            />
-          ))}
-          {query.hasNextPage ? (
-            <Row spacing="0" alignX="center" width="auto">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={query.isFetchingNextPage}
-                onClick={() => query.fetchNextPage()}
-              >
-                <FormattedMessage {...messages.loadMore} />
-              </Button>
-            </Row>
-          ) : null}
-        </Box>
-      ) : null}
-    </main>
+    <GlossaryRunHistory
+      runs={query.data?.pages.flatMap((page) => page.runs) ?? []}
+      status={loading || query.isPending ? "loading" : query.isError ? "failed" : "ready"}
+      onRetry={() => void query.refetch()}
+      glossaryName={glossaryQuery.data?.glossary.name}
+      backLink={<OrgNavLink href={glossaryHref} />}
+      reportLink={(runId) => <OrgNavLink href={`${glossaryHref}/imports/${runId}`} />}
+      hasMore={query.hasNextPage}
+      loadingMore={query.isFetchingNextPage}
+      onLoadMore={() => void query.fetchNextPage()}
+    />
   );
 }

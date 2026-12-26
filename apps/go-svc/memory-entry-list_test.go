@@ -3,11 +3,14 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -128,6 +131,35 @@ func TestMemoryEntryDetailAndPatch(t *testing.T) {
 	require.Contains(t, patch.Body.String(), `"context":"greeting"`)
 	require.Contains(t, patch.Body.String(), `"capabilities"`)
 	require.Contains(t, patch.Body.String(), `"Salut"`)
+}
+
+func TestMemoryEntryCreateWithKeyAndReviewStatus(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	entries := scope.OrgPath("/translation-memories/" + memoryID + "/entries")
+	create := func(fields string) *httptest.ResponseRecorder {
+		return memoryRequest(api, scope, http.MethodPost, entries, `{"sourceLocale":"en-US","targetLocale":"fr-FR","sourceText":"Open","targetText":"Ouvrir"`+fields+`}`)
+	}
+
+	draft := create(`,"key":" menu.open ","reviewStatus":"pending"`)
+	require.Equal(t, 201, draft.Code, draft.Body.String())
+	// The same key is the same unit. Another key, or none, is another one.
+	require.Equal(t, 409, create(`,"key":"menu.open"`).Code)
+	require.Equal(t, 201, create(`,"key":"door.open"`).Code)
+	require.Equal(t, 201, create(``).Code)
+	require.Equal(t, 409, create(``).Code)
+
+	rows, err := scope.Pool.Query(t.Context(), `select concat_ws('|', e.review_status, e.metadata->>'segmentKey', e.context_key = $2, v.attributes->>'reviewStatus')
+		from memory_entries e join memory_entry_events v on v.memory_entry_id = e.id where e.memory_id = $1 order by e.created_at`, memoryID, memoryinterchange.ContextKey("menu.open", ""))
+	require.NoError(t, err)
+	saved, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	require.NoError(t, err)
+	require.Equal(t, []string{"pending|menu.open|t|pending", "approved|door.open|f|approved", "approved|f|approved"}, saved)
+
+	mustMemoryEntry(t, scope, memoryID, "de-DE", "fr-FR", "Hallo", "Bonjour")
+	memory := memoryRequest(api, scope, http.MethodGet, scope.OrgPath("/translation-memories/"+memoryID), "")
+	require.Equal(t, 200, memory.Code, memory.Body.String())
+	require.Contains(t, memory.Body.String(), `"sourceLocale":"en-US"`)
 }
 
 func TestMemoryEntryPatchAuditAndReview(t *testing.T) {

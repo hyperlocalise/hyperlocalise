@@ -22,6 +22,7 @@ import {
   textCheck,
   type RoundTripCase,
 } from "../helpers/file-round-trip";
+import { pdfFile } from "../helpers/pdf-file";
 
 const SRT = `1
 00:00:01,000 --> 00:00:03,500
@@ -234,8 +235,46 @@ const CASES: RoundTripCase[] = [
   },
 ];
 
+/** AI reads the text, and the download has it on plain pages. The page without text stays a picture. */
+const SCANNED_PDF: RoundTripCase = {
+  name: "scanned PDF",
+  filename: "scan.pdf",
+  content: pdfFile({
+    pages: [{ scan: ["Rental agreement", "Rent is due monthly"] }, undefined, { scan: ["Signed"] }],
+  }),
+  strings: {
+    "page-1#1": "Rental agreement",
+    "page-1#2": "Rent is due monthly",
+    "page-3#1": "Signed",
+  },
+  downloads: {
+    [FRENCH]: {
+      translations: { "page-1#1": "Contrat de location", "page-3#1": "Signé" },
+      filename: "scan-fr-FR.pdf",
+      check: async (content) => {
+        const { text } = await extractText(await getDocumentProxy(new Uint8Array(content)), {
+          mergePages: false,
+        });
+        expect(text.map((page) => page.replace(/\s+/g, " ").trim())).toEqual([
+          "Contrat de location Rent is due monthly",
+          "",
+          "Signé",
+        ]);
+      },
+    },
+  },
+};
+
 describe("round trips of subtitles and documents", () => {
   useE2eBrowser();
 
+  // @journey files.format.documents
   it.each(CASES)("$name", checkRoundTrip, ROUND_TRIP_TIMEOUT_MS);
+
+  // @journey files.format.scanned
+  it(
+    "reads and translates a scanned PDF",
+    () => checkRoundTrip(SCANNED_PDF),
+    ROUND_TRIP_TIMEOUT_MS,
+  );
 });

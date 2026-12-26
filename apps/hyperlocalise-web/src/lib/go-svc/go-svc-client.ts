@@ -18,6 +18,7 @@ import { GoSvcCatApi } from "./go-svc-cat-api";
 import { GoSvcConversationApi } from "./go-svc-conversation-api";
 import { GoSvcDictionaryApi } from "./go-svc-dictionary-api";
 import { GoSvcEditorExportApi } from "./go-svc-editor-export-api";
+import { GoSvcEvalsApi } from "./go-svc-evals-api";
 import { GoSvcGitlabApi } from "./go-svc-gitlab-api";
 import { GoSvcGlossaryApi } from "./go-svc-glossary-api";
 import { GoSvcGuidelinesApi } from "./go-svc-guidelines-api";
@@ -39,6 +40,8 @@ import { createHyperlabGoSvcClient, type HyperlabGoSvcClient } from "./go-svc-hy
 import { GoSvcMemberApi } from "./go-svc-member-api";
 import { GoSvcOverviewApi } from "./go-svc-overview-api";
 import { GoSvcGoogleDriveApi } from "./go-svc-google-drive-api";
+import { GoSvcNotionApi } from "./go-svc-notion-api";
+import { GoSvcSavedViewApi } from "./go-svc-saved-view-api";
 import { GoSvcSettingsApi } from "./go-svc-settings-api";
 import { GoSvcMarketingApi } from "./go-svc-marketing-api";
 import { GoSvcCmsApi } from "./go-svc-cms-api";
@@ -46,6 +49,7 @@ import { GoSvcDevToolsApi } from "./go-svc-dev-tools-api";
 import { GoSvcPipesApi } from "./go-svc-pipes-api";
 import { GoSvcPdfApi } from "./go-svc-pdf-api";
 import { GoSvcPlaintextApi } from "./go-svc-plaintext-api";
+import { GoSvcPseudoApi } from "./go-svc-pseudo-api";
 import { GoSvcProjectApi } from "./go-svc-project-api";
 import { GoSvcProjectBranchApi } from "./go-svc-project-branch-api";
 import { GoSvcProjectTemplateApi } from "./go-svc-project-template-api";
@@ -72,6 +76,7 @@ export class GoSvcClient {
   readonly dictionary: GoSvcDictionaryApi;
   readonly editorExport: GoSvcEditorExportApi;
   readonly domains: GoSvcDomainsApi;
+  readonly evals: GoSvcEvalsApi;
   readonly glossary: GoSvcGlossaryApi;
   readonly gitlab: GoSvcGitlabApi;
   readonly guidelines: GoSvcGuidelinesApi;
@@ -84,6 +89,8 @@ export class GoSvcClient {
   readonly memory: GoSvcMemoryApi;
   readonly overview: GoSvcOverviewApi;
   readonly googleDrive: GoSvcGoogleDriveApi;
+  readonly notion: GoSvcNotionApi;
+  readonly savedView: GoSvcSavedViewApi;
   readonly settings: GoSvcSettingsApi;
   readonly marketing: GoSvcMarketingApi;
   readonly cms: GoSvcCmsApi;
@@ -92,6 +99,7 @@ export class GoSvcClient {
   readonly pdf: GoSvcPdfApi;
   readonly plaintext: GoSvcPlaintextApi;
   readonly project: GoSvcProjectApi;
+  readonly pseudo: GoSvcPseudoApi;
   readonly projectBranch: GoSvcProjectBranchApi;
   readonly projectTemplate: GoSvcProjectTemplateApi;
   readonly qaReport: GoSvcQaReportApi;
@@ -116,6 +124,7 @@ export class GoSvcClient {
     this.dictionary = new GoSvcDictionaryApi(request);
     this.editorExport = new GoSvcEditorExportApi(request);
     this.domains = new GoSvcDomainsApi(request);
+    this.evals = new GoSvcEvalsApi(request);
     this.glossary = new GoSvcGlossaryApi(request);
     this.gitlab = new GoSvcGitlabApi(request);
     this.guidelines = new GoSvcGuidelinesApi(request);
@@ -128,6 +137,8 @@ export class GoSvcClient {
     this.memory = new GoSvcMemoryApi(request);
     this.overview = new GoSvcOverviewApi(request);
     this.googleDrive = new GoSvcGoogleDriveApi(request);
+    this.notion = new GoSvcNotionApi(request);
+    this.savedView = new GoSvcSavedViewApi(request);
     this.settings = new GoSvcSettingsApi(request);
     this.marketing = new GoSvcMarketingApi(request);
     this.cms = new GoSvcCmsApi(request);
@@ -136,6 +147,7 @@ export class GoSvcClient {
     this.pdf = new GoSvcPdfApi(request);
     this.plaintext = new GoSvcPlaintextApi(request);
     this.project = new GoSvcProjectApi(request);
+    this.pseudo = new GoSvcPseudoApi(request);
     this.projectBranch = new GoSvcProjectBranchApi(request);
     this.projectTemplate = new GoSvcProjectTemplateApi(request);
     this.qaReport = new GoSvcQaReportApi(request);

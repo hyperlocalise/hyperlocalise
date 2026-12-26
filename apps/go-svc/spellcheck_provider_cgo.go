@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/hunspell"
+	"github.com/hyperlocalise/hyperlocalise/internal/hunspell"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
 	"golang.org/x/text/unicode/norm"
 )
@@ -43,6 +43,8 @@ var _ SpellChecker = (*hunspellSpellChecker)(nil)
 func newHunspellSpellChecker(dictDir string, registry *spellcheck.Registry) *hunspellSpellChecker {
 	locales := registry.SupportedLocales()
 	handles := make(map[string]*localeHandle, len(locales))
+	// Locales with the same files share one handle, so the dictionary is in memory once.
+	byFiles := make(map[spellcheck.DictionaryFiles]*localeHandle, len(locales))
 
 	for _, locale := range locales {
 		files, err := registry.Resolve(locale)
@@ -51,6 +53,11 @@ func newHunspellSpellChecker(dictDir string, registry *spellcheck.Registry) *hun
 				"locale", locale,
 				"error", err,
 			)
+			continue
+		}
+
+		if shared, ok := byFiles[files]; ok {
+			handles[locale] = shared
 			continue
 		}
 
@@ -66,7 +73,7 @@ func newHunspellSpellChecker(dictDir string, registry *spellcheck.Registry) *hun
 			)
 			continue
 		}
-		handles[locale] = handle
+		handles[locale], byFiles[files] = handle, handle
 	}
 
 	if len(handles) == 0 {

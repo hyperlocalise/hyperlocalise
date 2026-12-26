@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,103 +10,40 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { RowsIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
-import { FormattedMessage, useIntl } from "react-intl";
-
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/primitives/cn";
 
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
+import { ContentEditorRowSizeMenu as RowSizeMenu } from "@/packages/content-editor/choosing-row-size/row-size-menu";
 
-import { isContentEditorDensity } from "./content-editor-density";
 import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";
-import { contentEditorRowSizeMessages as messages } from "./content-editor-row-size.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 
 /**
  * Row size and One line per segment, in the grid header. The dockable workspace has
  * them in the header's Layout menu instead.
  */
-export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMenu({
-  className,
-}: {
-  className?: string;
-}) {
-  const intl = useIntl();
+export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMenu() {
   const store = useContentEditorWorkspace();
   const { setDensity, setOneLine } = useContentEditorRowPreferenceActions();
-  const label = intl.formatMessage(messages.menuTrigger);
 
   if (store.layout.hostMounted) {
     return null;
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            className={cn("size-7 shrink-0", className)}
-            aria-label={label}
-            title={label}
-          />
-        }
-      >
-        <RowsIcon className="size-3.5" aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>
-            <FormattedMessage {...messages.rowSizeGroup} />
-          </DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={store.ui.density}
-            onValueChange={(value) => {
-              const next = String(value);
-              if (isContentEditorDensity(next)) {
-                setDensity(next);
-              }
-            }}
-          >
-            <DropdownMenuRadioItem value="comfortable" closeOnSelect>
-              <FormattedMessage {...messages.comfortable} />
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="compact" closeOnSelect>
-              <FormattedMessage {...messages.compact} />
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuCheckboxItem
-          checked={store.ui.oneLine}
-          onCheckedChange={(checked) => setOneLine(checked)}
-        >
-          <FormattedMessage {...messages.oneLine} />
-        </DropdownMenuCheckboxItem>
-        {isNativeContentEditorProviderKind(store.fileContext.providerKind) ? (
-          <DropdownMenuCheckboxItem
-            checked={store.ui.showTmMatchColumn}
-            onCheckedChange={(checked) => store.ui.setShowTmMatchColumn(checked)}
-          >
-            <FormattedMessage {...messages.tmMatchColumn} />
-          </DropdownMenuCheckboxItem>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <RowSizeMenu
+      rowSize={store.ui.density}
+      onRowSizeChange={setDensity}
+      oneLine={store.ui.oneLine}
+      onOneLineChange={setOneLine}
+      matchColumn={
+        isNativeContentEditorProviderKind(store.fileContext.providerKind)
+          ? {
+              shown: store.ui.showTmMatchColumn,
+              onChange: (shown) => store.ui.setShowTmMatchColumn(shown),
+            }
+          : undefined
+      }
+    />
   );
 });

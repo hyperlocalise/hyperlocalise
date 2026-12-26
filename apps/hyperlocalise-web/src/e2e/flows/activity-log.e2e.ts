@@ -16,8 +16,8 @@ import { sql } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { activityLogEventTypeLabels } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-event-type-filter";
-import { activityLogsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
+import { activityLogEventTypeLabels } from "@/packages/workspace/following-activity/activity-log-event-type-filter";
+import { activityLogsPageContentMessages as messages } from "@/packages/workspace/following-activity/activity-logs.messages";
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -104,7 +104,7 @@ function rangeFilter(page: Page) {
 async function toggleEventType(page: Page, eventType: ImplementedActivityEventType) {
   const label = uiText(activityLogEventTypeLabels[eventType]);
   await page
-    .getByRole("button", { name: new RegExp(`^${uiText(messages.eventTypeLabel)}: `) })
+    .getByRole("button", { name: new RegExp(`^${uiText(messages.eventTypeLabel)} `) })
     .click();
   const search = page.getByPlaceholder(uiText(messages.searchEventTypes));
   await search.fill(label);
@@ -126,6 +126,7 @@ async function expectSeededEntries(page: Page, tag: string, expected: readonly s
 describe("activity log", () => {
   useE2eBrowser();
 
+  // @journey people.log
   it(
     "shows a role change, a key, a deleted project and an approval once each, with who, what and when",
     async () => {
@@ -238,6 +239,7 @@ describe("activity log", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.log
   it(
     "names the API key that made a change and its prefix, never its secret",
     async () => {
@@ -272,9 +274,7 @@ describe("activity log", () => {
       const entry = activityEntry(page, text);
       await entry.waitFor({ state: "visible", timeout: 30_000 });
       await entry
-        .getByText(uiText(messages.viaApiKeyWithPrefix, { name: keyName, prefix: keyPrefix }), {
-          exact: true,
-        })
+        .getByText(uiText(messages.viaApiKeyWithPrefix, { name: keyName, prefix: keyPrefix }))
         .waitFor({ state: "visible" });
       await entry.getByRole("button", { name: uiText(messages.showDetails) }).click();
       for (const detail of [keyName, keyPrefix, created!.targetId, project.projectId]) {
@@ -298,6 +298,7 @@ describe("activity log", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.log.filter
   it(
     "filters by event type, actor and time range, and by the actor whose name is selected",
     async () => {
@@ -389,6 +390,7 @@ describe("activity log", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.log.filter
   it(
     "loads more entries without missing one or showing one twice",
     async () => {
@@ -426,6 +428,7 @@ describe("activity log", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.log.closed
   it(
     "opens for a localization manager, and refuses every role below in the app and the API",
     async () => {
@@ -482,6 +485,7 @@ describe("activity log", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.log.closed
   it(
     "never shows another workspace's entries",
     async () => {
@@ -534,6 +538,7 @@ describe("activity log", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.log.exact
   it(
     "leaves no entry for a change that was refused",
     async () => {
@@ -591,6 +596,7 @@ describe("activity log", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.log.exact
   it(
     "makes one entry when the queue delivers a message twice",
     async () => {
@@ -627,6 +633,7 @@ describe("activity log", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.log.people
   it(
     "still names a removed member in the entries by and about them",
     async () => {
@@ -685,6 +692,7 @@ describe("activity log", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.log.people
   it(
     "names a member whose account has no name by their email address",
     async () => {

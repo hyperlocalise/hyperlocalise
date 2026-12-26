@@ -15,7 +15,7 @@ import {
   analyzeCatMessageFormat,
   compareCatMessageFormats,
   type ContentEditorMessageParityIssue,
-} from "@/components/content-editor/message-format/content-editor-message-format";
+} from "@/packages/strings/showing-messages/message-format";
 import {
   enqueueStringSegmentApprovedActivity,
   enqueueStringSegmentTranslationUpdatedActivity,
@@ -28,8 +28,17 @@ import {
   saveNativeProjectContentEditorTranslation,
   updateNativeProjectTranslationStatus,
 } from "@/lib/projects/content-editor/native-content-editor-service";
+import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { getRepositorySourceFileMessageFormat } from "@/lib/projects/files/source-file-message-format";
 import { taskRuleAllowsStringWrite } from "@/lib/projects/jobs/translator-task-strings";
+import {
+  isAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
+import { findTranslationMustFixViolation } from "@/lib/qa/translation-must-fix";
+
+const log = createLogger("mcp-update-translation");
 
 export type McpUpdateTranslationDetail = {
   id: string;
@@ -55,6 +64,11 @@ type McpTranslationMutationError =
       ok: false;
       error: "invalid_translation";
       issues: McpTranslationValidationIssue[];
+    }
+  | {
+      ok: false;
+      error: "qa_must_fix_failed" | "qa_check_unavailable" | typeof SOURCE_REVIEW_PENDING_CODE;
+      message: string;
     };
 
 type McpUpdateTranslationResult =
@@ -76,6 +90,12 @@ type McpSetTranslationStatusResult =
       value: McpSetTranslationStatusDetail;
     }
   | McpTranslationMutationError;
+
+const sourceReviewPending: McpTranslationMutationError = {
+  ok: false,
+  error: SOURCE_REVIEW_PENDING_CODE,
+  message: SOURCE_REVIEW_PENDING_MESSAGE,
+};
 
 /** Same empty-text and placeholder/ICU checks used before save or approve. */
 export function validateMcpTranslationTarget(input: {
@@ -118,6 +138,26 @@ async function collectMcpTranslationValidationIssues(input: {
     messageFormat,
     requireNonEmpty: false,
   });
+}
+
+/** Holds a translation to the project's must-fix QA checks, as the content editor does. */
+async function checkMcpMustFix(
+  input: Parameters<typeof findTranslationMustFixViolation>[0],
+): Promise<Extract<McpTranslationMutationError, { message: string }> | null> {
+  try {
+    const violation = await findTranslationMustFixViolation(input);
+    return violation && { ok: false, error: "qa_must_fix_failed", message: violation.message };
+  } catch (error) {
+    log.error(
+      { projectId: input.projectId, error: serializeErrorForLog(error) },
+      "must-fix QA check failed to run",
+    );
+    return {
+      ok: false,
+      error: "qa_check_unavailable",
+      message: "The QA checks could not run, so nothing was changed. Try again.",
+    };
+  }
 }
 
 export async function updateMcpTranslation(input: {
@@ -174,6 +214,10 @@ export async function updateMcpTranslation(input: {
     };
   }
 
+  if (await isAwaitingSourceReview(input)) {
+    return sourceReviewPending;
+  }
+
   const issues = await collectMcpTranslationValidationIssues({
     organizationId: input.organizationId,
     projectId: input.projectId,
@@ -189,6 +233,20 @@ export async function updateMcpTranslation(input: {
       error: "invalid_translation",
       issues,
     };
+  }
+
+  const mustFix = await checkMcpMustFix({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourcePath: detail.segment.sourcePath,
+    sourceText: detail.segment.sourceText,
+    targetText: input.targetText,
+    targetLocale: input.targetLocale,
+    maxLength: detail.segment.maxLength,
+  });
+
+  if (mustFix) {
+    return mustFix;
   }
 
   const status = input.approve ? "approved" : "draft";
@@ -298,6 +356,10 @@ export async function setMcpTranslationStatus(input: {
   }
 
   if (input.status === "approved") {
+    if (await isAwaitingSourceReview(input)) {
+      return sourceReviewPending;
+    }
+
     const issues = await collectMcpTranslationValidationIssues({
       organizationId: input.organizationId,
       projectId: input.projectId,
@@ -313,6 +375,20 @@ export async function setMcpTranslationStatus(input: {
         error: "invalid_translation",
         issues,
       };
+    }
+
+    const mustFix = await checkMcpMustFix({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      sourcePath: detail.segment.sourcePath,
+      sourceText: detail.segment.sourceText,
+      targetText: detail.target.text,
+      targetLocale: input.targetLocale,
+      maxLength: detail.segment.maxLength,
+    });
+
+    if (mustFix) {
+      return mustFix;
     }
   }
 

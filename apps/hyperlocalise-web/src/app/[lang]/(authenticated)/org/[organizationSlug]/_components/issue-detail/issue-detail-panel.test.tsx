@@ -12,12 +12,14 @@
  */
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { IntlProvider } from "react-intl";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
+import { AppShellSessionProvider } from "@/components/app-shell/store/app-shell-session-context";
 import { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
 import { issueSheetMswHandlers } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-msw-handlers";
@@ -54,19 +56,25 @@ const server = setupServer(
   http.get(`${issuePath}/relationships`, () => HttpResponse.json({ relationships: [] })),
 );
 
-function renderPanel(canEdit?: boolean) {
+function renderPanel(canEdit?: boolean, { canAskAgent = false } = {}) {
   server.use(http.get(issuePath, () => HttpResponse.json({ issue: { ...issue, canEdit } })));
   render(
     <IntlProvider locale="en" messages={{}} onError={() => {}}>
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <IssueDetailPanel
-          organizationSlug={issueSheetOrganizationSlug}
-          projectId={issueSheetProjectId}
-          issueId={issue.id}
-          canDelete
-        />
+        <AppShellSessionProvider
+          canDeleteQueries
+          canAskAgentInQueries={canAskAgent}
+          currentUser={{ name: "Mina Chen", email: "mina@example.com", avatarUrl: null }}
+        >
+          <IssueDetailPanel
+            organizationSlug={issueSheetOrganizationSlug}
+            projectId={issueSheetProjectId}
+            issueId={issue.id}
+            canDelete
+          />
+        </AppShellSessionProvider>
       </QueryClientProvider>
     </IntlProvider>,
   );
@@ -95,8 +103,73 @@ describe("IssueDetailPanel", () => {
     renderPanel(undefined);
 
     expect(await screen.findByDisplayValue(issue.title)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByRole("combobox").length).toBeGreaterThan(0));
+    expect(screen.getByRole("button", { name: /^Status: / })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Query actions" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add relationship" })).toBeInTheDocument();
+  });
+
+  it("asks the agent with a comment that mentions it", async () => {
+    const sent = vi.fn();
+    server.use(
+      http.post(`${issuePath}/comments`, async ({ request }) => {
+        sent(await request.json());
+        return HttpResponse.json({ comment: {} }, { status: 201 });
+      }),
+    );
+    renderPanel(true, { canAskAgent: true });
+
+    // A custom field for a person has the same name, further down.
+    const [assignee] = await screen.findAllByRole("button", { name: /^Select assignee/ });
+    await waitFor(() => expect(assignee!).toBeEnabled());
+    await userEvent.click(assignee!);
+    await userEvent.click(await screen.findByRole("option", { name: /Hyperlocalise/ }));
+    await waitFor(() =>
+      expect(sent).toHaveBeenCalledWith({
+        body: "[@Hyperlocalise](mention:agent:hyperlocalise) Can you find context for this query?",
+      }),
+    );
+  });
+
+  it("lists the file in the side panel's links, not in its properties", async () => {
+    renderPanel(true);
+    const file = await screen.findByRole("button", { name: /^Select source file/ });
+    expect(file.closest("[data-slot=status-panel-group]")).not.toBeNull();
+    expect(screen.queryByText("Source path")).not.toBeInTheDocument();
+  });
+
+  it("shows a failed save next to its field, until the next try", async () => {
+    const failSave = () =>
+      HttpResponse.json({ error: "internal", message: "The server is busy." }, { status: 500 });
+    server.use(http.patch(issuePath, failSave), http.delete(issuePath, failSave));
+    renderPanel(true);
+
+    const title = await screen.findByDisplayValue(issue.title);
+    await userEvent.type(title, " now");
+    await userEvent.tab();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't save changesThe server is busy.");
+    expect(title.compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(alert.closest("aside")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: /^Status: / }));
+    await userEvent.click(await screen.findByRole("option", { name: "Resolved" }));
+    await waitFor(() => expect(screen.getByRole("alert").closest("aside")).not.toBeNull());
+  });
+
+  it("keeps the question open when the query can't be deleted", async () => {
+    server.use(
+      http.delete(issuePath, () =>
+        HttpResponse.json({ error: "internal", message: "The server is busy." }, { status: 500 }),
+      ),
+    );
+    renderPanel(true);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Query actions" }));
+    await userEvent.click(await screen.findByRole("menuitem"));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getAllByRole("button").at(-1)!);
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("The server is busy."),
+    );
   });
 });

@@ -24,8 +24,7 @@ function mapContentfulClientError(error: ContentfulClientError): ContentfulDisco
     return {
       code: "contentful_discovery_invalid_credentials",
       message:
-        error.message ||
-        "Contentful rejected the Management API token. Use a Content Management API personal access token, not Content Delivery or Preview keys.",
+        "Contentful rejected the token. Paste a valid Content Management API token, not a Content Delivery or Preview key.",
       contentfulStatus: error.status,
     };
   }

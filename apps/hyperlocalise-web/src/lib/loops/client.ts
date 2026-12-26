@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { setTimeout as sleep } from "node:timers/promises";
+
 import {
   APIError,
   LoopsClient as SdkLoopsClient,
@@ -41,10 +43,7 @@ export class LoopsApiError extends Error {
 
 /** Thrown when an email message uses legacy MJML and cannot be read as LMX. */
 export function isLoopsLegacyContentError(error: unknown): boolean {
-  if (!(error instanceof LoopsApiError)) {
-    return false;
-  }
-  return error.code === "loops_legacy_content" || error.status === 409;
+  return error instanceof LoopsApiError && error.code === "loops_legacy_content";
 }
 
 /**
@@ -106,6 +105,23 @@ export type LoopsWorkflowEmailNode = {
   emailMessageId: string;
 };
 
+/** What an email has besides its texts. */
+export type LoopsEmailSettings = Partial<
+  Pick<
+    EmailMessageResponse,
+    | "fromName"
+    | "fromEmail"
+    | "replyToEmail"
+    | "ccEmail"
+    | "bccEmail"
+    | "emailFormat"
+    | "footerId"
+    | "contactPropertiesFallbacks"
+    | "eventPropertiesFallbacks"
+    | "dataVariablesFallbacks"
+  >
+>;
+
 export type LoopsClient = {
   listTransactionalEmails: () => Promise<TransactionalEmailResource[]>;
   getEmailMessage: (emailMessageId: string) => Promise<EmailMessageResponse>;
@@ -120,6 +136,7 @@ export type LoopsClient = {
     previewText?: string;
     languageCode?: string;
     lmx: string;
+    settings?: LoopsEmailSettings;
   }) => Promise<EmailMessageResponse>;
   createCampaign: (name: string) => Promise<CreateCampaignResponse>;
   createWorkflow: (name: string) => Promise<SimplifiedWorkflow>;
@@ -170,11 +187,12 @@ function toLoopsApiError(error: unknown): unknown {
     });
   }
   if (error instanceof APIError) {
-    if (error.statusCode === 409) {
+    if (error.statusCode === 401) {
       return new LoopsApiError({
-        message: "Loops content is stored in a legacy format and cannot be read as LMX.",
-        status: 409,
-        code: "loops_legacy_content",
+        message:
+          "Loops did not accept the API key. Reconnect Loops in Integrations, then try again.",
+        status: 401,
+        code: "loops_credentials_rejected",
       });
     }
     return new LoopsApiError({
@@ -197,18 +215,13 @@ function readWorkflowEmailNodes(workflow: SimplifiedWorkflow): LoopsWorkflowEmai
   });
 }
 
-async function listPaginated<T>(input: {
-  fetchImpl: LoopsFetch | undefined;
-  run: (args: { perPage: number; cursor?: string }) => Promise<PaginatedResponse<T>>;
-}): Promise<T[]> {
+async function listPaginated<T>(
+  run: (args: { perPage: number; cursor?: string }) => Promise<PaginatedResponse<T>>,
+): Promise<T[]> {
   const out: T[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < 100; page += 1) {
-    const response = await withFetchImpl(input.fetchImpl, () =>
-      input.run({ perPage: LOOPS_LIST_PER_PAGE, ...(cursor ? { cursor } : {}) }),
-    ).catch((error: unknown) => {
-      throw toLoopsApiError(error);
-    });
+    const response = await run({ perPage: LOOPS_LIST_PER_PAGE, ...(cursor ? { cursor } : {}) });
     out.push(...response.data);
     const next = response.pagination?.nextCursor;
     if (typeof next !== "string" || next.length === 0) {
@@ -219,6 +232,10 @@ async function listPaginated<T>(input: {
   return out;
 }
 
+/** How often a call is tried when Loops is busy or has an error of its own. */
+const LOOPS_ATTEMPTS = 3;
+const LOOPS_RETRY_DELAY_MS = 1_000;
+
 function requireId(item: { id: string }, resource: string): void {
   if (!item.id) {
     throw new LoopsApiError({
@@ -228,44 +245,68 @@ function requireId(item: { id: string }, resource: string): void {
   }
 }
 
-export function createLoopsClient(input: { apiKey: string; fetchImpl?: LoopsFetch }): LoopsClient {
+export function createLoopsClient(input: {
+  apiKey: string;
+  fetchImpl?: LoopsFetch;
+  retryDelayMs?: number;
+}): LoopsClient {
   const sdk = new SdkLoopsClient(input.apiKey.trim());
-  const fetchImpl = input.fetchImpl;
-  const call = <T>(run: (sdk: SdkLoopsClient) => Promise<T>): Promise<T> =>
-    withFetchImpl(fetchImpl, () => run(sdk)).catch((error: unknown) => {
-      throw toLoopsApiError(error);
-    });
+  const { fetchImpl, retryDelayMs = LOOPS_RETRY_DELAY_MS } = input;
+  const attempt = async <T>(
+    run: (sdk: SdkLoopsClient) => Promise<T>,
+    canRetry: (status: number) => boolean,
+  ): Promise<T> => {
+    for (let count = 1; ; count += 1) {
+      try {
+        return await withFetchImpl(fetchImpl, () => run(sdk));
+      } catch (caught) {
+        const error = toLoopsApiError(caught);
+        const retry = error instanceof LoopsApiError && canRetry(error.status);
+        if (!retry || count === LOOPS_ATTEMPTS) {
+          throw error;
+        }
+        await sleep(retryDelayMs * count);
+      }
+    }
+  };
+  const call = <T>(run: (sdk: SdkLoopsClient) => Promise<T>) =>
+    attempt(run, (status) => status === 429 || status >= 500);
+  // After an error of its own, Loops may have made the email.
+  const create = <T>(run: (sdk: SdkLoopsClient) => Promise<T>) =>
+    attempt(run, (status) => status === 429);
   return {
     async listTransactionalEmails() {
-      const items = await listPaginated({
-        fetchImpl,
-        run: (args) => sdk.listTransactionalEmails(args),
-      });
+      const items = await listPaginated((args) => call((sdk) => sdk.listTransactionalEmails(args)));
       for (const item of items) {
         requireId(item, "transactional email");
       }
       return items;
     },
     async getEmailMessage(emailMessageId: string) {
-      const message = await call((sdk) => sdk.getEmailMessage(emailMessageId));
+      const message = await call((sdk) => sdk.getEmailMessage(emailMessageId)).catch(
+        (error: unknown) => {
+          if (error instanceof LoopsApiError && error.status === 409) {
+            throw new LoopsApiError({
+              message: "Loops content is stored in a legacy format and cannot be read as LMX.",
+              status: 409,
+              code: "loops_legacy_content",
+            });
+          }
+          throw error;
+        },
+      );
       requireId(message, "email message");
       return message;
     },
     async listCampaigns() {
-      const items = await listPaginated({
-        fetchImpl,
-        run: (args) => sdk.listCampaigns(args),
-      });
+      const items = await listPaginated((args) => call((sdk) => sdk.listCampaigns(args)));
       for (const item of items) {
         requireId(item, "campaign");
       }
       return items;
     },
     async listWorkflows() {
-      const items = await listPaginated({
-        fetchImpl,
-        run: (args) => sdk.listWorkflows(args),
-      });
+      const items = await listPaginated((args) => call((sdk) => sdk.listWorkflows(args)));
       for (const item of items) {
         requireId(item, "workflow");
       }
@@ -276,13 +317,14 @@ export function createLoopsClient(input: { apiKey: string; fetchImpl?: LoopsFetc
       return readWorkflowEmailNodes(workflow);
     },
     async createTransactionalEmail(name: string) {
-      const created = await call((sdk) => sdk.createTransactionalEmail({ name }));
+      const created = await create((sdk) => sdk.createTransactionalEmail({ name }));
       requireId(created, "transactional email");
       return created;
     },
     async updateEmailMessage(update) {
       return call((sdk) =>
         sdk.updateEmailMessage(update.emailMessageId, {
+          ...update.settings,
           expectedRevisionId: update.expectedRevisionId,
           ...(update.subject !== undefined ? { subject: update.subject } : {}),
           ...(update.previewText !== undefined ? { previewText: update.previewText } : {}),
@@ -292,12 +334,12 @@ export function createLoopsClient(input: { apiKey: string; fetchImpl?: LoopsFetc
       );
     },
     async createCampaign(name: string) {
-      const created = await call((sdk) => sdk.createCampaign({ name }));
+      const created = await create((sdk) => sdk.createCampaign({ name }));
       requireId(created, "campaign");
       return created;
     },
     async createWorkflow(name: string) {
-      const created = await call((sdk) => sdk.createWorkflow({ name }));
+      const created = await create((sdk) => sdk.createWorkflow({ name }));
       requireId(created, "workflow");
       return created;
     },
@@ -309,10 +351,7 @@ export function createLoopsClient(input: { apiKey: string; fetchImpl?: LoopsFetc
       return { ...campaign, id: campaign.id || campaignId };
     },
     async listThemes() {
-      const items = await listPaginated({
-        fetchImpl,
-        run: (args) => sdk.listThemes(args),
-      });
+      const items = await listPaginated((args) => call((sdk) => sdk.listThemes(args)));
       for (const item of items) {
         requireId(item, "theme");
       }
@@ -324,10 +363,7 @@ export function createLoopsClient(input: { apiKey: string; fetchImpl?: LoopsFetc
       return theme;
     },
     async listComponents() {
-      const items = await listPaginated({
-        fetchImpl,
-        run: (args) => sdk.listComponents(args),
-      });
+      const items = await listPaginated((args) => call((sdk) => sdk.listComponents(args)));
       for (const item of items) {
         requireId(item, "component");
       }

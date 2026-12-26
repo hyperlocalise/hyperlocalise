@@ -30,7 +30,7 @@ import {
   contentEditorLayoutStorageKey,
   createDefaultContentEditorLayout,
   type ContentEditorLayoutModel,
-} from "./views/content-editor-workspace-layout-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
 
 vi.mock("./views/content-editor-view-outlet", () => ({
   ContentEditorViewOutlet: ({ id }: { id: string }) => <div data-testid={`view-${id}`} />,
@@ -145,6 +145,24 @@ describe("ContentEditorWorkspaceHost", () => {
 
     act(() => workspace.layout.undo());
     await waitFor(() => expect(workspace.layout.isVisible("tm")).toBe(true));
+  });
+
+  it("points each sidebar's collapse arrow at its side after the sidebars swap", async () => {
+    const workspace = renderHost();
+    const arrows = () =>
+      screen
+        .getAllByRole("button", { name: "Collapse panel" })
+        .map((button) => button.querySelector("path")?.getAttribute("d"));
+    const before = arrows();
+    expect(before).toHaveLength(2);
+    expect(before[0]).not.toBe(before[1]);
+
+    const swapped: ContentEditorLayoutModel = JSON.parse(JSON.stringify(workspace.layout.model));
+    if (swapped.root.type === "split") swapped.root.children.reverse();
+    act(() => workspace.layout.requestModel(swapped));
+
+    await waitFor(() => expect(workspace.layout.slotOf("right")).toBe("left"));
+    expect(arrows()).toEqual(before);
   });
 
   it("puts the files panel and Details tools in icon rails the toggles act on", async () => {

@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, ArrowUpRightIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import {
   buildHomepageFaqJsonLd,
   type HomepageFaqItem,
@@ -31,7 +32,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import { homepageFaqSectionMessages } from "./homepage-faq-section.messages";
 
@@ -70,23 +71,24 @@ export function HomepageFaqSection({
           }
         >
           <div className="max-w-md">
-            <TypographyH2
+            <Title
               id="homepage-faq-heading"
-              className={
-                useCase
-                  ? "pb-0 text-4xl leading-[1.04] font-medium tracking-tighter text-balance"
-                  : "pb-0 text-balance text-[clamp(2.75rem,6vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.04em] normal-case text-foreground"
-              }
+              tagName="h2"
+              typographyRole="marketing-section"
+              weight={useCase ? "medium" : "semibold"}
+              wrapStyle="balance"
             >
               {heading ?? <FormattedMessage {...homepageFaqSectionMessages.heading} />}
-            </TypographyH2>
-            <TypographyP
-              size="large"
-              tone="subtle"
-              className={useCase ? "mt-4" : "mt-4 text-2xl font-medium tracking-tight sm:text-3xl"}
-            >
-              {subheading ?? <FormattedMessage {...homepageFaqSectionMessages.subheading} />}
-            </TypographyP>
+            </Title>
+            <Box paddingTop="2u">
+              <TypographyP
+                size={useCase ? "large" : "xxlarge"}
+                weight={useCase ? "regular" : "medium"}
+                tone="subtle"
+              >
+                {subheading ?? <FormattedMessage {...homepageFaqSectionMessages.subheading} />}
+              </TypographyP>
+            </Box>
           </div>
 
           <div className="space-y-3">
@@ -108,39 +110,11 @@ export function HomepageFaqSection({
           </div>
         </div>
 
-        <Accordion
-          defaultValue={useCase && items.length ? ["faq-1"] : undefined}
-          className="rounded-none border-0 bg-transparent"
-        >
+        <Accordion variant="page" defaultValue={useCase && items.length ? ["faq-1"] : undefined}>
           {items.map((item, index) => (
-            <AccordionItem
-              key={item.question}
-              value={`faq-${index + 1}`}
-              className="border-border data-open:bg-transparent not-last:border-b last:border-b"
-            >
-              <AccordionTrigger
-                className={[
-                  "gap-8 px-0 py-7 text-[1.05rem] leading-snug font-medium tracking-tight hover:no-underline sm:py-8 sm:text-xl",
-                  "**:data-[slot=accordion-trigger-icon]:hidden",
-                ].join(" ")}
-              >
-                <TypographyP tagName="span" lineHeight="snug" className="pe-2">
-                  {item.question}
-                </TypographyP>
-                <span
-                  className={`ms-auto inline-flex size-5 shrink-0 items-center justify-center ${useCase ? "text-primary" : "text-foreground"}`}
-                >
-                  <PlusIcon
-                    className="size-5 group-aria-expanded/accordion-trigger:hidden"
-                    aria-hidden
-                  />
-                  <XIcon
-                    className="hidden size-5 group-aria-expanded/accordion-trigger:inline"
-                    aria-hidden
-                  />
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="max-w-2xl px-0 pb-7 text-pretty text-[0.95rem] leading-7 text-muted-foreground sm:pb-8 sm:text-base">
+            <AccordionItem key={item.question} value={`faq-${index + 1}`}>
+              <AccordionTrigger>{item.question}</AccordionTrigger>
+              <AccordionContent>
                 <TypographyP size={useCase ? "large" : "medium"}>{item.answer}</TypographyP>
               </AccordionContent>
             </AccordionItem>

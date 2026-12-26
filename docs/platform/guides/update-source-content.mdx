@@ -39,7 +39,7 @@ Renaming or moving a file keeps its strings, translations, history and comments;
 
 The new path must keep the file's format and can't be taken by another file on the same branch. A repository sync that still has the file at its old path brings it back there as a new file, so move it in the repository too.
 
-A file an integration keeps in step with another service (Google Drive, Mailchimp, HubSpot, Braze, Intercom, Iterable, Loops, Sanity or Storyblok) can't be renamed or moved here, because its next import would bring it back at the old path and translations would no longer reach that service. The API answers `409 source_file_connector_synced`.
+A file an integration keeps in step with another service (Google Drive, Mailchimp, HubSpot, Braze, Intercom, Iterable, Loops, Notion, Sanity, Storyblok or Zendesk) can't be renamed or moved here, because its next import would bring it back at the old path and translations would no longer reach that service. The API answers `409 source_file_connector_synced`.
 
 ## Edit source text in Hyperlocalise
 
@@ -73,7 +73,7 @@ When a string's source text changes, what happens to its approved translations d
 
 The setting applies to every way source text changes: file uploads, repository syncs, CLI pushes, integration imports, the Content Editor and the API. A source text edit that an upload keeps, or a clash, isn't a change, so it leaves translations as they are. A change to surrounding spaces only doesn't count. An integration import that brings back a translation's current text, unchanged, leaves it in review; new text from the integration is approved as before. Importing a translation file yourself approves what it contains, as before. Re-importing a bilingual file approves only the rows whose text you changed, by default; rows you left as they were keep their status.
 
-A translation in review is still delivered by downloads, the CLI pull, GitHub sync and bilingual export, with its old text. Integration pushes send only approved translations: most keep the language's current copy until it is approved again (or send the source text where no copy exists yet), and Sanity and Intercom skip that language. GitLab sync keeps the repository's current text for that key. Check the **Needs review** filter in the Content Editor before you deliver files.
+A translation in review is still delivered by downloads, the CLI pull and bilingual export, with its old text. To hold it back from downloads and the CLI until it is approved, or reviewed again too, change [Deliver translations](/platform/projects/settings#choose-when-translations-are-delivered) in the project settings. Integration pushes send only approved translations: most keep the language's current copy until it is approved again (or send the source text where no copy exists yet), and Sanity and Intercom skip that language. Repository syncs send only approved translations too; a GitLab sync keeps the repository's current text for that key. Check the **Needs review** filter in the Content Editor before you deliver files.
 
 For example, changing a button from “Start trial” to “Buy now” needs a fresh review even if its key is still `checkout.action`.
 

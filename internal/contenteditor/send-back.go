@@ -50,9 +50,12 @@ const sentBackRecipientSQL = `
 // reopened for them.
 type SentBackOutcome struct {
 	// Recipients is the string's last human translator when they are not the reviewer and can
-	// still open the project, or nobody.
+	// open the string, or nobody.
 	Recipients []string
 	Reopened   *SentBackTaskCandidate
+	// TaskID is the open task the recipient opens the string from when their tasks are their only
+	// way into the project, as for someone in a vendor team. Empty when they can open the project.
+	TaskID string
 }
 
 // SentBackTaskCandidate is a task of the translator that holds the sent-back string in its
@@ -101,6 +104,17 @@ func PickSentBackTask(candidates []SentBackTaskCandidate, translator string) (Se
 		}
 	}
 	return picked, found
+}
+
+// openSentBackTask returns the id of a task for people the translator holds open on the string, or
+// "" when they have none.
+func openSentBackTask(candidates []SentBackTaskCandidate, translator string) string {
+	for _, candidate := range candidates {
+		if candidate.forPeopleOwnedBy(translator) && candidate.Status == sentBackReopenedStatus {
+			return candidate.ID
+		}
+	}
+	return ""
 }
 
 // finishedLater reports whether task a was marked done after task b. A task with no completion
@@ -154,11 +168,14 @@ func sentBackTaskCandidatesSQL() string {
 }
 
 // returnSentBackString runs in the send back's transaction, after the translation was rejected.
-// It finds who the string goes back to, its last human translator when they are not the reviewer
-// and can still open the project, and reopens their done task that holds the string
-// (PickSentBackTask): the task goes back to waiting_for_review with its owner kept, and loses the
-// completion markJobDone gave it. The change is recorded in job_change_events, so the job lists
-// and the job change pump see it.
+// It finds who the string goes back to, its last human translator when they are not the reviewer,
+// and reopens their done task that holds the string (PickSentBackTask): the task goes back to
+// waiting_for_review with its owner kept, and loses the completion markJobDone gave it. The change
+// is recorded in job_change_events, so the job lists and the job change pump see it.
+//
+// Someone who cannot open the project, in a vendor team or outside the project's team, reaches the
+// string only through an open task of theirs. The string goes back to them when they hold such a
+// task or the send back reopens one, and to nobody otherwise.
 func returnSentBackString(ctx context.Context, tx pgx.Tx, actor Actor, projectID, translationID, keyID, locale string) (SentBackOutcome, error) {
 	outcome := SentBackOutcome{Recipients: []string{}}
 	var translator string
@@ -169,20 +186,65 @@ func returnSentBackString(ctx context.Context, tx pgx.Tx, actor Actor, projectID
 	if err != nil {
 		return outcome, fmt.Errorf("read sent back translator: %w", err)
 	}
-	recipients, err := ResolveAccessibleRecipients(ctx, tx, actor.OrganizationID, projectID, actor.UserID, []string{translator})
+	if translator == actor.UserID {
+		return outcome, nil
+	}
+	opensProject, err := UserHasIssueProjectAccess(ctx, tx, actor.OrganizationID, projectID, translator)
 	if err != nil {
 		return outcome, fmt.Errorf("check sent back translator: %w", err)
 	}
-	if len(recipients) == 0 {
-		return outcome, nil
+	if opensProject {
+		outcome.Recipients = []string{translator}
+	} else {
+		member, err := isActiveMember(ctx, tx, actor.OrganizationID, translator)
+		if err != nil {
+			return outcome, fmt.Errorf("check sent back translator: %w", err)
+		}
+		if !member {
+			return outcome, nil
+		}
 	}
-	outcome.Recipients = recipients
 	if !IsUUID36(CanonicalID(keyID)) {
 		return outcome, nil
 	}
-	rows, err := tx.Query(ctx, sentBackTaskCandidatesSQL(), actor.OrganizationID, projectID, translator, locale, CanonicalID(keyID))
+	candidates, err := readSentBackTaskCandidates(ctx, tx, actor.OrganizationID, projectID, translator, locale, CanonicalID(keyID))
 	if err != nil {
-		return outcome, fmt.Errorf("read sent back tasks: %w", err)
+		return outcome, err
+	}
+	if task, ok := PickSentBackTask(candidates, translator); ok {
+		outcome.Reopened, err = reopenSentBackTask(ctx, tx, actor, translator, task)
+		if err != nil {
+			return outcome, err
+		}
+	}
+	if opensProject {
+		return outcome, nil
+	}
+	outcome.TaskID = openSentBackTask(candidates, translator)
+	if outcome.Reopened != nil {
+		outcome.TaskID = outcome.Reopened.ID
+	}
+	if outcome.TaskID != "" {
+		outcome.Recipients = []string{translator}
+	}
+	return outcome, nil
+}
+
+// isActiveMember reports whether the person is still in the workspace.
+func isActiveMember(ctx context.Context, db DB, organizationID, userID string) (bool, error) {
+	var member bool
+	err := db.QueryRow(ctx, `
+        select exists(
+            select 1 from organization_memberships m
+            where m.organization_id = $1 and m.user_id = $2 and `+ActiveOrgMembershipSQL+`
+        )`, organizationID, userID).Scan(&member)
+	return member, err
+}
+
+func readSentBackTaskCandidates(ctx context.Context, tx pgx.Tx, organizationID, projectID, translator, locale, keyID string) ([]SentBackTaskCandidate, error) {
+	rows, err := tx.Query(ctx, sentBackTaskCandidatesSQL(), organizationID, projectID, translator, locale, keyID)
+	if err != nil {
+		return nil, fmt.Errorf("read sent back tasks: %w", err)
 	}
 	candidates, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (SentBackTaskCandidate, error) {
 		var c SentBackTaskCandidate
@@ -190,28 +252,28 @@ func returnSentBackString(ctx context.Context, tx pgx.Tx, actor Actor, projectID
 		return c, err
 	})
 	if err != nil {
-		return outcome, fmt.Errorf("read sent back tasks: %w", err)
+		return nil, fmt.Errorf("read sent back tasks: %w", err)
 	}
-	task, ok := PickSentBackTask(candidates, translator)
-	if !ok {
-		return outcome, nil
-	}
-	// Undo what markJobDone set. The status is checked again under the row lock: a task changed
-	// since the read is left alone.
+	return candidates, nil
+}
+
+// reopenSentBackTask undoes what markJobDone set. The status is checked again under the row lock:
+// a task changed since the read is left alone, and nil is returned.
+func reopenSentBackTask(ctx context.Context, tx pgx.Tx, actor Actor, translator string, task SentBackTaskCandidate) (*SentBackTaskCandidate, error) {
 	reopened, err := jobwrite.UpdateTracked(ctx, tx, actor.UserID, `
             status = 'waiting_for_review', outcome_payload = null, last_error = null,
             completed_at = null, updated_at = now()`,
 		`j.id = $1 and j.organization_id = $2 and j.status = 'succeeded' and j.owner_user_id = $3::uuid`,
 		task.ID, actor.OrganizationID, translator)
 	if err != nil {
-		return outcome, fmt.Errorf("reopen sent back task: %w", err)
+		return nil, fmt.Errorf("reopen sent back task: %w", err)
 	}
-	if len(reopened) == 1 {
-		task.Status = sentBackReopenedStatus
-		task.CompletedAt = nil
-		outcome.Reopened = &task
+	if len(reopened) != 1 {
+		return nil, nil
 	}
-	return outcome, nil
+	task.Status = sentBackReopenedStatus
+	task.CompletedAt = nil
+	return &task, nil
 }
 
 // recordSentBackTaskReopened records a task a send back reopened, after the transaction

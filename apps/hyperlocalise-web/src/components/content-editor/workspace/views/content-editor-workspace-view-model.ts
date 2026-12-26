@@ -10,27 +10,36 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isServerQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
-import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
+import { isServerQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
+import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
+import type { ContentEditorStringQueries } from "@/components/content-editor/intelligence/content-editor-details-section-views";
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
-import { resolveCatLinkedIssueTranslationKeyId } from "@/components/content-editor/issues/content-editor-linked-issue-translation-key";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
+import { resolveCatLinkedIssueTranslationKeyId } from "@/packages/content-editor/linking-queries/linkable-strings";
+import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import {
   actionableFormatChecks,
   worstActionableFormatCheckStatus,
-} from "@/components/content-editor/side-by-side/content-editor-side-by-side-qa";
+} from "@/packages/content-editor/showing-checks/check-fixes";
 
 import { resolveCatFileViewCapabilities } from "../content-editor-file-view-capabilities";
-import { concordanceFailedCheckId } from "../controllers/content-editor-lookup-failure-checks";
+import {
+  concordanceFailedCheckId,
+  contextLookupFailedCheckId,
+} from "../controllers/content-editor-lookup-failure-checks";
+import {
+  hasNotRecommendedGlossaryTerm,
+  isCatGlossaryConceptVisibleForTargetLocale,
+} from "@/packages/content-editor/using-glossaries/glossary-concepts";
+import type { ContentEditorPanelCount } from "@/packages/content-editor/arranging-panels/panel-badge";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
-import type { ContentEditorRowSelectGesture } from "../store/content-editor-queue-store";
+import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import type { ContentEditorWorkspaceViewInputs } from "../store/content-editor-workspace-view-inputs-store";
 import { resolveSegmentIntelligenceForDisplay } from "../store/content-editor-workspace-store-utils";
 import type {
@@ -112,6 +121,7 @@ export function selectSegmentIntelligence(store: Workspace, segmentId: string) {
     glossaryTerms: concordance?.glossaryTerms ?? [],
     glossaryConcepts: concordance?.glossaryConcepts ?? [],
     translationMemoryMatches: concordance?.translationMemoryMatches ?? [],
+    translationMemoryFragments: concordance?.translationMemoryFragments ?? [],
     aiSuggestion: undefined,
     aiReasoning: undefined,
   };
@@ -250,6 +260,12 @@ export function selectIsConcordanceFailed(store: Workspace, segmentId: string) {
   return checks.some((check) => check.id === concordanceFailedCheckId(segmentId));
 }
 
+/** Why the string's last context lookup failed. A lookup that succeeds clears it. */
+export function selectContextLookupError(store: Workspace, segmentId: string) {
+  const checks = store.intelligenceState.segmentFormatChecks[segmentId] ?? [];
+  return checks.find((check) => check.id === contextLookupFailedCheckId(segmentId))?.message;
+}
+
 /** Fetches the string's TM and glossary again, for the language the tools show. */
 export function selectReloadConcordance(store: Workspace, segmentId: string) {
   const inputs = readViewInputs(store);
@@ -257,7 +273,9 @@ export function selectReloadConcordance(store: Workspace, segmentId: string) {
     return () => {
       const segment = selectDetailsSegment(store);
       if (segment) {
-        void store.panelLocale.load(segment, inputs.dependencies.services, { force: true });
+        void store.panelLocaleController.load(segment, inputs.dependencies.services, {
+          force: true,
+        });
       }
     };
   }
@@ -273,7 +291,7 @@ function writePanelLocaleText(store: Workspace, segment: ContentEditorSegment, t
     return;
   }
   const original = store.getSegmentView(segment.id) ?? segment;
-  void store.panelLocale.writeText(text, (value) =>
+  void store.panelLocaleController.saveText(text, (value) =>
     save(original, focus.locale, value, store.panelLocale.entry?.formatChecks),
   );
 }
@@ -293,17 +311,11 @@ export function selectCanEditSourceText(store: Workspace, canEdit: boolean): boo
   return canEdit && Boolean(segment.sourceTextEditable);
 }
 
-/** A count on a panel's tab or rail icon, and how loud it is. */
-export type ContentEditorViewBadge = {
-  count: number;
-  tone: "alert" | "warning" | "success" | "count";
-};
-
 /**
  * What a panel holds for the string the Details tools follow, shown on its tab or rail
  * icon so people see it without opening the panel. Null for panels with nothing to count.
  */
-export function selectViewBadge(store: Workspace, viewId: string): ContentEditorViewBadge | null {
+export function selectViewBadge(store: Workspace, viewId: string): ContentEditorPanelCount | null {
   // Tabs can render before the workspace view syncs its inputs; there is no string yet.
   if (!store.viewInputs.inputs) {
     return null;
@@ -312,7 +324,7 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
   if (!segment) {
     return null;
   }
-  const badge = (count: number, tone: ContentEditorViewBadge["tone"]) =>
+  const badge = (count: number, tone: ContentEditorPanelCount["tone"]) =>
     count > 0 ? { count, tone } : null;
 
   switch (viewId) {
@@ -336,16 +348,23 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
       if (selectIsConcordanceLoading(store, segment.id)) {
         return null;
       }
-      const matches = selectSegmentIntelligence(store, segment.id).translationMemoryMatches ?? [];
+      const { translationMemoryMatches: matches = [], translationMemoryFragments: fragments = [] } =
+        selectSegmentIntelligence(store, segment.id);
       const hasFullMatch = matches.some((match) => match.matchPercent >= 100);
-      return badge(matches.length, hasFullMatch ? "success" : "count");
+      return badge(matches.length + fragments.length, hasFullMatch ? "success" : "count");
     }
-    case "glossary":
-      // The Glossary panel lists concepts only, so the count does too.
-      return badge(
-        selectSegmentIntelligence(store, segment.id).glossaryConcepts?.length ?? 0,
-        "count",
+    case "queries":
+      return badge(store.segments.openIssueCounts.get(segment.id) ?? 0, "count");
+    case "glossary": {
+      // The Glossary panel lists only the concepts with a term in this language, so the count does too.
+      const concepts = (selectSegmentIntelligence(store, segment.id).glossaryConcepts ?? []).filter(
+        (concept) => isCatGlossaryConceptVisibleForTargetLocale(concept, segment.targetLocale),
       );
+      return badge(
+        concepts.length,
+        concepts.some(hasNotRecommendedGlossaryTerm) ? "alert" : "count",
+      );
+    }
     case "visual":
       return badge(
         selectSegmentIntelligence(store, segment.id).visualContext?.screenshots?.length ?? 0,
@@ -395,6 +414,8 @@ export function selectDetailsPanelProps(
     organizationSlug: inputs.organizationSlug,
     projectId: inputs.projectId,
     isLookingUpContext,
+    contextLookupError: selectContextLookupError(store, segment.id),
+    stringQueries: selectStringQueries(store, segment),
     isConcordanceLoading: store.isLoadingConcordance,
     isConcordanceFailed: selectIsConcordanceFailed(store, segment.id),
     onRetryConcordance: selectReloadConcordance(store, segment.id),
@@ -413,6 +434,7 @@ export function selectDetailsPanelProps(
     isMaxLengthSaving: inputs.isMaxLengthSaving ?? false,
     canEditTranslations: permissions.canEdit,
     isTranslationLocked: isContentEditorSegmentReadOnly(segment),
+    isSourceLocked: Boolean(segment.isLocked || segment.outsideTask),
     canLookupFreshContext: canLookupContext,
     canTriggerFindContext:
       canLookupContext &&
@@ -439,8 +461,10 @@ export function selectDetailsPanelProps(
       ? {
           // The followed Multilingual cell: TM, Insert and reloads act on its language.
           isConcordanceLoading: selectIsConcordanceLoading(store, segment.id),
-          onUseTmMatch: (match: { targetText: string }) =>
-            writePanelLocaleText(store, segment, match.targetText),
+          onUseTmMatch: (match: { targetText: string }) => {
+            store.firstStrings.complete("memory-match");
+            writePanelLocaleText(store, segment, match.targetText);
+          },
           onInsertCharacter: isContentEditorAssetContentKind(segment.contentKind)
             ? undefined
             : (character: string) =>
@@ -448,6 +472,24 @@ export function selectDetailsPanelProps(
           onTmSegmentMutated: selectReloadConcordance(store, segment.id),
         }
       : {}),
+  };
+}
+
+/** The string's queries, for asking the team about it. Undefined where the project has none. */
+function selectStringQueries(
+  store: Workspace,
+  segment: ContentEditorSegment,
+): ContentEditorStringQueries | undefined {
+  const { organizationSlug, projectId } = readViewInputs(store);
+  if (!organizationSlug || !projectId || !selectIssueStringLink(store, segment).stringLink) {
+    return undefined;
+  }
+  return {
+    openCount: store.segments.openIssueCounts.get(segment.id) ?? 0,
+    onOpen: () => store.showTool("queries"),
+    onAsk: selectWorkspacePermissions(store).canAddComment
+      ? () => store.viewInputs.setNewIssueOpen(true)
+      : undefined,
   };
 }
 
@@ -497,6 +539,16 @@ export function selectPreviewStringLookup(
   };
   byLocale.set(targetLocale, lookup);
   return lookup;
+}
+
+/** Whether queries are kept about the project's strings here. Undefined before the inputs sync. */
+export function selectHasQueries(store: Workspace): boolean | undefined {
+  const { inputs } = store.viewInputs;
+  return inputs
+    ? Boolean(inputs.nativeIssuesEnabled) &&
+        Boolean(inputs.organizationSlug && inputs.projectId) &&
+        selectWorkspacePermissions(store).isNativeProject
+    : undefined;
 }
 
 /** The native issue link for a string, when the project tracks issues per key. */

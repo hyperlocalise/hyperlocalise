@@ -23,7 +23,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { guidelineDocumentsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.messages";
+import { guidelineListMessages } from "@/packages/guidelines/browsing-guidelines/guideline-list.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -198,6 +198,7 @@ describe("source-ingest-sweep", () => {
     return rows.map(({ key, text }) => `${key}: ${text}`);
   }
 
+  // @journey files.upload.lost
   it(
     "imports a lost upload once, and it can be translated",
     async () => {
@@ -252,6 +253,7 @@ describe("source-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.lost
   it(
     "does not start an upload again that is new or still being read",
     async () => {
@@ -277,6 +279,7 @@ describe("source-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.lost
   it(
     "ends a file that cannot be read as failed, and does not try it again",
     async () => {
@@ -299,6 +302,7 @@ describe("source-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.lost
   it(
     "keeps a newer version when the one before it was lost",
     async () => {
@@ -366,6 +370,7 @@ describe("guideline-ingest-sweep", () => {
     return documentId;
   }
 
+  // @journey guide.upload.lost
   it(
     "reads and indexes a lost guideline once, and translations use it",
     async () => {
@@ -376,7 +381,7 @@ describe("guideline-ingest-sweep", () => {
       await openKnowledge(page, world);
       const row = guidelineRow(page, world.title);
       await row
-        .getByText(uiText(guidelineDocumentsSectionMessages.processing), { exact: true })
+        .getByText(uiText(guidelineListMessages.processing), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       // Two runs an hour apart, before the worker gets to either message.
@@ -394,7 +399,7 @@ describe("guideline-ingest-sweep", () => {
       });
 
       await row
-        .getByText(uiText(guidelineDocumentsSectionMessages.ready), { exact: true })
+        .getByText(uiText(guidelineListMessages.ready), { exact: true })
         .waitFor({ state: "visible", timeout: INDEXED.timeout });
       await waitForIdleWorker(WORKER);
       await waitUntilIndexed(documentId, world.content);
@@ -411,6 +416,7 @@ describe("guideline-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.lost
   it(
     "does not send a guideline again whose message still waits",
     async () => {
@@ -431,6 +437,7 @@ describe("guideline-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.lost
   it(
     "ends a guideline that has no text as failed, and does not try it again",
     async () => {
@@ -457,12 +464,13 @@ describe("guideline-ingest-sweep", () => {
       expect(await indexedRows(documentId)).toEqual([]);
       await openKnowledge(page, world);
       await guidelineRow(page, world.title)
-        .getByText(uiText(guidelineDocumentsSectionMessages.failed), { exact: true })
+        .getByText(uiText(guidelineListMessages.failed), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.lost
   it(
     "ends a guideline whose stored file is gone as failed, and a new file repairs it",
     async () => {
@@ -492,7 +500,7 @@ describe("guideline-ingest-sweep", () => {
       });
       await openKnowledge(page, world);
       await guidelineRow(page, world.title)
-        .getByText(uiText(guidelineDocumentsSectionMessages.failed), { exact: true })
+        .getByText(uiText(guidelineListMessages.failed), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const content = `${world.content} Never shorten it.`;
@@ -503,6 +511,7 @@ describe("guideline-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.lost
   it(
     "gives up on a guideline that never finishes, and a new file starts over",
     async () => {
@@ -546,6 +555,7 @@ describe("guideline-ingest-sweep", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.lost
   it(
     "keeps a newer file when the one before it was lost",
     async () => {
@@ -593,6 +603,7 @@ describe("translation-qa-scan", () => {
     }
   }
 
+  // @journey qa.scan.stop
   it(
     "finishes a stuck scan once, and a new scan can start",
     async () => {
@@ -625,6 +636,7 @@ describe("translation-qa-scan", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.scan.stop
   it(
     "keeps the findings of a scan that stopped just before its end",
     async () => {
@@ -661,6 +673,7 @@ describe("translation-qa-scan", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.scan.stop
   it(
     "leaves a working scan alone, and fails one it has restarted too often",
     async () => {

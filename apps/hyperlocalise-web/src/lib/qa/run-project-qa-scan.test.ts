@@ -20,12 +20,14 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 const {
   validatePage,
   releaseScanSandbox,
+  runCustomChecks,
   resolveWorkspaceKnowledgeFlag,
   resolveWorkspaceQeVisualContextFlag,
   internalCheck,
   scoreRun,
   decideModel,
 } = vi.hoisted(() => ({
+  runCustomChecks: vi.fn(),
   releaseScanSandbox: vi.fn(async () => undefined),
   validatePage: vi.fn(),
   resolveWorkspaceKnowledgeFlag: vi.fn(async () => true),
@@ -57,7 +59,7 @@ vi.mock("@/lib/ai/decide", async (importOriginal) => ({
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
   createGoSvcServerClient: () => ({
     guidelines: { internalCheck },
-    qaReport: { score: scoreRun },
+    qaReport: { runCustomChecks, score: scoreRun },
   }),
 }));
 
@@ -70,8 +72,8 @@ import { hyperlocaliseManagedGatewayModelId } from "@/lib/providers/language-mod
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 
-import { DEFAULT_QA_POLICY } from "./qa-policy";
-import { DEFAULT_QA_SCORING_POLICY } from "./qa-scoring";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 import type { QeDecide, QeVisualContext } from "./quality-decision";
 import type { QeGenerate } from "./quality-estimation";
 import type { TranslationQaScanScope } from "./types";
@@ -119,6 +121,7 @@ beforeEach(() => {
   resolveWorkspaceKnowledgeFlag.mockReset();
   resolveWorkspaceKnowledgeFlag.mockResolvedValue(true);
   internalCheck.mockReset();
+  runCustomChecks.mockReset();
   scoreRun.mockReset();
   scoreRun.mockResolvedValue({ quality: null });
   resolveWorkspaceQeVisualContextFlag.mockReset();
@@ -155,6 +158,81 @@ async function insertProject(input: {
     .returning();
   return project!;
 }
+
+describe("custom checks in a scan", () => {
+  it("saves a finding per failed rule at the locale's level, without the QA CLI", async () => {
+    const { organization, user } = await authFixture.createLocalWorkosIdentity();
+    const team = await ensureDefaultWorkspaceTeam(organization.id);
+    const project = await insertProject({
+      organizationId: organization.id,
+      userId: user.id,
+      teamId: team.id,
+      source: "native",
+    });
+    const rules = [{ id: "cheap", name: "No cheap", kind: "forbidden" as const, pattern: "x" }];
+    await db
+      .update(schema.projects)
+      .set({
+        targetLocales: ["de-DE", "fr-FR", "es-ES"],
+        qaCheckPolicy: {
+          ...DEFAULT_QA_POLICY,
+          not_localized: { enabled: false, severity: "error" },
+          custom_check: {
+            enabled: true,
+            severity: "warning",
+            rules,
+            locales: {
+              "fr-fr": { enabled: true, severity: "error" },
+              "es-es": { enabled: false, severity: "warning" },
+            },
+          },
+        },
+      })
+      .where(eq(schema.projects.id, project.id));
+    await db.insert(schema.projectTranslationKeys).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      key: "cta",
+      sourceText: "Cheap",
+      normalizedSourceText: "cheap",
+    });
+    runCustomChecks.mockImplementation(async ({ segments }: { segments: unknown[] }) => ({
+      results: segments.map(() => [
+        { id: "qa-custom-check:cheap", status: "warn", message: "No cheap: x", category: "qa" },
+      ]),
+    }));
+
+    const claimed = await claimTranslationQaRun({
+      organizationId: organization.id,
+      projectId: project.id,
+      trigger: "manual",
+      createdByUserId: user.id,
+    });
+    if (!claimed.ok) throw new Error("expected claimed run");
+    await scanTranslationQaPage({
+      runId: claimed.runId,
+      organizationId: organization.id,
+      projectId: project.id,
+      afterKeyId: null,
+    });
+
+    expect(runCustomChecks.mock.calls[0]![0]).toMatchObject({ checks: rules });
+    const findings = await db
+      .select({
+        targetLocale: schema.translationQaFindings.targetLocale,
+        checkType: schema.translationQaFindings.checkType,
+        severity: schema.translationQaFindings.severity,
+        message: schema.translationQaFindings.message,
+      })
+      .from(schema.translationQaFindings)
+      .where(eq(schema.translationQaFindings.runId, claimed.runId));
+    const finding = { checkType: "custom_check", message: "No cheap: x" };
+    expect(findings.toSorted((a, b) => a.targetLocale.localeCompare(b.targetLocale))).toEqual([
+      { ...finding, targetLocale: "de-DE", severity: "warning" },
+      { ...finding, targetLocale: "fr-FR", severity: "error" },
+    ]);
+  });
+});
 
 describe("run-project-qa-scan claim and reclaim", () => {
   it("rejects missing and non-native projects before claiming a run", async () => {
@@ -2768,6 +2846,76 @@ describe("quality estimation", () => {
         message: "Estimated quality 25/100, below the threshold of 85. Dosage changed.",
       },
     ]);
+  });
+
+  it("asks for the errors of a stored estimate that a raised threshold turns into a finding", async () => {
+    const { organization, project, runId, keyId } = await setUpEstimatedProject();
+    const input = { runId, organizationId: organization.id, projectId: project.id };
+    const scan = async (generate: QeGenerate) => {
+      const decide = classifier((translation) => ({
+        level: translation.includes("3 Tabletten") ? 3 : 4,
+        severity: translation.includes("3 Tabletten") ? "minor" : "none",
+        dimensions: translation.includes("3 Tabletten") ? ["accuracy"] : [],
+      }));
+      await estimateTranslationQaQualityPage({
+        ...input,
+        afterTranslationId: null,
+        decide,
+        generate,
+      });
+      const findings = await db
+        .select({
+          translationKeyId: schema.translationQaFindings.translationKeyId,
+          message: schema.translationQaFindings.message,
+        })
+        .from(schema.translationQaFindings)
+        .where(eq(schema.translationQaFindings.runId, runId));
+      return {
+        decisions: decide.mock.calls.length,
+        findings: new Map(findings.map((row) => [row.translationKeyId, row.message])),
+      };
+    };
+    const raiseThreshold = async (estimationThreshold: number) => {
+      const [current] = await db
+        .select({ policy: schema.projects.qaScoringPolicy })
+        .from(schema.projects)
+        .where(eq(schema.projects.id, project.id));
+      await db
+        .update(schema.projects)
+        .set({ qaScoringPolicy: { ...current!.policy!, estimationThreshold } })
+        .where(eq(schema.projects.id, project.id));
+    };
+
+    // 88 and 97 are above the 85 of legal content, so nobody asks for errors.
+    const unused = scoringModel();
+    expect(await scan(unused)).toEqual({ decisions: 1, findings: new Map() });
+    expect(unused).not.toHaveBeenCalled();
+
+    await raiseThreshold(90);
+    // While the model is down, the stored score still gives a finding.
+    const down = await scan(async () => {
+      throw new Error("model down");
+    });
+    expect([...down.findings.keys()]).toEqual([keyId("dose")]);
+    const dose = "Estimated quality 88/100, below the threshold of 90. Dosage changed.";
+    const explain = scoringModel();
+    expect(await scan(explain)).toEqual({
+      decisions: 1,
+      findings: new Map([[keyId("dose"), dose]]),
+    });
+    expect(vi.mocked(explain).mock.calls[0]![0].prompt).not.toContain("Speichern");
+
+    // The model finds nothing in "Speichern", which the finding says and no scan asks again.
+    await raiseThreshold(98);
+    const expected = new Map([
+      [keyId("dose"), dose.replace("of 90", "of 98")],
+      [
+        keyId("save"),
+        "Estimated quality 97/100, below the threshold of 98. The estimate is low, but no single error was marked.",
+      ],
+    ]);
+    expect(await scan(scoringModel())).toEqual({ decisions: 1, findings: expected });
+    expect(await scan(scoringModel())).toEqual({ decisions: 0, findings: expected });
   });
 
   it("keeps the classifier's flags when the explanation fails, and asks again next scan", async () => {

@@ -26,7 +26,7 @@ import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
 
 import { env } from "@/lib/env";
 
-import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
+import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { HarmoniaClient, type EditsState, type ScopePeer, type ScopeView } from "./harmonia-client";
 import { IndexedDbReplica } from "./indexed-db-replica";
 import type { EditContext, EditIntent, Outcome, Owner, Pending } from "./replica";
@@ -47,17 +47,50 @@ export type HarmoniaScopeInput = {
 
 export type HarmoniaFocusInput = { scope: HarmoniaScopeInput; keyId: string; editing: boolean };
 
+/** The lists that say when they changed, by the id that the service gives them. */
+const LIST_SCOPES = {
+  projects: ScopeKind.WORKSPACE_PROJECTS,
+  /** Of one project. */
+  files: ScopeKind.PROJECT_FILES,
+  /** How much of one project's files is translated. */
+  progress: ScopeKind.PROJECT_PROGRESS,
+  /** All of the workspace's. Vendors may not follow it. */
+  tasks: ScopeKind.WORKSPACE_TASKS,
+  /** Those that this person has, can take, or manages for their vendor team. */
+  "person-tasks": ScopeKind.PERSON_TASKS,
+  guidelines: ScopeKind.WORKSPACE_GUIDELINES,
+};
+export type FollowedList =
+  | { list: "files" | "progress"; projectId: string }
+  | { list: Exclude<keyof typeof LIST_SCOPES, "files" | "progress"> };
+
 export type HarmoniaReads = {
   owner: Owner;
   /** The person's name as others see it, or "" when they have not set one. */
   userName: string;
-  /** Follows one file in one locale. The connection opens with the first one. */
+  /** Follows one file in one locale. The connection opens with the first thing that is followed. */
   subscribe: (
     scope: HarmoniaScopeInput,
     listener: (view: ScopeView) => void,
     /** Called with the other people in the scope whenever they move. */
     onPeers?: (peers: readonly ScopePeer[]) => void,
   ) => () => void;
+  /** Follows the status of a project's jobs, QA scans and source file imports. */
+  subscribeToStatus: (projectId: string, listener: (view: ScopeView) => void) => () => void;
+  /** Follows a project's queries, with their column values, and the replies to them. */
+  subscribeToQueries: (projectId: string, listener: (view: ScopeView) => void) => () => void;
+  /** Follows the approved terms and accepted words that apply to a project in one locale. */
+  subscribeToLanguage: (
+    projectId: string,
+    locale: string,
+    listener: (view: ScopeView) => void,
+  ) => () => void;
+  /** Follows whether a list that REST answers changed. */
+  subscribeToList: (list: FollowedList, listener: (view: ScopeView) => void) => () => void;
+  /** Whether {@link editQueries} can take an edit now. When it cannot, save over REST. */
+  canEditQueries: (projectId: string) => boolean;
+  /** Queues an edit to a project's queries, as {@link edit} does. */
+  editQueries: (projectId: string, intent: EditIntent, context?: EditContext) => Promise<string>;
   /** Tells the others which string this person is on, or that they left it. */
   setFocus: (focus: HarmoniaFocusInput | null) => void;
   /**
@@ -69,6 +102,8 @@ export type HarmoniaReads = {
   dismiss: (mutationIds: readonly string[]) => Promise<void>;
   /** The person's own edits in every file. Calls back at once when they are known. */
   watchEdits: (listener: (state: EditsState) => void) => () => void;
+  /** Tries to connect now instead of after the usual wait. */
+  wake: () => void;
   /** Calls back with the server's answer to an edit, before any scope shows it. */
   onSettled: (listener: SettledListener) => () => void;
 };
@@ -172,6 +207,8 @@ function HarmoniaConnection({
     };
     const toScope = (scope: HarmoniaScopeInput) =>
       create(ScopeSchema, { organizationId, ...scope });
+    const projectScope = (projectId: string, kind: ScopeKind) =>
+      create(ScopeSchema, { organizationId, projectId, kind });
     // Edits left from an earlier visit are sent without waiting for the editor to open.
     let disposed = false;
     if (typeof indexedDB !== "undefined") {
@@ -182,11 +219,40 @@ function HarmoniaConnection({
         })
         .catch(() => {});
     }
+    const wake = () => client?.wake();
     setReads({
       owner,
       userName,
       subscribe: (scope, listener, onPeers) =>
         connected().subscribe(toScope(scope), listener, onPeers),
+      subscribeToStatus: (projectId, listener) =>
+        connected().subscribe(projectScope(projectId, ScopeKind.PROJECT_STATUS), listener),
+      subscribeToQueries: (projectId, listener) =>
+        connected().subscribe(projectScope(projectId, ScopeKind.PROJECT_QUERIES), listener),
+      subscribeToLanguage: (projectId, locale, listener) =>
+        connected().subscribe(
+          create(ScopeSchema, {
+            organizationId,
+            projectId,
+            locale,
+            kind: ScopeKind.LANGUAGE_RESOURCES,
+          }),
+          listener,
+        ),
+      subscribeToList: (followed, listener) =>
+        connected().subscribe(
+          create(ScopeSchema, {
+            organizationId,
+            kind: LIST_SCOPES[followed.list],
+            ...("projectId" in followed ? { projectId: followed.projectId } : {}),
+            ...(followed.list === "person-tasks" ? { userId } : {}),
+          }),
+          listener,
+        ),
+      canEditQueries: (projectId) =>
+        client?.canEdit(projectScope(projectId, ScopeKind.PROJECT_QUERIES)) ?? false,
+      editQueries: (projectId, intent, context) =>
+        connected().edit(projectScope(projectId, ScopeKind.PROJECT_QUERIES), intent, context),
       setFocus: (focus) => client?.setFocus(focus && { ...focus, scope: toScope(focus.scope) }),
       edit: (scope, intent, context) => connected().edit(toScope(scope), intent, context),
       dismiss: async (mutationIds) => client?.dismiss(mutationIds),
@@ -195,12 +261,12 @@ function HarmoniaConnection({
         if (edits) listener(edits);
         return () => editsListeners.delete(listener);
       },
+      wake,
       onSettled: (listener) => {
         settledListeners.add(listener);
         return () => settledListeners.delete(listener);
       },
     });
-    const wake = () => client?.wake();
     window.addEventListener("online", wake);
     const stopSignOut = onSignOut(() => {
       signedOut = true;

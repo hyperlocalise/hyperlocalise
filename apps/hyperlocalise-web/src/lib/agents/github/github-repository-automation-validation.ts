@@ -22,8 +22,10 @@ import {
   buildCommitRangeLogArgs,
   buildCommitScopedDiffArgs,
   buildCommitScopedPatchArgs,
+  buildMergeCommitPathsArgs,
   buildSuggestedFixesFromHlCheckReport,
   classifyHlCheckReport,
+  EMPTY_TREE_SHA,
   parseCommitLogLines,
   parseNameOnlyDiffPaths,
   shouldSkipCommitForPaths,
@@ -42,9 +44,11 @@ import {
   type GithubRepositoryAutomationCommitRange,
 } from "./github-repository-automation-commit-range";
 import { updateGithubRepositoryAutomationJobStatus } from "./github-repository-automation-jobs";
+import type { GithubRepositoryAutomationWorkflowOutcome } from "./github-repository-automation-outcome";
 import {
   checkoutCommitInSandbox,
   createGithubRepositoryAutomationSandbox,
+  isFirstCommitInSandbox,
   runGitDiffInSandbox,
   runGitLogInSandbox,
   disposeGithubRepositoryAutomationSandbox,
@@ -112,21 +116,25 @@ function resolveCheckRunConclusion(input: {
   return "success";
 }
 
+/**
+ * Validates the job's commits and completes its check run. Returns how it ended, which the caller
+ * saves together with the job's other workflows.
+ */
 export async function runGithubRepositoryAutomationValidation(input: {
   job: GithubRepositoryAutomationJobWithRepository;
   workflowRunId?: string | null;
   commitRange?: GithubRepositoryAutomationCommitRange;
-}): Promise<Record<string, unknown>> {
+}): Promise<GithubRepositoryAutomationWorkflowOutcome> {
   const job = input.job;
   const workflows = job.workflows;
 
   if (!workflows.validation) {
-    await updateGithubRepositoryAutomationJobStatus({
-      jobId: job.id,
+    return {
       status: "skipped",
       skipReason: "validation_workflow_disabled",
-    });
-    return { skipped: true, reason: "validation_workflow_disabled" };
+      lastError: null,
+      resultSummary: null,
+    };
   }
 
   const blockOnFailure = workflows.validationBlockOnFailure ?? true;
@@ -189,7 +197,6 @@ export async function runGithubRepositoryAutomationValidation(input: {
       const summary = summarizeCommitResults(
         await listGithubRepositoryAutomationCommitResults({ jobId: job.id }),
       );
-      const finalStatus = "succeeded";
 
       if (checkRunId) {
         await completeGithubRepositoryAutomationCheckRun({
@@ -202,18 +209,18 @@ export async function runGithubRepositoryAutomationValidation(input: {
         });
       }
 
-      await updateGithubRepositoryAutomationJobStatus({
-        jobId: job.id,
-        status: finalStatus,
-        resultSummary: summary,
-        githubCheckRunId: checkRunId,
-      });
-
-      return summary;
+      return { status: "succeeded", skipReason: null, lastError: null, resultSummary: summary };
     }
 
     const logArgs = buildCommitRangeLogArgs({ commitBefore, commitAfter });
-    const logResult = await runGitLogInSandbox(sandboxId, logArgs);
+    let logResult = await runGitLogInSandbox(sandboxId, logArgs);
+    if (logResult.exitCode !== 0 && commitBefore) {
+      // The clone lacks the earlier commit after a force push or many commits: check the latest ones.
+      logResult = await runGitLogInSandbox(
+        sandboxId,
+        buildCommitRangeLogArgs({ commitBefore: null, commitAfter }),
+      );
+    }
     if (logResult.exitCode !== 0) {
       throw new Error("failed to list commits for automation validation");
     }
@@ -230,20 +237,47 @@ export async function runGithubRepositoryAutomationValidation(input: {
     }
 
     for (const commit of commits) {
+      // Git lists a merge commit's parents with spaces between them. The first is the branch it went into.
+      const parents = commit.parentSha?.split(" ") ?? [];
+      const parentSha = parents[0] ?? null;
+
+      // What the oldest commit of a clone changed is unknown. Checking all its files would blame it
+      // for older problems.
+      if (!parentSha && !(await isFirstCommitInSandbox(sandboxId, commit.sha))) {
+        await upsertGithubRepositoryAutomationCommitResult({
+          jobId: job.id,
+          commitSha: commit.sha,
+          parentCommitSha: null,
+          status: "skipped",
+          skipReason: "parent_commit_not_cloned",
+        });
+        continue;
+      }
+
+      // Every file of a repository's first commit is new.
+      const diffFrom = parentSha ?? EMPTY_TREE_SHA;
       await checkoutCommitInSandbox(sandboxId, commit.sha);
 
+      const paths = [...i18nConfig.patterns.sourcePatterns, ...i18nConfig.patterns.targetPatterns];
       const nameOnlyDiff = await runGitDiffInSandbox(
         sandboxId,
-        buildCommitScopedDiffArgs({
-          parentSha: commit.parentSha,
-          commitSha: commit.sha,
-          paths: [...i18nConfig.patterns.sourcePatterns, ...i18nConfig.patterns.targetPatterns],
-        }),
+        parents.length > 1
+          ? buildMergeCommitPathsArgs({ commitSha: commit.sha, paths })
+          : buildCommitScopedDiffArgs({ parentSha: diffFrom, commitSha: commit.sha, paths }),
       );
 
-      const changedPaths = parseNameOnlyDiffPaths(
-        nameOnlyDiff.exitCode === 0 ? nameOnlyDiff.output : "",
-      );
+      if (nameOnlyDiff.exitCode !== 0) {
+        await upsertGithubRepositoryAutomationCommitResult({
+          jobId: job.id,
+          commitSha: commit.sha,
+          parentCommitSha: parentSha,
+          status: "error",
+          skipReason: "failed_to_build_commit_diff",
+        });
+        continue;
+      }
+
+      const changedPaths = parseNameOnlyDiffPaths(nameOnlyDiff.output);
       const skipDecision = shouldSkipCommitForPaths({
         changedPaths,
         patterns: i18nConfig.patterns,
@@ -253,7 +287,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
         await upsertGithubRepositoryAutomationCommitResult({
           jobId: job.id,
           commitSha: commit.sha,
-          parentCommitSha: commit.parentSha,
+          parentCommitSha: parentSha,
           status: "skipped",
           skipReason: skipDecision.reason,
           changedPaths,
@@ -264,7 +298,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
       const patchDiff = await runGitDiffInSandbox(
         sandboxId,
         buildCommitScopedPatchArgs({
-          parentSha: commit.parentSha,
+          parentSha: diffFrom,
           commitSha: commit.sha,
           paths: skipDecision.paths,
         }),
@@ -274,7 +308,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
         await upsertGithubRepositoryAutomationCommitResult({
           jobId: job.id,
           commitSha: commit.sha,
-          parentCommitSha: commit.parentSha,
+          parentCommitSha: parentSha,
           status: "error",
           skipReason: "failed_to_build_commit_diff",
           changedPaths: skipDecision.paths,
@@ -300,7 +334,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
         await upsertGithubRepositoryAutomationCommitResult({
           jobId: job.id,
           commitSha: commit.sha,
-          parentCommitSha: commit.parentSha,
+          parentCommitSha: parentSha,
           status: "error",
           skipReason: "hl_check_failed",
           changedPaths: skipDecision.paths,
@@ -315,7 +349,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
           sandboxId,
           workflowRunId: input.workflowRunId,
           commitSha: commit.sha,
-          parentCommitSha: commit.parentSha,
+          parentCommitSha: parentSha,
           changedPaths: skipDecision.paths,
           diffExcerpt: truncateDiff(patchDiff.output),
         });
@@ -337,7 +371,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
       await upsertGithubRepositoryAutomationCommitResult({
         jobId: job.id,
         commitSha: commit.sha,
-        parentCommitSha: commit.parentSha,
+        parentCommitSha: parentSha,
         status: hlStatus,
         changedPaths: skipDecision.paths,
         hlCheckReport,
@@ -365,15 +399,12 @@ export async function runGithubRepositoryAutomationValidation(input: {
       });
     }
 
-    await updateGithubRepositoryAutomationJobStatus({
-      jobId: job.id,
+    return {
       status: finalStatus,
-      resultSummary: summary,
-      githubCheckRunId: checkRunId,
+      skipReason: null,
       lastError: finalStatus === "failed" ? "localization_validation_failed" : null,
-    });
-
-    return summary;
+      resultSummary: summary,
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : "automation validation failed";
 
@@ -390,13 +421,6 @@ export async function runGithubRepositoryAutomationValidation(input: {
         ...checkRunDetails,
       }).catch(() => undefined);
     }
-
-    await updateGithubRepositoryAutomationJobStatus({
-      jobId: job.id,
-      status: "failed",
-      lastError: message,
-      githubCheckRunId: checkRunId,
-    });
 
     throw error;
   } finally {

@@ -265,7 +265,7 @@ export async function getTmsProviderLiveCatSegmentComments(
   return result.map(({ comments }) => comments);
 }
 
-/** Null when the TMS has no such file. */
+/** Null when the TMS has no such file. `stale_base` when the TMS no longer has `baseText`. */
 export async function saveTmsProviderLiveCatTranslation(
   organizationId: string,
   externalProjectId: string,
@@ -274,6 +274,7 @@ export async function saveTmsProviderLiveCatTranslation(
     targetLocale: string;
     externalStringId: string;
     text: string;
+    baseText?: string;
     externalResourceId?: string | null;
   },
   options?: ActorOptions,

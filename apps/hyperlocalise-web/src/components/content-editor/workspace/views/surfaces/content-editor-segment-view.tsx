@@ -14,14 +14,16 @@
  */
 import { observer } from "mobx-react-lite";
 
-import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
+import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
+import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
+import { useContentEditorMutationsMessages as mutationMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { ContentEditorEditorPanel } from "@/components/content-editor/editor/content-editor-editor-panel";
-import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import { isContentEditorImageGenerating } from "@/packages/content-editor/translating-media/image-generation-state";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import {
   approveKeyPluralForms,
   keyPluralFormsOf,
-} from "@/components/content-editor/side-by-side/content-editor-side-by-side-plural-groups";
+} from "@/packages/content-editor/translating-plurals/plural-rows";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import {
@@ -29,7 +31,7 @@ import {
   useContentEditorSegmentStore,
   useContentEditorWorkspace,
 } from "../../content-editor-workspace-context";
-import { ContentEditorEditorPanelSkeleton } from "../../content-editor-workspace-skeleton";
+import { ContentEditorEditorPanelSkeleton } from "@/packages/content-editor/arranging-panels/panel-skeletons";
 import {
   readViewInputs,
   selectAiRecommendationFailure,
@@ -44,7 +46,7 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
   const store = useContentEditorWorkspace();
   const segments = useContentEditorSegmentStore();
   const intelligence = useContentEditorIntelligenceStore();
-  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const attemptOnString = useAttemptOnString();
   const inputs = readViewInputs(store);
   const segment = inputs.selectedSegment;
 
@@ -73,9 +75,9 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
   const isSavingDraft = store.isSavingDraft;
   const explainGuideline = review.onExplainGuideline
     ? (check: ContentEditorFormatCheck) => {
-        void Promise.resolve(review.onExplainGuideline?.(segment.id, check)).catch((error) => {
-          if (!notifyAiCreditRefusal(error)) throw error;
-        });
+        attemptOnString(segment.id, failureMessages.explain, () =>
+          review.onExplainGuideline?.(segment.id, check),
+        );
       }
     : undefined;
 
@@ -156,25 +158,34 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
         }
         onTreatAsImage={
           editing.onTreatAsImage
-            ? (treatAsImage) => void editing.onTreatAsImage?.(segment.id, treatAsImage)
+            ? (treatAsImage) =>
+                attemptOnString(segment.id, mutationMessages.failedToUpdateImageMode, () =>
+                  editing.onTreatAsImage?.(segment.id, treatAsImage),
+                )
             : undefined
         }
         onTreatAsVideo={
           editing.onTreatAsVideo
-            ? (treatAsVideo) => void editing.onTreatAsVideo?.(segment.id, treatAsVideo)
+            ? (treatAsVideo) =>
+                attemptOnString(segment.id, mutationMessages.failedToUpdateVideoMode, () =>
+                  editing.onTreatAsVideo?.(segment.id, treatAsVideo),
+                )
             : undefined
         }
         onRegenerateImage={
           editing.onRegenerateImage
             ? () =>
-                void Promise.resolve(editing.onRegenerateImage?.(segment.id)).catch((error) => {
-                  if (!notifyAiCreditRefusal(error)) throw error;
-                })
+                attemptOnString(segment.id, mutationMessages.failedToRegenerateImage, () =>
+                  editing.onRegenerateImage?.(segment.id),
+                )
             : undefined
         }
         onUploadImage={
           editing.onUploadImage
-            ? (file) => void editing.onUploadImage?.(segment.id, file)
+            ? (file) =>
+                attemptOnString(segment.id, mutationMessages.failedToUploadImage, () =>
+                  editing.onUploadImage?.(segment.id, file),
+                )
             : undefined
         }
         onToggleLocked={

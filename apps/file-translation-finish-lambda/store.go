@@ -55,6 +55,10 @@ type renderRow struct {
 	Key        string
 	Value      string
 	SourceText string
+	// Held is set when Value is the source text, because the string has no translation.
+	Held bool
+	// Approved is set when the translation counts as approved in the project.
+	Approved bool
 }
 
 // outcomeEvent names a locale_completed or locale_failed event already recorded for a run.
@@ -65,11 +69,20 @@ type outcomeEvent struct {
 
 // localeProgress is where a locale's strings ended.
 type localeProgress struct {
-	Total   int
+	Total int
+	// Settled counts the strings that need nothing more from the job, with those in Held.
 	Settled int
+	// Held are the strings left for people.
+	Held int
 	// Reported is the settled count the job page last heard of.
 	Reported int
 	Failures joblifecycle.FailureCounts
+}
+
+// tokenCount is the model tokens a locale used.
+type tokenCount struct {
+	Input  int
+	Output int
 }
 
 type finishStore interface {
@@ -78,13 +91,13 @@ type finishStore interface {
 	Lock(ctx context.Context, jobID string) (unlock func(), acquired bool, err error)
 	LoadRun(ctx context.Context, jobID string) (runState, bool, error)
 	MarkRun(ctx context.Context, jobID, runID, status string) error
-	// LocaleProgress counts each locale's strings that have an answer, and those that never got a
+	// LocaleProgress counts each locale's strings that are settled or held for people, and those that never got a
 	// usable one by why.
 	LocaleProgress(ctx context.Context, jobID string) (map[string]localeProgress, error)
 	PersistBatch(ctx context.Context, jobID, locale string, afterOrdinal, limit int) ([]persistRow, error)
 	RenderEntries(ctx context.Context, jobID, locale string) ([]renderRow, error)
-	// TokenUsage sums the tokens every chunk of the job used.
-	TokenUsage(ctx context.Context, jobID string) (inputTokens, outputTokens int, err error)
+	// TokenUsage sums the tokens the chunks of each locale used.
+	TokenUsage(ctx context.Context, jobID string) (map[string]tokenCount, error)
 	OutcomeEvents(ctx context.Context, jobID, runID string) ([]outcomeEvent, error)
 }
 
@@ -175,6 +188,7 @@ const localeProgressSQL = `
 select s.locale,
        case when s.status in ('failed', 'pending') then coalesce(s.failure_code, $2) end as code,
        count(*)::int,
+       (count(*) filter (where s.status = 'held'))::int,
        max(coalesce((r.progress_reported->>s.locale)::int, 0))
 from file_translation_segments s
 join file_translation_runs r on r.job_id = s.job_id
@@ -188,13 +202,14 @@ func (s *postgresStore) LocaleProgress(ctx context.Context, jobID string) (map[s
 	}
 	locales := map[string]localeProgress{}
 	var (
-		locale          string
-		code            *string
-		count, reported int
+		locale                string
+		code                  *string
+		count, held, reported int
 	)
-	_, err = pgx.ForEachRow(rows, []any{&locale, &code, &count, &reported}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&locale, &code, &count, &held, &reported}, func() error {
 		progress := locales[locale]
 		progress.Total += count
+		progress.Held += held
 		progress.Reported = reported
 		if code == nil {
 			progress.Settled += count
@@ -238,7 +253,9 @@ func (s *postgresStore) PersistBatch(ctx context.Context, jobID, locale string, 
 const renderEntriesSQL = `
 select s.key,
        case when s.status in ('prefilled', 'accepted', 'review') and s.text is not null then s.text else st.source_text end,
-       st.source_text
+       st.source_text,
+       s.status not in ('prefilled', 'accepted', 'review') or s.text is null,
+       s.approved or s.project_approved
 from file_translation_segments s
 join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
 where s.job_id = $1 and s.locale = $2
@@ -251,19 +268,30 @@ func (s *postgresStore) RenderEntries(ctx context.Context, jobID, locale string)
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (renderRow, error) {
 		var r renderRow
-		err := row.Scan(&r.Key, &r.Value, &r.SourceText)
+		err := row.Scan(&r.Key, &r.Value, &r.SourceText, &r.Held, &r.Approved)
 		return r, err
 	})
 }
 
-func (s *postgresStore) TokenUsage(ctx context.Context, jobID string) (int, int, error) {
-	var inputTokens, outputTokens int64
-	if err := s.pool.QueryRow(ctx, `
-select coalesce(sum(input_tokens), 0)::bigint, coalesce(sum(output_tokens), 0)::bigint
-from file_translation_chunks where job_id = $1`, jobID).Scan(&inputTokens, &outputTokens); err != nil {
-		return 0, 0, fmt.Errorf("sum chunk tokens: %w", err)
+func (s *postgresStore) TokenUsage(ctx context.Context, jobID string) (map[string]tokenCount, error) {
+	rows, err := s.pool.Query(ctx, `
+select locale, coalesce(sum(input_tokens), 0)::bigint, coalesce(sum(output_tokens), 0)::bigint
+from file_translation_chunks where job_id = $1 group by locale`, jobID)
+	if err != nil {
+		return nil, fmt.Errorf("sum chunk tokens: %w", err)
 	}
-	return int(inputTokens), int(outputTokens), nil
+	usage := map[string]tokenCount{}
+	var (
+		locale string
+		count  tokenCount
+	)
+	if _, err := pgx.ForEachRow(rows, []any{&locale, &count.Input, &count.Output}, func() error {
+		usage[locale] = count
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("sum chunk tokens: %w", err)
+	}
+	return usage, nil
 }
 
 func (s *postgresStore) OutcomeEvents(ctx context.Context, jobID, runID string) ([]outcomeEvent, error) {

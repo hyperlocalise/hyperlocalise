@@ -12,7 +12,11 @@
  */
 import { hyperlocaliseAgentModelId } from "@/lib/agent-runtime/loops/model-id";
 import { toVercelAiGatewayModelId } from "@/lib/providers/shared/vercel-ai-gateway-model-id";
-import type { SandboxByokCredential } from "@/lib/translation/sandbox-llm";
+import {
+  isSandboxMachineTranslation,
+  type SandboxByokCredential,
+  type SandboxLlmCredential,
+} from "@/lib/translation/sandbox-llm";
 
 export type CliTokenUsage = {
   inputTokens: number;
@@ -105,8 +109,34 @@ export function addCliTokenUsage(
   };
 }
 
+/** Adds a run's tokens to the ones its model already spent, so each model is billed apart. */
+export function addModelTokenUsage<T extends CliTokenUsage>(
+  usages: readonly T[],
+  usage: T | null | undefined,
+): T[] {
+  if (!usage) return [...usages];
+  const index = usages.findIndex(
+    (item) => item.modelId === usage.modelId && item.credentialSource === usage.credentialSource,
+  );
+  if (index < 0) return [...usages, usage];
+  return usages.map((item, position) =>
+    position === index ? { ...item, ...addCliTokenUsage(item, usage) } : item,
+  );
+}
+
+/** The arguments `completeAndTrackBillableUsage` takes for work on one or more models. */
+export function billedModelUsage(usages: readonly CliBilledTokenUsage[]) {
+  const [first, ...otherModelUsage] = usages;
+  return {
+    tokenUsage: first ?? null,
+    aiCreditModelId: first?.modelId,
+    aiCreditCredentialSource: first?.credentialSource,
+    otherModelUsage,
+  };
+}
+
 export function sandboxTranslationBillingMetadata(
-  byok?: SandboxByokCredential | null,
+  byok?: SandboxLlmCredential | null,
 ): Pick<CliBilledTokenUsage, "modelId" | "credentialSource"> {
   if (byok) {
     return {
@@ -125,7 +155,8 @@ export function withCliBillingMetadata(
   usage: CliTokenUsage | null | undefined,
   byok?: SandboxByokCredential | null,
 ): CliBilledTokenUsage | null {
-  if (!usage) {
+  // Lara is billed by source characters, and its report has no tokens.
+  if (!usage || isSandboxMachineTranslation(byok)) {
     return null;
   }
 

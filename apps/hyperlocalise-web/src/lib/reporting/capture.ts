@@ -13,9 +13,16 @@
 import { createHash } from "node:crypto";
 import { and, eq, desc, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
-import { listAttachedProjectMemoryIds } from "@/lib/memory/ensure-default-native-project-memory";
+import {
+  listAttachedProjectMemories,
+  type AttachedProjectMemories,
+} from "@/lib/memory/ensure-default-native-project-memory";
 import { countSourceCharacters, countSourceWords, matchBucket } from "./word-analysis";
-import { OPEN_TASK_STATUSES, type CompletionSource, type ReportStep } from "./report-units";
+import {
+  OPEN_TASK_STATUSES,
+  type CompletionSource,
+  type ReportStep,
+} from "@/packages/reports/measuring-work/report-units";
 import { sourceSimilarity } from "./memory-match-index";
 import {
   findBestMemoryMatches,
@@ -187,8 +194,8 @@ export async function scoreProjectTexts(
   cache: MemoryScoreCache,
   signal?: AbortSignal,
 ): Promise<Map<string, number>> {
-  const memoryIds = await listAttachedProjectMemoryIds(input.projectId);
-  return scoreAgainstMemory({ ...input, memoryIds }, { cache, signal });
+  const attached = await listAttachedProjectMemories(input.projectId);
+  return scoreAgainstMemory({ ...input, ...attached }, { cache, signal });
 }
 
 type AnalysisInput = {
@@ -207,6 +214,12 @@ type AnalysisInput = {
    * translated in the same context is recorded as in context (101).
    */
   segmentContexts?: Record<string, MemoryUnitContext>;
+  /**
+   * With a job, strings the project already had translated, left out of `sourceEntries`. An earlier
+   * attempt of the job may have recorded them as work: that is taken back, unless the job finished
+   * them itself.
+   */
+  savedSegmentIds?: readonly string[];
 };
 
 /**
@@ -252,6 +265,79 @@ async function inContextMemoryUnits(input: {
     for (const row of rows) found.add(`${row.sourceText}\0${row.contextKey}`);
   }
   return found;
+}
+
+/** A string's memory score, 0 to 101; null when it is not known. */
+export type SegmentScorer = (segmentId: string, sourceText: string) => number | null;
+
+/**
+ * Scores strings against the project's memories, as Reports bands them. Throws when the memory
+ * cannot be read or scored.
+ */
+export async function scoreSegments(
+  input: AttachedProjectMemories &
+    Pick<
+      AnalysisInput,
+      | "organizationId"
+      | "projectId"
+      | "jobId"
+      | "sourceLocale"
+      | "targetLocale"
+      | "sourceEntries"
+      | "segmentContexts"
+    >,
+  options: { cache?: MemoryScoreCache; signal?: AbortSignal } = {},
+): Promise<SegmentScorer> {
+  const { memoryIds, penalties, sourceLocale, targetLocale, organizationId, projectId, jobId } =
+    input;
+  const scores = await scoreAgainstMemory(
+    {
+      memoryIds,
+      penalties,
+      sourceLocale,
+      targetLocale,
+      organizationId,
+      projectId,
+      jobId,
+      sourceTexts: [...new Set(Object.values(input.sourceEntries))],
+    },
+    options,
+  );
+  // Exact matches translated in the string's own context are in context (101). A memory with a
+  // match penalty never gives one.
+  const exactMemoryIds = memoryIds.filter((id) => !penalties[id]);
+  const contextKeyOf = new Map<string, string>();
+  if (input.segmentContexts) {
+    for (const [segmentId, sourceText] of Object.entries(input.sourceEntries)) {
+      const contextKey = memoryEntryContextKey(input.segmentContexts[segmentId]);
+      if (contextKey && scores.get(sourceText) === EXACT_MEMORY_MATCH_SCORE) {
+        contextKeyOf.set(segmentId, contextKey);
+      }
+    }
+  }
+  let inContext = new Set<string>();
+  if (contextKeyOf.size > 0) {
+    try {
+      inContext = await inContextMemoryUnits({
+        memoryIds: exactMemoryIds,
+        sourceLocale,
+        targetLocale,
+        candidates: [...contextKeyOf].map(([segmentId, contextKey]) => ({
+          sourceText: input.sourceEntries[segmentId]!,
+          contextKey,
+        })),
+      });
+    } catch (error) {
+      // The strings keep their exact (100) score.
+      console.warn("reporting_in_context_match_unavailable", { jobId, error });
+    }
+  }
+  return (segmentId, sourceText) => {
+    const contextKey = contextKeyOf.get(segmentId);
+    return contextKey && inContext.has(`${sourceText}\0${contextKey}`)
+      ? IN_CONTEXT_MEMORY_MATCH_SCORE
+      : (scores.get(sourceText) ?? null);
+  };
 }
 
 /** Options for a caller that must know when a write fails: `strict` throws instead of logging. */
@@ -312,80 +398,71 @@ async function writeReportingAnalysis(
     if (job?.projectId !== input.projectId) return;
   }
   const step = input.step ?? "translation";
-  let memoryIds: string[] | null = null;
+  let memories: AttachedProjectMemories | null = null;
   if (!options.withoutMemory) {
     try {
-      memoryIds = await listAttachedProjectMemoryIds(input.projectId);
+      memories = await listAttachedProjectMemories(input.projectId);
     } catch (error) {
       if (options.strict) throw memoryUnavailable(error);
       console.warn("reporting_match_analysis_unavailable", { jobId: input.jobId });
     }
   }
-  const uniqueTexts = [...new Set(Object.values(input.sourceEntries))];
-  const scores = new Map<string, number | null>();
-  if (memoryIds) {
+  let scoreOf: SegmentScorer = () => null;
+  if (memories) {
     try {
-      const memoryScores = await scoreAgainstMemory(
-        {
-          memoryIds,
-          sourceLocale: input.sourceLocale,
-          targetLocale: input.targetLocale,
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          jobId: input.jobId,
-          sourceTexts: uniqueTexts,
-        },
-        { cache: options.memoryCache },
-      );
-      for (const [sourceText, score] of memoryScores) scores.set(sourceText, score);
+      scoreOf = await scoreSegments({ ...input, ...memories }, { cache: options.memoryCache });
     } catch (error) {
       if (options.strict) throw memoryUnavailable(error);
       console.warn("reporting_match_analysis_unavailable", { jobId: input.jobId });
     }
   }
-  // Exact matches translated in the string's own context are in context (101).
-  const contextKeyOf = new Map<string, string>();
-  if (memoryIds && input.segmentContexts) {
-    for (const [segmentId, sourceText] of Object.entries(input.sourceEntries)) {
-      const contextKey = memoryEntryContextKey(input.segmentContexts[segmentId]);
-      if (contextKey && scores.get(sourceText) === EXACT_MEMORY_MATCH_SCORE) {
-        contextKeyOf.set(segmentId, contextKey);
-      }
-    }
+  await db.transaction(async (tx) => {
+    await writeAnalysisGroups(tx, input.organizationId, [
+      { ...input, step, scoreOf: memories ? scoreOf : null },
+    ]);
+    await releaseSavedStrings(tx, { ...input, step });
+  });
+}
+
+/**
+ * Takes the strings the project already had translated out of a job's work, where an earlier
+ * attempt recorded them and did not finish them, and marks them for the daily summary.
+ */
+async function releaseSavedStrings(
+  tx: DatabaseClient,
+  input: AnalysisInput & { step: ReportStep },
+) {
+  if (!input.jobId || !input.savedSegmentIds?.length) return;
+  const analyses = schema.reportingAnalyses;
+  for (const batch of batches([...input.savedSegmentIds])) {
+    const released = await tx
+      .update(analyses)
+      .set({ isCurrent: false })
+      .where(
+        and(
+          eq(analyses.organizationId, input.organizationId),
+          eq(analyses.jobId, input.jobId),
+          eq(analyses.targetLocale, input.targetLocale),
+          eq(analyses.step, input.step),
+          eq(analyses.isCurrent, true),
+          inArray(analyses.segmentId, batch),
+          sql`not exists (
+            select 1 from ${schema.reportingActivity} c
+            where c.organization_id = ${analyses.organizationId}
+              and c.operation_key = 'completion:' || ${analyses.id} || ':' || ${analyses.step}
+          )`,
+        ),
+      )
+      .returning({ projectId: analyses.projectId, segmentId: analyses.segmentId });
+    await markStringsByProject(tx, input.organizationId, released);
   }
-  let inContext = new Set<string>();
-  if (memoryIds && contextKeyOf.size > 0) {
-    try {
-      inContext = await inContextMemoryUnits({
-        memoryIds,
-        sourceLocale: input.sourceLocale,
-        targetLocale: input.targetLocale,
-        candidates: [...contextKeyOf].map(([segmentId, contextKey]) => ({
-          sourceText: input.sourceEntries[segmentId]!,
-          contextKey,
-        })),
-      });
-    } catch (error) {
-      // The strings keep their exact (100) score.
-      console.warn("reporting_in_context_match_unavailable", { jobId: input.jobId, error });
-    }
-  }
-  const scoreOf = (segmentId: string, sourceText: string) => {
-    const score = scores.get(sourceText) ?? null;
-    const contextKey = contextKeyOf.get(segmentId);
-    return contextKey && inContext.has(`${sourceText}\0${contextKey}`)
-      ? IN_CONTEXT_MEMORY_MATCH_SCORE
-      : score;
-  };
-  await db.transaction((tx) =>
-    writeAnalysisGroups(tx, input.organizationId, [
-      { ...input, step, scoreOf: memoryIds ? scoreOf : null },
-    ]),
-  );
 }
 
 /** Strings of one task (or, outside a task, one project), language and step, recorded together. */
-type AnalysisGroup = Omit<AnalysisInput, "organizationId" | "segmentContexts"> & {
+type AnalysisGroup = Omit<
+  AnalysisInput,
+  "organizationId" | "segmentContexts" | "savedSegmentIds"
+> & {
   step: ReportStep;
   /** A string's memory score; null when the memory could not be read. */
   scoreOf: ((segmentId: string, sourceText: string) => number | null) | null;

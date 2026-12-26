@@ -15,11 +15,14 @@ import type { ReactNode } from "react";
 import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import { AppShellClient } from "@/components/app-shell/app-shell-client";
+import { ConnectionProvider } from "@/components/app-shell/connection/connection-provider";
+import { SyncedLists } from "@/components/app-shell/synced-lists";
 import { VendorShellClient } from "@/components/app-shell/vendor-shell-client";
 import {
   evaluateWorkspaceFeatureFlags,
   getWorkspaceFeatureFlagEnabled,
   workspaceHarmoniaReadsFlag,
+  workspaceQueryAgentRepliesFlag,
 } from "@/lib/flags/workspace-flags";
 import { HarmoniaProvider } from "@/lib/harmonia/harmonia-provider";
 import { getTmsProviderConnection } from "@/lib/providers/jobs/tms-provider-live";
@@ -62,7 +65,7 @@ export async function AppShell({
       sessionUserId={auth.sessionUser.id}
       organizationId={auth.activeOrganization.localOrganizationId}
     >
-      {shell}
+      <ConnectionProvider>{shell}</ConnectionProvider>
     </HarmoniaProvider>
   );
 
@@ -86,6 +89,7 @@ export async function AppShell({
           avatarUrl: auth.sessionUser.profilePictureUrl ?? undefined,
         }}
       >
+        <SyncedLists organizationSlug={organizationSlug} isVendor />
         {children}
       </VendorShellClient>,
       harmoniaReads,
@@ -116,13 +120,22 @@ export async function AppShell({
     }
     return null;
   })();
-  const [workspaceFeatureFlags, tmsUserConnectCta, initialTmsProviderConnection, harmoniaReads] =
-    await Promise.all([
-      workspaceFeatureFlagsPromise,
-      tmsUserConnectCtaPromise,
-      providerConnectionPromise,
-      harmoniaReadsPromise,
-    ]);
+  const queryAgentRepliesPromise = hasCapability(auth.membership.role, "ai_actions:run")
+    ? getWorkspaceFeatureFlagEnabled(workspaceQueryAgentRepliesFlag, auth)
+    : Promise.resolve(false);
+  const [
+    workspaceFeatureFlags,
+    tmsUserConnectCta,
+    initialTmsProviderConnection,
+    harmoniaReads,
+    queryAgentReplies,
+  ] = await Promise.all([
+    workspaceFeatureFlagsPromise,
+    tmsUserConnectCtaPromise,
+    providerConnectionPromise,
+    harmoniaReadsPromise,
+    queryAgentRepliesPromise,
+  ]);
 
   return withHarmonia(
     <AppShellClient
@@ -137,6 +150,9 @@ export async function AppShell({
       canWriteProjects={hasCapability(auth.membership.role, "projects:write")}
       canManageGuidelines={hasCapability(auth.membership.role, "workspace:update")}
       capabilities={auth.capabilities}
+      canAskAgentInQueries={
+        queryAgentReplies && workspaceFeatureFlags.aiFeatures && !workspaceFeatureFlags.aiDisabled
+      }
       canDeleteQueries={hasCapability(auth.membership.role, "write_back:translation")}
       canManageJobs={
         isWorkspaceOperatorRole(auth.membership.role) &&
@@ -154,6 +170,7 @@ export async function AppShell({
         organizationSlug={activeOrganizationSlug}
         initialTmsProviderConnection={initialTmsProviderConnection}
       >
+        <SyncedLists organizationSlug={organizationSlug} />
         {children}
       </OrgTmsQueryProvider>
     </AppShellClient>,

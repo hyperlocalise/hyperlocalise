@@ -26,27 +26,32 @@ import { parse as parseYaml } from "yaml";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 
-import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
-import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
+import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
+import { aiRequestsWithText, openAiEngine } from "../helpers/ai-provider-fixture";
 import { readBilledUsage } from "../helpers/billing";
-import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import {
+  addGlossaryTerm,
   addProjectMemory,
+  addSourceFile,
   downloadJobOutput,
-  FILE_JOB_WORK,
-  type JobSourceFile,
+  type JobWorkspace,
   PIPELINE_RUN,
   readFileJob,
+  readRun,
+  signInToNewWorkspace,
   startFileJob,
   waitForFileJob,
+  waitForRun,
 } from "../helpers/file-job-fixture";
-import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
-  BACKGROUND_WORK,
-  createApiKey,
-  publicApiJson,
-  uploadSourceFile,
-} from "../helpers/public-api";
+  CLAUDE_AT_GATEWAY,
+  CLAUDE_MODEL,
+  DEFAULT_AT_GATEWAY,
+  giveLanguageModel,
+  modelsAsked,
+  removeLanguageModel,
+} from "../helpers/language-model-fixture";
+import { publicApiJson } from "../helpers/public-api";
 import {
   invokeFunction,
   loseMessages,
@@ -66,87 +71,7 @@ const TEST_TIMEOUT = 300_000;
 /** Longer than the sweeper waits for a chunk that a worker picked up and never settled. */
 const CHUNK_LOST_MS = 41 * 60_000;
 
-type Workspace = { identity: EmulatorIdentity; secret: string };
-type SourceFile = Workspace & JobSourceFile;
 type SweepResult = { closed: number; chunksResent: number };
-
-async function signInToNewWorkspace(): Promise<Workspace> {
-  const page = getE2ePage();
-  await page.context().clearCookies();
-  const identity = await loginAsAdmin(page);
-  const { secret } = await createApiKey(page, identity);
-  return { identity, secret };
-}
-
-/** Adds a project that holds one source file, once the file's strings are imported. */
-async function addSourceFile(
-  workspace: Workspace,
-  input: {
-    strings: Record<string, string>;
-    /** The file as uploaded. The strings as JSON by default. */
-    content?: string;
-    filename?: string;
-    fileFormat?: string;
-    sourceLocale?: string;
-    targetLocales?: string[];
-  },
-): Promise<SourceFile> {
-  const {
-    content = JSON.stringify(input.strings),
-    filename = "messages.json",
-    fileFormat = "json",
-    sourceLocale = "en-US",
-    targetLocales = ["fr-FR"],
-  } = input;
-  const { organizationId, projectId } = await provisionNativeProjectFixture(
-    workspace.identity,
-    "Pipeline E2E",
-    { sourceLocale, targetLocales },
-  );
-  const sourcePath = `locales/${randomUUID().slice(0, 8)}/${filename}`;
-  const file = await uploadSourceFile(workspace.secret, projectId, sourcePath, content, filename);
-  // Read from the database, because public-api lists strings a page at a time.
-  await vi.waitFor(async () => {
-    const keys = await db
-      .select({
-        key: schema.projectTranslationKeys.key,
-        sourceText: schema.projectTranslationKeys.sourceText,
-      })
-      .from(schema.projectTranslationKeys)
-      .where(eq(schema.projectTranslationKeys.projectId, projectId));
-    expect(Object.fromEntries(keys.map(({ key, sourceText }) => [key, sourceText]))).toEqual(
-      input.strings,
-    );
-  }, BACKGROUND_WORK);
-  return {
-    ...workspace,
-    organizationId,
-    projectId,
-    fileId: file.id,
-    fileFormat,
-    sourceLocale,
-    targetLocales,
-  };
-}
-
-async function readRun(jobId: string) {
-  const [run] = await db
-    .select()
-    .from(schema.fileTranslationRuns)
-    .where(eq(schema.fileTranslationRuns.jobId, jobId));
-  return run;
-}
-
-async function waitForRun(
-  jobId: string,
-  status: (typeof schema.fileTranslationRuns.$inferSelect)["status"],
-) {
-  return vi.waitFor(async () => {
-    const run = await readRun(jobId);
-    expect(run?.status).toBe(status);
-    return run!;
-  }, FILE_JOB_WORK);
-}
 
 function readChunks(jobId: string) {
   return db
@@ -209,38 +134,6 @@ async function countEvents(jobId: string, type: "locale_completed" | "locale_fai
   );
 }
 
-async function addGlossaryTerm(file: SourceFile, source: string, target: string) {
-  const [glossary] = await db
-    .insert(schema.glossaries)
-    .values({
-      organizationId: file.organizationId,
-      name: `Pipeline glossary ${randomUUID().slice(0, 8)}`,
-      sourceLocale: file.sourceLocale,
-    })
-    .returning();
-  const [concept] = await db
-    .insert(schema.glossaryConcepts)
-    .values({ glossaryId: glossary!.id, primaryTerm: source })
-    .returning();
-  await db.insert(schema.glossaryTerms).values(
-    [
-      { locale: file.sourceLocale, term: source },
-      { locale: file.targetLocales[0]!, term: target },
-    ].map((term) => ({
-      ...term,
-      glossaryId: glossary!.id,
-      conceptId: concept!.id,
-      sourceTerm: source,
-      targetTerm: target,
-    })),
-  );
-  await db.insert(schema.projectGlossaries).values({
-    organizationId: file.organizationId,
-    projectId: file.projectId,
-    glossaryId: glossary!.id,
-  });
-}
-
 /** `count` different strings, keyed `item000`, `item001` and so on. */
 function numberedStrings(count: number, text: (index: number) => string) {
   return Object.fromEntries(
@@ -276,13 +169,14 @@ describe("file translation pipeline", () => {
   useE2eBrowser();
 
   describe("in a workspace with the rollout flag", () => {
-    let workspace: Workspace;
+    let workspace: JobWorkspace;
 
     beforeAll(async () => {
       workspace = await signInToNewWorkspace();
       await enableWorkspaceFlag(workspace.identity, WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG);
     }, 180_000);
 
+    // @journey translate.file
     it(
       "translates a file into two languages, in chunks of 40 strings",
       async () => {
@@ -328,6 +222,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file.structure
     it(
       "keeps the structure of a YAML file",
       async () => {
@@ -350,6 +245,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file.structure
     it(
       "keeps the comments and quotes of an Apple strings file",
       async () => {
@@ -372,6 +268,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file.memory
     it(
       "reuses saved translations and the memory, and sends the model only the rest",
       async () => {
@@ -425,6 +322,7 @@ describe("file translation pipeline", () => {
     );
 
     // The AI mock repeats the source, so it never uses the French term, on the second try either.
+    // @journey translate.file.rules
     it.each([
       {
         rule: "saves a translation that misses a glossary term for review",
@@ -467,6 +365,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.language
     it(
       "finishes the other languages when one fails, and tries that one again once",
       async () => {
@@ -501,6 +400,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.busy
     it(
       "waits for a busy AI service and finishes on the first delivery",
       async () => {
@@ -520,6 +420,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.busy
     it(
       "translates only what is missing when its message comes back after a busy time",
       async () => {
@@ -567,6 +468,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.failed
     it(
       "fails with a reason when every language fails",
       async () => {
@@ -591,6 +493,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.lost
     it(
       "finishes a job that lost its messages, once the sweeper has sent them again",
       async () => {
@@ -626,6 +529,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey start.api > ai.cancel
     it(
       "writes nothing for a job that was cancelled while its messages waited",
       async () => {
@@ -654,6 +558,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.lost
     it(
       "saves and bills a job once when its finish message arrives more than once",
       async () => {
@@ -689,6 +594,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file
     it(
       "translates a Japanese source file on the pipeline",
       async () => {
@@ -707,7 +613,57 @@ describe("file translation pipeline", () => {
     );
   });
 
+  describe("in a workspace with models by language", () => {
+    // @journey translate.models
+    // @journey translate.models.base
+    // @journey translate.models.keep
+    it(
+      "mixes models in one job, which keeps them when the setting changes",
+      async () => {
+        const page = getE2ePage();
+        const workspace = await signInToNewWorkspace();
+        await enableWorkspaceFlag(workspace.identity, WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG);
+        const id = randomUUID().slice(0, 8);
+        const strings = { title: `Welcome back ${id}`, action: `Sign out ${id}` };
+        const targetLocales = ["fr-FR", "fr-CA", "de-DE"];
+        const file = await addSourceFile(workspace, { strings, targetLocales });
+        await openAiEngine(page, file.project.organizationSlug);
+        // French, wherever it is spoken.
+        await giveLanguageModel(page, "fr", CLAUDE_MODEL);
+
+        const jobId = await withWorkerPaused(CHUNK, async () => {
+          const started = await startFileJob(file);
+          await waitForRun(started, "translating");
+          await waitForWaitingMessages(CHUNK, targetLocales.length);
+          await removeLanguageModel(page, "fr");
+          return started;
+        });
+        const job = await waitForFileJob(jobId);
+        expect(job).toMatchObject({ status: "succeeded", lastError: null });
+        expect(job.runId).toMatch(PIPELINE_RUN);
+        for (const locale of targetLocales) {
+          expect(await readTranslations(file.projectId, locale)).toEqual(
+            mockTranslations(strings, locale),
+          );
+        }
+        expect(await modelsAsked(id, "fr-FR")).toEqual([CLAUDE_AT_GATEWAY]);
+        expect(await modelsAsked(id, "fr-CA")).toEqual([CLAUDE_AT_GATEWAY]);
+        expect(await modelsAsked(id, "de-DE")).toEqual([DEFAULT_AT_GATEWAY]);
+
+        // One job, and the tokens of each model apart.
+        await waitForRun(jobId, "done");
+        expect(await readBilling(jobId)).toEqual([
+          "ai_tokens: tracking_succeeded",
+          "ai_tokens: tracking_succeeded",
+          "translation_jobs: tracking_succeeded",
+        ]);
+      },
+      TEST_TIMEOUT,
+    );
+  });
+
   describe("in a workspace without the flag", () => {
+    // @journey translate.busy
     it(
       "waits for a busy AI service in the sandbox too",
       async () => {
@@ -726,6 +682,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file.memory
     it(
       "uses the sandbox, and compares a large file with the memory in the memory-match Lambda",
       async () => {

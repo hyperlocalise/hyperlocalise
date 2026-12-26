@@ -31,14 +31,24 @@ describe("validateTranslationSegment", () => {
     ]);
   });
 
-  it("warns when the target is only whitespace", () => {
-    const checks = validateTranslationSegment({
-      sourceText: "Hello",
-      targetText: "   ",
-      targetLocale: "fr-FR",
-    });
+  it("reports a blank target once, whatever else is wrong with it", () => {
+    const check = (targetText: string, runs?: Parameters<typeof validateTranslationSegment>[1]) =>
+      validateTranslationSegment(
+        { sourceText: "Hello {name}", targetText, targetLocale: "fr-FR", maxLength: 2 },
+        runs,
+      ).map(({ checkType, severity }) => [checkType, severity]);
 
-    expect(checks.map((check) => check.checkType)).toEqual(["not_localized", "whitespace_only"]);
+    expect(check("")).toEqual([["not_localized", "error"]]);
+    expect(check(" \t\n")).toEqual([["whitespace_only", "warning"]]);
+    // A caller that leaves out the check for only spaces still hears of the missing translation.
+    expect(check(" \t\n", (checkType) => checkType !== "whitespace_only")).toEqual([
+      ["not_localized", "error"],
+    ]);
+    // With neither check, what else is wrong is reported.
+    expect(check(" \t\n", (checkType) => checkType === "length")).toContainEqual([
+      "length",
+      "error",
+    ]);
   });
 
   describe("messageFormat", () => {

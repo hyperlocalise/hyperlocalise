@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automation-types";
 import { db, schema } from "@/lib/database/client";
@@ -22,10 +22,13 @@ import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
+import { isKnownRemoteText, recordRemoteText } from "@/lib/translation/remote-text";
+import { sourceKeysMissingApprovedTranslations } from "@/lib/sanity/push-sanity-translations";
 
 import { STORYBLOK_PUSH_CONCURRENCY } from "./constants";
 import {
   buildStoryblokImportPayload,
+  existingStoryblokTranslations,
   hashStoryblokTranslationMap,
   parseStoryblokTranslationMapJson,
   splitStoryblokExport,
@@ -76,8 +79,8 @@ export function selectStoryblokPushSyncStates<T extends { sourcePath: string }>(
 
 /**
  * Writes approved translations back onto each imported story, one Storyblok
- * language at a time, through the translation import API. Fields without an
- * approved translation keep their current value. Never publishes.
+ * language at a time, through the translation import API. A language goes out
+ * once all of the story's text is approved in it. Never publishes.
  */
 export async function runPushStoryblokTranslations(input: {
   organizationId: string;
@@ -161,10 +164,14 @@ export async function runPushStoryblokTranslations(input: {
   };
 
   await mapWithConcurrency(syncStates, STORYBLOK_PUSH_CONCURRENCY, async (syncState) => {
-    if (!isCurrentStoryblokPushSpace(syncState.spaceId, connection.spaceId)) {
+    const recordStory = (status: "skipped" | "failed", reason: string) => {
       for (const target of localeMapping.targets) {
-        recordOutcome(syncState.storyId, target.projectLocale, "skipped", "space_changed");
+        recordOutcome(syncState.storyId, target.projectLocale, status, reason);
       }
+    };
+
+    if (!isCurrentStoryblokPushSpace(syncState.spaceId, connection.spaceId)) {
+      recordStory("skipped", "space_changed");
       return;
     }
 
@@ -174,6 +181,7 @@ export async function runPushStoryblokTranslations(input: {
       sourcePath: syncState.sourcePath,
     });
     if (!latestVersion?.storedFileId) {
+      recordStory("skipped", "source_file_missing");
       return;
     }
     const sourceContent = await getStoredFileContent({
@@ -191,22 +199,22 @@ export async function runPushStoryblokTranslations(input: {
       signal: input.signal,
     });
     if (isErr(liveSource)) {
-      for (const target of localeMapping.targets) {
-        recordOutcome(syncState.storyId, target.projectLocale, "failed", liveSource.error.message);
-      }
+      recordStory(
+        "failed",
+        liveSource.error.status === 404 ? "story_deleted" : liveSource.error.message,
+      );
       return;
     }
     if (
       hashStoryblokTranslationMap(splitStoryblokExport(liveSource.value).strings) !==
       syncState.sourceHash
     ) {
-      for (const target of localeMapping.targets) {
-        recordOutcome(syncState.storyId, target.projectLocale, "skipped", "source_changed");
-      }
+      recordStory("skipped", "source_changed");
       return;
     }
 
-    const pushedLocales: Record<string, string> = {};
+    const pushRecords = { ...syncState.pushRecords };
+    let pushedForStory = 0;
     for (const target of localeMapping.targets) {
       if (!target.storyblokLanguage) {
         recordOutcome(
@@ -228,6 +236,15 @@ export async function runPushStoryblokTranslations(input: {
           readyTranslationsOnly: true,
         });
         const approvedMap = approved.prefilled as Record<string, string>;
+        if (sourceKeysMissingApprovedTranslations(Object.keys(sourceMap), approvedMap) > 0) {
+          recordOutcome(
+            syncState.storyId,
+            target.projectLocale,
+            "skipped",
+            "incomplete_translations",
+          );
+          continue;
+        }
 
         const currentTarget = await client.exportStory({
           spaceId: syncState.spaceId,
@@ -251,8 +268,25 @@ export async function runPushStoryblokTranslations(input: {
           approved: approvedMap,
           langCode: target.storyblokLanguage.code,
         });
+        // Remembered so that the next import does not take this text for a change made in Storyblok.
+        const record = recordRemoteText(
+          existingStoryblokTranslations({ source: sourceMap, target: payload }),
+        );
         if (changedKeys === 0) {
+          pushRecords[target.projectLocale] = record;
           recordOutcome(syncState.storyId, target.projectLocale, "skipped", "unchanged");
+          continue;
+        }
+
+        const currentTexts = existingStoryblokTranslations({
+          source: sourceMap,
+          target: currentTarget.value,
+        });
+        if (
+          storyblok.overwriteRemoteChanges === false &&
+          !isKnownRemoteText(currentTexts, pushRecords[target.projectLocale])
+        ) {
+          recordOutcome(syncState.storyId, target.projectLocale, "skipped", "changed_in_storyblok");
           continue;
         }
 
@@ -268,7 +302,8 @@ export async function runPushStoryblokTranslations(input: {
           continue;
         }
 
-        pushedLocales[target.projectLocale] = new Date().toISOString();
+        pushRecords[target.projectLocale] = record;
+        pushedForStory += 1;
         recordOutcome(syncState.storyId, target.projectLocale, "translated");
       } catch (error) {
         logger.warn(
@@ -282,15 +317,10 @@ export async function runPushStoryblokTranslations(input: {
       }
     }
 
-    if (Object.keys(pushedLocales).length > 0) {
-      await db
-        .update(schema.storyblokStorySyncStates)
-        .set({
-          lastPushedAt: new Date(),
-          pushRecords: sql`${schema.storyblokStorySyncStates.pushRecords} || ${JSON.stringify(pushedLocales)}::jsonb`,
-        })
-        .where(eq(schema.storyblokStorySyncStates.id, syncState.id));
-    }
+    await db
+      .update(schema.storyblokStorySyncStates)
+      .set({ pushRecords, ...(pushedForStory > 0 ? { lastPushedAt: new Date() } : {}) })
+      .where(eq(schema.storyblokStorySyncStates.id, syncState.id));
   });
 
   return result;

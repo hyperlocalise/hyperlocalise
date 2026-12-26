@@ -2,27 +2,18 @@ package main
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // These tests run against a migrated database: set DATABASE_URL to one created for tests.
 func integrationPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run file translation chunk database tests")
-	}
-	pool, err := pgxpool.New(context.Background(), url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	return pool
+	return testenv.NewPool(t)
 }
 
 type seededJob struct {
@@ -136,6 +127,13 @@ func TestSettleWritesAnswersOnceAndRequestsFinishOnTheLastChunk(t *testing.T) {
 	}
 	if !last.Settled || !last.FinishRequested || last.OrganizationID != job.orgID {
 		t.Fatalf("last settle: %+v", last)
+	}
+	// The page still hears that the last string is settled, but not that it was translated.
+	if err := pool.QueryRow(ctx, `select payload::text from job_events where job_id = $1 and type = 'locale_progress' order by created_at desc limit 1`, job.jobID).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload != `{"heldCount": 1, "totalCount": 2, "translatedCount": 1}` {
+		t.Fatalf("last progress: %s", payload)
 	}
 	var runStatus string
 	var requested bool
@@ -298,5 +296,53 @@ where job_id = $1 and workflow_run_id = $2 and type = 'locale_retrying' and loca
 	}
 	if got := settle(job.chunkA, "a", 4, due); got != 0 {
 		t.Fatalf("settled chunk: %d events", got)
+	}
+}
+
+func TestLoadChunkUsesTheModelOfItsLanguage(t *testing.T) {
+	pool := integrationPool(t)
+	job := seedJob(t, pool)
+	store := &postgresStore{pool: pool}
+	for plan, want := range map[string]string{
+		`{}`: "openai/test",
+		`{"localeModels":{"de-DE":"anthropic/claude-sonnet-4.6"}}`: "openai/test",
+		`{"localeModels":{"fr-FR":"anthropic/claude-sonnet-4.6"}}`: "anthropic/claude-sonnet-4.6",
+	} {
+		mustExec(t, pool, `update file_translation_runs set plan = $2::jsonb where job_id = $1`, job.jobID, plan)
+		work, found, err := store.LoadChunk(context.Background(), job.chunkA)
+		if err != nil || !found || work.Model != want {
+			t.Fatalf("plan %s: model %q, found %v, err %v; want %q", plan, work.Model, found, err, want)
+		}
+	}
+}
+
+func TestChunkFindsExamplesOnlyWhenItsProjectAsksForThem(t *testing.T) {
+	pool := integrationPool(t)
+	job := seedJob(t, pool)
+	store := &postgresStore{pool: pool}
+	ctx := context.Background()
+	projectID := "proj_" + job.jobID
+	mustExec(t, pool, `insert into projects (id, organization_id, name, source_locale) values ($1, $2::uuid, 'Shop', 'en-US')`, projectID, job.orgID)
+	mustExec(t, pool, `update jobs set project_id = $2 where id = $1`, job.jobID, projectID)
+	mustExec(t, pool, `with m as (insert into memories (organization_id, name) values ($1::uuid, 'Memory') returning id),
+		a as (insert into project_memories (organization_id, project_id, memory_id, priority, writable) select $1::uuid, $2, id, 0, true from m)
+		insert into memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text)
+		select id, 'en-US', 'fr-FR', 'Hello you', 'hello you', 'Bonjour toi' from m`, job.orgID, projectID)
+
+	for plan, want := range map[string]bool{
+		`{}`: false,
+		`{"pretranslation":{"memoryExamples":false}}`:                               false,
+		`{"pretranslation":{"memoryExamples":true}}`:                                true,
+		`{"pretranslation":{"memoryExamples":true},"ignoreTranslationMemory":true}`: false,
+	} {
+		mustExec(t, pool, `update file_translation_runs set plan = $2::jsonb where job_id = $1`, job.jobID, plan)
+		work, found, err := store.LoadChunk(ctx, job.chunkA)
+		if err != nil || !found || work.MemoryExamples != want {
+			t.Fatalf("plan %s: %v %v %v", plan, work.MemoryExamples, found, err)
+		}
+		examples, err := store.Examples(ctx, work, []pendingString{{Key: "a", SourceText: "Hello"}})
+		if err != nil || len(examples) != 1 || len(examples[0]) != 1 || examples[0][0].Target != "Bonjour toi" {
+			t.Fatalf("examples: %+v %v", examples, err)
+		}
 	}
 }

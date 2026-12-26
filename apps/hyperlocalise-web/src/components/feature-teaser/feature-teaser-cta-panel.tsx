@@ -20,7 +20,7 @@ import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { SUPPORT_EMAIL } from "@/lib/support-contact";
 
@@ -47,11 +47,11 @@ export function FeatureTeaserCtaPanel({
 
   return (
     <div className={cn("flex flex-col gap-6", className)}>
-      <Rows spacing="1.5u">
-        <TypographyH2 className="md:text-2xl" size="xlarge" weight="medium" tone="content">
+      <Rows spacing="0.5u">
+        <Title tagName="h2" typographyRole="page-title">
           <FormattedMessage {...title} />
-        </TypographyH2>
-        <TypographyP lineHeight="loose" className="sm:text-base" size="small" tone="subtle">
+        </Title>
+        <TypographyP size="small" tone="subtle">
           <FormattedMessage {...description} />
         </TypographyP>
       </Rows>

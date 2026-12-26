@@ -13,44 +13,28 @@
  * Version 2.0 or later.
  */
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
-import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import { HyperlabExperimentActivity as ExperimentActivity } from "@/packages/hyperlab/editing-experiments/experiment-activity";
 import type { ActivityLogItem } from "@/lib/go-svc/go-svc-client.types";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import type { ExperimentActivityEntry } from "@/packages/hyperlab/editing-experiments/experiment-activity";
 
 import { hyperlabQueryKeys } from "./hyperlab-api";
-import { hyperlabMessages as sharedMessages } from "./hyperlab.messages";
-import { hyperlabExperimentMessages as messages } from "./hyperlab-experiment.messages";
-import { HyperlabLoadError, HyperlabLoadingRows } from "./hyperlab-ui";
+import { loadedFrom } from "./hyperlab-queries";
 
 const PAGE_SIZE = 25;
 
-const PART_MESSAGES: Record<string, MessageDescriptor> = {
-  variants: messages.activityVariants,
-  flags: messages.activityFlags,
-  packs: messages.activityContent,
-};
-
-const STATUS_MESSAGES: Record<string, MessageDescriptor> = {
-  draft: sharedMessages.statusDraft,
-  active: sharedMessages.statusActive,
-  archived: sharedMessages.statusArchived,
-};
-
-function entryMessage(item: ActivityLogItem): MessageDescriptor {
-  switch (item.eventType) {
-    case "hyperlab_experiment_created":
-      return messages.activityCreated;
-    case "hyperlab_experiment_status_changed":
-      return messages.activityStatus;
-    default:
-      return PART_MESSAGES[String(item.payload.part)] ?? messages.activityUpdated;
-  }
+function entryOf(item: ActivityLogItem): ExperimentActivityEntry {
+  const text = (value: unknown) => (typeof value === "string" ? value : undefined);
+  return {
+    id: item.id,
+    createdAt: item.createdAt,
+    eventType: item.eventType,
+    actorName: text(item.actor.displayName) ?? null,
+    part: text(item.payload.part),
+    status: text(item.payload.status),
+  };
 }
 
 export function HyperlabExperimentActivity({
@@ -60,7 +44,6 @@ export function HyperlabExperimentActivity({
   organizationSlug: string;
   experimentId: string;
 }) {
-  const intl = useIntl();
   const { client } = useGoSvcClient();
   const activityQuery = useInfiniteQuery({
     queryKey: hyperlabQueryKeys.activity(organizationSlug, experimentId),
@@ -78,76 +61,17 @@ export function HyperlabExperimentActivity({
       !(error instanceof GoSvcClientError && error.status === 403) && count < 2,
   });
 
-  if (activityQuery.isPending) {
-    return <HyperlabLoadingRows />;
-  }
-  if (activityQuery.isError && !activityQuery.data) {
-    const { error } = activityQuery;
-    return error instanceof GoSvcClientError && error.status === 403 ? (
-      <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...messages.activityForbidden} />
-      </TypographyP>
-    ) : (
-      <HyperlabLoadError error={error} onRetry={() => void activityQuery.refetch()} />
-    );
-  }
-
-  const items = activityQuery.data.pages.flatMap((page) => page.activityLogs);
-  if (items.length === 0) {
-    return (
-      <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...messages.activityEmpty} />
-      </TypographyP>
-    );
-  }
+  const { error } = activityQuery;
   return (
-    <Rows spacing="1.5u">
-      <ol className="divide-y divide-border rounded-xl ring-1 ring-border">
-        {items.map((item) => {
-          const status = STATUS_MESSAGES[String(item.payload.status)];
-          return (
-            <Box
-              tagName="li"
-              key={item.id}
-              display="flex"
-              flexWrap="wrap"
-              alignY="baseline"
-              alignX="spaceBetween"
-              spacing="1u"
-              paddingX="2u"
-              paddingY="1.5u"
-            >
-              <TypographyP size="small" breakBehavior="word" minWidth="0">
-                <FormattedMessage
-                  {...entryMessage(item)}
-                  values={{
-                    actor:
-                      typeof item.actor.displayName === "string"
-                        ? item.actor.displayName
-                        : intl.formatMessage(messages.someone),
-                    status: status ? intl.formatMessage(status) : "",
-                  }}
-                />
-              </TypographyP>
-              <time dateTime={item.createdAt} className="text-xs text-muted-foreground">
-                {intl.formatDate(item.createdAt, { dateStyle: "medium", timeStyle: "short" })}
-              </time>
-            </Box>
-          );
-        })}
-      </ol>
-      {activityQuery.hasNextPage ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          width="content"
-          onClick={() => void activityQuery.fetchNextPage()}
-          disabled={activityQuery.isFetchingNextPage}
-        >
-          <FormattedMessage {...messages.loadMore} />
-        </Button>
-      ) : null}
-    </Rows>
+    <ExperimentActivity
+      entries={{
+        ...loadedFrom(activityQuery),
+        data: activityQuery.data?.pages.flatMap((page) => page.activityLogs.map(entryOf)),
+      }}
+      isForbidden={error instanceof GoSvcClientError && error.status === 403}
+      hasMore={activityQuery.hasNextPage}
+      isLoadingMore={activityQuery.isFetchingNextPage}
+      onLoadMore={() => void activityQuery.fetchNextPage()}
+    />
   );
 }

@@ -18,30 +18,34 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueBulkActionBarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-bulk-action-bar.messages";
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
-import { issueCommentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment.messages";
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
-import { issueDuplicateBannerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-duplicate-banner.messages";
-import { issueRelationshipKindMessages as kinds } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-kind.messages";
-import { issueRelationshipPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-picker.messages";
-import { issueRelationshipSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-section.messages";
-import { issueWatchControlMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-watch-control.messages";
-import { issueGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-grouped-list.messages";
-import { issueListFiltersBarMessages as filters } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-filters-bar.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { issueBulkActionBarMessages } from "@/packages/queries/tracking-queries/issue-bulk-action-bar.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
+import { issueCommentMessages } from "@/packages/queries/answering-queries/issue-comment.messages";
+import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
+import { issueDuplicateBannerMessages } from "@/packages/queries/answering-queries/issue-duplicate-banner.messages";
+import { issueRelationshipKindMessages as kinds } from "@/packages/queries/answering-queries/linking/issue-relationship-kind.messages";
+import { issueRelationshipPickerMessages } from "@/packages/queries/answering-queries/linking/issue-relationship-picker.messages";
+import { issueRelationshipRowsMessages } from "@/packages/queries/answering-queries/issue-relationship-rows.messages";
+import { issueWatchControlMessages } from "@/packages/queries/answering-queries/issue-watch-control.messages";
+import { issueGroupedListMessages } from "@/packages/queries/tracking-queries/issue-grouped-list.messages";
+import { issueListFiltersBarMessages as filters } from "@/packages/queries/tracking-queries/issue-list-filters-bar.messages";
 import { issuesActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/issues/_components/issues-actions.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
-import { issueSheetImportMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu.messages";
-import { issueSheetSharedMessages as shared } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
+import { issueSheetImportMenuMessages } from "@/packages/queries/creating-queries/import-issues-menu.messages";
+import { issueLabelMessages as shared } from "@/packages/queries/tracking-queries/issue-labels.messages";
+
+import { savedViewsMessages } from "@/components/saved-views/saved-views.messages";
+import { viewToolbarMessages as viewMessages } from "@/components/ui/view-toolbar.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { loginAsIdentity, openPage, useE2eBrowser } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { openSecondBrowser, shareProjectWithPerson } from "../helpers/access-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
 import { switchTo, type Teammate } from "../helpers/job-template-fixture";
 import { createTeam, moveToTeam, setProjectTeam } from "../helpers/library-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
@@ -59,6 +63,7 @@ import {
   linkGroup,
   linkQuery,
   openLinkPicker,
+  openProjectQueries,
   openQueriesPage,
   openQuery,
   queryField,
@@ -75,10 +80,20 @@ import {
   unlinkQuery,
   type Query,
 } from "../helpers/query-fixture";
+import {
+  chooseViewOption,
+  pickViewIcon,
+  savedView,
+  saveViewButton,
+  viewForm,
+} from "../helpers/saved-views";
 import { emulatorAccessToken } from "../helpers/session-cookie";
+import { selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
+const VISIBLE = { state: "visible", timeout: UI_TIMEOUT_MS } as const;
 /** Several people sign in in turn. */
 const TEST_TIMEOUT_MS = 300_000;
 
@@ -103,9 +118,7 @@ async function selectQueries(page: Page, queries: readonly Query[]) {
       })
       .check();
   }
-  const bar = page.locator('[aria-live="polite"]').filter({
-    hasText: uiText(issueBulkActionBarMessages.selectedCount, { count: queries.length }),
-  });
+  const bar = selectionBar(page, queries.length);
   await bar.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return bar;
 }
@@ -119,16 +132,24 @@ async function expectNoAccess(page: Page, path: string) {
 
 /** Checks that the open query shows its content and nothing that changes it. */
 async function expectReadOnlyQuery(page: Page, query: Query) {
-  await page
-    .getByRole("heading", { name: query.title, exact: true })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   const content = page.getByTestId("page-issue-detail");
+  // The page also has the title as an h1 that only screen readers get.
+  await content
+    .getByRole("heading", { name: query.title, exact: true, level: 2 })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   expect(await content.getByRole("combobox").count()).toBe(0);
+  for (const field of [
+    issueDetailPanelMessages.fieldStatus,
+    issueDetailPanelMessages.fieldPriority,
+    issueDetailPanelMessages.fieldType,
+  ]) {
+    expect(await queryField(page, field).count(), uiText(field)).toBe(0);
+  }
   expect(await assigneeButton(page).count()).toBe(0);
   for (const message of [
     issueDetailPanelMessages.queryActions,
     issueRelationshipPickerMessages.addButton,
-    issueRelationshipSectionMessages.remove,
+    issueRelationshipRowsMessages.remove,
   ]) {
     const button = content.getByRole("button", { name: uiText(message), exact: true });
     expect(await button.count(), uiText(message)).toBe(0);
@@ -138,6 +159,7 @@ async function expectReadOnlyQuery(page: Page, query: Query) {
 describe("query workflow", () => {
   useE2eBrowser();
 
+  // @journey query.work
   it(
     "is edited, given to someone and resolved, and tells the right person each time",
     async () => {
@@ -233,6 +255,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work
   it(
     "tells the old and the new assignee when it moves, and nobody who takes it themselves",
     async () => {
@@ -255,9 +278,7 @@ describe("query workflow", () => {
       await openQuery(page, project, own);
       const response = await saveQuery(page, async () => {
         await assigneeButton(page).click();
-        await page
-          .getByRole("option", { name: uiText(issueAssigneePickerMessages.assignToMe) })
-          .click();
+        await assigneeOption(page, admin).click();
       });
       expect(response.status()).toBe(200);
       expect((await readQuery(own.id)).assigneeUserId).toBe(admin.userId);
@@ -266,6 +287,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.link
   it(
     "shows a blocking and a duplicate link from both queries, until either side removes it",
     async () => {
@@ -326,6 +348,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.link
   it(
     "refuses a link that would make a circle",
     async () => {
@@ -356,15 +379,15 @@ describe("query workflow", () => {
       const blockingCircle = "This would create a circular blocking relationship";
       await openQuery(page, project, second);
       expect((await linkQuery(page, kinds.blocks, first)).status()).toBe(400);
-      await expectToast(page, blockingCircle);
+      await expectFailure(page, blockingCircle);
       await openQuery(page, project, third);
       expect((await linkQuery(page, kinds.blocks, first)).status()).toBe(400);
-      await expectToast(page, blockingCircle);
+      await expectFailure(page, blockingCircle);
       expect(await linkGroup(page, kinds.blocks).count()).toBe(0);
 
       await openQuery(page, project, original);
       expect((await linkQuery(page, kinds.duplicateOf, copy)).status()).toBe(400);
-      await expectToast(page, "This would create a circular duplicate chain");
+      await expectFailure(page, "This would create a circular duplicate chain");
       expect(await linkGroup(page, kinds.duplicateOf).count()).toBe(0);
 
       expect(await readLinks(queries)).toEqual(before);
@@ -372,6 +395,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.watch
   it(
     "tells the people who watch it about the next change, and stops when they unwatch",
     async () => {
@@ -423,6 +447,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.find
   it(
     "is found in the workspace by search and filters, also from a copied link",
     async () => {
@@ -511,6 +536,96 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.find > query.work.find.save > query.work.find.save.change > query.work.find.save.own > query.work.find.save.project
+  it(
+    "is found again with a saved view, which only its owner sees",
+    async () => {
+      const { page, project, add } = await signInWithProject();
+      const teammate = await add("translator", "Noor");
+      const urgent = await addQuery(project, { title: "Cart total is wrong", priority: "P0" });
+      const typo = await addQuery(project, {
+        title: "Menu has a typo",
+        priority: "P0",
+        issueType: "source_mistake",
+      });
+      const later = await addQuery(project, { title: "Footer looks odd", priority: "P2" });
+      const all = [urgent, typo, later];
+      const workspaceQueries = organizationPath(project.organizationSlug, "/issues");
+
+      await openQueriesPage(page, workspaceQueries);
+      await expectListed(page, all, all);
+      expect(await saveViewButton(page).count()).toBe(0);
+
+      // The form comes first, and the filters are chosen while it is open.
+      await page.getByRole("button", { name: uiText(viewMessages.newView), exact: true }).click();
+      const newView = viewForm(page);
+      await newView.name.fill("Urgent");
+      await newView.description.fill("What must ship today");
+      await pickViewIcon(page, { icon: "fire", color: "Rose" });
+      expect(await newView.create.isDisabled()).toBe(true);
+      await filterQueries(page, filters.priorityLabel, "P0");
+      await expectListed(page, all, [urgent, typo]);
+      await newView.create.click();
+      await newView.form.waitFor({ ...VISIBLE, state: "hidden" });
+      await savedView(page, "Urgent", { open: true }).waitFor(VISIBLE);
+
+      // A built-in view takes its filters off, and a reload still has it.
+      await page.getByRole("button", { name: uiText(filters.viewAllOpen), exact: true }).click();
+      await expectListed(page, all, all);
+      await openQueriesPage(page, workspaceQueries);
+      await savedView(page, "Urgent").click();
+      await expectListed(page, all, [urgent, typo]);
+
+      // Changed filters can go back into the view.
+      await filterQueries(page, filters.typeLabel, uiText(filters.typeSourceMistake));
+      await expectListed(page, all, [typo]);
+      await page
+        .getByRole("button", { name: uiText(viewMessages.updateNamedView, { name: "Urgent" }) })
+        .click();
+      await waitForDone(page, doneMarkMessages.updated);
+
+      // The icon and the description come back from the server with the view.
+      await openQueriesPage(page, workspaceQueries);
+      await chooseViewOption(page, "Urgent", viewMessages.editView);
+      const edit = viewForm(page, "Urgent");
+      await expectListed(page, all, [typo]);
+      expect(await edit.description.inputValue()).toBe("What must ship today");
+      await edit.form.locator('[data-color="rose"]').waitFor(VISIBLE);
+      await edit.name.fill("Urgent typos");
+      await edit.save.click();
+      await edit.form.waitFor({ ...VISIBLE, state: "hidden" });
+      await openQueriesPage(page, workspaceQueries);
+      await savedView(page, "Urgent typos").click();
+      await expectListed(page, all, [typo]);
+
+      const second = await signInBeside(page, teammate);
+      try {
+        await openQueriesPage(second.page, workspaceQueries);
+        await expectListed(second.page, all, all);
+        expect(await savedView(second.page, "Urgent typos").count()).toBe(0);
+      } finally {
+        await second.close();
+      }
+
+      const inProject = await openProjectQueries(page, project);
+      await savedView(page, "Urgent typos").click();
+      await inProject.getByText(typo.title).first().waitFor(VISIBLE);
+      await inProject
+        .getByText(later.title)
+        .first()
+        .waitFor({ ...VISIBLE, state: "hidden" });
+
+      await chooseViewOption(page, "Urgent typos", viewMessages.deleteView);
+      await savedView(page, "Urgent typos").waitFor({ ...VISIBLE, state: "hidden" });
+      await page
+        .getByRole("button", { name: uiText(savedViewsMessages.undo), exact: true })
+        .click();
+      await savedView(page, "Urgent typos").waitFor(VISIBLE);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey query.work.many
   it(
     "is given away and resolved together with others",
     async () => {
@@ -530,9 +645,8 @@ describe("query workflow", () => {
 
       const assignBar = await selectQueries(page, chosen);
       const assigned = await saveQuery(page, async () => {
-        // The button also names who has them now, which is nobody.
         await assignBar
-          .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })
+          .getByRole("button", { name: uiText(issueBulkActionBarMessages.assign), exact: true })
           .click();
         await assigneeOption(page, translator).click();
       });
@@ -573,6 +687,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.roles
   it(
     "stays hidden from someone outside the project, who cannot be given it",
     async () => {
@@ -657,6 +772,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.roles
   it(
     "opens for someone the project is shared with, who changes only what the share allows",
     async () => {
@@ -731,6 +847,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.roles
   it(
     "cannot be changed by a member, who can only read it",
     async () => {

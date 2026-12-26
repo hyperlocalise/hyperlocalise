@@ -15,10 +15,11 @@
  * workspace's content before and after, so a removal that leaves something behind or touches the
  * workspace's own content fails.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { sampleWorkspaceSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/sample-workspace-section.messages";
+import { sampleWorkspaceSectionMessages } from "@/packages/workspace/editing-workspace/sample-workspace.messages";
 import { db, schema } from "@/lib/database/client";
 import {
   SAMPLE_DICTIONARY,
@@ -28,6 +29,7 @@ import {
   SAMPLE_PROJECTS,
 } from "@/lib/sample-workspace/sample-workspace-content";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import { setWorkspacePlan } from "../helpers/billing";
@@ -55,10 +57,10 @@ import {
   sampleButton,
   storedObjectKeys,
   waitForGuidelines,
-  waitForToast,
   type WorkspaceContent,
 } from "../helpers/sample-data-fixture";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const messages = sampleWorkspaceSectionMessages;
 const TEST_TIMEOUT_MS = 300_000;
@@ -127,6 +129,7 @@ function sampleAppProject(
 describe("sample data", () => {
   useE2eBrowser();
 
+  // @journey people.sample
   it(
     "loads every kind of sample content, removes it with its files, and loads it again",
     async () => {
@@ -176,6 +179,7 @@ describe("sample data", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.sample
   it(
     "gives one set when two tabs load it at once, and refuses another load",
     async () => {
@@ -217,8 +221,8 @@ describe("sample data", () => {
         const winner = pages[statuses.indexOf(201)]!;
         const loser = pages[statuses.indexOf(409)]!;
         // The server writes this text.
-        await waitForToast(loser, "Sample data is already loaded in this workspace.");
-        await waitForToast(winner, uiText(messages.loadedToast));
+        await expectFailure(loser, "Sample data is already loaded in this workspace.");
+        await waitForDone(winner, doneMarkMessages.added);
         await waitForGuidelines(organizationId);
         const loaded = await readWorkspaceContent(organizationId);
         expectOneSampleSet(addedContent(before, loaded));
@@ -235,6 +239,7 @@ describe("sample data", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.sample.failed
   it(
     "deletes nothing on Cancel or when a guideline cannot be deleted, and removes all on a retry",
     async () => {
@@ -258,7 +263,7 @@ describe("sample data", () => {
       );
       const retry = await openRemoveDialog(page);
       await retry.confirm.click();
-      await waitForToast(page, uiText(messages.removeFailed));
+      await expectFailure(page, uiText(messages.removeFailed));
       expect(await readWorkspaceContent(organizationId)).toEqual(loaded);
       await page.unroute(guidelines);
 
@@ -270,6 +275,7 @@ describe("sample data", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.sample.real
   it(
     "deletes a real file in a sample project, and leaves a real project that used the sample glossary and memory working",
     async () => {
@@ -327,6 +333,7 @@ describe("sample data", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.sample
   it(
     "skips the guidelines on a plan without them, and loads and removes the rest",
     async () => {
@@ -353,6 +360,7 @@ describe("sample data", () => {
   );
 
   // A localization manager has `workspace:update`, as an admin does.
+  // @journey people.sample.roles
   it(
     "lets a localization manager load and remove it, and refuses every role below",
     async () => {

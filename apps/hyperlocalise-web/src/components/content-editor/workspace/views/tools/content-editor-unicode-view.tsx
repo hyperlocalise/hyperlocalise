@@ -12,7 +12,7 @@
  */
 import { observer } from "mobx-react-lite";
 
-import { ContentEditorUnicodePanel } from "@/components/content-editor/intelligence/content-editor-unicode-panel";
+import { ContentEditorUnicodePanel } from "@/packages/content-editor/inserting-characters/unicode-panel";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -38,7 +38,7 @@ const ContentEditorUnicodeView = observer(function ContentEditorUnicodeView() {
 
   return (
     <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[segment.id]}>
-      <ScrollArea className="h-full min-h-0">
+      <ScrollArea height="fill">
         <Box paddingX="2u" paddingY="2u" data-inspector-unicode>
           <ContentEditorUnicodePanel
             variant="tab"

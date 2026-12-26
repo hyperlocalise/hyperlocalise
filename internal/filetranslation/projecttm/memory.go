@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryadapt"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/memorymatch"
 )
@@ -58,6 +59,42 @@ func AttachedMemoryIDs(ctx context.Context, db DB, projectID string) ([]string, 
 		return nil, err
 	}
 	return collectStrings(rows)
+}
+
+// MemoryPenalties are the match penalties of the project's attached memories, by memory id. A
+// memory without one is left out.
+func MemoryPenalties(ctx context.Context, db DB, projectID string) (map[string]int, error) {
+	rows, err := db.Query(ctx, `
+		select memory_id::text, match_penalty from project_memories
+		where project_id = $1 and match_penalty > 0`, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	penalties := map[string]int{}
+	for rows.Next() {
+		var id string
+		var penalty int
+		if err := rows.Scan(&id, &penalty); err != nil {
+			return nil, err
+		}
+		penalties[id] = penalty
+	}
+	return penalties, rows.Err()
+}
+
+// ExactMemoryIDs lists the attached memories whose exact matches count as exact: those without a
+// match penalty.
+func ExactMemoryIDs(ctx context.Context, db DB, projectID string) ([]string, error) {
+	ids, err := AttachedMemoryIDs(ctx, db, projectID)
+	if err != nil {
+		return nil, err
+	}
+	penalties, err := MemoryPenalties(ctx, db, projectID)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(ids, func(id string) bool { return penalties[id] > 0 }), nil
 }
 
 // SearchableMemoryIDs lists the attached memories a job may search, in search order: active
@@ -122,8 +159,10 @@ type MemoryResult struct {
 	// Prefilled is the memory's text for each key it fills.
 	Prefilled map[string]string
 	// Scores is the match score of each key in Prefilled: 101 in context, 100 exact, or the fuzzy
-	// score.
+	// score, less the memory's match penalty.
 	Scores map[string]int
+	// EntryIDs is the memory entry each key in Prefilled comes from.
+	EntryIDs map[string]string
 	// AnalysisScores is, for every key, the best match score of its source text in the project's
 	// attached memories (0 when none), for Reports' match analysis. Empty when
 	// MatchingUnavailable.
@@ -138,7 +177,7 @@ type MemoryResult struct {
 // the caller passes AnalysisScores on to Reports). The attached memories are matched once; reuse
 // shares those matches when it searches the same memories, and matches on its own otherwise.
 func MatchMemory(ctx context.Context, db DB, in MemoryInput) (MemoryResult, error) {
-	result := MemoryResult{Prefilled: map[string]string{}, Scores: map[string]int{}, AnalysisScores: map[string]int{}}
+	result := MemoryResult{Prefilled: map[string]string{}, Scores: map[string]int{}, EntryIDs: map[string]string{}, AnalysisScores: map[string]int{}}
 	budget := in.MatchBudget
 	if budget <= 0 {
 		budget = DefaultMatchBudget
@@ -150,11 +189,15 @@ func MatchMemory(ctx context.Context, db DB, in MemoryInput) (MemoryResult, erro
 	if err != nil {
 		return result, err
 	}
+	penalties, err := MemoryPenalties(ctx, db, in.ProjectID)
+	if err != nil {
+		return result, err
+	}
 	sourceTexts := make([]string, 0, len(in.Entries))
 	for _, entry := range in.Entries {
 		sourceTexts = append(sourceTexts, entry.SourceText)
 	}
-	scope := memorymatch.Scope{MemoryIDs: attachedIDs, SourceLocale: in.SourceLocale, TargetLocale: in.TargetLocale}
+	scope := memorymatch.Scope{MemoryIDs: attachedIDs, SourceLocale: in.SourceLocale, TargetLocale: in.TargetLocale, Penalties: penalties}
 	matched, err := memorymatch.MatchScope(matchCtx, db, scope, sourceTexts, in.MatchOptions)
 	var matches map[string]memorymatch.Match
 	switch {
@@ -182,6 +225,7 @@ func MatchMemory(ctx context.Context, db DB, in MemoryInput) (MemoryResult, erro
 	}
 	reuse := reuseInput{
 		memoryIDs:    searchableIDs,
+		penalties:    penalties,
 		sourceLocale: in.SourceLocale,
 		targetLocale: in.TargetLocale,
 		entries:      in.Entries,
@@ -201,17 +245,17 @@ func MatchMemory(ctx context.Context, db DB, in MemoryInput) (MemoryResult, erro
 			}
 		}
 	}
-	prefilled, scores, err := reuseEntries(ctx, db, reuse)
+	prefilled, scores, entryIDs, err := reuseEntries(ctx, db, reuse)
 	if err != nil && reuse.fuzzy == nil && outOfTime(ctx, matchCtx) {
 		// Reuse matched on its own (it searches other memories) and ran out of time: exact
 		// matches only.
 		reuse.fuzzy = map[string]memorymatch.Match{}
-		prefilled, scores, err = reuseEntries(ctx, db, reuse)
+		prefilled, scores, entryIDs, err = reuseEntries(ctx, db, reuse)
 	}
 	if err != nil {
 		return result, err
 	}
-	result.Prefilled, result.Scores = prefilled, scores
+	result.Prefilled, result.Scores, result.EntryIDs = prefilled, scores, entryIDs
 	return result, nil
 }
 
@@ -238,7 +282,9 @@ func sameMemories(left, right []string) bool {
 }
 
 type reuseInput struct {
-	memoryIDs    []string
+	memoryIDs []string
+	// penalties are the match penalties of the memories that have one.
+	penalties    map[string]int
 	sourceLocale string
 	targetLocale string
 	entries      []SourceEntry
@@ -270,12 +316,12 @@ type memoryRow struct {
 
 // reuseEntries fills strings from the approved memory entries: exact matches always, and with a
 // threshold under 100 the closest entry scoring at least the threshold (reuseEntries in
-// file-memory.ts). It returns the text and score of each key filled.
-func reuseEntries(ctx context.Context, db DB, in reuseInput) (map[string]string, map[string]int, error) {
-	prefilled, scores := map[string]string{}, map[string]int{}
+// file-memory.ts). It returns the text, score and memory entry of each key filled.
+func reuseEntries(ctx context.Context, db DB, in reuseInput) (map[string]string, map[string]int, map[string]string, error) {
+	prefilled, scores, entryIDs := map[string]string{}, map[string]int{}, map[string]string{}
 	units := lookupUnits(in.entries)
 	if len(units) == 0 || len(in.memoryIDs) == 0 {
-		return prefilled, scores, nil
+		return prefilled, scores, entryIDs, nil
 	}
 	normalizedTexts := make([]string, 0, len(units))
 	seen := map[string]struct{}{}
@@ -287,21 +333,22 @@ func reuseEntries(ctx context.Context, db DB, in reuseInput) (map[string]string,
 	}
 	rows, err := loadMemoryRows(ctx, db, in, normalizedTexts)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	pickExact(units, rows, in.memoryIDs, in.targetLocale, prefilled, scores)
+	pickExact(units, rows, in, prefilled, scores, entryIDs)
 
 	if in.threshold >= ExactMatchScore {
-		return prefilled, scores, nil
+		return prefilled, scores, entryIDs, nil
 	}
+	// An exact match lowered by a penalty can lose to a closer fuzzy one of another memory.
 	remaining := make([]memoryUnit, 0, len(units))
 	for _, unit := range units {
-		if _, ok := prefilled[unit.key]; !ok {
+		if scores[unit.key] < ExactMatchScore {
 			remaining = append(remaining, unit)
 		}
 	}
 	if len(remaining) == 0 {
-		return prefilled, scores, nil
+		return prefilled, scores, entryIDs, nil
 	}
 	best := in.fuzzy
 	if best == nil {
@@ -309,14 +356,14 @@ func reuseEntries(ctx context.Context, db DB, in reuseInput) (map[string]string,
 		for _, unit := range remaining {
 			texts = append(texts, unit.sourceText)
 		}
-		scope := memorymatch.Scope{MemoryIDs: in.memoryIDs, SourceLocale: in.sourceLocale, TargetLocale: in.targetLocale}
+		scope := memorymatch.Scope{MemoryIDs: in.memoryIDs, SourceLocale: in.sourceLocale, TargetLocale: in.targetLocale, Penalties: in.penalties}
 		matchCtx := in.matchCtx
 		if matchCtx == nil {
 			matchCtx = ctx
 		}
 		matched, err := memorymatch.MatchScope(matchCtx, db, scope, texts, in.options)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		best = matched.Matches
 	}
@@ -327,7 +374,7 @@ func reuseEntries(ctx context.Context, db DB, in reuseInput) (map[string]string,
 		}
 	}
 	if len(wanted) == 0 {
-		return prefilled, scores, nil
+		return prefilled, scores, entryIDs, nil
 	}
 	// Rows for the normalized texts the exact pass already loaded are reused.
 	loaded := map[string]struct{}{}
@@ -347,11 +394,11 @@ func reuseEntries(ctx context.Context, db DB, in reuseInput) (map[string]string,
 	slices.Sort(missing)
 	more, err := loadMemoryRows(ctx, db, in, missing)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	fuzzyRows = append(fuzzyRows, more...)
-	pickFuzzy(remaining, fuzzyRows, best, in.memoryIDs, in.threshold, prefilled, scores)
-	return prefilled, scores, nil
+	pickFuzzy(remaining, fuzzyRows, best, in, prefilled, scores, entryIDs)
+	return prefilled, scores, entryIDs, nil
 }
 
 // lookupUnits are the strings that may match: not blank, and short enough to look up.
@@ -377,9 +424,11 @@ func newestUnitFirst(left, right memoryRow) int {
 }
 
 // pickExact fills each unit from an approved unit with exactly its source text, preferring one
-// translated in the string's own context (score 101) over any other (score 100). Memories are
-// tried in search order, and within a memory the newest unit wins.
-func pickExact(units []memoryUnit, rows []memoryRow, memoryIDs []string, targetLocale string, prefilled map[string]string, scores map[string]int) {
+// translated in the string's own context (score 101) over any other (score 100). A memory's match
+// penalty lowers its scores, and a unit then under the threshold is left out. Of the units with
+// the highest score, one in context wins, then the first memory in search order; within a memory
+// the newest unit wins.
+func pickExact(units []memoryUnit, rows []memoryRow, in reuseInput, prefilled map[string]string, scores map[string]int, entryIDs map[string]string) {
 	sorted := slices.Clone(rows)
 	slices.SortStableFunc(sorted, newestUnitFirst)
 	reusable := map[string]memoryRow{}
@@ -402,38 +451,44 @@ func pickExact(units []memoryUnit, rows []memoryRow, memoryIDs []string, targetL
 	for _, unit := range units {
 		contextKey := memoryinterchange.ContextKey(unit.key, "")
 		var (
-			found bool
-			row   memoryRow
-			score = ExactMatchScore
+			best          memoryRow
+			bestScore     int
+			bestInContext bool
 		)
-		if contextKey != "" {
-			for _, memoryID := range memoryIDs {
-				if candidate, ok := inContext[memoryID+"\x00"+unit.sourceText+"\x00"+targetLocale+"\x00"+contextKey]; ok {
-					row, found, score = candidate, true, InContextMatchScore
-					break
-				}
+		for _, memoryID := range in.memoryIDs {
+			unitKey := memoryID + "\x00" + unit.sourceText + "\x00" + in.targetLocale
+			raw := ExactMatchScore
+			row, found := memoryRow{}, false
+			if contextKey != "" {
+				row, found = inContext[unitKey+"\x00"+contextKey]
+			}
+			isInContext := found
+			if isInContext {
+				raw = InContextMatchScore
+			} else if row, found = reusable[unitKey]; !found {
+				continue
+			}
+			score := memoryinterchange.PenalizedMatchScore(raw, in.penalties[memoryID])
+			if score > bestScore || (score == bestScore && isInContext && !bestInContext) {
+				best, bestScore, bestInContext = row, score, isInContext
 			}
 		}
-		if !found {
-			for _, memoryID := range memoryIDs {
-				if candidate, ok := reusable[memoryID+"\x00"+unit.sourceText+"\x00"+targetLocale]; ok {
-					row, found = candidate, true
-					break
-				}
-			}
-		}
-		if !found {
+		if bestScore == 0 || bestScore < in.threshold {
 			continue
 		}
-		prefilled[unit.key] = row.targetText
-		scores[unit.key] = score
+		prefilled[unit.key] = best.targetText
+		scores[unit.key] = bestScore
+		entryIDs[unit.key] = best.id
 	}
 }
 
 // pickFuzzy fills each remaining unit whose best match scores at least the threshold from a unit
-// with that match's normalized source: the first memory in search order wins, then the newest
-// unit. A unit that copies the string's own source is skipped.
-func pickFuzzy(remaining []memoryUnit, rows []memoryRow, best map[string]memorymatch.Match, memoryIDs []string, threshold int, prefilled map[string]string, scores map[string]int) {
+// with that match's normalized source: the memory with the lowest penalty wins, then the first in
+// search order, then the newest unit. Where only numbers, tags or placeholders differ, the string's
+// own are swapped in; the score stays that of the unit, so a person still checks it. A unit that
+// copies the string's own source is skipped, and so is one that scores no more than the exact match
+// already filled in.
+func pickFuzzy(remaining []memoryUnit, rows []memoryRow, best map[string]memorymatch.Match, in reuseInput, prefilled map[string]string, scores map[string]int, entryIDs map[string]string) {
 	byNormalized := map[string][]memoryRow{}
 	for _, row := range rows {
 		if strings.TrimSpace(row.targetText) == "" || isSameAsSource(row.sourceText, row.targetText) {
@@ -441,13 +496,13 @@ func pickFuzzy(remaining []memoryUnit, rows []memoryRow, best map[string]memorym
 		}
 		byNormalized[row.normalized] = append(byNormalized[row.normalized], row)
 	}
-	rank := make(map[string]int, len(memoryIDs))
-	for i, id := range memoryIDs {
+	rank := make(map[string]int, len(in.memoryIDs))
+	for i, id := range in.memoryIDs {
 		rank[id] = i
 	}
 	for _, unit := range remaining {
 		match, ok := best[unit.sourceText]
-		if !ok || !hasNormalizedText(match) || match.Score < threshold {
+		if !ok || !hasNormalizedText(match) || match.Score < in.threshold {
 			continue
 		}
 		candidates := slices.Clone(byNormalized[match.NormalizedText])
@@ -457,15 +512,29 @@ func pickFuzzy(remaining []memoryUnit, rows []memoryRow, best map[string]memorym
 		slices.SortStableFunc(candidates, newestUnitFirst)
 		winner := candidates[0]
 		for _, candidate := range candidates[1:] {
-			if rank[candidate.memoryID] < rank[winner.memoryID] {
+			if cmp.Or(
+				cmp.Compare(in.penalties[candidate.memoryID], in.penalties[winner.memoryID]),
+				cmp.Compare(rank[candidate.memoryID], rank[winner.memoryID]),
+			) < 0 {
 				winner = candidate
 			}
 		}
-		if isSameAsSource(unit.sourceText, winner.targetText) {
+		// The entry's numbers, tags and placeholders become the string's own where that is certain.
+		text, _ := memoryadapt.Adapt(unit.sourceText, winner.sourceText, winner.targetText)
+		if isSameAsSource(unit.sourceText, text) {
 			continue
 		}
-		prefilled[unit.key] = winner.targetText
-		scores[unit.key] = match.Score
+		score := match.Score
+		// The unit may sit in a memory with another penalty than the one the match came from.
+		if penalty := in.penalties[winner.memoryID]; penalty > 0 {
+			score = memoryinterchange.PenalizedMatchScore(memoryinterchange.MatchScore(unit.sourceText, winner.sourceText), penalty)
+		}
+		if score < in.threshold || score <= scores[unit.key] {
+			continue
+		}
+		prefilled[unit.key] = text
+		scores[unit.key] = score
+		entryIDs[unit.key] = winner.id
 	}
 }
 

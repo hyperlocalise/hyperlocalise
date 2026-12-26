@@ -64,6 +64,8 @@ type PlainListProps = {
   variant?: "plain";
   /** Space between items. */
   spacing?: LayoutSpace;
+  /** `row` puts short items, such as chips, side by side and wraps them onto more lines. */
+  direction?: "column" | "row";
   marker?: keyof typeof MARKER_CLASS_NAMES;
   density?: never;
   frame?: never;
@@ -82,19 +84,40 @@ type DividedListProps = {
    */
   itemHover?: boolean;
   spacing?: never;
+  direction?: never;
   marker?: never;
 };
 
+type RowsListProps = {
+  /**
+   * Rounded rows with room inside and no lines, for panels and popovers. A row with a link shows a
+   * highlight under the pointer, and is positioned, so the link can stretch over it with
+   * `after:absolute after:inset-0`.
+   */
+  variant: "rows";
+  spacing?: never;
+  direction?: never;
+  marker?: never;
+  density?: never;
+  frame?: never;
+  itemHover?: never;
+};
+
 export type ListProps = ListSharedProps &
-  (PlainListProps | DividedListProps) &
+  (PlainListProps | DividedListProps | RowsListProps) &
   (
     | ({ ordered?: false } & ListElementProps<"ul">)
     | ({ /** Use when the order carries meaning. */ ordered: true } & ListElementProps<"ol">)
   );
 
+/**
+ * Things of one kind that people read as a list. For rows with several values to compare, use
+ * `Table`. For labels with their values, use `DescriptionList`.
+ */
 function List({
   variant = "plain",
   spacing = "1u",
+  direction = "column",
   marker = "none",
   density = "default",
   frame = "none",
@@ -116,7 +139,8 @@ function List({
     "data-slot": "list",
     "data-variant": variant,
     className: cn(
-      "flex min-w-0 flex-col",
+      "flex min-w-0",
+      direction === "row" ? "flex-wrap" : "flex-col",
       divided
         ? cn(
             "list-none divide-y divide-border",
@@ -129,7 +153,9 @@ function List({
               frame !== "none" &&
               "[&>li:first-child]:rounded-t-xl [&>li:last-child]:rounded-b-xl",
           )
-        : cn(ITEM_PADDING_CLASS_NAMES.none, gapClassNames[spacing], MARKER_CLASS_NAMES[marker]),
+        : variant === "rows"
+          ? "list-none [--list-item-px:--spacing(3)] [--list-item-py:--spacing(2.5)] [&>li]:relative [&>li]:rounded-lg [&>li]:transition-colors [&>li]:duration-feedback [&>li:has(a)]:hover:bg-accent-muted"
+          : cn(ITEM_PADDING_CLASS_NAMES.none, gapClassNames[spacing], MARKER_CLASS_NAMES[marker]),
       SIZE_CLASS_NAMES[size],
       TONE_CLASS_NAMES[tone],
     ),
@@ -137,18 +163,26 @@ function List({
 
   if (!scrolls) return list;
   return (
-    <ScrollArea maxHeight={maxHeight} className={frameClassName}>
+    <ScrollArea maxHeight={maxHeight} frame={divided ? frame : "none"}>
       {list}
     </ScrollArea>
   );
 }
 
-function ListItem(props: ListElementProps<"li">) {
+export type ListItemProps = ListElementProps<"li"> & {
+  /** Flashes once to point out the item, such as one just created. For a divided list. */
+  flash?: boolean;
+};
+
+function ListItem({ flash = false, ...props }: ListItemProps) {
   return (
     <li
       {...props}
       data-slot="list-item"
-      className="min-w-0 px-(--list-item-px) py-(--list-item-py)"
+      className={cn(
+        "min-w-0 px-(--list-item-px) py-(--list-item-py)",
+        flash && "animate-suggestion-flash motion-reduce:animate-none",
+      )}
     />
   );
 }

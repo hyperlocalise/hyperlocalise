@@ -220,6 +220,12 @@ func (s *postgresStore) getGlossaryImportReport(ctx context.Context, actor princ
 	if err := json.Unmarshal(counts, &report.Counts); err != nil {
 		return glossaryImportReport{}, fmt.Errorf("decode glossary import counts: %w", err)
 	}
+	if item.readLocales != nil {
+		// The diagnostics quote terms in any language, and so can the error of a file that could
+		// not be read. The error code stays.
+		report.ErrorMessage, report.Diagnostics = nil, []glossaryImportDiagnostic{}
+		return report, nil
+	}
 	rows, err := s.pool.Query(ctx, `SELECT severity, code, message, concept_id, term_id, field
 		FROM glossary_import_report_entries WHERE run_id = $1 ORDER BY created_at, id LIMIT 500`, report.ID)
 	if err != nil {

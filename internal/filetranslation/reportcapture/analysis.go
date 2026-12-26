@@ -35,8 +35,13 @@ type AnalysisInput struct {
 	// Entries in file order. Their order decides which copy of a text is the repetition; it is put
 	// in the order of a JavaScript object built from them, as the web app records it.
 	Entries []Entry
-	// MemoryIDs are the project's attached memories (listAttachedProjectMemoryIds) that Scores were
-	// matched against. An exact match is looked up in them to tell an in-context match (101).
+	// SavedKeys are the strings the project already had translated, left out of Entries. An
+	// earlier attempt of the job may have recorded them as work: that is taken back, unless the
+	// job finished them itself.
+	SavedKeys []string
+	// MemoryIDs are the project's attached memories without a match penalty
+	// (projecttm.ExactMemoryIDs). An exact match is looked up in them to tell an in-context match
+	// (101).
 	MemoryIDs []string
 	// Scores is each distinct source text's best memory score, 0 to 100 (MatchScope, or
 	// ScoresFromMatches). A text it does not hold scores 0, as an unmatched text does.
@@ -216,6 +221,11 @@ func CaptureAnalysis(ctx context.Context, db DB, in AnalysisInput) ([]SummaryMar
 	for i, row := range rows {
 		marks[i] = SummaryMark{ProjectID: in.ProjectID, SegmentID: row.segmentID}
 	}
+	released, err := releaseSavedStrings(ctx, tx, in)
+	if err != nil {
+		return nil, err
+	}
+	marks = append(marks, released...)
 	if err := MarkSummaryStrings(ctx, tx, in.OrganizationID, marks); err != nil {
 		return nil, err
 	}
@@ -223,6 +233,33 @@ func CaptureAnalysis(ctx context.Context, db DB, in AnalysisInput) ([]SummaryMar
 		return nil, fmt.Errorf("commit analysis: %w", err)
 	}
 	return marks, nil
+}
+
+// releaseSavedStrings takes the strings the project already had translated out of the job's work,
+// where an earlier attempt recorded them and did not finish them. It returns the ones it changed.
+func releaseSavedStrings(ctx context.Context, tx pgx.Tx, in AnalysisInput) ([]SummaryMark, error) {
+	var released []SummaryMark
+	for start := 0; start < len(in.SavedKeys); start += batchSize {
+		rows, err := tx.Query(ctx, `UPDATE reporting_analyses a SET is_current = false
+			WHERE a.job_id = $1 AND a.organization_id = $2::uuid AND a.segment_id = ANY($3::text[])
+				AND a.target_locale = $4 AND a.step = $5 AND a.is_current
+				AND NOT EXISTS (SELECT 1 FROM reporting_activity c
+					WHERE c.organization_id = a.organization_id
+						AND c.operation_key = 'completion:' || a.id || ':' || a.step)
+			RETURNING a.segment_id`,
+			in.JobID, in.OrganizationID, in.SavedKeys[start:min(start+batchSize, len(in.SavedKeys))], in.TargetLocale, stepTranslation)
+		if err != nil {
+			return nil, fmt.Errorf("release saved strings: %w", err)
+		}
+		var segmentID string
+		if _, err := pgx.ForEachRow(rows, []any{&segmentID}, func() error {
+			released = append(released, SummaryMark{ProjectID: in.ProjectID, SegmentID: segmentID})
+			return nil
+		}); err != nil {
+			return nil, fmt.Errorf("release saved strings: %w", err)
+		}
+	}
+	return released, nil
 }
 
 // AnalysisScopeLockKey ports analysisScopeLockKey for a job's translation step: the advisory

@@ -17,6 +17,7 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.content_sync",
   "action.notify_slack",
   "action.notify_email",
+  "action.create_issue",
   "action.machine_translate",
   "action.create_translation_job",
   "action.create_pull_request",
@@ -31,6 +32,8 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.update_job",
   "action.crowdin_pre_translate",
   "action.crowdin_create_task",
+  "action.tms_create_job",
+  "action.tms_get_translations",
   "ai.agent",
   "ai.decide",
 ]);
@@ -39,6 +42,7 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
  * Actions that may run again with the same idempotency key without a duplicate effect: they only
  * read, set the same values again, or find the job an earlier attempt created under that key.
  * `action.run_qa` is not here: each call claims a new scan and sends notifications.
+ * `action.create_issue` is not either: Linear and Jira make a new issue on each call.
  */
 const REPEATABLE_ACTION_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.machine_translate",
@@ -63,6 +67,9 @@ const REPEATABLE_ACTION_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   // Update Job advances its version and may transition state. An uncertain attempt needs review.
   "action.pick_assignee",
   "action.crowdin_check_progress",
+  "action.tms_check_progress",
+  // Importing the same translations again leaves them as they are.
+  "action.tms_get_translations",
   // Only reads its inputs and asks a decision model; a repeat bills the tokens again, nothing more.
   "ai.decide",
 ]);

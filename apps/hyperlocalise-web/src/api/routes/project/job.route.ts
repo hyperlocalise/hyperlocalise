@@ -10,11 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { modelSettings } from "@/lib/providers/model-preferences";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import {
-  translationModelMetadata,
-  withoutCallerTranslationModel,
-} from "@/lib/translation/translation-model-choice";
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
+import { pinJobModels } from "@/lib/translation/pin-job-models";
+import { withoutCallerTranslationModel } from "@/lib/translation/translation-model-choice";
 import {
   differentReviewerColumns,
   earlierOwnerUserIds,
@@ -37,6 +40,10 @@ import {
 import { buildAccessibleJobsWhere, canAccessStoredFile } from "@/api/auth/team-access";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
+import {
+  isUnavailableEngine,
+  machineTranslationUnavailableResponse,
+} from "@/api/routes/provider-credential/provider-credential.shared";
 import { validationErrorResponse } from "@/api/errors";
 import {
   badRequestResponse,
@@ -98,7 +105,6 @@ import {
   projectNotFoundResponse,
   scheduleProjectNotFoundDiagnostics,
 } from "./project.shared";
-import { getJobProviderActionAvailability } from "@/lib/providers/jobs/job-provider-actions";
 import { resolveProviderSourceFilesForJob } from "@/lib/providers/jobs/job-provider-source-files";
 
 import {
@@ -118,6 +124,7 @@ import {
 } from "@/lib/projects/jobs/task-audience";
 import {
   refuseTaskSharingStrings,
+  skipStringsInOpenTasks,
   StringsInActiveTaskFailure,
 } from "@/lib/projects/jobs/task-overlap";
 import { statusForTaskAfter } from "@/lib/projects/jobs/waiting-task";
@@ -248,24 +255,20 @@ async function enrichProviderBackedJob(
   const providerKind =
     job.externalProviderKind as (typeof schema.externalTmsProviderKindEnum.enumValues)[number];
 
-  const [providerSourceFiles, providerActions] = await Promise.all([
-    resolveProviderSourceFilesForJob({
-      organizationId: job.organizationId as string,
-      projectId: job.projectId as string,
-      providerKind,
-      providerPayload: (job.externalProviderPayload as Record<string, unknown> | null) ?? null,
-      jobId: job.id as string,
-      externalJobId: (job.externalJobId as string | null) ?? null,
-      externalTaskId: (job.externalTaskId as string | null) ?? null,
-      actorUserId: options?.actorUserId,
-    }),
-    Promise.resolve(getJobProviderActionAvailability(providerKind)),
-  ]);
+  const providerSourceFiles = await resolveProviderSourceFilesForJob({
+    organizationId: job.organizationId as string,
+    projectId: job.projectId as string,
+    providerKind,
+    providerPayload: (job.externalProviderPayload as Record<string, unknown> | null) ?? null,
+    jobId: job.id as string,
+    externalJobId: (job.externalJobId as string | null) ?? null,
+    externalTaskId: (job.externalTaskId as string | null) ?? null,
+    actorUserId: options?.actorUserId,
+  });
 
   return {
     ...job,
     providerSourceFiles,
-    providerActions,
   };
 }
 
@@ -320,6 +323,10 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           route: "project.jobs.create",
         });
         return projectNotFoundResponse(c);
+      }
+
+      if (await projectIsArchived(project.id)) {
+        return conflictResponse(c, PROJECT_ARCHIVED_ERROR.code, PROJECT_ARCHIVED_ERROR.message);
       }
 
       // A model is pinned only from `payload.model` or the workspace preference, below.
@@ -415,26 +422,26 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           "invalid_job_model",
           "Only agent translations can select a model.",
         );
+      if (payload.model && (await isUnavailableEngine(payload.model, c.var.auth)))
+        return machineTranslationUnavailableResponse(c);
       if (forAgent) {
-        const { connections, preferences } = await modelSettings(
-          c.var.auth.organization.localOrganizationId,
-        );
-        const model = payload.model ?? preferences.translation;
-        if (model.source === "byok" && !connections.some((k) => k.provider === model.provider))
-          return badRequestResponse(
-            c,
-            "translation_model_key_missing",
-            "Connect the provider before creating the job.",
-          );
-        // Pin the model and billing source at submission. Keys are resolved only at execution.
+        const pinned = await pinJobModels({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          model: payload.model,
+          targetLocales: enrichedInputPayload.targetLocales,
+        });
+        if (isErr(pinned)) {
+          return badRequestResponse(c, pinned.error.code, pinned.error.message);
+        }
         enrichedInputPayload = {
           ...enrichedInputPayload,
-          metadata: { ...enrichedInputPayload.metadata, ...translationModelMetadata(model) },
+          metadata: { ...enrichedInputPayload.metadata, ...pinned.value.metadata },
         };
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
-          model.source,
+          project.id,
+          pinned.value.source,
         );
         if (aiFeaturesDenied) {
           return aiFeaturesDenied;
@@ -568,6 +575,20 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
             : undefined;
 
         if (jobKind === "translation") {
+          if (
+            !isTranslateTask &&
+            (await isFileAwaitingSourceReview({
+              projectId: params.projectId,
+              storedFileId: payload.fileInput.sourceFileId,
+              branchName: payload.fileInput.branch,
+            }))
+          ) {
+            return conflictResponse(
+              c,
+              SOURCE_REVIEW_PENDING_CODE,
+              SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+            );
+          }
           const excelTargetCheck = await checkExcelTargetColumns({
             organizationId: c.var.auth.organization.localOrganizationId,
             projectId: params.projectId,
@@ -595,6 +616,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
       // A task for people runs no agent: a proofread task, or a translation people do.
       const isPersonTask = isProofreadJob || isTranslateTask;
       let job;
+      let skippedStringCount = 0;
       try {
         [job] = await db.transaction(async (tx) => {
           // A proofread job is a task for people: it runs no AI, so open jobs don't hold it
@@ -642,6 +664,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
               status: afterStatus ?? (isPersonTask ? "waiting_for_review" : "queued"),
               inputPayload: enrichedInputPayload,
               dueAt: payload.dueAt ? new Date(payload.dueAt) : null,
+              estimatedAiCostUsd: forAgent ? payload.estimatedAiCostUsd?.toFixed(9) : undefined,
               afterJobId: payload.afterJobId ?? null,
               ...(audience
                 ? {
@@ -680,6 +703,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
               projectId: params.projectId,
               jobId,
               selection: payload.keysInput,
+              translatesByAi: !isPersonTask,
             });
             if (isErr(linked)) {
               throw new KeyJobSelectionFailure(linked.error);
@@ -688,6 +712,15 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
 
           // One unfinished task per string, step and language (`task-overlap.ts`).
           if (isPersonTask) {
+            if (payload.type === "keys" && payload.keysInput.needing) {
+              skippedStringCount = await skipStringsInOpenTasks(tx, {
+                organizationId: c.var.auth.organization.localOrganizationId,
+                projectId: params.projectId,
+                jobId,
+                targetLocales: payload.keysInput.targetLocales,
+                needing: payload.keysInput.needing,
+              });
+            }
             await refuseTaskSharingStrings(tx, {
               organizationId: c.var.auth.organization.localOrganizationId,
               projectId: params.projectId,
@@ -814,7 +847,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         throw new Error(`created translation job ${job.id} was not found after insert`);
       }
 
-      return c.json({ job: createdJob }, 201);
+      return c.json({ job: createdJob, skippedStringCount }, 201);
     },
   );
 }
@@ -882,6 +915,7 @@ export function createWorkspaceJobRoutes() {
           case "vendor_owner_not_allowed":
           case "team_not_assignable":
           case "assignee_not_in_task_audience":
+          case "assignee_same_as_previous_review":
           case "project_required":
             return badRequestResponse(c, result.error.code, result.error.message);
           default:

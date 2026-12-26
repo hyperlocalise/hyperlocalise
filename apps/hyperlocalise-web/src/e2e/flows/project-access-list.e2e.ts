@@ -18,10 +18,10 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectAccessPathMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/project-access-path.messages";
-import { projectPeoplePanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-people-panel.messages";
-import { memberProjectAccessSheetMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/member-project-access-sheet.messages";
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
+import { projectAccessPathMessages } from "@/packages/projects/sharing-projects/project-access-path.messages";
+import { projectPeoplePanelMessages } from "@/packages/projects/sharing-projects/project-sharing.messages";
+import { memberProjectAccessSheetMessages } from "@/packages/workspace/managing-members/member-projects-sheet.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -55,7 +55,7 @@ import { createTeam, localIds, moveToTeam, setProjectTeam } from "../helpers/lib
 import { signInMcpClient } from "../helpers/mcp-client";
 import { memberRow, openMembersPage, orgRequest } from "../helpers/members";
 import { createApiKey, publicApiJson, publicApiRequest } from "../helpers/public-api";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageNameText, languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const SOURCE_TEXT = "Welcome home";
@@ -224,7 +224,7 @@ async function chooseOwningTeamLocales(page: Page, projectId: string, locales: r
   });
   await dialog.waitFor({ state: "visible" });
   for (const locale of TARGET_LOCALES) {
-    const checkbox = dialog.getByRole("checkbox", { name: locale });
+    const checkbox = dialog.getByRole("checkbox", { name: languageOptionText(locale) });
     if ((await checkbox.isChecked()) !== locales.includes(locale)) {
       await checkbox.click();
     }
@@ -329,6 +329,7 @@ async function limitTeamTranslatorToFrench(page: Page) {
 describe("a project's access list", () => {
   useE2eBrowser();
 
+  // @journey people.share.list
   it(
     "lists each person once with every way in and its languages, the same on the project and the Members page",
     async () => {
@@ -397,8 +398,8 @@ describe("a project's access list", () => {
       await sharedRow
         .getByText(uiText(projectAccessPathMessages.directGrant, { role: translatorLabel }))
         .waitFor({ state: "visible" });
-      await sharedRow.getByText("fr-FR").waitFor({ state: "visible" });
-      expect(await sharedRow.getByText("de-DE").count()).toBe(0);
+      await sharedRow.getByText(languageNameText("fr-FR")).waitFor({ state: "visible" });
+      expect(await sharedRow.getByText(languageNameText("de-DE")).count()).toBe(0);
 
       const reviewerRow = memberRow(page, teamReviewer.email);
       await reviewerRow
@@ -409,7 +410,7 @@ describe("a project's access list", () => {
           }),
         )
         .waitFor({ state: "visible" });
-      await reviewerRow.getByText("de-DE").waitFor({ state: "visible" });
+      await reviewerRow.getByText(languageNameText("de-DE")).waitFor({ state: "visible" });
 
       await memberRow(page, admin.email)
         .getByText(uiText(projectAccessPathMessages.workspaceRole))
@@ -461,7 +462,9 @@ describe("a project's access list", () => {
       // And the Members page opens the same list for the team translator.
       await openMembersPage(page, admin);
       await memberRow(page, teamTranslator.email)
-        .getByRole("button", { name: uiPattern(membersPageContentMessages.projectCountLabel) })
+        .getByRole("button", {
+          name: uiPattern(membersPageContentMessages.projectCountLabel, { count: 1 }),
+        })
         .click();
       const sheet = page.getByRole("dialog");
       await sheet
@@ -478,6 +481,7 @@ describe("a project's access list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teamonly.languages
   it(
     "keeps a limited owning team to its languages in the app, and widening the list opens the rest",
     async () => {
@@ -519,8 +523,10 @@ describe("a project's access list", () => {
       const ownLanguages = page.getByRole("group", {
         name: uiText(projectPeoplePanelMessages.owningTeamLanguagesLabel),
       });
-      await ownLanguages.getByText("fr-FR").waitFor({ state: "visible", timeout: 30_000 });
-      expect(await ownLanguages.getByText("de-DE").count()).toBe(0);
+      await ownLanguages
+        .getByText(languageNameText("fr-FR"))
+        .waitFor({ state: "visible", timeout: 30_000 });
+      expect(await ownLanguages.getByText(languageNameText("de-DE")).count()).toBe(0);
       const limited = await readAccessPeople(adminAuthorization, admin.organizationSlug, projectId);
       expect(
         sortedPaths(
@@ -592,6 +598,7 @@ describe("a project's access list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teamonly.languages
   it(
     "keeps a limited owning team to its languages through the public API",
     async () => {
@@ -650,6 +657,7 @@ describe("a project's access list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teamonly.languages
   it(
     "keeps a limited owning team to its languages through MCP",
     async () => {
@@ -681,6 +689,7 @@ describe("a project's access list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teamonly.languages
   it(
     "lets only admins, localization managers and the owning team's managers change its languages",
     async () => {

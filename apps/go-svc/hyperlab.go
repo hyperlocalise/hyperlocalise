@@ -32,7 +32,7 @@ func (h *handler) registerHyperlab(mux *http.ServeMux, verifier SessionVerifier)
 	read := func(actor workspaceActor) bool { return actor.canReadExperiments() }
 	write := func(actor workspaceActor) bool { return actor.canWriteExperiments() }
 	route := func(pattern string, allow func(workspaceActor) bool, denied string, fn func(*http.Request, workspaceActor) (any, int, error)) {
-		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle(workspaceHyperlabFlag, "Hyperlab is not enabled for this workspace", denied, allow, fn))
+		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle(denied, allow, fn))
 	}
 	get := func(path string, fn func(*http.Request, workspaceActor) (any, int, error)) {
 		route("GET "+base+path, read, "Missing experiments:read", fn)

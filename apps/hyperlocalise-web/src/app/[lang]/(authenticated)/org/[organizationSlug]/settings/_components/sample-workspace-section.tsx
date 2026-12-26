@@ -12,19 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useState } from "react";
-import { CheckCircleIcon, CircleIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
+import { useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -32,25 +27,18 @@ import {
   isSampleGuideline,
   SAMPLE_GUIDELINE_DOCUMENTS,
 } from "@/lib/sample-workspace/sample-workspace-content";
-import { Spinner } from "@/components/ui/spinner";
-import { List, ListItem } from "@/components/ui/list";
 
-import { SampleWorkspaceRow } from "./sample-workspace-row";
-import { sampleWorkspaceSectionMessages as messages } from "./sample-workspace-section.messages";
+import {
+  SampleWorkspace,
+  type SampleWorkspaceStepState,
+  type SampleWorkspaceSteps,
+} from "@/packages/workspace/editing-workspace/sample-workspace";
+import { sampleWorkspaceSectionMessages as messages } from "@/packages/workspace/editing-workspace/sample-workspace.messages";
 
 type SampleWorkspaceProject = { id: string; name: string };
 type SampleWorkspaceStatus = { loaded: boolean; projects: SampleWorkspaceProject[] };
 
-type StepId = "projects" | "knowledge" | "guidelines";
-type StepState = "pending" | "running" | "done" | "skipped";
-
-const STEPS: { id: StepId; label: MessageDescriptor }[] = [
-  { id: "projects", label: messages.stepProjects },
-  { id: "knowledge", label: messages.stepKnowledge },
-  { id: "guidelines", label: messages.stepGuidelines },
-];
-
-const IDLE_STEPS: Record<StepId, StepState> = {
+const IDLE_STEPS: SampleWorkspaceSteps = {
   projects: "pending",
   knowledge: "pending",
   guidelines: "pending",
@@ -72,24 +60,14 @@ async function readError(response: Response, fallback: string) {
   return fallback;
 }
 
-function StepIcon({ state }: { state: StepState }) {
-  switch (state) {
-    case "running":
-      return <Spinner className="text-muted-foreground" aria-hidden />;
-    case "done":
-      return <CheckCircleIcon weight="fill" className="size-4 text-primary" />;
-    case "pending":
-    case "skipped":
-      return <CircleIcon className="size-4 text-subtle-foreground" />;
-  }
-}
-
 /** Loads or removes the sample workspace in one go, showing each step as it runs. */
 export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
+  const done = useDoneMark();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
-  const [steps, setSteps] = useState<Record<StepId, StepState>>(IDLE_STEPS);
+  const [steps, setSteps] = useState<SampleWorkspaceSteps>(IDLE_STEPS);
   const [isRemoveOpen, setIsRemoveOpen] = useState(false);
   const api = sampleWorkspaceApi();
   const param = { organizationSlug };
@@ -106,10 +84,11 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
     },
   });
 
-  const setStep = (id: StepId, state: StepState) =>
+  const setStep = (id: keyof SampleWorkspaceSteps, state: SampleWorkspaceStepState) =>
     setSteps((current) => ({ ...current, [id]: state }));
 
   const load = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       setSteps({ projects: "running", knowledge: "running", guidelines: "pending" });
       const response = await api.$post({ param });
@@ -137,10 +116,10 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.loadedToast));
       await queryClient.invalidateQueries({ queryKey: sampleWorkspaceQueryKey(organizationSlug) });
+      done.show(intl.formatMessage(doneMarkMessages.added));
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.loadFailed), error),
   });
 
   const remove = useMutation({
@@ -165,106 +144,32 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
     onSuccess: async () => {
       setIsRemoveOpen(false);
       setSteps(IDLE_STEPS);
-      toast.success(intl.formatMessage(messages.removedToast));
       await queryClient.invalidateQueries({ queryKey: sampleWorkspaceQueryKey(organizationSlug) });
+      done.show(intl.formatMessage(doneMarkMessages.removed));
     },
-    onError: (error) => toast.error(error.message),
   });
 
-  const status = statusQuery.data;
-  const isLoaded = status?.loaded ?? false;
-  const showSteps = load.isPending || load.isSuccess;
-
   return (
-    <SampleWorkspaceRow
-      action={
-        isLoaded ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={remove.isPending || load.isPending}
-            onClick={() => setIsRemoveOpen(true)}
-          >
-            <FormattedMessage {...messages.removeButton} />
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            pending={load.isPending}
-            pendingLabel={<FormattedMessage {...messages.loadingButton} />}
-            disabled={statusQuery.isLoading || statusQuery.isError}
-            onClick={() => load.mutate()}
-          >
-            <FormattedMessage {...messages.loadButton} />
-          </Button>
-        )
-      }
-    >
-      <Rows spacing="3u">
-        {showSteps ? (
-          <List spacing="1u" size="small">
-            {STEPS.map((step) => (
-              <ListItem key={step.id}>
-                <Row spacing="1u" alignY="center">
-                  <StepIcon state={steps[step.id]} />
-                  <span
-                    className={
-                      steps[step.id] === "pending" ? "text-subtle-foreground" : "text-foreground"
-                    }
-                  >
-                    <FormattedMessage {...step.label} />
-                  </span>
-                  {steps[step.id] === "skipped" ? (
-                    <Badge variant="outline">
-                      <FormattedMessage {...messages.stepSkipped} />
-                    </Badge>
-                  ) : null}
-                </Row>
-              </ListItem>
-            ))}
-          </List>
-        ) : null}
-
-        {isLoaded && status ? (
-          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
-            {status.projects.map((project) => (
-              <Button
-                key={project.id}
-                render={<OrgNavLink href={`/org/${organizationSlug}/projects/${project.id}`} />}
-                variant="outline"
-                size="sm"
-              >
-                <FormattedMessage
-                  {...messages.openProject}
-                  values={{ projectName: project.name }}
-                />
-              </Button>
-            ))}
-          </Row>
-        ) : null}
-
-        {statusQuery.isError ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.statusFailed} />
-          </Text>
-        ) : null}
-      </Rows>
-
-      <ConfirmDialog
-        open={isRemoveOpen}
-        onOpenChange={setIsRemoveOpen}
-        title={<FormattedMessage {...messages.removeDialogTitle} />}
-        description={<FormattedMessage {...messages.removeDialogDescription} />}
-        cancelLabel={<FormattedMessage {...messages.removeDialogCancel} />}
-        confirmLabel={<FormattedMessage {...messages.removeDialogConfirm} />}
-        icon={TrashIcon}
-        destructive
-        pending={remove.isPending}
-        onConfirm={() => remove.mutate()}
-      />
-    </SampleWorkspaceRow>
+    <SampleWorkspace
+      projects={statusQuery.data?.loaded ? statusQuery.data.projects : null}
+      isChecking={statusQuery.isLoading}
+      checkFailed={statusQuery.isError}
+      steps={load.isPending || load.isSuccess ? steps : null}
+      isAdding={load.isPending}
+      done={done.markAt()}
+      failure={failure.notice}
+      isRemoveOpen={isRemoveOpen}
+      isRemoving={remove.isPending}
+      removeError={remove.error}
+      renderProjectLink={(projectId) => (
+        <OrgNavLink href={`/org/${organizationSlug}/projects/${projectId}`} />
+      )}
+      onAdd={() => load.mutate()}
+      onRemoveOpenChange={(open) => {
+        setIsRemoveOpen(open);
+        if (!open) remove.reset();
+      }}
+      onRemove={() => remove.mutate()}
+    />
   );
 }

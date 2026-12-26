@@ -17,6 +17,7 @@ import {
   assignIntercomArticleSourcePaths,
   buildIntercomArticleSourcePath,
   encodeIntercomLastPushRecord,
+  isKnownIntercomText,
   hashIntercomArticleContent,
   hashIntercomTranslationValues,
   intercomArticleTitleFromSourcePath,
@@ -120,6 +121,23 @@ describe("intercom article markdown", () => {
     expect(paths.get("222")).toBe("intercom/customer-support/getting-started-222.md");
   });
 
+  it("puts new articles in the given folder, whatever the Help Center is called", () => {
+    const paths = assignIntercomArticleSourcePaths({
+      helpCenterId: "123",
+      helpCenterName: "Help",
+      projectFolder: "intercom/support",
+      articles: [
+        { id: "111", title: "Getting started" },
+        { id: "222", title: "Getting started" },
+      ],
+    });
+
+    expect([...paths.values()]).toEqual([
+      "intercom/support/getting-started.md",
+      "intercom/support/getting-started-222.md",
+    ]);
+  });
+
   it("keeps checking after the article-id filename is also taken", () => {
     const paths = assignIntercomArticleSourcePaths({
       helpCenterId: "123",
@@ -221,21 +239,20 @@ describe("intercom article markdown", () => {
     );
   });
 
-  it("keeps last-push hashes backward compatible and stores per-locale timestamps", () => {
-    const hash = hashIntercomTranslationValues({
-      title: "Hello",
-      description: "Help",
-      body: "Go to *Settings → Billing*.",
-    });
+  it("knows Intercom's text again as one that was imported or pushed", () => {
+    const knows = (hash: string, lastPush: string | undefined) =>
+      isKnownIntercomText({ hash, importedHash: "imported", lastPush });
+    const lastPush = encodeIntercomLastPushRecord("sent", "saved");
 
-    expect(parseIntercomLastPushRecord(hash)).toEqual({
-      hash,
-      pushedAtSeconds: null,
-    });
-    expect(parseIntercomLastPushRecord(encodeIntercomLastPushRecord(hash, 1_672_317_851))).toEqual({
-      hash,
-      pushedAtSeconds: 1_672_317_851,
-    });
+    expect(parseIntercomLastPushRecord(lastPush)).toEqual({ hash: "sent", remoteHash: "saved" });
+    expect(["imported", "sent", "saved"].map((hash) => knows(hash, lastPush))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(knows("edited", lastPush)).toBe(false);
+    expect(knows("sent", "sent")).toBe(true);
+    expect(knows("sent", undefined)).toBe(false);
   });
 
   it("lets overwrite resend an unchanged approved hash", () => {

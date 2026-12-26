@@ -221,6 +221,13 @@ func CreateBranch(ctx context.Context, pool Pool, input CreateBranchInput) (Bran
 	if taken != nil {
 		return BranchRecord{}, branchErr("branch_name_taken")
 	}
+	// Files and strings belong to a branch by name, so the new branch would take over what a merged
+	// branch of that name kept.
+	if kept, err := branchHasContent(ctx, pool, input.ProjectID, name); err != nil {
+		return BranchRecord{}, err
+	} else if kept {
+		return BranchRecord{}, branchErr("branch_name_taken")
+	}
 	base, err := resolveBaseBranch(ctx, pool, input.ProjectID, input.BaseBranchName)
 	if err != nil {
 		return BranchRecord{}, err
@@ -642,6 +649,17 @@ func findActiveByName(ctx context.Context, db DB, projectID, name string) (*bran
 	return &row, nil
 }
 
+// branchHasContent reports whether any file or string is stored under a branch name. Only a branch
+// merged with DeleteAfter false keeps them once it is no longer active.
+func branchHasContent(ctx context.Context, db DB, projectID, name string) (bool, error) {
+	var found bool
+	err := db.QueryRow(ctx, `
+		select exists(select 1 from repository_source_files where project_id = $1 and branch_name = $2)
+			or exists(select 1 from project_translation_keys where project_id = $1 and branch_name = $2)`,
+		projectID, name).Scan(&found)
+	return found, err
+}
+
 func findByID(ctx context.Context, db DB, id string) (*branchRow, error) {
 	row, err := scanBranch(db.QueryRow(ctx, `
 		select `+branchColumns+` from project_branches where id = $1`, id))
@@ -876,9 +894,13 @@ type keySnapshot struct {
 	importedSourceText *string
 	designURL          *string
 	hiddenBySyncAt     *time.Time
+	contextEditedAt    *time.Time
 	metadata           string
 	inlineTags         *string
 	position           *int
+	// Who approved the source text and when, in a project that reviews it before translation.
+	sourceApprovedAt *time.Time
+	sourceApprovedBy *string
 	// stamp changes with every write to the string or its translations (see keyStampSQL).
 	stamp string
 }
@@ -923,7 +945,8 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 	rows, err := db.Query(ctx, `
 		select k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.tags, k.is_hidden, f.source_path,
 			k.created_at, k.updated_at, k.branch_base_source_text, k.plural_category, k.plural_target_only,
-			k.imported_source_text, k.design_url, k.hidden_by_sync_at, k.metadata::text, k.inline_tags::text, k.position,
+			k.imported_source_text, k.design_url, k.hidden_by_sync_at, k.context_edited_at,
+			k.metadata::text, k.inline_tags::text, k.position, k.source_approved_at, k.source_approved_by_user_id::text,
 			coalesce(translations.list, '[]'), `+keyStampSQL+`
 		from project_translation_keys k
 		cross join lateral (
@@ -949,7 +972,8 @@ func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) 
 			&snap.id, &snap.key, &snap.sourceText, &snap.context, &snap.keyType, &snap.maxLength,
 			&snap.tags, &snap.isHidden, &snap.sourcePath, &snap.createdAt, &snap.updatedAt, &snap.baseSourceText,
 			&snap.pluralCategory, &snap.pluralTarget,
-			&snap.importedSourceText, &snap.designURL, &snap.hiddenBySyncAt, &snap.metadata, &snap.inlineTags, &snap.position,
+			&snap.importedSourceText, &snap.designURL, &snap.hiddenBySyncAt, &snap.contextEditedAt, &snap.metadata, &snap.inlineTags, &snap.position,
+			&snap.sourceApprovedAt, &snap.sourceApprovedBy,
 			&translations, &snap.stamp,
 		); err != nil {
 			return nil, err
@@ -1323,16 +1347,16 @@ func copyBranchContent(ctx context.Context, db DB, projectID, fromName, toName s
 		), copied as (
 			insert into project_translation_keys (
 				id, organization_id, project_id, repository_source_file_id, key, branch_name,
-				source_text, normalized_source_text, imported_source_text, context, type,
+				source_text, normalized_source_text, imported_source_text, context, context_edited_at, type,
 				plural_category, plural_target_only,
 				max_length, position, tags, design_url, is_hidden, hidden_by_sync_at, metadata, inline_tags,
-				branch_base_source_text
+				branch_base_source_text, source_approved_at, source_approved_by_user_id
 			)
 			select s.id, k.organization_id, k.project_id, s.file_id, k.key, $3,
-				k.source_text, k.normalized_source_text, k.imported_source_text, k.context, k.type,
+				k.source_text, k.normalized_source_text, k.imported_source_text, k.context, k.context_edited_at, k.type,
 				k.plural_category, k.plural_target_only,
 				k.max_length, k.position, k.tags, k.design_url, k.is_hidden, k.hidden_by_sync_at, k.metadata, k.inline_tags,
-				k.source_text
+				k.source_text, k.source_approved_at, k.source_approved_by_user_id
 			from source s
 			join project_translation_keys k on k.id = s.source_id
 			returning id
@@ -1636,12 +1660,7 @@ func moveBranchHistory(ctx context.Context, db DB, projectID, branchName, target
 		where c.translation_key_id = p.from_key_id`, pairs.from, pairs.to); err != nil {
 		return fmt.Errorf("move branch comments: %w", err)
 	}
-	if _, err := db.Exec(ctx, `
-		with pairs as (`+branchKeyPairsSQL+`)
-		update issue_sheet_issues i
-		set translation_key_id = p.to_key_id
-		from pairs p
-		where i.translation_key_id = p.from_key_id`, pairs.from, pairs.to); err != nil {
+	if err := moveBranchQueries(ctx, db, projectID, pairs); err != nil {
 		return fmt.Errorf("move branch issues: %w", err)
 	}
 	// The editor's Activity panel finds a string's events by its ID. Only the events of work that

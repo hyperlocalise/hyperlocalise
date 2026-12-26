@@ -29,7 +29,7 @@ import type {
   MqmSeverity,
   MqmSubcategory,
   QeAnnotatedError,
-} from "@/lib/qa/mqm";
+} from "@/packages/qa/setting-checks/mqm";
 
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
@@ -58,10 +58,10 @@ export type TranslationQaSummary = {
   /** Knowledge was off or the entitlement read failed, so the checker was not called. */
   guidelineKnowledgeSkipped?: boolean;
   /** MQM score; present when the project scores translations. */
-  quality?: import("@/lib/qa/qa-scoring").TranslationQaQuality;
-  estimation?: import("@/lib/qa/types").TranslationQaEstimationSummary;
+  quality?: import("@/packages/qa/setting-checks/qa-scoring").TranslationQaQuality;
+  estimation?: import("@/packages/qa/following-scans/qa-report").TranslationQaEstimationSummary;
   estimationIncomplete?: boolean;
-  qualityDomain?: import("@/lib/qa/quality-domains").QaDomain;
+  qualityDomain?: import("@/packages/qa/setting-checks/quality-domains").QaDomain;
   /** Part of the project the scan checks; see `TranslationQaScanScope` in `lib/qa/types.ts`. */
   scope?: {
     repositorySourceFileId?: string;
@@ -74,6 +74,11 @@ export type TranslationQaSummary = {
    * these segments have no findings from this run.
    */
   uncheckedSegmentCount?: number;
+  /**
+   * Segments go-svc checked one at a time, because the sandbox's QA CLI failed or the page was
+   * retried. Their findings are complete. Absent when the CLI checked every page.
+   */
+  fallbackSegmentCount?: number;
   /** Reviewer decisions from earlier scans (ignores, reclassifications, marked errors) did not carry over. */
   carryIncomplete?: boolean;
   /** The MQM score could not be calculated. Findings are complete. */
@@ -134,7 +139,7 @@ export const translationQaRuns = pgTable(
     /** The thing that started it, such as the visual workflow run id. */
     sourceRef: text("source_ref"),
     checkPolicy: jsonb("check_policy")
-      .$type<import("@/lib/qa/qa-policy").QaCheckPolicy>()
+      .$type<import("@/packages/qa/setting-checks/qa-policy").QaCheckPolicy>()
       .notNull()
       .default(sql`'{}'::jsonb`),
     status: text("status").$type<TranslationQaRunStatus>().notNull().default("queued"),
@@ -308,7 +313,9 @@ export const translationQualityEstimates = pgTable(
     /** md5 of the source text and translation the score is for. */
     sourceHash: text("source_hash").notNull(),
     targetHash: text("target_hash").notNull(),
-    domain: text("domain").$type<import("@/lib/qa/quality-domains").QaDomain>().notNull(),
+    domain: text("domain")
+      .$type<import("@/packages/qa/setting-checks/quality-domains").QaDomain>()
+      .notNull(),
     estimatorVersion: integer("estimator_version").notNull(),
     runId: uuid("run_id").references(() => translationQaRuns.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

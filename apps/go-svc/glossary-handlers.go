@@ -175,7 +175,7 @@ func (api *glossaryAPI) listGlossaries(r *http.Request, actor glossaryActor) (an
 	args := []any{actor.organizationID, actor.userID, actor.orgWideAccess()}
 	if search != "" {
 		where += ` and (g.name ilike $4 or coalesce(g.external_project_id,'') ilike $4 or coalesce(g.external_glossary_id,'') ilike $4)`
-		args = append(args, "%"+search+"%")
+		args = append(args, containsPattern(search))
 	}
 	source := trimGlossaryInput(r.URL.Query().Get("source"))
 	if source == "native" || source == "external_tms" {
@@ -229,11 +229,22 @@ func (api *glossaryAPI) listGlossaries(r *http.Request, actor glossaryActor) (an
 			nativeIDs = append(nativeIDs, g.ID)
 		}
 	}
+	readLocales, err := glossaryReadLocales(r.Context(), api.pool, actor, ids)
+	if err != nil {
+		return nil, 0, err
+	}
+	limits := map[string][]string{}
+	for i := range records {
+		if locales, limited := readLocales[records[i].ID]; limited {
+			records[i].limitTo(locales)
+			limits[records[i].ID] = records[i].readLocales
+		}
+	}
 	projectCounts, err := api.glossaryProjectCounts(r.Context(), actor, ids)
 	if err != nil {
 		return nil, 0, err
 	}
-	termCounts, err := api.glossaryTermCounts(r.Context(), nativeIDs)
+	termCounts, err := api.glossaryTermCounts(r.Context(), nativeIDs, limits)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -252,18 +263,19 @@ func (api *glossaryAPI) listGlossaries(r *http.Request, actor glossaryActor) (an
 	return map[string]any{"glossaries": records, "total": total, "unfilteredTotal": unfiltered}, 200, nil
 }
 
-func (api *glossaryAPI) glossaryTermCount(ctx context.Context, glossaryID string) (int, error) {
+func (api *glossaryAPI) glossaryTermCount(ctx context.Context, g glossaryRecord) (int, error) {
 	var count int
-	err := api.pool.QueryRow(ctx, `select count(*) from glossary_terms where glossary_id=$1 and concept_id is not null and archived_at is null`, glossaryID).Scan(&count)
+	err := api.pool.QueryRow(ctx, `select count(*) from glossary_terms where glossary_id=$1 and concept_id is not null and archived_at is null and ($2::text[] is null or locale=any($2))`, g.ID, g.readLocales).Scan(&count)
 	return count, err
 }
 
-func (api *glossaryAPI) glossaryTermCounts(ctx context.Context, glossaryIDs []string) (map[string]int, error) {
+func (api *glossaryAPI) glossaryTermCounts(ctx context.Context, glossaryIDs []string, limits map[string][]string) (map[string]int, error) {
 	counts := map[string]int{}
 	if len(glossaryIDs) == 0 {
 		return counts, nil
 	}
-	rows, err := api.pool.Query(ctx, `select glossary_id, count(*) from glossary_terms where glossary_id=any($1::uuid[]) and concept_id is not null and archived_at is null group by glossary_id`, glossaryIDs)
+	rows, err := api.pool.Query(ctx, `select glossary_id, count(*) from glossary_terms where glossary_id=any($1::uuid[]) and concept_id is not null and archived_at is null
+and (not $2::jsonb ? glossary_id::text or $2::jsonb->(glossary_id::text) ? locale) group by glossary_id`, glossaryIDs, limits)
 	if err != nil {
 		return nil, err
 	}
@@ -416,6 +428,9 @@ func (api *glossaryAPI) createGlossary(r *http.Request, actor glossaryActor) (an
 		if _, err := tx.Exec(ctx, `insert into project_glossaries (organization_id, project_id, glossary_id, priority) values ($1,$2,$3,0)`, actor.organizationID, p.id, g.ID); err != nil {
 			return nil, 0, err
 		}
+		if err := actor.languageLog().Projects(ctx, tx, p.id); err != nil {
+			return nil, 0, err
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
@@ -461,7 +476,7 @@ func (api *glossaryAPI) getGlossary(ctx context.Context, actor glossaryActor, g 
 	}
 	proposals := 0
 	if g.Source == "native" {
-		if proposals, err = api.countGlossaryProposals(ctx, g.ID); err != nil {
+		if proposals, err = api.countGlossaryProposals(ctx, g); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -540,6 +555,11 @@ updated_by_user_id=$10, updated_at=now() where id=$1 and organization_id=$2 retu
 			return nil, 0, err
 		}
 	}
+	if updated.SourceLocale != g.SourceLocale {
+		if err := actor.languageLog().Glossary(ctx, tx, g.ID); err != nil {
+			return nil, 0, err
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
@@ -566,10 +586,21 @@ func (api *glossaryAPI) deleteGlossary(ctx context.Context, actor glossaryActor,
 	if err := requireNativeGlossary(g); err != nil {
 		return nil, 0, err
 	}
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
 	// The projects' links have no foreign key. One left behind blocks saving the project as a template.
-	_, err := api.pool.Exec(ctx, `with deleted as (delete from glossaries where id=$1 and organization_id=$2 and source='native' returning id)
+	_, err = tx.Exec(ctx, `with deleted as (delete from glossaries where id=$1 and organization_id=$2 and source='native' returning id)
 delete from project_glossaries where glossary_id in (select id from deleted)`, g.ID, actor.organizationID)
 	if err != nil {
+		return nil, 0, err
+	}
+	if err := actor.languageLog().Glossary(ctx, tx, g.ID); err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
 	api.bumpGlossaryCache(ctx, actor, g.ID)

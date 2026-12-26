@@ -14,8 +14,6 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 
-import { LOCALISATION_AUDIT_METHODOLOGY_VERSION } from "./credits/catalog";
-
 import {
   LocalisationAuditDailyQuotaExceededError,
   localisationAuditDailyRunLimit,
@@ -259,18 +257,20 @@ export type LocalisationAuditStanding = {
   averageScore: number | null;
 };
 
-/** Rank among publishable teaser scores produced under the same methodology. */
-export async function getLocalisationAuditStanding(input: {
-  domainSlug: string;
+export type LocalisationAuditScoreCount = {
+  methodologyVersion: number;
   score: number;
-  methodologyVersion?: number;
-}): Promise<LocalisationAuditStanding | null> {
-  const [stats] = await db
+  /** Public audits with this score under this methodology. */
+  audits: number;
+};
+
+/** How many publishable teaser scores there are of each value, per methodology. */
+export async function listLocalisationAuditScoreCounts(): Promise<LocalisationAuditScoreCount[]> {
+  const rows = await db
     .select({
-      total: sql<number>`count(*)::int`,
-      averageScore: sql<number | null>`avg(${schema.localisationAudits.score})`,
-      better: sql<number>`count(*) filter (where ${schema.localisationAudits.score} > ${input.score})::int`,
-      lower: sql<number>`count(*) filter (where ${schema.localisationAudits.score} < ${input.score})::int`,
+      methodologyVersion: teaserMethodologyVersion,
+      score: schema.localisationAudits.score,
+      audits: sql<number>`count(*)::int`,
     })
     .from(schema.localisationAudits)
     .where(
@@ -279,21 +279,41 @@ export async function getLocalisationAuditStanding(input: {
         isNotNull(schema.localisationAudits.score),
         isNotNull(schema.localisationAudits.teaser),
         reportHasSuccessfulPage,
-        sql`${teaserMethodologyVersion} = ${input.methodologyVersion ?? LOCALISATION_AUDIT_METHODOLOGY_VERSION}`,
       ),
-    );
+    )
+    .groupBy(teaserMethodologyVersion, schema.localisationAudits.score);
 
-  const total = stats?.total ?? 0;
+  return rows.flatMap(({ methodologyVersion, score, audits }) =>
+    score == null ? [] : [{ methodologyVersion: Number(methodologyVersion), score, audits }],
+  );
+}
+
+/** Rank among publishable teaser scores produced under the same methodology. */
+export function localisationAuditStandingFromCounts(
+  counts: readonly LocalisationAuditScoreCount[],
+  input: { score: number; methodologyVersion: number },
+): LocalisationAuditStanding | null {
+  let total = 0;
+  let sum = 0;
+  let better = 0;
+  let ahead = 0;
+  for (const { methodologyVersion, score, audits } of counts) {
+    if (methodologyVersion !== input.methodologyVersion) continue;
+    total += audits;
+    sum += score * audits;
+    if (score > input.score) better += audits;
+    if (score < input.score) ahead += audits;
+  }
   if (total === 0) return null;
 
-  const averageScore = stats?.averageScore == null ? null : Math.round(Number(stats.averageScore));
-
+  const rank = better + 1;
   return {
-    rank: (stats?.better ?? 0) + 1,
-    total,
+    rank,
+    // Cached counts may not include an audit that has just finished, so never show "314 of 313".
+    total: Math.max(total, rank),
     score: input.score,
-    ahead: stats?.lower ?? 0,
-    averageScore,
+    ahead,
+    averageScore: Math.round(sum / total),
   };
 }
 

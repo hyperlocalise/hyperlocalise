@@ -11,15 +11,19 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  SegmentActivityOpenerContext,
+  type SegmentActivitySelection,
+} from "@/packages/content-editor/viewing-activity/activity-opener";
+import { useState, type ReactNode } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -28,6 +32,8 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import { Language } from "@/components/ui/language";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatRevisionActorKind } from "@/lib/go-svc/go-svc-cat-revisions.types";
 import { fetchProjectFileContentEditorSegmentTarget } from "../project-file/use-content-editor-segment-target";
@@ -36,9 +42,13 @@ import {
   ActivityFilterBar,
   activityFilterQuery,
   type ActivityFilters,
-} from "./content-editor-activity-filters";
-import { revisionAuthorMessage, SegmentRevisions } from "./content-editor-segment-revisions";
-import { contentEditorSegmentRevisionsMessages as revisionMessages } from "./content-editor-segment-revisions.messages";
+} from "@/packages/content-editor/viewing-activity/activity-filters";
+import {
+  RevisionActor,
+  VersionStatus,
+} from "@/packages/content-editor/viewing-activity/string-versions";
+import { SegmentRevisions } from "./content-editor-segment-revisions";
+import { contentEditorSegmentRevisionsMessages as revisionMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
 
 type Scope = {
   client: GoSvcClient;
@@ -47,33 +57,17 @@ type Scope = {
   sourcePath: string;
   targetLocale: string;
 };
-export type SegmentActivitySelection = Selection;
-type Selection = {
-  segmentId?: string;
-  groupId?: string;
-  sourcePath?: string;
-  sourcePaths?: string;
-  targetLocale?: string;
-  label: string;
-};
 type Activity = {
   id: string;
   eventType: string;
   createdAt: string;
-  actor: { displayName: string; kind: CatRevisionActorKind };
+  actor: { displayName: string; kind: CatRevisionActorKind; userId?: string | null };
   payload: Record<string, unknown>;
 };
-const ActivityContext = createContext<((selection: Selection) => void) | null>(null);
-
-/** Returns a function that opens the activity sheet, or null outside a provider. */
-export function useSegmentActivityOpener() {
-  return useContext(ActivityContext);
-}
-
 export function SegmentActivityProvider({ children, ...scope }: Scope & { children: ReactNode }) {
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const [selection, setSelection] = useState<SegmentActivitySelection | null>(null);
   return (
-    <ActivityContext value={setSelection}>
+    <SegmentActivityOpenerContext value={setSelection}>
       {children}
       <Sheet
         open={Boolean(selection)}
@@ -81,17 +75,23 @@ export function SegmentActivityProvider({ children, ...scope }: Scope & { childr
           if (!open) setSelection(null);
         }}
       >
-        <SheetContent className="w-full sm:max-w-lg" scroll="content">
+        <SheetContent size="lg" scroll="content">
           {selection ? (
             <ActivityPanel key={JSON.stringify(selection)} scope={scope} selection={selection} />
           ) : null}
         </SheetContent>
       </Sheet>
-    </ActivityContext>
+    </SegmentActivityOpenerContext>
   );
 }
 
-function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selection }) {
+function ActivityPanel({
+  scope,
+  selection,
+}: {
+  scope: Scope;
+  selection: SegmentActivitySelection;
+}) {
   const intl = useIntl();
   // Someone here through a task sees a string's versions; the activity log is closed to them.
   const { taskScoped } = useContentEditorTaskScope();
@@ -145,6 +145,18 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
         return intl.formatMessage({
           defaultMessage: "Approved translation",
           id: "tqBVZwkSoj",
+          description: "Activity action",
+        });
+      case "string_segment_source_approved":
+        return intl.formatMessage({
+          defaultMessage: "Approved source text",
+          id: "T/9lA0Ztyk",
+          description: "Activity action",
+        });
+      case "string_segment_source_review_requested":
+        return intl.formatMessage({
+          defaultMessage: "Sent source text back to review",
+          id: "Hn1NvYDVPn",
           description: "Activity action",
         });
       case "string_segment_locked":
@@ -231,8 +243,8 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
             description="Segment activity panel title"
           />
         </SheetTitle>
-        <SheetDescription className="whitespace-pre-wrap break-words">
-          {selection.label} · {query.targetLocale}
+        <SheetDescription>
+          {selection.label} · <Language locale={query.targetLocale} show="name" />
         </SheetDescription>
       </SheetHeader>
       <Box display="flex" flexDirection="column" spacing="1.5u" paddingX="3u" paddingBottom="3u">
@@ -256,33 +268,33 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
           </Button>
         ) : null}
         {taskScoped ? null : logs.isPending ? (
-          <p role="status">
+          <Text size="inherit" role="status">
             <FormattedMessage
               defaultMessage="Loading activity…"
               id="WnNUs2UJBw"
               description="Activity loading"
             />
-          </p>
+          </Text>
         ) : logs.isError ? (
           <LoadError
             size="compact"
             title={
               <FormattedMessage
-                defaultMessage="Activity could not be loaded."
-                id="cqaNRGucU0"
+                defaultMessage="Couldn't load activity."
+                id="gcdMIUwSgq"
                 description="Activity load error"
               />
             }
             onRetry={() => void logs.refetch()}
           />
         ) : events.length === 0 ? (
-          <p>
+          <Text size="inherit">
             <FormattedMessage
               defaultMessage="No recorded activity for this occurrence and language."
               id="7ZwRKXo+Jx"
               description="Empty segment history"
             />
-          </p>
+          </Text>
         ) : null}
         {Array.from(operations.entries()).map(([key, entries]) => {
           const event = entries[0];
@@ -294,17 +306,16 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                 : entries.length;
           return (
             <Box tagName="article" key={key} border="bottom" paddingY="1.5u">
-              <p className="flex flex-wrap items-center gap-2 font-medium">
-                <Badge variant={event.actor.kind === "user" ? "secondary" : "outline"}>
-                  <FormattedMessage
-                    {...revisionAuthorMessage({
-                      actor: event.actor,
-                      provenance: event.actor.kind === "agent" ? "agent" : "manual",
-                    })}
-                  />
-                </Badge>
-                {event.actor.displayName} · {action(event.eventType)}
-              </p>
+              <Row
+                tagName="p"
+                spacing="1u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                textWeight="medium"
+              >
+                <RevisionActor actor={event.actor} /> · {action(event.eventType)}
+              </Row>
               {typeof event.payload.restoredFromRevisionId === "string" ? (
                 <Text size="xsmall" tone="subtle">
                   <FormattedMessage {...revisionMessages.restoredLabel} />
@@ -325,7 +336,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                 </Text>
               ) : null}
               <Text size="xsmall" tone="subtle">
-                {intl.formatDate(event.createdAt)} · {intl.formatTime(event.createdAt)}
+                {formatTimestamp(event.createdAt, intl)}
               </Text>
               {event.payload.operationId ? (
                 <Text size="xsmall">
@@ -338,9 +349,9 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                 </Text>
               ) : null}
               {entries.map((entry) => (
-                <div key={entry.id} className="mt-3">
+                <Box key={entry.id} paddingTop="1.5u">
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                    <Text tagName="span" breakBehavior="all" size="xsmall">
+                    <Text tagName="span" breakBehavior="anywhere" size="xsmall">
                       {typeof entry.payload.sourcePath === "string" ? entry.payload.sourcePath : ""}
                     </Text>
                     {selection.groupId &&
@@ -369,9 +380,9 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                   </Row>
                   <ActivityTranslationPreview scope={scope} entry={entry} />
                   {typeof entry.payload.nextStatus === "string" ? (
-                    <Text size="xsmall">{entry.payload.nextStatus}</Text>
+                    <VersionStatus status={entry.payload.nextStatus} />
                   ) : null}
-                </div>
+                </Box>
               ))}
             </Box>
           );
@@ -469,24 +480,24 @@ function ActivityTranslationText({
   });
   if (target.isPending) {
     return (
-      <p className="mt-2 text-xs text-muted-foreground" role="status">
+      <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="1u" role="status">
         <FormattedMessage
           defaultMessage="Loading translation…"
           id="sYhsdplS7o"
           description="Activity loading"
         />
-      </p>
+      </Box>
     );
   }
   if (target.isError) {
     return (
-      <p className="mt-2 text-xs text-destructive" role="alert">
+      <Box tagName="p" textSize="xsmall" textTone="critical" paddingTop="1u" role="alert">
         <FormattedMessage
-          defaultMessage="Translation could not be loaded."
-          id="nS7Aou3HTb"
+          defaultMessage="Couldn't load the translation."
+          id="VrEHWBgfdJ"
           description="Activity load error"
         />
-      </p>
+      </Box>
     );
   }
   const text = target.data?.text ?? "";
@@ -494,23 +505,34 @@ function ActivityTranslationText({
   const unchangedSinceEvent =
     savedVersion != null && currentVersion != null && savedVersion === currentVersion;
   return (
-    <div className="flex flex-col gap-2 mt-2 rounded-md bg-muted p-3">
-      <Text size="xsmall" tone="subtle">
-        {unchangedSinceEvent ? (
-          <FormattedMessage
-            defaultMessage="Translation saved in this edit"
-            id="9mUgfw4H53"
-            description="Translation text matches the saved revision"
-          />
-        ) : (
-          <FormattedMessage
-            defaultMessage="Current translation on this occurrence"
-            id="hcZfaMjHXW"
-            description="Translation may have changed since this edit"
-          />
-        )}
-      </Text>
-      <p className="whitespace-pre-wrap break-words text-sm">{text || "—"}</p>
-    </div>
+    <Box paddingTop="1u">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="1u"
+        borderRadius="standard"
+        background="muted"
+        padding="1.5u"
+      >
+        <Text size="xsmall" tone="subtle">
+          {unchangedSinceEvent ? (
+            <FormattedMessage
+              defaultMessage="Translation saved in this edit"
+              id="9mUgfw4H53"
+              description="Translation text matches the saved revision"
+            />
+          ) : (
+            <FormattedMessage
+              defaultMessage="Current translation on this occurrence"
+              id="hcZfaMjHXW"
+              description="Translation may have changed since this edit"
+            />
+          )}
+        </Text>
+        <Text preserveWhitespace breakBehavior="word" size="small">
+          {text || <NoValue />}
+        </Text>
+      </Box>
+    </Box>
   );
 }

@@ -12,8 +12,10 @@ func (api *notificationsAPI) loadOwnedNotification(ctx context.Context, actor no
 	rows, err := api.pool.Query(ctx, `
         select n.id, n.organization_id, n.project_id, n.issue_id, n.qa_run_id, n.job_id, n.translation_comment_id, n.glossary_id,
                priority_values.value #>> '{}', n.type, n.payload, n.read_at, n.created_at,
-               n.actor_user_id, u.first_name, u.last_name, u.email, u.avatar_url
+               n.actor_user_id, u.first_name, u.last_name, u.email, u.avatar_url,
+               `+notificationTaskColumnsSQL(2)+`
         from issue_notifications n
+        `+notificationTaskJoinSQL+`
         left join projects p on p.id = n.project_id
         left join issue_sheet_columns priority_columns
           on priority_columns.organization_id = n.organization_id
@@ -33,7 +35,7 @@ func (api *notificationsAPI) loadOwnedNotification(ctx context.Context, actor no
 	if !rows.Next() {
 		return nil, missingNotification()
 	}
-	notification, err := scanNotificationRow(rows)
+	notification, err := scanNotificationRow(rows, actor)
 	if err != nil {
 		return nil, err
 	}
@@ -85,6 +87,7 @@ func (api *notificationsAPI) readAllHandler(r *http.Request, actor notifications
         from issue_notifications n
         left join projects p on p.id = n.project_id
         where n.organization_id = $1 and n.recipient_user_id = $2 and `+notificationAccessSQL(actor.vendor, 3, 2, 1)+`
+        and `+notificationWantedSQL(2)+`
         and n.read_at is null`,
 		actor.organizationID, actor.userID, orgWide)
 	if err != nil {

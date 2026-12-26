@@ -21,7 +21,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { conversationPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages";
+import { conversationPanelMessages } from "@/packages/inbox/following-conversations/conversation-panel.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -185,6 +185,7 @@ async function expectChatNotFound(session: Session, conversationId: string, text
 describe("chats are private", () => {
   useE2eBrowser();
 
+  // @journey flow.chat.private
   it(
     "shows a chat to its owner and a manager, and not found to a teammate on the same project",
     async () => {
@@ -250,6 +251,7 @@ describe("chats are private", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.chat.private
   it(
     "does not keep a chat open to a manager who replied in it after they lose the role",
     async () => {

@@ -19,15 +19,17 @@ import {
   CONTENT_EDITOR_DENSITY_STORAGE_KEY,
   CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY,
   CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY,
-  QUEUE_ROW_HEIGHT,
-  SIDE_BY_SIDE_ROW_HEIGHT,
   readContentEditorDensity,
   readContentEditorOneLine,
   readContentEditorSegmentNumbers,
   readContentEditorTmMatchColumn,
-  sideBySideRowEstimate,
   writeContentEditorDensity,
 } from "./content-editor-density";
+import {
+  QUEUE_ROW_HEIGHT,
+  SIDE_BY_SIDE_ROW_HEIGHT,
+  sideBySideRowEstimate,
+} from "@/packages/content-editor/browsing-strings/row-density";
 import {
   CONTENT_EDITOR_TIPS,
   createContentEditorGuidanceStore,
@@ -41,6 +43,7 @@ describe("content editor density", () => {
 
   it("shows the # column in Compact and hides it in Comfortable until the user picks", () => {
     const ui = new ContentEditorWorkspaceUiStore();
+    ui.setDensity("comfortable");
     expect(ui.showSegmentNumbers).toBe(false);
 
     ui.setDensity("compact");
@@ -82,29 +85,29 @@ describe("content editor density", () => {
     expect(window.localStorage.getItem(CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY)).toBe("true");
   });
 
-  it("defaults to Comfortable", () => {
-    expect(readContentEditorDensity()).toBe("comfortable");
+  it("defaults to Compact, like new accounts", () => {
+    expect(readContentEditorDensity()).toBe("compact");
   });
 
   it("ignores a stored value it does not know", () => {
     window.localStorage.setItem(CONTENT_EDITOR_DENSITY_STORAGE_KEY, "dense");
 
-    expect(readContentEditorDensity()).toBe("comfortable");
+    expect(readContentEditorDensity()).toBe("compact");
   });
 
   it("keeps the density the store sets for the next visit", () => {
     const ui = new ContentEditorWorkspaceUiStore();
-    ui.setDensity("compact");
+    ui.setDensity("comfortable");
 
-    expect(ui.density).toBe("compact");
-    expect(readContentEditorDensity()).toBe("compact");
-    expect(new ContentEditorWorkspaceUiStore().density).toBe("compact");
+    expect(ui.density).toBe("comfortable");
+    expect(readContentEditorDensity()).toBe("comfortable");
+    expect(new ContentEditorWorkspaceUiStore().density).toBe("comfortable");
   });
 
   it("reads back what was written", () => {
-    writeContentEditorDensity("compact");
+    writeContentEditorDensity("comfortable");
 
-    expect(readContentEditorDensity()).toBe("compact");
+    expect(readContentEditorDensity()).toBe("comfortable");
   });
 
   it("estimates shorter rows in Compact", () => {

@@ -10,18 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { firstStringsMessages } from "@/packages/content-editor/starting-first-strings/first-strings.messages";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
+import { myJobsMessages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -103,6 +101,7 @@ const CLOSED_PAGES = [
 describe("a person in a vendor team", () => {
   useE2eBrowser();
 
+  // @journey people.agency.sees
   it("lands on My jobs, has nothing else in the navigation, and is sent back from closed pages", async () => {
     const page = getE2ePage();
     const identity = await loginAsVendor(page);
@@ -111,13 +110,13 @@ describe("a person in a vendor team", () => {
 
     await page.waitForURL(isMyJobs, { timeout: 30_000 });
     await page
-      .getByText(uiText(jobsPageViewMessages.sectionAssignedToMe))
+      .getByText(uiText(myJobsMessages.assignedTab))
       .first()
       .waitFor({ state: "visible", timeout: 30_000 });
     await waitForSettledPage(page);
 
     // Only the Assigned list, and only one place to go.
-    expect(await page.getByText(uiText(jobsPageViewMessages.sectionCreatedByMe)).count()).toBe(0);
+    expect(await page.getByText(uiText(myJobsMessages.createdTab)).count()).toBe(0);
     const links = await page
       .locator('[data-slot="sidebar"] a[href]')
       .evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href") ?? ""));
@@ -155,6 +154,7 @@ describe("a person in a vendor team", () => {
     }
   }, 240_000);
 
+  // @journey people.agency.sees
   it("works an open task: its page, the editor for its file only, and Mark done ends the access", async () => {
     const page = getE2ePage();
     const identity = await loginAsVendor(page);
@@ -171,23 +171,20 @@ describe("a person in a vendor team", () => {
 
     // My jobs lists the task; its page has the editor and Mark done, and no team controls.
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByText(task.taskTitle).first().click();
+    await page.getByText(task.taskTitle).first().click({ timeout: 30_000 });
     await page.waitForURL((url) => url.pathname.endsWith(`/jobs/${task.taskId}`), {
       timeout: 30_000,
     });
     await page
-      .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+      .getByRole("button", { name: uiText(jobStatusDialogsMessages.markTaskDone) })
       .waitFor({ state: "visible" });
-    for (const message of [
-      nativeJobDetailContentMessages.cancelJob,
-      nativeJobDetailContentMessages.markAsFailed,
-    ]) {
+    for (const message of [jobStatusDialogsMessages.cancelJob, jobActionsMessages.markAsFailed]) {
       const name = uiText(message);
       expect(await page.getByRole("button", { name }).count(), name).toBe(0);
     }
 
     // The editor shows the task's file and not the project's other file.
-    await page.getByText(uiText(nativeJobDetailContentMessages.openEditor)).first().click();
+    await page.getByText(uiText(jobActionsMessages.openEditor)).first().click();
     await page.waitForURL((url) => url.pathname.endsWith(`/jobs/${task.taskId}/strings`), {
       timeout: 30_000,
     });
@@ -197,14 +194,9 @@ describe("a person in a vendor team", () => {
       .waitFor({ state: "visible", timeout: 30_000 });
     expect(await page.getByText(`Not for the vendor`).count()).toBe(0);
 
-    // The first visit offers a layout, then a tour. Both cover the strings.
-    await page
-      .getByRole("dialog", { name: uiText(contentEditorLayoutOnboardingMessages.pickerTitle) })
-      .getByRole("button", { name: uiText(onboardingMessages.skip), exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: uiText(contentEditorLayoutOnboardingMessages.skipTour) })
-      .click();
+    // A first visit shows what to try, above the strings.
+    const firstStrings = page.getByRole("region", { name: uiText(firstStringsMessages.title) });
+    await firstStrings.waitFor({ state: "visible", timeout: 30_000 });
 
     // Type a translation for the first string and save it as a draft.
     const translation = `Bon retour ${task.taskId.slice(-6)}`;
@@ -223,7 +215,7 @@ describe("a person in a vendor team", () => {
       .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
       .click();
     await page
-      .getByRole("menuitem", { name: uiText(contentEditorEditorPanelMessages.draftAction) })
+      .getByRole("menuitem", { name: uiText(translationActionsMessages.draftAction) })
       .click();
     await waitFor(async () => {
       const saved = await db
@@ -232,6 +224,12 @@ describe("a person in a vendor team", () => {
         .where(eq(schema.projectTranslations.projectId, task.projectId));
       expect(saved.map((row) => row.text)).toContain(translation);
     });
+    // The draft ticks its step.
+    await firstStrings
+      .getByRole("listitem")
+      .filter({ hasText: uiText(firstStringsMessages.draft) })
+      .filter({ hasText: uiText(firstStringsMessages.done) })
+      .waitFor({ state: "visible", timeout: 30_000 });
 
     // Another file named in the address is not opened: the editor stays on the task's file.
     await page.goto(
@@ -246,12 +244,10 @@ describe("a person in a vendor team", () => {
 
     // Mark done takes them back to My jobs, and the task is no longer theirs to open.
     await page.goto(taskUrl, { waitUntil: "domcontentloaded" });
-    await page
-      .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
-      .click();
+    await page.getByRole("button", { name: uiText(jobStatusDialogsMessages.markTaskDone) }).click();
     await page
       .getByRole("alertdialog")
-      .getByRole("button", { name: uiText(nativeJobDetailContentMessages.markTaskDone) })
+      .getByRole("button", { name: uiText(jobStatusDialogsMessages.markTaskDone) })
       .click();
     await page.waitForURL(isMyJobs, { timeout: 30_000 });
     await page.goto(taskUrl, { waitUntil: "domcontentloaded" });

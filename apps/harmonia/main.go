@@ -95,11 +95,19 @@ func run(ctx context.Context) error {
 
 	feed := harmoniafeed.New(harmoniafeed.Config{Pool: pool, Valkey: valkeyClient, Metrics: metrics})
 	database := dbtrace.Wrap(pool)
+	authorizer := harmoniaservice.Authorizer{Pool: database, Membership: membership}
+	statuses := harmoniaservice.NewStatusWatcher(pool)
+	lists := harmoniaservice.NewListWatcher(pool)
+	queriesAllowed, err := queriesPlanCheck(settings)
+	if err != nil {
+		return fmt.Errorf("configure billing: %w", err)
+	}
 	gateway, err := harmoniagateway.New(harmoniagateway.Config{
 		Authenticator:                   harmoniaservice.Authenticator{Verifier: publicauth.NewAccessTokenVerifierFromEnv(), DB: database},
-		Authorizer:                      harmoniaservice.Authorizer{Pool: database, Membership: membership},
+		Authorizer:                      authorizer,
 		Store:                           harmoniaservice.Store{Pool: database},
-		Mutator:                         harmoniaservice.Mutator{Pool: database, Membership: membership, Notify: feed.Notify},
+		Scopes:                          harmoniaservice.Scopes(authorizer, statuses, lists, queriesAllowed),
+		Mutator:                         harmoniaservice.Mutator{Pool: database, Membership: membership, Notify: feed.Notify, QueriesAllowed: queriesAllowed},
 		Feed:                            harmoniagateway.FromFeed(feed),
 		Presence:                        presence,
 		People:                          harmoniaservice.People{DB: database},
@@ -124,6 +132,8 @@ func run(ctx context.Context) error {
 		defer close(feedStopped)
 		_ = feed.Run(background)
 	}()
+	go statuses.Run(background)
+	go lists.Run(background)
 	go metrics.reportLoad(background, gateway, feed)
 	if settings.connectionMetricNamespace != "" {
 		publisher, err := newConnectionPublisher(ctx, settings.connectionMetricNamespace, settings.connectionMetricName)

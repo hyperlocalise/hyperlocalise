@@ -16,7 +16,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { BreadcrumbLink } from "@/components/ui/breadcrumb";
+import { BreadcrumbLink, BreadcrumbPage } from "@/components/ui/breadcrumb";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +29,7 @@ import {
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/primitives/cn";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { breadcrumbCrumbSelectorMessages as messages } from "./breadcrumb-crumb-selector.messages";
 import { OrgNavLink } from "./org-nav-link";
@@ -55,26 +55,20 @@ type BreadcrumbCrumbSelectorProps = {
 function CrumbLabel({ href, isLast, label }: { href?: string; isLast: boolean; label: string }) {
   if (href && !isLast) {
     return (
-      <BreadcrumbLink
-        render={<OrgNavLink href={href} />}
-        className="block truncate text-sm font-medium text-muted-foreground hover:text-foreground"
-        title={label}
-      >
-        {label}
-      </BreadcrumbLink>
+      <Tooltip whenTruncated>
+        <TooltipTrigger render={<BreadcrumbLink render={<OrgNavLink href={href} />} />}>
+          {label}
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
     );
   }
 
   return (
-    <span
-      className={cn(
-        "block truncate font-semibold text-foreground",
-        isLast ? "text-base" : "text-sm",
-      )}
-      title={label}
-    >
-      {label}
-    </span>
+    <Tooltip whenTruncated>
+      <TooltipTrigger render={<BreadcrumbPage current={isLast} />}>{label}</TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -108,12 +102,9 @@ export function BreadcrumbCrumbSelector({
           render={
             <Button
               type="button"
-              variant="ghost"
+              variant="quiet"
               size="icon-xs"
-              className={cn(
-                "shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground",
-                isLast ? "text-foreground" : undefined,
-              )}
+              tone={isLast ? "content" : undefined}
             />
           }
         >
@@ -124,7 +115,7 @@ export function BreadcrumbCrumbSelector({
           )}
           {menuLabel ? <VisuallyHidden>{menuLabel}</VisuallyHidden> : null}
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="min-w-56" align="start">
+        <DropdownMenuContent minWidth="xs" align="start">
           <DropdownMenuGroup>
             {menuLabel ? <DropdownMenuLabel>{menuLabel}</DropdownMenuLabel> : null}
             {isError ? (

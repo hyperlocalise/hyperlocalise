@@ -28,12 +28,11 @@ import { createBlogOgImageRoutes } from "./routes/blog-og-image/blog-og-image.ro
 import { createLocalisationAuditRoutes } from "./routes/localisation-audit/localisation-audit.route";
 import {
   createLocalisationAuditQueue,
+  createProjectContentSyncQueue,
+  createTranslationBuildQueue,
   createTranslationFileImportQueue,
   createTranslationQaScanQueue,
-  createProviderAgentCommentQueue,
-  createProviderAgentQaQueue,
-  createProviderAgentTranslationQueue,
-  createProviderAgentWritebackQueue,
+  createIssueAgentReplyQueue,
 } from "@/workflows/adapters";
 import { createAuthRoutes, createOrgScopedAppRoutes, createPublicApiRoutes } from "./route-groups";
 import { createPublicOtaRoutes } from "./routes/ota-distribution/public-ota.route";
@@ -54,6 +53,7 @@ import { createSnapshotCleanupRoutes } from "./routes/cron/snapshot-cleanup.rout
 import { createSyncChangesRetentionRoutes } from "./routes/cron/sync-changes-retention.route";
 import { createWorkLedgerPartitionsRoutes } from "./routes/cron/work-ledger-partitions.route";
 import { createIssueNotificationDigestRoutes } from "./routes/cron/issue-notification-digest.route";
+import { createReportEmailsRoutes } from "./routes/cron/report-emails.route";
 import { createReportingCaptureRoutes } from "./routes/cron/reporting-capture.route";
 import { createTranslationQaScanRoutes } from "./routes/cron/translation-qa-scan.route";
 import { createGuidelineIngestSweepRoutes } from "./routes/cron/guideline-ingest-sweep.route";
@@ -68,13 +68,6 @@ import { createProjectContentSyncCronRoutes } from "./routes/cron/project-conten
  */
 export function createTypedApp(options: CreateAppOptions = {}) {
   const jobQueue = options.jobQueue ?? createApiTranslationJobQueue();
-  const providerAgentTranslationQueue =
-    options.providerAgentTranslationQueue ?? createProviderAgentTranslationQueue();
-  const providerAgentQaQueue = options.providerAgentQaQueue ?? createProviderAgentQaQueue();
-  const providerAgentCommentQueue =
-    options.providerAgentCommentQueue ?? createProviderAgentCommentQueue();
-  const providerAgentWritebackQueue =
-    options.providerAgentWritebackQueue ?? createProviderAgentWritebackQueue();
 
   return new Hono<EvlogVariables>()
     .use("*", secureHeaders())
@@ -97,10 +90,6 @@ export function createTypedApp(options: CreateAppOptions = {}) {
       createOrgScopedAppRoutes({
         ...options,
         jobQueue,
-        providerAgentTranslationQueue,
-        providerAgentQaQueue,
-        providerAgentCommentQueue,
-        providerAgentWritebackQueue,
       }),
     )
     .route("/v1", createPublicApiRoutes({ ...options, jobQueue }))
@@ -131,13 +120,9 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
         jobQueue: options.jobQueue ?? createApiTranslationJobQueue(),
         qaQueue: options.translationQaScanQueue ?? createTranslationQaScanQueue(),
         importQueue: options.translationFileImportQueue ?? createTranslationFileImportQueue(),
-        providerAgentTranslationQueue:
-          options.providerAgentTranslationQueue ?? createProviderAgentTranslationQueue(),
-        providerAgentQaQueue: options.providerAgentQaQueue ?? createProviderAgentQaQueue(),
-        providerAgentCommentQueue:
-          options.providerAgentCommentQueue ?? createProviderAgentCommentQueue(),
-        providerAgentWritebackQueue:
-          options.providerAgentWritebackQueue ?? createProviderAgentWritebackQueue(),
+        issueAgentReplyQueue: createIssueAgentReplyQueue(),
+        translationBuildQueue: createTranslationBuildQueue(),
+        projectContentSyncQueue: options.projectContentSyncQueue ?? createProjectContentSyncQueue(),
       }),
     )
     .route("/internal/webhooks", createInternalWebhookRoutes())
@@ -151,6 +136,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
     .route("/cron/work-ledger-partitions", createWorkLedgerPartitionsRoutes())
     .route("/cron/issue-notification-digest", createIssueNotificationDigestRoutes())
     .route("/cron/reporting-capture", createReportingCaptureRoutes())
+    .route("/cron/report-emails", createReportEmailsRoutes())
     .route("/cron/guideline-ingest-sweep", createGuidelineIngestSweepRoutes())
     .route("/cron/source-ingest-sweep", createSourceIngestSweepRoutes())
     .route("/cron/job-change-events", createJobChangeEventsCronRoutes())
@@ -183,6 +169,9 @@ function createWebhookRoutes(options: CreateAppOptions) {
         emailAgentTaskQueue: options.emailAgentTaskQueue,
       }),
     )
-    .route("/contentful", createContentfulWebhookRoutes())
+    .route(
+      "/contentful",
+      createContentfulWebhookRoutes({ projectContentSyncQueue: options.projectContentSyncQueue }),
+    )
     .route("/slack", createSlackWebhookRoutes());
 }

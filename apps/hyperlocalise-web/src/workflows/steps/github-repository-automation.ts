@@ -209,6 +209,12 @@ export async function runGithubRepositoryAutomationJobStep(input: {
     createGithubRepositoryAutomationCheckRun,
     resolveGithubAutomationCheckConclusion,
   } = await import("@/lib/agents/github/github-repository-automation-check-run");
+  const { combineGithubRepositoryAutomationOutcomes } =
+    await import("@/lib/agents/github/github-repository-automation-outcome");
+  const { describePushSourceOutcome } =
+    await import("@/lib/agents/github/github-repository-automation-push-source.errors");
+  const { describePullTranslationsOutcome } =
+    await import("@/lib/agents/github/github-repository-automation-pull-translations.errors");
   const { runGithubRepositoryAutomationPullTranslations } =
     await import("@/lib/agents/github/github-repository-automation-pull-translations");
   const { runGithubRepositoryAutomationPushSource } =
@@ -263,6 +269,8 @@ export async function runGithubRepositoryAutomationJobStep(input: {
       await updateGithubRepositoryAutomationJobStatus({
         jobId: job.id,
         status: "running",
+        // A scheduled job starts without a branch. The next one looks for this job by its branch.
+        triggerBranch: job.triggerBranch ?? job.defaultBranch,
         commitBefore: commitRange.commitBefore,
         commitAfter: commitRange.commitAfter,
       });
@@ -284,6 +292,9 @@ export async function runGithubRepositoryAutomationJobStep(input: {
     }
   }
 
+  // Saved once, when every workflow has ended: a job must not look finished between two of them.
+  const outcomes: Parameters<typeof combineGithubRepositoryAutomationOutcomes>[0] = {};
+
   try {
     if (job.workflows.pushSource) {
       const pushSourceResult = await runGithubRepositoryAutomationPushSource({
@@ -291,6 +302,7 @@ export async function runGithubRepositoryAutomationJobStep(input: {
         workflowRunId: input.workflowRunId,
         commitRange,
       });
+      outcomes.pushSource = describePushSourceOutcome(pushSourceResult);
 
       if (isErr(pushSourceResult)) {
         results.pushSource = pushSourceResult.error;
@@ -307,6 +319,7 @@ export async function runGithubRepositoryAutomationJobStep(input: {
         job,
         commitRange,
       });
+      outcomes.pullTranslations = describePullTranslationsOutcome(pullTranslationsResult);
 
       if (isErr(pullTranslationsResult)) {
         results.pullTranslations = pullTranslationsResult.error;
@@ -319,25 +332,22 @@ export async function runGithubRepositoryAutomationJobStep(input: {
     }
 
     if (job.workflows.validation) {
-      results.validation = await runGithubRepositoryAutomationValidation({
+      outcomes.validation = await runGithubRepositoryAutomationValidation({
         job,
         workflowRunId: input.workflowRunId,
         commitRange,
       });
-    } else {
-      await completeGithubAutomationCheckRunForJob({
-        jobId: job.id,
-        checkRunId,
-        terminalStatus: "succeeded",
-        getGithubRepositoryAutomationJobById,
-        completeGithubRepositoryAutomationCheckRun,
-        resolveGithubAutomationCheckConclusion,
-      });
+      results.validation = outcomes.validation.resultSummary;
     }
-
-    return results;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+    await updateGithubRepositoryAutomationJobStatus({
+      jobId: job.id,
+      status: "failed",
+      skipReason: null,
+      lastError: message,
+      resultSummary: combineGithubRepositoryAutomationOutcomes(outcomes).resultSummary,
+    }).catch(() => undefined);
     await completeGithubAutomationCheckRunForJob({
       jobId: job.id,
       checkRunId,
@@ -349,4 +359,22 @@ export async function runGithubRepositoryAutomationJobStep(input: {
     }).catch(() => undefined);
     throw error;
   }
+
+  const outcome = combineGithubRepositoryAutomationOutcomes(outcomes);
+  await updateGithubRepositoryAutomationJobStatus({ jobId: job.id, ...outcome });
+
+  // Validation completes the check run with its own findings, which stand unless another failed.
+  const otherFailed =
+    outcomes.pushSource?.status === "failed" || outcomes.pullTranslations?.status === "failed";
+  if (!outcomes.validation || otherFailed) {
+    await completeGithubAutomationCheckRunForJob({
+      jobId: job.id,
+      checkRunId,
+      getGithubRepositoryAutomationJobById,
+      completeGithubRepositoryAutomationCheckRun,
+      resolveGithubAutomationCheckConclusion,
+    });
+  }
+
+  return results;
 }

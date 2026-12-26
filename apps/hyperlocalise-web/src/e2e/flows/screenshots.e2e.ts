@@ -16,22 +16,14 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
-import { projectScreenshotEditModeMessages as editMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshot-edit-mode.messages";
-import { projectScreenshotsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.messages";
-import { contentEditorVisualContextPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
+import { screenshotEditorMessages as editMessages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
+import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
+import { contentEditorVisualContextPanelMessages } from "../../packages/content-editor/previewing-strings/visual-context-panel.messages";
 import { db, schema } from "@/lib/database/client";
-import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 
-import { organizationPath } from "../constants";
-import {
-  getE2ePage,
-  loginAsAdmin,
-  openDialog,
-  openPage,
-  useE2eBrowser,
-  waitForSettledPage,
-} from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import {
   editorRow,
   openContentEditor,
@@ -44,7 +36,7 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { openPanel } from "../helpers/editor-actions";
-import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { toggleFilter } from "../helpers/filter-menu";
 import {
   confirmMerge,
   createBranch,
@@ -53,6 +45,21 @@ import {
   openMergeDialog,
 } from "../helpers/project-branches";
 import { readPlaywrightDownload } from "../helpers/project-files";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
+import {
+  button,
+  card,
+  clearUploads,
+  closeEditMode,
+  expectListed,
+  expectUpload,
+  openEditMode,
+  openScreenshotsPage,
+  pickFiles,
+  uploadScreenshots,
+  type UploadFile,
+} from "../helpers/screenshot-fixture";
+import { selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -69,7 +76,6 @@ const STRINGS = [
 type StringKey = (typeof STRINGS)[number]["key"];
 
 type ImageType = "image/png" | "image/jpeg" | "image/webp";
-type UploadFile = { name: string; mimeType: string; buffer: Buffer };
 
 const screenshots = schema.projectVisualContextScreenshots;
 
@@ -79,14 +85,6 @@ async function provision() {
   await page.context().clearCookies();
   const owner = await loginAsAdmin(page);
   return { page, owner, ...(await provisionEditorFixture(owner, STRINGS)) };
-}
-
-function button(
-  scope: Page | Locator,
-  message: MessageDescriptor,
-  values?: Record<string, string | number>,
-) {
-  return scope.getByRole("button", { name: uiText(message, values), exact: true });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -135,75 +133,6 @@ async function fetchImage(page: Page, url: string) {
 // The Screenshots page
 // ---------------------------------------------------------------------------------------------
 
-async function openScreenshotsPage(page: Page, project: NativeProjectFixture, branch?: string) {
-  const query = branch ? `?${new URLSearchParams({ branch })}` : "";
-  await openPage(
-    page,
-    organizationPath(
-      project.organizationSlug,
-      `/projects/${project.projectId}/screenshots${query}`,
-    ),
-    "page-project-screenshots",
-  );
-}
-
-function cards(page: Page) {
-  return page.getByTestId("project-screenshot");
-}
-
-function card(page: Page, name: string) {
-  return cards(page).filter({ has: page.getByText(name, { exact: true }) });
-}
-
-/** Waits until the page lists exactly these screenshots, in this order unless told otherwise. */
-async function expectListed(page: Page, names: string[], { anyOrder = false } = {}) {
-  const sorted = (labels: string[]) => (anyOrder ? labels.toSorted() : labels);
-  // Each card's checkbox names its screenshot.
-  const expected = names.map((name) => uiText(messages.selectScreenshot, { name }));
-  await vi.waitFor(
-    async () => {
-      const listed = await cards(page)
-        .getByRole("checkbox")
-        .evaluateAll((boxes) => boxes.map((box) => box.getAttribute("aria-label") ?? ""));
-      expect(sorted(listed)).toEqual(sorted(expected));
-    },
-    { timeout: UI_TIMEOUT_MS, interval: 250 },
-  );
-}
-
-/** Picks files in the upload dialog, and returns the list that says how each upload went. */
-async function pickFiles(page: Page, files: UploadFile[]) {
-  const dialog = await openDialog(
-    page,
-    button(page, messages.uploadButton),
-    uiText(messages.uploadButton),
-  );
-  await dialog.locator('input[type="file"]').setInputFiles(files);
-  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-  return page.getByRole("region", { name: uiText(messages.uploadQueueTitle), exact: true });
-}
-
-async function expectUpload(queue: Locator, filename: string, status: MessageDescriptor) {
-  await queue
-    .getByRole("listitem")
-    .filter({ hasText: filename })
-    .getByText(uiText(status), { exact: true })
-    .waitFor({ timeout: UI_TIMEOUT_MS });
-}
-
-/** Closes the list of uploads, which covers a corner of the page. */
-async function clearUploads(queue: Locator) {
-  await button(queue, messages.clearUploads).click({ timeout: UI_TIMEOUT_MS });
-  await queue.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-}
-
-/** Uploads files on the open Screenshots page, to the branch it shows. */
-async function uploadScreenshots(page: Page, files: UploadFile[]) {
-  const queue = await pickFiles(page, files);
-  for (const { name } of files) await expectUpload(queue, name, messages.uploadDone);
-  await clearUploads(queue);
-}
-
 /** The signed link of a listed screenshot's image, once the browser has shown the image. */
 async function shownImageUrl(page: Page, name: string) {
   const image = card(page, name).locator("img");
@@ -217,16 +146,6 @@ async function shownImageUrl(page: Page, name: string) {
     SAVED,
   );
   return (await image.getAttribute("src"))!;
-}
-
-async function openEditMode(page: Page, name: string) {
-  return openDialog(page, button(card(page, name), messages.openEditMode, { name }), name);
-}
-
-/** Goes back from a screenshot to the page. */
-async function closeEditMode(dialog: Locator) {
-  await button(dialog, editMessages.backToScreenshots).click();
-  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
 /** Links a listed screenshot to a string by hand. The string is the one of the open branch. */
@@ -246,9 +165,7 @@ async function linkString(page: Page, name: string, key: StringKey, keyId: strin
 
 async function selectScreenshots(page: Page, names: string[]) {
   for (const name of names) await card(page, name).getByRole("checkbox").check();
-  await page
-    .getByText(uiText(messages.selected, { count: names.length }), { exact: true })
-    .waitFor({ timeout: UI_TIMEOUT_MS });
+  await selectionBar(page, names.length).waitFor({ timeout: UI_TIMEOUT_MS });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -355,6 +272,7 @@ async function readKeyId(projectId: string, branchName: string, key: StringKey) 
 describe("project Screenshots page", () => {
   useE2eBrowser();
 
+  // @journey query.screenshot
   it(
     "uploads two screenshots, and shows a linked one to the string's translator",
     async () => {
@@ -389,6 +307,7 @@ describe("project Screenshots page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.manage
   it(
     "renames a screenshot, finds it by name, and lists the ones without strings",
     async () => {
@@ -421,13 +340,48 @@ describe("project Screenshots page", () => {
       await search.fill("");
       await expectListed(page, ["Cart page", "Order summary"], { anyOrder: true });
 
-      await page.getByRole("combobox", { name: uiText(messages.filterLabel), exact: true }).click();
-      await page.getByRole("option", { name: uiText(messages.filterUnbound), exact: true }).click();
+      await toggleFilter(page, uiText(messages.stringsLabel), uiText(messages.filterUnbound));
       await expectListed(page, ["Order summary"]);
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.manage.save
+  it(
+    "saves a search and a filter as a view, and opens it in another project",
+    async () => {
+      const { page, owner, project } = await provision();
+      await openScreenshotsPage(page, project);
+      await uploadScreenshots(page, [
+        await drawImage(page, "Cart page.png", "teal"),
+        await drawImage(page, "Receipt.png", "crimson"),
+      ]);
+      await toggleFilter(page, uiText(messages.stringsLabel), uiText(messages.filterUnbound));
+      await page.getByLabel(uiText(messages.searchLabel), { exact: true }).fill("Receipt");
+      await expectListed(page, ["Receipt"]);
+
+      await saveViewButton(page).click();
+      const newView = viewForm(page);
+      await newView.name.fill("Receipts to match");
+      await pickViewIcon(page, { icon: "warning", color: "Butter" });
+      await newView.create.click();
+      await savedView(page, "Receipts to match", { open: true }).waitFor();
+
+      const other = await provisionEditorFixture(owner, STRINGS);
+      await openScreenshotsPage(page, other.project);
+      await uploadScreenshots(page, [
+        await drawImage(page, "Receipt by email.png", "gold"),
+        await drawImage(page, "Terms.png", "navy"),
+      ]);
+      await expectListed(page, ["Receipt by email", "Terms"], { anyOrder: true });
+      await savedView(page, "Receipts to match").click();
+      await savedView(page, "Receipts to match", { open: true }).waitFor();
+      await expectListed(page, ["Receipt by email"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey query.screenshot.manage
   it(
     "downloads two screenshots as a zip, then deletes them",
     async () => {
@@ -457,7 +411,9 @@ describe("project Screenshots page", () => {
       const confirmation = page.getByRole("alertdialog", {
         name: uiText(messages.deleteTitle, { count: 2 }),
       });
-      await button(confirmation, messages.deleteConfirm).click({ timeout: UI_TIMEOUT_MS });
+      await confirmation
+        .getByRole("button", { name: uiText(messages.deleteConfirm, { count: 2 }), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
       await confirmation.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await expectListed(page, ["Terms"]);
       await expectSaved(projectId, [savedPng("Terms")]);
@@ -470,6 +426,7 @@ describe("project Screenshots page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.manage
   it(
     "keeps a screenshot whose string is unlinked",
     async () => {
@@ -494,6 +451,7 @@ describe("project Screenshots page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot
   it(
     "accepts PNG, JPEG and WebP, and refuses a PDF and an image over 10 MB",
     async () => {
@@ -536,6 +494,7 @@ describe("project Screenshots page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.roles
   it(
     "lets a member view and download screenshots, but not change them",
     async () => {
@@ -626,6 +585,7 @@ describe("screenshots on a version branch", () => {
     return fixture;
   }
 
+  // @journey query.screenshot.branch
   it(
     "shows the branch's screenshot before main's, and moves it to main on merge",
     async () => {
@@ -644,7 +604,7 @@ describe("screenshots on a version branch", () => {
         changed: 0,
         conflicted: 0,
       });
-      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBranch);
+      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBranch);
 
       await expectSaved(project.projectId, [
         savedPng("New cart", { strings: ["checkout.cart"] }),
@@ -659,6 +619,7 @@ describe("screenshots on a version branch", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.branch
   it(
     "deletes the branch's screenshots with the branch, and keeps main's",
     async () => {

@@ -45,6 +45,9 @@ func NewDefaultStrategy() *Strategy {
 	parsers[".xlf"] = XLIFFParser{}
 	parsers[".xlif"] = XLIFFParser{}
 	parsers[".xliff"] = XLIFFParser{}
+	parsers[".sdlxliff"] = BilingualDocumentParser{}
+	parsers[".mqxliff"] = BilingualDocumentParser{}
+	parsers[".mqxlz"] = BilingualDocumentParser{}
 	parsers[".po"] = POFileParser{}
 	parsers[".pot"] = POFileParser{}
 	parsers[".html"] = HTMLParser{}
@@ -152,7 +155,15 @@ func (s *Strategy) ParseSource(path string, content []byte, sourceLocale string)
 		if err != nil {
 			return nil, nil, err
 		}
-		return values, nil, nil
+		delimiter := rune(0)
+		if ext == ".tsv" {
+			delimiter = '\t'
+		}
+		entryContext, err := unityContext(content, delimiter, sourceLocale, true)
+		if err != nil {
+			return nil, nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
+		}
+		return values, entryContext, nil
 	}
 	return s.parseWithContext(path, content)
 }
@@ -294,7 +305,7 @@ func (s *Strategy) ParseIngestEntriesWithOptions(
 	if err != nil {
 		// The entries parsed; plural forms are an annotation and the parser already
 		// read this file, so a failure here leaves them plain strings.
-		return entries, nil
+		return entries, nil //nolint:nilerr // plural forms are extra detail
 	}
 	for key, form := range plurals {
 		entry, ok := entries[key]
@@ -388,6 +399,12 @@ func (s *Strategy) parseIngestEntriesWithOptions(
 			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
 		}
 		return entries, nil
+	case ".sdlxliff", ".mqxliff", ".mqxlz":
+		entries, err := (BilingualDocumentParser{}).ParseIngestEntries(content)
+		if err != nil {
+			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
+		}
+		return entries, nil
 	case ".xcstrings":
 		parser, ok := s.parsersByExt[ext].(XCStringsParser)
 		if !ok {
@@ -405,7 +422,16 @@ func (s *Strategy) parseIngestEntriesWithOptions(
 		if err != nil {
 			return nil, err
 		}
-		return IngestEntriesFromStringMap(values), nil
+		delimiter := rune(0)
+		if ext == ".tsv" {
+			delimiter = '\t'
+		}
+		readsSource := sourceLocale == "" || strings.EqualFold(sourceLocale, locale)
+		contextByKey, err := unityContext(content, delimiter, locale, readsSource)
+		if err != nil {
+			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
+		}
+		return applyContextByKey(IngestEntriesFromStringMap(values), contextByKey), nil
 	}
 
 	if ext == ".json" && opts.JSON.active() {

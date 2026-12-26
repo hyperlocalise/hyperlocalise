@@ -14,10 +14,10 @@ import { inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectFileDeleteDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-delete-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { deleteProjectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/delete-project-dialog.messages";
-import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
+import { fileDeleteDialogMessages } from "@/packages/files/changing-files/file-delete-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { deleteProjectDialogMessages } from "@/packages/projects/editing-projects/delete-project-dialog.messages";
+import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { db, schema } from "@/lib/database/client";
 
@@ -42,6 +42,7 @@ import {
   openFilesPage,
   readSourceFiles,
 } from "../helpers/project-files";
+import { deleteDialog } from "../helpers/delete-dialog";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 180_000;
@@ -69,18 +70,12 @@ async function openDeleteDialog(page: Page, project: NativeProjectFixture) {
   await waitForSettledPage(page);
   await page.getByRole("button", { name: actionsFor(project) }).click();
   await page.getByRole("menuitem", { name: uiText(projectsTableMessages.deleteProject) }).click();
-  const dialog = page.getByRole("alertdialog", { name: uiText(deleteProjectDialogMessages.title) });
+  const { dialog, name, confirm } = deleteDialog(page, {
+    title: uiText(deleteProjectDialogMessages.title, { projectName: project.projectName }),
+    confirm: uiText(deleteProjectDialogMessages.delete),
+  });
   await dialog.waitFor({ state: "visible" });
-  return {
-    dialog,
-    nameInput: dialog.getByRole("textbox", {
-      name: uiText(deleteProjectDialogMessages.confirmNameAriaLabel),
-    }),
-    deleteButton: dialog.getByRole("button", {
-      name: uiText(deleteProjectDialogMessages.delete),
-      exact: true,
-    }),
-  };
+  return { dialog, nameInput: name, deleteButton: confirm };
 }
 
 /** The status the server answers the next delete of this project, or of something in it, with. */
@@ -108,6 +103,7 @@ async function existingProjectIds(...projectIds: string[]) {
 describe("deleting a project", () => {
   useE2eBrowser();
 
+  // @journey project.delete
   it(
     "deletes only the project whose exact name was typed",
     async () => {
@@ -169,6 +165,7 @@ describe("deleting a project", () => {
 
   // The file menu leaves Delete out for a translator, but anyone can call the API, so the server's
   // refusal is what protects the data.
+  // @journey project.delete.refused
   it(
     "refuses a translator who deletes a file or the project through the API",
     async () => {

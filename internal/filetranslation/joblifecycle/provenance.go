@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/glossarymatch"
@@ -69,6 +70,12 @@ type GenerationModel struct {
 	CredentialSource string `json:"credentialSource"`
 }
 
+// LanguageModel is the model that translated some of a job's languages.
+type LanguageModel struct {
+	GenerationModel
+	Locales []string `json:"locales"`
+}
+
 // UploadedGuidelineUse is a guideline document revision a job used.
 type UploadedGuidelineUse struct {
 	DocumentID string `json:"documentId"`
@@ -102,8 +109,10 @@ type TranslationMemoryUse struct {
 
 // GenerationProvenance is jobs.generation_provenance.
 type GenerationProvenance struct {
-	Trigger             *GenerationTrigger     `json:"trigger,omitempty"`
-	Model               *GenerationModel       `json:"model,omitempty"`
+	Trigger *GenerationTrigger `json:"trigger,omitempty"`
+	Model   *GenerationModel   `json:"model,omitempty"`
+	// LanguageModels is which model translated which languages, when the job used more than one.
+	LanguageModels      []LanguageModel        `json:"languageModels,omitempty"`
 	Guidelines          GuidelinesUsed         `json:"guidelines"`
 	Glossaries          []GlossaryUse          `json:"glossaries"`
 	TranslationMemories []TranslationMemoryUse `json:"translationMemories"`
@@ -162,13 +171,16 @@ func TranslationMemoryUses(matches []MemoryMatchRef) []TranslationMemoryUse {
 
 // RecordGenerationProvenance ports recordJobGenerationProvenance: it stores what the job gave the
 // model, keeping a trigger recorded when the job was enqueued, or else the job's API key,
-// conversation or creator. Provenance.Trigger is ignored. It returns nil when the job is gone.
+// conversation or creator. Provenance.Trigger is ignored. LanguageModels names the model of every
+// language of this run; the job's other languages keep the model recorded for them, and the list is
+// left out when all of them share one. It returns nil when the job is gone.
 func (s *Store) RecordGenerationProvenance(ctx context.Context, jobID string, provenance GenerationProvenance) (*GenerationProvenance, error) {
-	var existing []byte
+	var existing, targetLocales []byte
 	var apiKeyID, interactionID, createdByUserID *string
 	err := s.Pool.QueryRow(ctx, `
-        select generation_provenance, api_key_id::text, interaction_id::text, created_by_user_id::text
-        from jobs where id = $1`, jobID).Scan(&existing, &apiKeyID, &interactionID, &createdByUserID)
+        select generation_provenance, api_key_id::text, interaction_id::text, created_by_user_id::text,
+            input_payload->'targetLocales'
+        from jobs where id = $1`, jobID).Scan(&existing, &apiKeyID, &interactionID, &createdByUserID, &targetLocales)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -179,6 +191,13 @@ func (s *Store) RecordGenerationProvenance(ctx context.Context, jobID string, pr
 	stored.Trigger = recordedTrigger(existing)
 	if stored.Trigger == nil {
 		stored.Trigger = triggerFromJobSource(apiKeyID, interactionID, createdByUserID)
+	}
+	if len(provenance.LanguageModels) > 0 {
+		stored.LanguageModels = mergeLanguageModels(existing, targetLocales, provenance.LanguageModels)
+		stored.Model = &stored.LanguageModels[0].GenerationModel
+		if len(stored.LanguageModels) == 1 {
+			stored.LanguageModels = nil
+		}
 	}
 	if stored.Guidelines.Documents == nil {
 		stored.Guidelines.Documents = []UploadedGuidelineUse{}
@@ -199,6 +218,59 @@ func (s *Store) RecordGenerationProvenance(ctx context.Context, jobID string, pr
 		return nil, fmt.Errorf("record job provenance: %w", err)
 	}
 	return &stored, nil
+}
+
+// mergeLanguageModels adds the models of a run to the ones recorded for the job's languages the run
+// did not cover, such as when only some languages are retried.
+func mergeLanguageModels(existing, targetLocales []byte, run []LanguageModel) []LanguageModel {
+	var earlier struct {
+		Model          *GenerationModel `json:"model"`
+		LanguageModels []LanguageModel  `json:"languageModels"`
+	}
+	var jobLocales []string
+	if json.Unmarshal(existing, &earlier) != nil || json.Unmarshal(targetLocales, &jobLocales) != nil {
+		return run
+	}
+	byLocale := map[string]GenerationModel{}
+	if earlier.Model != nil && len(earlier.LanguageModels) == 0 {
+		for _, locale := range jobLocales {
+			byLocale[locale] = *earlier.Model
+		}
+	}
+	for _, group := range append(slices.Clone(earlier.LanguageModels), run...) {
+		for _, locale := range group.Locales {
+			byLocale[locale] = group.GenerationModel
+		}
+	}
+	locales := slices.Clone(jobLocales)
+	for _, group := range run {
+		locales = append(locales, group.Locales...)
+	}
+	return GroupLanguageModels(locales, func(locale string) (GenerationModel, bool) {
+		model, ok := byLocale[locale]
+		return model, ok
+	})
+}
+
+// GroupLanguageModels puts the languages of each model together, in the order they are first used.
+// modelOf reports false for a language without a known model, which is left out.
+func GroupLanguageModels(locales []string, modelOf func(locale string) (GenerationModel, bool)) []LanguageModel {
+	var groups []LanguageModel
+	seen := map[string]bool{}
+	for _, locale := range locales {
+		model, ok := modelOf(locale)
+		if !ok || seen[locale] {
+			continue
+		}
+		seen[locale] = true
+		index := slices.IndexFunc(groups, func(group LanguageModel) bool { return group.GenerationModel == model })
+		if index < 0 {
+			groups = append(groups, LanguageModel{GenerationModel: model, Locales: []string{locale}})
+			continue
+		}
+		groups[index].Locales = append(groups[index].Locales, locale)
+	}
+	return groups
 }
 
 func recordedTrigger(provenance []byte) *GenerationTrigger {

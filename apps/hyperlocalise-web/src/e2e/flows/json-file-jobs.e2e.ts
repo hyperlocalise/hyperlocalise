@@ -21,7 +21,7 @@
 import type { Page } from "playwright";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileImportSettingsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
+import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -229,6 +229,7 @@ describe.each([
     }
   }, 180_000);
 
+  // @journey files.filters.json
   it(
     "translates only the text of records, once Import filters name their notes and limits",
     async () => {
@@ -263,7 +264,7 @@ describe.each([
         [importMessages.contextFieldsLabel, "context"],
         [importMessages.limitFieldsLabel, "char_limit"],
       ] as const) {
-        await dialog.getByLabel(uiText(label), { exact: true }).fill(value);
+        await dialog.getByRole("textbox", { name: uiText(label), exact: true }).fill(value);
       }
       await saveFileSetting(dialog, "importFilters");
       await waitForSourceTexts(file.projectId, file.path, texts);
@@ -303,6 +304,7 @@ describe.each([
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.json
   it.each([
     {
       shape: "nested",
@@ -347,6 +349,7 @@ describe.each([
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.json
   it(
     "keeps tags, inline styles and placeholders, also when a translation moves them",
     async () => {
@@ -377,6 +380,7 @@ describe.each([
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.json
   it(
     "translates a Chinese file with full-width punctuation next to its placeholders",
     async () => {

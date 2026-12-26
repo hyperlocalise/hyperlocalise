@@ -54,8 +54,14 @@ export type UserEditorLayoutsApi = {
 
 type UserPreferencesContextValue = {
   isLoading: boolean;
+  /** The account did not load: `preferences` holds defaults, not the person's own. */
+  isError: boolean;
+  isRetrying: boolean;
+  retry: () => void;
   isSaving: boolean;
   preferences: UserPreferences;
+  /** When the person signed up, or null when that is not known. */
+  joinedAt: Date | null;
   update: (patch: Partial<UserPreferences>) => Promise<void>;
   /** Null until the session's token is ready. */
   editorLayouts: UserEditorLayoutsApi | null;
@@ -86,7 +92,7 @@ export type EditorRowPreferences = Pick<UserPreferences, "editorDensity" | "edit
 export function useEditorRowPreferences(): EditorRowPreferences | null {
   const value = useContext(UserPreferencesContext);
   return useMemo(() => {
-    if (!value || value.isLoading) {
+    if (!value || value.isLoading || value.isError) {
       return null;
     }
     const { editorDensity, editorOneLine } = value.preferences;
@@ -120,6 +126,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     enabled: !clientLoading,
     queryFn: () => client.account.get(),
   });
+  const { refetch } = query;
 
   // A save sends every preference, so two at once would undo each other's change. They run one at
   // a time (`scope`). The query cache holds only what the server confirmed, so each save sends its
@@ -127,10 +134,16 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
   const saveMutation = useMutation({
     mutationKey: SAVE_PREFERENCES_MUTATION_KEY,
     scope: { id: "user-preferences" },
-    mutationFn: (patch: Partial<UserPreferences>) => {
-      const confirmed = queryClient.getQueryData<SessionAccount>(USER_PREFERENCES_QUERY_KEY);
+    mutationFn: async (patch: Partial<UserPreferences>) => {
+      // Loads the account when that failed before: defaults sent in its place would replace every
+      // other preference the person has.
+      const confirmed = await queryClient.fetchQuery({
+        queryKey: USER_PREFERENCES_QUERY_KEY,
+        queryFn: () => client.account.get(),
+        staleTime: "static",
+      });
       const latest =
-        parseUserPreferences(confirmed?.preferences) ?? buildDefaultUserPreferences(locale);
+        parseUserPreferences(confirmed.preferences) ?? buildDefaultUserPreferences(locale);
       return client.account.updatePreferences({ ...latest, ...patch });
     },
     onSuccess: async (account) => {
@@ -206,15 +219,31 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     [client, clientLoading],
   );
 
+  const createdAt = query.data?.createdAt;
   const value = useMemo(
     (): UserPreferencesContextValue => ({
       isLoading: query.isLoading || clientLoading,
+      isError: query.isLoadingError,
+      isRetrying: query.isFetching,
+      retry: () => void refetch(),
       isSaving: saveMutation.isPending,
       preferences,
+      joinedAt: createdAt ? new Date(createdAt) : null,
       update,
       editorLayouts,
     }),
-    [clientLoading, editorLayouts, preferences, query.isLoading, saveMutation.isPending, update],
+    [
+      clientLoading,
+      createdAt,
+      editorLayouts,
+      preferences,
+      query.isFetching,
+      query.isLoading,
+      query.isLoadingError,
+      refetch,
+      saveMutation.isPending,
+      update,
+    ],
   );
 
   // Same locale as the parent I18nProvider (a locale change navigates), so reuse its catalog.

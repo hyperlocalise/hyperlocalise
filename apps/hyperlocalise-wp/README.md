@@ -23,7 +23,7 @@ Write-back rules:
 - Only one save runs per post at a time.
 - Each job records the site that sent it. A job copied to another site, such as a staging clone, is marked **Sent from another site** and never polled or saved there.
 - The featured image and page template are copied when a translation is created.
-- If the source post changed after it was sent, the translations are not saved. Segment keys follow block position, so the editor must send the post again.
+- If the source post changed after it was sent, the translations are not saved. Segment keys follow block position, so the editor must send the post again. Sending it again translates only new and changed text: the other translations stay with their paragraphs, and approved strings keep theirs.
 - Sending and saving need permission to edit the source post and to create posts of its type (`create_posts`).
 
 ### What gets translated

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CaretDownIcon, ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +20,9 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { createHoverCardController, HoverCard, HoverCardContent } from "@/components/ui/hover-card";
+import { HoverPreview } from "@/components/ui/hover-preview";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -31,10 +34,10 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/primitives/cn";
 import {
   createInboxNotificationsApi,
   notificationsUnreadCountQueryKey,
@@ -48,11 +51,16 @@ import {
   annotateNavigationItemsWithWorkspaceFlags,
   groupPreviewNavigationGroups,
 } from "@/lib/flags/workspace-flag-navigation";
-import { formatInboxUnreadBadgeLabel, inboxUnreadBadgeClassName } from "./inbox-unread-badge";
+import { cn } from "@/lib/primitives/cn";
+import { announcingUpdatesMessages } from "@/packages/workspace/announcing-updates/announcing-updates.messages";
+
+import { useNewPages } from "./whats-new/use-whats-new";
+import { formatNavigationCount } from "./navigation-count-badge";
 
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { summarizeQaAttention, useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
+import { summarizeQaAttention } from "@/packages/qa/following-scans/qa-attention";
 
 import {
   buildDomainNavigationItems,
@@ -67,6 +75,7 @@ import {
   type NavigationGroup,
   type NavigationItem,
 } from "./navigation-config";
+import { useNavigationPreviews, type NavigationPreviewPage } from "./navigation-previews";
 import { useOptionalAppShellSession } from "./store/app-shell-session-context";
 import { useAppShellStore } from "./store/app-shell-store-context";
 import { createElement } from "react";
@@ -96,8 +105,7 @@ export function useHasScopedNavigation(organizationSlug: string) {
   return (
     parseDomainRoute(pathname)?.organizationSlug === organizationSlug ||
     parseProjectRoute(pathname)?.organizationSlug === organizationSlug ||
-    (parseHyperlabRoute(pathname)?.organizationSlug === organizationSlug &&
-      store.workspaceFeatureFlags.hyperlab)
+    parseHyperlabRoute(pathname)?.organizationSlug === organizationSlug
   );
 }
 
@@ -182,10 +190,7 @@ export const AppShellNavigation = observer(function AppShellNavigation({
     );
   }
 
-  if (
-    hyperlabRoute?.organizationSlug === organizationSlug &&
-    store.workspaceFeatureFlags.hyperlab
-  ) {
+  if (hyperlabRoute?.organizationSlug === organizationSlug) {
     return <HyperlabNavigation organizationSlug={organizationSlug} pathname={pathname} />;
   }
 
@@ -202,6 +207,57 @@ export const AppShellNavigation = observer(function AppShellNavigation({
   );
 });
 
+type RailPreview = { item: NavigationItem; content: ReactNode };
+type RailPreviewController = ReturnType<typeof createHoverCardController<RailPreview>>;
+
+/** Long enough that a pointer on its way to the page doesn't open one. */
+const PREVIEW_OPEN_DELAY_MS = 300;
+const PREVIEW_CLOSE_DELAY_MS = 150;
+
+/** One card for the whole rail, so it follows the pointer from icon to icon. */
+function RailPreviewCard({
+  controller,
+  pathname,
+}: {
+  controller: RailPreviewController;
+  pathname: string;
+}) {
+  const { isMobile, state } = useSidebar();
+  // Following a link in the card leaves the pointer on it, which would keep it open.
+  useEffect(() => {
+    controller.close();
+  }, [controller, pathname]);
+
+  return (
+    <HoverCard
+      controller={controller}
+      disabled={isMobile || state !== "collapsed"}
+      openDelay={PREVIEW_OPEN_DELAY_MS}
+      closeDelay={PREVIEW_CLOSE_DELAY_MS}
+    >
+      <HoverCardContent<RailPreview>
+        side="inline-end"
+        align="start"
+        alignOffset={0}
+        sideOffset={8}
+        width="lg"
+        padding="1u"
+      >
+        {({ payload }) =>
+          payload ? (
+            <HoverPreview
+              title={payload.item.label}
+              shortcut={payload.item.shortcut ? <Shortcut keys={payload.item.shortcut} /> : null}
+            >
+              {payload.content}
+            </HoverPreview>
+          ) : null
+        }
+      </HoverCardContent>
+    </HoverCard>
+  );
+}
+
 function GlobalNavigation({
   organizationSlug,
   groups,
@@ -217,6 +273,8 @@ function GlobalNavigation({
     intl.formatMessage(appShellNavigationMessages.trySection),
   );
 
+  const [previewController] = useState(() => createHoverCardController<RailPreview>());
+
   return (
     <Rows spacing="1.5u">
       {grouped.map((group, groupIndex) => {
@@ -225,6 +283,7 @@ function GlobalNavigation({
             group={group}
             pathname={pathname}
             organizationSlug={organizationSlug}
+            previewController={previewController}
           />
         );
 
@@ -239,6 +298,7 @@ function GlobalNavigation({
           </NavigationGroupSection>
         );
       })}
+      <RailPreviewCard controller={previewController} pathname={pathname} />
     </Rows>
   );
 }
@@ -284,27 +344,26 @@ function ProjectNavigation({
 
   return (
     <Rows spacing="1.5u">
-      <SidebarGroup className="p-0">
+      <SidebarGroup>
         <SidebarGroupContent>
-          <SidebarMenu className="gap-1">
+          <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
                 render={<OrgNavLink href={projectsHref} />}
                 tooltip={allProjectsLabel}
-                className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
-                <ArrowLeftIcon className="size-4" />
-                <span>
+                <ArrowLeftIcon className="rtl:rotate-180" />
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...appShellNavigationMessages.allProjects} />
-                </span>
+                </Text>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
 
-      <SidebarGroup className="gap-1 p-0">
-        <SidebarGroupLabel className="h-auto px-3 py-1 text-xs font-medium tracking-wider text-subtle-foreground uppercase group-data-[collapsible=icon]:hidden">
+      <SidebarGroup>
+        <SidebarGroupLabel>
           <FormattedMessage {...appShellNavigationMessages.projectSection} />
         </SidebarGroupLabel>
         <div className="px-3 pb-1 group-data-[collapsible=icon]:hidden">
@@ -428,28 +487,24 @@ function ResourceScopedNavigation({
 
   return (
     <Rows spacing="1.5u">
-      <SidebarGroup className="p-0">
+      <SidebarGroup>
         <SidebarGroupContent>
-          <SidebarMenu className="gap-1">
+          <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton
-                render={<OrgNavLink href={backHref} />}
-                tooltip={backLabel}
-                className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
-              >
-                <ArrowLeftIcon className="size-4" />
-                <span>{backLabel}</span>
+              <SidebarMenuButton render={<OrgNavLink href={backHref} />} tooltip={backLabel}>
+                <ArrowLeftIcon className="rtl:rotate-180" />
+                <Text tagName="span" size="inherit">
+                  {backLabel}
+                </Text>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
 
-      <SidebarGroup className="gap-1 p-0">
-        <SidebarGroupLabel className="h-auto px-3 py-1 text-xs font-medium tracking-wider text-subtle-foreground uppercase group-data-[collapsible=icon]:hidden">
-          {sectionLabel}
-        </SidebarGroupLabel>
-        <div className="px-3 pb-1 group-data-[collapsible=icon]:hidden">
+      <SidebarGroup>
+        <SidebarGroupLabel>{sectionLabel}</SidebarGroupLabel>
+        <div className="px-3 pb-2 group-data-[collapsible=icon]:hidden">
           {isNameLoading ? (
             <Skeleton height={5} width="4/5" />
           ) : (
@@ -498,27 +553,26 @@ function HyperlabNavigation({
 
   return (
     <Rows spacing="1.5u">
-      <SidebarGroup className="p-0">
+      <SidebarGroup>
         <SidebarGroupContent>
-          <SidebarMenu className="gap-1">
+          <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
                 render={<OrgNavLink href={workspaceHref} />}
                 tooltip={workspaceLabel}
-                className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
-                <ArrowLeftIcon className="size-4" />
-                <span>
+                <ArrowLeftIcon className="rtl:rotate-180" />
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...appShellNavigationMessages.workspace} />
-                </span>
+                </Text>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
 
-      <SidebarGroup className="gap-1 p-0">
-        <SidebarGroupLabel className="h-auto px-3 py-1 text-xs font-medium tracking-wider text-subtle-foreground uppercase group-data-[collapsible=icon]:hidden">
+      <SidebarGroup>
+        <SidebarGroupLabel>
           <FormattedMessage {...appShellNavigationMessages.hyperlabSection} />
         </SidebarGroupLabel>
         <NavigationGroupItems
@@ -547,18 +601,20 @@ function NavigationGroupSection({
   children: ReactNode;
 }) {
   if (!label) {
-    return <SidebarGroup className="p-0">{children}</SidebarGroup>;
+    return <SidebarGroup>{children}</SidebarGroup>;
   }
   if (collapsible === false) {
     return (
-      <SidebarGroup className={cn("p-0", offset && "mt-2")}>
-        <SidebarGroupLabel className="h-7 text-xs tracking-wider text-subtle-foreground uppercase group-data-[collapsible=icon]:hidden">
-          <Text tagName="span" lineClamp={1} size="inherit">
-            {label}
-          </Text>
-        </SidebarGroupLabel>
-        {children}
-      </SidebarGroup>
+      <Box paddingTop={offset ? "1u" : undefined}>
+        <SidebarGroup>
+          <SidebarGroupLabel>
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {label}
+            </Text>
+          </SidebarGroupLabel>
+          {children}
+        </SidebarGroup>
+      </Box>
     );
   }
   return (
@@ -578,16 +634,18 @@ function LabeledNavigationSection({
   children: ReactNode;
 }) {
   return (
-    <Collapsible defaultOpen className={cn(offset && "mt-2")}>
-      <SidebarGroup className="p-0">
-        <CollapsibleTrigger className="group/collapsible-trigger flex h-7 w-full items-center gap-2 rounded-md px-3 text-start text-xs font-medium tracking-wider text-subtle-foreground uppercase outline-hidden transition-[margin,opacity,color] duration-move motion-reduce:transition-[opacity,color] hover:text-sidebar-foreground focus-visible:text-sidebar-foreground group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
-          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-            {label}
-          </Text>
-          <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-aria-expanded/collapsible-trigger:rotate-180" />
-        </CollapsibleTrigger>
-        <CollapsibleContent hiddenUntilFound>{children}</CollapsibleContent>
-      </SidebarGroup>
+    <Collapsible defaultOpen>
+      <Box paddingTop={offset ? "1u" : undefined}>
+        <SidebarGroup>
+          <CollapsibleTrigger render={<SidebarGroupLabel render={<button type="button" />} />}>
+            <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+              {label}
+            </Text>
+            <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-aria-expanded/group-label:rotate-180" />
+          </CollapsibleTrigger>
+          <CollapsibleContent hiddenUntilFound>{children}</CollapsibleContent>
+        </SidebarGroup>
+      </Box>
     </Collapsible>
   );
 }
@@ -599,6 +657,7 @@ function NavigationGroupItems({
   projectId,
   linkedDomainId,
   itemSearch,
+  previewController,
 }: {
   group: { items: readonly NavigationItem[] };
   pathname: string;
@@ -606,8 +665,12 @@ function NavigationGroupItems({
   projectId?: string;
   linkedDomainId?: string;
   itemSearch?: string;
+  /** Opens the card with what is waiting on a page, for the pages that have a preview. */
+  previewController?: RailPreviewController;
 }) {
   const intl = useIntl();
+  const newPages = useNewPages();
+  const previews = useNavigationPreviews();
   const { client: goSvcClient } = useGoSvcClient();
   const inboxNotificationsApi = createInboxNotificationsApi(goSvcClient.inbox);
   const inboxHref = buildOrganizationPath(organizationSlug, "inbox");
@@ -618,7 +681,10 @@ function NavigationGroupItems({
     refetchInterval: 45_000,
   });
   const unreadCount = unreadCountQuery.data ?? 0;
-  const unreadBadgeLabel = formatInboxUnreadBadgeLabel(unreadCount);
+  const unreadLabel =
+    unreadCount > 0
+      ? intl.formatMessage(appShellNavigationMessages.unreadBadge, { count: unreadCount })
+      : null;
   const qaHref = buildOrganizationPath(organizationSlug, "qa");
   const projectQaHref = projectId ? buildProjectPath(organizationSlug, projectId, "qa") : null;
   const qaReportsQuery = useWorkspaceQaReports(organizationSlug, {
@@ -628,7 +694,7 @@ function NavigationGroupItems({
 
   return (
     <SidebarGroupContent>
-      <SidebarMenu className="gap-1">
+      <SidebarMenu>
         {group.items.map((item) => {
           const isActive = isNavigationItemActive(pathname, item.href, {
             exact: item.exact,
@@ -650,10 +716,12 @@ function NavigationGroupItems({
             qaErrors > 0
               ? intl.formatMessage(appShellNavigationMessages.qaErrorsBadge, { count: qaErrors })
               : null;
-          const dynamicBadge = isInboxItem
-            ? unreadBadgeLabel
-            : formatInboxUnreadBadgeLabel(qaErrors);
-          const badge = qaErrorsLabel ?? dynamicBadge ?? previewBadgeLabel ?? item.badge;
+          // The bell counts unread notifications, so the Inbox only gets a dot.
+          const dotLabel = isInboxItem ? unreadLabel : null;
+          const liveLabel = dotLabel ?? qaErrorsLabel;
+          const isNew = Boolean(item.newPage && newPages.has(item.newPage) && !isActive);
+          const newLabel = isNew ? intl.formatMessage(announcingUpdatesMessages.newFeature) : null;
+          const badge = liveLabel ?? previewBadgeLabel ?? newLabel ?? item.badge;
           const tooltipLabel = badge
             ? intl.formatMessage(appShellNavigationMessages.badgeSeparator, {
                 label: item.label,
@@ -670,6 +738,11 @@ function NavigationGroupItems({
                 ),
               }
             : tooltipLabel;
+          const page = item.href.slice(buildOrganizationPath(organizationSlug, "").length);
+          const previewContent =
+            previewController && !item.preview && !item.disabled
+              ? previews[page as NavigationPreviewPage]
+              : null;
           const href = itemSearch ? `${item.href}?${itemSearch}` : item.href;
 
           return (
@@ -679,42 +752,39 @@ function NavigationGroupItems({
                 isActive={!item.disabled && isActive}
                 disabled={item.disabled}
                 tooltip={tooltip}
-                className={cn(
-                  navigationButtonClass(!item.disabled && isActive),
-                  dynamicBadge && "pe-7",
-                )}
+                preview={
+                  previewContent
+                    ? { controller: previewController, payload: { item, content: previewContent } }
+                    : undefined
+                }
               >
                 {createElement(item.icon, {
-                  className: cn(
-                    "size-4 group-data-[collapsible=icon]:size-5",
-                    !item.disabled && isActive && "text-primary",
-                  ),
                   weight: !item.disabled && isActive ? "fill" : "regular",
                 })}
                 <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   {item.label}
                 </Text>
-                {badge && !dynamicBadge ? (
-                  <span className="ms-auto inline-flex shrink-0 items-center rounded-full border border-sidebar-border bg-sidebar px-1.5 py-0.5 text-2xs leading-none font-medium tracking-normal text-muted-foreground group-data-[collapsible=icon]:hidden">
+                {badge && !liveLabel ? (
+                  <span
+                    className={cn(
+                      "ms-auto inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-2xs leading-none font-medium tracking-normal group-data-[collapsible=icon]:hidden",
+                      isNew
+                        ? "border-transparent bg-primary-muted text-primary"
+                        : "border-sidebar-border bg-sidebar text-muted-foreground",
+                    )}
+                  >
                     {badge}
                   </span>
                 ) : null}
               </SidebarMenuButton>
-              {dynamicBadge ? (
-                <SidebarMenuBadge
-                  className={cn(
-                    inboxUnreadBadgeClassName,
-                    "group-data-[collapsible=icon]:-end-1 group-data-[collapsible=icon]:top-0! group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0.5",
+              {liveLabel ? (
+                <SidebarMenuBadge appearance={dotLabel ? "dot" : "count"}>
+                  {dotLabel ? null : (
+                    <Text tagName="span" size="inherit" aria-hidden>
+                      {formatNavigationCount(qaErrors)}
+                    </Text>
                   )}
-                >
-                  {qaErrorsLabel ? (
-                    <>
-                      <span aria-hidden>{dynamicBadge}</span>
-                      <VisuallyHidden>{qaErrorsLabel}</VisuallyHidden>
-                    </>
-                  ) : (
-                    dynamicBadge
-                  )}
+                  <VisuallyHidden>{liveLabel}</VisuallyHidden>
                 </SidebarMenuBadge>
               ) : null}
             </SidebarMenuItem>
@@ -722,15 +792,5 @@ function NavigationGroupItems({
         })}
       </SidebarMenu>
     </SidebarGroupContent>
-  );
-}
-
-function navigationButtonClass(isActive: boolean) {
-  return cn(
-    "h-8 rounded-md px-2.5 text-sm font-medium text-sidebar-muted-foreground hover:text-sidebar-foreground",
-    // The collapsed rail draws each item as a 36px square with a 20px icon.
-    "group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:text-subtle-foreground",
-    isActive &&
-      "bg-secondary font-semibold text-sidebar-foreground group-data-[collapsible=icon]:bg-primary-muted group-data-[collapsible=icon]:text-foreground",
   );
 }

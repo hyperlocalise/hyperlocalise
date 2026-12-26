@@ -1,7 +1,8 @@
 // Command file-translation-sweeper-lambda runs on a schedule and keeps queued file translation
 // jobs moving when a message is lost: it sends chunks that have no message left, finishes runs
 // that stopped making progress, sends finish messages again, fails runs that can no longer end
-// on their own, and closes runs whose job was cancelled or retried.
+// on their own, and closes runs whose job was cancelled or retried. It also logs an error while
+// many translation jobs of any kind are failing.
 package main
 
 import (

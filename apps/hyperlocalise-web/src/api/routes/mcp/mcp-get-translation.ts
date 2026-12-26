@@ -13,7 +13,7 @@
 import {
   analyzeCatMessageFormat,
   type ContentEditorMessageTokenKind,
-} from "@/components/content-editor/message-format/content-editor-message-format";
+} from "@/packages/strings/showing-messages/message-format";
 import { getNativeProjectContentEditorSegmentDetail } from "@/lib/projects/content-editor/native-content-editor-service";
 import { getRepositorySourceFileMessageFormat } from "@/lib/projects/files/source-file-message-format";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";

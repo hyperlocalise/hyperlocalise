@@ -100,7 +100,7 @@ type editorCatVisualContextBinding struct {
 
 func (api *editorCatAPI) loadVisualContext(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
-		if catErr, ok := err.(*editorCatError); ok && catErr.Code == "provider_cat_deferred" {
+		if catErr, ok := errors.AsType[*editorCatError](err); ok && catErr.Code == "provider_cat_deferred" {
 			return nil, 0, editorCatVercelDeferred(
 				"visual_context_deferred",
 				"Visual Context for connected TMS projects stays on the Hono route",
@@ -279,6 +279,9 @@ func (api *editorCatAPI) finalizeVisualContextScreenshot(r *http.Request, actor 
 	if body.Match != nil {
 		if api.matchPublisher == nil {
 			return nil, 0, visualContextMatchingUnavailable()
+		}
+		if err := api.ensureScreenshotTextDetection(r.Context(), actor, project); err != nil {
+			return nil, 0, err
 		}
 		resolved, resolveErr := api.resolveVisualContextMatch(r, actor, project, *body.Match)
 		if resolveErr != nil {

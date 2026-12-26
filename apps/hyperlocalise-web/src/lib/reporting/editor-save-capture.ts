@@ -23,7 +23,7 @@ import {
   type SavedWork,
 } from "./capture";
 import { personSave, textOrigins } from "./completion-source";
-import type { CompletionSource, ReportStep } from "./report-units";
+import type { CompletionSource, ReportStep } from "@/packages/reports/measuring-work/report-units";
 import {
   keyTaskSpansForStrings,
   personTaskForSave,
@@ -139,7 +139,7 @@ export async function captureEditorSaves(
         // Nothing left before the cut-off: move up to it, so the next run reads only newer events.
         await moveCursorTo(organizationId, cutoff);
       }
-      const late = await listLateApprovals(organizationId, cutoff);
+      const late = await listLateApprovals(organizationId, cutoff, input.signal);
       if (late.length > 0) {
         const saved = await recordSaves(organizationId, late, memoryCache, input.signal);
         result.lateApprovalsRecorded += saved.events;
@@ -183,19 +183,65 @@ async function listWorkspaces(organizationIds?: string[]): Promise<WorkspaceToCh
   return rows.rows;
 }
 
+/** A passed approval, with the jobs that a review of its string is recorded on. */
+type PassedApproval = SaveEvent & {
+  repositorySourceFileId: string | null;
+  reviewedOn: (string | null)[];
+};
+
 /**
- * Approvals passed by the position within the lookback, after the workspace was started, that have
- * no recorded review yet: queued approvals that reached the activity log late. Approvals carry no
- * source revision, so one counts as recorded when a review of the string's current source text
- * exists, or any review of it is dated at or after the approval (the run that passed it recorded
- * it with the approval's own time). A review of an earlier source text dated before the approval
- * does not count.
+ * Approvals passed by the position that are not recorded yet: queued approvals that reached the
+ * activity log late. One made while a task for people covers its string is that task's work, so
+ * only a review on that task shows it was recorded: a post-edit task's work is stored as a review
+ * too. For any other approval a review on any job does.
  */
-async function listLateApprovals(organizationId: string, cutoff: Date): Promise<SaveEvent[]> {
-  const rows = await db.execute<SaveEvent>(sql`
+async function listLateApprovals(
+  organizationId: string,
+  cutoff: Date,
+  signal: AbortSignal | undefined,
+): Promise<SaveEvent[]> {
+  const late: SaveEvent[] = [];
+  const fileTasks: FileTasks = new Map();
+  let after: SaveEvent | undefined;
+  while (late.length < LATE_APPROVALS_PER_ORGANIZATION) {
+    if (signal?.aborted) throw new TimeBudgetReached();
+    const passed = await listPassedApprovals(organizationId, cutoff, after);
+    const reviewed = savedSegments(passed.filter(({ reviewedOn }) => reviewedOn.length > 0));
+    const taskFor = await personTaskFinder(organizationId, reviewed, fileTasks);
+    for (const { reviewedOn, ...approval } of passed) {
+      if (reviewedOn.length > 0) {
+        const [segment] = savedSegments([approval]);
+        const task = segment && (await taskFor(segment, approval.repositorySourceFileId));
+        if (!task || reviewedOn.includes(task.jobId)) continue;
+      }
+      late.push(approval);
+    }
+    if (passed.length < LATE_APPROVALS_PER_ORGANIZATION) break;
+    after = passed.at(-1);
+  }
+  return late.slice(0, LATE_APPROVALS_PER_ORGANIZATION);
+}
+
+/**
+ * A page of the approvals passed by the position within the lookback, after the workspace was
+ * started, oldest first. Left out are those whose person has a review of the string dated at or
+ * after the approval, on any job: the run that passed the approval recorded it with its own time,
+ * and the task it belongs to may read differently now, as when that task was opened again.
+ *
+ * Approvals carry no source revision, so `reviewedOn` lists the jobs with a review of the string's
+ * current source text, or with any review of it dated at or after the approval. A review of an
+ * earlier source text dated before the approval does not count.
+ */
+async function listPassedApprovals(
+  organizationId: string,
+  cutoff: Date,
+  after: SaveEvent | undefined,
+): Promise<PassedApproval[]> {
+  const rows = await db.execute<PassedApproval>(sql`
     select e.id, e.organization_id as "organizationId", e.actor_user_id as "actorUserId",
       e.actor_kind as "actorKind", e.event_type as "eventType", e.target_id as "targetId",
-      e.payload, e.created_at as "createdAt"
+      e.payload, e.created_at as "createdAt",
+      k.repository_source_file_id as "repositorySourceFileId", reviews.jobs as "reviewedOn"
     from organization_activity_events e
     join reporting_capture_cursors c on c.organization_id = e.organization_id
     join project_translation_keys k
@@ -204,27 +250,34 @@ async function listLateApprovals(organizationId: string, cutoff: Date): Promise<
       -- non-uuid id from failing the cast before the filter below drops it.
       and k.id = case when e.target_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
         then e.target_id::uuid end
+    cross join lateral (
+      select coalesce(json_agg(a.job_id) filter (where
+          a.source_revision = encode(sha256(convert_to(k.source_text, 'UTF8')), 'hex')
+          or r.created_at >= approved.at), '[]'::json) as jobs,
+        coalesce(bool_or(r.created_at >= approved.at and r.actor_user_id is not distinct from
+          case when e.actor_kind = 'agent' then null else e.actor_user_id end), false) as own
+      -- Recorded work carries its save time to the millisecond, while the log keeps
+      -- microseconds; compared at full precision a review would look older than its approval.
+      from (select date_trunc('milliseconds', e.created_at) as at) approved
+      join reporting_analyses a on a.organization_id = e.organization_id
+        and a.segment_id = e.target_id
+        and a.target_locale = e.payload ->> 'targetLocale'
+        and a.step = 'review'
+      join reporting_activity r on r.organization_id = a.organization_id
+        and r.operation_key = 'completion:' || a.id || ':review'
+    ) reviews
     where e.organization_id = ${organizationId}
       and e.event_type = 'string_segment_approved'
       and e.created_at >= greatest(c.started_at, ${new Date(cutoff.getTime() - LATE_APPROVAL_LOOKBACK_MS)}::timestamptz)
       and (e.created_at, e.id) <= (c.last_event_created_at, c.last_event_id)
+      ${
+        // Read from the event itself: a JavaScript Date would drop its microseconds.
+        after
+          ? sql`and (e.created_at, e.id) > (select created_at, id from organization_activity_events where id = ${after.id})`
+          : sql``
+      }
       and e.target_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-      and not exists (
-        select 1
-        from reporting_analyses a
-        join reporting_activity r on r.organization_id = a.organization_id
-          and r.operation_key = 'completion:' || a.id || ':review'
-        where a.organization_id = e.organization_id
-          and a.segment_id = e.target_id
-          and a.target_locale = e.payload ->> 'targetLocale'
-          and a.step = 'review'
-          and (
-            a.source_revision = encode(sha256(convert_to(k.source_text, 'UTF8')), 'hex')
-            -- Recorded work carries its save time to the millisecond, while the log keeps
-            -- microseconds; compared at full precision a review would look older than its approval.
-            or r.created_at >= date_trunc('milliseconds', e.created_at)
-          )
-      )
+      and not reviews.own
     order by e.created_at, e.id
     limit ${LATE_APPROVALS_PER_ORGANIZATION}
   `);
@@ -314,7 +367,22 @@ type SavedSegment = {
   revisionId?: string;
 };
 
-/** One record per saved occurrence, language and step; the latest event wins. */
+/** Names a person's (or an agent's) work on one string, language and step. */
+const segmentKey = (segment: SavedSegment) =>
+  [
+    segment.projectId,
+    segment.translationKeyId,
+    segment.targetLocale,
+    segment.step,
+    segment.actorUserId ?? "",
+    segment.automated,
+  ].join(":");
+
+/**
+ * One record per saved occurrence, language, step and person; the person's latest event wins. Two
+ * people who saved the same string in one run each keep their record, as they do in two runs: each
+ * may have done it on a task of their own.
+ */
 function savedSegments(events: SaveEvent[]): SavedSegment[] {
   const latest = new Map<string, SavedSegment>();
   for (const event of events) {
@@ -348,7 +416,7 @@ function savedSegments(events: SaveEvent[]): SavedSegment[] {
         ? { revisionId: event.payload.revisionId }
         : {}),
     } as const;
-    latest.set(`${projectId}:${event.targetId}:${targetLocale}:${step}`, segment);
+    latest.set(segmentKey(segment), segment);
   }
   return [...latest.values()];
 }
@@ -468,6 +536,58 @@ async function recordSaves(
   return { events: scored.length, segments: recorded, stoppedBy };
 }
 
+/** The tasks for people on each file, by language and step, as they are read. */
+type FileTasks = Map<string, Promise<PersonTaskSpan[]>>;
+
+/**
+ * Finds the task for people that a save belongs to. A save made while one covers the string is
+ * that task's work, at the step `personTaskForSave` says; otherwise it belongs to the task that
+ * produced the translation. The tasks are read once per file, language and step, and each save is
+ * matched by its own time. Tasks made of chosen strings are read once for all of `segments` and
+ * merged with the file's tasks for each save. A string in no file is covered by those alone.
+ */
+async function personTaskFinder(
+  organizationId: string,
+  segments: SavedSegment[],
+  fileTasks: FileTasks = new Map(),
+) {
+  const keyTasks = await keyTaskSpansForStrings(organizationId, [
+    ...new Set(segments.map((segment) => segment.translationKeyId)),
+  ]);
+  const tasksFor = async (lookup: PersonTaskLookup) => {
+    const { translationKeyId, ...byFile } = lookup;
+    const lookupKey = `${byFile.projectId}:${byFile.repositorySourceFileId}:${byFile.targetLocale}:${byFile.step}`;
+    let tasks = fileTasks.get(lookupKey);
+    if (!tasks) {
+      tasks = byFile.repositorySourceFileId ? personTasksForString(byFile) : Promise.resolve([]);
+      fileTasks.set(lookupKey, tasks);
+    }
+    return withKeyTasks(
+      await tasks,
+      translationKeyId ? keyTasks.get(translationKeyId) : undefined,
+      lookup,
+    );
+  };
+  return (
+    segment: SavedSegment,
+    repositorySourceFileId: string | null,
+  ): Promise<PersonTaskSave | undefined> =>
+    personTaskForSave(
+      {
+        organizationId,
+        projectId: segment.projectId,
+        repositorySourceFileId,
+        translationKeyId: segment.translationKeyId,
+        targetLocale: segment.targetLocale,
+        step: segment.step,
+        savedAt: segment.occurredAt,
+        byPerson: !segment.automated,
+        actorUserId: segment.actorUserId,
+      },
+      tasksFor,
+    );
+}
+
 /** Records saves whose texts have their memory scores, in one transaction. */
 async function recordScoredSaves(
   organizationId: string,
@@ -498,8 +618,6 @@ async function recordScoredSaves(
   );
   // What each person was given and whether they kept it, from the editor's own history at the
   // time of their save: the translation now may have been overwritten since.
-  const segmentKey = (segment: SavedSegment) =>
-    `${segment.projectId}:${segment.translationKeyId}:${segment.targetLocale}:${segment.step}`;
   // The saves that will be recorded: a person's, of a string in its project with text saved.
   const personSaves = segments.flatMap((segment) => {
     const key = keyById.get(segment.translationKeyId);
@@ -523,44 +641,7 @@ async function recordScoredSaves(
   const originOf = new Map(
     personSaves.map(({ segment }, index) => [segmentKey(segment), origins[index]]),
   );
-  // A save made while a task for people covers the string is that task's work, at the step
-  // `personTaskForSave` says; otherwise it belongs to the task that produced the translation.
-  // The tasks are read once per file, language and step, and each save is matched by its own time.
-  // Tasks for people made of chosen strings, read once for the whole batch and merged with the
-  // file's tasks for each save. A string in no file is covered by those alone.
-  const keyTasks = await keyTaskSpansForStrings(organizationId, keyIds);
-  const personTasks = new Map<string, Promise<PersonTaskSpan[]>>();
-  const tasksFor = async (lookup: PersonTaskLookup) => {
-    const { translationKeyId, ...byFile } = lookup;
-    const lookupKey = `${byFile.projectId}:${byFile.repositorySourceFileId}:${byFile.targetLocale}:${byFile.step}`;
-    let tasks = personTasks.get(lookupKey);
-    if (!tasks) {
-      tasks = byFile.repositorySourceFileId ? personTasksForString(byFile) : Promise.resolve([]);
-      personTasks.set(lookupKey, tasks);
-    }
-    return withKeyTasks(
-      await tasks,
-      translationKeyId ? keyTasks.get(translationKeyId) : undefined,
-      lookup,
-    );
-  };
-  const taskFor = (
-    segment: SavedSegment,
-    repositorySourceFileId: string | null,
-  ): Promise<PersonTaskSave | undefined> =>
-    personTaskForSave(
-      {
-        organizationId,
-        projectId: segment.projectId,
-        repositorySourceFileId,
-        translationKeyId: segment.translationKeyId,
-        targetLocale: segment.targetLocale,
-        step: segment.step,
-        savedAt: segment.occurredAt,
-        byPerson: !segment.automated,
-      },
-      tasksFor,
-    );
+  const taskFor = await personTaskFinder(organizationId, segments);
   // By job, language, step and person: what one analysis and its completions are recorded for.
   type Save = { segment: SavedSegment; sourceJobId: string | undefined; step: ReportStep };
   const groups = new Map<string, Save[]>();

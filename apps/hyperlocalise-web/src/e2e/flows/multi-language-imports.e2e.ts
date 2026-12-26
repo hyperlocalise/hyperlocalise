@@ -15,10 +15,10 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { importTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
+import { importTranslationsDialogMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { translationImportProtectionOptionsMessages } from "@/components/translation-import/translation-import-protection-options.messages";
-import { translationImportStatusToggleMessages } from "@/components/translation-import/translation-import-status-toggle.messages";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
+import { translationImportOptionsMessages } from "@/packages/files/importing-translations/translation-import-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -42,7 +42,9 @@ import {
   uploadPickedFile,
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiText } from "../helpers/ui-text";
+import { chooseImportOption, importOption } from "../helpers/bilingual-files";
+import { propertyField } from "../helpers/property-menu";
+import { escapeRegExp, languageNameText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const PROJECT_LOCALES = ["fr-FR", "de-DE"];
@@ -150,21 +152,13 @@ async function waitForResult(page: Page, title: MessageDescriptor) {
 
 /** The import options only people who can approve see. */
 function approverOptions(scope: Page | Locator) {
-  return [
-    scope.getByRole("button", {
-      name: uiText(translationImportStatusToggleMessages.approveChanged),
-    }),
-    scope.getByRole("button", { name: uiText(translationImportStatusToggleMessages.approveAll) }),
-    scope.getByRole("checkbox", {
-      name: uiText(translationImportProtectionOptionsMessages.overwriteApproved),
-    }),
-  ];
+  return [importOption(scope, "approve"), importOption(scope, "approvedText")];
 }
 
 /** Checks that only review is offered, as to someone who cannot approve. */
 async function expectReviewOnly(scope: Page | Locator) {
   await scope
-    .getByText(uiText(translationImportProtectionOptionsMessages.reviewOnly))
+    .getByText(uiText(translationImportOptionsMessages.reviewOnly))
     .waitFor({ state: "visible" });
   for (const option of approverOptions(scope)) {
     expect(await option.count()).toBe(0);
@@ -210,16 +204,23 @@ describe("uploading a file that already holds translations", () => {
 
   function alsoImportXliff(page: Page, locale = "fr-FR") {
     return page.getByRole("checkbox", {
-      name: uiText(projectFilesPageContentMessages.bilingualAlsoImport, { locale }),
+      name: uiText(filesToUploadMessages.bilingualAlsoImport, {
+        locale: languageNameText(locale),
+      }),
     });
   }
 
-  function alsoImportCatalog(page: Page, locales: string) {
+  function alsoImportCatalog(page: Page, locales: readonly string[]) {
     return page.getByRole("checkbox", {
-      name: uiText(projectFilesPageContentMessages.catalogAlsoImport, { locales }),
+      name: new RegExp(
+        uiText(filesToUploadMessages.catalogAlsoImport, {
+          locales: locales.map((locale) => escapeRegExp(languageNameText(locale))).join(".*"),
+        }),
+      ),
     });
   }
 
+  // @journey offline.source
   it(
     "imports an XLIFF file's French translations with its source when asked",
     async () => {
@@ -227,12 +228,7 @@ describe("uploading a file that already holds translations", () => {
       const file = xliffFile(CHECKOUT);
       await pickUploadFileInBrowser(page, project, file);
       await page
-        .getByText(
-          uiText(projectFilesPageContentMessages.bilingualBadge, {
-            source: "en-US",
-            target: "fr-FR",
-          }),
-        )
+        .getByText(uiPattern(filesToUploadMessages.bilingualBadge))
         .waitFor({ state: "visible" });
       await alsoImportXliff(page).check();
 
@@ -249,6 +245,7 @@ describe("uploading a file that already holds translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.source
   it(
     "saves only the source strings of an XLIFF file when its box is not ticked",
     async () => {
@@ -271,6 +268,7 @@ describe("uploading a file that already holds translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.source
   it(
     "imports both project languages of a String Catalog",
     async () => {
@@ -278,11 +276,10 @@ describe("uploading a file that already holds translations", () => {
       const file = catalogFile(CATALOG);
       await pickUploadFileInBrowser(page, project, file);
       await page
-        .getByText(
-          uiText(projectFilesPageContentMessages.catalogBadge, { source: "en-US", count: 2 }),
-        )
+        .getByText(uiPattern(filesToUploadMessages.catalogBadge, { count: 2 }))
+        .filter({ hasText: "en-US" })
         .waitFor({ state: "visible" });
-      await alsoImportCatalog(page, "de-DE and fr-FR").check();
+      await alsoImportCatalog(page, ["de-DE", "fr-FR"]).check();
 
       await uploadPickedFile(page, file.name);
       await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
@@ -300,6 +297,7 @@ describe("uploading a file that already holds translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.source.extra
   it(
     "skips a catalog language the project does not have, says so, and imports the rest",
     async () => {
@@ -311,13 +309,13 @@ describe("uploading a file that already holds translations", () => {
       await pickUploadFileInBrowser(page, project, file);
       await page
         .getByText(
-          uiText(projectFilesPageContentMessages.bilingualLocalesSkipped, {
+          uiText(filesToUploadMessages.bilingualLocalesSkipped, {
             locales: "ja-JP",
             count: 1,
           }),
         )
         .waitFor({ state: "visible" });
-      await alsoImportCatalog(page, "de-DE and fr-FR").check();
+      await alsoImportCatalog(page, ["de-DE", "fr-FR"]).check();
 
       await uploadPickedFile(page, file.name);
       await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
@@ -328,6 +326,7 @@ describe("uploading a file that already holds translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.source.extra
   it(
     "uploads only the source of an XLIFF file whose language the project does not have",
     async () => {
@@ -336,7 +335,7 @@ describe("uploading a file that already holds translations", () => {
       await pickUploadFileInBrowser(page, project, file);
       await page
         .getByText(
-          uiText(projectFilesPageContentMessages.bilingualLocaleMissing, {
+          uiText(filesToUploadMessages.bilingualLocaleMissing, {
             locale: "fr-FR",
             count: 1,
           }),
@@ -352,6 +351,7 @@ describe("uploading a file that already holds translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.source
   it.each([
     [
       "an XLIFF file",
@@ -367,12 +367,8 @@ describe("uploading a file that already holds translations", () => {
       const { page, project } = await provisionProject();
       await pickUploadFileInBrowser(page, project, file);
       await page
-        .getByText(
-          uiText(projectFilesPageContentMessages.bilingualWrongSource, {
-            fileLocale: "de-DE",
-            projectLocale: "en-US",
-          }),
-        )
+        .getByText(uiPattern(filesToUploadMessages.bilingualWrongSource))
+        .filter({ hasText: /de-DE.*en-US/ })
         .waitFor({ state: "visible" });
 
       expect(await uploadButton(page).isDisabled()).toBe(true);
@@ -383,6 +379,7 @@ describe("uploading a file that already holds translations", () => {
   );
 
   // A developer may upload and import but not approve.
+  // @journey offline.source.review
   it(
     "sends translations to review for someone who cannot approve, and offers nothing else",
     async () => {
@@ -403,6 +400,7 @@ describe("uploading a file that already holds translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.source.review
   it.each([
     { replace: false, pay: "Régler" },
     { replace: true, pay: "Payer maintenant" },
@@ -419,17 +417,9 @@ describe("uploading a file that already holds translations", () => {
 
       await pickUploadFileInBrowser(page, project, file);
       await alsoImportXliff(page).check();
-      await page
-        .getByRole("button", {
-          name: uiText(translationImportStatusToggleMessages.approveChanged),
-        })
-        .click();
+      await chooseImportOption(page, "approve", "approveChanged");
       if (replace) {
-        await page
-          .getByRole("checkbox", {
-            name: uiText(translationImportProtectionOptionsMessages.overwriteApproved),
-          })
-          .check();
+        await chooseImportOption(page, "approvedText", "replaceApproved");
       }
       await uploadPickedFile(page, file.name);
       await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
@@ -480,7 +470,7 @@ describe("importing several translation files from the toolbar", () => {
       name: uiText(importTranslationsDialogMessages.title),
     });
     await dialog.waitFor({ state: "visible" });
-    await dialog.locator('input[type="file"]').setInputFiles(
+    await dialog.locator('input[type="file"]:not([webkitdirectory])').setInputFiles(
       files.map((file) => ({
         name: file.name,
         mimeType: file.mimeType,
@@ -494,12 +484,8 @@ describe("importing several translation files from the toolbar", () => {
   function pickedRow(dialog: Locator, filename: string) {
     const row = dialog.getByRole("listitem").filter({ hasText: filename });
     return {
-      sourceFile: row.getByRole("combobox", {
-        name: uiText(importTranslationsDialogMessages.sourceFileLabel),
-      }),
-      locale: row.getByRole("combobox", {
-        name: uiText(importTranslationsDialogMessages.targetLocaleLabel),
-      }),
+      sourceFile: propertyField(row, uiText(importTranslationsDialogMessages.sourceFileLabel)),
+      locale: propertyField(row, uiText(importTranslationsDialogMessages.targetLocaleLabel)),
     };
   }
 
@@ -511,15 +497,13 @@ describe("importing several translation files from the toolbar", () => {
   ) {
     const row = pickedRow(dialog, filename);
     await row.sourceFile.filter({ hasText: sourcePath }).waitFor({ state: "visible" });
-    await row.locale
-      .filter({ hasText: uiText(importTranslationsDialogMessages.localeFromFile, { locale }) })
-      .waitFor({ state: "visible" });
+    await row.locale.filter({ hasText: languageNameText(locale) }).waitFor({ state: "visible" });
   }
 
   async function choose(page: Page, select: Locator, option: string) {
     await select.click();
-    await page.getByRole("option", { name: option, exact: true }).click();
-    await select.filter({ hasText: option }).waitFor({ state: "visible" });
+    await page.getByRole("option").filter({ hasText: option }).click();
+    await page.getByRole("option").first().waitFor({ state: "hidden" });
   }
 
   async function startImport(dialog: Locator, count: number) {
@@ -531,6 +515,7 @@ describe("importing several translation files from the toolbar", () => {
       .click();
   }
 
+  // @journey offline.many
   it(
     "suggests the source file and language of each file and imports them all",
     async () => {
@@ -558,6 +543,7 @@ describe("importing several translation files from the toolbar", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.many
   it(
     "imports into the source file and language chosen over a wrong suggestion",
     async () => {
@@ -590,6 +576,7 @@ describe("importing several translation files from the toolbar", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.many.partly
   it(
     "imports the good files and says which ones failed or did not match",
     async () => {
@@ -616,7 +603,7 @@ describe("importing several translation files from the toolbar", () => {
       ] as const) {
         await results
           .getByRole("listitem")
-          .filter({ hasText: locale })
+          .filter({ hasText: languageNameText(locale) })
           .getByText(text)
           .waitFor({ state: "visible" });
       }
@@ -633,6 +620,7 @@ describe("importing several translation files from the toolbar", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.many
   it(
     "approves and replaces in every file when an approver asks",
     async () => {
@@ -642,16 +630,8 @@ describe("importing several translation files from the toolbar", () => {
         jsonFile("de-DE.json", GERMAN),
       ]);
       await expectSuggestion(dialog, "de-DE.json", file.sourcePath, "de-DE");
-      await dialog
-        .getByRole("button", {
-          name: uiText(translationImportStatusToggleMessages.approveChanged),
-        })
-        .click();
-      await dialog
-        .getByRole("checkbox", {
-          name: uiText(translationImportProtectionOptionsMessages.overwriteApproved),
-        })
-        .check();
+      await chooseImportOption(dialog, "approve", "approveChanged");
+      await chooseImportOption(dialog, "approvedText", "replaceApproved");
 
       await startImport(dialog, 2);
       await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
@@ -668,6 +648,7 @@ describe("importing several translation files from the toolbar", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.many.roles
   it(
     "never approves or replaces for someone who cannot approve",
     async () => {

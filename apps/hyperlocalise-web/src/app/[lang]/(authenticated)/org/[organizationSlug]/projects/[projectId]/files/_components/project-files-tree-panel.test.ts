@@ -18,7 +18,10 @@ import { ContentEditorTestProviders } from "@/components/content-editor/shared/c
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
+import type {
+  ProjectFileProgressRecord,
+  ProjectFileRecord,
+} from "@/api/routes/project/project.schema";
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import { createProjectFileRecord, providerProjectFilesFixture } from "./project-files.fixture";
@@ -32,12 +35,14 @@ import {
 } from "./project-files-tree-panel";
 
 const filesApi = vi.hoisted(() => vi.fn());
+const fileProgressApi = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     client: {
       project: {
         files: filesApi,
+        fileProgress: fileProgressApi,
       },
     },
     loading: false,
@@ -53,18 +58,31 @@ vi.mock("./translation-as-source-sent-mark", async (importOriginal) => {
   };
 });
 
-vi.mock("./project-files-tree", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./project-files-tree")>();
+vi.mock("@/packages/files/browsing-files/project-files-tree", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/packages/files/browsing-files/project-files-tree")>();
   return {
     ...actual,
-    ProjectFilesTree: ({ files }: { files: ProjectFileRecord[] }) =>
-      createElement("div", { "data-testid": "file-count" }, files.length),
+    ProjectFilesTree: ({
+      files,
+      fileProgress,
+    }: {
+      files: ProjectFileRecord[];
+      fileProgress?: readonly ProjectFileProgressRecord[];
+    }) =>
+      createElement(
+        "div",
+        null,
+        createElement("div", { "data-testid": "file-count" }, files.length),
+        createElement("div", { "data-testid": "progress-count" }, fileProgress?.length ?? 0),
+      ),
   };
 });
 
 describe("project files browser capacity", () => {
   afterEach(() => {
     filesApi.mockReset();
+    fileProgressApi.mockReset();
     vi.unstubAllGlobals();
   });
 
@@ -95,6 +113,43 @@ describe("project files browser capacity", () => {
     );
     await waitFor(() => expect(screen.getByTestId("file-count")).toHaveTextContent("600"));
     expect(filesApi).toHaveBeenCalledTimes(requests);
+  });
+
+  it("keeps the files when their progress doesn't load, and loads it again", async () => {
+    filesApi.mockResolvedValue({ files: [createProjectFileRecord({ sourcePath: "home.json" })] });
+    fileProgressApi.mockRejectedValue(new Error("offline"));
+    render(
+      createElement(ProjectFilesTreePanel, {
+        organizationSlug: "acme",
+        projectId: "proj_1",
+        selectedSourcePath: null,
+        onSelectSourcePath: vi.fn(),
+        branch: "main",
+        locale: "de-DE",
+      }),
+      { wrapper: ContentEditorTestProviders },
+    );
+
+    const tryAgain = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't load how much of each file is translated",
+    );
+    expect(screen.getByTestId("file-count")).toHaveTextContent("1");
+    expect(fileProgressApi).toHaveBeenCalledWith("acme", "proj_1", "de-DE", { branch: "main" });
+
+    fileProgressApi.mockResolvedValue({
+      files: [
+        {
+          sourcePath: "home.json",
+          translationProgress: 50,
+          approvalProgress: 0,
+          phrases: { total: 2, translated: 1, approved: 0 },
+        },
+      ],
+    });
+    fireEvent.click(tryAgain);
+    await waitFor(() => expect(screen.getByTestId("progress-count")).toHaveTextContent("1"));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("requests 500 files by default", async () => {

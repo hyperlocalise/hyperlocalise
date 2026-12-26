@@ -29,7 +29,7 @@ func workflowTransitionFixture(t *testing.T) (taskFixture, workflowJobTransition
 	require.NoError(t, err)
 	version := 1
 	// Finish asynchronous promotion before the fixture deletes its rows.
-	t.Cleanup(func() { waitForMasterPromotions(context.Background()) })
+	t.Cleanup(func() { backgroundWork.Wait(context.Background()) })
 	return f, workflowJobTransition{
 		OrganizationID: f.scope.OrganizationID, RunID: runID, NodeID: "update",
 		JobID: jobID, ExpectedVersion: &version, ExpectedStatus: "waiting_for_review", Transition: "succeeded", AuditNote: "Reviewed safely",
@@ -156,7 +156,7 @@ func TestWorkflowJobTransitionRunsReportingAndMasterPromotion(t *testing.T) {
 	var captured bool
 	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select exists (select 1 from reporting_workspaces where organization_id = $1)`, input.OrganizationID).Scan(&captured))
 	require.True(t, captured)
-	waitForMasterPromotions(t.Context())
+	require.True(t, backgroundWork.Wait(t.Context()))
 	require.Equal(t, 1, memoryEntryCount(t, f.scope, memoryID))
 }
 

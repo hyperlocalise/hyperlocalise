@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { matchesShortcut, registerShortcut } from "@ui-sdk/core/shortcuts";
+import { isComposing } from "@ui-sdk/core";
 
 import { activeKeys, isTypingTarget, splitAlternatives, splitSequence } from "./shortcut-keys";
 import { shortcutStore, type ShortcutDefinition } from "./shortcut-store";
@@ -35,7 +36,7 @@ function waitForSecondKey(first: string) {
       return;
     }
     cancelPending();
-    if (event.isComposing || isTypingTarget(event.target)) {
+    if (isComposing(event) || isTypingTarget(event.target)) {
       return;
     }
     const match = sequences.get(first)?.findLast(({ key }) => matchesShortcut(event, key));

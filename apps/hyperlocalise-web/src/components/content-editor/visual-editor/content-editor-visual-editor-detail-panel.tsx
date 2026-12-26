@@ -12,31 +12,34 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
+import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ContentEditorEditorAiRecommendation } from "@/components/content-editor/editor/content-editor-editor-ai-recommendation";
-import { ContentEditorEditorCommentsSection } from "@/components/content-editor/editor/content-editor-editor-comments-section";
-import { ContentEditorEditorShortcutKbd } from "@/components/content-editor/editor/content-editor-editor-shortcut-kbd";
-import { ContentEditorEditorSourceSection } from "@/components/content-editor/editor/content-editor-editor-source-section";
-import { ContentEditorEditorTargetSection } from "@/components/content-editor/editor/content-editor-editor-target-section";
-import { ContentEditorGlossaryGuidance } from "@/components/content-editor/intelligence/content-editor-glossary-guidance";
+import { ContentEditorWorkspaceAiRecommendation } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";
+import { ContentEditorEditorCommentsSection } from "@/packages/content-editor/commenting-on-strings/comments-section";
+import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
+import { ContentEditorEditorSourceSection } from "@/packages/content-editor/editing-one-string/source-section";
+import { ContentEditorWorkspaceTranslationSection } from "@/components/content-editor/editor/content-editor-workspace-translation-section";
+import { renderGlossaryLink } from "@/components/content-editor/intelligence/render-glossary-link";
+import { ContentEditorGlossaryGuidance } from "@/packages/content-editor/using-glossaries/glossary-guidance";
 import { ContentEditorIntelligencePanel } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
-import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
-import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
+import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
+import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
 import {
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
-} from "@/components/content-editor/segment/content-editor-segment-status";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+} from "@/packages/strings/describing-strings/string-status";
+import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
+import { stringHeaderMessages } from "@/packages/content-editor/editing-one-string/string-header.messages";
+import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import type {
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
@@ -101,6 +104,7 @@ export function ContentEditorVisualEditorDetailPanel({
   if (!segment || !intelligence) {
     return (
       <aside
+        aria-label={intl.formatMessage(contentEditorVisualEditorMessages.selectedStringHeading)}
         className={cn(
           "flex h-full min-h-0 flex-col border-s border-border bg-background",
           className,
@@ -132,6 +136,7 @@ export function ContentEditorVisualEditorDetailPanel({
 
   return (
     <aside
+      aria-label={intl.formatMessage(contentEditorVisualEditorMessages.selectedStringHeading)}
       className={cn("flex h-full min-h-0 flex-col border-s border-border bg-background", className)}
     >
       <Box
@@ -143,23 +148,21 @@ export function ContentEditorVisualEditorDetailPanel({
         paddingX="2u"
         paddingY="1.5u"
       >
-        <Rows spacing="0.75u" minWidth="0">
-          <Title tagName="h2" lineClamp={1} size="xxsmall" tone="content">
+        <Rows spacing="1u" minWidth="0">
+          <Title tagName="h2" lineClamp={1} typographyRole="group-title" tone="content">
             {heading}
           </Title>
-          <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             {shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? (
               <SegmentStatusBadge status={segment.status} />
             ) : null}
             {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
             {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
             {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
+            {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
             {isTargetDirty ? (
-              <Badge
-                variant="outline"
-                className="border-category-3-border bg-category-3-muted text-category-3"
-              >
-                <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />
+              <Badge variant="unsaved">
+                <FormattedMessage {...stringHeaderMessages.unsavedChanges} />
               </Badge>
             ) : null}
             <Text tagName="span" font="mono" size="xxsmall" tone="subtle" numeric="tabular">
@@ -184,24 +187,24 @@ export function ContentEditorVisualEditorDetailPanel({
             size="icon-sm"
             onClick={onPrevious}
             disabled={!hasPreviousSegment}
-            aria-label={intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentAria)}
+            aria-label={intl.formatMessage(stringHeaderMessages.previousSegmentAria)}
           >
-            <ArrowLeftIcon className="size-4" />
+            <ArrowLeftIcon className="size-4 rtl:rotate-180" />
           </Button>
           <Button
             variant="ghost"
             size="icon-sm"
             onClick={onNext}
             disabled={!hasNextSegment}
-            aria-label={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentAria)}
+            aria-label={intl.formatMessage(stringHeaderMessages.nextSegmentAria)}
           >
-            <ArrowRightIcon className="size-4" />
+            <ArrowRightIcon className="size-4 rtl:rotate-180" />
           </Button>
         </Box>
       </Box>
 
-      <ScrollArea className="min-h-0 flex-1">
-        <div className="space-y-5 px-4 py-4">
+      <ScrollArea height="fill">
+        <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="3u">
           <ContentEditorEditorSourceSection
             sourceText={segment.sourceText}
             targetText={segment.targetText}
@@ -211,7 +214,7 @@ export function ContentEditorVisualEditorDetailPanel({
             placeholderPatterns={segment.placeholderPatterns}
           />
 
-          <ContentEditorEditorTargetSection
+          <ContentEditorWorkspaceTranslationSection
             segment={segment}
             canEditTarget={canEditTranslations && !isContentEditorSegmentReadOnly(segment)}
             onTargetChange={onTargetChange}
@@ -219,12 +222,12 @@ export function ContentEditorVisualEditorDetailPanel({
             onClearTarget={onClearTarget}
           />
 
-          <ContentEditorEditorAiRecommendation
+          <ContentEditorWorkspaceAiRecommendation
             intelligence={intelligence}
             isLoading={false}
             onUseAiSuggestion={onUseAiSuggestion}
           />
-        </div>
+        </Box>
 
         <Box border="top">
           <ContentEditorIntelligencePanel
@@ -244,6 +247,7 @@ export function ContentEditorVisualEditorDetailPanel({
             }
           />
           <ContentEditorGlossaryGuidance
+            renderGlossaryLink={renderGlossaryLink}
             intelligence={intelligence}
             segmentId={segment.id}
             sourceText={segment.sourceText}
@@ -280,27 +284,18 @@ export function ContentEditorVisualEditorDetailPanel({
         paddingX="2u"
         paddingY="1.5u"
       >
-        <Button
-          variant="default"
-          className="min-h-10 flex-1 sm:flex-none"
-          onClick={onApprove}
-          disabled={!canApprove}
-        >
-          <FormattedMessage {...contentEditorEditorPanelMessages.approve} />
-          <ContentEditorEditorShortcutKbd
-            shortcut="approve"
-            isMac={isMac}
-            className="bg-primary-foreground/15 text-primary-foreground"
-          />
+        <Button variant="default" width="grow-on-mobile" onClick={onApprove} disabled={!canApprove}>
+          <FormattedMessage {...translationActionsMessages.approve} />
+          <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
         </Button>
         {onSaveDraft ? (
           <Button
             variant="outline"
-            className="min-h-10 flex-1 sm:flex-none"
+            width="grow-on-mobile"
             onClick={onSaveDraft}
             disabled={!canApprove}
           >
-            <FormattedMessage {...contentEditorEditorPanelMessages.saveAsDraft} />
+            <FormattedMessage {...translationActionsMessages.saveAsDraft} />
           </Button>
         ) : null}
       </Box>

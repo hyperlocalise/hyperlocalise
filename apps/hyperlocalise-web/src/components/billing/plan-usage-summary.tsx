@@ -12,12 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowRightIcon, CaretUpIcon } from "@phosphor-icons/react";
+import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowUpRightIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { FooterLabel } from "@/components/app-shell/footer-label";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -25,7 +27,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP, Title } from "@/components/ui/typography";
 import {
   buildAvailablePlansHref,
   buildPlanUsageHref,
@@ -45,6 +47,7 @@ function PlanUsageSummarySkeleton() {
 
   return (
     <Box
+      role="status"
       display="flex"
       flexDirection="column"
       spacing="1.5u"
@@ -135,7 +138,14 @@ function AiCreditMeterBar({ meter, size }: { meter: AiCreditMeter; size: "small"
  * The AI credit trigger in the app footer: a small meter with the credit used against the
  * allowance. It opens a quick view of this cycle's credit with a link to billing.
  */
-export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: string }) {
+export function AiCreditFooterControl({
+  organizationSlug,
+  showMeter = true,
+}: {
+  organizationSlug: string;
+  /** Off beside another progress bar, where two of them would be hard to tell apart. */
+  showMeter?: boolean;
+}) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
   const { data: customer, isLoading: customerLoading, error: customerError } = useCustomer();
@@ -174,28 +184,25 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button
-            variant="secondary"
-            size="compact"
-            className="gap-2.25 px-2"
-            aria-label={intl.formatMessage(planUsageSummaryMessages.openAiCreditAriaLabel, {
-              usage: triggerValue ?? intl.formatMessage(planUsageSummaryMessages.loadingPlan),
-            })}
-          >
+          <Button variant={showMeter ? "secondary" : "ghost"} size="compact">
             <Text tagName="span" weight="semibold" tone="content" size="inherit">
-              <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
+              <FooterLabel hideBelow="small">
+                <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
+              </FooterLabel>
             </Text>
             {isLoading ? (
               <Skeleton height={1} width={14} />
-            ) : meter && !hasError ? (
-              <span className="w-14 shrink-0">
-                <AiCreditMeterBar meter={meter} size="small" />
-              </span>
+            ) : showMeter && meter && !hasError ? (
+              <Box tagName="span" display="flex" hideBelow="small">
+                <Column tagName="span" width="3.5rem" alignY="center">
+                  <AiCreditMeterBar meter={meter} size="small" />
+                </Column>
+              </Box>
             ) : null}
             {triggerValue ? (
               <span
                 className={cn(
-                  "max-w-40 truncate font-medium tabular-nums",
+                  "max-w-28 truncate font-medium tabular-nums sm:max-w-40",
                   meterTextToneClassName[tone],
                 )}
               >
@@ -206,7 +213,13 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
           </Button>
         }
       />
-      <PopoverContent side="top" align="start" sideOffset={8} spacing="1.5u" className="w-93">
+      <PopoverContent
+        side="top"
+        align={showMeter ? "start" : "end"}
+        sideOffset={8}
+        spacing="1.5u"
+        width="xl"
+      >
         <AiCreditQuickView
           organizationSlug={organizationSlug}
           isLoading={isLoading}
@@ -240,7 +253,7 @@ function AiCreditQuickView({
   return (
     <>
       <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-        <PopoverTitle className="text-sm font-semibold">
+        <PopoverTitle>
           <FormattedMessage {...planUsageSummaryMessages.creditThisCycle} />
         </PopoverTitle>
         {planName ? (
@@ -263,8 +276,8 @@ function AiCreditQuickView({
       ) : null}
       {!isLoading && !hasError && meter ? (
         <>
-          <Rows spacing="0.75u">
-            <p className="text-base leading-6 font-semibold text-foreground tabular-nums">
+          <Rows spacing="1u">
+            <Title tagName="p" typographyRole="card-title" tone="content" numeric="tabular">
               {meter.unlimited ? (
                 <FormattedMessage
                   {...planUsageSummaryMessages.creditUsedUnlimited}
@@ -279,12 +292,12 @@ function AiCreditQuickView({
                   }}
                 />
               )}
-            </p>
+            </Title>
             <AiCreditMeterBar meter={meter} size="medium" />
           </Rows>
           <div className="flex justify-between gap-3 text-xs leading-none">
             {meter.unlimited ? (
-              <span />
+              <Text tagName="span" size="inherit" />
             ) : (
               <span
                 className={cn(
@@ -330,7 +343,7 @@ function AiCreditQuickView({
         ) : (
           <FormattedMessage {...planUsageSummaryMessages.openBilling} />
         )}
-        <ArrowUpRightIcon aria-hidden className="size-3.5" />
+        <ArrowRightIcon aria-hidden className="size-3.5 rtl:-scale-x-100" />
       </Link>
     </>
   );

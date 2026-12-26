@@ -10,15 +10,20 @@
 # `scripts/e2e.sh --base=ecr` puts that image in its place. Every file the stage copies must be in the script's
 # `inputs`, or a change to it would keep the old image.
 FROM node:24.24.0-bookworm-slim AS deps
-# docker-compose.e2e.yml uses socat to forward localhost ports to the other containers.
+# docker-compose.e2e.yml uses socat to forward localhost ports to the other containers. `hl validate`
+# checks spelling with hunspell. gawk is for fetch-dictionaries.sh.
+# src/e2e/sandbox runs git here for the sandboxes.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl socat \
+    && apt-get install -y --no-install-recommends ca-certificates curl gawk git hunspell socat \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 RUN --mount=type=cache,target=/pnpm-store \
     pnpm install --frozen-lockfile --store-dir /pnpm-store
+# src/e2e/sandbox/page-reader.cjs draws the pages of a website audit in this browser.
+RUN node_modules/.bin/playwright install --with-deps --only-shell chromium \
+    && rm -rf /var/lib/apt/lists/*
 # The CLI release that production installs in its sandboxes. src/e2e/sandbox runs it here.
 COPY src/lib/translation/sandbox-cli-version.ts /tmp/sandbox-cli-version.ts
 RUN set -eux; \
@@ -32,6 +37,21 @@ RUN set -eux; \
     install -m 0755 hyperlocalise /usr/local/bin/hl; \
     rm -f "${archive}" hyperlocalise; \
     hl version
+# The spelling dictionaries of that same release, where production's sandboxes have them. QA scans
+# compare them with SHA256SUMS, and fall back to go-svc when they differ.
+RUN set -eux; \
+    version="$(sed -n 's/^export const sandboxHyperlocaliseReleaseVersion = "\(.*\)";$/\1/p' /tmp/sandbox-cli-version.ts)"; \
+    raw="https://raw.githubusercontent.com/hyperlocalise/hyperlocalise/v${version}"; \
+    docs=/usr/share/doc/hunspell-dictionaries; \
+    cd /tmp; \
+    mkdir -p repo/internal/i18n/spellcheck "${docs}"; \
+    curl -fsSL -o repo/internal/i18n/spellcheck/DICTIONARIES.md "${raw}/internal/i18n/spellcheck/DICTIONARIES.md"; \
+    curl -fsSL -o fetch-dictionaries.sh "${raw}/apps/go-svc/build/fetch-dictionaries.sh"; \
+    bash fetch-dictionaries.sh /tmp/repo /usr/share/hunspell "${docs}"; \
+    cd /usr/share/hunspell; \
+    sha256sum ./*.aff ./*.dic > "${docs}/SHA256SUMS"; \
+    rm -rf /tmp/repo /tmp/fetch-dictionaries.sh; \
+    [ "$(printf 'hello\nhelo\n' | hunspell -d /usr/share/hunspell/en_US -l)" = "helo" ]
 
 FROM deps
 COPY . .

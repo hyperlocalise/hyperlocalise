@@ -24,7 +24,7 @@ passwordless sudo), with:
 | Node.js + npm + pnpm 11 | pinned (`NODE_VERSION`, currently **24.23.0**) |
 | ripgrep (`rg`) | pinned (`RIPGREP_VERSION`; GitHub release, static musl build) |
 | Volta | `/vercel/.volta` (`VOLTA_VERSION` optional pin) |
-| hyperlocalise CLI (`hl`) | pinned (`HYPERLOCALISE_VERSION`, currently **1.20.0**) |
+| hyperlocalise CLI (`hl`) | pinned (`HYPERLOCALISE_VERSION`, currently **1.21.0**) |
 | Playwright + Chromium | pinned (`PLAYWRIGHT_VERSION`), under `/tmp/hyperlocalise-browser-runtime` |
 | Hunspell (`hunspell`) | apt |
 | Hunspell dictionaries (30 locales) | pinned by [`DICTIONARIES.md`](../../internal/i18n/spellcheck/DICTIONARIES.md), under `/usr/share/hunspell` |
@@ -66,7 +66,7 @@ Four dictionaries declare legacy 8-bit encodings (`de_DE_frami` and `id_ID`
 ISO8859-1, `pl_PL` ISO8859-2, `el_GR` ISO8859-7). The `hunspell` binary
 transcodes these itself, so pass `-i UTF-8` and send UTF-8 words; no
 caller-side transcoding is needed. The CGO wrapper in
-[`apps/go-svc/internal/hunspell`](../go-svc/internal/hunspell) still needs its
+[`internal/hunspell`](../../internal/hunspell) still needs its
 own transcoding because it talks to the C API directly.
 
 Rebuild and push the image when the canonical `DICTIONARIES.md` or

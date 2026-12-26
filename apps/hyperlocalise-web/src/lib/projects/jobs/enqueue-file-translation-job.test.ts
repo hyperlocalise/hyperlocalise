@@ -12,6 +12,15 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+const { projectIsArchivedMock } = vi.hoisted(() => ({
+  projectIsArchivedMock: vi.fn(async () => false),
+}));
+
+vi.mock("@/lib/projects/archived-project", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/archived-project")>()),
+  projectIsArchived: projectIsArchivedMock,
+}));
+
 vi.mock("@/lib/job-change-events/job-writes", () => import("@/test/mocks/job-writes-passthrough"));
 
 import { err, ok } from "@/lib/primitives/result/results";
@@ -84,6 +93,12 @@ vi.mock("@/lib/billing/usage-control", () => ({
   reserveUsageEvent: (...args: unknown[]) => reserveUsageEventMock(...args),
   formatUsageControlError: (error: { code: string }) => error.code,
   usageFeatureIds: { translationJobs: "translation_jobs" },
+}));
+
+// source-review.test.ts runs it against the database.
+vi.mock("@/lib/projects/source-review/source-review", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  isFileAwaitingSourceReview: async () => false,
 }));
 
 vi.mock("@/lib/database/client", () => {
@@ -245,6 +260,22 @@ describe("enqueueFileTranslationJob", () => {
       }));
       return fn(tx);
     });
+  });
+
+  it("refuses an archived project before writing jobs", async () => {
+    projectIsArchivedMock.mockResolvedValueOnce(true);
+
+    const result = await enqueueFileTranslationJob({
+      organizationId: "org_1",
+      projectId: "project_1",
+      sourceFileId: "file_1",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      jobQueue: { enqueue: jobQueueEnqueueMock } as never,
+    });
+
+    expect(result).toMatchObject({ ok: false, code: "project_archived" });
+    expect(transactionMock).not.toHaveBeenCalled();
   });
 
   it("accepts CLI catalog source files for file translation jobs", async () => {
@@ -593,6 +624,8 @@ describe("enqueueFileTranslationJob", () => {
     });
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: "org_1",
+      projectId: "project_1",
+      targetLocales: ["fr-FR"],
       metadata: undefined,
     });
     expect(getStoredFileForJobScopeMock).not.toHaveBeenCalled();
@@ -638,7 +671,12 @@ describe("enqueueExistingFileTranslationJob", () => {
       code: AI_FEATURES_REQUIRED_CODE,
       message: AI_FEATURES_REQUIRED_MESSAGE,
     });
-    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({ organizationId: "org_1", metadata });
+    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      projectId: "project_1",
+      targetLocales: [],
+      metadata,
+    });
     expect(updateSetMock).not.toHaveBeenCalled();
     expect(jobQueueEnqueueMock).not.toHaveBeenCalled();
   });

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/jackc/pgx/v5"
@@ -15,6 +17,16 @@ type SaveGroupScope struct {
 	SourcePaths []string `json:"sourcePaths"`
 	// OccurrenceIDs narrows a save to one translation variant. IDs outside the group are ignored.
 	OccurrenceIDs []string `json:"occurrenceIds"`
+	// BaseTexts are the translations of these copies the person was shown. Optional; older clients
+	// omit it. When it is set, a copy that now holds another text refuses the whole save with
+	// stale_base. An empty list says that no copy had a translation.
+	BaseTexts *[]string `json:"baseTexts,omitempty"`
+}
+
+// isUnseen says whether a copy holds a text the person was not shown.
+func (scope SaveGroupScope) isUnseen(before *TranslationSnapshot) bool {
+	return scope.BaseTexts != nil && before != nil && strings.TrimSpace(before.Text) != "" &&
+		!slices.Contains(*scope.BaseTexts, before.Text)
 }
 
 const MaxGroupSaveOccurrences = 1000
@@ -38,7 +50,8 @@ func (api *Editor) GroupOccurrenceIDs(r *http.Request, actor Actor, project Proj
 	}
 	rows, err := db.Query(r.Context(), `
         with representative as (
-            select `+GroupIdentitySQL("rk")+` as group_identity, rk.branch_name as branch_name
+            select `+GroupIdentitySQL("rk")+` as group_identity, rk.branch_name as branch_name,
+                rf.is_hidden as file_hidden
             from project_translation_keys rk
             join repository_source_files rf on rf.id=rk.repository_source_file_id
                 and rf.organization_id=rk.organization_id and rf.project_id=rk.project_id
@@ -55,6 +68,9 @@ func (api *Editor) GroupOccurrenceIDs(r *http.Request, actor Actor, project Proj
             and (cardinality($4::text[])=0 or f.source_path=any($4::text[]))
             -- Strings the file no longer has are not copies, as in the queue.
             and (k.hidden_by_sync_at is null or k.id=$5)
+            -- Nor are strings in files a manager hid, unless the files are named or the string
+            -- itself is in one, as it can be in a task.
+            and ($3<>'*' or cardinality($4::text[])>0 or not f.is_hidden or r.file_hidden)
         order by k.id
         limit $6`, actor.OrganizationID, project.ID, Trim(scope.SourcePath), paths, keyID, MaxGroupSaveOccurrences+1)
 	if err != nil {

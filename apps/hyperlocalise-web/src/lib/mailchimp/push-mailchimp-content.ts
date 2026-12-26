@@ -20,10 +20,12 @@ import {
 } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
+import { waitsForApproval, type SyncPush } from "@/lib/projects/content-sync/sync-push";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
 import {
   formatMailchimpApiError,
+  isMailchimpNotFound,
   mailchimpCampaignCreateSettings,
   type MailchimpClient,
 } from "./client";
@@ -40,8 +42,11 @@ import type { MailchimpCampaignRecreateFields } from "./types";
 import {
   buildMailchimpPushEnvelope,
   hashMailchimpContent,
-  serializeMailchimpRemoteEnvelope,
+  hashMailchimpCopyText,
+  type MailchimpRemoteCopyFields,
+  serializeMailchimpEnvelope,
 } from "./html-envelope";
+import { selectedMailchimpResourceIds } from "./import-scope";
 import { mailchimpCopyName, resolveMailchimpSourceLocale } from "./locale";
 import { loadMailchimpCopyRemoteFields } from "./remote-html";
 
@@ -99,20 +104,33 @@ async function loadSourceHtml(input: {
   return stored.content.toString("utf8");
 }
 
+type SyncState = typeof schema.mailchimpContentSyncStates.$inferSelect;
+
+/** Remembers a copy as soon as it exists, so that the next push fills it if this one fails. */
+async function rememberNewCopy(mapping: SyncState, locale: string, copyId: string): Promise<void> {
+  mapping.localeCopyIds = { ...mapping.localeCopyIds, [locale]: copyId };
+  await db
+    .update(schema.mailchimpContentSyncStates)
+    .set({ localeCopyIds: mapping.localeCopyIds, updatedAt: new Date() })
+    .where(eq(schema.mailchimpContentSyncStates.id, mapping.id));
+}
+
 async function persistCopySuccess(
-  mapping: typeof schema.mailchimpContentSyncStates.$inferSelect,
+  mapping: SyncState,
   locale: string,
   copyId: string,
   copyName: string,
   contentHash: string,
+  textHash: string,
 ): Promise<void> {
-  rememberMailchimpCopy(mapping, locale, copyId, copyName, contentHash);
+  rememberMailchimpCopy(mapping, locale, copyId, copyName, contentHash, textHash);
   await db
     .update(schema.mailchimpContentSyncStates)
     .set({
       localeCopyIds: mapping.localeCopyIds,
       localeCopyNames: mapping.localeCopyNames,
       lastPushContentHash: mapping.lastPushContentHash,
+      importedTranslationHashes: mapping.importedTranslationHashes,
       lastPushedAt: mapping.lastPushedAt,
       status: "active",
       lastError: null,
@@ -131,7 +149,7 @@ function pushSkipLabel(
 
 async function resolveCampaignRecreateForPush(input: {
   client: MailchimpClient;
-  mapping: typeof schema.mailchimpContentSyncStates.$inferSelect;
+  mapping: SyncState;
 }): Promise<MailchimpCampaignRecreateFields | null> {
   const stored = input.mapping.campaignRecreate;
   if (stored?.listId?.trim() && stored?.replyTo?.trim()) {
@@ -159,30 +177,6 @@ async function resolveCampaignRecreateForPush(input: {
   }
 }
 
-async function loadRemotePushEnvelope(input: {
-  client: MailchimpClient;
-  mapping: typeof schema.mailchimpContentSyncStates.$inferSelect;
-  locale: string;
-  storedEnvelopeHtml: string;
-}): Promise<{ html: string; htmlTokens: string[] } | null> {
-  const copyId = input.mapping.localeCopyIds?.[input.locale];
-  if (!copyId) {
-    return null;
-  }
-  const remote = await loadMailchimpCopyRemoteFields({
-    client: input.client,
-    resourceKind: input.mapping.resourceKind,
-    copyId,
-  });
-  if (!remote) {
-    return null;
-  }
-  return serializeMailchimpRemoteEnvelope({
-    storedEnvelopeHtml: input.storedEnvelopeHtml,
-    remote,
-  });
-}
-
 async function markPushFailed(id: string, message: string): Promise<void> {
   await db
     .update(schema.mailchimpContentSyncStates)
@@ -194,182 +188,141 @@ async function markPushFailed(id: string, message: string): Promise<void> {
     .where(eq(schema.mailchimpContentSyncStates.id, id));
 }
 
-async function pushCampaignLocale(input: {
+/** The copy's text in Mailchimp. `copyId` is null when there is no copy, or somebody deleted it. */
+async function loadCopy(
+  client: MailchimpClient,
+  mapping: SyncState,
+  locale: string,
+): Promise<{ copyId: string | null; remote: MailchimpRemoteCopyFields | null }> {
+  const copyId = mapping.localeCopyIds?.[locale];
+  if (!copyId) {
+    return { copyId: null, remote: null };
+  }
+  try {
+    const remote = await loadMailchimpCopyRemoteFields({
+      client,
+      resourceKind: mapping.resourceKind,
+      copyId,
+    });
+    return { copyId, remote };
+  } catch (error) {
+    if (isMailchimpNotFound(error)) {
+      return { copyId: null, remote: null };
+    }
+    throw error;
+  }
+}
+
+/** Everything that a push writes, to tell whether anything changed since. */
+function hashCopyFields(fields: MailchimpRemoteCopyFields): string {
+  return hashMailchimpContent(
+    [fields.subject, fields.previewText, fields.fromName, fields.html]
+      .map((value) => value?.trim() ?? "")
+      .join("\n"),
+  );
+}
+
+async function pushLocale(input: {
   client: MailchimpClient;
-  mapping: typeof schema.mailchimpContentSyncStates.$inferSelect;
+  mapping: SyncState;
   locale: string;
   storedEnvelopeHtml: string;
   approved: Record<string, string>;
   overwriteWhenRemoteNewer: boolean;
   campaignRecreate: MailchimpCampaignRecreateFields | null;
   pushWarning: (message: string) => void;
+  onRemoteNewer: () => void;
 }): Promise<"pushed" | "skipped"> {
-  const recreate = input.campaignRecreate;
-  if (!mailchimpCampaignCanRecreate(recreate)) {
-    input.pushWarning(
-      `${pushSkipLabel(input.mapping, input.locale)}: could not resolve audience list and reply-to for a new Mailchimp campaign — add an audience with campaign defaults in Mailchimp, set list/reply-to on the source campaign, re-import, then push again.`,
+  const { client, mapping, locale, campaignRecreate: recreate } = input;
+  const skip = (reason: string) => {
+    input.pushWarning(`${pushSkipLabel(mapping, locale)}: ${reason}`);
+    return "skipped" as const;
+  };
+  const isCampaign = mapping.resourceKind === "campaign";
+  if (isCampaign && !mailchimpCampaignCanRecreate(recreate)) {
+    return skip(
+      "could not resolve audience list and reply-to for a new Mailchimp campaign. Add an audience with campaign defaults in Mailchimp, set list/reply-to on the source campaign, re-import, then push again.",
     );
-    return "skipped";
   }
-  const copyName = mailchimpCopyName(input.mapping.sourceName, input.locale);
-  let copyId = input.mapping.localeCopyIds?.[input.locale];
-  let remoteEnvelope: { html: string; htmlTokens: string[] } | null = null;
-  if (copyId) {
-    remoteEnvelope = await loadRemotePushEnvelope({
-      client: input.client,
-      mapping: input.mapping,
-      locale: input.locale,
-      storedEnvelopeHtml: input.storedEnvelopeHtml,
-    });
-    if (!remoteEnvelope) {
-      input.pushWarning(
-        `${pushSkipLabel(input.mapping, input.locale)}: could not load the existing Mailchimp locale copy — skip to avoid overwriting it with source text.`,
-      );
-      return "skipped";
-    }
+
+  const existing = await loadCopy(client, mapping, locale);
+  const { remote } = existing;
+  let { copyId } = existing;
+  const lastHash = copyId ? mapping.lastPushContentHash?.[locale] : undefined;
+  if (copyId && !isCampaign && !remote?.html && !lastHash) {
+    return skip(
+      "could not load the existing Mailchimp locale copy, so it was skipped to avoid overwriting it with source text.",
+    );
   }
   const envelope = buildMailchimpPushEnvelope({
     storedEnvelopeHtml: input.storedEnvelopeHtml,
-    remoteEnvelope,
+    // A copy without a body is one that an earlier push made and could not fill.
+    remoteEnvelope: remote?.html
+      ? serializeMailchimpEnvelope({ ...remote, html: remote.html })
+      : null,
     approved: input.approved,
-    sourceMergeTokens: input.mapping.htmlMergeTokens ?? [],
+    sourceMergeTokens: mapping.htmlMergeTokens ?? [],
   });
+  const copyName = mailchimpCopyName(mapping.sourceName, locale);
   const settings = mailchimpCampaignCreateSettings({
-    listId: recreate.listId,
+    listId: recreate?.listId ?? "",
     title: copyName,
     subjectLine: envelope.subject,
     previewText: envelope.previewText,
-    fromName: envelope.fromName || recreate.fromName,
-    replyTo: recreate.replyTo,
+    fromName: envelope.fromName || (recreate?.fromName ?? ""),
+    replyTo: recreate?.replyTo ?? "",
   });
-  const contentHash = hashMailchimpContent(
-    `${envelope.subject}\n${envelope.previewText}\n${envelope.fromName}\n${envelope.htmlBody}`,
-  );
-  const lastHash = input.mapping.lastPushContentHash?.[input.locale];
+  const fields: MailchimpRemoteCopyFields & { html: string } = isCampaign
+    ? {
+        subject: settings.subjectLine,
+        previewText: settings.previewText,
+        fromName: settings.fromName,
+        html: envelope.htmlBody,
+      }
+    : { html: envelope.htmlBody };
+  const contentHash = hashCopyFields(fields);
   if (shouldSkipUnchangedMailchimpPush(lastHash, contentHash)) {
-    input.pushWarning(
-      `${pushSkipLabel(input.mapping, input.locale)}: already pushed this content (no translation changes since the last push).`,
-    );
-    return "skipped";
+    return skip("already pushed this content (no translation changes since the last push).");
   }
-  if (copyId && !input.overwriteWhenRemoteNewer) {
-    const copyUpdatedAt = await readMailchimpCopyUpdatedAt({
-      client: input.client,
-      resourceKind: "campaign",
-      copyId,
-    });
-    if (
+  if (copyId && remote?.html && !input.overwriteWhenRemoteNewer) {
+    // Campaigns have no time of the last edit, but their text shows whether it is still ours.
+    const isUntouched = isCampaign && hashCopyFields(remote) === lastHash;
+    const isNewer =
+      !isUntouched &&
       shouldSkipMailchimpRemoteNewerCopy({
         hasCopy: true,
         overwriteWhenRemoteNewer: false,
-        lastPushedAt: input.mapping.lastPushedAt,
-        copyUpdatedAt,
-      })
-    ) {
-      input.pushWarning(
-        `${pushSkipLabel(input.mapping, input.locale)}: Mailchimp copy was edited after the last Hyperlocalise push — turn on overwrite when remote is newer, or edit only in Hyperlocalise.`,
+        lastPushedAt: mapping.lastPushedAt,
+        copyUpdatedAt: await readMailchimpCopyUpdatedAt({
+          client,
+          resourceKind: mapping.resourceKind,
+          copyId,
+        }),
+      });
+    if (isNewer) {
+      input.onRemoteNewer();
+      return skip(
+        "Mailchimp copy was edited after the last Hyperlocalise push. Turn on overwrite when remote is newer, or edit only in Hyperlocalise.",
       );
-      return "skipped";
     }
   }
-  if (!copyId) {
-    const created = await input.client.createCampaign({
-      listId: settings.listId,
-      title: settings.title,
-      subjectLine: settings.subjectLine,
-      previewText: settings.previewText,
-      fromName: settings.fromName,
-      replyTo: settings.replyTo,
-    });
-    copyId = created.id;
+
+  if (isCampaign) {
+    if (copyId) {
+      await client.updateCampaignSettings(copyId, settings);
+    } else {
+      copyId = (await client.createCampaign(settings)).id;
+      await rememberNewCopy(mapping, locale, copyId);
+    }
+    await client.setCampaignContent(copyId, fields.html);
+  } else if (copyId) {
+    await client.updateTemplate(copyId, { name: copyName, html: fields.html });
   } else {
-    await input.client.updateCampaignSettings(copyId, {
-      title: settings.title,
-      subjectLine: settings.subjectLine,
-      previewText: settings.previewText,
-      fromName: settings.fromName,
-    });
-  }
-  await input.client.setCampaignContent(copyId, envelope.htmlBody);
-
-  await persistCopySuccess(input.mapping, input.locale, copyId, copyName, contentHash);
-  return "pushed";
-}
-
-async function pushTemplateLocale(input: {
-  client: MailchimpClient;
-  mapping: typeof schema.mailchimpContentSyncStates.$inferSelect;
-  locale: string;
-  storedEnvelopeHtml: string;
-  approved: Record<string, string>;
-  overwriteWhenRemoteNewer: boolean;
-  pushWarning: (message: string) => void;
-}): Promise<"pushed" | "skipped"> {
-  const copyName = mailchimpCopyName(input.mapping.sourceName, input.locale);
-  let copyId = input.mapping.localeCopyIds?.[input.locale];
-  let remoteEnvelope: { html: string; htmlTokens: string[] } | null = null;
-  if (copyId) {
-    remoteEnvelope = await loadRemotePushEnvelope({
-      client: input.client,
-      mapping: input.mapping,
-      locale: input.locale,
-      storedEnvelopeHtml: input.storedEnvelopeHtml,
-    });
-    if (!remoteEnvelope) {
-      input.pushWarning(
-        `${pushSkipLabel(input.mapping, input.locale)}: could not load the existing Mailchimp locale copy — skip to avoid overwriting it with source text.`,
-      );
-      return "skipped";
-    }
-  }
-  const envelope = buildMailchimpPushEnvelope({
-    storedEnvelopeHtml: input.storedEnvelopeHtml,
-    remoteEnvelope,
-    approved: input.approved,
-    sourceMergeTokens: input.mapping.htmlMergeTokens ?? [],
-  });
-  const contentHash = hashMailchimpContent(envelope.htmlBody);
-  const lastHash = input.mapping.lastPushContentHash?.[input.locale];
-  if (shouldSkipUnchangedMailchimpPush(lastHash, contentHash)) {
-    input.pushWarning(
-      `${pushSkipLabel(input.mapping, input.locale)}: already pushed this content (no translation changes since the last push).`,
-    );
-    return "skipped";
-  }
-  if (copyId && !input.overwriteWhenRemoteNewer) {
-    const copyUpdatedAt = await readMailchimpCopyUpdatedAt({
-      client: input.client,
-      resourceKind: "template",
-      copyId,
-    });
-    if (
-      shouldSkipMailchimpRemoteNewerCopy({
-        hasCopy: true,
-        overwriteWhenRemoteNewer: false,
-        lastPushedAt: input.mapping.lastPushedAt,
-        copyUpdatedAt,
-      })
-    ) {
-      input.pushWarning(
-        `${pushSkipLabel(input.mapping, input.locale)}: Mailchimp copy was edited after the last Hyperlocalise push — turn on overwrite when remote is newer, or edit only in Hyperlocalise.`,
-      );
-      return "skipped";
-    }
-  }
-  if (!copyId) {
-    const created = await input.client.createTemplate({
-      name: copyName,
-      html: envelope.htmlBody,
-    });
-    copyId = String(created.id);
-  } else {
-    await input.client.updateTemplate(copyId, {
-      name: copyName,
-      html: envelope.htmlBody,
-    });
+    copyId = String((await client.createTemplate({ name: copyName, html: fields.html })).id);
   }
 
-  await persistCopySuccess(input.mapping, input.locale, copyId, copyName, contentHash);
+  const textHash = hashMailchimpCopyText(serializeMailchimpEnvelope(fields).html);
+  await persistCopySuccess(mapping, locale, copyId, copyName, contentHash, textHash);
   return "pushed";
 }
 
@@ -377,6 +330,8 @@ export async function runPushMailchimpContent(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   sourcePaths?: string[];
+  /** Set when a sync runs the push. */
+  sync?: SyncPush;
   workflowRunId?: string | null;
   fetchImpl?: typeof fetch;
 }): Promise<PushMailchimpContentResult> {
@@ -395,7 +350,7 @@ export async function runPushMailchimpContent(input: {
     fetchImpl: input.fetchImpl,
   });
   if (isErr(loaded)) {
-    throw new Error(loaded.error.code);
+    throw new Error(loaded.error.message, { cause: loaded.error.code });
   }
 
   const [project] = await db
@@ -435,6 +390,16 @@ export async function runPushMailchimpContent(input: {
       ),
     );
 
+  // What was taken out of a sync isn't sent any more.
+  const chosen = {
+    campaign: selectedMailchimpResourceIds(mailchimp.campaignIds),
+    template: selectedMailchimpResourceIds(mailchimp.templateIds),
+  };
+  const isChosen = ({ resourceKind, sourceId }: SyncState) =>
+    !input.sync ||
+    chosen.campaign.size + chosen.template.size === 0 ||
+    chosen[resourceKind].has(sourceId);
+
   const translationService = new ProjectTranslationService();
   const overwriteWhenRemoteNewer = mailchimp.overwriteWhenRemoteNewer !== false;
   const result: PushMailchimpContentResult = {
@@ -451,7 +416,7 @@ export async function runPushMailchimpContent(input: {
   };
 
   for (const mapping of mappings) {
-    if (pathFilter && !pathFilter.has(mapping.sourcePath)) {
+    if ((pathFilter && !pathFilter.has(mapping.sourcePath)) || !isChosen(mapping)) {
       continue;
     }
     result.itemsProcessed += 1;
@@ -485,6 +450,10 @@ export async function runPushMailchimpContent(input: {
         approvedTranslationsOnly: true,
         readyTranslationsOnly: true,
       });
+      if (waitsForApproval(input.sync, approved, locale)) {
+        result.skippedLocales += 1;
+        continue;
+      }
       if (approved.translatedKeyCount === 0 || approved.loadedKeyCount === 0) {
         result.skippedLocales += 1;
         pushWarning(
@@ -494,27 +463,17 @@ export async function runPushMailchimpContent(input: {
       }
 
       try {
-        const outcome =
-          mapping.resourceKind === "campaign"
-            ? await pushCampaignLocale({
-                client: loaded.value.client,
-                mapping,
-                locale,
-                storedEnvelopeHtml,
-                approved: approved.prefilled,
-                overwriteWhenRemoteNewer,
-                campaignRecreate,
-                pushWarning,
-              })
-            : await pushTemplateLocale({
-                client: loaded.value.client,
-                mapping,
-                locale,
-                storedEnvelopeHtml,
-                approved: approved.prefilled,
-                overwriteWhenRemoteNewer,
-                pushWarning,
-              });
+        const outcome = await pushLocale({
+          client: loaded.value.client,
+          mapping,
+          locale,
+          storedEnvelopeHtml,
+          approved: approved.prefilled,
+          overwriteWhenRemoteNewer,
+          campaignRecreate,
+          pushWarning,
+          onRemoteNewer: () => input.sync?.onSkipped("remote_newer", locale),
+        });
         if (outcome === "pushed") {
           result.pushedLocales += 1;
         } else {

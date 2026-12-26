@@ -64,23 +64,50 @@ export async function writeSourceIngestFileStep(
   content: Buffer,
   /** For a source file: `hl entries` then reads an XLIFF file's source text, not its targets. */
   options?: { sourceTextOnly?: boolean },
-) {
+): Promise<{ unreadableText: boolean }> {
   "use step";
   const { writeFileToSandbox } = await import("@/lib/translation/sandbox");
   const { isXliffFilename, removeXliffTargets } =
     await import("@/lib/projects/files/bilingual-file-inspection");
-  return writeFileToSandbox(
+  const { isUnreadableTextFile, withoutGettextByteOrderMark } =
+    await import("@/lib/projects/files/text-file-encoding");
+  await writeFileToSandbox(
     sandboxId,
     filename,
-    options?.sourceTextOnly && isXliffFilename(filename) ? removeXliffTargets(content) : content,
+    options?.sourceTextOnly && isXliffFilename(filename)
+      ? removeXliffTargets(content)
+      : withoutGettextByteOrderMark(filename, content),
   );
+  return { unreadableText: isUnreadableTextFile(filename, content) };
 }
 
+/** Reads the source text of a Trados or memoQ file, which the sandbox's `hl` can't. */
+export async function extractBilingualDocumentEntriesStep(input: {
+  organizationId: string;
+  storedFileId: string;
+  sourcePath: string;
+}): Promise<HlEntriesPayload> {
+  "use step";
+  const { getStoredFileContentStep } = await import("./translation-job");
+  const { readBilingualDocument } = await import("@/lib/projects/files/bilingual-document");
+  const content = await getStoredFileContentStep(input.storedFileId, input.organizationId);
+  const { entries } = await readBilingualDocument({ filename: input.sourcePath, content });
+  return entries;
+}
+
+/** Returns "scanned_pdf" for a PDF of scanned pages, which has no text for the CLI to extract. */
 export async function extractSourceIngestEntriesStep(
   sandboxId: string,
   filePath: string,
-  options?: { srx?: string; sourceLocale?: string; locale?: string; importSettingsPath?: string },
-) {
+  options?: {
+    srx?: string;
+    sourceLocale?: string;
+    locale?: string;
+    importSettingsPath?: string;
+    /** The file is not UTF-8: refuse it when a string lost letters, instead of saving it. */
+    unreadableText?: boolean;
+  },
+): Promise<HlEntriesPayload | "scanned_pdf"> {
   "use step";
   const { extractSandboxEntries } = await import("@/lib/translation/sandbox");
   const extract = (importSettingsPath?: string) =>
@@ -96,7 +123,19 @@ export async function extractSourceIngestEntriesStep(
   if (result.ok && options?.importSettingsPath && Object.keys(result.entries).length === 0) {
     result = await extract();
   }
+  const { hasLostCharacters, NOT_UTF8_REASON } =
+    await import("@/lib/projects/files/text-file-encoding");
+  if (options?.unreadableText && (!result.ok || hasLostCharacters(result.entries))) {
+    const { PARSER_ERROR_MARKER } = await import("@/lib/projects/files/cli-parser-failure-reason");
+    throw new Error(
+      `failed to extract entries for ${filePath}: ${PARSER_ERROR_MARKER}${NOT_UTF8_REASON}`,
+    );
+  }
   if (!result.ok) {
+    const { isScannedPdfCliOutput } = await import("@/lib/projects/files/scanned-pdf-entries");
+    if (isScannedPdfCliOutput(result.output)) {
+      return "scanned_pdf";
+    }
     const { cliParserFailureReason, PARSER_ERROR_MARKER } =
       await import("@/lib/projects/files/cli-parser-failure-reason");
     const reason = cliParserFailureReason(result.output);
@@ -364,6 +403,20 @@ export async function ensureImageVariantsForSourceFileStep(input: {
   const { ensureImageVariantsForSourceFile } =
     await import("@/lib/projects/files/image-variant-service");
   return ensureImageVariantsForSourceFile(input);
+}
+
+export async function markFileVariantsSourceOutdatedStep(input: {
+  kind: "image" | "video";
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  repositorySourceFileId: string;
+  sourceFileVersionId: string;
+}) {
+  "use step";
+  const { markFileVariantsSourceOutdated } =
+    await import("@/lib/projects/files/file-variant-source-outdated");
+  return markFileVariantsSourceOutdated(input);
 }
 
 export async function ensureVideoVariantsForSourceFileStep(input: {

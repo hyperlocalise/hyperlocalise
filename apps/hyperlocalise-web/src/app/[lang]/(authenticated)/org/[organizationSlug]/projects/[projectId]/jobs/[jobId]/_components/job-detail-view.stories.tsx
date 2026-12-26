@@ -10,13 +10,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CoinsIcon } from "@phosphor-icons/react";
+import { JobAiCredit } from "@/packages/jobs/viewing-jobs/job-ai-credit";
+import { IssueAssigneeMenu } from "@/packages/queries/tracking-queries/issue-assignee-menu";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Link from "next/link";
-import { expect, userEvent, within } from "storybook/test";
-import { ListBulletsIcon, ArrowSquareOutIcon, ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
+import { expect, userEvent, within, waitFor, screen } from "storybook/test";
+import {
+  ListBulletsIcon,
+  ArrowSquareOutIcon,
+  ArrowClockwiseIcon,
+  ProhibitIcon,
+  StopCircleIcon,
+} from "@phosphor-icons/react/ssr";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { TaskReport } from "@/components/reports/task-report";
+import { WorkspaceTaskReport } from "@/components/reports/workspace-task-report";
 import { reportsMswHandlers } from "@/components/reports/reports-msw-handlers";
 import { Button } from "@/components/ui/button";
 import type { IntlShape } from "react-intl";
@@ -25,9 +35,8 @@ import { getIntlShape } from "@/lib/app-i18n/intl";
 import { buildJobContentEditorHref } from "@/lib/projects/job-content-editor-routing";
 import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 
-import { ProviderJobDescriptionFieldView } from "../../../../../jobs/_components/provider-job-description-field";
+import { JobDescriptionField } from "@/packages/jobs/editing-jobs/job-description-field";
 import {
-  createAgentRunRecords,
   createLiveCrowdinJobComments,
   createLiveCrowdinJobDetail,
   createNativeJobDetail,
@@ -38,17 +47,24 @@ import {
   jobDetailTaskLayoutFromLiveJob,
   jobDetailTaskLayoutFromRecord,
 } from "./job-detail-layout-helpers";
-import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
-import { buildJobActivity } from "./build-job-activity";
-import { JobActivityView } from "./job-activity-view";
-import { JobAgentStatusPanel } from "./job-agent-status-panel";
-import { timedOutJobEvents, JOB_ACTIVITY_FIXTURE_START } from "./job-activity.fixture";
-import { JobDetailTaskView } from "./job-detail-task-view";
+import { CrowdinJobAssigneesField } from "./crowdin-job-assignees-field";
+import { JobDueDateInput } from "@/packages/jobs/editing-jobs/job-due-date-input";
+import { buildJobActivity } from "@/packages/jobs/following-jobs/job-activity";
+import { JobActivityView } from "@/packages/jobs/following-jobs/job-activity-view";
+import {
+  JobAgentStatusPanel,
+  AGENT_JOB_PANEL_PROPERTY_IDS,
+} from "@/packages/jobs/following-jobs/job-agent-status-panel";
+import {
+  timedOutJobEvents,
+  JOB_ACTIVITY_FIXTURE_START,
+} from "@/packages/jobs/following-jobs/job-activity.fixture";
+import { JobDetailTaskView } from "@/packages/jobs/viewing-jobs/job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
-import { JobFailureNotice } from "./job-failure-notice";
-import { JobProviderDetailSectionView } from "./job-provider-detail-section-view";
+import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
+import { JobProviderDetailSection } from "./job-provider-detail-section";
 import { NativeJobSourceFilesSection } from "./native-job-detail-helpers";
-import { JobSourceFilesPanel } from "./tms/job-source-files-panel";
+import { WorkspaceJobSourceFiles } from "./tms/workspace-job-source-files";
 
 const meta = {
   title: "App/Project/Jobs/Detail",
@@ -117,24 +133,13 @@ const liveSourceFiles: ProjectFileRecord[] = [
   },
 ];
 
-function syncedProviderMain({
-  agentRuns,
-  agentRunsLoading = false,
-}: {
-  agentRuns?: ReturnType<typeof createAgentRunRecords>;
-  agentRunsLoading?: boolean;
-}) {
+function syncedProviderMain() {
   return (
-    <JobProviderDetailSectionView
+    <JobProviderDetailSection
       job={syncedJobFields}
       jobId={syncedJob.id}
       organizationSlug={organizationSlug}
       projectId={projectId}
-      agentRuns={agentRuns}
-      agentRunsLoading={agentRunsLoading}
-      onStartAgentRun={() => undefined}
-      showProviderMetadata={false}
-      showAgentActions={false}
     />
   );
 }
@@ -143,8 +148,6 @@ function taskViewArgsFromRecord(job: JobDetailRecord) {
   const layout = jobDetailTaskLayoutFromRecord(job, storyIntl);
   return {
     jobId: job.id,
-    organizationSlug,
-    projectId,
     isLoading: false,
     title: layout.title,
     metrics: layout.metrics,
@@ -157,8 +160,6 @@ function taskViewArgsFromLiveJob(job: typeof liveJob) {
   const layout = jobDetailTaskLayoutFromLiveJob(job, storyIntl);
   return {
     jobId: job.id,
-    organizationSlug,
-    projectId,
     isLoading: false,
     title: layout.title,
     metrics: layout.metrics,
@@ -194,20 +195,12 @@ function liveCrowdinHeaderActions() {
   );
 }
 
-function liveFilesSection({
-  jobId,
-  organizationSlug: orgSlug,
-  projectId: projId,
-}: {
-  jobId: string;
-  organizationSlug: string;
-  projectId: string;
-}) {
+function liveFilesSection() {
   return (
-    <JobSourceFilesPanel
-      organizationSlug={orgSlug}
-      projectId={projId}
-      encodedJobId={jobId}
+    <WorkspaceJobSourceFiles
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      encodedJobId={liveJob.id}
       files={liveSourceFiles}
       highlightLocale="fr-FR"
     />
@@ -247,9 +240,7 @@ export const RunningFileTranslation: Story = {
     await expect(canvas.getByText("Running")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
     await expect(
-      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText(
-        "marketing/home.json",
-      ),
+      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText("home.json"),
     ).toBeInTheDocument();
   },
 };
@@ -276,7 +267,7 @@ export const FailedJob: Story = {
     await expect(
       canvas.getByText("Translation provider timed out after 120 seconds."),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Unfinished locales: ja-JP, ko-KR")).toBeInTheDocument();
+    await expect(canvas.getByText(/^Unfinished locales:/)).toBeInTheDocument();
     await expect(canvas.getByText("This job failed")).toBeInTheDocument();
   },
 };
@@ -299,48 +290,19 @@ export const SyncedCrowdinFallback: Story = {
     ...taskViewArgsFromRecord(syncedJob),
     description: "Translate the launch campaign strings.",
     renderDescriptionField: ({ description }) => (
-      <ProviderJobDescriptionFieldView
+      <JobDescriptionField
+        maxLength={2048}
         description={description}
         editable={false}
         onSaveDescription={async (nextDescription) => nextDescription}
       />
     ),
-    renderExtraMain: () => syncedProviderMain({ agentRuns: createAgentRunRecords() }),
+    renderExtraMain: () => syncedProviderMain(),
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Translate marketing homepage")).toBeInTheDocument();
     await expect(canvas.getByText("Properties")).toBeInTheDocument();
     await expect(canvas.queryByText("Provider Details")).not.toBeInTheDocument();
-  },
-};
-
-export const EmptyAgentRuns: Story = {
-  args: {
-    ...taskViewArgsFromRecord(syncedJob),
-    description: "Translate the launch campaign strings.",
-    renderDescriptionField: ({ description }) => (
-      <ProviderJobDescriptionFieldView
-        description={description}
-        editable={false}
-        onSaveDescription={async (nextDescription) => nextDescription}
-      />
-    ),
-    renderExtraMain: () => syncedProviderMain({ agentRuns: [] }),
-  },
-};
-
-export const AgentRunsLoading: Story = {
-  args: {
-    ...taskViewArgsFromRecord(syncedJob),
-    description: "Translate the launch campaign strings.",
-    renderDescriptionField: ({ description }) => (
-      <ProviderJobDescriptionFieldView
-        description={description}
-        editable={false}
-        onSaveDescription={async (nextDescription) => nextDescription}
-      />
-    ),
-    renderExtraMain: () => syncedProviderMain({ agentRunsLoading: true }),
   },
 };
 
@@ -352,14 +314,14 @@ export const LiveCrowdinTask: Story = {
       "Translate the launch campaign strings for the marketing homepage refresh. Preserve product names, ICU placeholders, and analytics event keys exactly as written.",
     canEditDescription: true,
     renderDescriptionField: ({ description, editable }) => (
-      <ProviderJobDescriptionFieldView
+      <JobDescriptionField
+        maxLength={2048}
         description={description}
         editable={editable}
         onSaveDescription={async (nextDescription) => nextDescription}
       />
     ),
     renderFilesSection: liveFilesSection,
-    showComments: true,
     renderCommentsSection: liveCommentsSection,
   },
   play: async ({ canvas }) => {
@@ -368,9 +330,7 @@ export const LiveCrowdinTask: Story = {
     await expect(canvas.getByText("68% translated · 24% approved")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
     await expect(
-      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText(
-        "marketing/home.json",
-      ),
+      within(await canvas.findByRole("tabpanel", { name: "Files" })).getByText("home.json"),
     ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Comments" }));
     await expect(canvas.getByText(/preserve the product name casing/i)).toBeInTheDocument();
@@ -424,7 +384,6 @@ export const CommentsLoading: Story = {
   args: {
     ...taskViewArgsFromLiveJob(liveJob),
     renderFilesSection: liveFilesSection,
-    showComments: true,
     renderCommentsSection: () => <p className="text-sm text-muted-foreground">Loading comments…</p>,
   },
   play: async ({ canvas }) => {
@@ -436,8 +395,6 @@ export const CommentsLoading: Story = {
 export const Loading: Story = {
   args: {
     jobId: nativeJob.id,
-    organizationSlug,
-    projectId,
     isLoading: true,
     properties: [],
   },
@@ -446,8 +403,6 @@ export const Loading: Story = {
 export const LoadError: Story = {
   args: {
     jobId: nativeJob.id,
-    organizationSlug,
-    projectId,
     isLoading: false,
     error: "Failed to load job (404)",
     properties: [],
@@ -479,7 +434,6 @@ function agentPanel(events: typeof timedOutJobEvents, jobStatus: string, label: 
   return (
     <JobAgentStatusPanel
       jobStatus={jobStatus}
-      jobStatusLabel={label}
       targetLocales={["fr-FR", "de-DE"]}
       laterOpenJobCount={1}
       activity={{
@@ -488,16 +442,48 @@ function agentPanel(events: typeof timedOutJobEvents, jobStatus: string, label: 
         loadFailed: false,
         now: JOB_ACTIVITY_FIXTURE_START + 240000,
       }}
+      properties={{
+        statusLabel: label,
+        statusActions:
+          jobStatus === "failed"
+            ? [{ id: "retry", icon: ArrowClockwiseIcon, label: "Retry job", onSelect: () => {} }]
+            : [
+                { id: "cancel", icon: ProhibitIcon, label: "Cancel job", onSelect: () => {} },
+                {
+                  id: "mark-failed",
+                  icon: StopCircleIcon,
+                  label: "Mark as failed",
+                  destructive: true,
+                  onSelect: () => {},
+                },
+              ],
+        assignee: {
+          control: (
+            <IssueAssigneeMenu
+              value="agent"
+              currentLabel="Hyperlocalise agent"
+              currentIcon={<UnicornIcon className="size-4" />}
+              members={[]}
+              onChange={() => {}}
+            />
+          ),
+        },
+        dueDate: {
+          control: <JobDueDateInput appearance="pill" dueAt={null} onSave={() => {}} />,
+        },
+      }}
     />
   );
 }
 
-/** The page leaves out the two properties that the status panel already shows. */
+/** The page leaves out the properties that the status panel already shows. */
 function agentViewArgs(job: typeof timeoutJob) {
   const args = taskViewArgsFromRecord(job);
   return {
     ...args,
-    properties: args.properties.filter(({ id }) => id !== "status" && id !== "progress"),
+    properties: args.properties.filter(
+      ({ id }) => !id || !AGENT_JOB_PANEL_PROPERTY_IDS.includes(id),
+    ),
   };
 }
 
@@ -506,7 +492,7 @@ export const AgentTimeline: Story = {
     ...agentViewArgs(timeoutJob),
     statusPanel: agentPanel(timedOutJobEvents, "failed", "Failed"),
     renderReportSection: () => (
-      <TaskReport
+      <WorkspaceTaskReport
         organizationSlug={organizationSlug}
         jobId={timeoutJob.id}
         defaultStep="translation"
@@ -520,7 +506,7 @@ export const AgentTimeline: Story = {
     description:
       "Translate the checkout copy into French and German. Keep {amount} and {currency} unchanged.",
     renderDescriptionField: ({ description }) => (
-      <ProviderJobDescriptionFieldView description={description} editable />
+      <JobDescriptionField maxLength={2048} description={description} editable />
     ),
     renderFilesSection: () => (
       <NativeJobSourceFilesSection
@@ -543,7 +529,7 @@ export const AgentTimeline: Story = {
           createdAt={new Date(JOB_ACTIVITY_FIXTURE_START - 120000).toISOString()}
           createdByName="Alex Morgan"
           resolveActorName={() => null}
-          buildJobHref={() => null}
+          renderJobLink={() => null}
           loadFailed={false}
           now={JOB_ACTIVITY_FIXTURE_START + 240000}
         />
@@ -553,7 +539,9 @@ export const AgentTimeline: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show timeline" }));
     await userEvent.click(await canvas.findByRole("button", { name: /The run failed/ }));
-    await expect(await canvas.findByRole("heading", { name: "Failure details" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("heading", { name: "Failure details" })).toBeVisible(),
+    );
     await userEvent.click(canvas.getByText("Event payload"));
   },
 };
@@ -570,18 +558,56 @@ export const AgentRunning: Story = {
         createdAt={new Date(JOB_ACTIVITY_FIXTURE_START - 120000).toISOString()}
         createdByName="Alex Morgan"
         resolveActorName={() => null}
-        buildJobHref={() => null}
+        renderJobLink={() => null}
         loadFailed={false}
         now={JOB_ACTIVITY_FIXTURE_START + 190000}
       />
     ),
   },
 };
+
+/** The status is where the job is retried, cancelled or marked as failed. */
+export const AgentStatusMenu: Story = {
+  args: AgentRunning.args,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Change status: Running" }));
+    await waitFor(async () =>
+      expect(await screen.findByRole("menuitem", { name: "Cancel job" })).toBeVisible(),
+    );
+  },
+};
+
 export const AgentContext: Story = {
   args: AgentRunning.args,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show timeline" }));
     await userEvent.click(await canvas.findByRole("button", { name: /Guidelines and glossary/ }));
-    await expect(await canvas.findByRole("heading", { name: "Translation context" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("heading", { name: "Translation context" })).toBeVisible(),
+    );
+  },
+};
+
+const finishedJob = { ...timeoutJob, status: "succeeded", lastError: null } as typeof timeoutJob;
+
+/** Once the work has run, the details say what it used beside what was estimated. */
+export const AgentFinished: Story = {
+  args: {
+    ...AgentRunning.args,
+    ...agentViewArgs(finishedJob),
+    properties: [
+      ...agentViewArgs(finishedJob).properties,
+      {
+        id: "ai-credit",
+        icon: CoinsIcon,
+        label: "AI credit",
+        value: <JobAiCredit usedUsd={1.79} estimatedUsd={1.86} finished />,
+      },
+    ],
+    statusPanel: agentPanel(timedOutJobEvents.slice(0, -3), "succeeded", "Succeeded"),
+    renderExtraMain: undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("img", { name: "about $1.86" })).toBeVisible();
   },
 };

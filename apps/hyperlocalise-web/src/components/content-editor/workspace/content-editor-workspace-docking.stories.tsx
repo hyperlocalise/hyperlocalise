@@ -51,7 +51,16 @@ const TOLERANCE_PX = 3;
 const meta = {
   title: "CAT/Workspace/Docking",
   component: ContentEditorWorkspaceContainer,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    a11y: {
+      config: {
+        // The panels library puts its close button inside the tab. It stays out of the tab order,
+        // and the keyboard closes a panel with Delete or from the panel's menu.
+        rules: [{ id: "nested-interactive", enabled: false }],
+      },
+    },
+  },
   globals: { viewport: { value: "desktop", isRotated: false } },
   args: {
     initialState: createContentEditorWorkspaceState({
@@ -301,7 +310,10 @@ async function dropAtEdge(root: HTMLElement, edge: "top" | "bottom" | "left" | "
     await expect(root.querySelector(`[data-compass-target="edge-${edge}"]`)).toBeNull();
     // The rail whose icons line that edge of the editor.
     const railTabset = railAt(workspace, edge, layout);
-    const { x, y } = middle(rectOf(railTabset.querySelector("[data-tab-list]")!));
+    // Above its first icon. Beside its own icon, QA would stay where it is and get no caption.
+    const firstIcon = rectOf(railTabset.querySelector("[data-tab]")!);
+    const { x } = middle(firstIcon);
+    const y = firstIcon.top + firstIcon.height / 4;
     dragOver(drag, x, y);
     await waitFor(async () => await expect(captionText(root)).toContain(`Into the ${edge} rail`));
     drop(drag, x, y);
@@ -447,20 +459,34 @@ function forgetTips() {
   }
 }
 
-/** Someone's first visit: the "How do you like to work?" card. */
-export const FirstRunCard: Story = {
+async function openLayoutQuestion(canvasElement: HTMLElement) {
+  const body = within(canvasElement.ownerDocument.body);
+  await userEvent.click(await body.findByRole("button", { name: "View options" }));
+  await userEvent.click(await body.findByRole("button", { name: "Change starting layout" }));
+}
+
+/** The "How do you like to work?" card, opened from the View menu. */
+export const LayoutQuestion: Story = {
   decorators: KeyboardMove.decorators,
   beforeEach: forgetTips,
+  parameters: {
+    a11y: {
+      // The grid behind the open dialog can't take focus until the dialog closes.
+      config: { rules: [{ id: "scrollable-region-focusable", enabled: false }] },
+    },
+  },
+  play: async ({ canvasElement }) => openLayoutQuestion(canvasElement),
 };
 
-/** Picking a starting layout on the first-run card, then the layout tour. */
-export const FirstRun: Story = {
+/** Picking a starting layout on the card, then the layout tour. */
+export const LayoutTour: Story = {
   decorators: KeyboardMove.decorators,
   beforeEach: forgetTips,
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
+    await openLayoutQuestion(canvasElement);
     const picker = await body.findByRole("dialog", { name: "How do you like to work?" });
-    await userEvent.click(within(picker).getByRole("button", { name: /^Review:/ }));
+    await userEvent.click(within(picker).getByRole("button", { name: /^Review/ }));
 
     await body.findByText("This is where you translate");
     await userEvent.click(body.getByRole("button", { name: "Next" }));

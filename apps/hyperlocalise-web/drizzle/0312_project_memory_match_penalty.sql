@@ -1,0 +1,2 @@
+ALTER TABLE "project_memories" ADD COLUMN "match_penalty" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "project_memories" ADD CONSTRAINT "project_memories_match_penalty_check" CHECK ("project_memories"."match_penalty" between 0 and 50);

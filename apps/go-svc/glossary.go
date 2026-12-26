@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 )
@@ -30,6 +31,11 @@ type glossaryAPI struct {
 }
 
 type glossaryActor struct{ userID, organizationID, role string }
+
+// languageLog logs what the actor changes for open editors.
+func (a glossaryActor) languageLog() languagelog.Log {
+	return languagelog.Log{OrganizationID: a.organizationID, UserID: a.userID}
+}
 
 func (a glossaryActor) canManageGlossaries() bool {
 	return a.role == "admin" || a.role == "localization_manager"
@@ -137,6 +143,11 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+g+"/{glossaryId}/proposals", owned((*glossaryAPI).listGlossaryProposals))
 	route("POST "+g+"/{glossaryId}/proposals", owned((*glossaryAPI).createGlossaryProposal))
 	route("POST "+g+"/{glossaryId}/proposals/review", owned((*glossaryAPI).reviewGlossaryProposals))
+	route("GET "+g+"/{glossaryId}/term-candidates", owned((*glossaryAPI).findGlossaryTermCandidates))
+	route("POST "+g+"/{glossaryId}/term-candidates/accept", owned((*glossaryAPI).acceptGlossaryTermCandidates))
+	route("GET "+g+"/{glossaryId}/term-candidates/ignored", owned((*glossaryAPI).listIgnoredGlossaryTerms))
+	route("POST "+g+"/{glossaryId}/term-candidates/ignore", owned((*glossaryAPI).ignoreGlossaryTermCandidates))
+	route("POST "+g+"/{glossaryId}/term-candidates/restore", owned((*glossaryAPI).restoreIgnoredGlossaryTerms))
 	route("POST "+g+"/{glossaryId}/concepts/import", owned((*glossaryAPI).importGlossaryConceptsHandler))
 	route("POST "+g+"/{glossaryId}/concepts/import/uploads", owned((*glossaryAPI).createGlossaryImportUploadHandler))
 	route("POST "+g+"/{glossaryId}/concepts/import/from-tms", owned((*glossaryAPI).importGlossaryFromTMSHandler))
@@ -260,6 +271,9 @@ type glossaryRecord struct {
 	UpdatedByName   *string `json:"updatedByName"`
 	CreatedAt       string  `json:"createdAt"`
 	UpdatedAt       string  `json:"updatedAt"`
+	// readLocales are the only languages the reader may see terms in, the source language
+	// included, or nil for every language. Set it with limitTo.
+	readLocales []string
 }
 
 // glossaryUserNameSQL is a users row's (alias u) display name.
@@ -325,6 +339,12 @@ func glossaryLanguages(g glossaryRecord) []glossaryLanguage {
 // Team glossaries stay hidden from their creator unless that user is on the
 // glossary team or can see an attached project. Authorship alone is not access.
 func glossaryAccessPredicate(alias string, org, user, manager int) string {
+	return glossaryAccessPredicateFor(alias, org, user, manager, linkedProjectAccessSQL(org, user))
+}
+
+// glossaryAccessPredicateFor is glossaryAccessPredicate with projectSQL deciding which linked
+// projects p open the glossary.
+func glossaryAccessPredicateFor(alias string, org, user, manager int, projectSQL string) string {
 	o, u, m := itoa(org), itoa(user), itoa(manager)
 	return alias + `.organization_id=$` + o + ` and ($` + m +
 		` or ` + alias + `.control_level='org'` +
@@ -332,9 +352,7 @@ func glossaryAccessPredicate(alias string, org, user, manager int) string {
 		` and t.organization_id=$` + o + ` and t.id=` + alias + `.team_id)` +
 		` or exists(select 1 from project_glossaries pg join projects p on p.id=pg.project_id where pg.glossary_id=` + alias + `.id and pg.organization_id=$` + o +
 		` and p.organization_id=$` + o +
-		` and exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$` + u +
-		` and t.organization_id=$` + o + ` and (t.id=p.team_id or (p.team_id is null and t.slug='default')))` +
-		` or ` + projectGrantAccessSQL("p.id", "$"+u, "$"+o) + `))`
+		` and ` + projectSQL + `))`
 }
 
 func itoa(n int) string {
@@ -353,7 +371,17 @@ func ownedGlossary(ctx context.Context, db dictionaryDB, actor glossaryActor, id
 	if errors.Is(err, pgx.ErrNoRows) {
 		return g, missingGlossary()
 	}
-	return g, err
+	if err != nil {
+		return g, err
+	}
+	limits, err := glossaryReadLocales(ctx, db, actor, []string{g.ID})
+	if err != nil {
+		return g, err
+	}
+	if locales, limited := limits[g.ID]; limited {
+		g.limitTo(locales)
+	}
+	return g, nil
 }
 
 func requireNativeGlossary(g glossaryRecord) error {

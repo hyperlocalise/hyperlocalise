@@ -15,8 +15,9 @@ import JSZip from "jszip";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { selectionResult } from "../helpers/done-mark";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { db, schema } from "@/lib/database/client";
 import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
 
@@ -26,7 +27,7 @@ import {
   editTargets,
   exportXliff,
   importXliff,
-  toast,
+  importResult,
 } from "../helpers/bilingual-files";
 import {
   approveAllTranslations,
@@ -142,7 +143,10 @@ const downloadFrenchText = async (document: OpenedDocument) =>
   (await downloadFrench(document)).toString("utf8");
 
 async function waitForImport(page: Page, imported: number) {
-  await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported }))
+  await selectionResult(
+    page,
+    uiPattern(contentEditorImportDialogMessages.importSuccess, { imported }),
+  )
     .first()
     .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
 }
@@ -263,6 +267,7 @@ const FORMATS = [
 describe("correcting a translated document", () => {
   useE2eBrowser();
 
+  // @journey offline.html
   it.each(FORMATS)(
     "puts a sentence corrected in an XLIFF file, with its link, in the $extension download",
     async ({ extension, termsText, content, expectDownload }) => {
@@ -296,6 +301,7 @@ describe("correcting a translated document", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.file.html
   it(
     "keeps a correction typed in the editor in the HTML download, also after another job",
     async () => {
@@ -341,6 +347,7 @@ describe("correcting a translated document", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.html
   it(
     "skips and names an XLIFF row that lost its tags, and keeps the text it had",
     async () => {
@@ -358,16 +365,19 @@ describe("correcting a translated document", () => {
         }),
       );
 
-      await waitForImport(page, 1);
-      await toast(
+      await importResult(
         page,
         uiPattern(contentEditorImportDialogMessages.importTagMismatch, {
           count: 1,
           keys: keys[1]!,
         }),
-      )
-        .first()
-        .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+      ).waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      expect(
+        await importResult(
+          page,
+          uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }),
+        ).count(),
+      ).toBe(1);
       expect(await readFrench(document)).toEqual([
         { ...before[0], text: "Bienvenue" },
         before[1],
@@ -384,6 +394,7 @@ describe("correcting a translated document", () => {
 describe("uploading a new version of a translated HTML page", () => {
   useE2eBrowser();
 
+  // @journey deliver.file.html
   it(
     "keeps each approved translation with its sentence when a paragraph comes in above",
     async () => {
@@ -412,6 +423,7 @@ describe("uploading a new version of a translated HTML page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.file.html
   it(
     "moves translations with their sentences when two swap places and one goes",
     async () => {
@@ -429,6 +441,7 @@ describe("uploading a new version of a translated HTML page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.file.html
   it(
     "keeps a translation of its own for each copy of a sentence",
     async () => {

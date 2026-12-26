@@ -30,6 +30,7 @@ import {
   type HlVersion,
   type HlWorkspace,
   installHl,
+  OLDER_API_RELEASE,
 } from "../helpers/hl-cli";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { readSourceFiles, translateFileInBrowser } from "../helpers/project-files";
@@ -37,9 +38,7 @@ import { BACKGROUND_WORK, createApiKey, waitForStrings } from "../helpers/public
 
 const SOURCE_PATH = "locales/en-US.json";
 const FRENCH_PATH = "locales/fr-FR.json";
-/** The last release that uploads to the web app's older `/api/v1` routes, not to public-api. */
-const RELEASED_VERSION = "1.15.1";
-const VERSIONS: HlVersion[] = [CHECKOUT, RELEASED_VERSION];
+const VERSIONS: HlVersion[] = [CHECKOUT, OLDER_API_RELEASE];
 const PUSH = ["sync", "push", "--output", "json"];
 /** Without the flag, a pull also writes translations that nobody has approved. */
 const PULL_APPROVED = ["sync", "pull", "--approved-only", "--output", "json"];
@@ -103,6 +102,7 @@ describe("hl CLI", () => {
     }
   }, CLI_INSTALL_TIMEOUT_MS);
 
+  // @journey dev.push
   it.each(VERSIONS)(
     "%s pushes a source file, and its strings are imported",
     async (version) => {
@@ -143,6 +143,7 @@ describe("hl CLI", () => {
     240_000,
   );
 
+  // @journey dev.pull
   it("pulls a pushed file's approved translations, and they pass the check", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -202,6 +203,7 @@ describe("hl CLI", () => {
     }
   }, 420_000);
 
+  // @journey dev.wrong
   it("fails with an unknown key and uploads nothing", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();

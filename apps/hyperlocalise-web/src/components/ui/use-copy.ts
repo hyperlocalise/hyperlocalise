@@ -22,10 +22,10 @@ const COPIED_RESET_MS = 2000;
 
 /**
  * Copies text and tells people when the browser refuses. `copied` is true for a moment after a
- * copy, to show a tick. A menu closes before a tick can show, so pass `successToast` there.
+ * copy, to show a tick. A menu closes before a tick can show, so say it where the menu was opened.
  * Use `CopyButton` for a button.
  */
-export function useCopy({ successToast }: { successToast?: string } = {}) {
+export function useCopy() {
   const intl = useIntl();
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef<number | undefined>(undefined);
@@ -45,7 +45,6 @@ export function useCopy({ successToast }: { successToast?: string } = {}) {
     setCopied(true);
     window.clearTimeout(resetTimer.current);
     resetTimer.current = window.setTimeout(() => setCopied(false), COPIED_RESET_MS);
-    if (successToast) toast.success(successToast);
     return true;
   }
 

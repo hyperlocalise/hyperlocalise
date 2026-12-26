@@ -11,12 +11,14 @@
  * Version 2.0 or later.
  */
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
-import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
+import type { QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 import type {
   CreateProjectBody,
   GoSvcRecord,
   GoSvcRequestOptions,
   ApprovedTranslationsOnSourceChange,
+  ProjectDeliveryRequirement,
+  ProjectSourceReview,
   ProjectContentEditorBehavior,
   ProjectContentEditorBehaviorPreview,
   ProjectFileRecord,
@@ -104,10 +106,11 @@ export class GoSvcProjectApi {
     body: UpdateProjectBody,
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ project: ProjectRecord }>(
-      orgPath(organizationSlug, "projects", projectId),
-      { method: "PATCH", body, ...options },
-    );
+    return this.request.json<{
+      project: ProjectRecord;
+      /** Open jobs that got the project's new due date. */
+      movedJobCount?: number;
+    }>(orgPath(organizationSlug, "projects", projectId), { method: "PATCH", body, ...options });
   }
 
   /** Hard-deletes a project. `confirmName` must match the project name (trimmed). */
@@ -171,15 +174,31 @@ export class GoSvcProjectApi {
     body: {
       automaticallyGroupIdenticalStrings?: boolean;
       approvedTranslationsOnSourceChange?: ApprovedTranslationsOnSourceChange;
+      deliveryRequirement?: ProjectDeliveryRequirement;
       sourceTextEditable?: boolean;
+      sourceReviewRequired?: boolean;
       /** Sets the fields given; turning confirmation off also turns locking off. */
       pretranslation?: Partial<PretranslationPolicy>;
+      aiDisabled?: boolean;
     },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ contentEditorBehavior: ProjectContentEditorBehavior }>(
       orgPath(organizationSlug, "projects", projectId, "content-editor-behavior"),
       { method: "PATCH", body, ...options },
+    );
+  }
+
+  /** How many strings of a branch wait for their source text to be approved. */
+  sourceReview(
+    organizationSlug: string,
+    projectId: string,
+    branch?: string | null,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ sourceReview: ProjectSourceReview }>(
+      orgPath(organizationSlug, "projects", projectId, "source-review"),
+      { ...options, query: { branch: branch || undefined } },
     );
   }
 
@@ -350,16 +369,19 @@ export class GoSvcProjectApi {
     });
   }
 
-  /** Per-file progress for one locale on one branch; the default branch when `branch` is omitted. */
+  /**
+   * Per-file progress on one branch, the default branch when `branch` is omitted. It is for one
+   * locale, or for all target locales added up when `locale` is null.
+   */
   fileProgress(
     organizationSlug: string,
     projectId: string,
-    locale: string,
+    locale: string | null,
     { branch, ...options }: GoSvcRequestOptions & { branch?: string | null } = {},
   ) {
     return this.request.json<{ files: ProjectFileProgressRecord[] }>(
       orgPath(organizationSlug, "projects", projectId, "file-progress"),
-      { query: { locale, branch: branch?.trim() || undefined }, ...options },
+      { query: { locale: locale ?? undefined, branch: branch?.trim() || undefined }, ...options },
     );
   }
 

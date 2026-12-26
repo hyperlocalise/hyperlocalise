@@ -16,7 +16,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { workspaceSettingsFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/workspace-settings-form.messages";
+import { workspaceSettingsFormMessages } from "@/packages/workspace/editing-workspace/workspace-settings-form.messages";
 import { organizationSwitcherMessages } from "@/components/app-shell/organization-switcher.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -87,6 +87,7 @@ function unchanged(identity: EmulatorIdentity) {
 describe("workspace name and slug", () => {
   useE2eBrowser();
 
+  // @journey people.rename
   it("renames the workspace in the sidebar, the database and WorkOS", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -112,6 +113,7 @@ describe("workspace name and slug", () => {
     });
   }, 180_000);
 
+  // @journey people.rename.slug
   it("moves the app to a new slug, and keeps members, API keys and MCP sessions working", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -171,6 +173,7 @@ describe("workspace name and slug", () => {
     }
   }, 300_000);
 
+  // @journey people.rename.links
   it("stops old links after a slug change, and opens the workspace picker instead", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -235,6 +238,7 @@ describe("workspace name and slug", () => {
     }
   }, 300_000);
 
+  // @journey people.rename.refused
   it("refuses a slug that another workspace has, also when two save it at once", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -273,6 +277,7 @@ describe("workspace name and slug", () => {
     expect((await readWorkspace(loser!))?.slug).toBe(loser?.organizationSlug);
   }, 180_000);
 
+  // @journey people.rename.refused
   it("refuses a slug with a wrong format and a name with a reserved word, and says why", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -298,6 +303,7 @@ describe("workspace name and slug", () => {
     }
   }, 180_000);
 
+  // @journey people.rename.refused
   it("saves nothing when WorkOS does not take the new name", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -323,6 +329,7 @@ describe("workspace name and slug", () => {
     });
   }, 120_000);
 
+  // @journey people.rename.refused
   it.each(["localization_manager", "member"] as const)(
     "does not let a %s rename or archive the workspace, in the app or the API",
     async (role) => {

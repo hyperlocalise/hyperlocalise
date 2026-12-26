@@ -14,9 +14,11 @@ import { and, desc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -152,10 +154,7 @@ async function openBehaviorSettings(page: Page, project: NativeProjectFixture) {
 }
 
 async function waitForSavedBehavior(page: Page) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(behaviorMessages.saved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Turns "Allow source text editing" on or off in project settings. Turning it off asks first. */
@@ -270,6 +269,7 @@ describe("source text edited in the app and the next upload", () => {
     return approved;
   }
 
+  // @journey files.edit
   it(
     "keeps the edit when the original file or a change to another string is uploaded",
     async () => {
@@ -308,6 +308,7 @@ describe("source text edited in the app and the next upload", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.edit.same
   it(
     "takes the same change in the app and in the file as one, with no clash",
     async () => {
@@ -324,6 +325,7 @@ describe("source text edited in the app and the next upload", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.edit.clash
   it(
     "keeps the project's text on a clash, and reports it until the file gives way",
     async () => {
@@ -348,6 +350,7 @@ describe("source text edited in the app and the next upload", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.edit.clash
   it(
     "replaces the edit with the file's text once the setting is off",
     async () => {
@@ -369,6 +372,7 @@ describe("source text edited in the app and the next upload", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.edit.gone
   it(
     "hides an edited string the file no longer has, and brings it back with the edit",
     async () => {
@@ -387,6 +391,7 @@ describe("source text edited in the app and the next upload", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.edit.download
   it(
     "downloads the edited text for a string with no approved translation",
     async () => {

@@ -17,15 +17,33 @@ const {
   localizeAndStoreImageVariantMock,
   readStoredImageTextMock,
   getRepositorySourceFileVersionMock,
+  listGlossaryTermsMock,
+  projectSearchesGuidelinesMock,
+  knowledgeFlagMock,
 } = vi.hoisted(() => ({
   getImageVariantMock: vi.fn(),
   localizeAndStoreImageVariantMock: vi.fn(),
   readStoredImageTextMock: vi.fn(),
   getRepositorySourceFileVersionMock: vi.fn(),
+  listGlossaryTermsMock: vi.fn(),
+  projectSearchesGuidelinesMock: vi.fn(),
+  knowledgeFlagMock: vi.fn(),
 }));
 
 vi.mock("@/lib/file-storage/records", () => ({
   getRepositorySourceFileVersionForStoredFile: getRepositorySourceFileVersionMock,
+}));
+
+vi.mock("@/lib/glossary/query-glossary-terms", () => ({
+  listGlossaryTermsForProject: listGlossaryTermsMock,
+}));
+
+vi.mock("@/lib/knowledge-memory/live-project-guidelines", () => ({
+  projectSearchesGuidelines: projectSearchesGuidelinesMock,
+}));
+
+vi.mock("@/lib/flags/workspace-flags", () => ({
+  resolveWorkspaceKnowledgeFlag: knowledgeFlagMock,
 }));
 
 vi.mock("@/lib/projects/files/image-variant-service", () => ({
@@ -42,7 +60,10 @@ vi.mock("@/lib/agents/image-localization", () => ({
 }));
 
 import type { SandboxTranslationContext } from "@/lib/translation/domain";
-import { localizeImageVariantForJobStep } from "@/workflows/steps/translation-job";
+import {
+  localizeImageVariantForJobStep,
+  readImageSourceTextForJobStep,
+} from "@/workflows/steps/translation-job";
 
 const glossaryContext: SandboxTranslationContext = {
   projectName: "Project",
@@ -154,4 +175,37 @@ describe("localizeImageVariantForJobStep", () => {
     expect(readStoredImageTextMock).not.toHaveBeenCalled();
     expect(output).toMatchObject({ glossaryChecked: false, glossaryFailures: [] });
   });
+});
+
+describe("readImageSourceTextForJobStep", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    readStoredImageTextMock.mockResolvedValue({ ok: true, value: "Trade Futures" });
+  });
+
+  it.each([
+    { glossary: true, knowledge: false, guidelines: false, extracts: true },
+    { glossary: false, knowledge: true, guidelines: true, extracts: true },
+    { glossary: false, knowledge: true, guidelines: false, extracts: false },
+    { glossary: false, knowledge: false, guidelines: true, extracts: false },
+  ])(
+    "reads the pixels only when the text is matched against something: %o",
+    async ({ glossary, knowledge, guidelines, extracts }) => {
+      listGlossaryTermsMock.mockResolvedValue(glossary ? [{ sourceTerm: "Futures" }] : []);
+      knowledgeFlagMock.mockResolvedValue(knowledge);
+      projectSearchesGuidelinesMock.mockResolvedValue(guidelines);
+
+      await readImageSourceTextForJobStep({
+        organizationId: "org_1",
+        projectId: "project_1",
+        storedFileId: "file_source",
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR"],
+      });
+
+      expect(readStoredImageTextMock).toHaveBeenCalledWith(
+        expect.objectContaining({ allowExtraction: extracts }),
+      );
+    },
+  );
 });

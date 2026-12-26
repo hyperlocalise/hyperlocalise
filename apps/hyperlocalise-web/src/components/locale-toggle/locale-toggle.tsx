@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FlagEmoji } from "@/components/ui/language";
 import { useState } from "react";
 import { FormattedMessage } from "react-intl";
 
@@ -38,10 +39,10 @@ export function LocaleToggle() {
               variant="outline"
               size="icon-sm"
               shape="pill"
-              className="text-base leading-none"
+
               onClick={() => setDialogOpen(true)}
             >
-              <span aria-hidden="true">{getAppLocaleFlagEmoji(activeLocale)}</span>
+              <FlagEmoji>{getAppLocaleFlagEmoji(activeLocale)}</FlagEmoji>
               <VisuallyHidden>
                 <FormattedMessage {...localeToggleMessages.changeLanguage} />
               </VisuallyHidden>

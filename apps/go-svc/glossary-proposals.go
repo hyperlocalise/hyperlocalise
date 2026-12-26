@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -214,9 +215,9 @@ const glossaryOpenProposalSQL = `t.archived_at is null and c.archived_at is null
 and not (t.locale=g.source_locale and c.review_status='proposed' and exists(
     select 1 from glossary_terms o where o.concept_id=t.concept_id and o.archived_at is null and o.review_status='proposed' and o.locale<>g.source_locale))`
 
-func (api *glossaryAPI) countGlossaryProposals(ctx context.Context, glossaryID string) (int, error) {
+func (api *glossaryAPI) countGlossaryProposals(ctx context.Context, g glossaryRecord) (int, error) {
 	var count int
-	err := api.pool.QueryRow(ctx, `select count(*) from glossary_terms t join glossary_concepts c on c.id=t.concept_id join glossaries g on g.id=t.glossary_id where t.glossary_id=$1 and `+glossaryOpenProposalSQL, glossaryID).Scan(&count)
+	err := api.pool.QueryRow(ctx, `select count(*) from glossary_terms t join glossary_concepts c on c.id=t.concept_id join glossaries g on g.id=t.glossary_id where t.glossary_id=$1 and ($2::text[] is null or t.locale=any($2)) and `+glossaryOpenProposalSQL, g.ID, g.readLocales).Scan(&count)
 	return count, err
 }
 
@@ -233,6 +234,9 @@ func (api *glossaryAPI) listGlossaryProposals(r *http.Request, _ glossaryActor, 
 		args = append(args, value)
 		where += ` and ` + strings.ReplaceAll(clause, "?", "$"+strconv.Itoa(len(args)))
 	}
+	if g.readLocales != nil {
+		add(`t.locale=any(?::text[])`, g.readLocales)
+	}
 	query := r.URL.Query()
 	if locale := strings.ReplaceAll(trimGlossaryInput(query.Get("locale")), "_", "-"); locale != "" {
 		add(`t.locale=?`, locale)
@@ -247,7 +251,7 @@ func (api *glossaryAPI) listGlossaryProposals(r *http.Request, _ glossaryActor, 
 		return nil, 0, invalidGlossary()
 	}
 	if search := trimGlossaryInput(query.Get("search")); search != "" {
-		add(`(t.term ilike ? or c.primary_term ilike ?)`, "%"+search+"%")
+		add(`(t.term ilike ? or c.primary_term ilike ?)`, containsPattern(search))
 	}
 	from := ` from glossary_terms t join glossary_concepts c on c.id=t.concept_id join glossaries g on g.id=t.glossary_id left join users u on u.id=t.created_by_user_id where ` + where
 	var total int
@@ -391,7 +395,7 @@ func (api *glossaryAPI) reviewGlossaryProposals(r *http.Request, actor glossaryA
 		return nil, 0, err
 	}
 	api.bumpGlossaryCache(ctx, actor, g.ID)
-	if err := sendNotifications(ctx, api.pool, glossaryReviewNotifications(actor, g, payload, reviewed)); err != nil {
+	if err := queries.Send(ctx, api.pool, glossaryReviewNotifications(actor, g, payload, reviewed)); err != nil {
 		// The review is saved; a missing inbox notice must not make the client retry it.
 		slog.WarnContext(ctx, "glossary_review_notification_failed", "organization_id", actor.organizationID, "glossary_id", g.ID, "error", err)
 	}
@@ -401,7 +405,7 @@ func (api *glossaryAPI) reviewGlossaryProposals(r *http.Request, actor glossaryA
 			skipped = append(skipped, id)
 		}
 	}
-	remaining, err := api.countGlossaryProposals(ctx, g.ID)
+	remaining, err := api.countGlossaryProposals(ctx, g)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -494,7 +498,7 @@ returning `+glossaryTermColumns, g.ID, conceptIDs, g.SourceLocale, payload.revie
 
 // glossaryReviewNotifications tells each proposer, once per review, what became of their
 // proposals.
-func glossaryReviewNotifications(actor glossaryActor, g glossaryRecord, payload glossaryReviewPayload, reviewed []reviewedGlossaryTerm) []notificationRow {
+func glossaryReviewNotifications(actor glossaryActor, g glossaryRecord, payload glossaryReviewPayload, reviewed []reviewedGlossaryTerm) []queries.Notification {
 	byProposer := map[string][]reviewedGlossaryTerm{}
 	order := []string{}
 	for _, item := range reviewed {
@@ -514,13 +518,13 @@ func glossaryReviewNotifications(actor glossaryActor, g glossaryRecord, payload 
 			excerpt = "Your proposal was rejected."
 		}
 	}
-	rows := make([]notificationRow, 0, len(order))
+	rows := make([]queries.Notification, 0, len(order))
 	for _, proposerID := range order {
 		first := byProposer[proposerID][0].term
-		rows = append(rows, notificationRow{
-			organizationID: actor.organizationID, glossaryID: g.ID, recipientUserID: proposerID, actorUserID: actor.userID,
-			notifType: notifType, dedupeKey: notifType + ":" + batch,
-			payload: map[string]any{
+		rows = append(rows, queries.Notification{
+			OrganizationID: actor.organizationID, GlossaryID: g.ID, RecipientID: proposerID, ActorUserID: actor.userID,
+			Type: notifType, DedupeKey: notifType + ":" + batch,
+			Payload: map[string]any{
 				"issueTitle": first.Term, "glossaryId": g.ID, "glossaryName": g.Name, "conceptId": first.ConceptID,
 				"targetLocale": first.Locale, "proposalCount": len(byProposer[proposerID]),
 				"reasonCode": payload.ReasonCode, "reviewNote": payload.Note,

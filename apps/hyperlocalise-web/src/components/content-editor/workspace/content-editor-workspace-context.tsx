@@ -17,15 +17,15 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
-import type { ContentEditorWorkspaceState } from "@/components/content-editor/shared/types";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
+import type { ContentEditorWorkspaceState } from "@/packages/strings/describing-strings/string-types";
 
 import {
   ContentEditorWorkspaceOrchestrator,
   createCatWorkspace,
   type CreateCatWorkspaceOptions,
 } from "./content-editor-workspace-orchestrator";
-import type { ContentEditorLayoutPresetId } from "./views/content-editor-layout-presets";
+import type { ContentEditorLayoutPresetId } from "@/packages/content-editor/arranging-panels/starting-layouts";
 
 export const ContentEditorWorkspaceContext =
   createContext<ContentEditorWorkspaceOrchestrator | null>(null);

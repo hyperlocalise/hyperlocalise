@@ -103,33 +103,14 @@ export type GithubPullRequestReviewTask = {
 
 export type GithubPullRequestReviewQueue = JobQueue<GithubPullRequestReviewTask>;
 
-export type ProviderAgentTranslationEventData = {
-  agentRunId: string;
+export type IssueAgentReplyEventData = {
+  replyId: string;
   organizationId: string;
+  /** Which try this is. A later retry makes the earlier one stop. */
+  attempt: number;
 };
 
-export type ProviderAgentTranslationQueue = JobQueue<ProviderAgentTranslationEventData>;
-
-export type ProviderAgentQaEventData = {
-  agentRunId: string;
-  organizationId: string;
-};
-
-export type ProviderAgentQaQueue = JobQueue<ProviderAgentQaEventData>;
-
-export type ProviderAgentCommentEventData = {
-  agentRunId: string;
-  organizationId: string;
-};
-
-export type ProviderAgentCommentQueue = JobQueue<ProviderAgentCommentEventData>;
-
-export type ProviderAgentWritebackEventData = {
-  agentRunId: string;
-  organizationId: string;
-};
-
-export type ProviderAgentWritebackQueue = JobQueue<ProviderAgentWritebackEventData>;
+export type IssueAgentReplyQueue = JobQueue<IssueAgentReplyEventData>;
 
 export type GithubRepositoryAutomationQueue = JobQueue<{
   jobId: string;

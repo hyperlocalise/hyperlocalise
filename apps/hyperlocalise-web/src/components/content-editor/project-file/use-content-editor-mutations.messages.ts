@@ -16,9 +16,27 @@ import { defineMessages } from "react-intl";
 
 export const useContentEditorMutationsMessages = defineMessages({
   missingSegmentSourceFile: {
-    defaultMessage: "Cannot save because the segment source file is missing.",
-    id: "rPDum93Cv6",
+    defaultMessage: "Couldn't save. The segment's source file is missing.",
+    id: "HkkbcDJ5ii",
     description: "Error when a CAT mutation cannot resolve the segment source path",
+  },
+  sourceChangedSinceLoaded: {
+    defaultMessage:
+      "The source text changed after you opened it. Check the new source, then save or approve again.",
+    id: "1DbKVEsAbF",
+    description: "Shown when a save is refused because the string's source text changed first",
+  },
+  otherTextSavedBy: {
+    defaultMessage: "{name} saved “{text}” first. Save again to replace it.",
+    id: "9CB5uHdxOP",
+    description:
+      "Under one translation of several identical strings, after its save was refused. {name} is the person who saved first, {text} their translation",
+  },
+  otherTextSaved: {
+    defaultMessage: "Someone else saved “{text}” first. Save again to replace it.",
+    id: "CNXNEujtna",
+    description:
+      "Under one translation of several identical strings, after its save was refused, when it is not known who saved first. {text} is their translation",
   },
   translationChangedSinceLoaded: {
     defaultMessage:
@@ -41,48 +59,48 @@ export const useContentEditorMutationsMessages = defineMessages({
       "Button on the session-ended message that opens the sign-in page in a new tab, keeping the editor and its unsaved text open",
   },
   failedToSaveTranslation: {
-    defaultMessage: "Failed to save translation",
-    id: "Shd5zCFQ4K",
+    defaultMessage: "Couldn't save the translation",
+    id: "xK9nO6qYRI",
     description: "Fallback error when saving a CAT translation fails",
   },
   failedToPostComment: {
-    defaultMessage: "Failed to post comment",
-    id: "HznKjevFZV",
+    defaultMessage: "Couldn't post the comment",
+    id: "1jK5D89usJ",
     description: "Fallback error when posting a CAT comment fails",
   },
   failedToResolveIssue: {
-    defaultMessage: "Failed to resolve issue",
-    id: "AGTfsc7LIQ",
+    defaultMessage: "Couldn't resolve the issue",
+    id: "Lp4VpXlbSx",
     description: "Fallback error when resolving a CAT issue fails",
   },
   failedToEditImage: {
-    defaultMessage: "Failed to edit image",
-    id: "hxliLqIFq3",
+    defaultMessage: "Couldn't edit the image",
+    id: "YbGzayzldX",
     description: "Fallback error when an AI edit of a CAT image translation fails",
   },
   failedToRegenerateImage: {
-    defaultMessage: "Failed to regenerate image",
-    id: "g4IjA7F0HP",
+    defaultMessage: "Couldn't regenerate the image",
+    id: "2tuqu0YO1f",
     description: "Fallback error when regenerating a CAT image translation fails",
   },
   failedToUploadImage: {
-    defaultMessage: "Failed to upload image",
-    id: "RUamuSnsW6",
+    defaultMessage: "Couldn't upload the image",
+    id: "62EZwygapr",
     description: "Fallback error when uploading a CAT image translation fails",
   },
   failedToUpdateImageMode: {
-    defaultMessage: "Failed to update image mode",
-    id: "q7Osr9MF9k",
+    defaultMessage: "Couldn't update the image mode",
+    id: "73oK0JYtLI",
     description: "Fallback error when toggling treat-as-image mode fails",
   },
   failedToUpdateVideoMode: {
-    defaultMessage: "Failed to update video mode",
-    id: "VaRVOa2ruT",
+    defaultMessage: "Couldn't update the video mode",
+    id: "UcC0hUH7+p",
     description: "Fallback error when toggling treat-as-video mode fails",
   },
   failedToUpdateHiddenStrings: {
-    defaultMessage: "Failed to update hidden strings",
-    id: "1BOxhADmQk",
+    defaultMessage: "Couldn't update hidden strings",
+    id: "ZwTalP1XE4",
     description: "Fallback error when hiding or unhiding native CAT source strings fails",
   },
   cannotEditHiddenStringTranslation: {
@@ -98,43 +116,43 @@ export const useContentEditorMutationsMessages = defineMessages({
     description: "Error when saving a translation for a locked Content Editor segment",
   },
   failedToUpdateLockedStrings: {
-    defaultMessage: "Failed to update locked strings",
-    id: "dKnvI39kVF",
+    defaultMessage: "Couldn't update locked strings",
+    id: "Pw/s7jEjwW",
     description: "Fallback error when locking or unlocking CAT segments fails",
   },
   failedToUpdateTags: {
-    defaultMessage: "Failed to update tags",
-    id: "NhGl4rmXJw",
+    defaultMessage: "Couldn't update tags",
+    id: "inuiX4UlF2",
     description: "Fallback error when adding or removing tags on native strings fails",
   },
   failedToUpdateDesignUrl: {
-    defaultMessage: "Failed to update the design link",
-    id: "mPZhCM184R",
+    defaultMessage: "Couldn't update the design link",
+    id: "PogIzkuXhF",
     description: "Fallback error when setting or clearing a native string's design link fails",
   },
   failedToUpdateContext: {
-    defaultMessage: "Failed to update the context",
-    id: "eRqwNc8mJE",
+    defaultMessage: "Couldn't update the context",
+    id: "HDXhzeaFf4",
     description: "Fallback error when setting or clearing a native string's context note fails",
   },
   failedToUpdateMaxLength: {
-    defaultMessage: "Failed to update character limit",
-    id: "ElyQMTBOLz",
+    defaultMessage: "Couldn't update the character limit",
+    id: "g/RVea0mJj",
     description: "Fallback error when updating a native segment max length fails",
   },
   failedToUpdateSourceText: {
-    defaultMessage: "Unable to save source text",
-    id: "ZOxMtkQ8RM",
+    defaultMessage: "Couldn't save the source text",
+    id: "rEWPrFf/05",
     description: "Fallback error when saving a string's source text in the content editor fails",
   },
   failedToSplitSegment: {
-    defaultMessage: "Unable to split the segment",
-    id: "aDiwMZmUZm",
+    defaultMessage: "Couldn't split the segment",
+    id: "OjKrM0wEqs",
     description: "Fallback error when splitting a segment in the content editor fails",
   },
   failedToJoinSegments: {
-    defaultMessage: "Unable to join the segments",
-    id: "jOJtyfykAP",
+    defaultMessage: "Couldn't join the segments",
+    id: "P9Czh03f9f",
     description:
       "Fallback error when joining a segment with the next one in the content editor fails",
   },

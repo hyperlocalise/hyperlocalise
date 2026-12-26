@@ -10,7 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { capabilities, modelChoiceSchema } from "@/lib/providers/shared/model-preferences";
+import {
+  llmCapabilities,
+  llmModelChoiceSchema,
+  modelChoiceSchema,
+  ownKeyMachineTranslationEngines,
+  type ModelPreferenceUpdate,
+} from "@/lib/providers/shared/model-preferences";
 import { z } from "zod";
 
 import {
@@ -19,10 +25,32 @@ import {
   llmProviderContentEditoralog,
 } from "@/lib/providers/shared/catalog";
 
-export const preferenceSchema = z.object({
-  capability: z.enum(capabilities),
-  choice: modelChoiceSchema,
+/** Only translation, of all languages or of one, can be set to a machine translation engine. */
+export const preferenceSchema = z.discriminatedUnion("capability", [
+  z.object({ capability: z.literal("translation"), choice: modelChoiceSchema }),
+  z.object({
+    capability: z.literal("translationByLocale"),
+    locale: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z]{2,8}(?:[-_][A-Za-z0-9]{1,8})*$/)
+      .max(32),
+    /** Null goes back to the workspace's translation model. */
+    choice: modelChoiceSchema.nullable(),
+  }),
+  z.object({ capability: z.enum(llmCapabilities), choice: llmModelChoiceSchema }),
+]) satisfies z.ZodType<ModelPreferenceUpdate>;
+
+const ownKeyEngineProviderSchema = z.enum(
+  ownKeyMachineTranslationEngines.map((engine) => engine.provider),
+);
+/** The workspace's own key for a machine translation engine. */
+export const updateEngineKeyBodySchema = z.object({
+  provider: ownKeyEngineProviderSchema,
+  apiKey: z.string().trim().min(1, "API key is required.").max(4096),
 });
+export const deleteEngineKeyQuerySchema = z.object({ provider: ownKeyEngineProviderSchema });
+
 export const updateProviderCredentialBodySchema = z
   .object({
     provider: llmProviderSchema,

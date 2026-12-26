@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createAiActionCostRoutes } from "@/api/routes/ai-action-cost/ai-action-cost.route";
+import { createAccountSyncsRoutes } from "./routes/account-syncs/account-syncs.route";
 import { createPublicJobTemplateRoutes } from "@/api/routes/job-template/public-job-template.route";
 import { Hono } from "hono";
 
@@ -17,10 +19,6 @@ import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import type {
   EngineSetupQueue,
   JobQueue,
-  ProviderAgentCommentQueue,
-  ProviderAgentQaQueue,
-  ProviderAgentTranslationQueue,
-  ProviderAgentWritebackQueue,
   TranslationFileImportQueue,
   TranslationJobEventData,
   ProjectContentSyncQueue,
@@ -34,6 +32,7 @@ import { authRoutes } from "./routes/auth/auth.route";
 import { createConversationRoutes } from "./routes/conversation/conversation.route";
 import { createCanvaConnectionRoutes } from "./routes/canva-connection/canva-connection.route";
 import { createContentfulConnectionRoutes } from "./routes/contentful-connection/contentful-connection.route";
+import { createZendeskConnectionRoutes } from "./routes/zendesk-connection/zendesk-connection.route";
 import { createMcpServerConnectionRoutes } from "./routes/mcp-server-connection/mcp-server-connection.route";
 import { createSemrushConnectionRoutes } from "./routes/semrush-connection/semrush-connection.route";
 import { createZernioConnectionRoutes } from "./routes/zernio-connection/zernio-connection.route";
@@ -49,6 +48,7 @@ import { createPublicTranslationSourceRoutes } from "./routes/public-files/publi
 import { createPublicImageRoutes } from "./routes/public-images/public-images.route";
 import { createPublicJobRoutes } from "./routes/public-jobs/public-jobs.route";
 import { createPublicTranslationRoutes } from "./routes/public-translations/public-translations.route";
+import { createSlackDirectMessagesRoutes } from "./routes/slack-direct-messages/slack-direct-messages.route";
 import { createSlackOAuthRoutes } from "./routes/slack-oauth/slack-oauth.route";
 import { createFileRoutes } from "./routes/file/file.route";
 import { createAutomationAssistantRoutes } from "./routes/workspace-automation/automation-assistant.route";
@@ -60,17 +60,12 @@ import { createVisualWorkflowBatchRoutes } from "./routes/visual-workflow-batche
 import { createVisualWorkflowScopeRoutes } from "./routes/visual-workflow-scope/visual-workflow-scope.route";
 import { createExternalTmsProviderCredentialRoutes } from "./routes/external-tms-provider-credential/external-tms-provider-credential.route";
 import { createTmsProviderRoutes } from "./routes/tms-provider/tms-provider.route";
-import { createTmsAgentAutomationRoutes } from "./routes/tms-agent-automation/tms-agent-automation.route";
 import { createTmsDashboardSummaryRoutes } from "./routes/tms-dashboard-summary/tms-dashboard-summary.route";
 import { createWebhookEndpointRoutes } from "./routes/webhook-endpoint/webhook-endpoint.route";
 import { createHumanApprovalRoutes } from "./routes/human-approval/human-approval.route";
 
 export type OrgScopedRouteOptions = {
   jobQueue: JobQueue<TranslationJobEventData>;
-  providerAgentTranslationQueue: ProviderAgentTranslationQueue;
-  providerAgentQaQueue: ProviderAgentQaQueue;
-  providerAgentCommentQueue: ProviderAgentCommentQueue;
-  providerAgentWritebackQueue: ProviderAgentWritebackQueue;
   fileStorageAdapter?: FileStorageAdapter;
   translationFileImportQueue?: TranslationFileImportQueue;
   translationQaScanQueue?: TranslationQaScanQueue;
@@ -99,7 +94,10 @@ export function createPublicApiRoutes(options: PublicApiRouteOptions) {
       createPublicTranslationRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
     )
     .route("/projects", createPublicTranslationSourceRoutes())
-    .route("/projects", createPublicImageRoutes());
+    .route(
+      "/projects",
+      createPublicImageRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
+    );
 }
 
 export function createOrgInboxRoutes(options: OrgScopedRouteOptions) {
@@ -139,19 +137,14 @@ export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {
     .route("/visual-workflow-slack-channels", createVisualWorkflowSlackChannelsRoutes())
     .route("/visual-workflow-batches", createVisualWorkflowBatchRoutes())
     .route("/visual-workflow-scope", createVisualWorkflowScopeRoutes())
-    .route("/language-groups", createLanguageGroupRoutes());
+    .route("/language-groups", createLanguageGroupRoutes())
+    .route("/ai-action-costs", createAiActionCostRoutes());
 }
 
-export function createOrgTmsRoutes(options: OrgScopedRouteOptions) {
+export function createOrgTmsRoutes() {
   return new Hono()
     .route("/external-tms-provider-credential", createExternalTmsProviderCredentialRoutes())
-    .route(
-      "/tms-provider",
-      createTmsProviderRoutes({
-        providerAgentTranslationQueue: options.providerAgentTranslationQueue,
-      }),
-    )
-    .route("/tms-agent-automation", createTmsAgentAutomationRoutes())
+    .route("/tms-provider", createTmsProviderRoutes())
     .route("/tms-dashboard-summary", createTmsDashboardSummaryRoutes())
     .route("/provider-credential", createProviderCredentialRoutes());
 }
@@ -159,6 +152,8 @@ export function createOrgTmsRoutes(options: OrgScopedRouteOptions) {
 export function createOrgIntegrationsRoutes() {
   return new Hono()
     .route("/contentful-connections", createContentfulConnectionRoutes())
+    .route("/zendesk-connections", createZendeskConnectionRoutes())
+    .route("/account-syncs", createAccountSyncsRoutes())
     .route("/mcp-server-connections", createMcpServerConnectionRoutes())
     .route("/semrush-connections", createSemrushConnectionRoutes())
     .route("/zernio-connections", createZernioConnectionRoutes())
@@ -169,6 +164,7 @@ export function createOrgAgentsRoutes() {
   return new Hono()
     .route("/agent-slack", createAgentSlackRoutes())
     .route("/slack-connect", createSlackConnectRoutes())
+    .route("/slack-direct-messages", createSlackDirectMessagesRoutes())
     .route("/github-installation", createGithubInstallationRoutes())
     .route("/gitlab", createGitlabRoutes());
 }
@@ -189,7 +185,7 @@ export function createOrgScopedAppRoutes(options: OrgScopedRouteOptions) {
     .route("/", createOrgInboxRoutes(options))
     .route("/", createOrgKnowledgeRoutes(options))
     .route("/", createOrgProjectsRoutes(options))
-    .route("/", createOrgTmsRoutes(options))
+    .route("/", createOrgTmsRoutes())
     .route("/", createOrgIntegrationsRoutes())
     .route("/", createOrgAgentsRoutes())
     .route("/", createOrgWorkspaceRoutes(options));

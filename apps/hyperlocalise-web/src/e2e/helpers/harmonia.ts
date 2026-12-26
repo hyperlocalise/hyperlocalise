@@ -80,6 +80,8 @@ export async function openHarmoniaFile(
     onError,
     close: () => client.close(),
     text: (keyId: string) => view?.rows.get(keyId)?.text,
+    /** How far the rows can be trusted, or undefined before the first answer. */
+    status: () => view?.status,
     /** Waits until this person sees the text, and nothing they typed is still on its way. */
     async sees(keyId: string, text: string) {
       await vi.waitFor(() => {

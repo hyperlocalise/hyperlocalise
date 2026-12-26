@@ -33,6 +33,20 @@ const (
 	ExportVisibleProjectsAll    = "all"
 )
 
+// ExportOptionReadLocales is the export attempt option go-svc sets to the target languages the
+// person exporting may read. It is absent when they may read every language.
+const ExportOptionReadLocales = "readLocales"
+
+// An export of a selection has one of these attempt options: the chosen entries' IDs, or the entry
+// list's filters for every entry that matches them. go-svc checks both. Its message has
+// ExportSelectionSchemaVersion, so a worker that does not know the options refuses it and does not
+// export the whole memory.
+const (
+	ExportOptionEntryIDs         = "entryIds"
+	ExportOptionFilters          = "filters"
+	ExportSelectionSchemaVersion = 2
+)
+
 // ExportMetadata is the optional fields an export includes.
 type ExportMetadata struct {
 	// Keys includes string keys and the external keys that identify entries on re-import.

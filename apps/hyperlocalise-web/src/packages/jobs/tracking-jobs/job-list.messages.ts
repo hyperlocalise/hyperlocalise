@@ -1,0 +1,60 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { defineMessages } from "react-intl";
+
+export const jobListMessages = defineMessages({
+  loadingAria: {
+    defaultMessage: "Loading jobs",
+    id: "Hsz2q13V4l",
+    description: "Accessible label while the grouped jobs list is loading",
+  },
+  selectGroupAria: {
+    defaultMessage: "Select all jobs, {date}",
+    id: "TeXNRwsBbY",
+    description: "Accessible label for the checkbox that selects every job in a date group",
+  },
+  selectJobAria: {
+    defaultMessage: "Select {name}",
+    id: "Pam6AR0JIw",
+    description: "Accessible label for the checkbox that selects one job in the jobs list",
+  },
+  today: { defaultMessage: "Today", id: "br4rTAOxx8", description: "Jobs list label for Today" },
+  yesterday: {
+    defaultMessage: "Yesterday",
+    id: "Zf9/UmdrE9",
+    description: "Jobs list label for Yesterday",
+  },
+  previousWeek: {
+    defaultMessage: "Previous 7 days",
+    id: "3E3aa24nrB",
+    description: "Jobs list label for Previous 7 days",
+  },
+  older: { defaultMessage: "Older", id: "i7jUi/9j+f", description: "Jobs list label for Older" },
+  kindWithTaskId: {
+    defaultMessage: "{kind} · {taskId}",
+    id: "Ckw9uq26zb",
+    description: "Job kind and task identifier shown under the job name",
+  },
+  workspaceFallback: {
+    defaultMessage: "Workspace",
+    id: "3n0F65flH2",
+    description: "Fallback label when a job has no project name",
+  },
+  otherGroup: {
+    defaultMessage: "Other",
+    id: "6pQorrKihX",
+    description: "Status label for jobs with an unrecognized status",
+  },
+});

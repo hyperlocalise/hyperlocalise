@@ -12,9 +12,9 @@
  */
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
   serializeAdvancedQueueFilter,
   type ContentEditorAdvancedQueueFilter,
@@ -142,6 +142,7 @@ const IDLE_RESULT: LinkedSegmentSeekResult = { settled: true, foundKey: null, li
 export function useContentEditorLinkedSegmentSeek(input: {
   /** The key or id from the link's `segment` parameter; null when no link is being opened. */
   linkKey: string | null;
+  failures: ContentEditorFailures;
   /** Changes when another file or locale is opened, which starts a new seek. */
   scopeIdentity: string;
   /** The rows loaded so far, as the queue pages hold them. */
@@ -182,6 +183,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
 
   const {
     linkKey,
+    failures,
     segments,
     ready,
     hasMore,
@@ -204,11 +206,15 @@ export function useContentEditorLinkedSegmentSeek(input: {
       state.done = true;
       setResult({ identity, value: { settled: true, foundKey, linkSearch } });
     };
-    const toastFound = () => {
+    const tellFound = () => {
       if (state.triedHidden) {
-        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringHidden));
+        failures.results.tellOnPage(
+          intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringHidden),
+        );
       } else if (state.clearedFilters) {
-        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringFilterCleared));
+        failures.results.tellOnPage(
+          intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringFilterCleared),
+        );
       }
     };
 
@@ -233,7 +239,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
       if (!ready) return;
       if (row) {
         settle(state.confirmingKey, state.confirmingKey);
-        toastFound();
+        tellFound();
         return;
       }
       if (canReadMore) {
@@ -267,7 +273,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
         if (!row) return;
         if (search.trim() === row.key || state.keySearchFailed) {
           settle(row.key, search.trim());
-          toastFound();
+          tellFound();
           return;
         }
         // Found by id or in the whole list: search for its key, so the list shows it alone.
@@ -321,11 +327,15 @@ export function useContentEditorLinkedSegmentSeek(input: {
         settle(null, "");
         // Leave the full list, not the empty Hidden list the last try left.
         if (state.triedHidden) setQueueAdvanced(scopeOnly(queueAdvanced));
-        toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotFound));
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotOpened),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotFound),
+        });
         return;
       }
     }
   }, [
+    failures,
     hasMore,
     intl,
     linkKey,

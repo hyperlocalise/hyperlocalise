@@ -10,25 +10,28 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import {
+  BookmarkIcon,
   CircleDashedIcon,
   ColumnsIcon,
   FileCodeIcon,
-  GlobeHemisphereWestIcon,
+  GlobeIcon,
   KanbanIcon,
   ListBulletsIcon,
   RobotIcon,
   SidebarSimpleIcon,
-  BookmarkSimpleIcon,
   TagIcon,
   TranslateIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -40,17 +43,26 @@ import {
   type ViewToolbarViewItem,
 } from "@/components/ui/view-toolbar";
 
-const meta: Meta<typeof ViewToolbar> = {
+const meta = {
   title: "UI/ViewToolbar",
   component: ViewToolbar,
+  subcomponents: {
+    ViewToolbarViews,
+    ViewToolbarControls,
+    ViewToolbarFilterMenu,
+    ViewToolbarDisplayMenu,
+    ViewToolbarActiveFilters,
+  },
+  tags: ["autodocs"],
+  argTypes: { children: { control: false } },
   parameters: {
     layout: "fullscreen",
   },
-};
+} satisfies Meta<typeof ViewToolbar>;
 
 export default meta;
 
-type Story = StoryObj<typeof ViewToolbar>;
+type Story = StoryObj<typeof meta>;
 
 function ContentEditorStoryDemo() {
   const [views, setViews] = useState<ViewToolbarViewItem[]>([
@@ -67,7 +79,7 @@ function ContentEditorStoryDemo() {
       id: "saved-jp-plurals",
       label: "Japanese Plurals & QA",
       kind: "saved",
-      icon: <BookmarkSimpleIcon className="size-3.5" weight="duotone" aria-hidden />,
+      icon: <BookmarkIcon className="size-3.5" weight="duotone" aria-hidden />,
     },
   ]);
   const [selectedViewId, setSelectedViewId] = useState("all");
@@ -165,11 +177,7 @@ function ContentEditorStoryDemo() {
           views={views}
           selectedViewId={selectedViewId}
           onSelectView={setSelectedViewId}
-          onSaveView={(name) => {
-            const id = `saved-${Date.now()}`;
-            setViews((prev) => [...prev, { id, label: name, kind: "saved" }]);
-            setSelectedViewId(id);
-          }}
+          onNewView={() => {}}
           onDeleteSavedView={(id) => {
             setViews((prev) => prev.filter((v) => v.id !== id));
             if (selectedViewId === id) setSelectedViewId("all");
@@ -272,16 +280,12 @@ function ContentEditorStoryDemo() {
             aria-label="Toggle TM & Glossary panel"
             aria-pressed={railOpen}
             onClick={() => setRailOpen((v) => !v)}
-            className="rounded-full"
+            shape="pill"
           >
             <SidebarSimpleIcon weight={railOpen ? "duotone" : "regular"} aria-hidden />
           </Button>
           <span className="ms-1 hidden items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 font-mono text-2xs text-muted-foreground sm:inline-flex">
-            <GlobeHemisphereWestIcon
-              className="size-3.5 text-primary"
-              weight="duotone"
-              aria-hidden
-            />
+            <GlobeIcon className="size-3.5 text-primary" weight="duotone" aria-hidden />
             ja-JP
           </span>
         </ViewToolbarControls>
@@ -301,16 +305,13 @@ function ContentEditorStoryDemo() {
   );
 }
 
-export const ContentEditor: Story = {
-  render: () => <ContentEditorStoryDemo />,
-};
-
-export const WorkspaceList: Story = {
+/** Views at the start and controls at the end. Most lists need no more. */
+export const Default: Story = {
   render: () => {
     const [selectedView, setSelectedView] = useState("all");
     const [layout, setLayout] = useState<"list" | "board">("list");
     return (
-      <div className="min-h-64 bg-background">
+      <div className="bg-background">
         <ViewToolbar>
           <ViewToolbarViews
             views={[
@@ -346,7 +347,133 @@ export const WorkspaceList: Story = {
   },
 };
 
+/** With filters, saved views and more ways to show the segments. */
+export const ContentEditor: Story = {
+  render: () => <ContentEditorStoryDemo />,
+};
+
+/**
+ * People save the filters they use often as a view. **New view** opens a form for its name, icon and
+ * color, and becomes **Save view** while filters are on that no view holds. A view that was opened and
+ * then changed gets a dot and an Update button. After a few, the rest are in a menu. In a feature,
+ * `ViewToolbarSavedViews` and `SavedViewEditor` in `src/packages/workspace/saving-views` do all this.
+ */
+export const SavedViews: Story = {
+  render: () => {
+    const [selected, setSelected] = useState("mine");
+    return (
+      <ViewToolbar>
+        <ViewToolbarViews
+          views={[
+            { id: "mine", label: "Mine", kind: "system" },
+            { id: "all", label: "All open", kind: "system" },
+            { id: "s1", label: "Urgent in Japanese", kind: "saved", changed: selected !== "s1" },
+            { id: "s2", label: "Glossary violations", kind: "saved" },
+            { id: "s3", label: "Waiting for a client", kind: "saved" },
+            { id: "s4", label: "QA failures", kind: "saved" },
+            { id: "s5", label: "Checkout", kind: "saved" },
+            { id: "s6", label: "Release 2.4", kind: "saved" },
+            { id: "s7", label: "Source mistakes", kind: "saved" },
+          ]}
+          selectedViewId={selected}
+          onSelectView={setSelected}
+          onNewView={() => {}}
+          hasUnsavedState={selected !== "s1"}
+          onUpdateSavedView={() => {}}
+          onRenameSavedView={() => {}}
+          onDeleteSavedView={() => {}}
+        />
+      </ViewToolbar>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: "2 more" }));
+    await userEvent.click(await body.findByRole("menuitem", { name: "Release 2.4" }));
+    // A view picked from the menu joins the bar, where it has its own menu.
+    await expect(
+      await canvas.findByRole("button", { name: "Release 2.4", pressed: true }),
+    ).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Options for Release 2.4" }));
+    await userEvent.click(await body.findByRole("menuitem", { name: "Rename" }));
+    const field = await canvas.findByRole("textbox", { name: "Rename Release 2.4" });
+    // Focus stays in the field after the menu has closed.
+    await waitFor(() => expect(body.queryByRole("menu")).toBeNull());
+    await waitFor(() => expect(field).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+
+    await expect(canvas.getByRole("button", { name: "Update “Urgent in Japanese”" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Save as new view" })).toBeVisible();
+  },
+};
+
+/** The saved views didn't load. */
+export const SavedViewsFailed: Story = {
+  render: () => (
+    <ViewToolbar>
+      <ViewToolbarViews
+        views={[{ id: "all", label: "All open", kind: "system" }]}
+        selectedViewId="all"
+        onSelectView={() => {}}
+        onRetrySavedViews={() => {}}
+      />
+    </ViewToolbar>
+  ),
+};
+
+/** `variant="page"` lines the controls up with the content of a padded page. */
+export const OnAPage: Story = {
+  render: () => (
+    <Box padding="3u">
+      <ViewToolbar variant="page">
+        <ViewToolbarViews
+          views={[
+            { id: "all", label: "All releases", kind: "system" },
+            { id: "live", label: "Live", kind: "system" },
+          ]}
+          selectedViewId="all"
+          onSelectView={() => {}}
+        />
+        <ViewToolbarControls>
+          <ViewToolbarFilterMenu
+            categories={[
+              {
+                id: "locale",
+                label: "Language",
+                options: [{ value: "ja-JP", label: "Japanese" }],
+              },
+            ]}
+            selectedValues={{ locale: ["ja-JP"] }}
+            onToggleValue={() => {}}
+            activeCount={1}
+          />
+        </ViewToolbarControls>
+      </ViewToolbar>
+      <ViewToolbarActiveFilters
+        variant="page"
+        filters={[
+          { id: "locale", field: "locale", fieldLabel: "Language", valueLabel: "Japanese" },
+        ]}
+        onRemove={() => {}}
+        onClearAll={() => {}}
+      />
+      <Text>Release 2.4 is live in 12 languages.</Text>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const content = canvas.getByText("Release 2.4 is live in 12 languages.");
+    const start = Math.round(content.getBoundingClientRect().left);
+    const view = canvas.getByRole("button", { name: "All releases" });
+    await expect(Math.round(view.getBoundingClientRect().left)).toBe(start);
+    const bar = canvas.getByRole("banner");
+    await expect(Math.round(bar.getBoundingClientRect().left)).toBe(start);
+    await expect(getComputedStyle(bar).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  },
+};
+
 export const WorstCaseStressTest: Story = {
+  tags: ["!autodocs"],
   render: () => {
     const [selectedView, setSelectedView] = useState("saved-long");
     return (
@@ -366,7 +493,7 @@ export const WorstCaseStressTest: Story = {
             ]}
             selectedViewId={selectedView}
             onSelectView={setSelectedView}
-            onSaveView={() => {}}
+            onNewView={() => {}}
             onDeleteSavedView={() => {}}
           />
           <ViewToolbarControls>
