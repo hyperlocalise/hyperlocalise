@@ -168,6 +168,21 @@ eval_env = {
     "EVAL_QUEUE_URL": f"{queue_base_url}/eval",
     "EVAL_MAX_RECEIVES": "3",
 }
+# Slow actions, such as merging a branch.
+operations_env = {
+    **storage_env,
+    "OBJECT_STORAGE_LOCATIONS": "s3-files",
+    "OBJECT_STORAGE_S3_FILES_PROVIDER": "s3",
+    "OBJECT_STORAGE_S3_FILES_USE_PATH_STYLE": "true",
+    "OPERATIONS_QUEUE_URL": f"{queue_base_url}/operations",
+    # It downloads glossaries and memories from a TMS, and sends their lost runs again.
+    "GLOSSARY_INTERCHANGE_QUEUE_URL": f"{queue_base_url}/glossary-interchange",
+    "MEMORY_INTERCHANGE_QUEUE_URL": f"{queue_base_url}/memory-interchange",
+    # The web app gives it the tokens of the TMS.
+    "HYPERLOCALISE_WEB_INTERNAL_URL": env["E2E_WEB_INTERNAL_URL"],
+    "WORKOS_COOKIE_PASSWORD_ARN": cookie_password_arn,
+    "WORKOS_COOKIE_PASSWORD_KEY": "PASSWORD",
+}
 sweeper_env = {
     **database_env,
     "FILE_TRANSLATION_CHUNK_QUEUE_URL": f"{queue_base_url}/file-translation-chunk",
@@ -225,7 +240,7 @@ def deploy_worker(name, timeout, batch_size, environment, retry_after=None, trie
     )
 
 
-with ThreadPoolExecutor(max_workers=11) as pool:
+with ThreadPoolExecutor(max_workers=12) as pool:
     deployments = [
         # Each timeout is longer than the one in the worker's main.go.
         pool.submit(deploy_worker, "activity-log", 60, 10, database_env),
@@ -240,6 +255,8 @@ with ThreadPoolExecutor(max_workers=11) as pool:
         pool.submit(deploy_worker, "file-translation-finish", 900, 1, finish_env, 30, 2),
         # Production also invokes this one every few minutes, to find lost work. Here only a test does.
         pool.submit(deploy_worker, "eval", 300, 1, eval_env),
+        # Production also invokes this one every minute, to send lost messages again.
+        pool.submit(deploy_worker, "operations", 900, 1, operations_env, None, 5),
         # Production runs the sweeper every 5 minutes. Here only a test invokes it.
         pool.submit(deploy_function, "file-translation-sweeper", 120, sweeper_env),
         pool.submit(deploy_function, "memory-match", 180, database_env),
