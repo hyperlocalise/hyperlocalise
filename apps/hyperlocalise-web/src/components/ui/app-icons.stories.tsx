@@ -82,6 +82,7 @@ export const Features: Story = {
         named("JobsIcon", "Jobs"),
         named("QueriesIcon", "Queries"),
         named("QaIcon", "QA"),
+        named("UxAuditIcon", "UX audit"),
         named("ContentEditorIcon", "Content editor"),
         named("ProjectFilesIcon", "Files"),
         named("BranchesIcon", "Branches"),

@@ -20,6 +20,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The selected icon of a content editor rail, while its sidebar is open or collapsed. */
+@custom-variant rail-open (&:is([data-tabset]:is([data-tab-placement="left"], [data-tab-placement="right"]):not([data-tabset-collapsed]) [data-tab-selected]));
+@custom-variant rail-closed (&:is([data-tabset]:is([data-tab-placement="left"], [data-tab-placement="right"])[data-tabset-collapsed] [data-tab-selected]));
+
 /*
  * Windows has no flag emoji, so Chrome and Edge there show two letters. `--font-flag` names this
  * font after the ones that have flags, so only devices without them download it.

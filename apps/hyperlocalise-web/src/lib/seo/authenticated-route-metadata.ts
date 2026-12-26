@@ -89,6 +89,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "projectSync",
   "projects",
   "qa",
+  "uxAudit",
   "reports",
   "selectOrganization",
   "settings",
@@ -1037,6 +1038,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Translation quality reports for this workspace.",
       id: "TJ6FL9UC3N",
       description: "Document description for the workspace QA page",
+    },
+  },
+  uxAudit: {
+    title: {
+      defaultMessage: "UX audit",
+      id: "UX4QW9ZN2K",
+      description: "Document title for the page that checks a website as visitors from its markets",
+    },
+    description: {
+      defaultMessage: "See what gets in the way of visitors from each market.",
+      id: "UX5RX8YM3J",
+      description: "Document description for the UX audit page",
     },
   },
   reports: {

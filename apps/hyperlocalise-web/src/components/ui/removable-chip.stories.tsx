@@ -59,6 +59,20 @@ export const SettingValue: Story = {
   ),
 };
 
+/** Chips inside a field, in the text size of the form. */
+export const InsideField: Story = {
+  render: () => (
+    <Row spacing="0.75u" wrap="wrap" constrainChildren={false}>
+      <RemovableChip tone="secondary" size="large" removeLabel="Remove Germany" onRemove={fn()}>
+        Germany
+      </RemovableChip>
+      <RemovableChip tone="secondary" size="large" removeLabel="Remove Japan">
+        Japan
+      </RemovableChip>
+    </Row>
+  ),
+};
+
 /** A long value is cut off, and pointing at it shows the whole text. */
 export const LongValue: Story = {
   args: {

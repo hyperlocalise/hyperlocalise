@@ -294,6 +294,11 @@ export const aiUsageLabelsMessages = defineMessages({
     defaultMessage: "GitHub pull request reviews",
     description: "AI feature: automatic localisation reviews of GitHub pull requests",
   },
+  feature_ux_audit: {
+    defaultMessage: "UX audits",
+    id: "osC9Sg17Qg",
+    description: "AI feature: judging a website's pages as visitors from several markets see them",
+  },
   feature_image_text_extraction: {
     id: "BuGzwjOJQ6",
     defaultMessage: "Reading text in images",

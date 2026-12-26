@@ -12,6 +12,7 @@
     "**/*.test.ts",
     "**/*.test.tsx",
     "**/*.fixture.ts",
+    "**/*.fixture.tsx",
     "**/*-msw-handlers.ts",
     "**/*.stories.ts",
     "**/*.stories.tsx",
