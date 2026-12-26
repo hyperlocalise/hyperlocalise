@@ -2563,6 +2563,13 @@
       "when": 1798268140383,
       "tag": "0366_project_pins",
       "breakpoints": true
+    },
+    {
+      "idx": 367,
+      "version": "7",
+      "when": 1798274785725,
+      "tag": "0367_activity_reference_file_opens",
+      "breakpoints": true
     }
   ]
 }

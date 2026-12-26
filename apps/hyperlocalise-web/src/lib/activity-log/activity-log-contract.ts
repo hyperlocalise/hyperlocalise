@@ -120,6 +120,7 @@ export const LATER_ACTIVITY_EVENT_TYPES = [
   "job_released",
   "job_accepted",
   "job_declined",
+  "job_reference_file_opened",
   "automation_created",
   "automation_deleted",
   "automation_run_started",
@@ -641,6 +642,17 @@ export type ActivityPayloadByEventType = {
     projectId?: string;
     taskStep?: ActivityTaskStep;
   };
+  /**
+   * The first time a person read or downloaded a reference file of a job (go-svc
+   * `project-job-reference-file-opens.go`). The job's page tells managers who has opened it.
+   */
+  job_reference_file_opened: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    fileId: string;
+    fileName: string;
+  };
   automation_created: {
     automationId: string;
     name: string;
@@ -944,6 +956,7 @@ export type ActivityTargetKindByEventType = {
   job_released: "job";
   job_accepted: "job";
   job_declined: "job";
+  job_reference_file_opened: "job";
   automation_created: "automation";
   automation_deleted: "automation";
   automation_run_started: "automation";

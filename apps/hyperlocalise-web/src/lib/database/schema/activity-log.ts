@@ -67,6 +67,10 @@ export const organizationActivityEvents = pgTable(
     index("idx_organization_activity_events_org_experiment_created_at")
       .on(table.organizationId, table.targetId, table.createdAt, table.id)
       .where(sql`${table.targetKind} = 'hyperlab_experiment'`),
+    // Who opened a job's reference files, on the job's page.
+    index("idx_organization_activity_events_org_reference_file")
+      .on(table.organizationId, sql`(${table.payload}->>'fileId')`, table.createdAt)
+      .where(sql`${table.eventType} = 'job_reference_file_opened'`),
     // Last active on the Members page: one person's latest event.
     index("idx_organization_activity_events_org_actor_created_at").on(
       table.organizationId,

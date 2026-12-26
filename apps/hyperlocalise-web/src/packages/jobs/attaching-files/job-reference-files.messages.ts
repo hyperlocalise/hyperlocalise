@@ -27,6 +27,13 @@ export const jobReferenceFilesMessages = defineMessages({
     description:
       "Under the Reference files heading on a job's page. Steps are the jobs that follow each other, such as translate and proofread",
   },
+  descriptionForReaders: {
+    defaultMessage:
+      "To read, not to translate. Every step of this job has them. Managers see who opened a file.",
+    id: "lWsG2K+afk",
+    description:
+      "Under the Reference files heading on a job's page, for people who do the job. Steps are the jobs that follow each other, such as translate and proofread",
+  },
   newJobsHint: {
     defaultMessage: "To read, not to translate. Every job you create here gets them.",
     id: "sURfaWEmyQ",

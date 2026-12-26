@@ -18,6 +18,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -31,6 +32,7 @@ import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-fai
 import { jobManagerNoteMessages } from "@/packages/jobs/editing-jobs/job-manager-note.messages";
 import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { referenceFilesPanelMessages } from "@/packages/content-editor/reading-reference-files/reference-files-panel.messages";
+import { jobReferenceFileOpensMessages as opensMessages } from "@/packages/jobs/attaching-files/job-reference-file-opens.messages";
 import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
@@ -40,6 +42,7 @@ import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-d
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForActivityEvents } from "../helpers/activity-log-fixture";
 import { waitForDone } from "../helpers/done-mark";
 import { expectFailure } from "../helpers/failure-notice";
 import {
@@ -708,6 +711,81 @@ describe("the job page", () => {
           );
         expect(left).toEqual([{ name: "layout.txt" }]);
       }, SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey edit.reference > edit.reference.opened
+  it(
+    "shows a manager who has opened a job's reference file, and who hasn't yet",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Reference opens E2E");
+      const translator = await addTeammate(admin, project.organizationId, "translator", {
+        firstName: "Tess",
+        lastName: "Translator",
+      });
+      const reviewer = await addTeammate(admin, project.organizationId, "reviewer", {
+        firstName: "Rui",
+        lastName: "Reviewer",
+      });
+      await seedSourceFile(project, "app.json", [{ key: "hello", sourceText: "Hello", text: "" }]);
+      const dialog = await openCreateJobDialog(page, project, ["app.json"]);
+      await fillTitle(dialog, "Spring sale");
+      await pickTranslator(page, dialog, translator);
+      await pickProofreader(page, dialog, reviewer.displayName);
+      await pickReferenceFile(page, dialog, "brief.txt", "Keep it short.");
+      await submitCreateJob(dialog);
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      const jobs = await db
+        .select({ id: schema.jobs.id, kind: schema.jobs.kind })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.projectId, project.projectId));
+      const translation = jobs.find(({ kind }) => kind === "translation")!.id;
+      const nobody = page.getByRole("button", { name: uiText(opensMessages.nobody) });
+      await openJobPage(page, project, translation);
+      await nobody.waitFor({ timeout: UI_TIMEOUT_MS });
+
+      // The translator is told that managers see it, but not who did. Only their first download
+      // goes in the activity log.
+      await switchTo(page, translator);
+      await openJobPage(page, project, translation);
+      await page
+        .getByText(uiText(jobReferenceFilesMessages.descriptionForReaders))
+        .waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await nobody.count()).toBe(0);
+      for (let time = 0; time < 2; time++) {
+        const download = page.waitForEvent("download");
+        await page
+          .getByRole("button", {
+            name: uiText(jobReferenceFilesMessages.download, { name: "brief.txt" }),
+          })
+          .click({ timeout: UI_TIMEOUT_MS });
+        await download;
+        const [event] = await waitForActivityEvents(
+          project.organizationId,
+          "job_reference_file_opened",
+          1,
+        );
+        expect(event).toMatchObject({
+          actorUserId: translator.userId,
+          targetId: translation,
+          payload: { jobId: translation, fileName: "brief.txt" },
+        });
+      }
+
+      // The review is linked to the translation, so its reviewer is waited for too.
+      await page.context().clearCookies();
+      await loginAsIdentity(page, admin);
+      await openJobPage(page, project, translation);
+      await page
+        .getByRole("button", { name: uiText(opensMessages.openedBy, { opened: 1, total: 2 }) })
+        .click({ timeout: UI_TIMEOUT_MS });
+      const people = (heading: MessageDescriptor) =>
+        page.getByRole("group", { name: uiText(heading), exact: true });
+      await people(opensMessages.waiting).getByText(reviewer.displayName).waitFor();
+      await people(opensMessages.opened).getByText(translator.displayName).waitFor();
     },
     TEST_TIMEOUT_MS,
   );
