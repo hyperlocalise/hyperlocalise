@@ -91,6 +91,7 @@ func TestCORSMiddleware(t *testing.T) {
 	require.Contains(t, preflightRec.Header().Get("Access-Control-Allow-Headers"), "X-Iris-Thread-Id")
 	require.Contains(t, preflightRec.Header().Get("Access-Control-Allow-Headers"), "X-Iris-Thread-Title")
 	require.Equal(t, "Origin", preflightRec.Header().Get("Vary"))
+	require.Equal(t, "7200", preflightRec.Header().Get("Access-Control-Max-Age"))
 
 	denied := httptest.NewRequest(http.MethodOptions, "http://api.hyperlocalise.com/v1/orgs/acme/teams", nil)
 	denied.Header.Set("Origin", "https://evil.example")

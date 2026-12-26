@@ -263,7 +263,7 @@ func (api *projectAPI) liveJobStatus(r *http.Request, actor projectActor, id liv
 	}
 	envelope := publicJobStatusEnvelope{
 		ID:          detail.ID,
-		ProjectID:   stringPtrValue(detail.ProjectID),
+		ProjectID:   new(detail.ProjectID),
 		Kind:        detail.Kind,
 		Type:        detail.Type,
 		Status:      detail.Status,
@@ -897,9 +897,7 @@ func createLiveJobs(ctx context.Context, operator tmscatalog.JobOperator, provid
 	)
 	workers := min(liveJobCreateConcurrency, len(body.TargetLocales))
 	for range workers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for {
 				mu.Lock()
 				if stop || next >= len(body.TargetLocales) {
@@ -926,7 +924,7 @@ func createLiveJobs(ctx context.Context, operator tmscatalog.JobOperator, provid
 				}
 				mu.Unlock()
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	jobs := []liveJobRecord{}
@@ -979,7 +977,7 @@ func liveJob(providerKind, externalProjectID, projectName string, task tmscatalo
 	return liveJobRecord{
 		ID:                    encodeLiveJobID(providerKind, externalProjectID, task.ExternalID),
 		ProjectID:             encodeLiveProjectID(providerKind, externalProjectID),
-		ProjectName:           stringPtr(name),
+		ProjectName:           new(name),
 		Kind:                  task.Kind,
 		Status:                status,
 		CreatedAt:             createdAt,
@@ -1108,10 +1106,6 @@ func derefStrings(values *[]string) []string {
 	return *values
 }
 
-func stringPtrValue(value string) *string {
-	return &value
-}
-
 func mapLiveProjectJobs(ctx context.Context, projects []tmscatalog.Project, fn func(context.Context, tmscatalog.Project) ([]liveJobRecord, error)) ([][]liveJobRecord, error) {
 	results := make([][]liveJobRecord, len(projects))
 	ctx, cancel := context.WithCancel(ctx)
@@ -1126,9 +1120,7 @@ func mapLiveProjectJobs(ctx context.Context, projects []tmscatalog.Project, fn f
 		select {
 		case <-ctx.Done():
 		case slots <- struct{}{}:
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 				defer func() { <-slots }()
 				result, err := fn(ctx, project)
 				if err != nil {
@@ -1136,7 +1128,7 @@ func mapLiveProjectJobs(ctx context.Context, projects []tmscatalog.Project, fn f
 					return
 				}
 				results[index] = result
-			}()
+			})
 		}
 	}
 	wg.Wait()

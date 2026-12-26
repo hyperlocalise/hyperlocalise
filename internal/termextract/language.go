@@ -86,10 +86,10 @@ var stopWords = func() map[string]map[string]stopKind {
 	all := map[string]map[string]stopKind{}
 	for code, list := range stopWordLists {
 		kinds := map[string]stopKind{}
-		for _, w := range strings.Fields(list.never) {
+		for w := range strings.FieldsSeq(list.never) {
 			kinds[w] = stopAlways
 		}
-		for _, w := range strings.Fields(list.notAtEdge) {
+		for w := range strings.FieldsSeq(list.notAtEdge) {
 			kinds[w] = stopAtEdge
 		}
 		all[code] = kinds

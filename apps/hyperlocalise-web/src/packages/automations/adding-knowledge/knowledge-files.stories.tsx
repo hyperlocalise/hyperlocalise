@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, waitFor } from "storybook/test";
+import { expect, waitFor, userEvent } from "storybook/test";
 
 import { KnowledgeFiles, KnowledgeFilesSaveFirst, type KnowledgeFile } from "./knowledge-files";
 
@@ -32,10 +32,22 @@ const meta = {
   ],
 } satisfies Meta;
 
+// The file input itself is hidden, so it takes no pointer.
+const uploader = userEvent.setup({ pointerEventsCheck: 0 });
+
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function FilesStory({ maxFiles = 20, failing = false }: { maxFiles?: number; failing?: boolean }) {
+function FilesStory({
+  maxFiles = 20,
+  failing = false,
+  held = false,
+}: {
+  maxFiles?: number;
+  failing?: boolean;
+  /** The upload stops partway, so that its progress can be looked at. */
+  held?: boolean;
+}) {
   const [files, setFiles] = useState(FILES);
   return (
     <KnowledgeFiles
@@ -44,7 +56,9 @@ function FilesStory({ maxFiles = 20, failing = false }: { maxFiles?: number; fai
       maxFiles={maxFiles}
       accept=".md,.pdf"
       problemOf={() => "too_large"}
-      onUpload={async (file) => {
+      onUpload={async (file, onSent) => {
+        onSent(68, 100);
+        if (held) await new Promise(() => {});
         if (failing) throw new Error("too large");
         const added = {
           id: "new",
@@ -67,7 +81,7 @@ export const AddAndRemove: Story = {
   render: () => <FilesStory />,
   play: async ({ canvas, canvasElement, userEvent }) => {
     const input = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
-    await userEvent.upload(input, new File(["Guide"], "translation-guide.md"));
+    await uploader.upload(input, new File(["Guide"], "translation-guide.md"));
     await waitFor(() => expect(canvas.getByText("Added")).toBeVisible());
     await userEvent.click(canvas.getByRole("button", { name: "Remove scanned-terms.pdf" }));
     await waitFor(() => expect(canvas.getByText("Removed")).toBeVisible());
@@ -83,10 +97,21 @@ export const Failures: Story = {
     await waitFor(() => expect(row).toHaveTextContent("Couldn't remove that file"));
 
     const input = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
-    await userEvent.upload(input, new File(["Guide"], "translation-guide.md"));
+    await uploader.upload(input, new File(["Guide"], "translation-guide.md"));
     await waitFor(() =>
       expect(canvas.getByText("Knowledge files must be 25 MB or smaller.")).toBeVisible(),
     );
+  },
+};
+
+/** The new file says how far it is, where it will be in the list. */
+export const Uploading: Story = {
+  render: () => <FilesStory held />,
+  play: async ({ canvas, canvasElement }) => {
+    const input = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await uploader.upload(input, new File(["x".repeat(60_000)], "translation-guide.md"));
+    await waitFor(() => expect(canvas.getByText(/68%/)).toBeVisible());
+    await expect(canvas.getByRole("button", { name: "Upload file" })).toBeDisabled();
   },
 };
 

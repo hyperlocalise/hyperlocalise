@@ -37,8 +37,10 @@ const (
 	serverReadHeaderTimeout = 5 * time.Second
 	serverReadTimeout       = 75 * time.Second
 	serverWriteTimeout      = 75 * time.Second
-	serverIdleTimeout       = 60 * time.Second
-	serverShutdownTimeout   = 10 * time.Second
+	// serverIdleTimeout is longer than the load balancer keeps an unused connection. Otherwise a
+	// request it sends just as this closes the connection is answered with a 502.
+	serverIdleTimeout     = 180 * time.Second
+	serverShutdownTimeout = 10 * time.Second
 	// telemetryShutdownReserve reserves part of the shutdown budget for flushing spans.
 	telemetryShutdownReserve = 2 * time.Second
 	// backgroundInterruptReserve is how long before the end of the shutdown budget background work
@@ -242,7 +244,7 @@ func main() {
 		fatal("configure database", err)
 	}
 	if databaseURL != "" {
-		pool, err := openServiceDatabase(context.Background(), databaseURL)
+		pool, err := openServiceDatabase(context.Background(), databaseURL, os.Getenv(goSvcMaxDBConnsEnv))
 		if err != nil {
 			fatal("configure dictionary store", err)
 		}
@@ -374,9 +376,7 @@ func main() {
 		h.guidelineRetrieve = &guidelineRetrieveAPI{retriever: checkRetriever, pool: guidelinePool}
 	}
 
-	valkeyCtx, cancelValkey := context.WithTimeout(context.Background(), 5*time.Second)
-	valkeyClient, err := configureValkey(valkeyCtx)
-	cancelValkey()
+	valkeyClient, err := configureValkey()
 	if err != nil {
 		fatal("configure valkey", err)
 	}
@@ -434,6 +434,10 @@ func main() {
 
 	mux := http.NewServeMux()
 	registerRoutes(mux, h, verifier)
+	var routes http.Handler = mux
+	if valkeyClient != nil {
+		routes = syncWakeMiddleware(valkeyClient, mux)
+	}
 
 	outboxCtx, stopOutbox := context.WithCancel(context.Background())
 	defer stopOutbox()
@@ -445,7 +449,7 @@ func main() {
 	addr := ":" + port
 	// Keep request logging inside tracing. requestLogMiddleware copies the mux
 	// Pattern back onto the outer request so spans keep the matched route.
-	server := newHTTPServer(addr, tracingMiddleware(requestLogMiddleware(corsMiddleware(mux))))
+	server := newHTTPServer(addr, tracingMiddleware(compressionMiddleware(requestLogMiddleware(corsMiddleware(routes)))))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

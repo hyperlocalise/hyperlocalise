@@ -82,7 +82,7 @@ func TestGetProjectStatus(t *testing.T) {
 		"GET /projects/p/locales/l2": details(`{"keys_total_count":1000,"keys_untranslated_count":1,"translations_unverified_count":2,"words_total_count":9,"missing_words_count":3}`),
 		"GET /projects/p/locales/l3": details(`null`),
 	})
-	in := ProjectStatusInput{ProjectInput: ProjectInput{ProjectID: "p", APIToken: "secret", Branch: "feature"}, Locales: []string{"en", "FR-fr", "l2"}}
+	in := ProjectStatusInput{ProjectID: "p", APIToken: "secret", Branch: "feature", Locales: []string{"en", "FR-fr", "l2"}}
 	got, err := client.GetProjectStatus(context.Background(), in)
 	if err != nil {
 		t.Fatalf("GetProjectStatus: %v", err)
@@ -162,7 +162,7 @@ func TestListProjectKeys(t *testing.T) {
 			_, _ = fmt.Fprint(w, `[{"id":"k","name":"home.title","description":"Title","plural":true,"tags":["home"]}]`)
 		},
 	})
-	got, err := client.ListProjectKeys(context.Background(), KeyListInput{ProjectInput: ProjectInput{ProjectID: "p", APIToken: "secret", Branch: "b"}, Query: "tags:home"})
+	got, err := client.ListProjectKeys(context.Background(), KeyListInput{ProjectID: "p", APIToken: "secret", Branch: "b", Query: "tags:home"})
 	want := []KeyListItem{{ID: "k", Name: "home.title", Description: "Title", Plural: true, Tags: []string{"home"}}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("keys = %+v, %v", got, err)

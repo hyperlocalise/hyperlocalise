@@ -192,7 +192,7 @@ func TestSmartlingScreenshots(t *testing.T) {
 	if got, err := client.UploadScreenshot(ctx, ScreenshotUploadInput{ProjectID: "p", FilePath: image, Name: "Home"}); err != nil || got != want {
 		t.Fatalf("upload = %+v, %v", got, err)
 	}
-	if got, err := client.UploadAndMatchScreenshot(ctx, ScreenshotMatchInput{ScreenshotUploadInput: ScreenshotUploadInput{ProjectID: "p", FilePath: image}, FileURI: "en.json"}); err != nil || got != "pr" {
+	if got, err := client.UploadAndMatchScreenshot(ctx, ScreenshotMatchInput{ProjectID: "p", FilePath: image, FileURI: "en.json"}); err != nil || got != "pr" {
 		t.Fatalf("match = %q, %v", got, err)
 	}
 	if err := client.DeleteScreenshot(ctx, "p", "c"); err != nil {
@@ -269,7 +269,7 @@ func TestSmartlingCollaborationInputErrorsSendNothing(t *testing.T) {
 		{"project id is required", second(client.ListScreenshots(ctx, "", ""))},
 		{"project id is required", second(client.UploadScreenshot(ctx, ScreenshotUploadInput{}))},
 		{"no such file", second(client.UploadScreenshot(ctx, ScreenshotUploadInput{ProjectID: "p", FilePath: text + "x"}))},
-		{"is not an image", second(client.UploadAndMatchScreenshot(ctx, ScreenshotMatchInput{ScreenshotUploadInput: ScreenshotUploadInput{ProjectID: "p", FilePath: text}}))},
+		{"is not an image", second(client.UploadAndMatchScreenshot(ctx, ScreenshotMatchInput{ProjectID: "p", FilePath: text}))},
 		{"project id is required", client.DeleteScreenshot(ctx, "", "c")},
 		{"context uid is required", client.DeleteScreenshot(ctx, "p", "")},
 		{"account uid is required", mt(func(in *MTInput) { in.AccountUID = "" })},
@@ -321,7 +321,7 @@ func TestSmartlingCollaborationReturnsAPIErrors(t *testing.T) {
 			"issues comment":   second(client.CreateIssueComment(ctx, "p", "x", "a")),
 			"screenshots list": second(client.ListScreenshots(ctx, "p", "")),
 			"screenshots upload": second(client.UploadAndMatchScreenshot(ctx, ScreenshotMatchInput{
-				ScreenshotUploadInput: ScreenshotUploadInput{ProjectID: "p", FilePath: image},
+				ProjectID: "p", FilePath: image,
 			})),
 			"screenshots delete": client.DeleteScreenshot(ctx, "p", "x"),
 			"mt translate":       second(client.MachineTranslate(ctx, MTInput{AccountUID: "a", SourceLocaleID: "en", TargetLocaleID: "fr", Items: []MTItem{{Key: "1", SourceText: "a"}}})),

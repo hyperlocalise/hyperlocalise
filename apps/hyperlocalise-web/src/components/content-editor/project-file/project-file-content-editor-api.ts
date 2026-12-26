@@ -153,6 +153,8 @@ export function canReuseCatQueuePlaceholderData(
 
 export type ProjectFileContentEditorQueuePageParam = {
   offset: number;
+  /** The last string of the page before. go-svc starts after it where it can, and at `offset` elsewhere. */
+  afterId?: string;
   phraseScanPage?: number;
   phraseScanSkip?: number;
   sortBucket?: number;
@@ -173,6 +175,7 @@ export async function fetchProjectFileContentEditorQueuePage(input: {
   queueAdvanced?: string;
   limit: number;
   offset: number;
+  afterId?: string;
   phraseScanPage?: number;
   phraseScanSkip?: number;
   sortBucket?: number;
@@ -212,6 +215,7 @@ export async function fetchProjectFileContentEditorQueuePage(input: {
           ...advancedQueueTimeZoneParam(input.queueAdvanced),
           ...(input.branch ? { branch: input.branch } : {}),
           offset: input.offset,
+          ...(input.afterId ? { afterId: input.afterId } : {}),
           limit: input.limit,
         },
         { signal: input.signal },

@@ -149,7 +149,7 @@ func TestDomainOverviewNormalizesLabsRows(t *testing.T) {
 			"serp_item": map[string]any{"rank_absolute": float64(4), "etv": float64(120), "url": "https://example.com/localization"},
 		},
 	}})
-	require.Equal(t, []domainOverviewKeyword{{Keyword: "localization platform", Position: overviewIntPointer(4), Volume: 900, ETV: 120, URL: "https://example.com/localization"}}, keywords)
+	require.Equal(t, []domainOverviewKeyword{{Keyword: "localization platform", Position: new(4), Volume: 900, ETV: 120, URL: "https://example.com/localization"}}, keywords)
 
 	pages := normalizeOverviewPages([]dataforseo.RelevantPageItem{{
 		"page_address": "https://example.com/localization",
@@ -204,8 +204,6 @@ func TestDomainOverviewCacheKeyIncludesMarket(t *testing.T) {
 	require.Contains(t, first, "2250")
 	require.Contains(t, first, "fr")
 }
-
-func overviewIntPointer(value int) *int { return &value }
 
 func (f fakeResearch) LiveAdvanced(
 	_ context.Context,

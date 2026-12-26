@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -210,10 +211,8 @@ func glossaryQueryOneOf(value string, allowed []string) error {
 	if value == "" {
 		return nil
 	}
-	for _, item := range allowed {
-		if value == item {
-			return nil
-		}
+	if slices.Contains(allowed, value) {
+		return nil
 	}
 	return invalidGlossary()
 }

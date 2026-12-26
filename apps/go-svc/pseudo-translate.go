@@ -25,8 +25,7 @@ func (h *handler) pseudoTranslate(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxPseudoTranslateBodyBytes)
 	var req pseudoTranslateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		var maxBytesErr *http.MaxBytesError
-		if errors.As(err, &maxBytesErr) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writePayloadTooLarge(w, r)
 			return
 		}

@@ -302,6 +302,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   const resolvedFiles = useMemo(() => sortFilesByPath(loadedFiles), [loadedFiles]);
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const projectTargetLocales = projectQuery.data?.targetLocales;
+  const { refetch: refetchProject } = projectQuery;
   // A TMS project can't add its languages up: that would take a request for each language.
   const canShowAllLanguages = !isProviderProject && (projectTargetLocales?.length ?? 0) > 1;
   const showsAllLanguages = canShowAllLanguages && localeParam === ALL_LANGUAGES;
@@ -315,16 +316,22 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   const openFailure = useFailureNotice();
   const { show: showOpenFailure } = openFailure;
   const openFileInCat = useCallback(
-    (sourcePath: string) => {
+    async (sourcePath: string) => {
       const file = resolvedFiles.find((entry) => entry.sourcePath === sourcePath);
       if (!file) {
         return;
       }
 
+      // The files can load before the project, which names a native file's languages. While the
+      // project is loading, this waits for that request.
+      const targetLocales =
+        projectTargetLocales ??
+        (file.provider ? undefined : (await refetchProject()).data?.targetLocales);
+
       const targetLocaleResolution = resolveProjectFileContentEditorTargetLocaleResolution(
         file,
         highlightLocale,
-        projectTargetLocales,
+        targetLocales,
       );
       const targetLocale = targetLocaleResolution.targetLocale;
       if (!canOpenProjectFileContentEditor(file) || !targetLocale) {
@@ -358,7 +365,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         file,
         highlightLocale,
         selectedBranch,
-        projectTargetLocales,
+        targetLocales,
       );
       if (href) {
         router.push(href);
@@ -370,6 +377,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       organizationSlug,
       projectId,
       projectTargetLocales,
+      refetchProject,
       resolvedFiles,
       router,
       selectedBranch,
@@ -423,7 +431,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           return intl.formatMessage(messages.openContentEditorHint, { targetLocale });
         }
 
-        return intl.formatMessage(messages.noTargetLocale);
+        // Until the project is loaded, its languages are not known.
+        return projectQuery.isLoading ? null : intl.formatMessage(messages.noTargetLocale);
       })()
     : null;
 

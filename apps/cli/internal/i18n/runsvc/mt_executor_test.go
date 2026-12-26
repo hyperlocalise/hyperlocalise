@@ -1362,19 +1362,15 @@ func TestProcessMTBatchFailureEventIncludesTranslationTypeAndMTUsage(t *testing.
 
 func TestCompletedEventIncludesMTUsage(t *testing.T) {
 	event := completedEvent(Report{
-		Succeeded: 2,
-		Failed:    1,
-		TokenUsage: TokenUsage{
-			InputTokens:  5,
-			OutputTokens: 7,
-			TotalTokens:  12,
-		},
-		MTUsage: MTUsage{
-			SourceChars:     10,
-			TranslatedChars: 12,
-			RequestCount:    3,
-			DurationMillis:  40,
-		},
+		Succeeded:       2,
+		Failed:          1,
+		InputTokens:     5,
+		OutputTokens:    7,
+		TotalTokens:     12,
+		SourceChars:     10,
+		TranslatedChars: 12,
+		RequestCount:    3,
+		DurationMillis:  40,
 	})
 	if event.Kind != EventCompleted {
 		t.Fatalf("kind=%q, want %q", event.Kind, EventCompleted)

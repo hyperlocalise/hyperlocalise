@@ -671,7 +671,7 @@ func parseScreenshotMatch(value string) (screenshotMatchScope, error) {
 		return screenshotMatchScope{filePath: path}, nil
 	case strings.HasPrefix(value, screenshotMatchKeysPrefix):
 		var keys []string
-		for _, key := range strings.Split(strings.TrimPrefix(value, screenshotMatchKeysPrefix), ",") {
+		for key := range strings.SplitSeq(strings.TrimPrefix(value, screenshotMatchKeysPrefix), ",") {
 			if key = strings.TrimSpace(key); key != "" && !slices.Contains(keys, key) {
 				keys = append(keys, key)
 			}
@@ -734,9 +734,7 @@ func runScreenshotUploads(ctx context.Context, client *screenshotsClient, plans 
 		next := make(chan int)
 		var wg sync.WaitGroup
 		for range workers {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 				for i := range next {
 					outcome, err := client.uploadOne(ctx, plans[i], o)
 					result := &report.Results[i]
@@ -745,7 +743,7 @@ func runScreenshotUploads(ctx context.Context, client *screenshotsClient, plans 
 					result.Action = outcome.action
 					errs[i] = err
 				}
-			}()
+			})
 		}
 		for i := range plans {
 			if plans[i].Err == nil {

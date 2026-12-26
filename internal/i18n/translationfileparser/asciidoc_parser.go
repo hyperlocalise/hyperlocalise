@@ -741,7 +741,7 @@ func protectAsciiDocInlineSyntax(segment string) (string, map[string]string) {
 		var sb strings.Builder
 		sb.Grow(24)
 		sb.WriteString(asciiDocPlaceholderPrefix)
-		for i := 0; i < 6; i++ {
+		for i := range 6 {
 			b := sum[i]
 			sb.WriteByte(hexDigits[b>>4])
 			sb.WriteByte(hexDigits[b&0x0f])
@@ -1395,10 +1395,7 @@ func takeAsciiDocFallbackSpan(targetDoc asciiDocDocument, targetPartUsed []bool,
 		}
 		b.WriteString(expandAsciiDocPlaceholders(targetDoc.parts[i].source, targetDoc.parts[i].placeholders))
 	}
-	nextCursor := startAt
-	if spanEnd > nextCursor {
-		nextCursor = spanEnd
-	}
+	nextCursor := max(spanEnd, startAt)
 	return b.String(), nextCursor, true
 }
 

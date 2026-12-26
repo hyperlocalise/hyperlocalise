@@ -22,7 +22,7 @@ func TestNormalizeEditorCatMentionIDs(t *testing.T) {
 	}
 
 	many := make([]string, 0, editorCatMaxMentions+5)
-	for i := 0; i < editorCatMaxMentions+5; i++ {
+	for i := range editorCatMaxMentions + 5 {
 		many = append(many, "33333333-3333-4333-8333-"+leftPadInt(i, 12))
 	}
 	if got := normalizeEditorCatMentionIDs(many); len(got) != editorCatMaxMentions {
@@ -326,7 +326,7 @@ func (f stringCommentFixture) as(userID, role string) stringCommentFixture {
 	scope := *f.scope
 	scope.UserID, scope.WorkOSUserID, scope.WorkOSMembershipID = userID, "user_"+userID, "om_"+userID
 	f.scope = &scope
-	f.editor = &editorCatAPI{editorCatCore: editorCatCore{Pool: scope.Pool}, membership: scope.Membership(role)}
+	f.editor = &editorCatAPI{Pool: scope.Pool, membership: scope.Membership(role)}
 	return f
 }
 

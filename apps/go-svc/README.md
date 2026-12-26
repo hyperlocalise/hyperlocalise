@@ -34,13 +34,14 @@ These must match the web app's WorkOS configuration. Without them, valid session
 | `WORKOS_API_HTTPS` | `true` | Set `false` for the local emulator. |
 | `WORKOS_API_PORT` | _(unset)_ | Optional port for a non-default WorkOS API host. |
 | `DATABASE_URL` | _(unset)_ | Postgres URL shared with the web app. Required for dictionary, glossary, translation-memory, team, member, issue-sheet, public job read, and Hyperlab OFREP evaluate routes. |
+| `GO_SVC_MAX_DB_CONNS` | `16` | Database connections for each task, from 1 to 64. Multiply by the number of tasks when checking the PgBouncer limits. |
 | `WORKOS_AUTHKIT_DOMAIN` | _(unset)_ | AuthKit domain without a scheme (for example `your-app.authkit.app`). Sets the Agent Registration JWT issuer (`https://{domain}`) and JWKS (`https://{domain}/.well-known/jwks.json`) for the public job routes. When unset, agent bearer tokens are rejected with 401; `X-API-Key` tokens still work. |
 | `HYPERLOCALISE_PUBLIC_APP_URL` | _(unset)_ | Public web app URL (for example `https://hyperlocalise.com`). Its origin adds `{origin}/api/v1` and `{origin}/mcp` to the accepted Agent Registration JWT audiences (alongside `WORKOS_CLIENT_ID`) and is used in the `WWW-Authenticate` resource-metadata URL. When unset, the challenge falls back to the request origin. `internal/tmsauth` uses it to mint TMS tokens when `HYPERLOCALISE_WEB_INTERNAL_URL` is unset. |
 | `HYPERLOCALISE_WEB_INTERNAL_URL` | `HYPERLOCALISE_PUBLIC_APP_URL` | Web app origin for `POST /api/internal/tms/access-token`. go-svc sends `X-Go-Svc-Research-Token` (HMAC of `go-svc-research` keyed by `WORKOS_COOKIE_PASSWORD`) and receives a short-lived TMS header. |
 | `VALKEY_ENDPOINT` | _(unset)_ | Valkey hostname. When set without `VALKEY_URL`, go-svc builds a URL from this endpoint, `VALKEY_PORT`, and `VALKEY_TLS`. |
 | `VALKEY_PORT` | `6379` | Valkey port used with `VALKEY_ENDPOINT`. |
 | `VALKEY_TLS` | _(unset)_ | Set to `required`, `true`, or `enabled` to use `rediss://` with `VALKEY_ENDPOINT`; other values use `redis://`. |
-| `VALKEY_URL` | _(unset)_ | Explicit Valkey/Redis URL (`redis://`, `rediss://`, `valkey://`, `valkeys://`, or `unix://`). Takes precedence over `VALKEY_ENDPOINT`. When configured, go-svc connects at startup and fails if ping does not succeed. |
+| `VALKEY_URL` | _(unset)_ | Explicit Valkey/Redis URL (`redis://`, `rediss://`, `valkey://`, `valkeys://`, or `unix://`). Takes precedence over `VALKEY_ENDPOINT`. When configured, go-svc connects in the background, so it starts without Valkey and tries again every 15 seconds. Until it connects there is no shared cache, and keyword research and domain overviews answer 503. |
 | `VALKEY_ADDR` | _(unset)_ | Host:port used when `VALKEY_URL` is empty. Comma-separated addresses are allowed for cluster setups. |
 | `VALKEY_USERNAME` | _(unset)_ | Optional username overlaid on `VALKEY_URL` or used with `VALKEY_ADDR`. |
 | `VALKEY_PASSWORD` | _(unset)_ | Optional password overlaid on `VALKEY_URL` or used with `VALKEY_ADDR`. |
@@ -348,7 +349,7 @@ docker compose up -d
 (cd apps/hyperlocalise-web && DATABASE_URL='postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise' vp run db:migrate)
 ```
 
-Postgres and Valkey URLs match `docker-compose.yml`. go-svc fails at startup when `VALKEY_URL` is set but Valkey is unreachable.
+Postgres and Valkey URLs match `docker-compose.yml`. go-svc starts without Valkey and connects once it is up.
 
 ### Environment
 

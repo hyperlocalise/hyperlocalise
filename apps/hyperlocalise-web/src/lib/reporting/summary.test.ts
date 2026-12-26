@@ -22,6 +22,7 @@ import { db, schema } from "@/lib/database/client";
 
 import { captureJobStatus, recordAnalysis, recordCompletions } from "./capture";
 import {
+  analysesOfTakenStrings,
   ensureSummaryBuilt,
   markSummaryStrings,
   rebuildDueProjects,
@@ -1034,6 +1035,36 @@ describe("reporting daily summary", () => {
     expect(left).toEqual([]);
     const days = (await summaryRows(organization.id)).map((row) => row.day);
     expect(days).toEqual(["2026-06-01", "2026-06-02", "2026-06-05"]);
+  });
+
+  it("looks the taken strings up one by one, whatever the planner expects of a join", async () => {
+    const { organization, project, save } = await createWorkspace();
+    await save({ segment: "taken", text: "Hello world", locale: "fr-FR" });
+    await save({ segment: "taken", text: "Hello world", locale: "de-DE" });
+    await save({ segment: "left", text: "Good morning", locale: "fr-FR" });
+    const ofProject = analysesOfTakenStrings({
+      organizationId: organization.id,
+      projectId: project.id,
+    });
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`
+        create temp table reporting_summary_taken (
+          segment_id text primary key, segment_no integer generated always as identity
+        ) on commit drop
+      `);
+      await tx.execute(sql`insert into reporting_summary_taken (segment_id) values ('taken')`);
+      const found = await tx.execute<{ target_locale: string }>(ofProject);
+      expect(found.rows.map((row) => row.target_locale).sort()).toEqual(["de-DE", "fr-FR"]);
+
+      // Makes the planner avoid lookups wherever the query leaves it a choice, as it did in
+      // production, where it read millions of analyses to find those of 2,000 strings.
+      await tx.execute(sql`select set_config('enable_nestloop', 'off', true)`);
+      const plan = await tx.execute<{ "QUERY PLAN": string }>(sql`explain ${ofProject}`);
+      const lines = plan.rows.map((row) => row["QUERY PLAN"]).join("\n");
+      expect(lines).toContain("Nested Loop");
+      expect(lines).not.toMatch(/(Merge|Hash) Join/);
+      expect(lines).toMatch(/segment_id = t\.segment_id/);
+    });
   });
 
   it("counts a string once in the project's current rows, however many tasks hold it", async () => {

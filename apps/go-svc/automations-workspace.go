@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -146,9 +147,7 @@ func (api *automationAPI) getWorkspaceAutomation(r *http.Request, actor automati
 		return nil, 0, err
 	}
 	response := map[string]any{"automation": record, "recentRuns": runs}
-	for key, value := range api.pushSummaries(r.Context(), actor, record, r.URL.Query().Get("includePushArticles")) {
-		response[key] = value
-	}
+	maps.Copy(response, api.pushSummaries(r.Context(), actor, record, r.URL.Query().Get("includePushArticles")))
 	return response, http.StatusOK, nil
 }
 
@@ -937,9 +936,9 @@ func (api *automationAPI) attachLatestWorkspaceAutomationRuns(ctx context.Contex
 		if completedAtPtr != nil {
 			lastRunAt = *completedAtPtr
 		}
-		records[index].LastRunStatus = stringPtr(status)
+		records[index].LastRunStatus = new(status)
 		records[index].LastRunError = workspaceAutomationRunErrorMessage(errorRaw)
-		records[index].LastRunAt = stringPtr(formatAutomationTime(lastRunAt))
+		records[index].LastRunAt = new(formatAutomationTime(lastRunAt))
 	}
 	return rows.Err()
 }
@@ -959,7 +958,7 @@ func workspaceAutomationRunErrorMessage(errorRaw []byte) *string {
 	if message == "" {
 		return nil
 	}
-	return stringPtr(message)
+	return new(message)
 }
 
 func (api *automationAPI) loadWorkspaceAutomation(ctx context.Context, organizationID, automationID string) (workspaceAutomationRecord, error) {

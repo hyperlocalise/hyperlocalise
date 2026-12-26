@@ -46,8 +46,8 @@ func TestGetMailchimpLibrary(t *testing.T) {
 		Campaigns: []marketingItem{{ID: "campaign-1", Name: "Welcome"}, {ID: "campaign-3", Name: "Untitled subject"}},
 		Templates: []marketingItem{{ID: "11", Name: "Promo"}, {ID: "13", Name: "13"}},
 		UnsupportedTemplates: []mailchimpUnsupportedItem{{
-			marketingItem: marketingItem{ID: "14", Name: "The Care Guide"},
-			Reason:        "drag-and-drop (import campaigns or HTML templates instead)",
+			ID: "14", Name: "The Care Guide",
+			Reason: "drag-and-drop (import campaigns or HTML templates instead)",
 		}},
 		Warnings: []string{"The Care Guide is drag-and-drop — import the campaign instead."},
 	}}, value)

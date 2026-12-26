@@ -133,8 +133,7 @@ func invalidSampleBody(message string) error {
 
 // sampleBodyError answers with what the shared checks of an MQM error refused.
 func sampleBodyError(err error) error {
-	var failure *qaReportError
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*qaReportError](err); ok {
 		return invalidSampleBody(failure.message)
 	}
 	return err
@@ -368,8 +367,7 @@ func (api *projectAPI) jobQualitySamplesHandler(r *http.Request, actor projectAc
 	if err == nil {
 		return map[string]any{"samples": []qualitySample{own}, "choices": []sampleChoice{}, "reviewers": []qualitySamplePerson{}, "translator": own.Translator, "canManage": own.CanManage}, http.StatusOK, nil
 	}
-	var failure *projectError
-	if !errors.As(err, &failure) {
+	if _, ok := errors.AsType[*projectError](err); !ok {
 		return nil, 0, err
 	}
 	job, err := loadSampledJob(ctx, api.pool, orgJobScope(actor, jobID, true))

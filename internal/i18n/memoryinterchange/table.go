@@ -1,6 +1,7 @@
 package memoryinterchange
 
 import (
+	"bytes"
 	"encoding/csv"
 	"fmt"
 	"slices"
@@ -242,14 +243,20 @@ func parseNamedTable(rows [][]string, index map[string]int, decode func(string) 
 }
 
 func serializeCSVTable(rows []Candidate, metadata ExportMetadata) ([]byte, error) {
-	var buffer strings.Builder
-	buffer.WriteString("\ufeff")
+	records, err := csvTableRecords(rows, metadata)
+	return append(csvTableHeader(metadata), records...), err
+}
+
+// csvTableHeader is the byte order mark and the column names. The names need no quotes.
+func csvTableHeader(metadata ExportMetadata) []byte {
+	return []byte("\ufeff" + strings.Join(tableColumns(metadata), ",") + "\r\n")
+}
+
+func csvTableRecords(rows []Candidate, metadata ExportMetadata) ([]byte, error) {
+	var buffer bytes.Buffer
 	writer := csv.NewWriter(&buffer)
 	writer.UseCRLF = true
 	columns := tableColumns(metadata)
-	if err := writer.Write(columns); err != nil {
-		return nil, err
-	}
 	cells := make([]string, len(columns))
 	for _, row := range rows {
 		for i, column := range columns {
@@ -260,5 +267,5 @@ func serializeCSVTable(rows []Candidate, metadata ExportMetadata) ([]byte, error
 		}
 	}
 	writer.Flush()
-	return []byte(buffer.String()), writer.Error()
+	return buffer.Bytes(), writer.Error()
 }

@@ -257,6 +257,7 @@ describe("useContentEditorSegmentQuery go-svc reads", () => {
     } as typeof baseInput);
     await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(1));
     expect(queue.mock.lastCall?.[2]).toMatchObject({ offset: 0, includeTargets: "true" });
+    expect(queue.mock.lastCall?.[2]).not.toHaveProperty("afterId");
 
     act(() => {
       result.current.loadNextSeekPage();
@@ -269,7 +270,11 @@ describe("useContentEditorSegmentQuery go-svc reads", () => {
       result.current.loadNextPage();
     });
     await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(3));
-    expect(queue.mock.lastCall?.[2]).toMatchObject({ offset: 2, includeTargets: "true" });
+    expect(queue.mock.lastCall?.[2]).toMatchObject({
+      offset: 2,
+      afterId: "s-1",
+      includeTargets: "true",
+    });
     expect(onQueueTargets).toHaveBeenCalledTimes(2);
   });
 });

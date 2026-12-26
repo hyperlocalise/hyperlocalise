@@ -3,6 +3,7 @@ package envloader
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -34,9 +35,7 @@ func LoadFilesInDir(dir string) error {
 			return err
 		}
 
-		for key, value := range env {
-			values[key] = value
-		}
+		maps.Copy(values, env)
 	}
 
 	for key, value := range values {

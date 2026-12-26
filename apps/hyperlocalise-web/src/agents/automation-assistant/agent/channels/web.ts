@@ -53,6 +53,7 @@ import {
 } from "@/lib/billing/agent-runtime-usage";
 import type { AiTokenUsage } from "@/lib/billing/usage-control";
 import type { ResolvedAgentLanguageModel } from "@/lib/providers/language-model";
+import { safeErrorMessage } from "@/lib/safe-error-log-fields";
 
 import { createAutomationAssistantAgent } from "../agent";
 import { automationAssistantPageOf, createAutomationAssistantToolContext } from "../editors";
@@ -244,7 +245,7 @@ export function createAutomationAssistantTurnResponse(input: {
       } catch (error) {
         console.error("[automation-assistant] Failed to finish the turn", {
           sessionId: session.id,
-          err: error instanceof Error ? error.message : "unknown",
+          err: safeErrorMessage(error),
         });
       } finally {
         await endAutomationAssistantTurn(session.id);

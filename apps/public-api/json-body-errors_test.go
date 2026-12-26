@@ -119,7 +119,7 @@ func TestFailingTopLevelField(t *testing.T) {
 		Team   optionalString `json:"team"`
 		Nested nested         `json:"nested"`
 	}
-	dst := reflect.TypeOf(&body{})
+	dst := reflect.TypeFor[*body]()
 	require.Equal(t, "team", failingTopLevelField(dst, []byte(`{"title":"ok","team":5}`)))
 	require.Equal(t, "Title", failingTopLevelField(dst, []byte(`{"Title":5}`)), "keys match without case, as encoding/json does")
 	require.Equal(t, "nested", failingTopLevelField(dst, []byte(`{"nested":{"count":"x"}}`)))

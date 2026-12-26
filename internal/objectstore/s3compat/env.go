@@ -52,7 +52,7 @@ func ConfigsFromEnv() (map[string]Config, error) {
 	if rawLocations == "" {
 		return configs, nil
 	}
-	for _, entry := range strings.Split(rawLocations, ",") {
+	for entry := range strings.SplitSeq(rawLocations, ",") {
 		id := strings.TrimSpace(entry)
 		if len(id) > 64 || !storageLocationIDPattern.MatchString(id) {
 			// Never echo the input: an old JSON configuration may contain secrets.

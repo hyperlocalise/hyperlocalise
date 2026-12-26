@@ -23,6 +23,7 @@ import {
   applyRecord,
   confirmedVersion,
   deletesAddedRow,
+  deletesOfOldQueries,
   bringsTermsBack,
   emptyCache,
   isStored,
@@ -61,6 +62,8 @@ export type ScopeStatus = "connecting" | "live" | "unavailable" | "denied";
 export type ScopeView = {
   status: ScopeStatus;
   pending: readonly Pending[];
+  /** Goes up when a query or reply is deleted that is too old to be in the rows. */
+  oldQueryDeletes: number;
 } & { [K in CacheKind]: ReadonlyMap<string, CacheRows[K]> };
 type Listener = (view: ScopeView) => void;
 
@@ -77,6 +80,7 @@ type Subscription = {
   snapshot: Cache;
   /** Whether a frame has brought the rows up to date on the open connection. */
   live: boolean;
+  oldQueryDeletes: number;
   /** Set when the server refused the scope. Nothing is asked for it again. */
   refused?: "unavailable" | "denied";
   retries: number;
@@ -283,6 +287,7 @@ export class HarmoniaClient {
       peerListeners: new Set(),
       snapshot: emptyCache(),
       live: false,
+      oldQueryDeletes: 0,
       retries: 0,
     };
     this.subscriptions.set(key, sub);
@@ -386,7 +391,12 @@ export class HarmoniaClient {
     for (const kind of CACHE_KINDS)
       for (const [id, row] of sub.cache[kind]) (rows[kind] as Map<string, typeof row>).set(id, row);
     for (const edit of pending) overlay(rows, edit, this.options.owner);
-    const view: ScopeView = { status: this.status(sub), ...rows, pending };
+    const view: ScopeView = {
+      status: this.status(sub),
+      ...rows,
+      pending,
+      oldQueryDeletes: sub.oldQueryDeletes,
+    };
     for (const listener of sub.listeners) {
       try {
         listener(view);
@@ -422,7 +432,7 @@ export class HarmoniaClient {
       if (!active) return;
       if (this.closed) {
         const { cursor: _none, ...rows } = emptyCache();
-        notify({ status: "unavailable", ...rows, pending: [] });
+        notify({ status: "unavailable", ...rows, pending: [], oldQueryDeletes: 0 });
         return;
       }
       this.queue ??= await this.options.replica.queue(this.options.owner);
@@ -696,6 +706,7 @@ export class HarmoniaClient {
         this.flush();
         return;
       }
+      sub.oldQueryDeletes += deletesOfOldQueries(sub.cache, body.value);
       applyDelta(sub.cache, body.value);
       for (const edit of this.pending(sub))
         if (deletesAddedRow(body.value, edit)) this.deleted.add(edit.mutation.mutationId);

@@ -262,7 +262,7 @@ func normalizeLokaliseUploadTags(tags []string) []string {
 	out := make([]string, 0, len(tags))
 	seen := make(map[string]struct{}, len(tags))
 	for _, tag := range tags {
-		for _, part := range strings.Split(tag, ",") {
+		for part := range strings.SplitSeq(tag, ",") {
 			trimmed := strings.TrimSpace(part)
 			if trimmed == "" {
 				continue

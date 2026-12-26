@@ -56,10 +56,8 @@ func (c *HTTPClient) GetTranslationStatus(ctx context.Context, req TranslationSt
 	for {
 		opts := &model.TranslationProgressListOptions{
 			LanguageIDs: languageIDs,
-			ListOptions: model.ListOptions{
-				Limit:  translationStatusPageLimit,
-				Offset: offset,
-			},
+			Limit:       translationStatusPageLimit,
+			Offset:      offset,
 		}
 		var page []*model.TranslationProgress
 		if branchID > 0 {

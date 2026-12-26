@@ -258,6 +258,6 @@ describe("assertProviderJobBelongsToProject", () => {
   it("rejects encoded provider jobs from a different project", () => {
     expect(() =>
       assertProviderJobBelongsToProject("ext:crowdin:902807:1204", "ext:crowdin:999999"),
-    ).toThrow("Task does not belong to this project");
+    ).toThrow("Job does not belong to this project");
   });
 });

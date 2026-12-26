@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"net/http"
 	"testing"
 
@@ -42,9 +43,7 @@ func TestContentSyncForwardsToTheWebApp(t *testing.T) {
 			require.Len(t, *calls, 1)
 			require.Equal(t, action, (*calls)[0]["action"])
 			sent := map[string]any{"organizationId": "org_1", "userId": "user_1", "projectId": "proj_1"}
-			for key, value := range tc.sent {
-				sent[key] = value
-			}
+			maps.Copy(sent, tc.sent)
 			require.Equal(t, sent, (*calls)[0]["payload"])
 		})
 	}

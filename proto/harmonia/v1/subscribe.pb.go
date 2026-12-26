@@ -127,7 +127,11 @@ type Scope struct {
 	Locale string    `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
 	Kind   ScopeKind `protobuf:"varint,6,opt,name=kind,proto3,enum=harmonia.v1.ScopeKind" json:"kind,omitempty"`
 	// Person tasks only.
-	UserId        string `protobuf:"bytes,7,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	UserId string `protobuf:"bytes,7,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Project queries only. The snapshot leaves out queries that were closed long
+	// ago, with their replies. One of those comes with all its replies when any of
+	// it changes, so a query that the client has always has all its replies.
+	RecentQueries bool `protobuf:"varint,8,opt,name=recent_queries,json=recentQueries,proto3" json:"recent_queries,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -209,6 +213,13 @@ func (x *Scope) GetUserId() string {
 		return x.UserId
 	}
 	return ""
+}
+
+func (x *Scope) GetRecentQueries() bool {
+	if x != nil {
+		return x.RecentQueries
+	}
+	return false
 }
 
 // Subscribe starts a subscription. Without a cursor the server sends a
@@ -326,7 +337,7 @@ var File_harmonia_v1_subscribe_proto protoreflect.FileDescriptor
 
 const file_harmonia_v1_subscribe_proto_rawDesc = "" +
 	"\n" +
-	"\x1bharmonia/v1/subscribe.proto\x12\vharmonia.v1\"\xdd\x01\n" +
+	"\x1bharmonia/v1/subscribe.proto\x12\vharmonia.v1\"\x84\x02\n" +
 	"\x05Scope\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x1d\n" +
 	"\n" +
@@ -335,7 +346,8 @@ const file_harmonia_v1_subscribe_proto_rawDesc = "" +
 	"\afile_id\x18\x04 \x01(\tR\x06fileId\x12\x16\n" +
 	"\x06locale\x18\x05 \x01(\tR\x06locale\x12*\n" +
 	"\x04kind\x18\x06 \x01(\x0e2\x16.harmonia.v1.ScopeKindR\x04kind\x12\x17\n" +
-	"\auser_id\x18\a \x01(\tR\x06userId\"v\n" +
+	"\auser_id\x18\a \x01(\tR\x06userId\x12%\n" +
+	"\x0erecent_queries\x18\b \x01(\bR\rrecentQueries\"v\n" +
 	"\tSubscribe\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12(\n" +
 	"\x05scope\x18\x02 \x01(\v2\x12.harmonia.v1.ScopeR\x05scope\x12\x16\n" +

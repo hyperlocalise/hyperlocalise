@@ -59,8 +59,7 @@ func isRetryableUpsertError(err error) bool {
 
 // refusalResponse is the response of a request that Crowdin refused, or nil.
 func refusalResponse(err error) *http.Response {
-	var refused *model.ErrorResponse
-	if errors.As(err, &refused) {
+	if refused, ok := errors.AsType[*model.ErrorResponse](err); ok {
 		return refused.Response
 	}
 	return nil
@@ -291,10 +290,8 @@ func (c *HTTPClient) listSourceStrings(
 
 	for {
 		strs, _, err := c.client.SourceStrings.List(ctx, projectID, &model.SourceStringsListOptions{
-			ListOptions: model.ListOptions{
-				Limit:  pageLimit,
-				Offset: offset,
-			},
+			Limit:  pageLimit,
+			Offset: offset,
 		})
 		if err != nil {
 			return nil, nil, fmt.Errorf("list source strings: %w", err)
@@ -347,10 +344,8 @@ func (c *HTTPClient) listTranslationTexts(
 			&model.StringTranslationsListOptions{
 				StringID:   stringID,
 				LanguageID: locale,
-				ListOptions: model.ListOptions{
-					Limit:  pageLimit,
-					Offset: offset,
-				},
+				Limit:      pageLimit,
+				Offset:     offset,
 			},
 		)
 		if err != nil {
@@ -559,11 +554,9 @@ func (c *HTTPClient) ResolveBranch(ctx context.Context, projectID, branch string
 	offset := 0
 	for {
 		branches, _, err := c.client.Branches.List(ctx, projectInt, &model.BranchesListOptions{
-			Name: branch,
-			ListOptions: model.ListOptions{
-				Limit:  pageLimit,
-				Offset: offset,
-			},
+			Name:   branch,
+			Limit:  pageLimit,
+			Offset: offset,
 		})
 		if err != nil {
 			return 0, fmt.Errorf("list branches for %q: %w", branch, err)
@@ -592,7 +585,7 @@ func (c *HTTPClient) EnsureDirectory(ctx context.Context, projectID string, bran
 	}
 
 	parentID := 0
-	for _, segment := range strings.Split(normalized, "/") {
+	for segment := range strings.SplitSeq(normalized, "/") {
 		directory, err := c.findDirectory(ctx, projectInt, branchID, parentID, segment)
 		if err != nil {
 			return 0, err
@@ -634,7 +627,7 @@ func (c *HTTPClient) FindDirectory(ctx context.Context, projectID string, branch
 	}
 
 	parentID := 0
-	for _, segment := range strings.Split(normalized, "/") {
+	for segment := range strings.SplitSeq(normalized, "/") {
 		directory, err := c.findDirectory(ctx, projectInt, branchID, parentID, segment)
 		if err != nil {
 			return 0, err
@@ -825,7 +818,7 @@ func (c *HTTPClient) uploadStorage(ctx context.Context, localPath string) (int, 
 }
 
 func (c *HTTPClient) findDirectory(ctx context.Context, projectID, branchID, parentDirectoryID int, name string) (*model.Directory, error) {
-	opts := &model.DirectoryListOptions{Filter: name, ListOptions: model.ListOptions{Limit: pageLimit}}
+	opts := &model.DirectoryListOptions{Filter: name, Limit: pageLimit}
 	if parentDirectoryID > 0 {
 		opts.DirectoryID = parentDirectoryID
 	} else if branchID > 0 {
@@ -844,7 +837,7 @@ func (c *HTTPClient) findDirectory(ctx context.Context, projectID, branchID, par
 }
 
 func (c *HTTPClient) findFile(ctx context.Context, projectID, branchID, directoryID int, name string) (*model.File, error) {
-	opts := &model.FileListOptions{Filter: name, ListOptions: model.ListOptions{Limit: pageLimit}}
+	opts := &model.FileListOptions{Filter: name, Limit: pageLimit}
 	if directoryID > 0 {
 		opts.DirectoryID = directoryID
 	} else if branchID > 0 {
@@ -920,10 +913,8 @@ func (c *HTTPClient) ListStrings(ctx context.Context, in ListStringsInput) ([]St
 				projectID,
 				locale.LanguageID,
 				&model.LanguageTranslationsListOptions{
-					ListOptions: model.ListOptions{
-						Limit:  pageLimit,
-						Offset: offset,
-					},
+					Limit:  pageLimit,
+					Offset: offset,
 				},
 			)
 			if listErr != nil {

@@ -28,7 +28,7 @@ func captureSlog(t *testing.T) *bytes.Buffer {
 func findLogEntry(t *testing.T, buf *bytes.Buffer, message string) map[string]any {
 	t.Helper()
 
-	for _, line := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(buf.String()), "\n") {
 		if line == "" {
 			continue
 		}

@@ -11,10 +11,6 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-func strPtr(s string) *string {
-	return &s
-}
-
 func TestEscapeCSVFormula(t *testing.T) {
 	p := CSVFormulaEscapePrefix
 	tests := []struct {
@@ -139,8 +135,8 @@ func sampleConcepts() []Concept {
 			Definition:   "A <thing> & \"stuff\"",
 			Translatable: true,
 			Note:         "note, with comma",
-			URL:          strPtr("https://example.com"),
-			Figure:       strPtr("@fig"),
+			URL:          new("https://example.com"),
+			Figure:       new("@fig"),
 			Terms: []Term{
 				{
 					ID:            "term-1",
@@ -149,10 +145,10 @@ func sampleConcepts() []Concept {
 					Description:   "multi\nline",
 					Note:          "-neg",
 					PartOfSpeech:  "noun",
-					Gender:        strPtr("neuter"),
-					TermType:      strPtr("fullForm"),
-					URL:           strPtr("+url"),
-					Lemma:         strPtr("dashboard"),
+					Gender:        new("neuter"),
+					TermType:      new("fullForm"),
+					URL:           new("+url"),
+					Lemma:         new("dashboard"),
 					Status:        "approved",
 					CaseSensitive: true,
 					Forbidden:     false,

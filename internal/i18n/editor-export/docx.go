@@ -91,8 +91,8 @@ func buildDOCXDocumentXML(rows []Row) string {
 func writeDOCXCell(b *strings.Builder, value string) {
 	b.WriteString(`<w:tc>`)
 	// A "\r" left in the text would come back from the XML as a second line break.
-	lines := strings.Split(strings.ReplaceAll(value, "\r\n", "\n"), "\n")
-	for _, line := range lines {
+	lines := strings.SplitSeq(strings.ReplaceAll(value, "\r\n", "\n"), "\n")
+	for line := range lines {
 		if line == "" {
 			b.WriteString(`<w:p/>`)
 			continue

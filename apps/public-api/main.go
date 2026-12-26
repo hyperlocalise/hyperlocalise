@@ -27,9 +27,11 @@ const (
 	readHeaderTimeout = 5 * time.Second
 	readTimeout       = 10 * time.Second
 	writeTimeout      = 15 * time.Second
-	idleTimeout       = 60 * time.Second
-	shutdownTimeout   = 10 * time.Second
-	maxHeaderBytes    = 16 * 1024
+	// idleTimeout is longer than the load balancer keeps an unused connection. Otherwise a request it
+	// sends just as this closes the connection is answered with a 502.
+	idleTimeout     = 180 * time.Second
+	shutdownTimeout = 10 * time.Second
+	maxHeaderBytes  = 16 * 1024
 )
 
 func main() {
@@ -87,7 +89,7 @@ func run(ctx context.Context) error {
 	if err != nil || number < 1 || number > 65535 {
 		return errors.New("PORT must be between 1 and 65535")
 	}
-	store := &postgresStore{pool: pool, autumn: autumn}
+	store := &postgresStore{pool: pool, reads: newSharedReads(), autumn: autumn}
 	s3Objects, err := s3compat.RegistryFromEnv(ctx)
 	if err != nil {
 		return fmt.Errorf("configure object storage: %w", err)

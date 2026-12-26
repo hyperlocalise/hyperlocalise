@@ -27,7 +27,9 @@ full WorkOS identity model.
    and cannot receive `workos_authoritative` session context.
 6. **Reconcile runs before membership load.** Every
    `resolveApiAuthContextFromSession` call reconciles (subject to TTL) before
-   querying active memberships.
+   querying active memberships. Layouts and the page of one server render share
+   that result (React `cache`); it never outlives the render, and API routes
+   do not share it.
 7. **Fail closed on stale WorkOS.** If membership lookup fails and
    `users.workos_memberships_reconciled_at` is older than five minutes, deny
    with `workos_membership_lookup_failed`.

@@ -60,9 +60,9 @@ function finish(
 ): GitHubInstallCallbackResult {
   const error = errorCodeFromRedirect(redirectTo);
   if (error) {
-    logger.warn({ ...context, redirectTo, error }, message);
+    logger.warn({ ...context, error }, message);
   } else {
-    logger.info({ ...context, redirectTo }, message);
+    logger.info(context, message);
   }
 
   return { redirectTo };
@@ -199,7 +199,6 @@ export async function handleGitHubInstallCallback(
   logger.info(
     {
       installationId,
-      organizationSlug: verified.slug,
       stateAgeMs: Date.now() - verified.timestamp,
     },
     "github install callback state verified",
@@ -209,7 +208,7 @@ export async function handleGitHubInstallCallback(
   if (!org) {
     return finish(
       "/dashboard?error=organization_not_found",
-      { installationId, organizationSlug: verified.slug },
+      { installationId },
       "github install callback organization not found for state",
     );
   }
@@ -217,7 +216,6 @@ export async function handleGitHubInstallCallback(
   const orgContext = {
     installationId,
     organizationId: org.id,
-    organizationSlug: org.slug,
   };
 
   const now = new Date();
@@ -265,7 +263,6 @@ export async function handleGitHubInstallCallback(
     logger.info(
       {
         ...orgContext,
-        accountLogin,
         accountType,
         repositorySelection: installation.repository_selection ?? null,
         permissions: installation.permissions ?? null,
@@ -451,9 +448,5 @@ export async function handleGitHubInstallCallback(
     ? `/org/${org.slug}/integrations?github_connected=1`
     : "/dashboard?github_connected=1";
 
-  return finish(
-    redirectPath,
-    { ...orgContext, accountLogin, accountType },
-    "github install callback completed",
-  );
+  return finish(redirectPath, { ...orgContext, accountType }, "github install callback completed");
 }

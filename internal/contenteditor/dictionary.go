@@ -16,4 +16,5 @@ type DB interface {
 type Pool interface {
 	DB
 	Begin(context.Context) (pgx.Tx, error)
+	SendBatch(context.Context, *pgx.Batch) pgx.BatchResults
 }

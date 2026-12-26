@@ -130,10 +130,8 @@ func (c *HTTPClient) listTranslationMemorySegments(ctx context.Context, tmID int
 	for {
 		page, _, err := c.client.TranslationMemory.ListTMSegments(ctx, tmID, &model.TMSegmentsListOptions{
 			OrderBy: "id",
-			ListOptions: model.ListOptions{
-				Limit:  translationMemoryCSVPageLimit,
-				Offset: offset,
-			},
+			Limit:   translationMemoryCSVPageLimit,
+			Offset:  offset,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("list translation memory segments: %w", err)

@@ -385,8 +385,7 @@ func irisImageErrorFallsBack(err error) bool {
 	if err == nil || errors.Is(err, context.Canceled) {
 		return false
 	}
-	var noImage *irisNoImageError
-	if errors.As(err, &noImage) {
+	if _, ok := errors.AsType[*irisNoImageError](err); ok {
 		return true
 	}
 	var gatewayErr *irisGatewayError

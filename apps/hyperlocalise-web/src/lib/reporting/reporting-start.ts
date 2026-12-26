@@ -13,6 +13,7 @@
 import { eq, sql } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 
 /**
  * When Reports started recording for a workspace, set the first time it records anything for it.
@@ -49,7 +50,7 @@ export async function startReportingAtAiUse(organizationId: string, recordedAt: 
     if (await getReportingStart(organizationId)) return;
     await reportingStart(organizationId, db, recordedAt);
   } catch (error) {
-    console.error("reporting_start_failed", { organizationId, error });
+    console.error("reporting_start_failed", { organizationId, ...safeErrorLogFields(error) });
   }
 }
 

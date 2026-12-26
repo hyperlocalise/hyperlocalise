@@ -39,10 +39,10 @@ func TestProjectsAdminDatabase(t *testing.T) {
 	f.setSourceTextEditable(t, true)
 	file := "en.json"
 	result, err := f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{
-		{Key: "home.title", FilePath: &file, SourceText: ptr("Home page"), MaxLength: optionalInt{Set: true, Value: ptr(40)}},
-		{Key: "home.cta", FilePath: &file, SourceText: ptr("Start"), Context: optionalString{Set: true, Value: ptr("Button")}},
-		{Key: "loose", SourceText: ptr("Loose")},
-		{Key: "home.locked", FilePath: &file, Hidden: ptr(true)},
+		{Key: "home.title", FilePath: &file, SourceText: new("Home page"), MaxLength: optionalInt{Set: true, Value: new(40)}},
+		{Key: "home.cta", FilePath: &file, SourceText: new("Start"), Context: optionalString{Set: true, Value: new("Button")}},
+		{Key: "loose", SourceText: new("Loose")},
+		{Key: "home.locked", FilePath: &file, Hidden: new(true)},
 	})
 	require.NoError(t, err)
 	require.Equal(t, 2, result.Created)
@@ -61,8 +61,8 @@ func TestProjectsAdminDatabase(t *testing.T) {
 	// string's source text isn't editable at all.)
 	f.exec(t, `UPDATE project_translation_keys SET is_hidden = false WHERE id = $1`, locked.ID)
 	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{
-		{Key: "new.one", SourceText: ptr("New")},
-		{Key: "home.locked", FilePath: &file, SourceText: ptr("Changed")},
+		{Key: "new.one", SourceText: new("New")},
+		{Key: "home.locked", FilePath: &file, SourceText: new("Changed")},
 	})
 	var item errStringBatchItem
 	require.ErrorAs(t, err, &item)
@@ -78,7 +78,7 @@ func TestProjectsAdminDatabase(t *testing.T) {
 
 	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "missing.source"}})
 	require.ErrorIs(t, err, errStringSourceTextRequired)
-	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "x", SourceText: ptr("X"), FilePath: ptr("nope.json")}})
+	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "x", SourceText: new("X"), FilePath: new("nope.json")}})
 	require.ErrorIs(t, err, errSourceFileNotFound)
 }
 
@@ -117,13 +117,13 @@ func TestStringWritesUseDefaultBranchFile(t *testing.T) {
 	fileID, _ = stringFile(cta.ID)
 	require.Equal(t, mainFile, fileID)
 
-	_, err := f.store.createString(ctx, f.actor, f.project, stringCreate{Key: "x", SourceText: "X", FilePath: ptr("feature-only.json")})
+	_, err := f.store.createString(ctx, f.actor, f.project, stringCreate{Key: "x", SourceText: "X", FilePath: new("feature-only.json")})
 	require.ErrorIs(t, err, errSourceFileNotFound)
 
 	file := "en.json"
 	result, err := f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{
-		{Key: "home.subtitle", FilePath: &file, SourceText: ptr("Welcome")},
-		{Key: "home.cta", FilePath: &file, Context: optionalString{Set: true, Value: ptr("Button")}},
+		{Key: "home.subtitle", FilePath: &file, SourceText: new("Welcome")},
+		{Key: "home.cta", FilePath: &file, Context: optionalString{Set: true, Value: new("Button")}},
 	})
 	require.NoError(t, err)
 	require.Equal(t, 1, result.Created)
@@ -133,7 +133,7 @@ func TestStringWritesUseDefaultBranchFile(t *testing.T) {
 	require.Equal(t, "main", branch)
 	require.Equal(t, cta.ID, result.Strings[1].ID)
 
-	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "x", SourceText: ptr("X"), FilePath: ptr("feature-only.json")}})
+	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "x", SourceText: new("X"), FilePath: new("feature-only.json")}})
 	require.ErrorIs(t, err, errSourceFileNotFound)
 }
 
@@ -158,9 +158,9 @@ func TestStringWritesRejectProtectedBranch(t *testing.T) {
 	require.ErrorIs(t, err, errProtectedBranch)
 	_, err = f.store.createString(ctx, f.actor, f.project, stringCreate{Key: "loose", SourceText: "Loose"})
 	require.ErrorIs(t, err, errProtectedBranch)
-	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "home.title", FilePath: &file, Hidden: ptr(true)}})
+	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "home.title", FilePath: &file, Hidden: new(true)}})
 	require.ErrorIs(t, err, errProtectedBranch)
-	_, err = f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{Hidden: ptr(true)})
+	_, err = f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{Hidden: new(true)})
 	require.ErrorIs(t, err, errProtectedBranch)
 	_, err = f.store.bulkUpdateStrings(ctx, f.actor, f.project, stringBulkUpdate{
 		Select: stringSelector{Keys: []string{"home.title"}}, AddTags: []string{"checkout"},
@@ -174,7 +174,7 @@ func TestStringWritesRejectProtectedBranch(t *testing.T) {
 	require.Empty(t, saved.Tags)
 
 	// Strings on an unprotected branch stay writable.
-	updated, err := f.store.updateString(ctx, f.actor, f.project, branchKey, stringPatch{Context: optionalString{Set: true, Value: ptr("Heading")}})
+	updated, err := f.store.updateString(ctx, f.actor, f.project, branchKey, stringPatch{Context: optionalString{Set: true, Value: new("Heading")}})
 	require.NoError(t, err)
 	require.Equal(t, "Heading", *updated.Context)
 	changed, err := f.store.bulkUpdateStrings(ctx, f.actor, f.project, stringBulkUpdate{

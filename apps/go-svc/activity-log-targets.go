@@ -97,10 +97,6 @@ func activityLogPayloadUUID(payload map[string]any, key string) string {
 	return value
 }
 
-func stringPtr(value string) *string {
-	return &value
-}
-
 func loadActivityLogTargetViews(
 	ctx context.Context,
 	pool dictionaryPool,
@@ -169,8 +165,8 @@ func loadActivityLogTargetViews(
 				return nil, err
 			}
 			views[activityLogTargetKey("project", id)] = activityLogTargetView{
-				DisplayName: stringPtr(name),
-				Href:        stringPtr("/org/" + organizationSlug + "/projects/" + id),
+				DisplayName: new(name),
+				Href:        new("/org/" + organizationSlug + "/projects/" + id),
 				ID:          id,
 				Kind:        "project",
 			}
@@ -196,8 +192,8 @@ func loadActivityLogTargetViews(
 				return nil, err
 			}
 			views[activityLogTargetKey("glossary", id)] = activityLogTargetView{
-				DisplayName: stringPtr(name),
-				Href:        stringPtr("/org/" + organizationSlug + "/glossaries/" + id),
+				DisplayName: new(name),
+				Href:        new("/org/" + organizationSlug + "/glossaries/" + id),
 				ID:          id,
 				Kind:        "glossary",
 			}
@@ -223,8 +219,8 @@ func loadActivityLogTargetViews(
 				return nil, err
 			}
 			views[activityLogTargetKey("translation_memory", id)] = activityLogTargetView{
-				DisplayName: stringPtr(name),
-				Href:        stringPtr("/org/" + organizationSlug + "/translation-memories/" + id),
+				DisplayName: new(name),
+				Href:        new("/org/" + organizationSlug + "/translation-memories/" + id),
 				ID:          id,
 				Kind:        "translation_memory",
 			}
@@ -250,8 +246,8 @@ func loadActivityLogTargetViews(
 				return nil, err
 			}
 			views[activityLogTargetKey("dictionary", id)] = activityLogTargetView{
-				DisplayName: stringPtr(name),
-				Href:        stringPtr("/org/" + organizationSlug + "/dictionaries/" + id),
+				DisplayName: new(name),
+				Href:        new("/org/" + organizationSlug + "/dictionaries/" + id),
 				ID:          id,
 				Kind:        "dictionary",
 			}
@@ -277,8 +273,8 @@ func loadActivityLogTargetViews(
 				return nil, err
 			}
 			views[activityLogTargetKey("linked_domain", id)] = activityLogTargetView{
-				DisplayName: stringPtr(domainKey),
-				Href:        stringPtr("/org/" + organizationSlug + "/domains/" + id),
+				DisplayName: new(domainKey),
+				Href:        new("/org/" + organizationSlug + "/domains/" + id),
 				ID:          id,
 				Kind:        "linked_domain",
 			}
@@ -309,8 +305,8 @@ func loadActivityLogTargetViews(
 				href = "/org/" + organizationSlug + "/projects/" + *projectID + "/jobs/" + id
 			}
 			views[activityLogTargetKey("job", id)] = activityLogTargetView{
-				DisplayName: stringPtr(kind),
-				Href:        stringPtr(href),
+				DisplayName: new(kind),
+				Href:        new(href),
 				ID:          id,
 				Kind:        "job",
 			}
@@ -336,8 +332,8 @@ func loadActivityLogTargetViews(
 				return nil, err
 			}
 			views[activityLogTargetKey("automation", id)] = activityLogTargetView{
-				DisplayName: stringPtr(name),
-				Href:        stringPtr("/org/" + organizationSlug + "/automations/" + id),
+				DisplayName: new(name),
+				Href:        new("/org/" + organizationSlug + "/automations/" + id),
 				ID:          id,
 				Kind:        "automation",
 			}
@@ -363,8 +359,8 @@ func loadActivityLogTargetViews(
 				return nil, err
 			}
 			views[activityLogTargetKey("visual_workflow", id)] = activityLogTargetView{
-				DisplayName: stringPtr(name),
-				Href:        stringPtr("/org/" + organizationSlug + "/automations/visual-workflows/" + id),
+				DisplayName: new(name),
+				Href:        new("/org/" + organizationSlug + "/automations/visual-workflows/" + id),
 				ID:          id,
 				Kind:        "visual_workflow",
 			}
@@ -390,8 +386,8 @@ func loadActivityLogTargetViews(
 				return nil, err
 			}
 			views[activityLogTargetKey("query", id)] = activityLogTargetView{
-				DisplayName: stringPtr(identifier),
-				Href: stringPtr(
+				DisplayName: new(identifier),
+				Href: new(
 					"/org/" + organizationSlug + "/projects/" + projectID + "/issue-sheet/" + identifier,
 				),
 				ID:   id,
@@ -423,8 +419,8 @@ func loadActivityLogTargetViews(
 			}
 			name := activityLogPersonName(firstName, lastName, email)
 			views[activityLogTargetKey("membership", id)] = activityLogTargetView{
-				DisplayName: stringPtr(name),
-				Href:        stringPtr("/org/" + organizationSlug + "/settings/members"),
+				DisplayName: new(name),
+				Href:        new("/org/" + organizationSlug + "/settings/members"),
 				ID:          id,
 				Kind:        "membership",
 			}
@@ -475,7 +471,7 @@ func loadActivityLogTargetViews(
 				}
 				views[key] = activityLogTargetView{
 					DisplayName: displayName,
-					Href:        stringPtr("/org/" + organizationSlug + "/settings/members"),
+					Href:        new("/org/" + organizationSlug + "/settings/members"),
 					ID:          row.targetID,
 					Kind:        "membership",
 				}
@@ -493,18 +489,18 @@ func loadActivityLogTargetViews(
 
 		var href *string
 		if canLinkFile {
-			href = stringPtr("/org/" + organizationSlug + "/projects/" + url.PathEscape(projectID) +
+			href = new("/org/" + organizationSlug + "/projects/" + url.PathEscape(projectID) +
 				"/files/content-editor?sourcePath=" + url.QueryEscape(sourcePath))
 		} else if row.targetKind == "personal_access_token" || row.targetKind == "organization_api_key" {
-			href = stringPtr("/org/" + organizationSlug + "/settings/api-keys")
+			href = new("/org/" + organizationSlug + "/settings/api-keys")
 		} else if row.targetKind == "integration" {
-			href = stringPtr("/org/" + organizationSlug + "/settings/integrations")
+			href = new("/org/" + organizationSlug + "/settings/integrations")
 		} else if row.targetKind == "invitation" || row.targetKind == "membership" {
-			href = stringPtr("/org/" + organizationSlug + "/settings/members")
+			href = new("/org/" + organizationSlug + "/settings/members")
 		} else if row.targetKind == "dictionary" {
-			href = stringPtr("/org/" + organizationSlug + "/dictionaries")
+			href = new("/org/" + organizationSlug + "/dictionaries")
 		} else if row.targetKind == "linked_domain" {
-			href = stringPtr("/org/" + organizationSlug + "/domains")
+			href = new("/org/" + organizationSlug + "/domains")
 		}
 
 		views[key] = activityLogTargetView{

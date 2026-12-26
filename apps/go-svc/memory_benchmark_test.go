@@ -43,7 +43,7 @@ func BenchmarkMemorySerializeTMX(b *testing.B) {
 	for _, size := range []int{100, 1000, 5000} {
 		b.Run(fmt.Sprint(size), func(b *testing.B) {
 			rows := make([]editor_export.Row, size)
-			for i := 0; i < size; i++ {
+			for i := range size {
 				rows[i] = editor_export.Row{
 					Key:          fmt.Sprintf("tu-%d", i),
 					SourceLocale: "en-US",

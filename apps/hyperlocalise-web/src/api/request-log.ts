@@ -14,6 +14,8 @@ import type { Context, MiddlewareHandler } from "hono";
 import type { EvlogVariables } from "evlog/hono";
 import { matchedRoutes, routePath } from "hono/route";
 
+import { recordIdsInPath } from "@/api/record-ids-in-path";
+import { safeErrorForLog } from "@/lib/safe-error-log-fields";
 import { REQUEST_ID_HEADER, runWithRequestLogContext } from "@/lib/request-log-context";
 
 const MAX_REQUEST_ID_LENGTH = 200;
@@ -21,8 +23,9 @@ const MAX_INVALID_FIELDS = 10;
 const ERROR_CODE_PATTERN = /^[\w.:-]{1,100}$/;
 
 /**
- * Adds to the request line evlog writes: the route template, why the request was refused, and an
- * ID that is also Vercel's and go-svc's. Register it right after `evlog()`.
+ * Adds to the request line evlog writes: the route template, the IDs of the records it was for,
+ * why the request was refused, and an ID that is also Vercel's and go-svc's. The template takes the
+ * place of the path, which names workspaces. Register it right after `evlog()`.
  */
 export function requestLog(): MiddlewareHandler<EvlogVariables> {
   return async (c, next) => {
@@ -33,7 +36,11 @@ export function requestLog(): MiddlewareHandler<EvlogVariables> {
     await runWithRequestLogContext({ requestId }, next);
 
     const route = answeredRoute(c);
-    log.set({ route });
+    log.set({ route, path: route, ...recordIdsInPath(route, c.req.path) });
+    if (c.error) {
+      // evlog logs this error next, with its message as it is.
+      c.error = safeErrorForLog(c.error);
+    }
     if (c.res.status < 400) {
       return;
     }

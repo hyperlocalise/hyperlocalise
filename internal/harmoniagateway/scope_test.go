@@ -91,6 +91,8 @@ func TestScopeSourceOfAScope(t *testing.T) {
 	})
 	withFile := languageScope()
 	withFile.FileId = "file-1"
+	withRecent := languageScope()
+	withRecent.RecentQueries = true
 	noLocale := languageScope()
 	noLocale.Locale = ""
 	for _, test := range []struct {
@@ -102,6 +104,7 @@ func TestScopeSourceOfAScope(t *testing.T) {
 		{"language", languageScope(), ""},
 		{"no scope", nil, "scope is required"},
 		{"field of another kind", withFile, "scope.file_id does not belong"},
+		{"recent queries of another kind", withRecent, "scope.recent_queries does not belong"},
 		{"missing field", noLocale, "scope.locale is required"},
 		{"file without its fields", &harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-1"}, "scope.branch is required"},
 		{"kind without a source", &harmoniav1.Scope{

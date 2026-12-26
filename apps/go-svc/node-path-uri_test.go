@@ -64,7 +64,7 @@ func TestEncodeURIComponentUnreservedSet(t *testing.T) {
 	require.Equal(t, 71, len(encodeURIComponentUnreservedChars))
 
 	unreserved := 0
-	for i := 0; i < 256; i++ {
+	for i := range 256 {
 		c := byte(i)
 		got := encodeURIComponentUnreserved[c]
 		want := jsEncodeURIComponentUnreserved(c)

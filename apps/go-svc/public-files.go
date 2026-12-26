@@ -82,6 +82,7 @@ func (api *publicFilesAPI) register(mux *http.ServeMux) {
 		timeout := route.timeout
 		mux.Handle(route.pattern, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
+			extendWriteDeadline(w, timeout)
 			ctx, cancel := context.WithTimeout(r.Context(), timeout)
 			defer cancel()
 			protected.ServeHTTP(w, r.WithContext(ctx))
@@ -246,8 +247,7 @@ func readPublicSourceUpload(r *http.Request) (publicSourceUpload, error) {
 }
 
 func publicUploadReadError(err error) error {
-	var tooLarge *http.MaxBytesError
-	if errors.As(err, &tooLarge) {
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 		return errPublicUploadTooLarge
 	}
 	return errPublicUploadInvalid
@@ -344,11 +344,9 @@ func (api *publicFilesAPI) uploadNative(ctx context.Context, actor projectActor,
 		return nil, uploadClaimFailure(err)
 	}
 	version, maybeCommitted, err := api.projects.recordSourceVersion(ctx, actor, sourceVersionInput{
-		NewSourceVersion: nativejob.NewSourceVersion{
-			ProjectID: project.id, SourcePath: upload.sourcePath, Branch: upload.branch,
-			SourceHash: upload.sourceHash, CommitSHA: upload.commitSHA, WorkflowRunID: upload.workflowRunID,
-			UploadSurface: publicUploadSurface, KeepApproved: upload.keepApproved, DeleteMissingKeys: upload.deleteMissingKeys,
-		},
+		ProjectID: project.id, SourcePath: upload.sourcePath, Branch: upload.branch,
+		SourceHash: upload.sourceHash, CommitSHA: upload.commitSHA, WorkflowRunID: upload.workflowRunID,
+		UploadSurface: publicUploadSurface, KeepApproved: upload.keepApproved, DeleteMissingKeys: upload.deleteMissingKeys,
 		file: record,
 	})
 	if err != nil {
@@ -424,8 +422,7 @@ func (api *publicFilesAPI) downloadStoredFile(w http.ResponseWriter, r *http.Req
 		return err
 	}
 	if err := api.projects.requireStoredFileAccess(r, actor, record); err != nil {
-		var failure *projectError
-		if errors.As(err, &failure) {
+		if _, ok := errors.AsType[*projectError](err); ok {
 			return notFound
 		}
 		return err
@@ -715,9 +712,7 @@ func (api *publicFilesAPI) sendTranslationAsSource(w http.ResponseWriter, r *htt
 		built.ImportSettings = nil
 	}
 	version, maybeCommitted, err := api.projects.recordSourceVersion(ctx, actor, sourceVersionInput{
-		NewSourceVersion: nativejob.NewSourceVersion{
-			ProjectID: destination.id, SourcePath: built.DestinationPath, UploadSurface: translationAsSourceSurface,
-		},
+		ProjectID: destination.id, SourcePath: built.DestinationPath, UploadSurface: translationAsSourceSurface,
 		file: file, importSettings: built.ImportSettings,
 		// A file may have arrived there while this one was being built.
 		check: func(ctx context.Context, tx pgx.Tx) error {

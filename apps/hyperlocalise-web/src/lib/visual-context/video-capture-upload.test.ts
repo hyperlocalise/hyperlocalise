@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { stubUploadRequests } from "@/test/mocks/stub-upload-requests";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -102,6 +103,15 @@ describe("uploadVideoCapture", () => {
     expect(finalize).toHaveBeenCalledWith("acme", "p1", "revision-1", expect.anything(), {
       poster: "anBn",
     });
+  });
+
+  it("reports the bytes as they leave", async () => {
+    const { put, upload } = setup();
+    stubUploadRequests();
+    const onSent = vi.fn();
+    expect(await upload({ onSent })).toMatchObject({ ok: true });
+    expect(onSent).toHaveBeenLastCalledWith(file.size, file.size);
+    expect(put).not.toHaveBeenCalled();
   });
 
   it("keeps the identity of the capture it replaces", async () => {

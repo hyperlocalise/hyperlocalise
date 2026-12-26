@@ -14,10 +14,10 @@ func TestPluralCategoryLanguagesMatchTheDatabaseFunction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(raw)), "\n") {
 		category, list, _ := strings.Cut(line, " ")
 		listed := map[string]struct{}{}
-		for _, language := range strings.Split(list, ",") {
+		for language := range strings.SplitSeq(list, ",") {
 			listed[language] = struct{}{}
 			if _, ok := Categories(language, "plural")[category]; !ok {
 				t.Errorf("%s no longer uses %s", language, category)

@@ -75,7 +75,7 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
   const isSavingDraft = store.isSavingDraft;
   const explainGuideline = review.onExplainGuideline
     ? (check: ContentEditorFormatCheck) => {
-        attemptOnString(segment.id, failureMessages.explain, () =>
+        void attemptOnString(segment.id, failureMessages.explain, () =>
           review.onExplainGuideline?.(segment.id, check),
         );
       }
@@ -182,9 +182,9 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
         }
         onUploadImage={
           editing.onUploadImage
-            ? (file) =>
+            ? (file, onSent) =>
                 attemptOnString(segment.id, mutationMessages.failedToUploadImage, () =>
-                  editing.onUploadImage?.(segment.id, file),
+                  editing.onUploadImage?.(segment.id, file, { onSent }),
                 )
             : undefined
         }

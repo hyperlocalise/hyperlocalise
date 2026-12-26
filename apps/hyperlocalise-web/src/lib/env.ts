@@ -184,6 +184,12 @@ export const env = createEnv({
     /** Optional Autumn API URL override, for a local stand-in. */
     AUTUMN_API_URL: z.url().optional(),
 
+    /**
+     * How long pages remember whether a plan has a feature. Defaults to a minute. The e2e stack
+     * sets 0, so a test that changes the plan sees it on the next page.
+     */
+    AUTUMN_PLAN_CHECK_CACHE_MS: z.coerce.number().int().nonnegative().optional(),
+
     /** Autumn custom model ID used to price one generated image as one synthetic token. */
     AI_CREDIT_IMAGE_MODEL_ID: z.string().min(1).default("custom/hyperlocalise-gpt-image-2"),
 
@@ -485,6 +491,7 @@ export const env = createEnv({
     SLACK_CONNECT_CHANNEL_PREFIX: process.env.SLACK_CONNECT_CHANNEL_PREFIX,
     AUTUMN_API_KEY: process.env.AUTUMN_API_KEY,
     AUTUMN_API_URL: process.env.AUTUMN_API_URL,
+    AUTUMN_PLAN_CHECK_CACHE_MS: process.env.AUTUMN_PLAN_CHECK_CACHE_MS,
     AI_CREDIT_IMAGE_MODEL_ID:
       process.env.AI_CREDIT_IMAGE_MODEL_ID ?? "custom/hyperlocalise-gpt-image-2",
     AI_CREDIT_VIDEO_MODEL_ID:

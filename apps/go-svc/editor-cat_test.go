@@ -38,7 +38,7 @@ func editorCatTestAPI(t testing.TB, role string) (*editorCatAPI, *testenv.Scope)
 	}
 	_, err := scope.Pool.Exec(t.Context(), `update users set first_name='Ada', last_name='Lovelace' where id=$1`, scope.UserID)
 	require.NoError(t, err)
-	return &editorCatAPI{editorCatCore: editorCatCore{Pool: scope.Pool}, membership: scope.Membership(role)}, scope
+	return &editorCatAPI{Pool: scope.Pool, membership: scope.Membership(role)}, scope
 }
 
 // editorCatGiveTask gives the scope's user an open task on every string the project has now, in

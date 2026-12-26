@@ -112,7 +112,7 @@ func makeMarkdownBenchmarkCorpus(sectionCount int) []byte {
 	builder.Grow(sectionCount * 512)
 	builder.WriteString("---\ntitle: Benchmark corpus\ndescription: Generated markdown for performance tests\n---\n\n")
 
-	for i := 0; i < sectionCount; i++ {
+	for i := range sectionCount {
 		fmt.Fprintf(&builder, "## Section %03d\n\n", i)
 		fmt.Fprintf(&builder, "Paragraph %d with [link %d](https://example.com/%d) and **emphasis**.\n\n", i, i, i)
 		fmt.Fprintf(&builder, "- List item %d alpha\n- List item %d beta\n\n", i, i)

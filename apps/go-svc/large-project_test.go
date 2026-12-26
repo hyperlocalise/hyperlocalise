@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -20,6 +21,12 @@ const stringsPerFile = 100
 // with French and German translations. Every tenth string has no translation, and half of the
 // others are approved. Neighbouring files repeat some source texts, as real projects do.
 func seedLargeProject(tb testing.TB, scope *testenv.Scope, stringCount int) {
+	tb.Helper()
+	seedLargeProjectFiles(tb, scope, stringCount, stringsPerFile)
+}
+
+// seedLargeProjectFiles is seedLargeProject with another number of strings in each file.
+func seedLargeProjectFiles(tb testing.TB, scope *testenv.Scope, stringCount, stringsPerFile int) {
 	tb.Helper()
 	exec := func(sql string, args ...any) {
 		tb.Helper()
@@ -104,6 +111,14 @@ var editorListRequests = []struct{ name, query string }{
 	{"match any filter", "sourcePath=*&queueFilter=untranslated&queueAdvanced=" + url.QueryEscape(`{"match":"any","comments":"with","statuses":["needs_review"],"qaIssues":"with"}`)},
 }
 
+// editorScrollRequests are lists that the editor reads on from the last string it has.
+var editorScrollRequests = []struct{ name, query string }{
+	{"all files", "sourcePath=*"},
+	{"search", "sourcePath=*&search=settings"},
+	{"filter by untranslated", "sourcePath=*&queueFilter=untranslated"},
+	{"match any filter", "sourcePath=*&queueFilter=untranslated&queueAdvanced=" + url.QueryEscape(`{"match":"any","comments":"with","statuses":["needs_review"],"qaIssues":"with"}`)},
+}
+
 func editorListPath(scope *testenv.Scope, query string, stringCount int) string {
 	if strings.Contains(query, "%[1]d") {
 		query = fmt.Sprintf(query, stringCount-editorCatDefaultLimit)
@@ -114,6 +129,61 @@ func editorListPath(scope *testenv.Scope, query string, stringCount int) string 
 // maxStatementsForARead is above what any request below needs, and below one query for each file
 // or for each string of a page.
 const maxStatementsForARead = 25
+
+// maxRoundTripsForAList is how often an unfiltered list waits for the database. The reads that do
+// not need each other's rows go together, because go-svc reaches the database across a network.
+const maxRoundTripsForAList = 9
+
+func TestOpeningAListTakesFewRoundTrips(t *testing.T) {
+	const stringCount = 2 * stringsPerFile
+	editor, scope := editorCatTestAPI(t, "admin")
+	seedLargeProject(t, scope, stringCount)
+	pool, statements := testenv.PoolWithConnections(t, goSvcMaxDBConns)
+	editor.Pool = pool
+	for _, query := range []string{"sourcePath=files/0.json", "sourcePath=*"} {
+		count := statements.During(func() {
+			rec := editorCatRequestScope(editor, scope, http.MethodGet, editorListPath(scope, query, stringCount), "")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		})
+		require.LessOrEqual(t, count.RoundTrips, maxRoundTripsForAList, query)
+	}
+}
+
+// A page far from the start is found another way, and must continue where the page before it ended.
+func TestDeepPageContinuesTheList(t *testing.T) {
+	const stringCount, overlap = editorCatDeepOffset + 30, 20
+	for _, shape := range []struct {
+		name, sourcePath string
+		inFile           int
+	}{
+		{"all files", "*", stringsPerFile},
+		{"one file", "files/0.json", stringCount},
+	} {
+		t.Run(shape.name, func(t *testing.T) {
+			editor, scope := editorCatTestAPI(t, "admin")
+			seedLargeProjectFiles(t, scope, stringCount, shape.inFile)
+			page := func(offset int) (keys []string, total int) {
+				rec := editorCatRequestScope(editor, scope, http.MethodGet,
+					editorListPath(scope, fmt.Sprintf("sourcePath=%s&limit=50&offset=%d", shape.sourcePath, offset), stringCount), "")
+				require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+				var body struct {
+					ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+				}
+				require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+				for _, segment := range body.ContentEditorQueue.Segments {
+					keys = append(keys, segment.Key)
+				}
+				return keys, body.ContentEditorQueue.Pagination.TotalCount
+			}
+			before, total := page(editorCatDeepOffset - overlap)
+			require.Len(t, before, 50)
+			require.Equal(t, stringCount, total)
+			deep, total := page(editorCatDeepOffset)
+			require.Equal(t, before[overlap:], deep)
+			require.Equal(t, stringCount, total)
+		})
+	}
+}
 
 // One query for each string or file passes the other tests, and is slow only where each query
 // crosses a network.

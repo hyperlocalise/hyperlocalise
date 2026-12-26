@@ -54,6 +54,7 @@ go_integration_test(
     deps = [
         "//internal/aipolicy",
         "//internal/autumn",
+        "//internal/nativejob",
         "//internal/objectstore",
         "//internal/objectstore/memory",
         "//internal/storedfile",

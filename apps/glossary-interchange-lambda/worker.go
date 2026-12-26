@@ -223,6 +223,25 @@ func processRun(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Re
 	return runDone, runErr
 }
 
+// interruptedMessage is the failure of a run that never got to finish, in place of the text of a
+// context error.
+const interruptedMessage = "The file took too long to process. Try again, or split it into smaller files."
+
+// giveUpRun marks a run as failed after its last delivery. Without this it would stay queued or
+// running for ever. A run that ended after all, because only the reply to its commit was lost, is
+// left alone.
+func giveUpRun(ctx context.Context, pool *pgxpool.Pool, runID string, runErr error) {
+	message := safeFailureMessage(runErr)
+	if errors.Is(runErr, context.DeadlineExceeded) || errors.Is(runErr, context.Canceled) {
+		message = interruptedMessage
+	}
+	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if _, err := pool.Exec(saveCtx, `update glossary_import_runs set status='failed', processing_started_at=null, error_code='glossary_interchange_failed', error_message=$2, completed_at=now() where id=$1 and status in ('queued','running')`, runID, message); err != nil {
+		slog.WarnContext(ctx, "glossary_interchange_run_status_not_saved", append([]any{"run_status", "failed"}, servicelog.ErrorAttrs(err)...)...)
+	}
+}
+
 // unclaimedOutcome tells a run that has ended from one that is still marked as running.
 func unclaimedOutcome(ctx context.Context, pool *pgxpool.Pool, runID string) (runOutcome, error) {
 	var held bool

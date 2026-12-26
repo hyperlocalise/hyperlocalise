@@ -637,8 +637,8 @@ func jsLineRequiresContinuation(line string) bool {
 		return true
 	}
 
-	if strings.HasPrefix(trimmed, "import ") {
-		rest := strings.TrimSpace(strings.TrimPrefix(trimmed, "import "))
+	if after, ok := strings.CutPrefix(trimmed, "import "); ok {
+		rest := strings.TrimSpace(after)
 		switch {
 		case rest == "":
 			return true
@@ -653,8 +653,8 @@ func jsLineRequiresContinuation(line string) bool {
 		}
 	}
 
-	if strings.HasPrefix(trimmed, "export default") {
-		rest := strings.TrimSpace(strings.TrimPrefix(trimmed, "export default"))
+	if after, ok := strings.CutPrefix(trimmed, "export default"); ok {
+		rest := strings.TrimSpace(after)
 		return rest == ""
 	}
 
@@ -665,8 +665,8 @@ func looksLikeMDXESMStart(trimmed string) bool {
 	if isMDXESMStatement(trimmed) {
 		return true
 	}
-	if strings.HasPrefix(trimmed, "import ") {
-		rest := strings.TrimSpace(strings.TrimPrefix(trimmed, "import "))
+	if after, ok := strings.CutPrefix(trimmed, "import "); ok {
+		rest := strings.TrimSpace(after)
 		switch {
 		case rest == "":
 			return false

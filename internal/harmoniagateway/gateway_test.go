@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -17,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -645,6 +647,41 @@ func TestPullSnapshot(t *testing.T) {
 	require.Equal(t, cursor(t, testCursorA), last.GetCursor())
 }
 
+// manyKeysStore has a file of 500 strings.
+type manyKeysStore struct{ fakeStore }
+
+func (manyKeysStore) Snapshot(_ context.Context, _ *harmoniav1.Scope, _ int, emit func([]*harmoniav1.Record) error) (string, error) {
+	page := make([]*harmoniav1.Record, 500)
+	for i := range page {
+		page[i] = keyRecord(fmt.Sprintf("screen.%d.title", i), 1)
+	}
+	return testCursorA, emit(page)
+}
+
+func TestPullIsCompressed(t *testing.T) {
+	h := newHarness(t, func(cfg *Config) { cfg.Store = manyKeysStore{} })
+	data, err := harmonia.Marshal(harmonia.FormatBinary, pullRequest(testToken, "", 0))
+	require.NoError(t, err)
+	size := func(acceptEncoding, contentEncoding string) int {
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, h.server.URL+"/v1/harmonia/pull", bytes.NewReader(data))
+		require.NoError(t, err)
+		request.Header.Set("Content-Type", contentTypeProtobuf)
+		// Setting the header also stops Go's client from decompressing the body.
+		request.Header.Set("Accept-Encoding", acceptEncoding)
+		response, err := http.DefaultClient.Do(request)
+		require.NoError(t, err)
+		defer func() { _ = response.Body.Close() }()
+		require.Equal(t, contentEncoding, response.Header.Get("Content-Encoding"))
+		body, err := io.ReadAll(response.Body)
+		require.NoError(t, err)
+		return len(body)
+	}
+	require.Less(t, size("gzip", "gzip"), size("identity", "")/2)
+
+	_, response := pull(t, h, pullRequest(testToken, "", 0))
+	require.Len(t, response.GetMessages()[0].GetSnapshot().GetRecords(), 500)
+}
+
 func TestPullDeltasWaitsForChange(t *testing.T) {
 	h := newHarness(t, nil)
 	go func() {
@@ -733,6 +770,13 @@ func TestSplitBatch(t *testing.T) {
 		{"another branch", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor, Branch: "feature"}, false},
 		{"other rows", harmoniafeed.Change{ResetFamily: "queries"}, false},
 		{"a deleted project", harmoniafeed.Change{ResetFamily: "queries", Deleted: true}, true},
+		{"this file", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor, ResetFileIDs: []string{"file-2", "FILE-1"}}, true},
+		{"other files", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor, ResetFileIDs: []string{"file-2"}}, false},
+		{"no file", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor, ResetFileIDs: []string{}}, false},
+		{"this language", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor, ResetLocales: []string{"de", "fr"}}, true},
+		{"another language of this file", harmoniafeed.Change{
+			ResetFamily: harmoniafeed.FamilyEditor, ResetFileIDs: []string{"file-1"}, ResetLocales: []string{"de"},
+		}, false},
 	} {
 		test.marker.Kind = harmoniafeed.KindReset
 		_, reset = splitBatch(file, testScope, []harmoniafeed.Change{test.marker})
@@ -762,11 +806,17 @@ func (s slowStore) Snapshot(ctx context.Context, scope *harmoniav1.Scope, pageSi
 }
 
 func TestSubscribeRightAfterUnsubscribe(t *testing.T) {
+	store := slowStore{calls: new(int), callsMu: &sync.Mutex{}}
 	h := newHarness(t, func(cfg *Config) {
-		cfg.Store = slowStore{calls: new(int), callsMu: &sync.Mutex{}}
+		cfg.Store = store
 	})
 	c := h.connect(t, testToken)
 	c.write(subscribe(2, "s1", ""))
+	require.Eventually(t, func() bool {
+		store.callsMu.Lock()
+		defer store.callsMu.Unlock()
+		return *store.calls == 1
+	}, 2*time.Second, time.Millisecond, "the first snapshot is being read")
 	c.write(&harmoniav1.ClientMessage{RequestId: 3, Body: &harmoniav1.ClientMessage_Unsubscribe{Unsubscribe: &harmoniav1.Unsubscribe{SubscriptionId: "s1"}}})
 	c.write(subscribe(4, "s1", ""))
 
@@ -1089,4 +1139,52 @@ func TestQuietClientLeavesPresence(t *testing.T) {
 	c.write(presenceUpdate("k1", true))
 	require.Eventually(t, func() bool { return presence.only(scope).KeyID == "k1" }, 2*time.Second, 5*time.Millisecond,
 		"it is listed again, though its focus did not change")
+}
+
+// blockingStore holds every snapshot until release is closed.
+type blockingStore struct {
+	fakeStore
+	started chan struct{}
+	release chan struct{}
+}
+
+func (s blockingStore) Snapshot(ctx context.Context, scope *harmoniav1.Scope, pageSize int, emit func([]*harmoniav1.Record) error) (string, error) {
+	s.started <- struct{}{}
+	<-s.release
+	return s.fakeStore.Snapshot(ctx, scope, pageSize, emit)
+}
+
+func TestSnapshotsWaitForAPlace(t *testing.T) {
+	store := blockingStore{started: make(chan struct{}, 3), release: make(chan struct{})}
+	h := newHarness(t, func(cfg *Config) {
+		cfg.Store = store
+		cfg.MaxSnapshots = 2
+	})
+	clients := make([]*client, 3)
+	for i := range clients {
+		clients[i] = h.connect(t, testToken)
+		message := subscribe(2, "s1", "")
+		scope := proto.CloneOf(testScope) // people in one file share a snapshot
+		scope.FileId = fmt.Sprintf("40000000-0000-4000-8000-%012d", i)
+		message.GetSubscribe().Scope = scope
+		clients[i].write(message)
+	}
+	<-store.started
+	<-store.started
+	select {
+	case <-store.started:
+		t.Fatal("a third snapshot started while two were running")
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(store.release)
+	for _, c := range clients {
+		require.NotNil(t, c.next().GetSnapshot(), "the snapshot that waited is sent too")
+	}
+}
+
+func TestPresencePaceSlowsWithTheCrowd(t *testing.T) {
+	require.Equal(t, presenceDebounce, presencePace(1))
+	require.Equal(t, presenceDebounce, presencePace(presenceCrowd))
+	require.Equal(t, 800*time.Millisecond, presencePace(200))
+	require.Equal(t, presenceMaxWait, presencePace(5000))
 }

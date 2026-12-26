@@ -209,6 +209,13 @@ function HarmoniaConnection({
       create(ScopeSchema, { organizationId, ...scope });
     const projectScope = (projectId: string, kind: ScopeKind) =>
       create(ScopeSchema, { organizationId, projectId, kind });
+    const queriesScope = (projectId: string) =>
+      create(ScopeSchema, {
+        organizationId,
+        projectId,
+        kind: ScopeKind.PROJECT_QUERIES,
+        recentQueries: true,
+      });
     // Edits left from an earlier visit are sent without waiting for the editor to open.
     let disposed = false;
     if (typeof indexedDB !== "undefined") {
@@ -228,7 +235,7 @@ function HarmoniaConnection({
       subscribeToStatus: (projectId, listener) =>
         connected().subscribe(projectScope(projectId, ScopeKind.PROJECT_STATUS), listener),
       subscribeToQueries: (projectId, listener) =>
-        connected().subscribe(projectScope(projectId, ScopeKind.PROJECT_QUERIES), listener),
+        connected().subscribe(queriesScope(projectId), listener),
       subscribeToLanguage: (projectId, locale, listener) =>
         connected().subscribe(
           create(ScopeSchema, {
@@ -249,10 +256,9 @@ function HarmoniaConnection({
           }),
           listener,
         ),
-      canEditQueries: (projectId) =>
-        client?.canEdit(projectScope(projectId, ScopeKind.PROJECT_QUERIES)) ?? false,
+      canEditQueries: (projectId) => client?.canEdit(queriesScope(projectId)) ?? false,
       editQueries: (projectId, intent, context) =>
-        connected().edit(projectScope(projectId, ScopeKind.PROJECT_QUERIES), intent, context),
+        connected().edit(queriesScope(projectId), intent, context),
       setFocus: (focus) => client?.setFocus(focus && { ...focus, scope: toScope(focus.scope) }),
       edit: (scope, intent, context) => connected().edit(toScope(scope), intent, context),
       dismiss: async (mutationIds) => client?.dismiss(mutationIds),

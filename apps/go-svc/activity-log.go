@@ -568,10 +568,10 @@ func activityLogActorViewFromRow(
 	}
 	if credential != nil {
 		if credential.name != "" {
-			view.CredentialName = stringPtr(credential.name)
+			view.CredentialName = new(credential.name)
 		}
 		if credential.keyPrefix != "" {
-			view.KeyPrefix = stringPtr(credential.keyPrefix)
+			view.KeyPrefix = new(credential.keyPrefix)
 		}
 	}
 	return view
@@ -921,10 +921,10 @@ func (api *activityLogAPI) listActors(ctx context.Context, organizationID string
 		if credential, ok := credentials[credentialID]; ok {
 			if credential.name != "" {
 				view.DisplayName = credential.name
-				view.CredentialName = stringPtr(credential.name)
+				view.CredentialName = new(credential.name)
 			}
 			if credential.keyPrefix != "" {
-				view.KeyPrefix = stringPtr(credential.keyPrefix)
+				view.KeyPrefix = new(credential.keyPrefix)
 			}
 		}
 		actors = append(actors, view)

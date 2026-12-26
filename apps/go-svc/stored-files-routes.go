@@ -214,8 +214,7 @@ func (h *handler) claimUploadForServer(w http.ResponseWriter, r *http.Request) {
 }
 
 func writeUploadClaimError(w http.ResponseWriter, r *http.Request, err error) {
-	var failure *projectError
-	if errors.As(uploadClaimFailure(err), &failure) {
+	if failure, ok := errors.AsType[*projectError](uploadClaimFailure(err)); ok {
 		noteRequest(r, "code", failure.code)
 		writeJSON(w, failure.status, map[string]string{"error": failure.code, "message": failure.message})
 		return
@@ -449,8 +448,7 @@ func writeStoredFileError(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, errStoredFileInvalidInput):
 		writeBadRequest(w, r, "invalid stored file")
 	default:
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "file_too_large"})
 			return
 		}

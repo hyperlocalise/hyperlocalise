@@ -18,6 +18,7 @@ import { db, schema } from "@/lib/database/client";
 import { resolveEncodedProviderJobId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 
 export type ProviderSourceFileRecord = {
   id: string;
@@ -103,7 +104,7 @@ export async function resolveProviderSourceFilesForJob(input: {
       // Fall back to synced resolution below.
       console.warn(
         "[job-provider-source-files] live file fetch failed, falling back to synced resolution",
-        { jobId: input.jobId, providerKind: input.providerKind, err },
+        { jobId: input.jobId, providerKind: input.providerKind, ...safeErrorLogFields(err) },
       );
     }
   }

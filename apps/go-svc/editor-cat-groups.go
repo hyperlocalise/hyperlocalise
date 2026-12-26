@@ -95,7 +95,7 @@ func (api *editorCatAPI) getSegmentGroupVariants(r *http.Request, actor editorCa
 func parseEditorCatSourcePaths(raw string) []string {
 	paths := []string{}
 	seen := map[string]bool{}
-	for _, part := range strings.Split(raw, ",") {
+	for part := range strings.SplitSeq(raw, ",") {
 		path := trimEditorCat(part)
 		if path == "" || seen[path] {
 			continue

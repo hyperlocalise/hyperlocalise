@@ -72,7 +72,7 @@ func TestEventEmitterCloseDrainsQueuedEvents(t *testing.T) {
 		mu.Unlock()
 	})
 
-	for i := 0; i < total; i++ {
+	for range total {
 		emitter.emit(Event{Kind: EventPhase, Phase: PhaseExecuting})
 	}
 	emitter.close()

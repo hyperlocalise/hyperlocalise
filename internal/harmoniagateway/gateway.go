@@ -24,6 +24,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/harmonia"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
+	"github.com/hyperlocalise/hyperlocalise/internal/httpcompress"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 )
 
@@ -46,6 +47,9 @@ const (
 	DefaultSendBuffer = 64
 	// DefaultSnapshotPageSize is how many records one Snapshot frame carries.
 	DefaultSnapshotPageSize = 500
+	// DefaultMaxSnapshots is how many snapshots a node reads at once. Each one holds a database
+	// connection until its last page is queued.
+	DefaultMaxSnapshots = 5
 	// DefaultMaxConnections caps the connections and in-flight HTTP requests on one node.
 	DefaultMaxConnections = 10000
 	// DefaultMaxConnectionsPerUser caps one person's connections on one node: browser tabs and
@@ -188,14 +192,17 @@ type Config struct {
 	// AllowJSON accepts the JSON debug encoding. Development only.
 	AllowJSON bool
 
-	HeartbeatInterval               time.Duration
-	IdleTimeout                     time.Duration
-	HelloTimeout                    time.Duration
-	RecheckInterval                 time.Duration
-	WriteTimeout                    time.Duration
-	MaxFrameBytes                   int64
-	SendBuffer                      int
-	SnapshotPageSize                int
+	HeartbeatInterval time.Duration
+	IdleTimeout       time.Duration
+	HelloTimeout      time.Duration
+	RecheckInterval   time.Duration
+	WriteTimeout      time.Duration
+	MaxFrameBytes     int64
+	SendBuffer        int
+	SnapshotPageSize  int
+	// MaxSnapshots must leave database connections free for the change log, access checks and saves,
+	// or a burst of people who open files holds up everyone else.
+	MaxSnapshots                    int
 	MaxConnections                  int
 	MaxConnectionsPerUser           int
 	MaxSubscriptionsPerConnection   int
@@ -232,7 +239,11 @@ type Gateway struct {
 	// presenceRefreshes holds the scopes with a re-read of their peers pending; see
 	// presenceChanged.
 	presenceRefreshes map[string]*presenceRefresh
+	changeReads       map[changeReadKey]*changeRead // running, or finished a moment ago
 	watchCancel       context.CancelFunc
+
+	snapshotLoads map[snapshotLoadKey]*snapshotLoad // taking readers
+	snapshots     chan struct{}                     // one place for each snapshot that may be read
 }
 
 // New returns a Gateway. It starts watching presence when Presence is set.
@@ -261,6 +272,7 @@ func New(cfg Config) (*Gateway, error) {
 	setDefault(&cfg.MaxFrameBytes, DefaultMaxFrameBytes)
 	setDefault(&cfg.SendBuffer, DefaultSendBuffer)
 	setDefault(&cfg.SnapshotPageSize, DefaultSnapshotPageSize)
+	setDefault(&cfg.MaxSnapshots, DefaultMaxSnapshots)
 	setDefault(&cfg.MaxConnections, DefaultMaxConnections)
 	setDefault(&cfg.MaxConnectionsPerUser, DefaultMaxConnectionsPerUser)
 	setDefault(&cfg.MaxSubscriptionsPerConnection, DefaultMaxSubscriptionsPerConnection)
@@ -288,6 +300,9 @@ func New(cfg Config) (*Gateway, error) {
 		presenceLocal: map[string]map[*subscription]struct{}{},
 
 		presenceRefreshes: map[string]*presenceRefresh{},
+		changeReads:       map[changeReadKey]*changeRead{},
+		snapshotLoads:     map[snapshotLoadKey]*snapshotLoad{},
+		snapshots:         make(chan struct{}, cfg.MaxSnapshots),
 	}
 	if cfg.Presence != nil {
 		ctx, cancel := context.WithCancel(context.Background())
@@ -295,6 +310,28 @@ func New(cfg Config) (*Gateway, error) {
 		go cfg.Presence.Watch(ctx, g.presenceChanged)
 	}
 	return g, nil
+}
+
+// readSnapshot reads a scope's snapshot when there is a place for it.
+func (g *Gateway) readSnapshot(ctx context.Context, source ScopeSource, scope *harmoniav1.Scope, emit func([]*harmoniav1.Record) error) (string, error) {
+	if source.Watch == nil { // a watched scope answers from memory, or with one short query
+		release, err := g.snapshotPlace(ctx)
+		if err != nil {
+			return "", err
+		}
+		defer release()
+	}
+	return source.Store.Snapshot(ctx, scope, g.cfg.SnapshotPageSize, emit)
+}
+
+// snapshotPlace waits for one of the MaxSnapshots places.
+func (g *Gateway) snapshotPlace(ctx context.Context) (release func(), err error) {
+	select {
+	case g.snapshots <- struct{}{}:
+		return func() { <-g.snapshots }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 func setDefault[T int | int64 | time.Duration](value *T, fallback T) {
@@ -306,7 +343,7 @@ func setDefault[T int | int64 | time.Duration](value *T, fallback T) {
 // Register mounts the gateway's routes under prefix, for example "/v1/harmonia".
 func (g *Gateway) Register(mux *http.ServeMux, prefix string) {
 	mux.HandleFunc("GET "+prefix+"/connect", g.ServeWebSocket)
-	mux.HandleFunc("POST "+prefix+"/pull", g.ServePull)
+	mux.Handle("POST "+prefix+"/pull", httpcompress.Handler(http.HandlerFunc(g.ServePull), []string{contentTypeProtobuf, contentTypeJSON}))
 	mux.HandleFunc("POST "+prefix+"/push", g.ServePush)
 }
 

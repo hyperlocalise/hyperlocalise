@@ -65,7 +65,7 @@ func parseLiveJobID(raw string) (liveJobID, bool) {
 		return liveJobID{}, false
 	}
 	return liveJobID{
-		liveProjectID: liveProjectID{providerKind: project.providerKind, externalProjectID: externalProjectID},
+		providerKind: project.providerKind, externalProjectID: externalProjectID,
 		externalJobID: externalJobID,
 	}, true
 }
@@ -186,8 +186,7 @@ func (api *projectAPI) liveReader(ctx context.Context, actor projectActor, proje
 }
 
 func asProjectFailure(err error) error {
-	var failure *tmsFailure
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*tmsFailure](err); ok {
 		return projectFailure(failure.status, failure.code, failure.message)
 	}
 	return err

@@ -1,6 +1,8 @@
 package ota
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -43,26 +45,23 @@ func cors(next http.Handler) http.Handler {
 }
 
 func (h *Handler) manifest(w http.ResponseWriter, r *http.Request) {
-	release, ok := h.load(w, r)
+	hash, ok := h.hash(w, r)
 	if !ok {
 		return
 	}
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=3600")
-	if r.Method == http.MethodHead {
-		w.WriteHeader(http.StatusOK)
+	manifest, err := h.lookup.Manifest(r.Context(), hash)
+	if err != nil {
+		lookupFailed(w, err)
 		return
 	}
-	w.WriteHeader(http.StatusOK)
-	if len(release.Manifest) == 0 {
-		_, _ = w.Write([]byte(`{}`))
-		return
+	if len(manifest) == 0 {
+		manifest = []byte(`{}`)
 	}
-	_, _ = w.Write(release.Manifest)
+	send(w, r, "application/json; charset=utf-8", manifest)
 }
 
 func (h *Handler) content(w http.ResponseWriter, r *http.Request) {
-	release, ok := h.load(w, r)
+	hash, ok := h.hash(w, r)
 	if !ok {
 		return
 	}
@@ -72,43 +71,60 @@ func (h *Handler) content(w http.ResponseWriter, r *http.Request) {
 		missing(w)
 		return
 	}
-	body, found := release.Contents[locale][path]
-	if !found {
-		missing(w)
+	body, format, err := h.lookup.Content(r.Context(), hash, locale, path)
+	if err != nil {
+		lookupFailed(w, err)
 		return
 	}
-	w.Header().Set("Content-Type", contentType(release.Format))
-	w.Header().Set("Cache-Control", "public, max-age=3600")
-	if r.Method == http.MethodHead {
-		w.WriteHeader(http.StatusOK)
-		return
-	}
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(body))
+	send(w, r, contentType(format), []byte(body))
 }
 
-func (h *Handler) load(w http.ResponseWriter, r *http.Request) (*Release, bool) {
+// hash is the distribution's hash from the path. It answers the request when there is none.
+func (h *Handler) hash(w http.ResponseWriter, r *http.Request) (string, bool) {
 	hash := strings.ToLower(r.PathValue("hash"))
-	if len(hash) != 32 || strings.Trim(hash, "0123456789abcdef") != "" {
+	if len(hash) != 32 || strings.Trim(hash, "0123456789abcdef") != "" || h == nil || h.lookup == nil {
 		missing(w)
-		return nil, false
+		return "", false
 	}
-	if h == nil || h.lookup == nil {
-		missing(w)
-		return nil, false
+	return hash, true
+}
+
+// send answers with body, or with 304 when the client already has it. The ETag is weak because the
+// same one goes with the compressed body.
+func send(w http.ResponseWriter, r *http.Request, contentType string, body []byte) {
+	sum := sha256.Sum256(body)
+	tag := `"` + hex.EncodeToString(sum[:16]) + `"`
+	w.Header().Set("ETag", "W/"+tag)
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	if matchesETag(r.Header.Values("If-None-Match"), tag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
 	}
-	release, err := h.lookup.LatestUnrevoked(r.Context(), hash)
-	if err != nil {
-		if !errors.Is(err, ErrNotFound) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusInternalServerError)
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "general"})
-			return nil, false
+	w.Header().Set("Content-Type", contentType)
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write(body)
+	}
+}
+
+func matchesETag(headers []string, tag string) bool {
+	for _, candidate := range strings.Split(strings.Join(headers, ","), ",") {
+		candidate = strings.TrimSpace(candidate)
+		if candidate == "*" || strings.TrimPrefix(candidate, "W/") == tag {
+			return true
 		}
-		missing(w)
-		return nil, false
 	}
-	return release, true
+	return false
+}
+
+func lookupFailed(w http.ResponseWriter, err error) {
+	if errors.Is(err, ErrNotFound) {
+		missing(w)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusInternalServerError)
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": "general"})
 }
 
 func missing(w http.ResponseWriter) {

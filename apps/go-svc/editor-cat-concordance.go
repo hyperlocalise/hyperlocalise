@@ -236,18 +236,23 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 	// The units with the string's normalized source come first, then the entries sharing the most
 	// of its words. Recency only breaks ties.
 	rows, err := api.Pool.Query(r.Context(), `
-        select e.id::text, e.memory_id::text, e.source_text, e.target_text, e.context_key, m.name,
-               e.review_status <> 'approved'
-        from memory_entries e
-        join memories m on m.id = e.memory_id
-        where e.memory_id = any($1::uuid[])
-          and e.source_locale=$2 and e.target_locale=$3
-          and `+reviewStatusSQL+`
-          and (e.normalized_source_text = $4 or `+memorymatch.WordCandidateSQL("$5::text::tsquery", "$7::int")+`)
-        order by (e.normalized_source_text = $4) desc, ts_rank(e.search_vector, $6::text::tsquery) desc,
-            (e.review_status = 'approved') desc, e.updated_at desc, e.id
-        limit $8`, memories.ids, sourceLocale, targetLocale, normalizeMemorySourceText(sourceText),
-		queries.Search[0], queries.Rank[0], utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
+        select id, memory_id, source_text, target_text, context_key, name, needs_review
+        from (`+memorymatch.CloseFirstSQL("$5::text::tsquery", "$6::text::tsquery", func(query string) string {
+		return `
+            select e.id::text, e.memory_id::text, e.source_text, e.target_text, e.context_key, m.name,
+                   e.review_status <> 'approved' as needs_review
+            from memory_entries e
+            join memories m on m.id = e.memory_id
+            where e.memory_id = any($1::uuid[])
+              and e.source_locale=$2 and e.target_locale=$3
+              and ` + reviewStatusSQL + `
+              and (e.normalized_source_text = $4 or ` + memorymatch.WordCandidateSQL(query, "$8::int") + `)
+            order by (e.normalized_source_text = $4) desc, ts_rank(e.search_vector, $7::text::tsquery) desc,
+                (e.review_status = 'approved') desc, e.updated_at desc, e.id
+            limit $9`
+	})+`) candidates
+        order by place`, memories.ids, sourceLocale, targetLocale, normalizeMemorySourceText(sourceText),
+		queries.Close[0], queries.Search[0], queries.Rank[0], utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -315,7 +320,7 @@ func filterEditorCatActivityEventTypes(allowed []string, requested []string) ([]
 	selected := make([]string, 0, len(allowed))
 	seen := map[string]bool{}
 	for _, raw := range requested {
-		for _, part := range strings.Split(raw, ",") {
+		for part := range strings.SplitSeq(raw, ",") {
 			eventType := trimEditorCat(part)
 			if eventType == "" {
 				continue

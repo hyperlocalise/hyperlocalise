@@ -205,7 +205,7 @@ func TestPlanImportActionsWithModeOverwrite(t *testing.T) {
 	candidates := []Candidate{
 		{SourceLocale: "en-US", TargetLocale: "fr-FR", SourceText: "Hello", TargetText: "Salut"},
 		{SourceLocale: "en-US", TargetLocale: "fr-FR", SourceText: "Hello", TargetText: "Coucou"},
-		{SourceLocale: "en-US", TargetLocale: "fr-FR", SourceText: "Cart", TargetText: "Panier", ExternalKey: strPtr("tmx:mine:fr-FR")},
+		{SourceLocale: "en-US", TargetLocale: "fr-FR", SourceText: "Cart", TargetText: "Panier", ExternalKey: new("tmx:mine:fr-FR")},
 		{SourceLocale: "en-US", TargetLocale: "fr-FR", SourceText: "New", TargetText: "Nouveau"},
 	}
 

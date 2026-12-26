@@ -21,6 +21,11 @@ const (
 	// presenceDebounce merges the presence changes to one scope that arrive this close together
 	// into one read of its peers.
 	presenceDebounce = 50 * time.Millisecond
+	// presenceCrowd is how many subscribers a node tells about each other at that pace. Everyone gets
+	// the whole list, so twice the people is four times the work, and the wait grows with it: 200
+	// people in one file wait 0.8 seconds. It stops at presenceMaxWait.
+	presenceCrowd   = 50
+	presenceMaxWait = 20 * time.Second
 	// presenceUpdateRate and presenceUpdateBurst limit how often one connection writes its focus.
 	presenceUpdateRate  = rate.Limit(10)
 	presenceUpdateBurst = 5
@@ -292,14 +297,18 @@ func (s *subscription) start(requestID uint64, cursor string) (string, bool) {
 		}
 		return snapshot, true
 	}
-	var pending *harmoniav1.Snapshot
+	var pending *snapshotPage
+	send := func(page *snapshotPage, rest *harmoniav1.Snapshot) bool {
+		rest.SubscriptionId = s.id
+		return s.c.sendFrame(s.ctx, frame{snapshot: &sharedSnapshot{requestID: requestID, page: page, rest: rest}})
+	}
 	ctx, finish := g.cfg.StartSpan(s.ctx, "harmonia.snapshot")
-	snapshot, err := s.source.Store.Snapshot(ctx, s.scope, g.cfg.SnapshotPageSize, func(records []*harmoniav1.Record) error {
-		if pending != nil && !s.send(snapshotMessage(requestID, pending)) {
+	snapshot, err := g.shareSnapshot(ctx, s.source, s.scope, s.c.format, func(page *snapshotPage) error {
+		if pending != nil && !send(pending, &harmoniav1.Snapshot{}) {
 			return context.Canceled
 		}
-		pending = &harmoniav1.Snapshot{SubscriptionId: s.id, Records: records}
-		s.snapshot.add(pending)
+		pending = page
+		s.snapshot.addPage(page)
 		return nil
 	})
 	finish(err)
@@ -317,12 +326,10 @@ func (s *subscription) start(requestID uint64, cursor string) (string, bool) {
 		return "", false
 	}
 	if pending == nil {
-		pending = &harmoniav1.Snapshot{SubscriptionId: s.id}
+		pending = &snapshotPage{}
 	}
-	pending.Complete = true
-	pending.Cursor = encoded
 	g.measureSnapshot(s.snapshot)
-	return snapshot, s.send(snapshotMessage(requestID, pending))
+	return snapshot, send(pending, &harmoniav1.Snapshot{Complete: true, Cursor: encoded})
 }
 
 // failFeed ends the subscription for a feed error: a Reset for a cursor the feed cannot serve,
@@ -420,7 +427,7 @@ func (g *Gateway) delta(ctx context.Context, subscriptionID string, source Scope
 	}
 	var out []*harmoniav1.Change
 	if len(changes) > 0 {
-		if out, err = source.Store.Changes(ctx, scope, changes); err != nil {
+		if out, err = g.readChanges(ctx, source, scope, batch.Cursor, changes); err != nil {
 			return nil, false, err
 		}
 	}
@@ -646,9 +653,18 @@ func (g *Gateway) presenceChanged(scope string) {
 	go g.refreshPresence(scope, refresh)
 }
 
+// presencePace is how long changes to a scope with this many local subscribers are merged.
+func presencePace(subscribers int) time.Duration {
+	wait := presenceDebounce * time.Duration(subscribers*subscribers) / (presenceCrowd * presenceCrowd)
+	return min(max(wait, presenceDebounce), presenceMaxWait)
+}
+
 func (g *Gateway) refreshPresence(scope string, refresh *presenceRefresh) {
 	for {
-		time.Sleep(presenceDebounce)
+		g.mu.Lock()
+		crowd := len(g.presenceLocal[scope])
+		g.mu.Unlock()
+		time.Sleep(presencePace(crowd))
 		g.mu.Lock()
 		refresh.dirty = false
 		subs := make([]*subscription, 0, len(g.presenceLocal[scope]))
@@ -804,7 +820,8 @@ func (c *connection) presenceLoop() {
 			if err != nil && sub.ctx.Err() == nil {
 				c.g.log.WarnContext(sub.ctx, "harmonia_presence_failed", "error", err)
 			}
-			sub.pushPresence()
+			// Merged with the other connections in the scope, which come round as often.
+			c.g.presenceChanged(sub.presenceKey)
 		}
 	}
 }

@@ -36,7 +36,7 @@ func TestEmitPatRevokedWritesHighSeverityAudit(t *testing.T) {
 
 	err := patAuditor{}.emitPatRevoked(t.Context(), patRevokedAuditInput{
 		actorUserID:    "actor-1",
-		ownerUserID:    ptr("owner-1"),
+		ownerUserID:    new("owner-1"),
 		organizationID: "org-1",
 		tokenID:        "token-1",
 		keyPrefix:      "hl_AbCd",

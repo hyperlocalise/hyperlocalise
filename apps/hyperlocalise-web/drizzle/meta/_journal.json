@@ -2577,6 +2577,27 @@
       "when": 1798277648229,
       "tag": "0368_ux_audits",
       "breakpoints": true
+    },
+    {
+      "idx": 369,
+      "version": "7",
+      "when": 1798281923944,
+      "tag": "0369_translation_key_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 370,
+      "version": "7",
+      "when": 1798285523944,
+      "tag": "0370_sync_reset_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 371,
+      "version": "7",
+      "when": 1798292256809,
+      "tag": "0371_translation_key_project_key",
+      "breakpoints": true
     }
   ]
 }

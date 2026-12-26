@@ -20,7 +20,7 @@ func BenchmarkAndroidXMLParser(b *testing.B) {
 func BenchmarkAndroidXMLMarshal(b *testing.B) {
 	content := generateLargeAndroidXML(1000)
 	values := map[string]string{}
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		values[fmt.Sprintf("key_%d", i)] = fmt.Sprintf("value_%d_translated", i)
 	}
 
@@ -34,7 +34,7 @@ func BenchmarkAndroidXMLMarshal(b *testing.B) {
 func BenchmarkAndroidXMLMarshalWithMarkup(b *testing.B) {
 	content := generateLargeAndroidXML(1000)
 	values := map[string]string{}
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		// Include some markup to trigger the expensive path
 		values[fmt.Sprintf("key_%d", i)] = fmt.Sprintf("value <b>%d</b> translated &amp; more", i)
 	}
@@ -62,7 +62,7 @@ func generateLargeAndroidXML(n int) []byte {
 	sb.WriteString(`<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 `)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&sb, "  <string name=\"key_%d\">value %d</string>\n", i, i)
 	}
 	sb.WriteString("</resources>")
@@ -74,7 +74,7 @@ func generateLargeAndroidXMLWithPlurals(n int) []byte {
 	sb.WriteString(`<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 `)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&sb, "  <plurals name=\"items_%d\">\n", i)
 		sb.WriteString("    <item quantity=\"one\">%d item</item>\n")
 		sb.WriteString("    <item quantity=\"other\">%d items</item>\n")

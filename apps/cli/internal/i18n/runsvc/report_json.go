@@ -2,6 +2,7 @@ package runsvc
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 )
@@ -94,16 +95,12 @@ func SummaryJSONReportFrom(r Report) SummaryJSONReport {
 	localeMTUsage := map[string]MTUsage(nil)
 	if len(r.LocaleMTUsage) > 0 {
 		localeMTUsage = make(map[string]MTUsage, len(r.LocaleMTUsage))
-		for locale, usage := range r.LocaleMTUsage {
-			localeMTUsage[locale] = usage
-		}
+		maps.Copy(localeMTUsage, r.LocaleMTUsage)
 	}
 	mtUsageByProfile := map[string]MTProfileUsage(nil)
 	if len(r.MTUsageByProfile) > 0 {
 		mtUsageByProfile = make(map[string]MTProfileUsage, len(r.MTUsageByProfile))
-		for profile, usage := range r.MTUsageByProfile {
-			mtUsageByProfile[profile] = usage
-		}
+		maps.Copy(mtUsageByProfile, r.MTUsageByProfile)
 	}
 	return SummaryJSONReport{
 		GeneratedAt:                 r.GeneratedAt,

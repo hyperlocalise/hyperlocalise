@@ -614,7 +614,6 @@ func TestConcurrentPendingInvitationRemovalsDoNotCollide(t *testing.T) {
 	var wg sync.WaitGroup
 	wg.Add(2)
 	for _, workosUserID := range []string{workosUserA, workosUserB} {
-		workosUserID := workosUserID
 		go func() {
 			defer wg.Done()
 			rec := memberRequest(api, scope, http.MethodDelete, scope.OrgPath("/members/"+workosUserID), "")

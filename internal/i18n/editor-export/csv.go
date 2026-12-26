@@ -156,7 +156,7 @@ func SerializeSpreadsheetCSV(rows []Row) []byte {
 // unescapeFormulas removes the apostrophes that SerializeSpreadsheetCSV added to a record. A cell
 // that the reviewer rewrote without one stays as it is.
 func unescapeFormulas(record []string, index map[string]int) {
-	for _, name := range strings.Fields(csvCell(record, index, csvEscapedColumnsColumn)) {
+	for name := range strings.FieldsSeq(csvCell(record, index, csvEscapedColumnsColumn)) {
 		column, ok := index[name]
 		if !ok || column >= len(record) {
 			continue
