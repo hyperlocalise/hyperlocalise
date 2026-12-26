@@ -94,6 +94,9 @@ export type EmptySceneName = keyof typeof SCENES;
 
 const STANDING = "translate(110 26) scale(1.5)";
 
+/** Letters that hang below the line, so they go a little higher in the bubble. */
+const HANGING_LETTERS: ReadonlySet<string> = new Set(["ع"]);
+
 /** The bubble with a letter of one of `locales`, or as it was drawn when they have none. */
 function SceneWithLetter({
   image,
@@ -111,14 +114,15 @@ function SceneWithLetter({
     now,
     timeZone,
   });
-  if (!locale) return <image href={image} width="240" height="150" />;
+  const text = locale && letter.read(locale);
+  if (!text) return <image href={image} width="240" height="150" />;
 
   return (
     <>
       <image href={letter.image} width="240" height="150" />
       <text
         x={letter.x}
-        y={letter.y}
+        y={HANGING_LETTERS.has(text) ? letter.y - 5 : letter.y}
         lang={contentLang(locale)}
         fontSize={letter.fontSize}
         fontWeight={letter.fontWeight}
@@ -126,7 +130,7 @@ function SceneWithLetter({
         dominantBaseline="central"
         fill="#320140"
       >
-        {letter.read(locale)}
+        {text}
       </text>
     </>
   );
