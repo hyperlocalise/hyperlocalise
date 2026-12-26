@@ -311,6 +311,10 @@ func loadSamples(ctx context.Context, db dictionaryDB, actor projectActor, where
 		sample.CanManage = actor.mayManageJob(sample.createdBy)
 		sample.CanCheck = sample.isOpen() && actor.canWriteJobs() && !actor.isVendor() &&
 			(sample.CanManage || (sample.Reviewer != nil && sample.Reviewer.UserID == actor.userID))
+		if actor.isVendor() {
+			// A vendor learns what is wrong in their work, not who in the workspace said so.
+			sample.Reviewer = nil
+		}
 		samples = append(samples, sample)
 	}
 	return samples, rows.Err()
