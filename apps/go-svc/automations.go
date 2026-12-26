@@ -126,6 +126,7 @@ func (api *automationAPI) register(mux *http.ServeMux, verifier SessionVerifier)
 	route("GET "+visual+"/{visualWorkflowId}/runs", bindActor(api, (*automationAPI).listVisualWorkflowRuns))
 	route("POST "+visual+"/{visualWorkflowId}/runs", bindActor(api, (*automationAPI).createVisualWorkflowRun))
 	route("GET "+visual+"/{visualWorkflowId}/runs/{runId}", bindActor(api, (*automationAPI).getVisualWorkflowRun))
+	api.registerWorkflowEditor(route)
 }
 
 func (api *automationAPI) handle(fn func(*http.Request, automationActor) (any, int, error)) http.Handler {
