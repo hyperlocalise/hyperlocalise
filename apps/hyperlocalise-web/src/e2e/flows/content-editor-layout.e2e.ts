@@ -52,6 +52,7 @@ import {
   SAVED,
   saveDraft,
   seedSourceFile,
+  seedTranslations,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -71,6 +72,8 @@ const EDITOR_TIMEOUT_MS = 30_000;
 const SETTLED = { timeout: 10_000, interval: 200 };
 /** Time for a layout or a preference to reach the person's account. */
 const ACCOUNT_SAVED = { timeout: 30_000, interval: 500 };
+/** Long enough for an offer to have shown, had there been one. */
+const OFFER_DELAY_MS = 1_000;
 const WORKSPACE = `#${CONTENT_EDITOR_WORKSPACE_ID}`;
 /** The browser's size in every test that does not change it: Playwright's default. */
 const DEFAULT_VIEWPORT = { width: 1280, height: 720 };
@@ -586,6 +589,18 @@ function textSizeStepper(page: Page) {
 /** Height of this text's letters on screen, in CSS pixels. */
 async function fontSizeOf(text: Locator) {
   return text.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+}
+
+/** How an element's text is set: sizes in pixels, and the way it runs. */
+function textStyleOf(text: Locator) {
+  return text.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      fontSize: Number.parseFloat(style.fontSize),
+      lineHeight: Number.parseFloat(style.lineHeight),
+      direction: style.direction,
+    };
+  });
 }
 
 function escapeRegExp(text: string) {
@@ -1136,6 +1151,69 @@ describe("content editor layout", () => {
         await reloadEditor(page);
         await translationBox(page).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
         expect(await prompt.count()).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+  });
+
+  describe("scripts", () => {
+    // @journey home.language.scripts
+    it(
+      "gives Thai, Arabic and Japanese larger letters and taller lines than French",
+      async () => {
+        const page = getE2ePage();
+        await page.setViewportSize(DEFAULT_VIEWPORT);
+        await page.context().clearCookies();
+        const identity = await loginWithRole(page, "admin");
+        const translations = {
+          "th-TH": "บันทึกการเปลี่ยนแปลงของคุณ",
+          ar: "احفظ تغييراتك",
+          "ja-JP": "変更を保存してください",
+        };
+        // The editor opens the first row by itself, and the other one keeps its plain text.
+        const { project, file } = await provisionEditorFixture(
+          identity,
+          [
+            { key: "first", sourceText: "Open the settings", text: "Ouvrez les réglages" },
+            {
+              key: "second",
+              sourceText: "Save your changes",
+              text: "Enregistrez vos modifications",
+            },
+          ],
+          { targetLocales: ["fr-FR", ...Object.keys(translations)] },
+        );
+        for (const [locale, text] of Object.entries(translations)) {
+          await seedTranslations(project, locale, { second: { text, status: "needs_review" } });
+        }
+        /** The source and the translation of the closed row, in one language. */
+        const readRow = async (locale: string, translation: string) => {
+          await openContentEditor(page, project, file.sourcePath, undefined, locale);
+          const row = editorRow(page, "Save your changes");
+          const texts = row.locator('[data-slot="segment-text"]');
+          const target = texts.filter({ hasText: translation });
+          await target.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+          return {
+            source: await textStyleOf(texts.filter({ hasText: "Save your changes" })),
+            translation: await textStyleOf(target),
+          };
+        };
+
+        const french = await readRow("fr-FR", "Enregistrez vos modifications");
+        expect(french.translation).toEqual(french.source);
+        for (const [locale, text] of Object.entries(translations)) {
+          const row = await readRow(locale, text);
+          expect(row.translation, locale).toEqual({
+            fontSize: french.translation.fontSize + 1,
+            lineHeight: french.translation.lineHeight + 2,
+            direction: locale === "ar" ? "rtl" : "ltr",
+          });
+          // The English beside it keeps its size, and the lines of both stay side by side.
+          expect(row.source, locale).toEqual({
+            ...french.source,
+            lineHeight: row.translation.lineHeight,
+          });
+        }
       },
       TEST_TIMEOUT_MS,
     );
@@ -1699,6 +1777,66 @@ describe("content editor layout", () => {
           page,
           page.locator(WORKSPACE).getByRole("textbox", { name: cellLabel, exact: true }),
         );
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.layout.suggest
+    it(
+      "offers two panels side by side to someone who keeps switching, once for each pair",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        const offer = (from: ViewId, to: ViewId) =>
+          toast(
+            page,
+            uiText(contentEditorLayoutOnboardingMessages.nudge, {
+              first: panelName(from),
+              second: panelName(to),
+            }),
+          );
+        const answer = (from: ViewId, to: ViewId, message: MessageDescriptor) =>
+          offer(from, to).getByRole("button", { name: uiText(message), exact: true });
+
+        await showPanelTab(page, "tm");
+        for (const view of ["key", "tm", "key"] as const) await showPanelTab(page, view);
+        await page.waitForTimeout(OFFER_DELAY_MS);
+        expect(await offer("tm", "key").count(), "three switches are too few").toBe(0);
+
+        await showPanelTab(page, "tm");
+        await answer("key", "tm", contentEditorLayoutOnboardingMessages.nudgeAccept).click({
+          timeout: SETTLED.timeout,
+        });
+        const expectBothOpen = async () => {
+          await expectState(page, "tm", { selected: true, collapsed: false });
+          await expectState(page, "key", { selected: true, collapsed: false });
+          expect((await panelState(page, "tm"))!.tabsetId).not.toBe(
+            (await panelState(page, "key"))!.tabsetId,
+          );
+        };
+        await expectBothOpen();
+
+        // Another pair has its own offer. Saying no leaves the panels where they are.
+        await showPanelTab(page, "qa");
+        for (const view of ["comments", "qa", "comments", "qa"] as const) {
+          await showPanelTab(page, view);
+        }
+        await answer("comments", "qa", contentEditorLayoutOnboardingMessages.nudgeDecline).click({
+          timeout: SETTLED.timeout,
+        });
+        await offer("comments", "qa").waitFor({ state: "hidden", timeout: SETTLED.timeout });
+        const together = (await panelState(page, "qa"))!.tabsetId;
+        await expectState(page, "comments", { tabsetId: together, selected: false });
+
+        // The answer lasts: the same pair is not offered again on the next visit.
+        await reloadEditor(page);
+        await showPanelTab(page, "qa");
+        for (const view of ["comments", "qa", "comments", "qa", "comments"] as const) {
+          await showPanelTab(page, view);
+        }
+        await page.waitForTimeout(OFFER_DELAY_MS);
+        expect(await toast(page, panelName("qa")).count()).toBe(0);
+        await showPanelTab(page, "tm");
+        await expectBothOpen();
       },
       TEST_TIMEOUT_MS,
     );

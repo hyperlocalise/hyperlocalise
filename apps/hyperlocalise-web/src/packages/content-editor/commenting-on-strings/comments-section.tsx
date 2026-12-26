@@ -64,6 +64,7 @@ export const ContentEditorEditorCommentsSection = observer(
     onAddComment,
     onOpenIssueSheet,
     onResolveComment,
+    targetLocale,
     variant = "default",
   }: {
     segment: ContentEditorSegment;
@@ -77,6 +78,8 @@ export const ContentEditorEditorCommentsSection = observer(
     onAddComment?: (input: ContentEditorSegmentCommentInput) => void | Promise<void>;
     onOpenIssueSheet?: () => void;
     onResolveComment?: (commentId: string) => void | Promise<void>;
+    /** The language of the comments shown, when that is not the file's. */
+    targetLocale?: string;
     variant?: "default" | "inspector";
   }) {
     const intl = useIntl();
@@ -88,6 +91,7 @@ export const ContentEditorEditorCommentsSection = observer(
     const [commentInputTypes, setCommentInputTypes] = useState<
       Record<string, ContentEditorSegmentCommentType>
     >({});
+    const [isUploadingImage, setIsUploadingImage] = useState(false);
     const [issueTypes, setIssueTypes] = useState<Record<string, IssueTypeValue>>({});
 
     const commentDraft = commentDrafts[segment.id] ?? "";
@@ -105,7 +109,7 @@ export const ContentEditorEditorCommentsSection = observer(
     }
 
     async function handleAddComment() {
-      if (!trimmedCommentDraft || !onAddComment || isPostingComment) {
+      if (!trimmedCommentDraft || !onAddComment || isPostingComment || isUploadingImage) {
         return;
       }
 
@@ -189,6 +193,7 @@ export const ContentEditorEditorCommentsSection = observer(
                   key={thread.root.id}
                   thread={thread}
                   segmentId={segment.id}
+                  targetLocale={targetLocale}
                   threads={threads}
                   intl={intl}
                   canAddComment={canAddComment}
@@ -217,6 +222,8 @@ export const ContentEditorEditorCommentsSection = observer(
             <ContentEditorCommentMentionComposer
               key={`${segment.id}:${composerKey}`}
               mentions={threads.mentions}
+              images={threads.imagesFor?.(segment.id, { targetLocale })}
+              onUploadingChange={setIsUploadingImage}
               value={commentDraft}
               onChange={handleCommentDraftChange}
               placeholder={intl.formatMessage(threadMessages.commentPlaceholder)}
@@ -294,7 +301,13 @@ export const ContentEditorEditorCommentsSection = observer(
             onClick={() => void handleAddComment()}
             pending={isPostingComment}
             pendingLabel={<FormattedMessage {...commentsMessages.postingComment} />}
-            disabled={!canAddComment || !trimmedCommentDraft || isResolvingComment || !onAddComment}
+            disabled={
+              !canAddComment ||
+              !trimmedCommentDraft ||
+              isUploadingImage ||
+              isResolvingComment ||
+              !onAddComment
+            }
           >
             {supportsIssueComments && commentInputType === "issue" ? (
               <FormattedMessage {...commentsMessages.addIssue} />

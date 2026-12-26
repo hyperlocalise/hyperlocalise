@@ -20,6 +20,12 @@ import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { qaOverviewMessages } from "@/packages/qa/following-scans/qa-overview.messages";
+import { rowChecksMessages } from "@/packages/content-editor/showing-checks/row-checks.messages";
+import { qaFindingsTableMessages } from "@/packages/qa/reviewing-findings/qa-findings-table.messages";
+import {
+  QA_NEXT_KEY,
+  QA_PREVIOUS_KEY,
+} from "@/packages/qa/reviewing-findings/showing-findings/qa-finding-panel";
 import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
 import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
@@ -32,8 +38,12 @@ import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import {
   editorRow,
   forgetEditorTips,
+  openContentEditor,
+  openRow,
   readTranslations,
+  rowText,
   saveDraft,
+  saveRowDraft,
   signInMember,
 } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -49,6 +59,7 @@ import {
   expectListedFindings,
   filterFindings,
   findingCheckbox,
+  findingRow,
   ignoreWithReason,
   openProjectQa,
   PROBLEM_KEYS,
@@ -58,6 +69,7 @@ import {
   readRunFindings,
   runScan,
   seedScannedFinding,
+  seedScannedFindings,
   showFindingStatus,
 } from "../helpers/qa-findings-fixture";
 import { uiText } from "../helpers/ui-text";
@@ -219,6 +231,97 @@ describe("QA scan findings", () => {
       expect(await countOpenFindings(project.projectId, PROBLEM_KEYS.numbers)).toBe(0);
       await showFindingStatus(page, "all");
       await expectListedFindings(page, [PROBLEM_KEYS.glossary, PROBLEM_KEYS.spelling]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.fix > qa.fix.one-click
+  it(
+    "replaces a misspelled word and a term left in English with one click each",
+    async () => {
+      const WELCOME = "Welcome to your workspace";
+      const OPEN_CART = "Open your cart";
+      const { page, project, file } = await provisionQaProject([
+        { key: "home.welcome", sourceText: WELCOME, text: "Bienvenue dans votre espacce" },
+        { key: "cart.open", sourceText: OPEN_CART, text: "Ouvrez votre cart" },
+      ]);
+      await openContentEditor(page, project, file.sourcePath);
+
+      for (const { key, sourceText, suggestion, fixed } of [
+        {
+          key: "home.welcome",
+          sourceText: WELCOME,
+          suggestion: "espace",
+          fixed: "Bienvenue dans votre espace",
+        },
+        // The glossary wants "panier" for "cart".
+        {
+          key: "cart.open",
+          sourceText: OPEN_CART,
+          suggestion: "panier",
+          fixed: "Ouvrez votre panier",
+        },
+      ]) {
+        const row = editorRow(page, sourceText);
+        await openRow(row);
+        const issues = row.getByTestId("content-editor-inline-qa");
+        await issues
+          .getByText(uiText(rowChecksMessages.qaIssueSuggested, { suggestion }))
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await issues
+          .getByRole("button", { name: uiText(rowChecksMessages.qaIssueFix), exact: true })
+          .click({ timeout: UI_TIMEOUT_MS });
+        await vi.waitFor(async () => expect(await rowText(row)).toBe(fixed), SAVED);
+        // The checks run again on the new text and find nothing.
+        await issues.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+
+        expect((await saveRowDraft(page, row)).ok()).toBe(true);
+        await vi.waitFor(async () => {
+          expect((await readTranslations(project.projectId))[key]!.text).toBe(fixed);
+        }, SAVED);
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.fix.next
+  it(
+    "goes from finding to finding and closes the details with the keyboard",
+    async () => {
+      const { page, project } = await provisionQaProject();
+      // The list sorts findings of one severity and language by key.
+      const keys = ["a.first", "b.second", "c.third"] as const;
+      await seedScannedFindings(project, keys);
+      await openProjectQa(page, project);
+      await expectListedFindings(page, keys);
+      const panel = page.getByRole("complementary", {
+        name: uiText(qaFindingsTableMessages.detailsLabel),
+        exact: true,
+      });
+      const expectOpen = async (index: number) => {
+        const position = { position: index + 1, count: keys.length };
+        await panel
+          .getByText(uiText(qaFindingsTableMessages.position, position), { exact: true })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await panel.getByText(keys[index]!, { exact: true }).waitFor({ state: "visible" });
+        for (const [other, key] of keys.entries()) {
+          const current = await findingRow(page, key).getAttribute("aria-current");
+          expect(current, key).toBe(other === index ? "true" : null);
+        }
+      };
+
+      expect(await panel.count()).toBe(0);
+      for (const index of [0, 1, 2]) {
+        await page.keyboard.press(QA_NEXT_KEY);
+        await expectOpen(index);
+      }
+      // The last finding stays open: the list does not start again.
+      await page.keyboard.press(QA_NEXT_KEY);
+      await expectOpen(2);
+      await page.keyboard.press(QA_PREVIOUS_KEY);
+      await expectOpen(1);
+      await page.keyboard.press("Escape");
+      await panel.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
   );

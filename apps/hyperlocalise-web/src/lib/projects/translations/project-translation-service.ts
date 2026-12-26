@@ -37,7 +37,11 @@ import {
 import type { SourceFileSyncClash } from "@/lib/projects/files/source-file-sync-report";
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
-import { translationKeysQueueOrderBy } from "@/lib/projects/translations/project-translation-queue-order";
+import {
+  queueCollationNames,
+  queueSortAlphabet,
+  translationKeysQueueOrderBy,
+} from "@/lib/projects/translations/project-translation-queue-order";
 import { translationOriginOnConflict } from "@/lib/projects/translations/translation-origin";
 import {
   changedSinceJobStarted,
@@ -353,6 +357,7 @@ function translationKeysQueueFilterCondition(input: {
     queueFilterQualifier: input.queueFilterQualifier,
     advancedFilter: input.advancedFilter,
     branch,
+    repositorySourceFileId: input.repositorySourceFileId,
   });
 }
 
@@ -1012,6 +1017,39 @@ export class ProjectTranslationService extends ProjectServiceBase {
     return Number(row?.total ?? 0);
   }
 
+  /** The collation of the language a queue is sorted by, or null when it is not sorted by a text. */
+  private async queueTextCollation(input: {
+    projectId: string;
+    targetLocale?: string;
+    queueSort?: ProjectFileContentEditorQueueSort;
+  }) {
+    const alphabet = queueSortAlphabet(input.queueSort);
+    if (!alphabet) return null;
+
+    let locale = input.targetLocale;
+    if (alphabet === "source") {
+      const [project] = await this.database
+        .select({ sourceLocale: schema.projects.sourceLocale })
+        .from(schema.projects)
+        .where(eq(schema.projects.id, input.projectId))
+        .limit(1);
+      locale = project?.sourceLocale ?? undefined;
+    }
+
+    const names = queueCollationNames(locale ?? "");
+    const result = await this.database.execute<{ name: string }>(sql`
+      select collname::text as name
+      from pg_collation
+      where collprovider = 'i' and collnamespace = 'pg_catalog'::regnamespace
+        and collname::text in (${sql.join(
+          names.map((name) => sql`${name}`),
+          sql`, `,
+        )})
+    `);
+    const available = new Set(result.rows.map((row) => row.name));
+    return names.find((name) => available.has(name)) ?? null;
+  }
+
   async listKeysForFile(input: {
     organizationId: string;
     projectId: string;
@@ -1028,6 +1066,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
   }) {
     const limit = input.limit ?? 2_000;
     const offset = input.offset ?? 0;
+    const textCollation = await this.queueTextCollation(input);
 
     return this.database
       .select({
@@ -1065,6 +1104,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           projectId: input.projectId,
           targetLocale: input.targetLocale,
           queueSort: input.queueSort,
+          textCollation,
         }),
       )
       .limit(limit)
@@ -1125,6 +1165,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
   }) {
     const limit = input.limit ?? 2_000;
     const offset = input.offset ?? 0;
+    const textCollation = await this.queueTextCollation(input);
     const conditions = and(
       translationKeysProjectConditions(input),
       translationKeysSourcePathFilter(input.sourcePaths),
@@ -1231,6 +1272,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           targetLocale: input.targetLocale,
           queueSort: input.queueSort,
           includeSourcePath: true,
+          textCollation,
         }),
       )
       .limit(limit)

@@ -2106,6 +2106,28 @@ describe("useContentEditorMutations optimistic queue rows", () => {
       expect(rest.saveComment).not.toHaveBeenCalled();
     });
 
+    it("stores a comment's picture with the file and language of the comment", async () => {
+      const uploadCommentImage = vi.fn().mockResolvedValue({ id: "file_1", url: "/files/file_1" });
+      Object.assign(rest, { uploadCommentImage });
+      const { result } = renderLive("live");
+      const image = new File(["png"], "checkout.png", { type: "image/png" });
+      const upload = (targetLocale?: string) =>
+        result.current.uploadCommentImage(image, { externalStringId: "segment-1", targetLocale });
+      await expect(upload()).resolves.toMatchObject({ url: "/files/file_1" });
+      await upload("de-DE");
+      expect(uploadCommentImage.mock.calls.map((call) => call[3])).toEqual([
+        {
+          sourcePath: contentEditorApiTestContext.sourcePath,
+          targetLocale: contentEditorApiTestContext.targetLocale,
+        },
+        { sourcePath: contentEditorApiTestContext.sourcePath, targetLocale: "de-DE" },
+      ]);
+      uploadCommentImage.mockRejectedValueOnce(
+        new GoSvcClientError({ code: "file_upload_too_large", message: "Too large", status: 413 }),
+      );
+      await expect(upload()).rejects.toThrow("image_too_large");
+    });
+
     it("refuses a document's paragraph that the server refused or did not answer", async () => {
       const { result } = renderLive("live");
       const saveParagraph = () =>

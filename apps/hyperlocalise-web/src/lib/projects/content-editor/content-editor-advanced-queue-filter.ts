@@ -43,6 +43,10 @@ export const contentEditorLabelIncludeModes = ["include_all", "include_any"] as 
 export const contentEditorLabelExcludeModes = ["exclude_all", "exclude_any"] as const;
 
 export const contentEditorStringTypes = ["plain", "plural", "icu", "asset"] as const;
+/** Whether a string's source text is there more than once in the files of the list. */
+export const contentEditorRepetitionFilters = ["repeated", "not_repeated"] as const;
+/** Whether a string's source text is nothing but numbers, such as `1,200.50` or `25%`. */
+export const contentEditorNumberFilters = ["only", "not_only"] as const;
 export const contentEditorTranslationStatuses = [
   "translated",
   "untranslated",
@@ -162,6 +166,9 @@ export const contentEditorAdvancedQueueFilterSchema = z
     /** Only the strings that carry no label (no tag on native projects). */
     withoutLabels: z.boolean().optional(),
     stringType: z.enum(contentEditorStringTypes).optional(),
+    /** Native projects only, as `numbers` is. */
+    repetitions: z.enum(contentEditorRepetitionFilters).optional(),
+    numbers: z.enum(contentEditorNumberFilters).optional(),
     translationStatus: z.enum(contentEditorTranslationStatuses).optional(),
     approvalStatus: z.enum(contentEditorApprovalStatuses).optional(),
     qaIssues: z.enum(contentEditorPresenceFilters).optional(),
@@ -244,6 +251,11 @@ export function advancedQueueFilterSupportsCommentText(providerKind: string | nu
   return providerKind == null || providerKind === "native";
 }
 
+/** Only native projects compare the source texts of their strings here, or look for numbers in them. */
+export function advancedQueueFilterSupportsSourceText(providerKind: string | null | undefined) {
+  return providerKind == null || providerKind === "native";
+}
+
 /** Only native projects search with our own rule for words. */
 export function queueSearchSupportsWholeWords(providerKind: string | null | undefined) {
   return providerKind == null || providerKind === "native";
@@ -294,6 +306,8 @@ export function compactAdvancedQueueFilter(
   }
   if (filter.withoutLabels === true) compacted.withoutLabels = true;
   if (filter.stringType) compacted.stringType = filter.stringType;
+  if (filter.repetitions) compacted.repetitions = filter.repetitions;
+  if (filter.numbers) compacted.numbers = filter.numbers;
   if (filter.translationStatus) compacted.translationStatus = filter.translationStatus;
   if (filter.approvalStatus) compacted.approvalStatus = filter.approvalStatus;
   if (filter.qaIssues) compacted.qaIssues = filter.qaIssues;
@@ -535,6 +549,8 @@ export function countAdvancedQueueFilterFields(
     compacted.excludeLabelIds,
     compacted.withoutLabels,
     compacted.stringType,
+    compacted.repetitions,
+    compacted.numbers,
     compacted.translationStatus,
     compacted.approvalStatus,
     compacted.qaIssues || compacted.qaIssueType,

@@ -90,6 +90,17 @@ export const productUpdatesMessages = defineMessages({
     description:
       "Link of a product update that opens the settings page with the workspace's own fields",
   },
+  sampleCheckTitle: {
+    defaultMessage: "Check a random sample before you deliver",
+    id: "PqXptnnkzE",
+    description: "Title of a product update about checking a random sample of a finished task",
+  },
+  sampleCheckText: {
+    defaultMessage:
+      "Have a second person check some strings of a finished task. If the score is too low, send it back or have the rest reviewed.",
+    id: "E93KeTE2X0",
+    description: "Text of a product update about checking a random sample of a finished task",
+  },
   managerNotesTitle: {
     defaultMessage: "Notes on a job that only managers see",
     id: "DCZsXIDVdi",

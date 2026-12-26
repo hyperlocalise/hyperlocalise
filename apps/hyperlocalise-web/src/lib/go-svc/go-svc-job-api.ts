@@ -12,6 +12,17 @@
  */
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
 
+import type { Person } from "@/components/ui/person-avatar";
+import type {
+  Sample,
+  SampleError,
+  SampleRules,
+  SampleString,
+  StartSampleValues,
+} from "@/packages/qa/checking-samples/sample";
+import type { SampleAction } from "@/packages/qa/checking-samples/sample-card";
+import type { SampleChoice } from "@/packages/qa/checking-samples/start-sample-dialog";
+
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import type { GoSvcStoredFileDownload } from "./go-svc-stored-file-api";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
@@ -30,6 +41,25 @@ export type GoSvcJobListQuery = {
   field?: string[];
   /** The ID of the custom field that native jobs are sorted by, with a minus for descending. */
   sortField?: string;
+};
+
+/** A sample with its rules, and what the reader may do with it. */
+export type GoSvcQualitySample = Sample &
+  Required<SampleRules> & {
+    /** The finished job its strings are from. */
+    checkedJobId: string;
+    checkedJobTitle: string;
+    canCheck: boolean;
+    canManage: boolean;
+  };
+
+/** The samples of a finished job, the newest of each language, and what can be started. */
+export type GoSvcQualitySamples = {
+  samples: GoSvcQualitySample[];
+  choices: SampleChoice[];
+  reviewers: Person[];
+  translator: Person | null;
+  canManage: boolean;
 };
 
 export type GoSvcBulkJobActionBody =
@@ -305,6 +335,84 @@ export class GoSvcJobApi {
     return this.request.json<{ note: GoSvcJobManagerNote }>(
       orgPath(organizationSlug, "jobs", jobId, "manager-note"),
       { method: "PUT", body },
+    );
+  }
+
+  /** The quality checks of a finished job. For a check's own job, that one check. */
+  qualitySamples(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<GoSvcQualitySamples>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-samples"),
+      options,
+    );
+  }
+
+  /** `title` names the reviewer's job; `jobTitle` is what the page calls the checked one. */
+  startQualitySample(
+    organizationSlug: string,
+    jobId: string,
+    body: StartSampleValues & { title: string; jobTitle: string },
+  ) {
+    return this.request.json<GoSvcQualitySamples>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-samples"),
+      { method: "POST", body },
+    );
+  }
+
+  /** One check with its strings. Here and below, `jobId` is the check's own job. */
+  qualitySample(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ sample: GoSvcQualitySample; strings: SampleString[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample"),
+      options,
+    );
+  }
+
+  async checkSampleString(organizationSlug: string, jobId: string, stringId: string) {
+    await this.request.json<{ checked: true }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "strings", stringId, "checked"),
+      { method: "POST" },
+    );
+  }
+
+  async markSampleError(
+    organizationSlug: string,
+    jobId: string,
+    stringId: string,
+    body: Omit<SampleError, "id" | "spanStart" | "spanEnd"> & {
+      spanStart?: number;
+      spanEnd?: number;
+    },
+  ) {
+    const { error } = await this.request.json<{ error: SampleError }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "strings", stringId, "errors"),
+      { method: "POST", body },
+    );
+    return error;
+  }
+
+  async removeSampleError(organizationSlug: string, jobId: string, errorId: string) {
+    await this.request.json<{ deleted: true }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "errors", errorId),
+      { method: "DELETE" },
+    );
+  }
+
+  /** Refused with `quality_sample_unchecked` while strings are left and it can still pass. */
+  async finishQualitySample(organizationSlug: string, jobId: string) {
+    await this.request.json<{ finished: true }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "finish"),
+      { method: "POST" },
+    );
+  }
+
+  /** `title` names the proofread task that `rest` makes. */
+  async actOnQualitySample(
+    organizationSlug: string,
+    jobId: string,
+    body: { action: SampleAction; title?: string },
+  ) {
+    await this.request.json<GoSvcQualitySamples>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "actions"),
+      { method: "POST", body },
     );
   }
 

@@ -571,6 +571,12 @@ func TestEditorCatQueueSortOptions(t *testing.T) {
 		"key_desc",
 		"source_length_asc",
 		"source_length_desc",
+		"source_text_asc",
+		"source_text_desc",
+		"target_text_asc",
+		"target_text_desc",
+		"target_length_asc",
+		"target_length_desc",
 		"updated_desc",
 		"updated_asc",
 		"created_desc",
@@ -597,7 +603,7 @@ func TestEditorCatQueueSortOptions(t *testing.T) {
 	checkOrder := func(sort string, includeSourcePath bool, wantContains []string, wantLocaleBound bool) {
 		t.Helper()
 		args := []any{"org_1", "proj_1"}
-		sql := editorCatQueueOrderSQL(sort, includeSourcePath, "de-DE", &args)
+		sql := editorCatQueueOrderSQL(editorCatQueueQuery{queueSort: sort, targetLocale: "de-DE", textCollation: "de-x-icu"}, includeSourcePath, &args)
 		for _, fragment := range wantContains {
 			require.Contains(t, sql, fragment, "sort=%s includeSourcePath=%v", sort, includeSourcePath)
 		}
@@ -619,6 +625,12 @@ func TestEditorCatQueueSortOptions(t *testing.T) {
 	checkOrder("key_desc", false, []string{"lower(k.key) desc, k.key desc, k.id desc"}, false)
 	checkOrder("source_length_asc", false, []string{"char_length(k.source_text) asc, k.position, k.key, k.id"}, false)
 	checkOrder("source_length_desc", true, []string{"char_length(k.source_text) desc, f.source_path, k.position, k.key, k.id"}, false)
+	checkOrder("source_text_asc", false, []string{`k.source_text collate "de-x-icu" asc, k.position, k.key, k.id`}, false)
+	checkOrder("source_text_desc", true, []string{`k.source_text collate "de-x-icu" desc, f.source_path, k.position`}, false)
+	checkOrder("target_text_asc", false, []string{"t.target_locale=$3", `collate "de-x-icu" asc nulls last, k.position, k.key, k.id`}, true)
+	checkOrder("target_text_desc", false, []string{"t.target_locale=$3", `collate "de-x-icu" desc nulls last, k.position, k.key, k.id`}, true)
+	checkOrder("target_length_asc", false, []string{"char_length((select t.text", "asc nulls last, k.position, k.key, k.id"}, true)
+	checkOrder("target_length_desc", true, []string{"char_length((select t.text", "desc nulls last, f.source_path, k.position"}, true)
 	checkOrder("updated_desc", false, []string{"greatest(k.updated_at", "t.target_locale=$3", "desc, k.position, k.key, k.id"}, true)
 	checkOrder("updated_asc", false, []string{"greatest(k.updated_at", "t.target_locale=$3", "asc, k.position, k.key, k.id"}, true)
 	checkOrder("created_desc", false, []string{"k.created_at desc, k.position, k.key, k.id"}, false)

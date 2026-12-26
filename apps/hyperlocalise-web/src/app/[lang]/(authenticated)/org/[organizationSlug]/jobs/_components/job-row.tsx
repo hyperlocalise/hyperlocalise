@@ -47,6 +47,7 @@ export type ApiJob = {
   outcomePayload: unknown;
   reviewCriteria: string | null;
   reviewTargetLocale: string | null;
+  reviewConfig?: unknown;
   syncConnectorKind: string | null;
   syncDirection: string | null;
   assetType: string | null;

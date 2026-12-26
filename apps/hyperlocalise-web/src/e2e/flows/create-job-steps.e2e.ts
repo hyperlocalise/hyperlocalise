@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { randomUUID } from "node:crypto";
+
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -23,6 +25,7 @@ import { db, schema } from "@/lib/database/client";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
+import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -44,6 +47,7 @@ import {
   submitCreateJob,
   switchTo,
 } from "../helpers/job-template-fixture";
+import { FILE_JOB_WORK } from "../helpers/file-job-fixture";
 import {
   chooseFileAction,
   fileRow,
@@ -309,6 +313,47 @@ describe("creating a job from files with steps picked by hand", () => {
       expect(new Set(notices.map(({ recipientUserId }) => recipientUserId))).toEqual(
         new Set([proofreader.userId]),
       );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // Only jobs that run as a workflow: the queued pipeline leaves the description out (HL-2518).
+  // @journey start.brief
+  it(
+    "tells the AI what a job is about, in that job only",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Create job brief E2E", {
+        targetLocales: ["fr-FR"],
+      });
+      await uploadSources(page, project, [CHECKOUT, SHIPPING]);
+      const brief = `Buttons of a till in a flower shop, ${randomUUID().slice(0, 8)}`;
+
+      for (const { name, description } of [
+        { name: CHECKOUT.name, description: brief },
+        { name: SHIPPING.name, description: null },
+      ]) {
+        const dialog = await openCreateJobDialog(page, project, [name]);
+        await fillTitle(dialog, `Translate ${name}`);
+        if (description) {
+          await dialog
+            .getByRole("textbox", {
+              name: uiText(createJobDialogMessages.descriptionLabel),
+              exact: true,
+            })
+            .fill(description);
+        }
+        await submitCreateJob(dialog);
+        await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
+      }
+      await vi.waitFor(async () => {
+        const statuses = (await readJobs(project.projectId)).map(({ status }) => status);
+        expect(statuses).toEqual(["succeeded", "succeeded"]);
+      }, FILE_JOB_WORK);
+
+      expect(await aiRequestsWithText(brief, "Pay now")).not.toEqual([]);
+      expect(await aiRequestsWithText(brief, "Ship today")).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

@@ -278,6 +278,15 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	// Never open to vendors: only managers may know that a job has this note.
 	route("GET "+orgRoutePrefix+"/jobs/{jobId}/manager-note", bindActor(api, (*projectAPI).jobManagerNoteHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/manager-note", bindActor(api, (*projectAPI).jobManagerNoteSaveHandler))
+	// Quality samples (project-quality-sample.go). A vendor reads the errors in work sent back to them.
+	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/quality-samples", bindActor(api, (*projectAPI).jobQualitySamplesHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-samples", bindActor(api, (*projectAPI).jobQualitySampleStartHandler))
+	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/quality-sample", bindActor(api, (*projectAPI).qualitySampleHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/strings/{stringId}/checked", bindActor(api, (*projectAPI).qualitySampleCheckHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/strings/{stringId}/errors", bindActor(api, (*projectAPI).qualitySampleErrorHandler))
+	route("DELETE "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/errors/{errorId}", bindActor(api, (*projectAPI).qualitySampleErrorDeleteHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/finish", bindActor(api, (*projectAPI).qualitySampleFinishHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/actions", bindActor(api, (*projectAPI).qualitySampleActionHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/urgent", bindActor(api, (*projectAPI).orgJobUrgentHandler))
 	route("GET "+orgRoutePrefix+"/jobs/{jobId}/after-candidates", bindActor(api, (*projectAPI).orgJobAfterCandidatesHandler))
 	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))
