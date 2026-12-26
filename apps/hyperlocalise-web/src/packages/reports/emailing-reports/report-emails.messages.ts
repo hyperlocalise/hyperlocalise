@@ -144,9 +144,9 @@ export const reportEmailsMessages = defineMessages({
     description: "Shown for a report email whose project no longer exists",
   },
   oneTask: {
-    id: "gCC65E0Scz",
-    defaultMessage: "One task",
-    description: "Shown for a report email that is narrowed to a single task",
+    id: "uuj7kEd9Rw",
+    defaultMessage: "One job",
+    description: "Shown for a report email that is narrowed to a single job",
   },
   moreFilters: {
     id: "lUDJYjWWvX",

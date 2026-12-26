@@ -535,7 +535,7 @@ Permission: `jobs:read`
 
 `failedLocales` lists the languages the job did not translate in full. A job can be `succeeded` and still list some: the other languages are ready, so check it before you use the result. `followUpJobId` is the job Hyperlocalise started to try those languages again, or `null` if there is none. Read that job for their outcome. `failedLocales` is empty while a job is unfinished. A `failed` job can also stop before any language, and then only `lastError` says why.
 
-`delivery` says how the job did against `dueAt`: `on_time` (finished by it), `late` (finished after it), `overdue` (still open past it) or `pending` (still open before it). It is `null` when the job has no due date, or failed or was cancelled. The [`delivery` report](#raw-data-for-your-own-calculations) counts it across tasks.
+`delivery` says how the job did against `dueAt`: `on_time` (finished by it), `late` (finished after it), `overdue` (still open past it) or `pending` (still open before it). It is `null` when the job has no due date, or failed or was cancelled. The [`delivery` report](#raw-data-for-your-own-calculations) counts it across jobs.
 
 `step` is the job's step as a task for people: `translate`, `post_edit` or `proofread`, and `null` for AI jobs and jobs synced from another TMS. A post-edit task and a proofread task both have kind `proofread`, so read `step` to tell them apart. `after` is the ID of the job a task comes after, or `null`; while that job is unfinished the task's `status` is `queued`.
 
@@ -864,11 +864,11 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/reports/delivery?
   -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
-### A task's report
+### A job's report
 
 `GET https://public-api.hyperlocalise.com/v1/jobs/{jobId}/report`
 
-The task's words and match bands per language and step, its post-edit bands, cost estimate, time logged and pricing, as its **Report** tab shows them. Optional query: `step`, `unit`, `rateCard`, and `format=csv` for the step's words by language.
+The job's words and match bands per language and step, its post-edit bands, cost estimate, time logged and pricing, as its **Report** tab shows them. Optional query: `step`, `unit`, `rateCard`, and `format=csv` for the step's words by language.
 
 ## Evals
 

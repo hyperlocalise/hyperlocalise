@@ -115,7 +115,7 @@ export const FilteredContributors: Story = {
     ).toBeInTheDocument();
     const page = within(document.body);
     await userEvent.click(canvas.getByRole("button", { name: "Filter 3" }));
-    await userEvent.click(await page.findByRole("menuitem", { name: /^Task/ }));
+    await userEvent.click(await page.findByRole("menuitem", { name: /^Job/ }));
     await expect(
       await page.findByRole("menuitemradio", { name: /Release 4.2 strings/ }),
     ).toBeInTheDocument();
@@ -177,7 +177,7 @@ export const WordCountsByTask: Story = {
   play: async ({ canvas }) => {
     const table = await canvas.findByRole("table", { name: "Word counts" });
     await expect(within(table).getByText("Help centre: billing articles")).toBeInTheDocument();
-    await expect(within(table).getByText("No task (content editor)")).toBeInTheDocument();
+    await expect(within(table).getByText("No job (content editor)")).toBeInTheDocument();
   },
 };
 
@@ -224,7 +224,7 @@ export const CostEstimate: Story = {
     await expect(
       await canvas.findAllByRole("button", { name: /^Remove (?!.*filter)/ }),
     ).toHaveLength(2);
-    await expect(canvas.getByText(/^2 tasks, 2 languages/)).toBeInTheDocument();
+    await expect(canvas.getByText(/^2 jobs, 2 languages/)).toBeInTheDocument();
     await expect(canvas.getByText("Default rate card: Standard 2026")).toBeInTheDocument();
   },
 };
@@ -237,18 +237,18 @@ export const TaskSearchFailed: Story = {
   },
   play: async ({ canvas }) => {
     // Searching and looking up the chosen tasks are two requests: wait for both to fail.
-    await expect(
-      await canvas.findAllByRole("button", { name: "Remove Unknown task" }),
-    ).toHaveLength(2);
-    await expect(await canvas.findByText("Couldn't load tasks.")).toBeInTheDocument();
+    await expect(await canvas.findAllByRole("button", { name: "Remove Unknown job" })).toHaveLength(
+      2,
+    );
+    await expect(await canvas.findByText("Couldn't load jobs.")).toBeInTheDocument();
     // The button can be reached from the box, and gives focus back to it.
-    const box = canvas.getByRole("combobox", { name: "Tasks" });
+    const box = canvas.getByRole("combobox", { name: "Jobs" });
     await userEvent.click(box);
     await userEvent.tab();
     await expect(canvas.getByRole("button", { name: "Try again" })).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect(box).toHaveFocus();
-    await expect(await canvas.findByText("Couldn't load tasks.")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't load jobs.")).toBeInTheDocument();
   },
 };
 

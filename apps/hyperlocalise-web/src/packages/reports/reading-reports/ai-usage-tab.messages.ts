@@ -160,10 +160,10 @@ export const aiUsageTabMessages = defineMessages({
     description: "Column heading: plan AI credit billing recorded",
   },
   calls: {
-    id: "yQ7tyKyCdt",
+    id: "IiuwcmpuA4",
     defaultMessage: "AI runs",
     description:
-      "AI usage card: billed uses of AI, each a task, automation run, chat turn or single request",
+      "AI usage card: billed uses of AI, each a job, automation run, chat turn or single request",
   },
   characters: {
     id: "NoEOvrnlQo",
@@ -243,8 +243,8 @@ export const aiUsageTabMessages = defineMessages({
       "Accessible name of the button that removes an AI usage filter; dimension is the name of a detail, such as Model",
   },
   callsDetail: {
-    id: "yAZ3Vc7BoF",
-    defaultMessage: "Each a task, automation run, chat turn or single request that used AI",
+    id: "rkT2b17Tkq",
+    defaultMessage: "Each a job, automation run, chat turn or single request that used AI",
     description: "Detail under the AI runs card",
   },
   tokens: {

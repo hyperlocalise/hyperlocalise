@@ -46,9 +46,9 @@ export const reportNamesMessages = defineMessages({
     description: "Reports tab: money spent",
   },
   tabEstimate: {
-    id: "HU7m4FhTH/",
+    id: "9GOAu0O9gP",
     defaultMessage: "Cost estimate",
-    description: "Reports tab: what chosen tasks will cost",
+    description: "Reports tab: what chosen jobs will cost",
   },
   tabBudgets: {
     id: "vrk+FdEagx",

@@ -387,6 +387,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   );
   const { addFiles, filesToUpload } = useProjectFileUploads({
     isProviderProject,
+    projectName: projectQuery.data?.name,
     branch: selectedBranch,
     sourceLocale: projectQuery.data?.sourceLocale,
     targetLocales: projectTargetLocales,

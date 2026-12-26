@@ -605,6 +605,8 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
   Take files with [`FileDropArea`](apps/hyperlocalise-web/src/components/ui/file-drop-area.tsx). While files are held over it, it says how many and whether they can be added. It shakes once when it refuses a file, and the reason stays below it.
 
+  An upload that goes on after its page was left shows in the app's header, with [`UploadsSign`](apps/hyperlocalise-web/src/packages/files/following-uploads/uploads-sign.tsx). A page says what happens to its files with `useFollowUpload`. One that went well leaves by itself, and one with a failed file stays until the person clears it.
+
   Never move a bar on a timer or pass an estimate as `total`. To get a real count, send the work in batches or have the server report progress. When the server saves each item on its own, sending about ten at a time is enough: see the issue and job bulk actions.
   Why: "is it stuck?" is the question a spinner cannot answer, and a bar that lies once is not believed again.
   Example: [`operation-progress.stories.tsx`](apps/hyperlocalise-web/src/components/ui/operation-progress.stories.tsx).

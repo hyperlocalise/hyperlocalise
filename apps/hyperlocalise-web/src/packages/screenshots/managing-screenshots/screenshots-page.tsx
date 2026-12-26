@@ -46,7 +46,6 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { progressOfBytes, type FileProgress } from "@/components/ui/file-progress";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { SelectionResultState } from "@/components/ui/selection-result";
@@ -92,6 +91,7 @@ import {
 import { activeFiltersOf } from "@/components/ui/view-toolbar-filter-values";
 import { cn } from "@/lib/primitives/cn";
 import type { BulkProgress } from "@/lib/primitives/run-bulk/run-bulk";
+import { screenshotUploadProgress } from "@/packages/screenshots/describing-screenshots/screenshot";
 import type { ProjectScreenshotUploadRow } from "@/packages/screenshots/describing-screenshots/screenshot";
 import {
   PROJECT_SCREENSHOT_SOURCES,
@@ -224,19 +224,6 @@ function sourceLabel(source: ProjectScreenshotSource, intl: IntlShape) {
       return intl.formatMessage(messages.sourceApi);
     case "capture":
       return intl.formatMessage(messages.sourceCapture);
-  }
-}
-
-function uploadProgress(row: ProjectScreenshotUploadRow): FileProgress {
-  switch (row.status) {
-    case "queued":
-      return { state: "waiting" };
-    case "uploading":
-      return progressOfBytes(row.sent ?? 0, row.size);
-    case "done":
-      return { state: "done" };
-    case "failed":
-      return { state: "failed" };
   }
 }
 
@@ -950,7 +937,7 @@ function UploadQueue({
               <FileRow
                 frame="none"
                 file={row}
-                progress={uploadProgress(row)}
+                progress={screenshotUploadProgress(row)}
                 problem={uploadProblem(row, intl)}
               />
             </Box>
