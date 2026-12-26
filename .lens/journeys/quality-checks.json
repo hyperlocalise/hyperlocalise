@@ -83,14 +83,12 @@
             {
               "id": "qa.fix.one-click",
               "title": "Fix a flagged word or term with one click",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             },
             {
               "id": "qa.fix.next",
               "title": "Go from finding to finding with the keyboard",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             }
           ]
         },
@@ -281,8 +279,7 @@
             {
               "id": "qa.dictionary.names",
               "title": "Product names and words from the source are not flagged as misspelt",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             }
           ]
         }

@@ -312,8 +312,7 @@
             {
               "id": "dev.hook.comments",
               "title": "Hear about new comments and queries through a webhook",
-              "who": "Developer",
-              "missing": "No test yet."
+              "who": "Developer"
             }
           ]
         }
