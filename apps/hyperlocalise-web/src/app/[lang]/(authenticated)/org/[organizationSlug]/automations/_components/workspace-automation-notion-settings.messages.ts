@@ -105,6 +105,11 @@ export const notionSettingsMessages = defineMessages({
     id: "6r8wo9jRV4",
     description: "Help text of the checkbox that lets a push replace changed pages",
   },
+  subpages: {
+    defaultMessage: "Subpages",
+    id: "Q4rBqgZ3MK",
+    description: "Names the checkbox that also translates the pages inside the chosen Notion pages",
+  },
   result: {
     defaultMessage:
       "Your own pages are never changed. Each translation is a page of its own: inside the page it translates, or a new row in the same database.",

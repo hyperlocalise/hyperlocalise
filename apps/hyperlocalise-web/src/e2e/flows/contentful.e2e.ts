@@ -72,7 +72,7 @@ import { pngWithText, textInPng } from "../helpers/image-file";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { addTeammate, chooseOption, switchTo } from "../helpers/job-template-fixture";
 import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
-import { languageOptionText, uiText } from "../helpers/ui-text";
+import { languageNameText, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -233,7 +233,11 @@ describe("Contentful", () => {
         .fill("Translate the published entry.");
       await addTool(page, uiText(formMessages.contentfulTranslate));
       await chooseToolValue(page, uiText(toolsMessages.connection), "Help articles");
-      await chooseToolValue(page, uiText(toolsMessages.languages), languageOptionText("fr-FR"));
+      await chooseToolValue(
+        page,
+        uiText(toolsMessages.languages),
+        `${languageNameText("fr-FR")} (fr-FR)`,
+      );
       await page.keyboard.press("Escape");
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });

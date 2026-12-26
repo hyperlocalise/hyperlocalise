@@ -167,7 +167,9 @@ async function openNewAutomation(page: Page, project: NativeProjectFixture, quer
 async function createWithTemplate(page: Page, name: string) {
   const offered = await changeToolSettings(page, uiText(formMessages.syncBrazeTitle), async () => {
     await page
-      .getByLabel(uiText(connectorSettingsMessages.brazeEmailTemplates))
+      .getByRole("button", {
+        name: new RegExp(`^${uiText(connectorSettingsMessages.brazeEmailTemplates)}:`),
+      })
       .click({ timeout: UI_TIMEOUT_MS });
     await page.getByRole("option", { name }).click({ timeout: UI_TIMEOUT_MS });
     const names = await page.getByRole("option").allTextContents();

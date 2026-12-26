@@ -348,7 +348,9 @@ export const CreateFromIntercomTemplate: Story = {
     ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Settings of Intercom Help Center" }));
     const sheet = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
-    await expect(sheet.getByLabelText("Intercom source locale")).toHaveTextContent("English (en)");
+    await expect(sheet.getByRole("combobox", { name: "Source language" })).toHaveTextContent(
+      "English (en)",
+    );
     await expect(sheet.getByText("Include draft articles on import")).toBeInTheDocument();
   },
 };
@@ -403,10 +405,13 @@ export const CreateIntercomAutopicksHelpCenter: Story = {
     ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Settings of Intercom Help Center" }));
     const sheet = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
-    await expect(sheet.getByLabelText("Intercom source locale")).toHaveTextContent("English (en)");
+    await expect(sheet.getByRole("combobox", { name: "Source language" })).toHaveTextContent(
+      "English (en)",
+    );
+    const languages = within(await sheet.findByRole("list", { name: "Translations" }));
     await expect(
-      await sheet.findByText("Spanish (Spain) (es-ES) → Unmapped, skipped"),
-    ).toBeInTheDocument();
+      languages.getAllByRole("listitem").find((item) => item.textContent?.includes("es-ES")),
+    ).toHaveTextContent("Unmapped, skipped");
   },
 };
 
