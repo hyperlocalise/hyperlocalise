@@ -22,34 +22,22 @@ import { cn } from "@/lib/primitives/cn";
 import { expandableContentMessages } from "./expandable-content.messages";
 import { Box } from "@/components/ui/layout/box";
 
-function ShowMoreFade({
-  label,
-  className,
-  onClick,
-}: {
-  label: ReactNode;
-  className?: string;
-  onClick: () => void;
-}) {
+function ShowMoreButton({ label, onClick }: { label: ReactNode; onClick: () => void }) {
   return (
-    <div
-      className={cn(
-        "absolute inset-x-0 bottom-0 flex h-16 items-end justify-center bg-linear-to-t from-background via-background/85 to-background/0 pb-2 backdrop-blur-[1.5px]",
-        className,
-      )}
-    >
-      <Button
-        type="button"
-        variant="floating"
-        size="compact"
-        shape="pill"
-
-        aria-expanded={false}
-        onClick={onClick}
-      >
-        {label}
-        <CaretDownIcon className="size-3.5" />
-      </Button>
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-0.5">
+      <div className="pointer-events-auto">
+        <Button
+          type="button"
+          variant="floating"
+          size="compact"
+          shape="pill"
+          aria-expanded={false}
+          onClick={onClick}
+        >
+          {label}
+          <CaretDownIcon className="size-3.5" />
+        </Button>
+      </div>
     </div>
   );
 }
@@ -114,18 +102,21 @@ export function ExpandableContent({ children }: { children: ReactNode }) {
 
   return (
     <Box>
-      <div
-        ref={clipRef}
-        className={cn(
-          "relative text-sm leading-relaxed",
-          !isExpanded && "max-h-[12lh] overflow-hidden",
-        )}
-      >
-        <Box ref={contentRef}>{children}</Box>
+      <div className="relative">
+        <div
+          ref={clipRef}
+          className={cn(
+            "text-sm leading-relaxed",
+            !isExpanded && "max-h-[12lh] overflow-hidden",
+            // A mask instead of a color on top, so it fades into whatever is behind the text.
+            isCollapsed && "mask-b-from-[calc(100%-4rem)] mask-b-to-[calc(100%-0.5rem)]",
+          )}
+        >
+          <Box ref={contentRef}>{children}</Box>
+        </div>
         {isCollapsed ? (
-          <ShowMoreFade
+          <ShowMoreButton
             label={<FormattedMessage {...expandableContentMessages.showMore} />}
-            className="pb-0.5"
             onClick={() => setIsExpanded(true)}
           />
         ) : null}

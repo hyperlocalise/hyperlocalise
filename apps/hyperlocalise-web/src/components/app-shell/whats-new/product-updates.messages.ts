@@ -73,6 +73,17 @@ export const productUpdatesMessages = defineMessages({
     id: "uzt+mDjcL2",
     description: "Text of a product update about spelling checks",
   },
+  managerNotesTitle: {
+    defaultMessage: "Notes on a job that only managers see",
+    id: "DCZsXIDVdi",
+    description: "Title of a product update about notes for managers on a job",
+  },
+  managerNotesText: {
+    defaultMessage:
+      "Write down the budget or the real deadline under a job's description. Translators, reviewers and vendors never see it.",
+    id: "3QuIQRXdqs",
+    description: "Text of a product update about notes for managers on a job",
+  },
   syncServicesTitle: {
     defaultMessage: "Sync your help center, CMS and marketing emails",
     id: "RKUTR1PC2q",

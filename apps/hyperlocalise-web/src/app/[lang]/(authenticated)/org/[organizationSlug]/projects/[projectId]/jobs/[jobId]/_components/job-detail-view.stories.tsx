@@ -29,6 +29,7 @@ import { getIntlShape } from "@/lib/app-i18n/intl";
 import { buildJobContentEditorHref } from "@/lib/projects/job-content-editor-routing";
 import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 
+import { JobManagerNote } from "@/packages/jobs/editing-jobs/job-manager-note";
 import { JobDescriptionField } from "@/packages/jobs/editing-jobs/job-description-field";
 import {
   createLiveCrowdinJobComments,
@@ -269,6 +270,35 @@ export const WaitingForReview: Story = {
   args: taskViewArgsFromRecord(waitingForReviewJob),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Waiting for review")).toBeInTheDocument();
+  },
+};
+
+/** What a manager sees: the description says that everyone reads it, and the note that few do. */
+export const NoteForManagers: Story = {
+  args: {
+    ...taskViewArgsFromRecord(waitingForReviewJob),
+    description:
+      "Translate the launch campaign strings for the marketing homepage refresh. Keep product names as they are.",
+    canEditDescription: true,
+    renderDescriptionField: ({ description, editable }) => (
+      <JobDescriptionField maxLength={20_000} description={description} editable={editable} />
+    ),
+    managerNote: (
+      <JobManagerNote
+        note={{
+          text: "The real deadline is Friday noon. Ana was told Thursday, because the last two deliveries were late.\n\nBudget is A$1,200 and the quote was A$1,140.",
+          version: 1,
+          updatedAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
+          updatedBy: { userId: "mia", name: "Mia Tran" },
+        }}
+        maxLength={20_000}
+        onSave={async () => "saved"}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Everyone on this job sees this")).toBeVisible();
+    await expect(canvas.getByText("Only managers see this")).toBeVisible();
   },
 };
 
