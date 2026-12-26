@@ -377,6 +377,7 @@ describe("memory and glossary lookup", () => {
       .values({
         organizationId: s.project.organizationId,
         name: "Product terms",
+        icon: { type: "emoji", emoji: "🎨", color: "blush" },
         sourceLocale: "en-US",
         status: "active",
       })
@@ -410,17 +411,26 @@ describe("memory and glossary lookup", () => {
       expect(response.status).toBe(200);
       const { concordance } = (await response.json()) as {
         concordance: {
-          glossaryConcepts: { note?: string; sourceTerms: Term[]; targetTerms: Term[] }[];
+          glossaryConcepts: {
+            glossaryIcon?: unknown;
+            note?: string;
+            sourceTerms: Term[];
+            targetTerms: Term[];
+          }[];
         };
       };
-      return concordance.glossaryConcepts.map(({ note, sourceTerms, targetTerms }) => ({
-        note,
-        terms: [...sourceTerms, ...targetTerms].map((term) => [term.text, term.note]),
-      }));
+      return concordance.glossaryConcepts.map(
+        ({ glossaryIcon, note, sourceTerms, targetTerms }) => ({
+          glossaryIcon,
+          note,
+          terms: [...sourceTerms, ...targetTerms].map((term) => [term.text, term.note]),
+        }),
+      );
     };
 
     expect(await conceptsFor()).toEqual([
       {
+        glossaryIcon: { type: "emoji", emoji: "🎨", color: "blush" },
         note: "Only on the first page",
         terms: [
           ["Hello", undefined],

@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { LanguageRoute } from "@/components/ui/language";
 import { useState } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
@@ -161,8 +163,8 @@ export function ProjectTemplatesPageView({
   const memoryNames = new Map(
     (resources?.memories ?? []).map((memory) => [memory.id, memory.name]),
   );
-  const glossaryNames = new Map(
-    (resources?.glossaries ?? []).map((glossary) => [glossary.id, glossary.name]),
+  const glossariesById = new Map(
+    (resources?.glossaries ?? []).map((glossary) => [glossary.id, glossary]),
   );
   const templates = removed.rows;
 
@@ -244,14 +246,22 @@ export function ProjectTemplatesPageView({
                           })}
                         </Badge>
                       ))}
-                      {template.glossaryIds.map((id) => (
-                        <Badge key={id} variant="outline">
-                          {intl.formatMessage(messages.glossaryBadge, {
-                            name:
-                              glossaryNames.get(id) ?? intl.formatMessage(messages.unnamedResource),
-                          })}
-                        </Badge>
-                      ))}
+                      {template.glossaryIds.map((id) => {
+                        const glossary = glossariesById.get(id);
+                        return (
+                          <Badge key={id} variant="outline">
+                            {glossary ? (
+                              <ProjectIconTile
+                                icon={resolveProjectIcon(glossary.icon, id)}
+                                size="2xs"
+                              />
+                            ) : null}
+                            {intl.formatMessage(messages.glossaryBadge, {
+                              name: glossary?.name ?? intl.formatMessage(messages.unnamedResource),
+                            })}
+                          </Badge>
+                        );
+                      })}
                     </Row>
                   </Box>
                   {canManage && !removed.markAt(template.id) ? (

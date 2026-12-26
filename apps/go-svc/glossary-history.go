@@ -112,6 +112,9 @@ func normalizeHistoryScalar(v any) any {
 		}
 		return *s
 	}
+	if icon, ok := v.(*projectIcon); ok && icon == nil {
+		return nil
+	}
 	return v
 }
 

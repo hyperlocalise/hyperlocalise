@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import type { IntlShape } from "@formatjs/intl";
 
 import { normalizeProjectLocales } from "@/lib/i18n/locales";
@@ -108,7 +109,12 @@ export type ProjectTemplateFormValues = {
 export type ProjectTemplateFormErrors = Partial<Record<keyof ProjectTemplateFormValues, string>>;
 
 /** A glossary the template can attach; only glossaries in the source locale fit. */
-export type ProjectTemplateGlossaryOption = { id: string; name: string; sourceLocale: string };
+export type ProjectTemplateGlossaryOption = {
+  id: string;
+  name: string;
+  sourceLocale: string;
+  icon?: ProjectIcon | null;
+};
 
 export function createEmptyProjectTemplateForm(): ProjectTemplateFormValues {
   return {

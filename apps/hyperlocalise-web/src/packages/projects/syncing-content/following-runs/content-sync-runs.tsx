@@ -34,37 +34,9 @@ import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 import { serviceName, type SourceStatus } from "@/packages/projects/tracking-syncs/content-source";
 import { SourceOutcomeBadge, SourceState } from "@/packages/projects/tracking-syncs/source-state";
 
-import {
-  SYNC_MESSAGE_VALUES,
-  isSyncProvider,
-  type SavedSync,
-  type SyncProvider,
-  type SyncRun,
-} from "../content-sync";
+import { isSyncProvider, type SavedSync, type SyncRun } from "../content-sync";
+import { contentSyncRunError } from "../content-sync-errors";
 import { projectContentSyncPanelMessages as messages } from "../content-sync-panel.messages";
-
-/** Messages for the error codes a finished run records; others show the stored text. */
-const runErrorMessages: Record<string, MessageDescriptor> = {
-  content_sync_path_template_required: messages.errorPathTemplateRequired,
-  content_sync_folder_invalid: messages.runFolderMissing,
-  content_sync_stale: messages.runStale,
-  content_sync_failed: messages.runUnexpected,
-  content_sync_enqueue_failed: messages.runUnexpected,
-  content_sync_service_not_connected: messages.errorServiceNotConnected,
-  content_sync_service_needs_reconnect: messages.errorServiceNeedsReconnect,
-  content_sync_service_unavailable: messages.errorServiceUnavailable,
-  content_sync_service_pull_failed: messages.runServicePullFailed,
-  content_sync_source_locale_missing: messages.runSourceLocaleMissing,
-  content_sync_items_missing: messages.errorItemsMissing,
-  content_sync_storyblok_plan: messages.runStoryblokPlan,
-};
-
-/** GitLab runs store their own reason for a connection problem, so only GitHub's is replaced. */
-const githubRunErrorMessages: Record<string, MessageDescriptor> = {
-  content_sync_connection_required: messages.errorRepositoryNotEnabled,
-  // A GitLab run names the file and what to do; GitHub's message is generic.
-  content_sync_pull_failed: messages.runPullFailed,
-};
 
 const TRIGGERS = {
   manual: { icon: HandTapIcon, tone: "subtle", message: messages.runManual },
@@ -263,9 +235,10 @@ function RunResults({ run }: { run: SyncRun }) {
           <FormattedMessage
             {...messages.runPushError}
             values={{
-              reason: runErrorMessages[pushError.code]
-                ? intl.formatMessage(runErrorMessages[pushError.code]!)
-                : pushError.message,
+              reason: contentSyncRunError(
+                { errorCode: pushError.code, errorMessage: pushError.message },
+                intl,
+              ),
             }}
           />
         </TypographyP>
@@ -325,7 +298,8 @@ export function ContentSyncRuns({ runs }: { runs: SyncRun[] }) {
                     {run.status === "succeeded" ? <RunResults run={run} /> : null}
                     {run.status === "failed" ? (
                       <TypographyP tone="critical" size="small">
-                        <RunError run={run} provider={run.provider} />
+                        {contentSyncRunError(run, intl) ??
+                          intl.formatMessage(messages.runUnexpected)}
                       </TypographyP>
                     ) : null}
                   </Rows>
@@ -393,21 +367,4 @@ function RunKeyList({
       </Box>
     </details>
   );
-}
-
-function RunError({
-  run,
-  provider,
-}: {
-  run: Pick<SyncRun, "errorCode" | "errorMessage">;
-  provider: SyncProvider;
-}) {
-  const known = run.errorCode
-    ? ((provider === "github" ? githubRunErrorMessages[run.errorCode] : undefined) ??
-      runErrorMessages[run.errorCode])
-    : undefined;
-  if (known) {
-    return <FormattedMessage {...known} values={SYNC_MESSAGE_VALUES} />;
-  }
-  return run.errorMessage ?? <FormattedMessage {...messages.runUnexpected} />;
 }

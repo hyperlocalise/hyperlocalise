@@ -16,6 +16,7 @@ import { db, type DatabaseClient } from "@/lib/database/client";
 import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
 
 import { insertNotifications } from "./insert-notifications";
+import { excerptOf } from "./run-failure-notifications";
 import { listOperatorsByOrganization } from "./workspace-operators";
 
 /** How far back a sweep looks, so one that failed or was skipped is made up for by the next. */
@@ -77,11 +78,12 @@ async function listFailedContentSyncs(
     project_name: string;
     provider: string | null;
     error_code: string | null;
+    error_message: string | null;
     last_success_id: string | null;
   }>(sql`
     select distinct on (r.sync_id) r.sync_id, r.id as run_id, r.organization_id, r.project_id,
       p.name as project_name, s.sync_config ->> 'provider' as provider, r.error_code,
-      ok.id as last_success_id
+      r.error_message, ok.id as last_success_id
     from project_content_sync_runs r
     join project_content_syncs s on s.id = r.sync_id
     join projects p on p.id = r.project_id and (p.source <> 'native' or p.is_active)
@@ -106,6 +108,7 @@ async function listFailedContentSyncs(
       runId: row.run_id,
       ...(row.provider ? { syncProvider: row.provider } : {}),
       errorCode: row.error_code,
+      ...(row.error_message ? { errorMessage: excerptOf(row.error_message) } : {}),
     },
   }));
 }
