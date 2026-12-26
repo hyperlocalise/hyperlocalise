@@ -332,6 +332,12 @@ export const activityLogsPageContentMessages = defineMessages({
     description:
       "Activity log event type label for a person declining a job given or offered to them",
   },
+  jobReferenceFileOpenedEventType: {
+    defaultMessage: "Reference File Opened",
+    id: "W5N7Ty8lUf",
+    description:
+      "Activity log event type label for a person reading or downloading a reference file of a job, such as a brief",
+  },
   jobReleasedEventType: {
     defaultMessage: "Job Released",
     id: "irMJCpX4wN",
@@ -1108,6 +1114,18 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "declined a job",
     id: "BM3igUikE2",
     description: "Action for a person saying no to a job given or offered to them",
+  },
+  unknownEventAction: {
+    defaultMessage: "made a change",
+    id: "Kp5HzxxQPz",
+    description:
+      "Action phrase for an activity log event this version of the app does not know yet",
+  },
+  jobReferenceFileOpenedAction: {
+    defaultMessage: "opened a reference file",
+    id: "9W5jDBwzBw",
+    description:
+      "Action for a person reading or downloading a reference file of a job, such as a brief. The job's name follows",
   },
   jobReleasedAction: {
     defaultMessage: "gave a job back to its group",

@@ -30,10 +30,12 @@ import { Row } from "@/components/ui/layout/row";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
 import { PersonAvatar } from "@/components/ui/person-avatar";
+import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import type { BulkProgress, BulkResult } from "@/lib/primitives/run-bulk/run-bulk";
 
 import { JOB_REFERENCE_FILE_MAX_BYTES, JOB_REFERENCE_FILES_MAX } from "./job-reference-file-limits";
+import { JobReferenceFileOpens, type JobReferenceFileOpen } from "./job-reference-file-opens";
 import { jobReferenceFilesMessages as messages } from "./job-reference-files.messages";
 import { referenceFilesProblem } from "./reference-files-problem";
 
@@ -43,6 +45,11 @@ export type JobReferenceFile = {
   byteSize: number;
   addedBy: { userId: string; name: string; avatarUrl: string | null } | null;
   canRemove: boolean;
+  /**
+   * Who opened it, and who on the job hasn't. Null for people who may not manage the job, who are
+   * told that managers see it.
+   */
+  opens?: readonly JobReferenceFileOpen[] | null;
 };
 
 /**
@@ -155,7 +162,13 @@ export function JobReferenceFiles<Item extends JobReferenceFile>({
   return (
     <Section
       title={<FormattedMessage {...messages.title} />}
-      description={<FormattedMessage {...messages.description} />}
+      description={
+        <FormattedMessage
+          {...(files.some(({ opens }) => opens === null)
+            ? messages.descriptionForReaders
+            : messages.description)}
+        />
+      }
       actions={
         <Row spacing="1u" alignY="center" width="auto">
           {done.markAt()}
@@ -170,20 +183,7 @@ export function JobReferenceFiles<Item extends JobReferenceFile>({
           <Rows key={file.id} spacing="0.5u">
             <FileRow
               file={{ name: file.filename, size: file.byteSize }}
-              detail={
-                file.addedBy ? (
-                  <FormattedMessage
-                    {...messages.addedBy}
-                    values={{
-                      size: fileKindAndSize(intl, {
-                        name: file.filename,
-                        size: file.byteSize,
-                      }),
-                      name: <AddedBy person={file.addedBy} />,
-                    }}
-                  />
-                ) : undefined
-              }
+              detail={<FileDetail file={file} />}
               disabled={remove.isPending}
               onRemove={file.canRemove ? () => setRemoving(file) : undefined}
             >
@@ -229,6 +229,30 @@ export function JobReferenceFiles<Item extends JobReferenceFile>({
         }}
       />
     </Section>
+  );
+}
+
+function FileDetail({ file }: { file: JobReferenceFile }) {
+  const intl = useIntl();
+  const size = fileKindAndSize(intl, { name: file.filename, size: file.byteSize });
+  return (
+    <Rows spacing="0.25u">
+      <Text tagName="span" size="inherit" tone="inherit">
+        {file.addedBy ? (
+          <FormattedMessage
+            {...messages.addedBy}
+            values={{ size, name: <AddedBy person={file.addedBy} /> }}
+          />
+        ) : (
+          size
+        )}
+      </Text>
+      {file.opens ? (
+        <Box>
+          <JobReferenceFileOpens filename={file.filename} opens={file.opens} />
+        </Box>
+      ) : null}
+    </Rows>
   );
 }
 

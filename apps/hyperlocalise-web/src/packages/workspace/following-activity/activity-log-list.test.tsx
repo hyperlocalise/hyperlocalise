@@ -64,6 +64,20 @@ const links: ActivityLogLinks = {
 };
 
 describe("ActivityLogList", () => {
+  it("shows an event of a newer server, which it has no words for", () => {
+    const eventType = "job_moved_to_the_moon" as ActivityLogItem["eventType"];
+    renderWithIntl(
+      <ActivityLogList
+        activityLogs={[{ ...apiKeyActivity(), eventType }]}
+        now={new Date("2026-09-04T10:00:00.000Z").getTime()}
+        links={links}
+      />,
+    );
+
+    expect(screen.getByText(/Ada Lovelace/)).toBeTruthy();
+    expect(screen.getByText(/made a change/)).toBeTruthy();
+  });
+
   it("shows the user, API key, and expandable audit details", async () => {
     const onActorFilter = vi.fn();
     const user = userEvent.setup();

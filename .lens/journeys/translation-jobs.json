@@ -32,7 +32,7 @@
             { "id": "start.part.nothing", "title": "Nothing is left to do, so no job is made", "who": "Manager" }
           ]
         },
-        { "id": "start.strings", "title": "Create a task from strings ticked in the editor", "who": "Manager" },
+        { "id": "start.strings", "title": "Create a job from strings ticked in the editor", "who": "Manager" },
         {
           "id": "start.template",
           "title": "Apply a job template",
@@ -44,7 +44,7 @@
           ]
         },
         { "id": "start.api", "title": "Create jobs through the public API", "who": "Developer" },
-        { "id": "start.workflow", "title": "A visual workflow makes the tasks", "who": "System" },
+        { "id": "start.workflow", "title": "A visual workflow makes the jobs", "who": "System" },
         { "id": "start.taken", "title": "The strings are already in an open job", "who": "Manager" },
         { "id": "start.partly", "title": "Some jobs are not created, and are tried again", "who": "Manager" },
         {
@@ -106,9 +106,9 @@
           "title": "Says when they are away, and automatic assignment skips them",
           "who": "Translator",
           "steps": [
-            { "id": "assign.away.shown", "title": "Whoever gives out the task sees who is away", "who": "Manager" },
+            { "id": "assign.away.shown", "title": "Whoever gives out the job sees who is away", "who": "Manager" },
             { "id": "assign.away.agency", "title": "The agency's lead sees which freelancer is away", "who": "Agency" },
-            { "id": "assign.away.time", "title": "Says they have time, and gets the task when others are just as busy", "who": "Translator" }
+            { "id": "assign.away.time", "title": "Says they have time, and gets the job when others are just as busy", "who": "Translator" }
           ]
         },
         { "id": "assign.nobody", "title": "Left for a manager to hand out later", "who": "Manager" },
@@ -117,7 +117,7 @@
           "title": "Given to an agency, whose lead hands it to a freelancer",
           "who": "Agency",
           "steps": [
-            { "id": "assign.agency.removed", "title": "The freelancer is removed, and the task returns to the agency", "who": "Agency" }
+            { "id": "assign.agency.removed", "title": "The freelancer is removed, and the job returns to the agency", "who": "Agency" }
           ]
         }
       ]
@@ -179,17 +179,24 @@
       "id": "edit",
       "title": "A person translates or edits",
       "steps": [
-        { "id": "edit.reference", "title": "Download the job's reference files", "who": "Translator" },
+        {
+          "id": "edit.reference",
+          "title": "Download the job's reference files",
+          "who": "Translator",
+          "steps": [
+            { "id": "edit.reference.opened", "title": "See who has opened them, and who hasn't yet", "who": "Manager" }
+          ]
+        },
         { "id": "edit.reference.editor", "title": "Read the job's reference files beside the strings", "who": "Translator" },
         {
           "id": "edit.work",
-          "title": "Work through the task's strings",
+          "title": "Work through the job's strings",
           "who": "Translator",
           "steps": [
-            { "id": "edit.work.outside", "title": "Strings outside the task are refused", "who": "Translator" },
+            { "id": "edit.work.outside", "title": "Strings outside the job are refused", "who": "Translator" },
             { "id": "edit.work.source", "title": "The source text changes halfway", "who": "Translator" },
-            { "id": "edit.work.overdue", "title": "The task is overdue, and work goes on", "who": "Translator" },
-            { "id": "edit.work.taken", "title": "The task is reassigned or deleted while open", "who": "Translator" }
+            { "id": "edit.work.overdue", "title": "The job is overdue, and work goes on", "who": "Translator" },
+            { "id": "edit.work.taken", "title": "The job is reassigned or deleted while open", "who": "Translator" }
           ]
         },
         {
@@ -259,12 +266,12 @@
         { "id": "review.comment", "title": "Comment on a draft, and the translator fixes it", "who": "Reviewer" },
         {
           "id": "review.back",
-          "title": "Send a string back, and the translator's task reopens",
+          "title": "Send a string back, and the translator's job reopens",
           "who": "Reviewer",
           "steps": [
             {
               "id": "review.back.others",
-              "title": "Send back when the task is open, or two people changed the string",
+              "title": "Send back when the job is open, or two people changed the string",
               "who": "Reviewer"
             },
             {
@@ -321,7 +328,7 @@
             { "id": "manage.fields.refused", "title": "Translators read them, and can't change them", "who": "Translator" }
           ]
         },
-        { "id": "manage.reassign", "title": "Give an open task to someone else", "who": "Manager" },
+        { "id": "manage.reassign", "title": "Give an open job to someone else", "who": "Manager" },
         {
           "id": "manage.due",
           "title": "Change the due date",
@@ -355,7 +362,7 @@
         { "id": "manage.delete", "title": "Delete jobs", "who": "Manager" },
         {
           "id": "manage.reopen",
-          "title": "Reopen a done task, and the next step waits again",
+          "title": "Reopen a done job, and the next step waits again",
           "who": "Manager",
           "steps": [
             {
@@ -369,12 +376,12 @@
         { "id": "manage.refused", "title": "Translators can't manage jobs", "who": "Translator" },
         {
           "id": "manage.leaves",
-          "title": "Someone leaves the company with an open task",
+          "title": "Someone leaves the company with an open job",
           "who": "Manager"
         },
         {
           "id": "manage.file",
-          "title": "The file is moved or deleted while a task is open",
+          "title": "The file is moved or deleted while a job is open",
           "who": "Manager"
         }
       ]
@@ -440,7 +447,7 @@
       },
       {
         "id": "task",
-        "title": "A person's task",
+        "title": "A person's job",
         "start": ["queued", "waiting_for_review"],
         "end": ["succeeded", "cancelled"],
         "unusedStates": {
