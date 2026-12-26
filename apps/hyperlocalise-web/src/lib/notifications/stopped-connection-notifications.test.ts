@@ -138,7 +138,8 @@ describe("runStoppedConnectionSweep with content syncs", () => {
   it("tells the admins once per series of failures", async () => {
     const { ownerId, project, syncId, run, notifications } = await contentSync();
     const errorCode = "content_sync_service_needs_reconnect";
-    const runId = await run({ errorCode });
+    const errorMessage = "Reconnect the service.";
+    const runId = await run({ errorCode, errorMessage });
     await runStoppedConnectionSweep();
     await run({ errorCode });
     await runStoppedConnectionSweep();
@@ -157,6 +158,7 @@ describe("runStoppedConnectionSweep with content syncs", () => {
         syncProvider: "contentful",
         runId,
         errorCode,
+        errorMessage,
       },
     });
 

@@ -546,7 +546,8 @@ export type IssueNotificationPayload = {
   automationId?: string;
   runId?: string;
   errorMessage?: string;
-  /** `content_sync_failed`: the sync and the service it reads. Its reason is in `errorCode`. */
+  /** `content_sync_failed`: the sync and the service it reads. Its reason is in `errorCode` and
+   * `errorMessage`. */
   contentSyncId?: string;
   syncProvider?: string;
   /** `project_due_soon` and `project_overdue`: jobs still open when it was sent. */
