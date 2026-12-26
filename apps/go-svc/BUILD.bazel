@@ -665,6 +665,7 @@ go_integration_test(
         "editor_cat_zero_test.go",
         "error-pool_test.go",
         "evals_test.go",
+        "extreme-scale_benchmark_test.go",
         "figma-plugin-auth_test.go",
         "figma-plugin-previews_test.go",
         "figma-visual-context_test.go",

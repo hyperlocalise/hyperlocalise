@@ -87,6 +87,27 @@ func BenchmarkDatabaseFileLists(b *testing.B) {
 	})
 }
 
+// addFileVersionsSQL gives every file of project $1 an uploaded version. Lists leave out files
+// that have none.
+const addFileVersionsSQL = `
+	with stored as (
+		insert into stored_files (
+			id, organization_id, project_id, role, source_kind,
+			storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256
+		)
+		select f.id::text, f.organization_id, f.project_id, 'source', 'repository_file',
+			'test', f.id::text, f.id::text, f.source_path, 'application/json', 2, 'deadbeef'
+		from repository_source_files f
+		where f.project_id = $1
+		returning id
+	)
+	insert into repository_source_file_versions (
+		repository_source_file_id, organization_id, project_id, source_path, stored_file_id
+	)
+	select f.id, f.organization_id, f.project_id, f.source_path, stored.id
+	from repository_source_files f
+	join stored on stored.id = f.id::text`
+
 // seedReadinessBenchmark adds a project with the listed files and one with many small files. Every
 // string is translated and approved in every language, except that Vietnamese is all drafts.
 func seedReadinessBenchmark(b *testing.B, tx pgx.Tx) (projectActor, string) {
@@ -119,24 +140,7 @@ func seedReadinessBenchmark(b *testing.B, tx pgx.Tx) (projectActor, string) {
 		from (values ($2::text, $3::int), ($4::text, $5::int)) p(id, files)
 		cross join lateral generate_series(1, p.files) n`,
 		actor.organizationID, listed, readinessBenchmarkFiles, other, readinessBenchmarkOtherFiles)
-	exec(`
-		with stored as (
-			insert into stored_files (
-				id, organization_id, project_id, role, source_kind,
-				storage_provider, storage_key, storage_url, filename, content_type, byte_size, sha256
-			)
-			select f.id::text, f.organization_id, f.project_id, 'source', 'repository_file',
-				'test', f.id::text, f.id::text, f.source_path, 'application/json', 2, 'deadbeef'
-			from repository_source_files f
-			where f.project_id = $1
-			returning id
-		)
-		insert into repository_source_file_versions (
-			repository_source_file_id, organization_id, project_id, source_path, stored_file_id
-		)
-		select f.id, f.organization_id, f.project_id, f.source_path, stored.id
-		from repository_source_files f
-		join stored on stored.id = f.id::text`, listed)
+	exec(addFileVersionsSQL, listed)
 	exec(`
 		insert into project_translation_keys (
 			organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text
