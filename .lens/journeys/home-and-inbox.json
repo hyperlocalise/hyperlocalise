@@ -48,6 +48,23 @@
               "id": "home.overview.waiting",
               "title": "See which of your questions wait for an answer",
               "who": "Reviewer"
+            },
+            {
+              "id": "home.overview.done",
+              "title": "See the result of an action where you did it, not in a message that disappears",
+              "who": "Anyone"
+            },
+            {
+              "id": "home.overview.news",
+              "title": "See what is new for your role, without a pop-up",
+              "who": "Translator",
+              "missing": "No test yet."
+            },
+            {
+              "id": "home.overview.first-delivery",
+              "title": "Follow the first steps up to the first delivery, and each one ticks itself",
+              "who": "Manager",
+              "missing": "No test yet."
             }
           ]
         },
@@ -85,6 +102,11 @@
               "id": "home.jobs.panel",
               "title": "Change a task from its side panel",
               "who": "Manager"
+            },
+            {
+              "id": "home.jobs.same",
+              "title": "One Filter menu that works the same on every list, and any filter can be saved as a view",
+              "who": "Anyone"
             }
           ]
         },
@@ -219,6 +241,35 @@
               "id": "home.settings.unsaved",
               "title": "The settings did not load or were not saved",
               "who": "Anyone"
+            },
+            {
+              "id": "home.settings.kind",
+              "title": "Choose notifications by kind and by project",
+              "who": "Translator"
+            },
+            {
+              "id": "home.settings.slack",
+              "title": "Get your notifications as Slack direct messages",
+              "who": "Translator",
+              "missing": "No test yet."
+            },
+            {
+              "id": "home.settings.language",
+              "title": "Get emails in your own language, and the daily one in your own morning",
+              "who": "Translator",
+              "missing": "No test yet."
+            },
+            {
+              "id": "home.settings.health",
+              "title": "Be told when a connection stops working or AI credit runs low",
+              "who": "Manager",
+              "missing": "No test yet."
+            },
+            {
+              "id": "home.settings.size",
+              "title": "A task email says how many words it is and when it is due",
+              "who": "Translator",
+              "missing": "No test yet."
             }
           ]
         }
@@ -228,7 +279,19 @@
       "id": "own",
       "title": "Your own settings",
       "steps": [
-        { "id": "home.language", "title": "Use the app in another language", "who": "Anyone" },
+        {
+          "id": "home.language",
+          "title": "Use the app in another language",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "home.language.scripts",
+              "title": "Text gets the room each script needs, such as Thai, Arabic or Japanese",
+              "who": "Translator",
+              "missing": "No test yet."
+            }
+          ]
+        },
         {
           "id": "home.time",
           "title": "Choose the time zone and the date format",
