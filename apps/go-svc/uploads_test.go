@@ -130,6 +130,30 @@ func TestStartUploadHandler(t *testing.T) {
 		})
 	}
 
+	t.Run("string files may be larger than other project files", func(t *testing.T) {
+		for _, tc := range []struct {
+			purpose  string
+			filename string
+			max      int64
+		}{
+			{uploadPurposeProjectSource, "en.json", 50 << 20},
+			{uploadPurposeProjectSource, "EN.XLIFF", 50 << 20},
+			{uploadPurposeTranslationImport, "fr.po", 50 << 20},
+			{uploadPurposeProjectSource, "en.yaml", 25 << 20},
+			{uploadPurposeProjectSource, "Localizable.xcstrings", 25 << 20},
+			{uploadPurposeProjectSource, "guide.docx", 25 << 20},
+			{uploadPurposeProjectSource, "json", 25 << 20},
+			{uploadPurposeBilingualImport, "fr.xliff", 25 << 20},
+			{uploadPurposeJobReference, "en.json", 25 << 20},
+		} {
+			rule := uploadPurposeRules[tc.purpose]
+			_, _, err := checkUploadFile(rule, tc.filename, "", tc.max)
+			require.NoError(t, err, "%s %s", tc.purpose, tc.filename)
+			_, _, err = checkUploadFile(rule, tc.filename, "", tc.max+1)
+			requireProjectFailure(t, err, http.StatusRequestEntityTooLarge, "file_upload_too_large")
+		}
+	})
+
 	t.Run("a project the caller cannot reach is not found", func(t *testing.T) {
 		pool := &scriptPool{steps: []dbStep{{op: opQueryRow, scan: []any{false}}}}
 		service, _, _ := newStoredFileTestService(t, pool)

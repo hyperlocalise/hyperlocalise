@@ -254,8 +254,6 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       }
     }
 
-    const content = await getStoredFileContentStep(event.storedFileId, event.organizationId);
-
     const workbookImportSettings =
       inferredFormat === "xlsx"
         ? await loadSourceFileImportSettingsStep({
@@ -289,9 +287,12 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       ({ sandboxId } = await createSourceIngestSandboxStep());
 
       await prepareSourceIngestSandboxStep(sandboxId);
-      const written = await writeSourceIngestFileStep(sandboxId, inputFilename, content, {
-        sourceTextOnly: true,
-      });
+      const written = await writeSourceIngestFileStep(
+        sandboxId,
+        inputFilename,
+        { id: event.storedFileId, organizationId: event.organizationId },
+        { sourceTextOnly: true },
+      );
 
       const importSettings =
         workbookImportSettings ??
@@ -365,10 +366,9 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       sourceFileVersionId: event.sourceFileVersionId,
       workflowRunId,
       entries,
-      // The path lets positional document keys follow their text. Only HTML reads the source
-      // here; other formats skip the extra step payload.
+      // The path lets positional document keys follow their text.
       sourcePath: event.sourcePath,
-      ...(/\.html?$/i.test(event.sourcePath) ? { sourceContent: content } : {}),
+      storedFileId: event.storedFileId,
     });
 
     ingestCompleted = true;

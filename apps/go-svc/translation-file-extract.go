@@ -56,6 +56,11 @@ type translationFileBilingualSegment struct {
 func (h *handler) extractTranslationFile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	r.Body = http.MaxBytesReader(w, r.Body, maxTranslationFileExtractBodyBytes)
+	release, ok := admitTranslationFile(w, r)
+	if !ok {
+		return
+	}
+	defer release()
 	var req translationFileExtractRequest
 	source, err := readTranslationFileForm(r, &req)
 	if err != nil {
