@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  resolveProjectIcon,
+  type ProjectIcon,
+} from "@/packages/projects/choosing-project-icons/project-icon";
 import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
@@ -263,6 +267,19 @@ function toCatSegmentGlossaryTerms(
   return [...terms, ...toCatOutsideSourceForbiddenTerms(forbidden, terms)];
 }
 
+/**
+ * The icon beside a glossary's name. A glossary of a connected TMS gets the automatic one of the
+ * id it has in the list of glossaries, so it looks the same in both places.
+ */
+function catGlossaryIcon(match: NormalizedGlossaryMatch): ProjectIcon {
+  const livePrefix = `${match.providerKind}:glossary:`;
+  const seed =
+    match.providerKind && !match.glossaryId.startsWith(livePrefix)
+      ? `${livePrefix}${match.externalResourceId ?? match.glossaryId}`
+      : match.glossaryId;
+  return resolveProjectIcon(match.glossaryIcon, seed);
+}
+
 function toCatGlossaryConcept(
   match: NormalizedGlossaryMatch,
   organizationSlug?: string,
@@ -274,6 +291,7 @@ function toCatGlossaryConcept(
       id: `${match.glossaryId}:${concept.id}`,
       glossaryId: match.glossaryId,
       glossaryName: match.glossaryName,
+      glossaryIcon: catGlossaryIcon(match),
       glossaryUrl: navigationUrls.glossaryUrl,
       conceptUrl: navigationUrls.conceptUrl,
       primaryTerm: concept.primaryTerm || match.sourceTerm,
@@ -290,6 +308,7 @@ function toCatGlossaryConcept(
     id: `${match.glossaryId}:${match.sourceLocale}:${match.sourceTerm}`,
     glossaryId: match.glossaryId,
     glossaryName: match.glossaryName,
+    glossaryIcon: catGlossaryIcon(match),
     glossaryUrl: navigationUrls.glossaryUrl,
     conceptUrl: navigationUrls.conceptUrl,
     primaryTerm: match.sourceTerm,

@@ -287,6 +287,8 @@ export type GlossaryRecord = {
   /** Languages every concept should have; concepts without one are counted, not refused. */
   requiredLocales?: string[];
   allowProposals?: boolean;
+  /** Null while the glossary keeps the automatic icon of its id. */
+  icon?: ProjectIcon | null;
   updatedByUserId?: string | null;
   updatedByName?: string | null;
   createdAt: string;
@@ -318,6 +320,8 @@ export type GlossaryUpdateBody = {
   defaultCaseSensitive?: boolean;
   requiredLocales?: string[];
   allowProposals?: boolean;
+  /** Null goes back to the automatic icon. */
+  icon?: ProjectIcon | null;
 };
 
 export type GlossaryProposalSource = "contributor" | "content_editor" | "qa_check" | "import";
@@ -492,6 +496,7 @@ export type GlossaryProject = {
     name: string;
     priority: number;
     localeCoverage: string[];
+    icon?: ProjectIcon | null;
   }[];
 };
 

@@ -12,6 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  resolveProjectIcon,
+  type ProjectIcon,
+} from "@/packages/projects/choosing-project-icons/project-icon";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -27,6 +31,7 @@ import { toast } from "sonner";
 import type {
   GlossaryConceptPageResponse,
   GlossaryProjectRecord,
+  GlossaryResponse,
 } from "@/lib/glossary/glossary-api.schema";
 import { glossaryTermFieldsForUsageStatus } from "@/lib/glossary/glossary-term-properties";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -320,6 +325,32 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     await queryClient.invalidateQueries({ queryKey: ["glossary", organizationSlug, glossaryId] });
   };
 
+  const saveGlossaryIcon = async (icon: ProjectIcon | null) => {
+    const queryKey = ["glossary", organizationSlug, glossaryId];
+    // Shows right away; a failed save puts the previous one back.
+    await queryClient.cancelQueries({ queryKey });
+    const previous = queryClient.getQueryData<GlossaryResponse>(queryKey);
+    queryClient.setQueryData<GlossaryResponse>(queryKey, (current) =>
+      current ? { ...current, glossary: { ...current.glossary, icon } } : current,
+    );
+    try {
+      await goSvcClient.glossary.update(organizationSlug, glossaryId, { icon });
+    } catch (error) {
+      queryClient.setQueryData(queryKey, previous);
+      throw new Error(
+        goSvcErrorMessage(error, intl.formatMessage(headerMessages.updateGlossaryIconFailed)),
+        { cause: error },
+      );
+    } finally {
+      // The projects dialog, the history and the library show the icon too.
+      void Promise.all([
+        invalidateConcepts(),
+        queryClient.invalidateQueries({ queryKey: ["glossaries", organizationSlug] }),
+        queryClient.invalidateQueries({ queryKey: ["native-glossaries", organizationSlug] }),
+      ]);
+    }
+  };
+
   const deleteGlossary = useMutation({
     mutationFn: async () => {
       try {
@@ -439,6 +470,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       <GlossaryHeader
         glossary={{
           name: glossary.name,
+          icon: resolveProjectIcon(glossary.icon, glossary.id),
+          hasCustomIcon: glossary.icon != null,
           description: glossary.description,
           sourceLocale: glossary.languages.find((language) => language.isSource)?.locale,
           targetLanguageCount: targetLocales.length,
@@ -486,6 +519,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           )
         }
         onRename={saveGlossaryName}
+        onIconChange={saveGlossaryIcon}
         onManageProjects={() => store.setProjectsDialogOpen(true)}
         tabs={
           <GlossaryTabs

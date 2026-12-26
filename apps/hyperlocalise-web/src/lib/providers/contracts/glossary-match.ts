@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
 import {
   normalizeProviderGlossaryTermFlags,
@@ -53,6 +54,8 @@ export type NormalizedGlossaryMatch = {
   id: string;
   glossaryId: string;
   glossaryName: string;
+  /** The icon people picked for the glossary. Left out when it keeps its automatic one. */
+  glossaryIcon?: ProjectIcon;
   sourceTerm: string;
   targetTerm: string;
   sourceLocale: string;
@@ -184,6 +187,7 @@ export function normalizeSyncedDatabaseGlossaryMatch(input: {
   id: string;
   glossaryId: string;
   glossaryName: string;
+  glossaryIcon?: ProjectIcon | null;
   sourceTerm: string;
   targetTerm: string;
   sourceLocale: string;
@@ -202,6 +206,7 @@ export function normalizeSyncedDatabaseGlossaryMatch(input: {
     id: input.id,
     glossaryId: input.glossaryId,
     glossaryName: input.glossaryName,
+    ...(input.glossaryIcon ? { glossaryIcon: input.glossaryIcon } : {}),
     sourceTerm: input.sourceTerm,
     targetTerm: input.targetTerm,
     sourceLocale: input.sourceLocale,

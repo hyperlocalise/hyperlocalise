@@ -21,6 +21,8 @@ type glossaryProjectGlossary struct {
 	Name           string   `json:"name"`
 	Priority       int      `json:"priority"`
 	LocaleCoverage []string `json:"localeCoverage"`
+	// Icon is nil for a glossary that keeps its automatic icon.
+	Icon *projectIcon `json:"icon"`
 }
 
 const glossaryProjectOrderSQL = `a.priority, a.created_at, a.glossary_id`
@@ -38,7 +40,7 @@ func (api *glossaryAPI) attachProjectGlossaryOrders(ctx context.Context, actor g
 		index[ids[i]] = i
 		projects[i].Glossaries = []glossaryProjectGlossary{}
 	}
-	rows, err := api.pool.Query(ctx, `select a.project_id, g.id, g.name, a.priority, g.locale_coverage from project_glossaries a join glossaries g on g.id=a.glossary_id
+	rows, err := api.pool.Query(ctx, `select a.project_id, g.id, g.name, a.priority, g.locale_coverage, g.icon from project_glossaries a join glossaries g on g.id=a.glossary_id
 where a.project_id=any($4::text[]) and a.organization_id=$1 and `+glossaryAccessPredicate("g", 1, 2, 3)+` order by a.project_id, `+glossaryProjectOrderSQL, actor.organizationID, actor.userID, actor.orgWideAccess(), ids)
 	if err != nil {
 		return err
@@ -47,10 +49,11 @@ where a.project_id=any($4::text[]) and a.organization_id=$1 and `+glossaryAccess
 	for rows.Next() {
 		var projectID string
 		var item glossaryProjectGlossary
-		var coverage []byte
-		if err := rows.Scan(&projectID, &item.GlossaryID, &item.Name, &item.Priority, &coverage); err != nil {
+		var coverage, icon []byte
+		if err := rows.Scan(&projectID, &item.GlossaryID, &item.Name, &item.Priority, &coverage, &icon); err != nil {
 			return err
 		}
+		item.Icon = storedProjectIcon(icon)
 		item.LocaleCoverage = []string{}
 		_ = json.Unmarshal(coverage, &item.LocaleCoverage)
 		projects[index[projectID]].Glossaries = append(projects[index[projectID]].Glossaries, item)

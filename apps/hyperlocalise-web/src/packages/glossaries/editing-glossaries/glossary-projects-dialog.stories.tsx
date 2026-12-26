@@ -30,7 +30,11 @@ const meta = {
         projectName: "Marketing site",
         targetLocales: ["fr-FR", "es-ES"],
         glossaries: [
-          { glossaryId: "glossary-2", name: "Brand terms" },
+          {
+            glossaryId: "glossary-2",
+            name: "Brand terms",
+            icon: { type: "emoji", emoji: "🎨", color: "blush" },
+          },
           { glossaryId: "glossary-1", name: "Product terminology" },
         ],
       },
@@ -55,6 +59,14 @@ export const Default: Story = {
       expect(args.onSave).toHaveBeenCalledWith({ attach: ["project-2"], detach: [], orders: [] }),
     );
     await waitFor(() => expect(args.onOpenChange).toHaveBeenCalledWith(false));
+  },
+};
+
+/** The project's glossaries, each with its icon. The one that wins comes first. */
+export const Order: Story = {
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("button", { name: /Priority 2 of 2$/ }));
+    await expect(await screen.findByText("Brand terms")).toBeInTheDocument();
   },
 };
 

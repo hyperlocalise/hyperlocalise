@@ -267,6 +267,11 @@
                   "id": "editor.suggest.term.note",
                   "title": "Read the notes of a term beside the string",
                   "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.term.color",
+                  "title": "Tell glossaries apart by their icon and color",
+                  "who": "Translator"
                 }
               ]
             },

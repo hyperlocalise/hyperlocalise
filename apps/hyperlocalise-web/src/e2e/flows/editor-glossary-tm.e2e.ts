@@ -15,6 +15,7 @@ import { tmMatchesMessages } from "../../packages/content-editor/reusing-transla
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
+import type { Locator } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
@@ -29,10 +30,25 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
 import { glossaryGuidanceMessages } from "../../packages/content-editor/using-glossaries/glossary-guidance.messages";
 import { contentEditorGlossaryChecksMessages } from "../../packages/content-editor/using-glossaries/glossary-checks.messages";
+import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
+import {
+  defaultProjectIcon,
+  PROJECT_ICON_COLORS,
+} from "@/packages/projects/choosing-project-icons/project-icon";
+import {
+  PROJECT_ICON_COLOR_MESSAGES,
+  projectIconPickerMessages,
+} from "@/packages/projects/choosing-project-icons/project-icon-picker.messages";
 import { db, schema } from "@/lib/database/client";
 import { memoryMatchScore } from "@/lib/reporting/memory-match-index";
 
-import { getE2ePage, loginAsAdmin, loginWithRole, useE2eBrowser } from "../fixtures/browser";
+import {
+  getE2ePage,
+  loginAsAdmin,
+  loginWithRole,
+  openPage,
+  useE2eBrowser,
+} from "../fixtures/browser";
 import {
   approveTranslation,
   editorRow,
@@ -78,6 +94,7 @@ import {
 import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import {
   countGlossaryTermRows,
+  glossaryPath,
   liveConceptIds,
   readConcept,
 } from "../helpers/glossary-concept-fixture";
@@ -154,6 +171,11 @@ async function asManager<T>(
     "localization_manager",
   );
   return { ...owner, seeded, managerUserId };
+}
+
+/** The colored tile that shows a glossary's icon. */
+function iconTile(scope: Locator) {
+  return scope.locator('[data-slot="project-icon-tile"]');
 }
 
 describe("glossary and translation memory help in the editor", () => {
@@ -249,6 +271,90 @@ describe("glossary and translation memory help in the editor", () => {
             .getByText(uiText(glossaryConceptCardMessages.glossaryNote), { exact: true })
             .count(),
         ).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.suggest.term > editor.suggest.term.color
+    it(
+      "tells two glossaries apart by the icon and color a manager picked",
+      async () => {
+        const { page, identity, project, file } = await asAdmin([
+          { key: "glossary.checkout", sourceText: GO_TO_CHECKOUT },
+        ]);
+        const suffix = randomUUID().slice(0, 8);
+        const legal = await seedEditorGlossary(project, [CHECKOUT_CONCEPT], {
+          name: `Legal ${suffix}`,
+        });
+        const product = await seedEditorGlossary(
+          project,
+          [
+            {
+              primaryTerm: "go to",
+              terms: [
+                { locale: "en-US", term: "go to" },
+                { locale: "fr-FR", term: "aller à" },
+              ],
+            },
+          ],
+          { name: `Product ${suffix}` },
+        );
+        const savedIcon = async () => {
+          const [row] = await db
+            .select({ icon: schema.glossaries.icon })
+            .from(schema.glossaries)
+            .where(eq(schema.glossaries.id, legal.id));
+          return row!.icon;
+        };
+        const automatic = defaultProjectIcon(legal.id);
+        // A color the automatic icons of both glossaries don't have.
+        const taken = [automatic.color, defaultProjectIcon(product.id).color];
+        const color = PROJECT_ICON_COLORS.find((candidate) => !taken.includes(candidate))!;
+
+        await openPage(page, glossaryPath(project.organizationSlug, legal.id), "page-glossary");
+        const iconButton = page.getByRole("button", {
+          name: uiText(glossaryHeaderMessages.changeIcon),
+          exact: true,
+        });
+        expect(await iconTile(iconButton).getAttribute("data-color")).toBe(automatic.color);
+        await iconButton.click();
+        await page
+          .getByRole("tab", { name: uiText(projectIconPickerMessages.emojisTab), exact: true })
+          .click();
+        await page
+          .getByRole("searchbox", { name: uiText(projectIconPickerMessages.searchEmojis) })
+          .or(page.getByRole("textbox", { name: uiText(projectIconPickerMessages.searchEmojis) }))
+          .fill("rocket");
+        await page.getByRole("button", { name: "rocket", exact: true }).click();
+        await page
+          .getByRole("radio", { name: uiText(PROJECT_ICON_COLOR_MESSAGES[color]), exact: true })
+          .click();
+        await vi.waitFor(
+          async () => expect(await savedIcon()).toEqual({ type: "emoji", emoji: "🚀", color }),
+          SAVED,
+        );
+
+        const { userId } = await signInMember(page, identity, "translator");
+        await seedNamedProjectTeam(project, [userId]);
+        await openContentEditor(page, project, file.sourcePath);
+        await openRow(editorRow(page, GO_TO_CHECKOUT));
+        await openEditorTool(page, "glossary");
+        const legalCard = conceptCard(page, "checkout");
+        await legalCard.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await iconTile(legalCard).getAttribute("data-color")).toBe(color);
+        expect(await iconTile(legalCard).innerText()).toBe("🚀");
+        // Nobody picked an icon for the other one, so it has its automatic one.
+        const productCard = conceptCard(page, "go to");
+        await productCard.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await iconTile(productCard).getAttribute("data-color")).toBe(
+          defaultProjectIcon(product.id).color,
+        );
+        // The color is the glossary's alone: the term keeps the mark of its own status.
+        await expectTermStatus(
+          legalCard,
+          "paiement",
+          uiText(glossaryConceptCardMessages.glossaryPreferred),
+        );
       },
       TEST_TIMEOUT_MS,
     );

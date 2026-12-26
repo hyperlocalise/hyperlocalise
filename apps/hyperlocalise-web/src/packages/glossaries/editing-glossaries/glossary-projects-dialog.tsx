@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { useId, useState } from "react";
 import { CaretDownIcon, CaretUpIcon, DotsSixVerticalIcon, PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
@@ -387,6 +389,7 @@ function GlossaryOrderItem({
       >
         {intl.formatNumber(rank)}
       </Column>
+      <ProjectIconTile icon={resolveProjectIcon(glossary.icon, glossary.glossaryId)} size="xs" />
       <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
         {name}
       </Text>

@@ -2521,6 +2521,13 @@
       "when": 1798258630367,
       "tag": "0360_job_manager_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 361,
+      "version": "7",
+      "when": 1798260761079,
+      "tag": "0361_glossary_icon",
+      "breakpoints": true
     }
   ]
 }
