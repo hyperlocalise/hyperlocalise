@@ -573,7 +573,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     {column.index === 0 && pluralForms ? (
                       <ContentEditorKeyPluralSourceForms
                         forms={pluralForms}
-                        className="row-span-full space-y-0.5 self-center px-4 py-2"
+                        // As large as the translations beside it.
+                        className="row-span-full space-y-0.5 self-center px-4 py-2 text-[length:calc(0.875rem*var(--editor-text-scale,1))]"
                       />
                     ) : column.index === 0 ? (
                       <Tooltip whenTruncated>

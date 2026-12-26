@@ -146,7 +146,6 @@ describe("content editor row size", () => {
   it.each([
     { keyboard: "US", larger: [">", "Period"], smaller: ["<", "Comma"] },
     { keyboard: "German", larger: [":", "Period"], smaller: [";", "Comma"] },
-    { keyboard: "French", larger: [".", "Comma"], smaller: ["<", "Comma"] },
   ] as const)(
     "steps the text size from a $keyboard keyboard while typing, up to 200%",
     ({ larger, smaller }) => {
@@ -173,6 +172,13 @@ describe("content editor row size", () => {
       expect(account.update).toHaveBeenCalledTimes(7);
     },
   );
+
+  it("goes by the typed full stop, which a French keyboard has in the comma's place", () => {
+    const { workspace } = renderWithWorkspace(<ContentEditorTextSizeShortcuts />);
+
+    fireEvent.keyDown(document.body, { key: ".", code: "Comma", ctrlKey: true, shiftKey: true });
+    expect(workspace.ui.textSize).toBe(110);
+  });
 
   it("leaves the browser's zoom and a US keyboard's semicolon alone", () => {
     const { workspace } = renderWithWorkspace(<ContentEditorTextSizeShortcuts />);

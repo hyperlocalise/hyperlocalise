@@ -104,7 +104,7 @@ export function PluralFormText({
     <span
       {...props}
       className={cn(
-        "min-w-0 flex-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere]",
+        "min-w-0 flex-1 leading-(--editor-line-height) [overflow-wrap:anywhere]",
         subtle && "text-muted-foreground",
       )}
     />
