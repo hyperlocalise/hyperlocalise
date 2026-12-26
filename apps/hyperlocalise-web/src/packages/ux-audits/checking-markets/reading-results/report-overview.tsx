@@ -71,7 +71,7 @@ function ScoreRow({ market, score }: UxAuditScoredMarket) {
           <Meter value={score} max={100} tone={tone} size="large" />
         </Column>
         <Column alignY="center" width="2rem">
-          <Text size="small" weight="semibold" numeric="tabular" alignment="end">
+          <Text size="small" weight="medium" numeric="tabular" alignment="end">
             {score}
           </Text>
         </Column>
@@ -136,7 +136,7 @@ function BiggestProblem({
               <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.biggestProblem} />
               </Text>
-              <Title tagName="h2" typographyRole="section-title" wrapStyle="pretty">
+              <Title tagName="h2" typographyRole="card-title" wrapStyle="pretty">
                 {finding.headline}
               </Title>
               <Text size="small" tone="subtle" wrapStyle="pretty">
