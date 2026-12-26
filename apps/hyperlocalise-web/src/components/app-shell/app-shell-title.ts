@@ -103,6 +103,7 @@ const HYPERLAB_SECTION_KEYS = {
 /** Settings pages that are named as in the settings menu. */
 const SETTINGS_PAGE_TITLES = new Map<string, MessageDescriptor>([
   ["job-templates", settingsNavMessages.jobTemplates],
+  ["notification-emails", settingsNavMessages.notificationEmails],
   ["project-templates", settingsNavMessages.projectTemplates],
   ["sign-in", settingsNavMessages.signIn],
   ["webhooks", settingsNavMessages.webhooks],

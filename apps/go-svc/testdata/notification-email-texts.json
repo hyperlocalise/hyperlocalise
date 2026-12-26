@@ -1,0 +1,14 @@
+[
+  { "type": "job_assigned", "text": "", "problem": null },
+  { "type": "job_assigned", "text": "Hi {{recipient}}, {{ title }} in {{project}} is due {{due}}.", "problem": null },
+  { "type": "job_assigned", "text": "Questions? Write to pm@agency.com.", "problem": null },
+  { "type": "job_assigned", "text": "Open terms.xlsx first, e.g. the names. Then start", "problem": null },
+  { "type": "job_assigned", "text": "Read https://agency.example/brief", "problem": "web_address" },
+  { "type": "job_assigned", "text": "Read www.agency.example", "problem": "web_address" },
+  { "type": "job_assigned", "text": "Read (Agency.COM).", "problem": "web_address" },
+  { "type": "job_assigned", "text": "Read brief.agency.co.uk/new", "problem": "web_address" },
+  { "type": "job_assigned", "text": "Sent by {{actor}}", "problem": "unknown_variable" },
+  { "type": "sent_back", "text": "Sent back by {{actor}}", "problem": null },
+  { "type": "project_overdue", "text": "{{project}} is late", "problem": "unknown_variable" },
+  { "type": "comment", "text": "Hi {{name}}", "problem": "unknown_variable" }
+]

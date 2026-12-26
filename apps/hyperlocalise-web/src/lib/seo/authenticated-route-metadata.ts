@@ -100,6 +100,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "settingsCdn",
   "settingsProjectTemplates",
   "settingsJobTemplates",
+  "settingsNotificationEmails",
   "settingsBilling",
   "settingsLinkedDomains",
   "settingsMembers",
@@ -1154,6 +1155,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Saved starting points for new projects.",
       id: "nf3vGVeAOD",
       description: "Document description for workspace project template settings",
+    },
+  },
+  settingsNotificationEmails: {
+    title: {
+      defaultMessage: "Notification emails",
+      id: "MPeg9IO8nq",
+      description: "Document title for the settings of a workspace's own notification emails",
+    },
+    description: {
+      defaultMessage: "Your own words for the emails people get about their work.",
+      id: "Znh1jxOGRc",
+      description: "Document description for the settings of a workspace's own notification emails",
     },
   },
   settingsJobTemplates: {

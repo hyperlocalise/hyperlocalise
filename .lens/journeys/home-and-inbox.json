@@ -211,6 +211,11 @@
               "who": "Anyone"
             },
             {
+              "id": "home.settings.words",
+              "title": "Write your own notification emails",
+              "who": "Manager"
+            },
+            {
               "id": "home.settings.unsaved",
               "title": "The settings did not load or were not saved",
               "who": "Anyone"
