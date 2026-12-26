@@ -215,6 +215,22 @@ func BenchmarkDatabaseQaReport(b *testing.B) {
 				})
 			}
 
+			// The scan above has errors only. In this one, one finding in a hundred is an error.
+			setSeverity := func(errors int) {
+				_, err := scope.Pool.Exec(b.Context(), `update translation_qa_findings
+					set severity = case when abs(hashtext(id::text)) % 100 < $2 then 'error' else 'warning' end where run_id = $1`, runID, errors)
+				require.NoError(b, err)
+				_, err = scope.Pool.Exec(b.Context(), "vacuum analyze translation_qa_findings")
+				require.NoError(b, err)
+			}
+			setSeverity(1)
+			b.Run("list first page with few errors", func(b *testing.B) {
+				for b.Loop() {
+					send(b, http.MethodGet, findings+"0", "")
+				}
+			})
+			setSeverity(100)
+
 			// As after a deployment or a scan, when the task has not read this scan before.
 			b.Run("list first page of an unread scan", func(b *testing.B) {
 				for b.Loop() {
