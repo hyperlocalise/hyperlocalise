@@ -64,11 +64,18 @@ const meta = {
             await args.actions.remove(field);
             setFields((current = []) => current.filter((item) => item.id !== field.id));
           },
+          // As the app does: the new order shows at once, and goes back if it can't be saved.
           reorder: async (ids) => {
-            await args.actions.reorder(ids);
+            const before = fields;
             setFields((current = []) =>
               current.toSorted((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)),
             );
+            try {
+              await args.actions.reorder(ids);
+            } catch (error) {
+              setFields(before);
+              throw error;
+            }
           },
         }}
       />
@@ -127,7 +134,7 @@ const rowNames = (canvasElement: HTMLElement) =>
     .getAllByRole("listitem")
     .map((row) => row.querySelector("[dir=auto]")?.textContent);
 
-/** With the mouse, the two rows slide past each other. With a key, they change places at once. */
+/** With the mouse, the two rows slide past each other, or fade for less motion. With a key, they change places at once. */
 export const MovesAField: Story = {
   tags: ["!autodocs"],
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -137,9 +144,7 @@ export const MovesAField: Story = {
 
     await userEvent.click(canvas.getByRole("button", { name: `Move ${first} down` }));
     await waitFor(() => expect(rowNames(canvasElement).slice(0, 2)).toEqual([second, first]));
-    await expect(moving()).toBe(
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2,
-    );
+    await expect(moving()).toBe(2);
     await waitFor(() => expect(moving()).toBe(0));
 
     const up = canvas.getByRole("button", { name: `Move ${first} up` });
@@ -153,3 +158,27 @@ export const MovesAField: Story = {
 
 /** Long names, a name in Arabic, one letter, markup, and a list of 64 choices. */
 export const WorstCase: Story = { args: { fields: worstCaseFieldsFixture } };
+
+/** An order that can't be saved goes back the way it came, and says why. */
+export const OrderNotSaved: Story = {
+  tags: ["!autodocs"],
+  args: {
+    actions: {
+      ...meta.args.actions,
+      reorder: fn(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        throw new Error("The server didn't answer.");
+      }),
+    },
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const before = rowNames(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: `Move ${before[0]} down` }));
+    await waitFor(() => expect(rowNames(canvasElement)[0]).toBe(before[1]));
+    await waitFor(() => expect(rowNames(canvasElement)).toEqual(before));
+    await expect(
+      canvas.getAllByRole("listitem").filter((row) => row.getAnimations().length > 0),
+    ).toHaveLength(2);
+    await waitFor(() => expect(canvas.getByText(/The server didn't answer/)).toBeVisible());
+  },
+};

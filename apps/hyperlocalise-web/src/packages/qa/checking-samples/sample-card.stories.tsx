@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { useState } from "react";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import {
   ana,
@@ -123,5 +124,36 @@ export const ActionFailed: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Send back" }));
     await expect(await canvas.findByText("Couldn't send the task back")).toBeVisible();
+  },
+};
+
+/** The new check is on the card before the dialog closes, which then closes like any other. */
+export const StartsTheLastLanguage: Story = {
+  args: { samples: [], choices: [germanChoice] },
+  render: function Render(args) {
+    const [started, setStarted] = useState(false);
+    return (
+      <SampleCard
+        {...args}
+        samples={started ? [{ ...waitingSample, targetLocale: germanChoice.targetLocale }] : []}
+        choices={started ? [] : args.choices}
+        onStart={async () => {
+          setStarted(true);
+          // The rest of the page loads again after the card.
+          await new Promise((resolve) => setTimeout(resolve, 200));
+        }}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Check a sample" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: /Reviewer/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Lena Vogt/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: /Create task/ }));
+    await waitFor(() => expect(canvas.getByText("Not started")).toBeInTheDocument());
+    await expect(dialog).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   },
 };

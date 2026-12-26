@@ -387,6 +387,36 @@ func TestQualitySampleActions(t *testing.T) {
 		requireJobError(t, f.act(done.ID, "sent_back"), http.StatusConflict, "job_action_unavailable")
 	})
 
+	t.Run("a vendor reads the errors in their own task only, once it is back", func(t *testing.T) {
+		f := newSampleFixture(t)
+		done := f.mustFail(t, f.mustStart(t, 20, false).ID)
+		read := func(user, jobID string) (qualitySample, error) {
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
+			req.SetPathValue("jobId", jobID)
+			answer, _, err := f.jobs.jobQualitySamplesHandler(req, projectActor{
+				role: "translator", userID: user, organizationID: f.scope.OrganizationID, vendor: true,
+			})
+			if err != nil {
+				return qualitySample{}, err
+			}
+			return answer.(map[string]any)["samples"].([]qualitySample)[0], nil
+		}
+		_, err := read(f.translator, f.job)
+		requireWorkflowFailure(t, err, http.StatusNotFound, "job_not_found")
+		require.Equal(t, http.StatusOK, f.act(done.ID, "sent_back").Code)
+
+		for _, id := range []string{f.job, done.ID} {
+			sample, err := read(f.translator, id)
+			require.NoError(t, err)
+			require.Equal(t, 1, sample.Errors["major"])
+			require.Nil(t, sample.Reviewer)
+			require.False(t, sample.CanCheck)
+			require.False(t, sample.CanManage)
+			_, err = read(f.reviewer, id)
+			requireWorkflowFailure(t, err, http.StatusNotFound, "job_not_found")
+		}
+	})
+
 	t.Run("the reviewer can't decide", func(t *testing.T) {
 		f := newSampleFixture(t)
 		done := f.mustFail(t, f.mustStart(t, 20, false).ID)

@@ -54,6 +54,8 @@ export type FieldTableData = {
   /** Every field used on the rows, in their order. `view` says which are hidden. */
   fields: readonly CustomField[];
   view: FieldTableView;
+  /** The field that this person just added. The table moves to its column. */
+  addedFieldId?: string;
   onViewChange: (change: Partial<FieldTableView>) => void;
   onChange: (row: FieldTableRow, field: CustomField, value: CustomFieldValue) => void;
   /** Adds a choice to a field and gives it to the row. Leave out for people who may not. */
