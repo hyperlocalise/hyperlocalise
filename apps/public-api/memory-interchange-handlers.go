@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
@@ -31,12 +32,40 @@ func writeMemoryInterchangeError(w http.ResponseWriter, err error, operation str
 	writeStoreError(w, err, operation)
 }
 
+// interchangePartWriteTimeout replaces the server's write timeout for each part of a file that comes
+// in parts: a large one takes longer than the timeout as a whole.
+const interchangePartWriteTimeout = time.Minute
+
 func writeInterchangeFile(w http.ResponseWriter, r *http.Request, file interchangeFile) {
 	w.Header().Set("Content-Type", file.ContentType)
 	w.Header().Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(file.Filename))
+	if file.more != nil {
+		extendWriteDeadline(w, interchangePartWriteTimeout)
+	}
 	w.WriteHeader(http.StatusOK)
-	if r.Method != http.MethodHead {
-		_, _ = w.Write(file.Body)
+	if r.Method == http.MethodHead {
+		return
+	}
+	if _, err := w.Write(file.Body); err != nil || file.more == nil {
+		return
+	}
+	for {
+		extendWriteDeadline(w, interchangePartWriteTimeout)
+		part, err := file.more(r.Context())
+		if err != nil {
+			if r.Context().Err() == nil {
+				logRequestFailure(w, "store_request_failed", "read the rest of an export", err)
+			}
+			// The status is sent already. Cutting the connection off tells the client that the file is
+			// not complete.
+			panic(http.ErrAbortHandler)
+		}
+		if len(part) == 0 {
+			return
+		}
+		if _, err := w.Write(part); err != nil {
+			return
+		}
 	}
 }
 
