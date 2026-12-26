@@ -56,6 +56,11 @@
       "description": "Hold autumn-js at 1.5.73: 1.6 removes react/hono/backend exports; keep later 1.5 patches out of the immortal web deps PR until billing migrates.",
       "matchPackageNames": ["autumn-js"],
       "allowedVersions": "1.5.73"
+    },
+    {
+      "description": "mammoth is built for the 0.8 line; @xmldom/xmldom 0.9 rejects parseFromString without a mimeType, which breaks reading Word files.",
+      "matchPackageNames": ["@xmldom/xmldom"],
+      "allowedVersions": "<0.9.0"
     }
   ]
 }

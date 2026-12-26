@@ -41,38 +41,38 @@ overrides:
   "semver@6": "6.3.2"
   "semver@7": "7.8.6"
   # GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, GHSA-cf2h-pxjq-68xw, GHSA-3924-r96c-gp9w (stay on the 11.x major).
-  "minimatch@^11.0.0": "11.0.18"
+  "minimatch@^11.0.0": "11.0.22"
   # Pin each undici major independently (transitive deps use 6/7/8).
   "undici@^6.0.0": "6.29.2"
   "undici@^7.0.0": "7.30.5"
   "undici@^8.0.0": "8.14.1"
   devalue: "6.0.4"
   qs: "6.17.2"
-  "@anthropic-ai/sdk": "1.23.0"
+  "@anthropic-ai/sdk": "1.25.0"
   postcss: "8.5.35"
   postcss-selector-parser: "7.2.1"
   esbuild: "0.28.2"
-  "ip-address": "10.7.7"
-  hono: "5.0.3"
+  "ip-address": "10.7.8"
+  hono: "5.0.5"
   "@hono/node-server": "2.1.13"
   # GHSA-mrhx-c7xc-m3w5: zod < 4.6.6 can exhaust memory on oversized constrained collections.
   zod: "4.6.7"
   form-data: "4.0.7"
-  "axios@^1.0.0": "1.22.0"
+  "axios@^1.0.0": "1.23.0"
   "cross-spawn@^7.0.0": "7.1.2"
   fast-uri: "3.1.9"
   # Memory exhaustion DoS via unbounded automatic pong responses (ws >= 8.0.0, < 8.23.0).
   "ws@^8.0.0": "8.23.4"
   # mammoth is built for the 0.8 line; 0.9 rejects parseFromString without a mimeType.
   "@xmldom/xmldom": "0.8.15"
-  browserslist: "4.29.6"
+  browserslist: "4.30.0"
   linkify-it: "5.0.4"
   # exceljs uses CommonJS require('uuid'); keep v11 only on that path.
   "@zwight/exceljs>uuid": "11.1.1"
   "mermaid>uuid": "14.0.3"
   # GHSA zip slip (sibling-prefix path bypass): unzipper <= 0.12.3, pulled in by @zwight/exceljs.
   unzipper: "0.12.5"
-  dompurify: "3.5.1"
+  dompurify: "3.5.2"
   "js-yaml@^3.0.0": "3.15.3"
   "js-yaml@^4.0.0": "4.3.3"
   "nanoid@^3.0.0": "6.0.2"
@@ -85,10 +85,10 @@ overrides:
   "@unicode/unicode-17.0.0": "2.0.4"
   # TipTap 3.28 pulls prosemirror-model ^1.25.9 while nested PM packages
   # still resolve 1.25.8; dual copies break editor Fragment identity.
-  prosemirror-model: "1.25.13"
+  prosemirror-model: "1.26.0"
   # @tiptap/pm 3.31.2 pulls prosemirror-view 1.42.3 while nested PM packages
   # still resolve 1.42.2; dual copies make DecorationSet unassignable to
   # Plugin props.decorations (DecorationSource).
-  prosemirror-view: "1.44.4"
+  prosemirror-view: "1.45.0"
   vite@*: 'catalog:'
   vitest@*: 'catalog:'
