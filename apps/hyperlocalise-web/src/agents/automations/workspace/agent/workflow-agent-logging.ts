@@ -19,6 +19,7 @@ import type {
   WorkflowAgentOnToolExecutionStartCallback,
 } from "@ai-sdk/workflow";
 import type { LanguageModelUsage } from "ai";
+import { safeErrorMessage } from "@/lib/safe-error-log-fields";
 
 const LOG_PREFIX = "[workspace-automation-agent]";
 
@@ -49,10 +50,6 @@ function tokenCounts(usage: LanguageModelUsage | undefined) {
     outputTokens: usage?.outputTokens ?? null,
     totalTokens: usage?.totalTokens ?? null,
   };
-}
-
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /**
@@ -90,7 +87,10 @@ export function workflowAgentLogCallbacks(
       if (event.success) {
         console.info(`${LOG_PREFIX} tool finished`, fields);
       } else {
-        console.warn(`${LOG_PREFIX} tool failed`, { ...fields, error: errorMessage(event.error) });
+        console.warn(`${LOG_PREFIX} tool failed`, {
+          ...fields,
+          error: safeErrorMessage(event.error),
+        });
       }
     },
     onStepEnd: ({ stepNumber, finishReason, usage, toolCalls }) => {

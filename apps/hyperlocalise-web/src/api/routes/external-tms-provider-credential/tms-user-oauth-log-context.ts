@@ -93,7 +93,7 @@ export type TmsUserPatLinkLogContext = {
 export type TmsUserOAuthTokenExchangeFailedLogContext = {
   provider: TmsUserOAuthProvider;
   status: number;
-  redirectUri: string;
+  redirectOrigin: string;
   apiHostname: string;
   isCustomBaseUrl: boolean;
   oauthError?: string;
@@ -104,7 +104,7 @@ export type TmsUserOAuthTokenExchangeFailedLogContext = {
 
 export type TmsUserOAuthTokenExchangeErroredLogContext = {
   provider: TmsUserOAuthProvider;
-  redirectUri: string;
+  redirectOrigin: string;
   apiHostname: string;
   isCustomBaseUrl: boolean;
   errorName?: string;
@@ -259,8 +259,19 @@ export function extractRequestPathFromProviderApiError(error: Error): string | n
   return match?.[1] ?? null;
 }
 
+const CROWDIN_ENTERPRISE_HOSTNAME = /^[^.]+\.(api\.crowdin\.com|crowdin\.com)$/;
+
+/** Crowdin Enterprise puts the organization's name in its hostname, so that part is left out. */
 function resolveApiHostname(baseUrl: string): string {
-  return new URL(baseUrl).hostname;
+  const { hostname } = new URL(baseUrl);
+  return hostname === "api.crowdin.com"
+    ? hostname
+    : hostname.replace(CROWDIN_ENTERPRISE_HOSTNAME, "*.$1");
+}
+
+function endpointForLog(url: string): string {
+  const { protocol, pathname } = new URL(url);
+  return `${protocol}//${resolveApiHostname(url)}${pathname}`;
 }
 
 function buildProfileLookupEndpoint(input: {
@@ -302,7 +313,8 @@ export function buildTmsUserOAuthTokenExchangeFailedLogContext(input: {
   const context: TmsUserOAuthTokenExchangeFailedLogContext = {
     ...buildCredentialHostContext(input),
     status: input.status,
-    redirectUri: input.redirectUri,
+    // The rest of the address names the workspace.
+    redirectOrigin: new URL(input.redirectUri).origin,
   };
 
   const sanitizedResponse = sanitizeOAuthTokenErrorResponseBody(input.responseBody);
@@ -330,7 +342,8 @@ export function buildTmsUserOAuthTokenExchangeErroredLogContext(input: {
 }): TmsUserOAuthTokenExchangeErroredLogContext {
   const context: TmsUserOAuthTokenExchangeErroredLogContext = {
     ...buildCredentialHostContext(input),
-    redirectUri: input.redirectUri,
+    // The rest of the address names the workspace.
+    redirectOrigin: new URL(input.redirectUri).origin,
   };
 
   if (input.error instanceof Error) {
@@ -358,10 +371,10 @@ export function buildTmsUserPatLinkLogContext(input: {
     storedBaseUrlConfigured,
     usingDefaultBaseUrl: !storedBaseUrlConfigured,
     resolvedBaseUrlHostname: resolveApiHostname(resolvedBaseUrl),
-    resolvedApiEndpoint,
+    resolvedApiEndpoint: endpointForLog(resolvedApiEndpoint),
     isEnterpriseWorkspace:
       isCrowdinEnterpriseApiBaseUrl(input.credentialBaseUrl) ||
-      resolveApiHostname(resolvedBaseUrl) !== "api.crowdin.com",
+      new URL(resolvedBaseUrl).hostname !== "api.crowdin.com",
     personalAccessTokenLength: input.personalAccessTokenLength,
   };
 }
@@ -378,7 +391,7 @@ export function buildTmsUserOAuthProfileLookupLogContext(input: {
     provider: input.provider,
     apiHostname: resolveApiHostname(resolvedBaseUrl),
     isCustomBaseUrl: Boolean(input.credentialBaseUrl?.trim()),
-    apiEndpoint: config.resolveProfileLookupEndpoint(input.credentialBaseUrl),
+    apiEndpoint: endpointForLog(config.resolveProfileLookupEndpoint(input.credentialBaseUrl)),
     status: null,
   };
 
@@ -388,10 +401,13 @@ export function buildTmsUserOAuthProfileLookupLogContext(input: {
 
   if (isProviderApiError(input.error)) {
     context.status = input.error.status;
-    context.apiEndpoint = buildProfileLookupEndpoint({
-      resolvedBaseUrl,
-      requestPath: extractRequestPathFromProviderApiError(input.error) ?? config.defaultRequestPath,
-    });
+    context.apiEndpoint = endpointForLog(
+      buildProfileLookupEndpoint({
+        resolvedBaseUrl,
+        requestPath:
+          extractRequestPathFromProviderApiError(input.error) ?? config.defaultRequestPath,
+      }),
+    );
 
     const sanitizedResponse = sanitizeProviderApiErrorResponseBody(input.error.responseBody);
     if (sanitizedResponse?.providerErrorCode !== undefined) {
@@ -408,10 +424,13 @@ export function buildTmsUserOAuthProfileLookupLogContext(input: {
   if (input.error instanceof Error) {
     context.errorName = input.error.name;
     context.errorType = input.error.constructor.name;
-    context.apiEndpoint = buildProfileLookupEndpoint({
-      resolvedBaseUrl,
-      requestPath: extractRequestPathFromProviderApiError(input.error) ?? config.defaultRequestPath,
-    });
+    context.apiEndpoint = endpointForLog(
+      buildProfileLookupEndpoint({
+        resolvedBaseUrl,
+        requestPath:
+          extractRequestPathFromProviderApiError(input.error) ?? config.defaultRequestPath,
+      }),
+    );
     return context;
   }
 

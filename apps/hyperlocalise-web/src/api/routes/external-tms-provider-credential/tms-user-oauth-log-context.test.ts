@@ -12,11 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  EXAMPLE_CROWDIN_ENTERPRISE_API_BASE_URL,
-  EXAMPLE_CROWDIN_ENTERPRISE_API_HOSTNAME,
-  EXAMPLE_CROWDIN_ENTERPRISE_AUTHENTICATED_USER_URL,
-} from "@/lib/providers/adapters/crowdin/crowdin-test-urls";
+import { EXAMPLE_CROWDIN_ENTERPRISE_API_BASE_URL } from "@/lib/providers/adapters/crowdin/crowdin-test-urls";
 import {
   buildTmsUserOAuthProfileLookupLogContext,
   buildTmsUserOAuthTokenExchangeErroredLogContext,
@@ -196,7 +192,7 @@ describe("buildTmsUserOAuthTokenExchangeFailedLogContext", () => {
     expect(context).toEqual({
       provider: "crowdin",
       status: 400,
-      redirectUri: "https://app.example.com/api/auth/crowdin/callback",
+      redirectOrigin: "https://app.example.com",
       apiHostname: "enterprise.crowdin.test",
       isCustomBaseUrl: true,
       oauthError: "invalid_grant",
@@ -219,7 +215,7 @@ describe("buildTmsUserOAuthTokenExchangeFailedLogContext", () => {
     expect(context).toMatchObject({
       provider: "phrase",
       status: 400,
-      redirectUri: "https://app.example.com/api/auth/phrase/callback",
+      redirectOrigin: "https://app.example.com",
       apiHostname: "cloud.memsource.com",
       isCustomBaseUrl: false,
       oauthError: "redirect_uri_mismatch",
@@ -239,7 +235,7 @@ describe("buildTmsUserOAuthTokenExchangeErroredLogContext", () => {
 
     expect(context).toMatchObject({
       provider: "crowdin",
-      redirectUri: "https://app.example.com/api/auth/crowdin/callback",
+      redirectOrigin: "https://app.example.com",
       apiHostname: "api.crowdin.com",
       isCustomBaseUrl: false,
       errorName: "TypeError",
@@ -330,7 +326,7 @@ describe("buildTmsUserOAuthProfileLookupLogContext", () => {
 });
 
 describe("buildTmsUserPatLinkLogContext", () => {
-  it("marks enterprise workspaces and resolved endpoints from stored base URLs", () => {
+  it("marks enterprise workspaces without naming the organization in their hostname", () => {
     expect(
       buildTmsUserPatLinkLogContext({
         credentialAuthMode: "pat",
@@ -341,8 +337,8 @@ describe("buildTmsUserPatLinkLogContext", () => {
       credentialAuthMode: "pat",
       storedBaseUrlConfigured: true,
       usingDefaultBaseUrl: false,
-      resolvedBaseUrlHostname: EXAMPLE_CROWDIN_ENTERPRISE_API_HOSTNAME,
-      resolvedApiEndpoint: EXAMPLE_CROWDIN_ENTERPRISE_AUTHENTICATED_USER_URL,
+      resolvedBaseUrlHostname: "*.api.crowdin.com",
+      resolvedApiEndpoint: "https://*.api.crowdin.com/api/v2/user",
       isEnterpriseWorkspace: true,
       personalAccessTokenLength: 96,
     });

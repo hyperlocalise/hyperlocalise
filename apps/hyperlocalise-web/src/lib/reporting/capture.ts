@@ -43,6 +43,7 @@ import {
   EXACT_MEMORY_MATCH_SCORE,
   IN_CONTEXT_MEMORY_MATCH_SCORE,
 } from "@/lib/translation/memory-match-score";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 
 export { getReportingStart, reportingStart } from "./reporting-start";
 
@@ -329,7 +330,10 @@ export async function scoreSegments(
       });
     } catch (error) {
       // The strings keep their exact (100) score.
-      console.warn("reporting_in_context_match_unavailable", { jobId, error });
+      console.warn("reporting_in_context_match_unavailable", {
+        jobId,
+        ...safeErrorLogFields(error),
+      });
     }
   }
   return (segmentId, sourceText) => {
@@ -347,7 +351,7 @@ export async function captureAnalysis(input: AnalysisInput, options: MemoryOptio
   try {
     await writeReportingAnalysis(input, options);
   } catch (error) {
-    console.warn("reporting_analysis_failed", { jobId: input.jobId, error });
+    console.warn("reporting_analysis_failed", { jobId: input.jobId, ...safeErrorLogFields(error) });
   }
 }
 
@@ -723,7 +727,10 @@ export async function captureCompletions(input: CompletionsInput, database: Data
   try {
     await writeReportingCompletions(input, database);
   } catch (error) {
-    console.warn("reporting_completions_failed", { jobId: input.jobId, error });
+    console.warn("reporting_completions_failed", {
+      jobId: input.jobId,
+      ...safeErrorLogFields(error),
+    });
   }
 }
 
@@ -1131,7 +1138,10 @@ export async function captureJobStatus(input: { jobId: string; status: string })
   try {
     await applyJobStatus(input);
   } catch (error) {
-    console.warn("reporting_job_status_failed", { jobId: input.jobId, error });
+    console.warn("reporting_job_status_failed", {
+      jobId: input.jobId,
+      ...safeErrorLogFields(error),
+    });
   }
 }
 

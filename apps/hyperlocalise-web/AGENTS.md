@@ -99,6 +99,7 @@ Follow the official Hono best-practices guide for this app: [Best Practices](htt
 
 - Do not log PII, credentials, secrets, raw request bodies, email addresses, file contents, user-supplied text, repository names, organization names, or other customer-identifying values.
 - Prefer stable opaque identifiers, counts, statuses, and event names. If customer-identifying context is needed for debugging, log the internal database ID or provider ID instead of display names or free-form content.
+- `@/lib/log` cleans error messages and redacts fields that name a customer, such as `organizationSlug` and `sourcePath`. That is a safety net: still log an ID. `console.*` has no such net, so give it `safeErrorLogFields(error)` or `safeErrorMessage(error)` from `@/lib/safe-error-log-fields`, never an error or its message.
 - Do not assume every emitted log has a trace ID. Bind a safe correlation ID such as a request ID, webhook delivery ID, job ID, or provider event ID when logging work that may need cross-event debugging.
 
 ## Testing

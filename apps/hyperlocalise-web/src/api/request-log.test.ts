@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { DrainContext, WideEvent } from "evlog";
+import { DrizzleQueryError } from "drizzle-orm";
 import { evlog, type EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -57,6 +58,9 @@ function testApp() {
     .get("/:projectId/crash", () => {
       throw new Error("crashed");
     })
+    .get("/:projectId/failed-query", () => {
+      throw new DrizzleQueryError("select 1 where name = $1", ["Anna"], new Error("timed out"));
+    })
     .get("/:projectId/go-svc", async (c) => {
       createLogger("route").info("calling go-svc");
       await createGoSvcServerClient()
@@ -87,6 +91,27 @@ describe("request log", () => {
       route: "/orgs/:organizationSlug/projects/:projectId",
     });
     expect(line.code).toBeUndefined();
+  });
+
+  it("names the record it was for and not the workspace", async () => {
+    const projectId = "project_3f1b7c2a-0000-4000-8000-000000000000";
+    const { line } = await requestLine(`/orgs/acme/projects/${projectId}?file=Anna.docx`);
+
+    expect(line).toMatchObject({
+      path: "/orgs/:organizationSlug/projects/:projectId",
+      projectId,
+    });
+    expect(JSON.stringify(events)).not.toContain("acme");
+    expect(JSON.stringify(events)).not.toContain("Anna");
+  });
+
+  it("logs a thrown error without the values of its query", async () => {
+    const { line } = await requestLine("/orgs/acme/projects/1/failed-query");
+
+    expect(line.level).toBe("error");
+    expect(JSON.stringify(line)).toContain("select 1 where name = $1");
+    expect(JSON.stringify(line)).toContain("timed out");
+    expect(JSON.stringify(events)).not.toContain("Anna");
   });
 
   it("logs a refusal as a warning with its code, not its message", async () => {

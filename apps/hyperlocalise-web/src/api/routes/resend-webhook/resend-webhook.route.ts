@@ -33,7 +33,7 @@ export function createResendWebhookRoutes(options: CreateResendWebhookRoutesOpti
       onError: (c) => c.json({ error: "payload_too_large" }, 413),
     }),
     async (c) => {
-      logger.info({ method: c.req.method, path: c.req.path }, "webhook received");
+      logger.info({ method: c.req.method }, "webhook received");
 
       try {
         const bot = await getEmailBot({

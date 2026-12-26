@@ -21,6 +21,7 @@ import {
 } from "@/lib/agents/image-localization";
 import { serializeErrorForLog } from "@/lib/log";
 import type { ResolvedAgentLanguageModel } from "@/lib/providers/language-model";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 
 import {
   createStoredSlackImageAttachment,
@@ -280,8 +281,8 @@ async function localizeSlackImageSource(input: LocalizeSlackImageSourceInput) {
       await input.beforePostGeneratedImage();
     } catch (error) {
       console.error("Failed to run Slack pre-image-post hook", {
-        error,
-        imageName: input.source.filename,
+        ...safeErrorLogFields(error),
+        sourceFileId: input.source.sourceFileId,
         targetLocale: input.targetLocale,
       });
     }
@@ -346,8 +347,8 @@ async function localizeSlackImageSources(input: {
       threadState = (await input.thread.state) as SlackBotThreadState | null;
     } catch (error) {
       console.error("Failed to localize Slack image attachment", {
-        error,
-        imageName: source.filename,
+        ...safeErrorLogFields(error),
+        sourceFileId: source.sourceFileId,
         targetLocale: input.targetLocale,
       });
       await input.thread.post(buildImageFailureMessage(source.filename));
@@ -431,8 +432,7 @@ export async function handleSlackImageAttachments(
             await options.beforePostGeneratedImage();
           } catch (error) {
             console.error("Failed to run Slack pre-image-post hook", {
-              error,
-              imageName: imageAttachment.name,
+              ...safeErrorLogFields(error),
               targetLocale,
             });
           }
@@ -451,8 +451,7 @@ export async function handleSlackImageAttachments(
         localizedCount += 1;
       } catch (error) {
         console.error("Failed to localize Slack image attachment", {
-          error,
-          imageName: imageAttachment.name,
+          ...safeErrorLogFields(error),
           targetLocale,
         });
         await thread.post(buildImageFailureMessage(imageAttachment.name));

@@ -51,6 +51,7 @@ import {
   type PrepareConversationAgentTurnResult,
 } from "@/lib/agent-runtime/loops/conversation-turn";
 import type { ResolvedAgentLanguageModel } from "@/lib/providers/language-model";
+import { safeErrorMessage } from "@/lib/safe-error-log-fields";
 
 type InboxChatChunk = InferUIMessageChunk<InboxChatUIMessage>;
 
@@ -161,7 +162,7 @@ async function driveConversationRun(input: {
     } catch (error) {
       console.error("[web-agent] Failed to save conversation run snapshot", {
         runId: input.runId,
-        err: error instanceof Error ? error.message : "unknown",
+        err: safeErrorMessage(error),
       });
     }
   };
@@ -189,7 +190,7 @@ async function driveConversationRun(input: {
     streamErrored = true;
     console.error("[web-agent] Conversation run stream failed", {
       runId: input.runId,
-      err: error instanceof Error ? error.message : "unknown",
+      err: safeErrorMessage(error),
     });
   } finally {
     clearInterval(timer);
@@ -218,7 +219,7 @@ async function driveConversationRun(input: {
     console.error("[web-agent] Failed to finish conversation run", {
       runId: input.runId,
       status,
-      err: error instanceof Error ? error.message : "unknown",
+      err: safeErrorMessage(error),
     });
   }
 }
@@ -450,7 +451,7 @@ export function createWebChatAgentUIStreamResponse(input: {
             console.error("[web-agent] Failed to track agent runtime usage", {
               organizationId: input.toolContext.organizationId,
               operationKey: usageOperationKey,
-              err: error instanceof Error ? error.message : "unknown",
+              err: safeErrorMessage(error),
             });
           }
         }
@@ -523,7 +524,7 @@ async function persistAssistantMessage(input: {
     console.error("[web-agent] Failed to persist assistant message", {
       conversationId: input.conversationId,
       organizationId: input.organizationId,
-      err: error instanceof Error ? error.message : "unknown",
+      err: safeErrorMessage(error),
     });
     return null;
   }

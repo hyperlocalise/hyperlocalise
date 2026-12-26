@@ -179,6 +179,7 @@ import {
   type TranslationModelChoice,
   type TranslationModelGroup,
 } from "@/lib/translation/translation-model-choice";
+import { safeErrorMessage } from "@/lib/safe-error-log-fields";
 
 const PDF_SCRIPT_UNSUPPORTED_MESSAGE = "pdf script unsupported";
 const PDF_RENDER_FAILED_MESSAGE = "pdf render failed";
@@ -957,7 +958,6 @@ async function stopSandboxStep(sandboxId: string) {
 
 async function logDiagnosticsStep(
   jobId: string,
-  sourceFilename: string,
   targetLocale: string,
   content: Buffer,
   outputFilename: string,
@@ -968,7 +968,6 @@ async function logDiagnosticsStep(
   return logTranslatedFileDiagnostics(
     jobId,
     "file-translation",
-    sourceFilename,
     targetLocale,
     content,
     outputFilename,
@@ -1851,13 +1850,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           } else {
             translatedContent = await readOutputStep(sandboxId, sandboxOutputFilename, 2);
           }
-          await logDiagnosticsStep(
-            claim.job.id,
-            sourceFile.filename,
-            targetLocale,
-            translatedContent,
-            outputFilename,
-          );
+          await logDiagnosticsStep(claim.job.id, targetLocale, translatedContent, outputFilename);
           const storedOutput = await storeOutputFileStep({
             organizationId,
             projectId: claim.job.projectId,
@@ -2477,7 +2470,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           sandboxId,
           targetLocales: locales,
           attempt,
-          error: message,
+          error: safeErrorMessage(message),
         });
         try {
           translation = await runOnce(false);
@@ -2493,7 +2486,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             previousSandboxId: sandboxId,
             targetLocales: locales,
             attempt,
-            error: retryMessage,
+            error: safeErrorMessage(retryMessage),
           });
           const recreated = await recreateSandboxWithSourceStep({
             previousSandboxId: sandboxId,

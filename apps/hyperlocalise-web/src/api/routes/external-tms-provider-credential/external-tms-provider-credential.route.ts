@@ -1696,7 +1696,6 @@ export function createExternalTmsProviderCredentialRoutes() {
         {
           organizationId: c.var.auth.organization.localOrganizationId,
           userId: c.var.auth.user.localUserId,
-          organizationSlug,
           hasCode: Boolean(c.req.query("code")),
           hasError: Boolean(c.req.query("error")),
         },
@@ -1712,7 +1711,6 @@ export function createExternalTmsProviderCredentialRoutes() {
           {
             organizationId: c.var.auth.organization.localOrganizationId,
             userId: c.var.auth.user.localUserId,
-            organizationSlug,
             stateFound: Boolean(userState),
             error: errorParam,
           },
@@ -1736,7 +1734,6 @@ export function createExternalTmsProviderCredentialRoutes() {
           {
             organizationId: c.var.auth.organization.localOrganizationId,
             userId: c.var.auth.user.localUserId,
-            organizationSlug,
             stateFound: Boolean(userState),
           },
           "crowdin user oauth callback missing code",
@@ -1758,7 +1755,6 @@ export function createExternalTmsProviderCredentialRoutes() {
           {
             organizationId: c.var.auth.organization.localOrganizationId,
             userId: c.var.auth.user.localUserId,
-            organizationSlug,
           },
           "crowdin user oauth callback rejected: invalid state",
         );
@@ -1796,7 +1792,6 @@ export function createExternalTmsProviderCredentialRoutes() {
         {
           organizationId: c.var.auth.organization.localOrganizationId,
           userId: c.var.auth.user.localUserId,
-          organizationSlug,
           hasCode: Boolean(c.req.query("code")),
           hasError: Boolean(c.req.query("error")),
         },
@@ -1812,7 +1807,6 @@ export function createExternalTmsProviderCredentialRoutes() {
           {
             organizationId: c.var.auth.organization.localOrganizationId,
             userId: c.var.auth.user.localUserId,
-            organizationSlug,
             stateFound: Boolean(userState),
             error: errorParam,
           },
@@ -1836,7 +1830,6 @@ export function createExternalTmsProviderCredentialRoutes() {
           {
             organizationId: c.var.auth.organization.localOrganizationId,
             userId: c.var.auth.user.localUserId,
-            organizationSlug,
             stateFound: Boolean(userState),
           },
           "phrase user oauth callback missing code",
@@ -1858,7 +1851,6 @@ export function createExternalTmsProviderCredentialRoutes() {
           {
             organizationId: c.var.auth.organization.localOrganizationId,
             userId: c.var.auth.user.localUserId,
-            organizationSlug,
           },
           "phrase user oauth callback rejected: invalid state",
         );
@@ -1896,7 +1888,6 @@ export function createExternalTmsProviderCredentialRoutes() {
         {
           organizationId: c.var.auth.organization.localOrganizationId,
           userId: c.var.auth.user.localUserId,
-          organizationSlug,
           hasCode: Boolean(c.req.query("code")),
           hasError: Boolean(c.req.query("error")),
         },
@@ -1912,7 +1903,6 @@ export function createExternalTmsProviderCredentialRoutes() {
           {
             organizationId: c.var.auth.organization.localOrganizationId,
             userId: c.var.auth.user.localUserId,
-            organizationSlug,
             stateFound: Boolean(userState),
             error: errorParam,
           },
@@ -1936,7 +1926,6 @@ export function createExternalTmsProviderCredentialRoutes() {
           {
             organizationId: c.var.auth.organization.localOrganizationId,
             userId: c.var.auth.user.localUserId,
-            organizationSlug,
             stateFound: Boolean(userState),
           },
           "lokalise user oauth callback missing code",
@@ -1958,7 +1947,6 @@ export function createExternalTmsProviderCredentialRoutes() {
           {
             organizationId: c.var.auth.organization.localOrganizationId,
             userId: c.var.auth.user.localUserId,
-            organizationSlug,
           },
           "lokalise user oauth callback rejected: invalid state",
         );
@@ -2131,7 +2119,6 @@ export function createExternalTmsProviderCredentialRoutes() {
           organizationId: c.var.auth.organization.localOrganizationId,
           userId: c.var.auth.user.localUserId,
           providerCredentialId: credential.id,
-          organizationSlug,
         },
         "crowdin user oauth start requested",
       );
@@ -2267,7 +2254,6 @@ export function createExternalTmsProviderCredentialRoutes() {
           organizationId: c.var.auth.organization.localOrganizationId,
           userId: c.var.auth.user.localUserId,
           providerCredentialId: credential.id,
-          organizationSlug,
         },
         "phrase user oauth start requested",
       );
@@ -2310,7 +2296,6 @@ export function createExternalTmsProviderCredentialRoutes() {
           organizationId: c.var.auth.organization.localOrganizationId,
           userId: c.var.auth.user.localUserId,
           providerCredentialId: credential.id,
-          organizationSlug,
         },
         "lokalise user oauth start requested",
       );

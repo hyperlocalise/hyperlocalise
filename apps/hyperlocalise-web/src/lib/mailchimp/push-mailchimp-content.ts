@@ -482,7 +482,7 @@ export async function runPushMailchimpContent(input: {
       } catch (error) {
         const message = formatMailchimpApiError(error);
         logger.warn(
-          { sourcePath: mapping.sourcePath, locale, error: message },
+          { syncStateId: mapping.id, locale, error: message },
           "mailchimp push locale failed",
         );
         await markPushFailed(mapping.id, message);
