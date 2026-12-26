@@ -20,10 +20,12 @@ import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-st
 import { ContentEditorPresenceRowAvatars } from "@/packages/content-editor/working-together/presence-avatars";
 import { useNearEndPagination } from "./near-end-pagination";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useEffect, useRef, type ComponentType, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, type ComponentType, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { NearbyStringRows } from "./nearby-string-rows";
+import { arrangeNearbyStrings, type NearbyStrings } from "./nearby-strings";
 import { queueRowEstimate, type ContentEditorDensity } from "./row-density";
 
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
@@ -56,6 +58,7 @@ function NoBoundary({ children }: { children: ReactNode }) {
 /** An observer, because it reads which strings have changes. */
 export const ContentEditorQueueVirtualList = observer(function ContentEditorQueueVirtualList({
   segments,
+  nearbyStrings,
   selectedSegmentId,
   dirtySegmentIds,
   checkedSegmentIds,
@@ -71,6 +74,8 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
   className,
 }: {
   segments: ContentEditorSegment[];
+  /** The strings of the file around those that the filters keep. */
+  nearbyStrings?: NearbyStrings;
   selectedSegmentId: string;
   dirtySegmentIds?: ReadonlySet<string>;
   checkedSegmentIds?: ReadonlySet<string>;
@@ -88,6 +93,14 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
 }) {
   const intl = useIntl();
   const parentRef = useRef<HTMLDivElement>(null);
+  const nearbyOfRows = useMemo(
+    () =>
+      arrangeNearbyStrings(
+        segments.map((segment) => [segment.id]),
+        nearbyStrings,
+      ),
+    [nearbyStrings, segments],
+  );
   const checkForNearEnd = useNearEndPagination({
     hasMore,
     isLoadingMore,
@@ -146,6 +159,13 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
 
           const selected = segment.id === selectedSegmentId;
           const isDirty = dirtySegmentIds?.has(segment.id) ?? false;
+          const nearby = nearbyOfRows[virtualRow.index];
+          const nearbyProps = {
+            segment,
+            linkTo: nearbyStrings?.linkTo,
+            inTabOrder: selected,
+            density,
+          };
 
           return (
             <li
@@ -160,6 +180,9 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
                 className="my-1"
                 resetKeys={[segment.id, segment.targetText]}
               >
+                {nearby ? (
+                  <NearbyStringRows side="before" strings={nearby.before} {...nearbyProps} />
+                ) : null}
                 <div
                   className={cn(
                     "flex min-h-(--editor-item-min-h) w-full items-start gap-2 rounded-lg px-2 py-(--editor-item-py) transition-colors",
@@ -266,6 +289,9 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
                     </Box>
                   </button>
                 </div>
+                {nearby ? (
+                  <NearbyStringRows side="after" strings={nearby.after} {...nearbyProps} />
+                ) : null}
               </RowBoundary>
             </li>
           );

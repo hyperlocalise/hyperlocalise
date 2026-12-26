@@ -1087,6 +1087,60 @@ func TestEditorCatConcordance(t *testing.T) {
 	}, body.Concordance.TranslationMemoryMatches[0].SegmentRef)
 }
 
+// The editor offers to change a term to the people who may change it on the glossary's own page.
+func TestEditorCatConcordanceGlossaryCanEdit(t *testing.T) {
+	for name, test := range map[string]struct {
+		role            string
+		org, own, other bool
+	}{
+		"admin":                {role: "admin", org: true, own: true, other: true},
+		"localization manager": {role: "localization_manager", org: true, own: true, other: true},
+		"translator":           {role: "translator", own: true},
+		"reviewer":             {role: "reviewer"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, test.role)
+			ownTeam := scope.MustTeam(t, "own", "Own", "member")
+			otherTeam := scope.MustTeam(t, "other", "Other", "")
+			type seeded struct{ conceptID, sourceID, targetID string }
+			seed := map[string]seeded{}
+			for _, glossaryID := range []string{
+				scope.MustGlossary(t, "", "Org", "en"),
+				scope.MustTeamGlossary(t, "", "Own", "en", ownTeam),
+				scope.MustTeamGlossary(t, "", "Other", "en", otherTeam),
+			} {
+				mustAttachGlossary(t, scope, scope.ProjectID, glossaryID)
+				conceptID := mustGlossaryConcept(t, scope, glossaryID, "Save", "", "")
+				seed[glossaryID] = seeded{
+					conceptID: conceptID,
+					sourceID:  mustGlossaryTerm(t, scope, glossaryID, conceptID, "en", "Save"),
+					targetID:  mustGlossaryTerm(t, scope, glossaryID, conceptID, "fr", "Enregistrer"),
+				}
+			}
+
+			rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"), `{"sourceLocale":"en","targetLocale":"fr","sourceText":"Save now"}`)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var body struct {
+				Concordance struct {
+					GlossaryTerms []editorCatGlossaryTerm `json:"glossaryTerms"`
+				} `json:"concordance"`
+			}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			canEdit := map[string]bool{}
+			for _, term := range body.Concordance.GlossaryTerms {
+				canEdit[term.GlossaryName] = term.CanEdit
+				want := seed[term.GlossaryID]
+				require.Equal(t, want.conceptID, term.ConceptID)
+				require.Equal(t, want.sourceID, term.ID)
+				require.Equal(t, want.targetID, term.TargetTermID)
+			}
+			require.Equal(t, test.org, canEdit["Org"])
+			require.Equal(t, test.own, canEdit["Own"])
+			require.Equal(t, test.other, canEdit["Other"])
+		})
+	}
+}
+
 func TestEditorCatConcordanceCaseAndContext(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	memoryID := scope.MustMemory(t, "", "Product TM")

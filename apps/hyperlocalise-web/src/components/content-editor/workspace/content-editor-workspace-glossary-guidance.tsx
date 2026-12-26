@@ -17,6 +17,7 @@ import type { ComponentProps } from "react";
 import { observer } from "mobx-react-lite";
 
 import { ContentEditorWorkspaceAddToGlossary } from "@/components/content-editor/intelligence/content-editor-workspace-add-to-glossary";
+import { ContentEditorWorkspaceEditGlossaryTerm } from "@/components/content-editor/intelligence/content-editor-workspace-edit-glossary-term";
 import { renderGlossaryLink } from "@/components/content-editor/intelligence/render-glossary-link";
 import { ContentEditorGlossaryGuidance } from "@/packages/content-editor/using-glossaries/glossary-guidance";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
@@ -82,6 +83,16 @@ export const ContentEditorWorkspaceGlossaryGuidance = observer(
             projectId={projectId}
           />
         )}
+        renderEditGlossaryTerm={
+          organizationSlug
+            ? (dialog) => (
+                <ContentEditorWorkspaceEditGlossaryTerm
+                  {...dialog}
+                  organizationSlug={organizationSlug}
+                />
+              )
+            : undefined
+        }
         renderGlossaryLink={renderGlossaryLink}
         teamGlossaries={fileContext.teamGlossaries}
         contributorTeams={fileContext.contributorTeams}
@@ -93,6 +104,7 @@ export const ContentEditorWorkspaceGlossaryGuidance = observer(
         projectTeamSlug={fileContext.projectTeamSlug}
         canEditTranslations={fileContext.canEditTranslations !== false}
         onGlossaryTermAdded={() => selectReloadConcordance(store, segment.id)?.()}
+        onGlossaryTermChanged={() => selectReloadConcordance(store, segment.id)?.()}
       />
     );
   },

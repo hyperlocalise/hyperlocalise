@@ -32,6 +32,8 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { hasOpenShortcutModal, useHotkeys } from "@/hooks/use-hotkeys";
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { filterNameMessages } from "./filter-names.messages";
@@ -82,6 +84,7 @@ import {
   COMMENT_TEXT_VALUE,
   clearQueueFilterField,
   clearQueueFilters,
+  countQueueFilterFields,
   NO_LABEL_VALUE,
   queueFilterMatch,
   selectedQueueFilterValues,
@@ -633,6 +636,22 @@ export const ContentEditorQueueFilterRegistration = observer(
       translatedBy,
     ]);
     useViewToolbarExtension(toolbar, extension);
+
+    const clearFilters = () => {
+      if (countQueueFilterFields(filters) > 0) onChange(clearQueueFilters(filters));
+    };
+    // Also while typing a translation. Without a filter, the key still types nothing on a Mac.
+    useHotkeys(
+      getCatShortcutHotkey("clearFilters"),
+      clearFilters,
+      {
+        enableOnFormTags: true,
+        enableOnContentEditable: true,
+        preventDefault: true,
+        ignoreEventWhen: () => hasOpenShortcutModal(),
+      },
+      [clearFilters],
+    );
 
     if (!translatedBy.wanted) return null;
     return renderTranslatedByOptions?.((options, isLoading) => (

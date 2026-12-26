@@ -117,6 +117,7 @@ export function useContentEditorWorkspaceRuntime({
   const lookupSyncedGlossaryTerms = serviceOverrides?.lookupSyncedGlossaryTerms;
   const lookupSegmentVisualContext = serviceOverrides?.lookupSegmentVisualContext;
   const stringScreenshots = serviceOverrides?.stringScreenshots;
+  const nearbyStrings = serviceOverrides?.nearbyStrings;
   const generateAiRecommendation = serviceOverrides?.generateAiRecommendation;
 
   const onSelectSegment = navigationOverrides?.onSelectSegment;
@@ -407,6 +408,7 @@ export function useContentEditorWorkspaceRuntime({
         validateFormat,
         runQaChecks,
         stringScreenshots,
+        nearbyStrings,
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the overrides it reads are listed
@@ -423,6 +425,7 @@ export function useContentEditorWorkspaceRuntime({
     lookupSegmentConcordance,
     lookupSyncedGlossaryTerms,
     navigationController,
+    nearbyStrings,
     onAskQuestion,
     onReviewInSequence,
     onSaveDraft,
@@ -433,6 +436,7 @@ export function useContentEditorWorkspaceRuntime({
     reviewOverrides?.onAddToIssueSheet,
     reviewOverrides?.onSetLocked,
     store,
+    stringScreenshots,
     validateFormat,
   ]);
 

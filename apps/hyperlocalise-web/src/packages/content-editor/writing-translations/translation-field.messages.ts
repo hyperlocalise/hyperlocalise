@@ -35,6 +35,28 @@ export const contentEditorTargetEditorMessages = defineMessages({
     id: "zVk2EFJa3O",
     description: "Label for required ICU and placeholder tokens below the CAT target editor",
   },
+  insertAllTags: {
+    defaultMessage: "Insert all",
+    id: "u5m/lFjNPm",
+    description:
+      "Button after the tokens below the CAT target editor that inserts every tag and placeholder the translation lacks",
+  },
+  insertAllTagsAria: {
+    defaultMessage: "Insert all missing tags and placeholders",
+    id: "YJZfE/FXsN",
+    description: "Accessible label of the Insert all button below the CAT target editor",
+  },
+  removeAllTags: {
+    defaultMessage: "Remove all",
+    id: "zuKHRnsyz4",
+    description:
+      "Button after the tokens below the CAT target editor that removes every tag and placeholder from the translation",
+  },
+  removeAllTagsAria: {
+    defaultMessage: "Remove all tags and placeholders",
+    id: "VKWL+Ri2E9",
+    description: "Accessible label of the Remove all button below the CAT target editor",
+  },
   icuBlockSummary: {
     defaultMessage: "{arg} · {type}",
     id: "iXddAxYfyx",

@@ -182,6 +182,25 @@ export type CatStringScreenshotsResponse = {
   }[];
 };
 
+export type CatNearbyStringsBody = {
+  sourcePath: string;
+  targetLocale: string;
+  externalStringIds: string[];
+};
+
+/** The strings just before and after each string in its file. A string near two others is sent once. */
+export type CatNearbyStringsResponse = {
+  nearby: {
+    externalStringId: string;
+    key: string;
+    sourceText: string;
+    targetText: string;
+    targetStatus: "untranslated" | "translated" | "approved";
+    isHidden?: boolean;
+  }[];
+  strings: { externalStringId: string; before: string[]; after: string[] }[];
+};
+
 /** Adds `?branch=` for native version-branch CAT calls. Empty means the default branch. */
 export function withCatBranch(
   branch?: string | null,
@@ -609,6 +628,19 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<CatStringScreenshotsResponse>(
       catPath(organizationSlug, projectId, "visual-context", "strings"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** The strings around each string on a page of a filtered list (up to 50 strings). */
+  nearbyStrings(
+    organizationSlug: string,
+    projectId: string,
+    body: CatNearbyStringsBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatNearbyStringsResponse>(
+      catPath(organizationSlug, projectId, "queue", "nearby"),
       { method: "POST", body, ...options },
     );
   }

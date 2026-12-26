@@ -30,6 +30,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
 import { addToGlossaryMessages } from "../../packages/content-editor/using-glossaries/add-to-glossary.messages";
+import { editGlossaryTermMessages } from "../../packages/content-editor/using-glossaries/edit-glossary-term.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
 import { glossaryGuidanceMessages } from "../../packages/content-editor/using-glossaries/glossary-guidance.messages";
@@ -175,6 +176,24 @@ async function asManager<T>(
     "localization_manager",
   );
   return { ...owner, seeded, managerUserId };
+}
+
+/** The pencil of a term in the Glossary panel. */
+function editTermButton(scope: Locator, term: string) {
+  return scope.getByRole("button", {
+    name: uiText(editGlossaryTermMessages.editTerm, { term }),
+    exact: true,
+  });
+}
+
+/** Opens the dialog that changes a term, once it has loaded. */
+async function openTermDialog(card: Locator, term: string) {
+  await editTermButton(card, term).click();
+  const dialog = card.page().getByRole("dialog");
+  await dialog
+    .getByRole("textbox", { name: uiText(editGlossaryTermMessages.termLabel), exact: true })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  return dialog;
 }
 
 /** The colored tile that shows a glossary's icon. */
@@ -359,6 +378,110 @@ describe("glossary and translation memory help in the editor", () => {
           "paiement",
           uiText(glossaryConceptCardMessages.glossaryPreferred),
         );
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.suggest.term > editor.suggest.term.edit
+    it(
+      "lets a translator change and delete terms of their team's glossary beside the string",
+      async () => {
+        const NOTE = "Only for the button.";
+        const { page, identity, project, file } = await asAdmin([
+          { key: "glossary.checkout", sourceText: GO_TO_CHECKOUT },
+        ]);
+        const { userId } = await signInMember(page, identity, "translator");
+        const teamId = await seedNamedProjectTeam(project, [userId]);
+        const glossary = await seedEditorGlossary(project, [CHECKOUT_WITH_OBSOLETE_CONCEPT], {
+          teamId,
+        });
+        const conceptId = glossary.conceptIds[0]!;
+        const storedTerms = async () =>
+          (await readConcept(conceptId))?.terms.map(({ locale, term, note }) => ({
+            locale,
+            term,
+            note,
+          }));
+
+        await openContentEditor(page, project, file.sourcePath);
+        await openRow(editorRow(page, GO_TO_CHECKOUT));
+        await openEditorTool(page, "glossary");
+        const card = conceptCard(page, "checkout");
+        await card.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+        const change = await openTermDialog(card, "paiement");
+        await change
+          .getByRole("textbox", { name: uiText(editGlossaryTermMessages.termLabel), exact: true })
+          .fill("règlement");
+        await change
+          .getByRole("textbox", { name: uiText(editGlossaryTermMessages.noteLabel), exact: true })
+          .fill(NOTE);
+        await change
+          .getByRole("button", { name: uiText(editGlossaryTermMessages.save), exact: true })
+          .click();
+        await waitForDone(page, doneMarkMessages.saved);
+        // The panel shows it without a reload, and the other terms are as they were.
+        await conceptTermRow(card, "règlement")
+          .getByText(NOTE, { exact: true })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await storedTerms()).toEqual([
+          { locale: "en-US", term: "checkout", note: "" },
+          { locale: "fr-FR", term: "caisse", note: "" },
+          { locale: "fr-FR", term: "règlement", note: NOTE },
+        ]);
+
+        const remove = await openTermDialog(card, "caisse");
+        const deleteTerm = {
+          name: uiText(editGlossaryTermMessages.deleteTerm),
+          exact: true,
+        } as const;
+        await remove.getByRole("button", deleteTerm).click();
+        await page.getByRole("alertdialog").getByRole("button", deleteTerm).click();
+        await waitForDone(page, doneMarkMessages.deleted);
+        await editTermButton(card, "caisse").waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+        expect((await storedTerms())?.map(({ term }) => term)).toEqual(["checkout", "règlement"]);
+        // The string stays as it was.
+        expect(await readTranslations(project.projectId)).toEqual({});
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.suggest.term > editor.suggest.term.edit
+    it(
+      "renames the concept with its source term, and deletes it with its only one",
+      async () => {
+        const { page, project, file, seeded } = await asManager(
+          [{ key: "glossary.checkout", sourceText: GO_TO_CHECKOUT }],
+          async ({ project }) => seedEditorGlossary(project, [CHECKOUT_CONCEPT]),
+        );
+        const conceptId = seeded.conceptIds[0]!;
+
+        await openContentEditor(page, project, file.sourcePath);
+        await openRow(editorRow(page, GO_TO_CHECKOUT));
+        await openEditorTool(page, "glossary");
+        const card = conceptCard(page, "checkout");
+        await card.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        const rename = await openTermDialog(card, "checkout");
+        await rename
+          .getByRole("textbox", { name: uiText(editGlossaryTermMessages.termLabel), exact: true })
+          .fill("go to checkout");
+        await rename
+          .getByRole("button", { name: uiText(editGlossaryTermMessages.save), exact: true })
+          .click();
+        const renamed = conceptCard(page, "go to checkout");
+        await renamed.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect((await readConcept(conceptId))?.primaryTerm).toBe("go to checkout");
+
+        const remove = await openTermDialog(renamed, "go to checkout");
+        const deleteConcept = {
+          name: uiText(editGlossaryTermMessages.deleteConcept),
+          exact: true,
+        } as const;
+        await remove.getByRole("button", deleteConcept).click();
+        await page.getByRole("alertdialog").getByRole("button", deleteConcept).click();
+        await waitForDone(page, doneMarkMessages.deleted);
+        await renamed.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+        expect(await liveConceptIds(seeded.id, "go to checkout")).toEqual([]);
       },
       TEST_TIMEOUT_MS,
     );
@@ -952,6 +1075,45 @@ describe("glossary and translation memory help in the editor", () => {
   });
 
   describe("bad paths", () => {
+    // @journey editor.suggest.term > editor.suggest.term.edit
+    it(
+      "shows a translator no pencil on the terms of a glossary that isn't their team's",
+      async () => {
+        const { page, identity, project, file } = await asAdmin([
+          { key: "glossary.checkout", sourceText: GO_TO_CHECKOUT },
+        ]);
+        await seedEditorGlossary(project, [CHECKOUT_CONCEPT]);
+        const { userId } = await signInMember(page, identity, "translator");
+        const teamId = await seedNamedProjectTeam(project, [userId]);
+        await seedEditorGlossary(
+          project,
+          [
+            {
+              primaryTerm: "go to",
+              terms: [
+                { locale: "en-US", term: "go to" },
+                { locale: "fr-FR", term: "aller à" },
+              ],
+            },
+          ],
+          { teamId },
+        );
+
+        await openContentEditor(page, project, file.sourcePath);
+        await openRow(editorRow(page, GO_TO_CHECKOUT));
+        await openEditorTool(page, "glossary");
+        await editTermButton(conceptCard(page, "go to"), "aller à").waitFor({
+          state: "visible",
+          timeout: UI_TIMEOUT_MS,
+        });
+        const card = conceptCard(page, "checkout");
+        await card.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await editTermButton(card, "paiement").count()).toBe(0);
+        expect(await editTermButton(card, "checkout").count()).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
     // @journey qa.check.terms
     it(
       "warns on a wrong term, and flags a forbidden one",
