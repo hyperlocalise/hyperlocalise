@@ -46,6 +46,11 @@ export const aiActionCostMessages = defineMessages({
     description:
       "Where the estimated cost of looking up with AI where a string appears in the code comes from",
   },
+  dictation: {
+    defaultMessage: "Estimated from what your workspace’s last dictated translations cost",
+    id: "KcDCfBNPAA",
+    description: "Where the estimated cost of turning one spoken translation into text comes from",
+  },
   noPrice: {
     defaultMessage:
       "Your workspace hasn’t made one of these lately, so there is nothing to estimate from yet.",

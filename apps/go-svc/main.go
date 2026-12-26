@@ -145,6 +145,7 @@ func main() {
 	h.irisGeneration = &irisGenerationAPI{provider: irisProvider, voices: irisVoiceLibraryFrom(irisProvider), text: newIrisTextModel()}
 	if gateway := newIrisGatewayProvider(); gateway != nil {
 		h.irisGeneration.gatewayCosts = gateway
+		h.irisGeneration.dictation = gateway
 	}
 	h.apiKeys = &apiKeyAPI{activityLog: activityLogPublisher}
 	h.settings = &settingsAPI{activityLog: activityLogPublisher, webhookSecrets: newWebhookSecretMinterFromEnv()}

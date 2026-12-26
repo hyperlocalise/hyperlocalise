@@ -96,6 +96,7 @@ const ORIGIN_BY_SOURCE: Record<string, AiOrigin> = {
   contentful_agent: "translation",
   contentful_field_translation: "translation",
   content_editor_ai_suggestion: "translation",
+  content_editor_dictation: "translation",
   content_editor_document_regenerate: "translation",
   // Lara translations whose own source go-svc cannot tell from their usage record.
   lara_translation: "translation",

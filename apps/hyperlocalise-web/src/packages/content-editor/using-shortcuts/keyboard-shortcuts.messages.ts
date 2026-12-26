@@ -129,6 +129,11 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     id: "u8gTkSF8qC",
     description: "Keyboard shortcuts dialog row for joining the current segment with the next one",
   },
+  dictate: {
+    defaultMessage: "Dictate the translation",
+    id: "mJvmrPIuKn",
+    description: "Keyboard shortcuts dialog row for starting or stopping a spoken translation",
+  },
   clearTarget: {
     defaultMessage: "Clear translation",
     id: "eWNRKPdE2G",

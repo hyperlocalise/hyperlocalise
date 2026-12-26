@@ -26,6 +26,8 @@ const SOURCES = {
   passage: ["content_editor_ai_suggestion"],
   /** Where one string appears in the code. */
   context: ["project_file_string_context_lookup"],
+  /** One recording, of a few seconds as a rule. */
+  dictation: ["content_editor_dictation"],
   image: ["project_image_variant", "project_image_url_translation"],
   video: ["project_video_variant", "project_video_url_translation"],
   document: ["content_editor_document_regenerate"],
