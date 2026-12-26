@@ -22,10 +22,8 @@ import (
 const (
 	editorCatBodyLimit      = 2 << 20
 	editorCatRequestTimeout = 30 * time.Second
-	// editorCatWriteSlack leaves a handler that used all of its time enough to write its answer.
-	editorCatWriteSlack   = 10 * time.Second
-	editorCatDefaultLimit = 50
-	editorCatMaxLimit     = 100
+	editorCatDefaultLimit   = 50
+	editorCatMaxLimit       = 100
 
 	editorCatMaxSearchLen = 256
 )
@@ -310,13 +308,7 @@ func (api *editorCatAPI) handleWithLimits(limit int64, timeout time.Duration, fn
 			writeEditorCatError(w, r, "availability", editorCatFailure(503, "editor_unavailable", "Editor service unavailable"))
 			return
 		}
-		if timeout > editorCatRequestTimeout {
-			// The server-wide write deadline could pass before a slower handler answers.
-			deadline := time.Now().Add(timeout + editorCatWriteSlack)
-			if err := http.NewResponseController(w).SetWriteDeadline(deadline); err != nil && !errors.Is(err, http.ErrNotSupported) {
-				slog.Warn("editor_cat_write_deadline_failed", "error", err)
-			}
-		}
+		extendWriteDeadline(w, timeout)
 		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		defer cancel()
 		r = r.WithContext(ctx)

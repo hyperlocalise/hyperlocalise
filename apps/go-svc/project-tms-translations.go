@@ -56,6 +56,7 @@ func internalTMSRoute(operation string, run func(*http.Request) (any, error)) ht
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		r.Body = http.MaxBytesReader(w, r.Body, tmsTranslationsBodyLimit)
+		extendWriteDeadline(w, tmsLiveRequestTimeout)
 		result, err := run(r)
 		if err != nil {
 			writeProjectError(w, r, operation, err)

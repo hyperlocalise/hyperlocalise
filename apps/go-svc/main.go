@@ -37,8 +37,10 @@ const (
 	serverReadHeaderTimeout = 5 * time.Second
 	serverReadTimeout       = 75 * time.Second
 	serverWriteTimeout      = 75 * time.Second
-	serverIdleTimeout       = 60 * time.Second
-	serverShutdownTimeout   = 10 * time.Second
+	// serverIdleTimeout is longer than the load balancer keeps an unused connection. Otherwise a
+	// request it sends just as this closes the connection is answered with a 502.
+	serverIdleTimeout     = 180 * time.Second
+	serverShutdownTimeout = 10 * time.Second
 	// telemetryShutdownReserve reserves part of the shutdown budget for flushing spans.
 	telemetryShutdownReserve = 2 * time.Second
 	// backgroundInterruptReserve is how long before the end of the shutdown budget background work

@@ -27,9 +27,11 @@ const (
 	readHeaderTimeout = 5 * time.Second
 	readTimeout       = 10 * time.Second
 	writeTimeout      = 15 * time.Second
-	idleTimeout       = 60 * time.Second
-	shutdownTimeout   = 10 * time.Second
-	maxHeaderBytes    = 16 * 1024
+	// idleTimeout is longer than the load balancer keeps an unused connection. Otherwise a request it
+	// sends just as this closes the connection is answered with a 502.
+	idleTimeout     = 180 * time.Second
+	shutdownTimeout = 10 * time.Second
+	maxHeaderBytes  = 16 * 1024
 )
 
 func main() {

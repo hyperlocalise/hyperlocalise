@@ -82,6 +82,7 @@ func (api *publicFilesAPI) register(mux *http.ServeMux) {
 		timeout := route.timeout
 		mux.Handle(route.pattern, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
+			extendWriteDeadline(w, timeout)
 			ctx, cancel := context.WithTimeout(r.Context(), timeout)
 			defer cancel()
 			protected.ServeHTTP(w, r.WithContext(ctx))
