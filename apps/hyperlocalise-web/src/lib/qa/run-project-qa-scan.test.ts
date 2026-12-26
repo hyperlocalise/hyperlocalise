@@ -14,6 +14,7 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
+import { MockLanguageModelV3 } from "ai/test";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -71,6 +72,7 @@ import { err } from "@/lib/primitives/result/results";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 import { hyperlocaliseManagedGatewayModelId } from "@/lib/providers/language-model";
+import * as organizationLanguageModel from "@/lib/providers/organization-language-model";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 
@@ -2685,6 +2687,135 @@ describe("quality estimation", () => {
       .from(schema.translationQaFindings)
       .where(eq(schema.translationQaFindings.id, older!.id));
     expect(olderRow?.status).toBe("open");
+  });
+
+  it("does not call a model without AI credit, and keeps earlier estimates and findings", async () => {
+    const { organization, project, runId, keyId } = await setUpEstimatedProject();
+    const input = { runId, organizationId: organization.id, projectId: project.id };
+    await estimateTranslationQaQualityPage({
+      ...input,
+      afterTranslationId: null,
+      generate: scoringModel(),
+    });
+    await completeTranslationQaScan(input);
+    await db
+      .update(schema.projectTranslations)
+      .set({ text: "Nehmen Sie heute 3 Tabletten" })
+      .where(eq(schema.projectTranslations.translationKeyId, keyId("dose")));
+    const next = await claimTranslationQaRun({
+      organizationId: organization.id,
+      projectId: project.id,
+      trigger: "manual",
+    });
+    if (!next.ok) throw new Error("expected claimed run");
+
+    const allowed = vi
+      .spyOn(aiFeatures, "ensureAiFeaturesAllowed")
+      .mockResolvedValue(err({ code: "ai_credit_exhausted", message: "No AI credit left" }));
+    const generate = scoringModel();
+    const decide = vi.fn<QeDecide>();
+    try {
+      await estimateTranslationQaQualityPage({
+        ...input,
+        runId: next.runId,
+        afterTranslationId: null,
+        generate,
+        decide,
+      });
+    } finally {
+      allowed.mockRestore();
+    }
+    await completeTranslationQaScan({ ...input, runId: next.runId });
+
+    expect(generate).not.toHaveBeenCalled();
+    expect(decide).not.toHaveBeenCalled();
+    const [completed] = await db
+      .select({
+        status: schema.translationQaRuns.status,
+        summary: schema.translationQaRuns.summary,
+      })
+      .from(schema.translationQaRuns)
+      .where(eq(schema.translationQaRuns.id, next.runId));
+    expect(completed).toMatchObject({
+      status: "succeeded",
+      summary: { estimationIncomplete: true, estimation: { segmentCount: 2, estimatedCount: 1 } },
+    });
+    const older = await db
+      .select({ status: schema.translationQaFindings.status })
+      .from(schema.translationQaFindings)
+      .where(eq(schema.translationQaFindings.runId, runId));
+    expect(older).toEqual([{ status: "open" }]);
+  });
+
+  it("does not check AI credit when every estimate is still valid", async () => {
+    const { organization, project, runId } = await setUpEstimatedProject();
+    const page = {
+      runId,
+      organizationId: organization.id,
+      projectId: project.id,
+      afterTranslationId: null,
+    };
+    await estimateTranslationQaQualityPage({ ...page, generate: scoringModel() });
+    const allowed = vi.spyOn(aiFeatures, "ensureAiFeaturesAllowed");
+    try {
+      await estimateTranslationQaQualityPage({ ...page, generate: scoringModel() });
+      expect(allowed).not.toHaveBeenCalled();
+    } finally {
+      allowed.mockRestore();
+    }
+  });
+
+  it.each([
+    { code: "ai_credit_exhausted" as const, asked: 1 },
+    { code: "ai_features_required" as const, asked: 0 },
+  ])("asks the workspace's own model $asked times after $code", async ({ code, asked }) => {
+    const { organization, project, runId } = await setUpEstimatedProject();
+    const model = new MockLanguageModelV3({
+      doGenerate: async ({ prompt }) => {
+        const text = prompt.flatMap(({ content }) =>
+          typeof content === "string"
+            ? [content]
+            : content.flatMap((part) => (part.type === "text" ? [part.text] : [])),
+        );
+        const answer = await scoringModel()({ prompt: text.join("") });
+        return {
+          content: [{ type: "text", text: JSON.stringify(answer) }],
+          finishReason: { unified: "stop", raw: undefined },
+          usage: {
+            inputTokens: { total: 4, noCache: 4, cacheRead: undefined, cacheWrite: undefined },
+            outputTokens: { total: 2, text: 2, reasoning: undefined },
+          },
+          warnings: [],
+        };
+      },
+    });
+    const resolved = vi
+      .spyOn(organizationLanguageModel, "resolveHyperlocaliseAgentLanguageModel")
+      .mockResolvedValue({ model, modelId: "openai/own-model", source: "openai" });
+    const allowed = vi
+      .spyOn(aiFeatures, "ensureAiFeaturesAllowed")
+      .mockResolvedValue(err({ code, message: "Refused" }));
+    const decide = vi.fn<QeDecide>();
+    try {
+      await estimateTranslationQaQualityPage({
+        runId,
+        organizationId: organization.id,
+        projectId: project.id,
+        afterTranslationId: null,
+        decide,
+      });
+    } finally {
+      resolved.mockRestore();
+      allowed.mockRestore();
+    }
+    // The classifier always runs on our gateway, so it would spend AI credit.
+    expect(decide).not.toHaveBeenCalled();
+    expect(model.doGenerateCalls).toHaveLength(asked);
+    const [run] = await db
+      .select({ summary: schema.translationQaRuns.summary })
+      .from(schema.translationQaRuns)
+      .where(eq(schema.translationQaRuns.id, runId));
+    expect(run?.summary.estimationIncomplete ?? false).toBe(asked === 0);
   });
 
   it("does nothing when the check is off", async () => {

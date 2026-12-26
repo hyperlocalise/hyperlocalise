@@ -101,9 +101,20 @@ func (api *editorCatAPI) loadConcordance(r *http.Request, actor editorCatActor, 
 			memoryMatches[i].TargetText, memoryMatches[i].OriginalTargetText = adapted, match.TargetText
 		}
 	}
+	// Parts of the string help only when no match covers all of it.
+	fragments := []editorCatMemoryFragment{}
+	if !slices.ContainsFunc(memoryMatches, func(match editorCatMemoryMatch) bool {
+		return match.MatchPercent >= editorCatExactMatchPercent
+	}) {
+		fragments, err = findEditorCatMemoryFragments(r.Context(), api.Pool, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText)
+		if err != nil {
+			return nil, 0, err
+		}
+	}
 	return map[string]any{"concordance": map[string]any{
-		"glossaryTerms":            glossaryTerms,
-		"translationMemoryMatches": memoryMatches,
+		"glossaryTerms":              glossaryTerms,
+		"translationMemoryMatches":   memoryMatches,
+		"translationMemoryFragments": fragments,
 	}}, 200, nil
 }
 
