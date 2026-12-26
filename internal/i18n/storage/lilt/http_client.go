@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -142,9 +143,7 @@ func (c *HTTPClient) do(ctx context.Context, method, path string, header http.He
 	if err != nil {
 		return nil, fmt.Errorf("build request: %w", err)
 	}
-	for name, values := range header {
-		req.Header[name] = values
-	}
+	maps.Copy(req.Header, header)
 	// LILT takes the API key as both the user name and the password.
 	req.SetBasicAuth(c.token, c.token)
 	resp, err := c.http.Do(req)

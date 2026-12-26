@@ -20,7 +20,7 @@ func BenchmarkPOParser(b *testing.B) {
 func BenchmarkPOMarshal(b *testing.B) {
 	content := generateLargePO(1000)
 	values := map[string]string{}
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		values[fmt.Sprintf("key%d", i)] = fmt.Sprintf("value%d-translated", i)
 	}
 
@@ -34,7 +34,7 @@ func BenchmarkPOMarshal(b *testing.B) {
 func generateLargePO(n int) []byte {
 	var sb strings.Builder
 	sb.WriteString("msgid \"\"\nmsgstr \"\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\n")
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&sb, "msgid \"key%d\"\n", i)
 		fmt.Fprintf(&sb, "msgstr \"value%d\"\n\n", i)
 	}

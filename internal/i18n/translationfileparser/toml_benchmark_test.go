@@ -30,7 +30,7 @@ func BenchmarkTOMLMarshal(b *testing.B) {
 // generateLargeTOML builds a go-i18n style file with ten keys per table.
 func generateLargeTOML(n int) []byte {
 	var sb strings.Builder
-	for i := 0; i < n; i++ {
+	for i := range n {
 		if i%10 == 0 {
 			fmt.Fprintf(&sb, "\n[section%d]\n# Strings for section %d\n", i/10, i/10)
 		}

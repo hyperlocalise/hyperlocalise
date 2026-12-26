@@ -101,10 +101,7 @@ func phpArrayEntryCapacityHint(content []byte) int {
 	// => inside string literals and comments. Cap against a size-based hint so a
 	// single large value cannot drive eager slice/map allocation toward len/2.
 	delimiterCount := bytes.Count(content, []byte("=>"))
-	sizeHint := len(content) / 32
-	if sizeHint < phpArrayEntryMinCapacity {
-		sizeHint = phpArrayEntryMinCapacity
-	}
+	sizeHint := max(len(content)/32, phpArrayEntryMinCapacity)
 	if delimiterCount < phpArrayEntryMinCapacity {
 		return phpArrayEntryMinCapacity
 	}

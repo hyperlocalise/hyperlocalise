@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 // PowerPoint decks (.pptx) are read one slide at a time in presentation order.
@@ -211,16 +212,16 @@ func buildPPTXParagraph(paragraph *ooxmlParagraph) {
 			paragraph.tail = append(paragraph.tail, child)
 		case "r":
 			var props []byte
-			text := ""
+			var text strings.Builder
 			for _, c := range child.children {
 				switch {
 				case c.is(ooxmlNamespaceDrawing, "rPr"):
 					props = c.raw()
 				case c.is(ooxmlNamespaceDrawing, "t"):
-					text += decodeOOXMLText(c.inner())
+					text.WriteString(decodeOOXMLText(c.inner()))
 				}
 			}
-			paragraph.addText(normalizeOOXMLSourceRunText(text), props, nil, false)
+			paragraph.addText(normalizeOOXMLSourceRunText(text.String()), props, nil, false)
 		case "br":
 			paragraph.addText(ooxmlLineBreak, nil, nil, true)
 		default:

@@ -30,10 +30,7 @@ func elideInvariantDebugString(s string, maxRunes int) string {
 func firstDiffWindow(a, b string, radius int) string {
 	ar := []rune(a)
 	br := []rune(b)
-	limit := len(ar)
-	if len(br) < limit {
-		limit = len(br)
-	}
+	limit := min(len(br), len(ar))
 	idx := 0
 	for idx < limit && ar[idx] == br[idx] {
 		idx++

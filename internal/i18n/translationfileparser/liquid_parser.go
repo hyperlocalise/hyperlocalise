@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"html"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -114,9 +115,7 @@ func MarshalLiquidWithTargetFallback(sourceTemplate, targetTemplate []byte, valu
 	}
 
 	merged := make(map[string]string, len(values)+len(targetParts))
-	for key, value := range values {
-		merged[key] = value
-	}
+	maps.Copy(merged, values)
 	targetIndex := 0
 	for _, part := range sourceDoc.htmlDoc.parts {
 		if part.key == "" {
@@ -259,7 +258,7 @@ func liquidPlaceholderToken(index int, literal string) string {
 
 	var tokBuf [48]byte
 	n := copy(tokBuf[:], "\x1eHLLQPH_")
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		b := sum[i]
 		tokBuf[n] = hexDigits[b>>4]
 		tokBuf[n+1] = hexDigits[b&0x0f]
@@ -396,7 +395,7 @@ func equalFoldASCIIBytes(b []byte, s string) bool {
 	if len(b) != len(s) {
 		return false
 	}
-	for i := 0; i < len(b); i++ {
+	for i := range b {
 		c1 := b[i]
 		c2 := s[i]
 		if c1 >= 'A' && c1 <= 'Z' {

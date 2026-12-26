@@ -280,8 +280,7 @@ func ParseCSV(content string) ([]Candidate, []Issue) {
 	rows, err := reader.ReadAll()
 	if err != nil {
 		message := "The file is not valid CSV."
-		var parseErr *csv.ParseError
-		if errors.As(err, &parseErr) {
+		if parseErr, ok := errors.AsType[*csv.ParseError](err); ok {
 			message = fmt.Sprintf("The file is not valid CSV: line %d has a misplaced or unclosed quote.", parseErr.Line)
 		}
 		return nil, []Issue{{Severity: "error", Code: "invalid_csv", Message: message}}

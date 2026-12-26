@@ -127,7 +127,7 @@ func existingEntriesFor(candidates []Candidate) (map[string]ExistingEntry, map[s
 
 func generateBenchmarkCandidates(n int, withKeys bool) []Candidate {
 	out := make([]Candidate, 0, n)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		candidate := Candidate{
 			SourceLocale: "en",
 			TargetLocale: "fr-FR",
@@ -151,7 +151,7 @@ func generateBenchmarkTMX(n int) string {
 	var sb strings.Builder
 	sb.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
 	sb.WriteString(`<tmx version="1.4"><header creationtool="bench" segtype="sentence" o-tmf="none" adminlang="en" srclang="en" datatype="plaintext"/>` + "\n<body>\n")
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&sb, `<tu tuid="unit-%d"><prop type="x-context">screen %d</prop>`, i, i)
 		fmt.Fprintf(&sb, `<tuv xml:lang="en"><seg>Save your changes &amp; continue to step %d</seg></tuv>`, i)
 		fmt.Fprintf(&sb, `<tuv xml:lang="fr-FR"><seg>Enregistrez vos modifications et passez à l'étape %d</seg></tuv>`, i)
@@ -165,7 +165,7 @@ func generateBenchmarkTMX(n int) string {
 func generateBenchmarkCSV(n int) string {
 	var sb strings.Builder
 	sb.WriteString("\ufeffsource_locale,target_locale,source_text,target_text,match_score\r\n")
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&sb, "en,fr-FR,\"Save your changes, then continue to step %d\",\"Enregistrez, puis passez à l'étape %d\",%d\r\n", i, i, 80+i%21)
 	}
 	return sb.String()
