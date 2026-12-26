@@ -78,6 +78,8 @@ const DETAILS_TAB_VIEWS: Record<ContentEditorDetailsTab, ContentEditorViewId> = 
 export type ContentEditorWorkspaceUiStoreDeps = {
   /** The dockable layout; while its host is on screen, the panels live in its model. */
   layout?: ContentEditorLayoutStore;
+  /** Brings up the search box in a narrow workspace, which docks no panels. */
+  showCompactSearch?: () => void;
 };
 
 export class ContentEditorWorkspaceUiStore {
@@ -96,6 +98,7 @@ export class ContentEditorWorkspaceUiStore {
   /** Today's left file tree pane is collapsed to zero width. */
   private fixedFilesPanelCollapsed = readCatFilesPanelCollapsed();
   private readonly layout: ContentEditorLayoutStore | null;
+  private readonly showCompactSearch: (() => void) | null;
   /** Tab the Details panel shows when it is open. */
   detailsTab: ContentEditorDetailsTab = "details";
   /** Kinds of entry the Activity tab shows; kept while moving between strings. */
@@ -151,7 +154,12 @@ export class ContentEditorWorkspaceUiStore {
 
   constructor(deps: ContentEditorWorkspaceUiStoreDeps = {}) {
     this.layout = deps.layout ?? null;
-    makeAutoObservable<this, "layout">(this, { layout: false }, { autoBind: true });
+    this.showCompactSearch = deps.showCompactSearch ?? null;
+    makeAutoObservable<this, "layout" | "showCompactSearch">(
+      this,
+      { layout: false, showCompactSearch: false },
+      { autoBind: true },
+    );
   }
 
   /** The docked layout while its host is on screen; the panels are its sidebars then. */
@@ -319,6 +327,7 @@ export class ContentEditorWorkspaceUiStore {
   /** Opens the details panel on the translation memory search, prefilled with `query`. */
   requestTmSearch(query: string) {
     this.openDetailsTab("details");
+    this.showCompactSearch?.();
     this.tmSearchRequest = { query, nonce: (this.tmSearchRequest?.nonce ?? 0) + 1 };
   }
 

@@ -27,6 +27,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
+import { PLURAL_FORM_FIELD_ATTRIBUTE } from "@/packages/content-editor/translating-plurals/plural-form-field";
 import { contentEditorPluralFormsMessages as messages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import {
   ContentEditorPluralFormFindings,
@@ -105,6 +106,7 @@ function StackedForm({
       </Text>
       <textarea
         id={fieldId}
+        {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
         ref={fieldRef}
         dir="auto"
         lang={contentLang(state.locale)}
