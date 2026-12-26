@@ -175,7 +175,8 @@ describe("FileRow", () => {
 
 it("formats file sizes", () => {
   const intl = createIntl({ locale: "en", onError: () => {} });
-  expect([0, 512, 1024, 25 * 1024 ** 2, 3 * 1024 ** 4].map((n) => formatFileSize(intl, n))).toEqual(
-    ["0 B", "512 B", "1 KB", "25 MB", "3072 GB"],
-  );
+  // Part of a small file can be less than one byte.
+  expect(
+    [0, 0.75, 512, 1024, 25 * 1024 ** 2, 3 * 1024 ** 4].map((n) => formatFileSize(intl, n)),
+  ).toEqual(["0 B", "0 B", "512 B", "1 KB", "25 MB", "3072 GB"]);
 });
