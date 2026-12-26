@@ -17,7 +17,7 @@ import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { FailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import {
   ArrowSquareOutIcon,
@@ -41,6 +41,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SidePanel, useRoomBeside } from "@/components/ui/side-panel";
 import {
   StatusPanelProperties,
   StatusPanelProperty,
@@ -161,6 +162,10 @@ export const IssueDetailView = observer(function IssueDetailView({
 }) {
   const intl = useIntl();
   const isPhone = useIsPhone();
+  const room = useRoomBeside();
+  // Where the panel covers the query, it starts closed, whatever was chosen on a wider screen.
+  const [slidesOver, setSlidesOver] = useState(false);
+  const panelOpen = room ? sidebarOpen : slidesOver;
   const discussionRef = useRef<HTMLDivElement>(null);
   const writeComment = () => {
     const field = discussionRef.current?.querySelector<HTMLElement>(
@@ -180,7 +185,7 @@ export const IssueDetailView = observer(function IssueDetailView({
   const sidebarColumns = columns.filter(isSidebarCustomColumn);
   const failureAt = (field: string) => (failedField === field ? failure : null);
   const sidebarToggleLabel = intl.formatMessage(
-    sidebarOpen ? messages.collapseSidebar : messages.expandSidebar,
+    panelOpen ? messages.collapseSidebar : messages.expandSidebar,
   );
   // The side panel shows a plain web link itself.
   const linkKind = issue.linkKind === "url" ? null : issue.linkKind;
@@ -307,7 +312,7 @@ export const IssueDetailView = observer(function IssueDetailView({
     <>
       <div
         className={cn(
-          "grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden lg:grid-rows-none",
+          "grid h-full min-h-0 flex-1 overflow-hidden",
           sidebarOpen ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : "lg:grid-cols-[minmax(0,1fr)]",
         )}
         aria-busy={isSaving}
@@ -370,9 +375,11 @@ export const IssueDetailView = observer(function IssueDetailView({
                         variant="ghost"
                         size="icon-sm"
                         aria-label={sidebarToggleLabel}
-                        aria-expanded={sidebarOpen}
-                        aria-controls={sidebarId}
-                        onClick={() => onSidebarOpenChange(!sidebarOpen)}
+                        aria-expanded={panelOpen}
+                        aria-controls={room ? sidebarId : undefined}
+                        onClick={() =>
+                          room ? onSidebarOpenChange(!sidebarOpen) : setSlidesOver(true)
+                        }
                       />
                     }
                   >
@@ -398,7 +405,7 @@ export const IssueDetailView = observer(function IssueDetailView({
               {issue.title}
             </Title>
           )}
-          {failureAt("title") ?? (sidebarOpen || isPhone ? null : sidebarFailure)}
+          {failureAt("title") ?? (panelOpen || isPhone ? null : sidebarFailure)}
           {isPhone ? <Box>{facts}</Box> : null}
 
           <Box position="relative">
@@ -521,20 +528,22 @@ export const IssueDetailView = observer(function IssueDetailView({
         </Box>
 
         {isPhone ? null : (
-          <aside
+          <SidePanel
             id={sidebarId}
-            className={cn(
-              // Below the query on small screens, so it must leave the query itself room to scroll.
-              "flex min-h-0 flex-col border-t border-border max-lg:max-h-[50dvh] lg:border-t-0 lg:border-s",
-              !sidebarOpen && "lg:hidden",
-            )}
+            label={intl.formatMessage(messages.properties)}
+            open={panelOpen}
+            onClose={() => setSlidesOver(false)}
           >
-            <ScrollArea>
-              <Box display="flex" flexDirection="column" spacing="0.5u" padding="2u">
-                {facts}
-              </Box>
-            </ScrollArea>
-          </aside>
+            {room ? (
+              <ScrollArea>
+                <Box display="flex" flexDirection="column" spacing="0.5u" padding="2u">
+                  {facts}
+                </Box>
+              </ScrollArea>
+            ) : (
+              facts
+            )}
+          </SidePanel>
         )}
       </div>
       {isPhone ? (

@@ -586,6 +586,10 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
           : undefined
       }
       itemHref={itemHref}
+      listHref={`/org/${organizationSlug}/inbox`}
+      itemOpen={Boolean(
+        store.pendingSelection || composeNew || urlConversationId || urlNotificationId,
+      )}
       notifications={notifications}
       notificationsIsError={notificationsQuery.isError}
       notificationsIsLoading={notificationsQuery.isLoading}

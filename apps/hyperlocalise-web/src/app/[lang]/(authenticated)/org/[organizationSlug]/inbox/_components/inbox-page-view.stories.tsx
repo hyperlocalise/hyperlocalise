@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type CSSProperties } from "react";
+import { AppShellStoryFrame } from "@/components/app-shell/app-shell.stories.fixture";
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, fn, userEvent, within } from "storybook/test";
@@ -48,19 +49,18 @@ const meta = {
   component: InboxPageView,
   parameters: {
     layout: "fullscreen",
+    nextjs: { appDirectory: true, navigation: { pathname: "/org/acme/inbox" } },
   },
   decorators: [
     (Story) => (
-      <div
-        className="flex h-[40rem] min-h-0 flex-col overflow-hidden"
-        style={{ "--app-shell-content-height": "40rem" } as CSSProperties}
-      >
+      <AppShellStoryFrame>
         <Story />
-      </div>
+      </AppShellStoryFrame>
     ),
   ],
   args: {
     organizationSlug: "acme",
+    listHref: "/org/acme/inbox",
     currentUser: currentUserFixture,
     conversations: conversationsFixture,
     conversationsIsLoading: false,
@@ -172,6 +172,11 @@ export const MixedConversationAndNotifications: Story = {
     await userEvent.click(canvas.getByRole("radio", { name: "Needs you 1" }));
     await expect(await canvas.findByText("Can you review the CTA wording?")).toBeInTheDocument();
   },
+};
+
+/** Nobody chose an item yet: a small screen shows the list, a computer also the first item. */
+export const NothingChosen: Story = {
+  args: { ...MixedConversationAndNotifications.args, itemOpen: false },
 };
 
 export const LoadingConversations: Story = {
