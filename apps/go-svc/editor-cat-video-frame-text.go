@@ -77,14 +77,14 @@ func (api *editorCatAPI) postProjectVideoFrameText(w http.ResponseWriter, r *htt
 		return
 	}
 	scope := irisOrgScope{OrganizationID: actor.OrganizationID, UserID: actor.UserID, Role: actor.Role}
-	chargeFrame := func(feature, model string, input, output int) {
+	chargeFrame := func(feature string, usage irisTokenUsage) {
 		api.ai.charge(ctx, scope, irisCharge{
 			OperationKey: irisOperationKey("editor-cat-video-frame-text:" + file.ID),
 			Source:       "image_text_extraction",
 			Track: autumn.TrackTokensRequest{
-				ModelID:      model,
-				InputTokens:  input,
-				OutputTokens: output,
+				ModelID:      usage.Model,
+				InputTokens:  usage.InputTokens,
+				OutputTokens: usage.OutputTokens,
 				Properties: map[string]any{
 					"feature":    feature,
 					"user_id":    actor.UserID,
@@ -92,6 +92,7 @@ func (api *editorCatAPI) postProjectVideoFrameText(w http.ResponseWriter, r *htt
 					"file_id":    file.ID,
 				},
 			},
+			Records: meterForProject(project.ID, "file", file.ID, irisTokenRecords(meterAgentTokens, usage)),
 		})
 	}
 	// Behind EDITOR_CAT_FRAME_TEXT_GATE: a cheap decision call says whether
@@ -101,7 +102,7 @@ func (api *editorCatAPI) postProjectVideoFrameText(w http.ResponseWriter, r *htt
 		decider, _ := api.ai.text.(irisDecider)
 		hasText, decision, decided := irisFrameHasText(ctx, decider, irisProviderInput{Role: "image", Bytes: content, ContentType: "image/png"})
 		if decision.Model != "" {
-			chargeFrame("video_frame_text_gate", decision.Usage.Model, decision.Usage.InputTokens, decision.Usage.OutputTokens)
+			chargeFrame("video_frame_text_gate", decision.Usage)
 		}
 		if decided && !hasText {
 			editorJSON(ctx, w, http.StatusOK, map[string]any{
@@ -119,7 +120,7 @@ func (api *editorCatAPI) postProjectVideoFrameText(w http.ResponseWriter, r *htt
 		writeEditorCatError(w, r, "extract", err)
 		return
 	}
-	chargeFrame("video_frame_text_extraction", reply.Model, reply.InputTokens, reply.OutputTokens)
+	chargeFrame("video_frame_text_extraction", reply.usage())
 	editorJSON(ctx, w, http.StatusOK, map[string]any{
 		"frameText": map[string]any{
 			"timestamp": body.Timestamp,

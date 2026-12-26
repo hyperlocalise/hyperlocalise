@@ -16,6 +16,7 @@ go_library(
         "fail.go",
         "followup.go",
         "lifecycle.go",
+        "meter.go",
         "provenance.go",
         "usage.go",
     ],
@@ -28,10 +29,13 @@ go_library(
         "//internal/i18n/translationfileparser",
         "//internal/i18n/translator",
         "//internal/jobwrite",
+        "//internal/meter",
         "//internal/nativejob",
+        "//proto/billing/v1:billing",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgconn",
+        "@org_golang_google_protobuf//types/known/timestamppb",
     ],
 )
 
@@ -39,10 +43,12 @@ go_integration_test(
     name = "joblifecycle_test",
     srcs = [
         "aigate_test.go",
+        "billing-end-to-end_test.go",
         "aipolicy_test.go",
         "cause_test.go",
         "lifecycle_integration_test.go",
         "lifecycle_test.go",
+        "meter_test.go",
     ],
     embed = [":joblifecycle"],
     deps = [
@@ -52,8 +58,12 @@ go_integration_test(
         "//internal/objectstore/memory",
         "//internal/storedfile",
         "//internal/testenv",
+        "//proto/billing/v1:billing",
         "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgxpool",
         "@com_github_stretchr_testify//require",
+        "@org_golang_google_protobuf//encoding/protojson",
+        "@org_golang_google_protobuf//proto",
     ],
 )

@@ -78,6 +78,7 @@ describe("executeVisualWorkflowNode AI step metering", () => {
     expect(mocks.trackAiCallTokenUsage).toHaveBeenCalledWith({
       organizationId,
       source: "visual_workflow_ai_step",
+      lineItemId: "ai.agent.tokens",
       tokenUsage: usage,
       modelId: "openai/gpt-6-luna",
       credentialSource: "gateway",
@@ -246,7 +247,8 @@ describe("executeVisualWorkflowNode AI agent setup", () => {
 
   it("counts the tokens of every step of a tool loop", async () => {
     const totalUsage = { inputTokens: 2000, outputTokens: 300, totalTokens: 2300 };
-    mocks.generateText.mockResolvedValue({ text: "Done", usage, totalUsage });
+    // AI SDK 7 reports the total as `usage`, with `totalUsage` as its older name.
+    mocks.generateText.mockResolvedValue({ text: "Done", usage: totalUsage, totalUsage });
 
     await run({ tools: ["fetch_url"] });
 

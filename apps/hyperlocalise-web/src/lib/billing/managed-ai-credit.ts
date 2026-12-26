@@ -24,7 +24,7 @@ const AUTUMN_API_VERSION = "2.3.0";
 
 export type AiCreditCredentialSource = "gateway" | "byok";
 
-export type AiCreditTokenUsage = {
+export type AiCreditTokenPools = {
   inputTokens: number;
   outputTokens: number;
   cacheReadTokens?: number;
@@ -32,7 +32,15 @@ export type AiCreditTokenUsage = {
   reasoningTokens?: number;
   audioInputTokens?: number;
   audioOutputTokens?: number;
+};
+
+export type AiCreditTokenUsage = AiCreditTokenPools & {
   totalTokens: number;
+  /**
+   * The single model calls whose own prompt was long, already counted in the totals above. The
+   * meter prices them apart. Usage without it is taken as many calls with short prompts.
+   */
+  longCalls?: AiCreditTokenPools[];
 };
 
 export type ManagedAiCreditError = {

@@ -368,6 +368,8 @@ func TestReportingAiUsagePlacesEachSourceInItsAreaAndChannel(t *testing.T) {
 		{"email_image_localization", "", "images_and_video"},
 		{"contentful_image_localization", "", "images_and_video"},
 		{"project_image_variant", "", "images_and_video"},
+		{"guideline_check", "", "review_and_qa"},
+		{"guideline_explain", "", "review_and_qa"},
 		{"ux_audit", "", "review_and_qa"},
 		{"image_text_extraction", "", "images_and_video"},
 		{"iris_image_generation", "", "images_and_video"},

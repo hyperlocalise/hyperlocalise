@@ -28,6 +28,10 @@ const (
 	// The reasoning model must support strict json_schema structured output.
 	defaultGuidelineCheckModel = "openai/gpt-6-luna"
 	guidelineExplainMinCredit  = 0.01
+	// guidelineExplainSource names an explanation's charge in the usage ledger.
+	guidelineExplainSource = "guideline_explain"
+	// guidelineCheckSource names a check's charge there.
+	guidelineCheckSource = "guideline_check"
 )
 
 func setGuidelineCheckWriteDeadline(w http.ResponseWriter) {
@@ -40,7 +44,7 @@ func setGuidelineCheckWriteDeadline(w http.ResponseWriter) {
 type guidelineCheckMeter interface {
 	Check(context.Context, autumn.CheckRequest) (autumn.CheckResponse, error)
 	Track(context.Context, autumn.TrackRequest) error
-	TrackTokens(context.Context, autumn.TrackTokensRequest) error
+	TrackTokensCharged(context.Context, autumn.TrackTokensRequest) (autumn.TrackTokensResponse, error)
 }
 
 type guidelineChecker interface {
@@ -53,6 +57,8 @@ type guidelineCheckAPI struct {
 	checker   guidelineChecker
 	// A nil meter skips billing, for local development without Autumn.
 	meter guidelineCheckMeter
+	// usageBilling is the flag for the new billing; nil charges the old way.
+	usageBilling usageBillingFlag
 }
 
 type guidelineCheckPayload struct {
@@ -264,10 +270,16 @@ func (api *guidelineCheckAPI) evaluate(ctx context.Context, organizationID strin
 	}
 
 	units := float64(len(request.Segments))
+	// Set only when the model is about to be called, and used for its charge too.
+	metered := false
 	started := time.Now()
 	result, err := api.checker.CheckBeforeModel(ctx, scope, request, func(ctx context.Context) error {
 		if api.meter == nil {
 			return nil
+		}
+		metered = usageBillingEnabled(ctx, api.usageBilling, organizationID)
+		if metered {
+			return api.requireCredit(ctx, organizationID, "guideline_check_limit_check_failed")
 		}
 		allowance, err := api.meter.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.GuidelineChecks, RequiredBalance: &units})
 		if err != nil {
@@ -287,13 +299,7 @@ func (api *guidelineCheckAPI) evaluate(ctx context.Context, organizationID strin
 		"cache_hit", result.Cached, "duration_ms", time.Since(started).Milliseconds())
 
 	if result.ModelInvoked && api.meter != nil {
-		trackCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-		defer cancel()
-		if err := api.meter.Track(trackCtx, autumn.TrackRequest{
-			CustomerID: organizationID, FeatureID: autumn.GuidelineChecks, Value: units, IdempotencyKey: uuid.NewString(),
-		}); err != nil {
-			slog.WarnContext(ctx, "guideline_check_usage_track_failed", "organization_id", organizationID, "error", err)
-		}
+		api.chargeCheck(ctx, organizationID, scope.ProjectID, units, result, metered)
 	}
 
 	if autoExplain {
@@ -388,34 +394,99 @@ func (api *guidelineCheckAPI) runExplainModel(ctx context.Context, organizationI
 		if api.meter == nil {
 			return nil
 		}
-		required := guidelineExplainMinCredit
-		allowance, err := api.meter.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.AITokens, RequiredBalance: &required})
-		if err != nil {
-			return knowledgeMemoryFailure(503, "guideline_explain_limit_check_failed", "Unable to verify AI credit")
-		}
-		if !allowance.Allowed {
-			return knowledgeMemoryFailure(402, "ai_credit_exhausted", "Your workspace has used all of its AI credit. Change your plan on the Billing page, or wait for your AI credit to renew.")
-		}
-		return nil
+		return api.requireCredit(ctx, organizationID, "guideline_explain_limit_check_failed")
 	})
 	if err != nil {
 		return check.Result{}, err
 	}
 	if result.ModelInvoked && api.meter != nil && (result.InputTokens > 0 || result.OutputTokens > 0) {
-		trackCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-		defer cancel()
-		if err := api.meter.TrackTokens(trackCtx, autumn.TrackTokensRequest{
-			CustomerID:   organizationID,
-			FeatureID:    autumn.AITokens,
-			ModelID:      result.Model,
-			InputTokens:  result.InputTokens,
-			OutputTokens: result.OutputTokens,
-			Properties:   map[string]any{"feature": "guideline_explain"},
-		}); err != nil {
-			slog.WarnContext(ctx, "guideline_explain_usage_track_failed", "organization_id", organizationID, "error", err)
-		}
+		api.chargeExplain(ctx, organizationID, scope.ProjectID, result)
 	}
 	return result, nil
+}
+
+// requireCredit refuses the work when the workspace has no AI credit left. failureCode is for when
+// Autumn can't tell.
+func (api *guidelineCheckAPI) requireCredit(ctx context.Context, organizationID, failureCode string) error {
+	required := guidelineExplainMinCredit
+	allowance, err := api.meter.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.AITokens, RequiredBalance: &required})
+	if err != nil {
+		return knowledgeMemoryFailure(503, failureCode, "Unable to verify AI credit")
+	}
+	if !allowance.Allowed {
+		return knowledgeMemoryFailure(402, "ai_credit_exhausted", "Your workspace has used all of its AI credit. Change your plan on the Billing page, or wait for your AI credit to renew.")
+	}
+	return nil
+}
+
+func (api *guidelineCheckAPI) usagePool() dictionaryPool {
+	if api.knowledge == nil || api.knowledge.workspace == nil {
+		return nil
+	}
+	return api.knowledge.workspace.pool
+}
+
+// chargeCheck charges a check. With the new billing, the billing service charges the classifier's tokens. Before
+// that, the checked segments count toward the plan's weekly allowance.
+func (api *guidelineCheckAPI) chargeCheck(ctx context.Context, organizationID, projectID string, segments float64, result check.Result, metered bool) {
+	chargeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), irisChargeTimeout)
+	defer cancel()
+	usage := irisTokenUsage{Model: result.Model, InputTokens: result.InputTokens, OutputTokens: result.OutputTokens}
+	dimensions := map[string]any{"segments": segments}
+	if projectID != "" {
+		dimensions["project_id"] = projectID
+	}
+	charge := irisCharge{
+		OperationKey: irisOperationKey(guidelineCheckSource),
+		Source:       guidelineCheckSource,
+		Track:        autumn.TrackTokensRequest{ModelID: usage.Model, InputTokens: usage.InputTokens, OutputTokens: usage.OutputTokens},
+		Dimensions:   dimensions,
+		Records:      meterForProject(projectID, "", "", irisTokenRecords(meterAgentTokens, usage)),
+		MeterRowOnly: true,
+	}
+	if len(charge.Records) == 0 {
+		slog.WarnContext(ctx, "guideline_check_usage_missing", "organization_id", organizationID, "model", result.Model)
+	}
+	// Without records, or when the meter fails, this answers chargeOldWay and has logged why.
+	outcome, _ := usageCharger{meter: api.meter, pool: api.usagePool(), metered: metered}.recordCharge(chargeCtx, irisOrgScope{OrganizationID: organizationID}, charge)
+	if outcome == chargeDone {
+		return
+	}
+	if err := api.meter.Track(chargeCtx, autumn.TrackRequest{
+		CustomerID: organizationID, FeatureID: autumn.GuidelineChecks, Value: segments, IdempotencyKey: uuid.NewString(),
+	}); err != nil {
+		slog.WarnContext(ctx, "guideline_check_usage_track_failed", "organization_id", organizationID, "error", err)
+	}
+}
+
+// chargeExplain charges an explanation's tokens. It has a usage row only with the new
+// billing, because it never had one before.
+func (api *guidelineCheckAPI) chargeExplain(ctx context.Context, organizationID, projectID string, result check.Result) {
+	charger := usageCharger{meter: api.meter, pool: api.usagePool(), metered: usageBillingEnabled(ctx, api.usageBilling, organizationID)}
+	usage := irisTokenUsage{
+		Model: result.Model, InputTokens: result.InputTokens, OutputTokens: result.OutputTokens,
+		Details: irisTokenDetails{CacheReadTokens: result.Details.CachedTokens, ReasoningTokens: result.Details.ReasoningTokens},
+	}
+	if strings.HasPrefix(result.Details.ResponseID, irisGenerationIDPrefix) {
+		usage.Details.GenerationID = result.Details.ResponseID
+	}
+	dimensions := map[string]any{}
+	if projectID != "" {
+		dimensions["project_id"] = projectID
+	}
+	charger.charge(ctx, irisOrgScope{OrganizationID: organizationID}, irisCharge{
+		OperationKey: irisOperationKey(guidelineExplainSource),
+		Source:       guidelineExplainSource,
+		Track: autumn.TrackTokensRequest{
+			ModelID:      usage.Model,
+			InputTokens:  usage.InputTokens,
+			OutputTokens: usage.OutputTokens,
+			Properties:   map[string]any{"feature": guidelineExplainSource},
+		},
+		Dimensions:   dimensions,
+		Records:      meterForProject(projectID, "", "", irisTokenRecords(meterAgentTokens, usage)),
+		MeterRowOnly: true,
+	})
 }
 
 func (api *guidelineCheckAPI) checkFailure(ctx context.Context, organizationID, projectID string, segments int, err error) (int, any, error) {

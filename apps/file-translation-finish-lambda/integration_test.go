@@ -115,6 +115,7 @@ func seedFinish(t *testing.T, segments map[string][][3]string) *finishFixture {
 	t.Cleanup(func() {
 		ctx := context.Background()
 		_, _ = pool.Exec(ctx, `delete from usage_events where organization_id = $1`, f.orgID)
+		_, _ = pool.Exec(ctx, `delete from usage_outbox where organization_id = $1`, f.orgID)
 		_, _ = pool.Exec(ctx, `delete from jobs where organization_id = $1`, f.orgID)
 		_, _ = pool.Exec(ctx, `delete from stored_files where organization_id = $1`, f.orgID)
 		_, _ = pool.Exec(ctx, `delete from projects where organization_id = $1`, f.orgID)
@@ -278,7 +279,10 @@ func TestFinishSendsAFollowUpForAFailedLocale(t *testing.T) {
 		"fr-FR": {{"a", "accepted", "Bonjour"}, {"b", "accepted", "Au revoir"}},
 		"de-DE": {{"a", "accepted", "Hallo"}, {"b", "failed", ""}},
 	})
+	_, err := f.pool.Exec(context.Background(), `update file_translation_runs set plan = plan || '{"metered":true}' where job_id = $1`, f.jobID)
+	require.NoError(t, err)
 	require.False(t, f.message("1"))
+	require.Zero(t, f.autumn.tokens, "the billing service charges the tokens")
 	jobStatus, runStatus, outcome := f.state(t)
 	require.Equal(t, []string{"succeeded", "done"}, []string{jobStatus, runStatus})
 	require.Equal(t, []any{"de-DE"}, outcome["failedLocales"])
@@ -298,6 +302,8 @@ from jobs where id = $1`, followUpID).Scan(&targets, &parent))
 	require.NoError(t, err)
 	require.Equal(t, followUpID, message.JobID)
 	require.True(t, strings.HasPrefix(message.RunID, "ftp_"))
+	require.True(t, message.Metered, "a follow-up run is charged like the first")
+	require.Equal(t, 1, f.count(t, `select count(*) from usage_outbox where payload->>'jobId' = $1`, f.jobID))
 	require.Equal(t, []string{f.orgID}, f.queue.groups)
 	require.Equal(t, 1, f.count(t, `select count(*) from job_events where job_id = $1 and type = 'locale_failed' and locale = 'de-DE'`, f.jobID))
 }

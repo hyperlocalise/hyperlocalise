@@ -19,6 +19,11 @@ import {
   localizeImageAttachment,
   type ImageLocalizationAttachment,
 } from "@/lib/agents/image-localization";
+import {
+  credentialSourceForLanguageModel,
+  extractAiSdkTokenUsage,
+  trackMeterOnlyAiCall,
+} from "@/lib/billing/agent-runtime-usage";
 import { serializeErrorForLog } from "@/lib/log";
 import type { ResolvedAgentLanguageModel } from "@/lib/providers/language-model";
 
@@ -50,6 +55,8 @@ export type SlackImageRequestIntent = z.infer<typeof slackImageRequestIntentSche
 
 type CreateSlackImageRequestInterpreterOptions = {
   model: LanguageModel;
+  /** Called with the model's token usage once it has answered. */
+  onUsage?: (usage: unknown) => Promise<void>;
 };
 
 type InterpretSlackImageRequestInput = {
@@ -59,6 +66,8 @@ type InterpretSlackImageRequestInput = {
 
 type InterpretSlackImageRequestOptions = {
   languageModel: ResolvedAgentLanguageModel;
+  /** Whose usage the call is. Without it the call is not metered. */
+  billing?: { organizationId: string; interactionId?: string };
 };
 
 const unreadSlackImageRequestIntent: SlackImageRequestIntent = {
@@ -139,9 +148,10 @@ function buildSlackImageRequestPrompt(input: InterpretSlackImageRequestInput) {
 
 export function createSlackImageRequestInterpreter({
   model,
+  onUsage,
 }: CreateSlackImageRequestInterpreterOptions) {
   return async (input: InterpretSlackImageRequestInput) => {
-    const { output } = await generateText({
+    const { output, usage } = await generateText({
       model,
       output: Output.object({
         schema: slackImageRequestIntentSchema,
@@ -152,6 +162,7 @@ export function createSlackImageRequestInterpreter({
       temperature: 0,
     });
 
+    await onUsage?.(usage);
     return normalizeSlackImageRequestIntent(output);
   };
 }
@@ -164,9 +175,23 @@ export async function interpretSlackImageRequest(
   input: InterpretSlackImageRequestInput,
   options: InterpretSlackImageRequestOptions,
 ): Promise<SlackImageRequestIntent> {
-  const { languageModel } = options;
+  const { billing, languageModel } = options;
   try {
-    return await createSlackImageRequestInterpreter({ model: languageModel.model })(input);
+    return await createSlackImageRequestInterpreter({
+      model: languageModel.model,
+      onUsage: async (usage) => {
+        if (!billing) return;
+        await trackMeterOnlyAiCall({
+          organizationId: billing.organizationId,
+          source: "slack_image_request_reading",
+          lineItemId: "ai.chat.tokens",
+          tokenUsage: extractAiSdkTokenUsage(usage),
+          modelId: languageModel.modelId,
+          credentialSource: credentialSourceForLanguageModel(languageModel),
+          interactionId: billing.interactionId,
+        });
+      },
+    })(input);
   } catch (error) {
     if (languageModel.source === "gateway") {
       throw error;
@@ -370,7 +395,7 @@ export async function handleSlackImageAttachments(
 
   const intent = await interpretSlackImageRequest(
     { text: message.text, messages: conversationMessages },
-    { languageModel: options.languageModel },
+    { languageModel: options.languageModel, billing: options.storage },
   );
   const targetLocale = intent.targetLocale;
   const threadState = options.threadState ?? null;
@@ -495,7 +520,7 @@ export async function handleSlackImageFollowUp(
 
   const intent = await interpretSlackImageRequest(
     { text: message.text, messages: options.conversationMessages ?? [] },
-    { languageModel: options.languageModel },
+    { languageModel: options.languageModel, billing: options.storage },
   );
 
   if (intent.request === "question" || !intent.targetLocale) {

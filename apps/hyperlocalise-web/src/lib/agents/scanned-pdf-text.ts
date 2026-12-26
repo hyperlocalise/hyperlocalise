@@ -85,6 +85,7 @@ export async function readScannedPdfPages(input: {
       });
       return { pages: result.output.pages, usage: result.usage };
     },
+    meter: { lineItemId: "ai.translate.tokens" },
     extractTokenUsage: extractGenerateResultTokenUsage,
     aiCreditModelId: hyperlocaliseManagedGatewayModelId,
     aiCreditCredentialSource: "gateway",

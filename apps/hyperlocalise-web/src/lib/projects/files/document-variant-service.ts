@@ -151,6 +151,7 @@ export async function localizeAndStoreDocumentVariant(input: {
       {
         organizationId: input.organizationId,
         source: "content_editor_document_regenerate",
+        lineItemId: "ai.translate.tokens",
         tokenUsage: extractAiSdkTokenUsage(result.usage),
         modelId: languageModel.modelId,
         credentialSource: credentialSourceForLanguageModel(languageModel),

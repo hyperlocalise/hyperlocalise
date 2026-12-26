@@ -1551,6 +1551,7 @@ describe("chargeFailedKeyTranslationRun", () => {
       organizationId: "org_1",
       parentOperationKey: "job:job_1:run:run_1",
       tokenUsage,
+      meter: { lineItemId: "ai.translate.tokens" },
       source: "translation_job_failed",
       modelId: "openai/gpt-5",
       credentialSource: "gateway",

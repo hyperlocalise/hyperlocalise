@@ -69,6 +69,8 @@ var reportingAiOriginRules = []reportingSourceRule{
 	{exact: "visual_workflow_ai_step", result: "running_automations"},
 	{exact: "github_repository_commit_review", result: "review_and_qa"},
 	{exact: "github_pull_request_review", result: "review_and_qa"},
+	{exact: "guideline_check", result: "review_and_qa"},
+	{exact: "guideline_explain", result: "review_and_qa"},
 	{exact: "ux_audit", result: "review_and_qa"},
 	{exact: "image_text_extraction", result: "images_and_video"},
 	{exact: "scanned_pdf_text", result: "translation"},

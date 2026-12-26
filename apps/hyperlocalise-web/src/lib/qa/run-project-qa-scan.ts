@@ -1301,6 +1301,7 @@ export async function estimateTranslationQaQualityPage(input: {
   await trackAiCallTokenUsage({
     organizationId: input.organizationId,
     source: "translation_qa_quality_estimate",
+    lineItemId: "ai.translate.tokens",
     tokenUsage: pipeline.generateUsage,
     modelId: reviewer?.modelId ?? hyperlocaliseManagedGatewayModelId,
     credentialSource: ownModel ? "byok" : "gateway",
@@ -1310,6 +1311,7 @@ export async function estimateTranslationQaQualityPage(input: {
     await trackAiCallTokenUsage({
       organizationId: input.organizationId,
       source: "translation_qa_quality_estimate",
+      lineItemId: "ai.translate.tokens",
       tokenUsage,
       modelId,
       // Decision models run on our AI Gateway key; there is no workspace key for them.

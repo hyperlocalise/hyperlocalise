@@ -164,7 +164,7 @@ func TestPrepareClaimsWritesSegmentsAndPlansChunks(t *testing.T) {
 	jobID := f.job(t, nil)
 	runID := "ftp_" + uuid.NewString()
 
-	outcome, err := f.preparer.Prepare(ctx, pipeline.PrepareMessage{Version: 1, JobID: jobID, RunID: runID}, false)
+	outcome, err := f.preparer.Prepare(ctx, pipeline.PrepareMessage{Version: 1, JobID: jobID, RunID: runID, Metered: true}, false)
 	require.NoError(t, err)
 	require.Equal(t, outcomePrepared, outcome.Status, outcome.Reason)
 	require.Equal(t, f.orgID, outcome.OrganizationID)
@@ -195,6 +195,7 @@ from file_translation_runs where job_id = $1 and workflow_run_id = $2`, jobID, r
 	require.Equal(t, 1, step)
 	var plan pipeline.RunPlan
 	require.NoError(t, json.Unmarshal(planRaw, &plan))
+	require.True(t, plan.Metered)
 	require.Equal(t, f.projectID, plan.ProjectID)
 	require.Equal(t, f.fileID, plan.SourceFileID)
 	require.Equal(t, "messages.json", plan.SourceFilename)

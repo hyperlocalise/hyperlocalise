@@ -39,8 +39,10 @@ const recorded = await recordUsage(tx, {
 
 - Pass the transaction that saves the work. Then neither is saved without the other.
 - Make the operation key where the work happens, and save it with the work. Every attempt at the same work must use the same key. A key that is already recorded is ignored, so a new random key on a retry charges twice.
-- Send one record for each model call. The price can depend on the length of a single prompt.
+- Send one record for each model call. The price can depend on the length of a single prompt. When only a total of many calls is known, split it with `meter.SplitTokens` in Go or `splitTokenUsage` in TypeScript.
 - Count each token in one pool only. `quantity` is the sum of the pools.
+- Images and videos can also carry the `tokens` that the model reported. `quantity` is then still the number of images or seconds.
+- Name the model that ran. An AI Gateway model keeps its Gateway ID. A direct call to a vendor is `fal:<endpoint>` or `elevenlabs:<model>`.
 - Record work done with the customer's own key with the `BYOK` credential source. It is never charged.
 - Do not record failed work.
 
@@ -63,21 +65,31 @@ Lara is billed per source character, for each target language, as `mt.lara.chara
 
 The billing service accepts connections only from inside our AWS network, so the web app asks through go-svc.
 
-## Move a call site to the meter
+## The feature flag
 
-`USAGE_METER_MODES` sets the mode of each call site, for example `web-chat=shadow,translation-job=live`.
+The WorkOS feature flag `workspace-usage-billing` decides who charges a workspace's AI usage. It can be on for one workspace or for all of them, and needs no deploy.
 
-| Mode | Records usage | Charges the old way |
-| --- | --- | --- |
-| `off` (default) | No | Yes |
-| `shadow` | Yes | Yes |
-| `live` | Yes | No |
+- **Off** (default): the usage is charged the old way, and nothing is recorded. Only Lara usage is always recorded, because it has no old charge.
+- **On**: the usage is recorded, and only the billing service charges it.
 
-Go code reads it with `meter.ParseModes` and `Modes.For`. TypeScript uses `parseMeterModes` and `meterPlan`.
+Each server reads the flag on its own, so a change reaches them at slightly different times. Turning the flag off affects new work only: the billing service still charges what was recorded.
 
-<Warning>
-The billing service cannot tell a shadow record from a live one: it charges for every record it receives. While any call site is in `shadow`, the service must charge a test account and not real customers. Move every call site to `live` or `off`, and let the outbox empty, before the service charges real customers.
-</Warning>
+### Follow it in code
+
+TypeScript reads the flag with `isUsageBillingEnabled`, and go-svc with `usageBillingEnabled`. go-svc keeps the answer for 30 seconds.
+
+- Read it before the transaction that writes the `usage_events` and `usage_outbox` rows, because the read can wait for WorkOS. A flag that cannot be read counts as off.
+- The outbox key is the operation key of the `usage_events` row. A charge with several records adds `:call:0`, `:call:1` and so on.
+- On a retry, look for that outbox row before you charge the old way. If it is there, the billing service charges the work, whatever the flag says now. If only the `usage_events` row is there, finish the old charge.
+- The recorded `usage_events` row is `tracking_succeeded`, with no `amount_usd` unless the customer's own key was used. The billing service sets the amount in `usage_outbox`.
+- If the meter refuses the record, charge the old way.
+- The file translation Lambdas cannot read the flag. The web app sends `metered` with the message that starts a job, and the run keeps it in its `plan`.
+
+In the web app, all of this is in `trackAiCreditUsageInAutumn`. A new AI call only has to name its line item. Use `trackMeterOnlyAiCall` for a call that was never charged the old way.
+
+In go-svc, it is in `usageCharger`. Add `Records` to the charge, made with `irisTokenRecords` for tokens or `irisGenerationRecords` for a generation. A charge without records is always taken the old way. Set `MeterRowOnly` for work that had no `usage_events` row before the meter, such as guideline checks, which use the plan's weekly allowance while the flag is off. A new Iris model needs a line item in `irisMeterLineItem`.
+
+The file translation Lambdas do it in `joblifecycle.TrackAICredit`.
 
 ## Delivery
 
@@ -97,3 +109,9 @@ Each request is signed like those to our other private services. `X-Billing-Time
 Once a minute, every go-svc process logs `usage_outbox_stats` with `pending`, `retrying`, `unknown`, `failed` and `lag_seconds`, the age of the oldest pending row. The counts cover the whole table, so a metric made from them must use the maximum and not the sum.
 
 A failed call logs `usage_outbox_send_failed`, and a refused record logs `usage_outbox_record_refused`. A record with a field go-svc does not know logs `usage_outbox_record_unreadable` and stays `pending` until a go-svc that knows the field is deployed. Deploy go-svc before code that sends a new field.
+
+## Test the whole way
+
+`TestBillingEndToEnd` in go-svc and in `internal/filetranslation/joblifecycle`, and `billing-end-to-end.test.ts` in the web app, follow usage to the charge and the ledger. They need the private billing service. `make e2e` runs them when `E2E_BILLING_REPO` is a checkout of it: see [End-to-end tests](/contributing/e2e-testing#billing-tests). CI does not run them, and without `BILLING_E2E_URL` they are skipped.
+
+They check that each unit of work is charged once: with the flag off, on, and changed between two attempts, and when Autumn or the billing service fails. They compare the ledger with what the fake Autumn took, and never name a price. Use `testenv.NewBillingWorkspace` for a new Go test.

@@ -31,6 +31,9 @@ vi.mock("@/lib/env", async (importOriginal) => {
   };
 });
 
+// These tests count the calls to Autumn, and reading the flag calls WorkOS.
+vi.mock("@/lib/billing/usage-billing-flag", () => ({ isUsageBillingEnabled: async () => false }));
+
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
 import {

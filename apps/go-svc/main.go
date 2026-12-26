@@ -344,6 +344,13 @@ func main() {
 	defer closeGuidelines()
 	h.guidelines = guidelineSearch
 	h.guidelineCheck = &guidelineCheckAPI{knowledge: h.knowledgeMemories}
+	if workosClient != nil && servicePool != nil {
+		flag := newWorkosUsageBillingFlag(dbtrace.Wrap(servicePool), workosClient)
+		h.guidelineCheck.usageBilling = flag
+		if h.irisGeneration != nil {
+			h.irisGeneration.usageBilling = flag
+		}
+	}
 	if h.autumn != nil {
 		h.guidelineCheck.meter = h.autumn
 		if h.irisGeneration != nil {

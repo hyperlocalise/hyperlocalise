@@ -152,6 +152,7 @@ type jobRef struct {
 	RunID          string
 	ProjectID      string
 	OrganizationID string
+	Metered        bool
 }
 
 // Prepare claims a job for the message's run and plans its chunks. Expected refusals fail the
@@ -182,7 +183,7 @@ func (p *preparer) Prepare(ctx context.Context, message pipeline.PrepareMessage,
 	if !claim.Claimed {
 		return skipped("not_claimed"), nil
 	}
-	job := jobRef{JobID: message.JobID, RunID: message.RunID, ProjectID: claim.Job.ProjectID, OrganizationID: claim.Job.OrganizationID}
+	job := jobRef{JobID: message.JobID, RunID: message.RunID, ProjectID: claim.Job.ProjectID, OrganizationID: claim.Job.OrganizationID, Metered: message.Metered}
 	input, inputErr := parseFileJobInput(claim.Job.Type, claim.Job.InputPayload)
 	if len(message.TargetLocales) > 0 {
 		input.TargetLocales = message.TargetLocales
@@ -385,6 +386,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 			PlaceholderPatterns:     patterns,
 			MemoryIDs:               memoryIDs,
 			FailedLocales:           failedLocales,
+			Metered:                 job.Metered,
 		},
 		StringCount:       len(entries),
 		PreparedLocales:   prepared,

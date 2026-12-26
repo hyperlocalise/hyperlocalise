@@ -42,6 +42,11 @@ export const WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG = "workspace-translate-visu
  */
 export const WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG = "workspace-file-translation-pipeline";
 /**
+ * New billing: the billing service charges the workspace's AI usage instead of Autumn directly.
+ * go-svc reads the same flag. See `docs/contributing/usage-metering.mdx`.
+ */
+export const WORKSPACE_USAGE_BILLING_FLAG = "workspace-usage-billing";
+/**
  * QA scans run their rule checks in the qa-validate Lambda instead of a sandbox with a released
  * `hl`. Off until both find the same on real projects (HL-2065).
  */

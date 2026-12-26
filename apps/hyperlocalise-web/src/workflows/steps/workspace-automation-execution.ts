@@ -188,7 +188,12 @@ export async function executeRepositoryAgentToolStep(input: {
 }
 
 export async function finishRepositoryAgentStep(
-  input: DurableToolStepInput & { start: RepositoryAgentStart; text: string; usage: unknown },
+  input: DurableToolStepInput & {
+    start: RepositoryAgentStart;
+    text: string;
+    usage: unknown;
+    steps?: { usage: unknown }[];
+  },
 ): Promise<WorkspaceOrchestratorToolOutcome> {
   "use step";
 
@@ -199,6 +204,7 @@ export async function finishRepositoryAgentStep(
     start: input.start,
     text: input.text,
     usage: input.usage,
+    steps: input.steps,
   });
 }
 
@@ -267,6 +273,7 @@ export async function completeWorkspaceAutomationStep(input: {
   planTools: WorkspaceOrchestratorToolName[];
   state: WorkspaceOrchestratorToolState;
   usage: unknown;
+  steps?: { usage: unknown }[];
 }): Promise<WorkspaceAutomationStepResult<WorkspaceOrchestratorExecutionSuccess>> {
   "use step";
 
@@ -280,6 +287,7 @@ export async function completeWorkspaceAutomationStep(input: {
         planTools: input.planTools,
         state: input.state,
         usage: input.usage,
+        steps: input.steps,
       }),
     );
   } catch (error) {

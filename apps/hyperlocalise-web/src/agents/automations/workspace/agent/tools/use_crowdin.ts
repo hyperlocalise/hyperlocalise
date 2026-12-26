@@ -93,6 +93,7 @@ export function createUseCrowdinTool(session: WorkspaceOrchestratorSession) {
           agent_surface: "crowdin",
           project_id: projectId,
         },
+        meter: { lineItemId: "ai.agent.tokens" },
         extractTokenUsage: extractGenerateResultTokenUsage,
         aiCreditModelId: resolveWorkspaceAutomationModel(session.automation.model),
         run: () =>

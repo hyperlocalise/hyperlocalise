@@ -162,6 +162,13 @@ export async function regenerateImageFromAttachment(
     interactionId: billing.interactionId,
     dimensions,
     run,
+    meter: (generated) => ({
+      lineItemId: "media.image",
+      unit: "image",
+      quantity: generated.billing.imageCount,
+      modelId: hyperlocaliseImageModelId,
+      providerGenerationId: generated.billing.providerGenerationId,
+    }),
     extractTokenUsage: (generated) =>
       generated.billing.tokenUsage ?? {
         inputTokens: 0,

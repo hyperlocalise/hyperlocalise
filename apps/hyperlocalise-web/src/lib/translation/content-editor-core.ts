@@ -690,6 +690,7 @@ export async function generateContentEditorAiRecommendation(
         {
           organizationId: input.organizationId,
           source: options?.usageSource ?? "content_editor_ai_suggestion",
+          lineItemId: "ai.translate.tokens",
           tokenUsage: extractAiSdkTokenUsage(usage),
           modelId: modelResult.modelId,
           credentialSource: modelResult.credentialSource,

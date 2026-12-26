@@ -222,6 +222,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 		OtherModelUsage: usages[1:],
 		FailedLocales:   leftoverLocales,
 		FollowUpJobID:   followUpJobID,
+		Metered:         run.Plan.Metered,
 	}
 	if len(leftoverLocales) > 0 {
 		complete.Message, complete.Code = leftoverDetails(leftover, detection)
@@ -516,7 +517,7 @@ func (h *finishHandler) followUp(ctx context.Context, log *slog.Logger, run runS
 	if !followUp.Send {
 		return followUp.JobID, nil
 	}
-	body, err := pipeline.Encode(pipeline.PrepareMessage{JobID: followUp.JobID, RunID: h.newRunID(), LocaleModels: plan.LocaleModels})
+	body, err := pipeline.Encode(pipeline.PrepareMessage{JobID: followUp.JobID, RunID: h.newRunID(), LocaleModels: plan.LocaleModels, Metered: run.Plan.Metered})
 	if err == nil {
 		err = h.prepare.Send(ctx, run.OrganizationID, []string{body})
 	}

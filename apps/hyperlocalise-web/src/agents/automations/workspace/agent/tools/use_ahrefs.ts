@@ -116,6 +116,7 @@ export function createUseAhrefsTool(session: WorkspaceOrchestratorSession) {
             agent_surface: "ahrefs",
             workos_user_id: ahrefs.workosUserId,
           },
+          meter: { lineItemId: "ai.agent.tokens" },
           extractTokenUsage: extractGenerateResultTokenUsage,
           aiCreditModelId: resolveWorkspaceAutomationModel(session.automation.model),
           run: () =>

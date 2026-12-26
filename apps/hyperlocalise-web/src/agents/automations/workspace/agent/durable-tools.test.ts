@@ -38,7 +38,7 @@ const {
   startGitlabRepositoryAgentMock,
   beginAgentRuntimeUsageMock,
   completeAgentRuntimeUsageMock,
-  extractAiSdkTokenUsageMock,
+  extractGenerateResultTokenUsageMock,
   stopGithubSandboxMock,
   stopGitlabSandboxMock,
   getWorkspaceAutomationRunByIdMock,
@@ -54,7 +54,7 @@ const {
   startGitlabRepositoryAgentMock: vi.fn(),
   beginAgentRuntimeUsageMock: vi.fn(),
   completeAgentRuntimeUsageMock: vi.fn(),
-  extractAiSdkTokenUsageMock: vi.fn(() => ({ inputTokens: 1, outputTokens: 1 })),
+  extractGenerateResultTokenUsageMock: vi.fn(() => ({ inputTokens: 1, outputTokens: 1 })),
   stopGithubSandboxMock: vi.fn(async () => undefined),
   stopGitlabSandboxMock: vi.fn(async () => undefined),
   getWorkspaceAutomationRunByIdMock: vi.fn(),
@@ -93,7 +93,7 @@ vi.mock("./tools/use_gitlab_repository", async (importOriginal) => {
 vi.mock("@/lib/billing/agent-runtime-usage", () => ({
   beginAgentRuntimeUsage: beginAgentRuntimeUsageMock,
   completeAgentRuntimeUsage: completeAgentRuntimeUsageMock,
-  extractAiSdkTokenUsage: extractAiSdkTokenUsageMock,
+  extractGenerateResultTokenUsage: extractGenerateResultTokenUsageMock,
 }));
 
 vi.mock("@/lib/agents/github/github-repository-automation-sandbox", () => ({
@@ -364,6 +364,7 @@ describe("finishDurableRepositoryAgent", () => {
       organizationId: "org-1",
       operationKey: "usage:run-1",
       dimensions: { runId: "run-1" },
+      meter: { lineItemId: "ai.agent.tokens" },
       tokenUsage: { inputTokens: 1, outputTokens: 1 },
       aiCreditModelId: "anthropic/claude-sonnet-5",
     });

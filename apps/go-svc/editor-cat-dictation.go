@@ -8,12 +8,14 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math"
 	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	billingv1 "github.com/hyperlocalise/hyperlocalise/proto/billing/v1"
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
 )
@@ -268,8 +270,32 @@ func (api *editorCatAPI) dictateTranslation(r *http.Request, actor editorCatActo
 	return map[string]any{"text": text}, 200, nil
 }
 
-// chargeDictation bills a recording by its length, at the price Gateway publishes for the model.
+// chargeDictation bills a recording by its length: through the usage meter with the new billing,
+// and otherwise at the price Gateway publishes for the model.
 func (api *irisGenerationAPI) chargeDictation(ctx context.Context, actor editorCatActor, projectID, model string, seconds float64) {
+	if api.meter == nil {
+		return
+	}
+	scope := irisOrgScope{OrganizationID: actor.OrganizationID, UserID: actor.UserID, Role: actor.Role}
+	if api.metered(ctx, actor.OrganizationID) {
+		charger := usageCharger{meter: api.meter, pool: api.pool, metered: true}
+		if charger.charge(ctx, scope, irisCharge{
+			OperationKey: irisOperationKey("editor-cat-dictation"),
+			Source:       editorCatDictationSource,
+			Track:        autumn.TrackTokensRequest{ModelID: model, OutputTokens: int(math.Ceil(seconds))},
+			Units:        true,
+			Dimensions:   map[string]any{"project_id": projectID, "seconds": seconds},
+			Records: meterForProject(projectID, "", "", []*billingv1.RecordRequest{{
+				LineItemId: meterTranscription,
+				Unit:       "minute",
+				Quantity:   meterDecimal(seconds / 60),
+				ModelId:    model,
+			}}),
+			MeterOnly: true,
+		}) {
+			return
+		}
+	}
 	var pricing irisGatewayPricing
 	priced := false
 	if api.gatewayCosts != nil {
@@ -280,7 +306,7 @@ func (api *irisGenerationAPI) chargeDictation(ctx context.Context, actor editorC
 		slog.WarnContext(ctx, "editor_cat_dictation_unpriced", "model", model, "organization_id", actor.OrganizationID)
 		return
 	}
-	api.charge(ctx, irisOrgScope{OrganizationID: actor.OrganizationID, UserID: actor.UserID, Role: actor.Role}, irisCharge{
+	api.charge(ctx, scope, irisCharge{
 		OperationKey: irisOperationKey("editor-cat-dictation"),
 		Source:       editorCatDictationSource,
 		Track: autumn.TrackTokensRequest{

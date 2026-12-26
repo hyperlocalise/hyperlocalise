@@ -186,6 +186,7 @@ go_library(
         "iris-generation-vendor.go",
         "iris-glossary-audio.go",
         "iris-localise.go",
+        "iris-metering.go",
         "iris-stems.go",
         "iris-usage.go",
         "issue-comment-agent-reply.go",
@@ -401,6 +402,7 @@ go_library(
         "translation-file-extract.go",
         "translation-file-render.go",
         "uploads.go",
+        "usage-billing.go",
         "ux-audits.go",
         "valkey.go",
         "vendor-access.go",
@@ -522,6 +524,8 @@ go_library(
         "@io_opentelemetry_go_otel//semconv/v1.43.0:v1_43_0",
         "@io_opentelemetry_go_otel_trace//:trace",
         "@org_golang_google_protobuf//encoding/protojson",
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//types/known/timestamppb",
         "@org_golang_x_image//draw",
         "@org_golang_x_image//webp",
         "@org_golang_x_oauth2//:oauth2",
@@ -565,6 +569,7 @@ go_integration_test(
         "automations_benchmark_test.go",
         "automations_test.go",
         "billing-customer_test.go",
+        "billing-end-to-end_test.go",
         "billing-meter_test.go",
         "billing-resource-usage-sync_test.go",
         "billing_test.go",
@@ -740,6 +745,7 @@ go_integration_test(
         "iris-generation_test.go",
         "iris-glossary-audio_test.go",
         "iris-localise_test.go",
+        "iris-metering_test.go",
         "iris-stems_test.go",
         "iris-usage_test.go",
         "iris_desktop_routes_test.go",
@@ -989,6 +995,7 @@ go_integration_test(
         "translation-file-extract_test.go",
         "translation-file-render_test.go",
         "uploads_test.go",
+        "usage-billing_test.go",
         "ux-audits_test.go",
         "valkey_test.go",
         "vendor-access_test.go",
@@ -1009,6 +1016,7 @@ go_integration_test(
         "//internal/i18n/translationfileparser:testdata_ooxml_docx_basic",  # keep
         "//internal/previewbundle:testdata_figma_product_card",  # keep
         "//internal/queries:sources",  # keep
+        "//proto/billing/v1:line-items.json",  # keep
     ] + glob(
         # keep
         # vendor-access_test.go scans this package's source for vendor access checks.
@@ -1100,6 +1108,7 @@ go_integration_test(
         "@io_opentelemetry_go_otel_sdk//trace",
         "@io_opentelemetry_go_otel_sdk//trace/tracetest",
         "@io_opentelemetry_go_otel_trace//:trace",
+        "@org_golang_google_protobuf//encoding/protojson",
         "@org_golang_google_protobuf//proto",
         "@org_golang_x_sync//semaphore",
     ],

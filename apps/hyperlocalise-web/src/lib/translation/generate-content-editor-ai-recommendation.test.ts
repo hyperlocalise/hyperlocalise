@@ -104,6 +104,7 @@ describe("generateContentEditorAiRecommendation metering", () => {
       {
         organizationId: "org_1",
         source: "content_editor_ai_suggestion",
+        lineItemId: "ai.translate.tokens",
         tokenUsage: { inputTokens: 1200, outputTokens: 30, totalTokens: 1230 },
         modelId: "anthropic/claude-sonnet-5.5",
         credentialSource: "byok",

@@ -32,6 +32,8 @@ type CompleteInput struct {
 	BYOK          *BYOKModel
 	FailedLocales []string
 	FollowUpJobID string
+	// Metered leaves the AI credit charge to the billing service.
+	Metered bool
 	// Message and Code explain locales that did not finish, as leftoverFileTranslationDetails.
 	Message string
 	Code    string
@@ -104,6 +106,7 @@ func (s *Store) Complete(ctx context.Context, input CompleteInput) error {
 		OtherModelUsage: input.OtherModelUsage,
 		JobID:           input.JobID,
 		AICreditSource:  translationJobCompleteSource,
+		Metered:         input.Metered,
 	}); err != nil {
 		s.logger().ErrorContext(ctx, "translation_job_usage_tracking_failed", "job_id", input.JobID,
 			"operation_key", operationKey, "error", err)

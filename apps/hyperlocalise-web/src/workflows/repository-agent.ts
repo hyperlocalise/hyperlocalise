@@ -135,6 +135,7 @@ async function runRepositoryAgentStep(input: {
       agent_surface: "repository_agent",
       project_id: task.projectId,
     },
+    meter: { lineItemId: "ai.agent.tokens" },
     extractTokenUsage: extractGenerateResultTokenUsage,
     aiCreditModelId: languageModel.modelId,
     aiCreditCredentialSource: languageModel.source === "gateway" ? "gateway" : "byok",
