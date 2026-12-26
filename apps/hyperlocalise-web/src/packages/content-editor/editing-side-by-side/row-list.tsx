@@ -350,6 +350,7 @@ export const ContentEditorSideBySideVirtualList = observer(
     onNearEnd,
     density = "comfortable",
     oneLine = false,
+    textSize = 100,
     showSegmentNumbers = false,
     showTmMatchColumn = false,
     tmMatchPercentBySegmentId,
@@ -411,6 +412,8 @@ export const ContentEditorSideBySideVirtualList = observer(
     density?: ContentEditorDensity;
     /** Every row but the focused one is one line tall (the workspace root clips them). */
     oneLine?: boolean;
+    /** Size of sources and translations, in percent (the workspace root applies it). */
+    textSize?: number;
     /** Rows show the # (segment number) column. */
     showSegmentNumbers?: boolean;
     /** Rows show the Match % column after Status. */
@@ -560,7 +563,7 @@ export const ContentEditorSideBySideVirtualList = observer(
     const virtualizer = useVirtualizer({
       count: items.length,
       getScrollElement: () => parentRef.current,
-      estimateSize: () => sideBySideRowEstimate(density, oneLine),
+      estimateSize: () => sideBySideRowEstimate(density, oneLine, textSize),
       overscan: 6,
       getItemKey,
       onChange: (instance) => {
@@ -574,14 +577,14 @@ export const ContentEditorSideBySideVirtualList = observer(
       },
     });
 
-    // Rows change height with density and One line per segment: drop the old
+    // Rows change height with density, text size and One line per segment: drop the old
     // measurements and estimates, then measure the rows on screen again. Their resize
     // observer reports only changes, so a row whose height stayed the same (the open
     // one, which is never clipped) would otherwise keep the new, shorter estimate and
     // the rows below would draw over it.
-    const measuredRowSize = useRef(`${density}:${oneLine}`);
+    const measuredRowSize = useRef(`${density}:${oneLine}:${textSize}`);
     useLayoutEffect(() => {
-      const rowSize = `${density}:${oneLine}`;
+      const rowSize = `${density}:${oneLine}:${textSize}`;
       if (measuredRowSize.current === rowSize) return;
       measuredRowSize.current = rowSize;
       virtualizer.measure();
@@ -591,7 +594,7 @@ export const ContentEditorSideBySideVirtualList = observer(
           .forEach((row) => virtualizer.measureElement(row));
       });
       return () => cancelAnimationFrame(frame);
-    }, [density, oneLine, virtualizer]);
+    }, [density, oneLine, textSize, virtualizer]);
 
     useEffect(() => {
       if (previousSelectedId.current === focusedSegmentId) return;
@@ -728,7 +731,9 @@ export const ContentEditorSideBySideVirtualList = observer(
           })}
         </div>
         {hasMore ? (
-          <SideBySideMoreRowsPlaceholder height={sideBySideRowEstimate(density, oneLine)} />
+          <SideBySideMoreRowsPlaceholder
+            height={sideBySideRowEstimate(density, oneLine, textSize)}
+          />
         ) : null}
         {rowMenuSelection ? (
           <ContentEditorRowContextMenu

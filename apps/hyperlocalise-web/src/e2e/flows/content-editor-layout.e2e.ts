@@ -56,6 +56,12 @@ import {
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { selectionResult } from "../helpers/done-mark";
+import {
+  choosePreference,
+  openPreferences,
+  preferenceSelect,
+  waitForPreferences,
+} from "../helpers/preferences-fixture";
 import { readFileHidden } from "../helpers/project-files";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
@@ -567,6 +573,19 @@ async function chooseRowSize(page: Page, size: MessageDescriptor) {
   await openViewMenu(page);
   await rowSizeSelect(page).selectOption({ label: uiText(size) });
   await closeMenus(page);
+}
+
+/** The text size control of the display menu: smaller, the size itself, larger. */
+function textSizeStepper(page: Page) {
+  return displayMenu(page).getByRole("group", {
+    name: uiText(contentEditorRowSizeMessages.textSize),
+    exact: true,
+  });
+}
+
+/** Height of this text's letters on screen, in CSS pixels. */
+async function fontSizeOf(text: Locator) {
+  return text.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
 }
 
 function escapeRegExp(text: string) {
@@ -1116,6 +1135,99 @@ describe("content editor layout", () => {
         await reloadEditor(page);
         await translationBox(page).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
         expect(await prompt.count()).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+  });
+
+  describe("text size", () => {
+    // @journey editor.layout.text-size
+    it(
+      "enlarges sources and translations from the menu, the keyboard and Preferences, for the account",
+      async () => {
+        const page = getE2ePage();
+        await page.setViewportSize(DEFAULT_VIEWPORT);
+        await page.context().clearCookies();
+        const identity = await loginWithRole(page, "admin");
+        const { project, file } = await provisionEditorFixture(identity, STRINGS);
+        await openContentEditor(page, project, file.sourcePath);
+        await waitForPreferences(project.userId, { editorTextSize: 100 });
+
+        const source = editorRow(page, "Layout source 1")
+          .first()
+          .getByText("Layout source 1", { exact: true })
+          .first();
+        const translation = editorRow(page, "Layout source 3")
+          .first()
+          .getByText("Mise en page 3", { exact: true })
+          .first();
+        await source.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+        const normal = {
+          source: await fontSizeOf(source),
+          translation: await fontSizeOf(translation),
+          box: await fontSizeOf(translationBox(page)),
+          rows: await rowsInView(page),
+        };
+        /** The text follows the size, and the account keeps it. */
+        const expectTextSize = async (percent: number) => {
+          await vi.waitFor(async () => {
+            const scale = percent / 100;
+            expect(await fontSizeOf(source)).toBeCloseTo(normal.source * scale, 1);
+            expect(await fontSizeOf(translation)).toBeCloseTo(normal.translation * scale, 1);
+            expect(await fontSizeOf(translationBox(page))).toBeCloseTo(normal.box * scale, 1);
+          }, SETTLED);
+          await waitForPreferences(project.userId, { editorTextSize: percent });
+        };
+
+        // The menu stays open between two steps, and the size in the middle goes back to normal.
+        await openViewMenu(page);
+        const larger = textSizeStepper(page).getByRole("button", {
+          name: uiText(contentEditorRowSizeMessages.largerText),
+          exact: true,
+        });
+        const smaller = textSizeStepper(page).getByRole("button", {
+          name: uiText(contentEditorRowSizeMessages.smallerText),
+          exact: true,
+        });
+        expect(await smaller.isDisabled()).toBe(true);
+        await larger.click();
+        await larger.click();
+        await expectTextSize(125);
+        await textSizeStepper(page)
+          .getByRole("button", {
+            name: uiText(contentEditorRowSizeMessages.resetTextSize, { size: 1.25 }),
+            exact: true,
+          })
+          .click();
+        await expectTextSize(100);
+        await closeMenus(page);
+
+        // From the keyboard while writing, up to 200% and no further. Nothing is typed.
+        const box = translationBox(page);
+        await box.click();
+        const written = await box.innerText();
+        for (const size of [110, 125, 150, 175, 200, 200]) {
+          await page.keyboard.press("ControlOrMeta+Shift+Period");
+          await expectTextSize(size);
+        }
+        expect(await box.innerText()).toBe(written);
+        expect(await rowsInView(page)).toBeLessThan(normal.rows);
+        await page.keyboard.press("ControlOrMeta+Shift+Comma");
+        await expectTextSize(175);
+
+        // The account decides, not what this browser remembers of the editor.
+        await page.evaluate(() => localStorage.clear());
+        await reloadEditor(page);
+        await expectTextSize(175);
+
+        // The same setting in Preferences.
+        await openPreferences(page, project.organizationSlug);
+        const setting = preferenceSelect(page, "textSizeLabel");
+        await expect(setting.innerText()).resolves.toContain("175%");
+        await choosePreference(page, "textSizeLabel", "110%");
+        await waitForPreferences(project.userId, { editorTextSize: 110 });
+        await openContentEditor(page, project, file.sourcePath);
+        await expectTextSize(110);
       },
       TEST_TIMEOUT_MS,
     );

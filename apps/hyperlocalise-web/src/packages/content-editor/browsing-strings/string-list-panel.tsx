@@ -28,6 +28,7 @@ import {
 } from "@/packages/content-editor/filtering-strings/no-strings";
 import { ContentEditorQueueSkeletonList } from "./string-list-skeleton";
 import type { ContentEditorDensity } from "./row-density";
+import type { ContentEditorTextSize } from "@/packages/content-editor/choosing-row-size/text-size";
 import { ContentEditorQueueVirtualList, type StringRowBoundary } from "./string-list";
 import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { noStringsReasonMessages } from "./no-strings-reason.messages";
@@ -75,6 +76,7 @@ export function ContentEditorQueuePanel({
   ingestState,
   ingestError,
   density,
+  textSize,
 }: {
   segments: ContentEditorSegment[];
   selectedSegmentId: string;
@@ -108,6 +110,7 @@ export function ContentEditorQueuePanel({
   ingestState?: SourceFileIngestState | null;
   ingestError?: string | null;
   density?: ContentEditorDensity;
+  textSize?: ContentEditorTextSize;
 }) {
   const loadedCount = segments.length;
   const activeFilters = { queueFilter, search, queueFilterQualifier, queueAdvanced, tagsShown };
@@ -173,6 +176,7 @@ export function ContentEditorQueuePanel({
             isLoadingMore={isFetchingPage}
             onNearEnd={onLoadMoreQueue}
             density={density}
+            textSize={textSize}
             RowBoundary={RowBoundary}
           />
         </>

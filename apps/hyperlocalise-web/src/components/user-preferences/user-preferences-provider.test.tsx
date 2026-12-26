@@ -42,6 +42,7 @@ const SAVED: UserPreferences = {
   hourCycle: "h12",
   editorDensity: "comfortable",
   editorOneLine: false,
+  editorTextSize: 100,
   editorTipsSeen: [],
 };
 const accountWith = (preferences: UserPreferences) => ({ id: "user", preferences });

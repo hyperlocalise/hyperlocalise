@@ -25,6 +25,7 @@ const meta = {
       hourCycle: "h23",
       editorDensity: "compact",
       editorOneLine: true,
+      editorTextSize: 100,
     },
     languageName: "日本語",
     isLoading: false,
