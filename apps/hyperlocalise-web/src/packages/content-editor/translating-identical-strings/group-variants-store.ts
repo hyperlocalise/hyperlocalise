@@ -67,6 +67,8 @@ export class ContentEditorGroupVariant {
   formatChecks: ContentEditorFormatCheck[] = [];
   isCheckingFormat = false;
   explainingGuidelineCheckId: string | null = null;
+  /** Texts shown to the person since they began typing, or that they typed over in another variant. */
+  private shownTexts: readonly string[] | null = null;
 
   constructor(
     readonly group: ContentEditorGroupVariants,
@@ -94,6 +96,10 @@ export class ContentEditorGroupVariant {
   }
   get savedText() {
     return this.draft?.savedText ?? this.variant.text;
+  }
+  /** Every text the person was shown for these strings, which a save may therefore replace. */
+  get seenTexts(): readonly string[] {
+    return (this.shownTexts ?? [this.savedText]).filter((text) => text.trim() !== "");
   }
   get hasText() {
     return this.text.trim().length > 0;
@@ -138,6 +144,15 @@ export class ContentEditorGroupVariant {
     this.variant = variant;
   }
 
+  /** The person has these texts in front of them, besides the one they typed over. */
+  showTexts(texts: readonly string[]) {
+    this.shownTexts = [...new Set([...this.seenTexts, ...texts])];
+  }
+  /** Their text was typed over these, and not over what these strings hold now. */
+  typedOver(texts: readonly string[]) {
+    this.shownTexts = texts;
+  }
+
   change(text: string) {
     if (this.pending) return;
     this.group.drafts.get(this.draftKey, this.variant.text).change(text);
@@ -161,6 +176,7 @@ export class ContentEditorGroupVariant {
     if (this.pendingAction === "all") this.group.isApplyingToAll = false;
     this.pendingAction = null;
     this.error = error;
+    if (error === null) this.shownTexts = null;
   }
 
   startFormatCheck() {
@@ -219,7 +235,7 @@ export class ContentEditorGroupVariants {
   canApprove: boolean;
   isApplyingToAll = false;
   applyError: string | null = null;
-  private heldText: { occurrenceIds: string[]; text: string }[] = [];
+  private heldText: { occurrenceIds: string[]; text: string; seenTexts?: readonly string[] }[] = [];
   /** Told about every edit, also from a panel or text that was held, so its checks can run. */
   readonly onTextEdited?: (variant: ContentEditorGroupVariant) => void;
 
@@ -265,6 +281,11 @@ export class ContentEditorGroupVariants {
     ]);
   }
 
+  /** What the strings that a save to all of them replaces held when the person was shown them. */
+  get seenTexts(): readonly string[] {
+    const written = this.variants.filter((variant) => variant.unlocked.length > 0);
+    return [...new Set(written.flatMap((variant) => variant.seenTexts))];
+  }
   get allUnlocked() {
     return this.variants.flatMap((variant) => variant.unlocked);
   }
@@ -311,7 +332,7 @@ export class ContentEditorGroupVariants {
     for (const removed of existing.values()) {
       const dirty = removed.draft?.dirty ? removed.draft.text : null;
       if (dirty != null) {
-        this.holdText(removed, dirty);
+        this.holdText(removed, dirty, removed.seenTexts);
         removed.draft?.accept(dirty);
       }
       removed.release();
@@ -367,19 +388,27 @@ export class ContentEditorGroupVariants {
   /** Applies text that arrived while a specific translation was busy. */
   flushHeldText(dropMissing = false) {
     if (this.heldText.length === 0) return;
-    const remaining: { occurrenceIds: string[]; text: string }[] = [];
+    const remaining: typeof this.heldText = [];
     for (const held of this.heldText) {
       const target = this.findVariantForOccurrences(held.occurrenceIds);
-      if (target && !target.pending && this.useTextIn(target.id, held.text)) continue;
+      if (target && !target.pending && this.useTextIn(target.id, held.text)) {
+        // The strings came apart or changed under it: a save must not take that as seen.
+        if (held.seenTexts) target.typedOver(held.seenTexts);
+        continue;
+      }
       if (target?.pending || (!target && !dropMissing)) remaining.push(held);
     }
     this.heldText = remaining;
   }
 
-  private holdText(variant: ContentEditorGroupVariant, text: string) {
+  private holdText(
+    variant: ContentEditorGroupVariant,
+    text: string,
+    seenTexts?: readonly string[],
+  ) {
     const occurrenceIds = occurrenceIdsOf(variant.variant);
     this.dropHeldOverlapping(occurrenceIds);
-    this.heldText.push({ occurrenceIds, text });
+    this.heldText.push({ occurrenceIds, text, seenTexts });
   }
 
   private dropHeldOverlapping(occurrenceIds: readonly string[]) {

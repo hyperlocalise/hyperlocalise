@@ -46,6 +46,11 @@ type FieldProps = {
    * string, and its editor says when it was changed with `useReportPresenceEdited`.
    */
   document?: PresenceDocument;
+  /**
+   * What it says under the input: that others are writing there, and what became of the person's
+   * text. "none" is for a row with its own `ContentEditorRowNotes`, which never make it grow.
+   */
+  notes?: "all" | "writers" | "none";
   className?: string;
   children: ReactNode;
 };
@@ -57,10 +62,12 @@ export function ContentEditorPresenceField(props: FieldProps) {
   return (
     <>
       {props.children}
-      <ContentEditorConflictNotice
-        segmentIds={props.segmentIds}
-        targetLocale={props.targetLocale}
-      />
+      {(props.notes ?? "all") === "all" ? (
+        <ContentEditorConflictNotice
+          segmentIds={props.segmentIds}
+          targetLocale={props.targetLocale}
+        />
+      ) : null}
     </>
   );
 }
@@ -76,6 +83,7 @@ const LiveField = observer(function LiveField({
   isOpen = false,
   isPane = false,
   document: openDocument,
+  notes = "all",
   className,
   children,
   liveSync,
@@ -167,9 +175,11 @@ const LiveField = observer(function LiveField({
           />
         </Box>
       )}
-      <ContentEditorConflictNotice segmentIds={segmentIds} targetLocale={targetLocale} />
+      {notes === "all" ? (
+        <ContentEditorConflictNotice segmentIds={segmentIds} targetLocale={targetLocale} />
+      ) : null}
       {/* Mounted with the focus, before it has anything to say, so that it is read out. */}
-      {isFocused ? (
+      {isFocused && notes !== "none" ? (
         <p
           role="status"
           className={cn(

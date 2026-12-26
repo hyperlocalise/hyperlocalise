@@ -331,6 +331,8 @@ export class GoSvcCatApi {
     projectId: string,
     body: ProjectFileContentEditorTranslationBody & {
       qa?: TranslationSaveQaReport;
+      /** The source text the person translated. The server refuses the save once it has changed. */
+      baseSourceText?: string;
       /** The version of the translation the person saw; 0 for none. See `loadedSegmentTargetVersion`. */
       baseVersion?: number;
     },

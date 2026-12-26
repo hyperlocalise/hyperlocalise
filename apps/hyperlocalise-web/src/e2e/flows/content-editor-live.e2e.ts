@@ -249,9 +249,7 @@ describe("two people in one file, live", () => {
         await typeTranslation(tess, editorRow(tess, PAY), "Payer maintenant");
         await typeTranslation(page, editorRow(page, PAY), "Régler");
         await visible(
-          page.getByRole("status").filter({
-            hasText: uiText(presenceMessages.alsoEditing, { names: TESS, count: 1 }),
-          }),
+          page.getByText(uiText(presenceMessages.alsoEditing, { names: TESS, count: 1 })),
         );
         await picture(page, "06-both-editing");
 
@@ -259,7 +257,6 @@ describe("two people in one file, live", () => {
         await pressSave(editorRow(tess, PAY));
         await visible(notice(page).filter({ hasText: uiText(conflictMessages.changed) }));
         expect(await rowText(editorRow(page, PAY))).toBe("Régler");
-        await button(notice(page), conflictMessages.viewNew).click();
         await visible(notice(page).getByText("Payer maintenant"));
         await picture(page, "07-changed-under-a-draft");
 

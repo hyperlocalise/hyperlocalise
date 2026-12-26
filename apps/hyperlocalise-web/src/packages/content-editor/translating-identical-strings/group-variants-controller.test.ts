@@ -18,6 +18,7 @@ import type {
   ContentEditorSegment,
 } from "@/packages/strings/describing-strings/string-types";
 
+import { ContentEditorOtherTextError } from "./group-variants-controller";
 import { ContentEditorGroupVariantsRegistry } from "./group-variants-registry";
 import { createGroup, occurrence, segment, variants } from "./group-variants.fixture";
 
@@ -136,10 +137,47 @@ describe("ContentEditorGroupVariantsController", () => {
       occurrences: [occurrence("k1")],
       text: "Membre actif",
       approve: true,
+      seenTexts: [variants[0]!.text],
       formatChecks: [],
     });
     expect(first.pending).toBe(false);
     expect(first.savedText).toBe("Membre actif");
+  });
+
+  it("goes over someone else's text only once the person has been shown it", async () => {
+    const saveVariant = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new ContentEditorOtherTextError("Ada saved “Adhérent” first.", "Adhérent"),
+      )
+      .mockResolvedValue(undefined);
+    const { controller, group } = createGroup({ saveVariant });
+    const first = group.variants[0]!;
+    first.change("Membre actif");
+
+    await controller.saveDraft(first);
+    expect(first.displayError).toBe("Ada saved “Adhérent” first.");
+    expect(first.text).toBe("Membre actif");
+    await controller.saveDraft(first);
+    expect(saveVariant.mock.calls.map(([input]) => input.seenTexts)).toEqual([
+      [variants[0]!.text],
+      [variants[0]!.text, "Adhérent"],
+    ]);
+  });
+
+  it("does not take a text as seen because typed text moved to other strings", async () => {
+    const saveVariant = vi.fn().mockResolvedValue(undefined);
+    const { controller, group } = createGroup({ saveVariant });
+    group.variants[0]!.change("Membre actif");
+    // Someone else gave every string one text, so the row's translations became one.
+    controller.sync([
+      { ...variants[0]!, text: "Adhérent", occurrences: variants.flatMap((v) => v.occurrences) },
+    ]);
+
+    const [only] = group.variants;
+    expect(only!.text).toBe("Membre actif");
+    await controller.saveDraft(only!);
+    expect(saveVariant.mock.lastCall![0].seenTexts).toEqual([variants[0]!.text]);
   });
 
   it("applies a suggestion to every unlocked string across translations", async () => {

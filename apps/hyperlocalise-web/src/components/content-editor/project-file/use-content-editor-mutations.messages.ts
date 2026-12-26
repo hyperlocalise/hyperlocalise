@@ -20,6 +20,24 @@ export const useContentEditorMutationsMessages = defineMessages({
     id: "HkkbcDJ5ii",
     description: "Error when a CAT mutation cannot resolve the segment source path",
   },
+  sourceChangedSinceLoaded: {
+    defaultMessage:
+      "The source text changed after you opened it. Check the new source, then save or approve again.",
+    id: "1DbKVEsAbF",
+    description: "Shown when a save is refused because the string's source text changed first",
+  },
+  otherTextSavedBy: {
+    defaultMessage: "{name} saved “{text}” first. Save again to replace it.",
+    id: "9CB5uHdxOP",
+    description:
+      "Under one translation of several identical strings, after its save was refused. {name} is the person who saved first, {text} their translation",
+  },
+  otherTextSaved: {
+    defaultMessage: "Someone else saved “{text}” first. Save again to replace it.",
+    id: "CNXNEujtna",
+    description:
+      "Under one translation of several identical strings, after its save was refused, when it is not known who saved first. {text} is their translation",
+  },
   translationChangedSinceLoaded: {
     defaultMessage:
       "Someone changed this translation after you opened it. Check the new text, then save or approve again.",

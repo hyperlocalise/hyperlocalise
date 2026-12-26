@@ -36,6 +36,8 @@ export function rejectionMessage(intl: IntlShape, rejection: Rejected): string {
   switch (rejection.reason) {
     case RejectReason.CONFLICT:
       return intl.formatMessage(messages.conflict);
+    case RejectReason.SOURCE_CHANGED:
+      return intl.formatMessage(messages.sourceChanged);
     case RejectReason.LOCKED:
       return intl.formatMessage(messages.locked);
     case RejectReason.NOT_FOUND:

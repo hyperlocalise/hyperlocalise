@@ -40,7 +40,10 @@ export async function openCreateApiKeyDialog(page: Page, identity: EmulatorIdent
   );
   return openDialog(
     page,
-    page.getByRole("button", { name: uiText(apiKeysPageContentMessages.createButton) }),
+    // Workspaces with Hyperlab have a second button beside it, so there it has another name.
+    page
+      .getByRole("button", { name: uiText(apiKeysPageContentMessages.createButton) })
+      .or(page.getByRole("button", { name: uiText(apiKeysPageContentMessages.createTokenButton) })),
     uiText(apiKeysPageContentMessages.createDialogTitle),
   );
 }
