@@ -17,6 +17,11 @@ import {
   type FieldFilter,
 } from "@/packages/custom-fields/listing-by-fields/field-list";
 import type { FieldTableView } from "@/packages/custom-fields/listing-by-fields/field-table-view";
+import {
+  hasJobPlanFilter,
+  NO_JOB_PLAN_FILTER,
+  type JobPlanFilter,
+} from "@/packages/jobs/tracking-jobs/job-plan-filter";
 import type { JobStatusFilter } from "@/packages/jobs/tracking-jobs/job-status";
 import type { MyJobsTab } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 import {
@@ -94,6 +99,15 @@ export class JobsPageStore {
 
   setAvailableOnly(availableOnly: boolean) {
     this.state = { ...this.state, availableOnly };
+  }
+
+  /** The languages, people and due dates the list is narrowed to. */
+  get plan(): JobPlanFilter {
+    return this.state.plan ?? NO_JOB_PLAN_FILTER;
+  }
+
+  setPlan(plan: JobPlanFilter) {
+    this.state = { ...this.state, plan: hasJobPlanFilter(plan) ? plan : undefined };
   }
 
   get fieldFilters(): readonly FieldFilter[] {

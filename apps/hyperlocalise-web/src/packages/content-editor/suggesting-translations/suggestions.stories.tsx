@@ -149,6 +149,27 @@ export const RowStates: Story = {
   ),
 };
 
+/** The exact match says something else than the translation. */
+export const RowMatchDiffers: Story = {
+  render: () => (
+    <ContentEditorSideBySideTmSuggestion
+      locale="de-DE"
+      match={{
+        id: "tm-1",
+        sourceText: "Delete this workspace permanently?",
+        targetText: "Diesen Arbeitsbereich endgültig löschen?",
+        matchPercent: 100,
+      }}
+      differentTranslation="Diesen Arbeitsbereich dauerhaft löschen?"
+      onUse={fn()}
+    />
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByText("Differs")).toBeVisible();
+    await expect(canvasElement.querySelector("mark")).toHaveTextContent("endgültig");
+  },
+};
+
 /** What one suggestion costs is in the tooltip: a price beside every button would be noise. */
 export const CostOfASuggestion: Story = {
   render: () => (

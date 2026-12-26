@@ -17,6 +17,7 @@ import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor
 import type { ContentEditorStringQueries } from "@/components/content-editor/intelligence/content-editor-details-section-views";
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
 import { resolveCatLinkedIssueTranslationKeyId } from "@/packages/content-editor/linking-queries/linkable-strings";
+import { isGroupTranslationDivergent } from "@/packages/strings/describing-strings/repeat-count";
 import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import type {
@@ -436,6 +437,18 @@ export function selectDetailsPanelProps(
     targetLocale: segment.targetLocale,
     contentKind: segment.contentKind,
     targetText: segment.targetText,
+    // Copies with different translations have no one text to compare.
+    memoryComparedTranslation:
+      isContentEditorAssetContentKind(segment.contentKind) ||
+      isGroupTranslationDivergent(segment, segment.targetLocale)
+        ? undefined
+        : {
+            text: segment.targetText,
+            sourceText: segment.sourceText,
+            targetLocale: segment.targetLocale,
+            messageFormat: segment.messageFormat,
+            isPluralForm: Boolean(segment.pluralCategory),
+          },
     sourceText: segment.sourceText,
     sourceTextEditable: Boolean(segment.sourceTextEditable),
     sourceLocale: segment.sourceLocale,

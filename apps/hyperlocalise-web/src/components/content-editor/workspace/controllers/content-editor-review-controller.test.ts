@@ -711,6 +711,26 @@ describe("ContentEditorReviewController", () => {
       expect(workspace.isApproving).toBe(false);
     });
 
+    it("says that the memory learned the translation, after moving on", async () => {
+      const openThen: string[] = [];
+      const onMemoryLearned = vi.fn(() => {
+        openThen.push(workspace.queue.selectedSegmentId);
+      });
+      const onApprove = vi.fn().mockResolvedValue("reviewed");
+      const { controller, workspace } = createController(undefined, {
+        review: { onApprove },
+        onMemoryLearned,
+      });
+
+      await controller.approve("seg-02", "Deuxième");
+      expect(onMemoryLearned).toHaveBeenCalledExactlyOnceWith("seg-02", "Second");
+      expect(openThen).toEqual(["seg-03"]);
+
+      onApprove.mockRejectedValue(new Error("refused"));
+      await controller.approve("seg-03", "Troisième");
+      expect(onMemoryLearned).toHaveBeenCalledTimes(1);
+    });
+
     it("keeps the current selection when approving the last visible segment", async () => {
       const onApprove = vi.fn().mockResolvedValue("reviewed");
       const workspace = createTestWorkspace({ selectedSegmentId: "seg-03" });

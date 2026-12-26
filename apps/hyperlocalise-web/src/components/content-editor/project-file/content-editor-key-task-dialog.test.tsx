@@ -113,6 +113,28 @@ describe("ContentEditorKeyTaskDialog", () => {
     expect(create).toBeDisabled();
   });
 
+  it("warns about a due date that has passed, and still creates the task", async () => {
+    const user = userEvent.setup();
+    createJob.mockResolvedValue({
+      status: 201,
+      json: async () => ({ job: { id: "job-1", keyCount: 2 } }),
+    });
+    renderDialog();
+    const passed = "The due date, Mar 15, 2020, has already passed.";
+
+    await user.type(screen.getByLabelText("Title"), "Release 7");
+    await user.click(screen.getByRole("button", { name: "No due date" }));
+    await user.type(await screen.findByRole("textbox", { name: "Due date" }), "3/15/2020{Enter}");
+    expect(await screen.findByText(passed)).toBeInTheDocument();
+    await chooseAiTranslation(user);
+    expect(screen.queryByText(passed)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "New task" }));
+    await user.click(screen.getByRole("button", { name: "Create task" }));
+
+    await waitFor(() => expect(createJob).toHaveBeenCalledTimes(1));
+    expect(createJob.mock.calls[0][0].json.dueAt).toMatch(/^2020-03-1/);
+  });
+
   it("starts AI translation in the editor's language, filling only missing translations", async () => {
     const user = userEvent.setup();
     createJob.mockResolvedValue({

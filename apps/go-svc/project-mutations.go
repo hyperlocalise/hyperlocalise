@@ -1007,6 +1007,10 @@ func (api *projectAPI) deleteHandler(r *http.Request, actor projectActor) (any, 
 	if tag.RowsAffected() == 0 {
 		return nil, 0, projectNotFound()
 	}
+	if _, err := tx.Exec(ctx, `delete from project_pins where organization_id = $1 and project_id = $2`,
+		actor.organizationID, projectID); err != nil {
+		return nil, 0, fmt.Errorf("delete project pins: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}

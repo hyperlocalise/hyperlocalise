@@ -21,16 +21,19 @@ import { PeopleMenu, type PeopleMenuChoice } from "@/components/people-menu/peop
 import type { AiCost } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
+import { usePassedDueDay } from "@/components/ui/due-date";
 import { FieldError } from "@/components/ui/field";
 import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { PropertyPill } from "@/components/ui/property-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import type { BulkProgress } from "@/lib/primitives/run-bulk/run-bulk";
-import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
+import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
+import { FIRST_DUE_DAY } from "@/lib/time-zone/due-urgency";
 import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
@@ -176,6 +179,7 @@ export function NewJobDialog({
   const intl = useIntl();
   const timeZone = displayTimeZone(intl);
   const dueAt = form.dueDate ? endOfCalendarDay(form.dueDate, timeZone) : undefined;
+  const passedDueDay = usePassedDueDay(form.dueDate);
   const titleRequired = !madeByTemplate;
   const descriptionTooLong = form.description.trim().length > descriptionMaxLength;
   const splitByWords = canSplitByWords && form.splitByWords;
@@ -326,7 +330,7 @@ export function NewJobDialog({
         <DatePickerButton
           label={intl.formatMessage(messages.dueDateLabel)}
           value={form.dueDate}
-          min={calendarDay(new Date(), timeZone)}
+          min={FIRST_DUE_DAY}
           disabled={pending}
           onValueChange={(dueDate) => onFormChange({ dueDate })}
           trigger={<PropertyPill icon={<CalendarBlankIcon />} empty={!form.dueDate} />}
@@ -369,27 +373,32 @@ export function NewJobDialog({
         model.error,
       ]}
       warning={
-        openJobFileIds.length > 0 ? (
-          <Row spacing="1.5u" alignY="center" alignX="spaceBetween">
-            <span>
-              {intl.formatMessage(messages.openJobsWarning, {
-                count: openJobFileIds.length,
-              })}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="compact"
-              disabled={pending}
-              onClick={() =>
-                onFormChange({
-                  fileIds: form.fileIds.filter((id) => !openJobFileIds.includes(id)),
-                })
-              }
-            >
-              <FormattedMessage {...messages.leaveOutOpenJobFiles} />
-            </Button>
-          </Row>
+        openJobFileIds.length > 0 || passedDueDay ? (
+          <Rows spacing="1u">
+            {passedDueDay ? <span>{passedDueDay}</span> : null}
+            {openJobFileIds.length > 0 ? (
+              <Row spacing="1.5u" alignY="center" alignX="spaceBetween">
+                <span>
+                  {intl.formatMessage(messages.openJobsWarning, {
+                    count: openJobFileIds.length,
+                  })}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="compact"
+                  disabled={pending}
+                  onClick={() =>
+                    onFormChange({
+                      fileIds: form.fileIds.filter((id) => !openJobFileIds.includes(id)),
+                    })
+                  }
+                >
+                  <FormattedMessage {...messages.leaveOutOpenJobFiles} />
+                </Button>
+              </Row>
+            ) : null}
+          </Rows>
         ) : undefined
       }
       properties={properties}

@@ -28,6 +28,7 @@ import {
   projectLinksFixture,
   tmsProjectsFixture,
 } from "./projects.fixture";
+import type { ProjectListRow } from "./project-list";
 import { ProjectsPageStore } from "./projects-page-store";
 import { ProjectsPageView } from "./projects-page-view";
 
@@ -69,6 +70,7 @@ const meta = {
     onEdit: fn(async () => undefined),
     onDelete: fn(async () => undefined),
     onSaveAsTemplate: fn(async () => undefined),
+    onPin: fn(async (_project: ProjectListRow, _isPinned: boolean) => undefined),
     onReload: fn(async () => nativeProjectsFixture),
   },
 } satisfies Meta<typeof ProjectsPageView>;
@@ -202,5 +204,58 @@ export const Fields: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Table" }));
     await expect(await canvas.findByRole("columnheader", { name: "Client" })).toBeVisible();
+  },
+};
+
+/**
+ * Pinned projects of every source come first, by name. A project moves as soon as someone presses
+ * its pin, which keeps the focus.
+ */
+export const Pinned: Story = {
+  render: function PinnedStory(args) {
+    const [store] = useState(() => new ProjectsPageStore("projects-page-pinned-story"));
+    const [pinnedIds, setPinnedIds] = useState(["mobile"]);
+    const withPins = (projects: readonly ProjectListRow[]) =>
+      projects.map((project) => ({ ...project, isPinned: pinnedIds.includes(project.id) }));
+    return (
+      <ProjectsPageView
+        {...args}
+        store={store}
+        nativeProjects={withPins(args.nativeProjects)}
+        tms={{ ...args.tms, projects: withPins(args.tms.projects) }}
+        onPin={async (project, isPinned) => {
+          await args.onPin(project, isPinned);
+          setPinnedIds((ids) =>
+            isPinned ? [...ids, project.id] : ids.filter((id) => id !== project.id),
+          );
+        }}
+      />
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    const names = () =>
+      canvas
+        .getAllByRole("rowheader")
+        .flatMap((cell) => within(cell).queryAllByRole("link"))
+        .map((link) => link.textContent);
+    await expect(names()).toEqual(["Mobile App", "Marketing Site", "Product Docs"]);
+
+    canvas.getByRole("button", { name: "Pin Marketing Site" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(canvas.getByText("2 projects")).toBeInTheDocument());
+    await expect(names()).toEqual(["Marketing Site", "Mobile App", "Product Docs"]);
+    const pin = canvas.getByRole("button", { name: "Pin Marketing Site" });
+    await expect(pin).toHaveFocus();
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+  },
+};
+
+/** The project stays where it was, and the page says why. */
+export const NotPinned: Story = {
+  args: { onPin: fn(() => Promise.reject(new Error("Projects are unavailable"))) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Pin Product Docs" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't pin the project");
+    await expect(canvas.queryByText("Pinned")).not.toBeInTheDocument();
   },
 };

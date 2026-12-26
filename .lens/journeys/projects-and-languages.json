@@ -75,7 +75,18 @@
             }
           ]
         },
-        { "id": "project.find", "title": "Find a project, or open a recent one", "who": "Anyone" }
+        {
+          "id": "project.find",
+          "title": "Find a project, or open a recent one",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "project.find.pin",
+              "title": "Pin projects to the top of your own list",
+              "who": "Anyone"
+            }
+          ]
+        }
       ]
     },
     {
@@ -156,6 +167,11 @@
             {
               "id": "project.due.jobs",
               "title": "New jobs start with that date, and open jobs follow when it moves",
+              "who": "Manager"
+            },
+            {
+              "id": "project.due.passed",
+              "title": "A project date in the past warns, and can still be saved",
               "who": "Manager"
             }
           ]

@@ -29,11 +29,13 @@ import { LocalesMenu } from "@/components/locale-menu/locales-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DatePickerButton } from "@/components/ui/date-input";
+import { usePassedDueDay } from "@/components/ui/due-date";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
 import { PropertyMenu, PropertyPill } from "@/components/ui/property-menu";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
+import { FIRST_DUE_DAY } from "@/lib/time-zone/due-urgency";
 
 import {
   isEmptyValue,
@@ -60,9 +62,6 @@ import {
   type ProjectSource,
   type ProjectTemplateChoice,
 } from "./project-form";
-
-/** Catches a year typed one digit short. */
-const FIRST_DUE_DAY = "2000-01-01";
 
 const NO_FIELDS: readonly CustomField[] = [];
 
@@ -108,6 +107,10 @@ export function ProjectDialog({
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const copyAccessId = useId();
   const timeZone = displayTimeZone(intl);
+  const toDay = (dueAt: string | null | undefined) => (dueAt ? calendarDay(dueAt, timeZone) : "");
+  const dueDay = toDay(values.dueAt);
+  // A date that was already there is no slip of this form.
+  const passedDueDay = usePassedDueDay(dueDay === toDay(initialValues.dueAt) ? "" : dueDay);
 
   useEffect(() => {
     if (open) {
@@ -186,7 +189,6 @@ export function ProjectDialog({
     );
   }
 
-  const dueDay = values.dueAt ? calendarDay(values.dueAt, timeZone) : "";
   const properties = (
     <>
       {showLocaleFields ? (
@@ -283,6 +285,7 @@ export function ProjectDialog({
       onSubmit={handleSubmit}
       failure={failure}
       errors={[errors.sourceLocale, errors.targetLocales]}
+      warning={passedDueDay}
       note={
         template ? (
           <FormattedMessage {...messages.templateHint} />

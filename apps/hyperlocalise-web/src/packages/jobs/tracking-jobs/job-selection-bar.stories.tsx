@@ -105,3 +105,17 @@ export const Updating: Story = {
     run: { count: 48, progress: { completed: 20, total: 48, onStop: fn() } },
   },
 };
+
+/** A day before today warns, and can still be set. */
+export const PastDueDate: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Due date" }));
+    const field = await screen.findByRole("textbox");
+    await userEvent.type(field, "3/15/2020{Enter}");
+    await expect(
+      await screen.findByText("The due date, Mar 15, 2020, has already passed."),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Set due date" }));
+    await expect(args.onAction).toHaveBeenCalled();
+  },
+};

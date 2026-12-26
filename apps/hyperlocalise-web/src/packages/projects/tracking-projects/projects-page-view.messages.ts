@@ -35,6 +35,21 @@ export const projectsPageViewMessages = defineMessages({
     id: "fHwdAmB8zz",
     description: "Shown in the table of projects when no project is left",
   },
+  pinned: {
+    defaultMessage: "Pinned",
+    id: "PpGEAzc9VV",
+    description: "Heading of the projects the person keeps at the top of their list",
+  },
+  pinFailed: {
+    defaultMessage: "Couldn't pin the project",
+    id: "GrsUQCmWJT",
+    description: "Error when keeping a project at the top of the list fails",
+  },
+  unpinFailed: {
+    defaultMessage: "Couldn't unpin the project",
+    id: "30erpovcfI",
+    description: "Error when a pinned project can't be put back in its place",
+  },
   recentlyOpened: {
     defaultMessage: "Recently opened",
     id: "ra0EyftjV0",

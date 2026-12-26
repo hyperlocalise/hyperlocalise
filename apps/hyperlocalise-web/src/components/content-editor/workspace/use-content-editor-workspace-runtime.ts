@@ -153,6 +153,8 @@ export function useContentEditorWorkspaceRuntime({
       review: reviewOverrides,
       failures,
       loadConcordance: (segmentId) => intelligenceController.loadConcordance(segmentId),
+      onMemoryLearned: (segmentId, sourceText) =>
+        intelligenceController.forgetMemoryMatches(segmentId, sourceText),
     }),
     [failures, intelligenceController, intl, reviewOverrides, serviceOverrides],
   );

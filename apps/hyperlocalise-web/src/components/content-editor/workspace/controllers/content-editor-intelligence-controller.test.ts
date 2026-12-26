@@ -643,6 +643,64 @@ describe("ContentEditorIntelligenceController", () => {
     });
   });
 
+  describe("forgetMemoryMatches", () => {
+    const answer = (targetText: string): ContentEditorSegmentConcordanceResult => ({
+      glossaryTerms: [],
+      translationMemoryMatches: [{ id: "tm", sourceText: "Second", targetText, matchPercent: 100 }],
+    });
+    const setUp = async () => {
+      const segment = createTestWorkspace().getSegmentView("seg-02")!;
+      const lookupSegmentConcordance = vi.fn().mockResolvedValue(answer("old"));
+      const created = createController(
+        createTestWorkspace({
+          segments: [
+            { ...segment, id: "seg-01", key: "first" },
+            segment,
+            { ...segment, id: "seg-03", key: "third", sourceText: "Third" },
+          ],
+        }),
+        { intl, services: { lookupSegmentConcordance } },
+      );
+      for (const id of ["seg-01", "seg-02", "seg-03"]) await created.controller.loadConcordance(id);
+      lookupSegmentConcordance.mockClear().mockResolvedValue(answer("new"));
+      const shown = (id: string) =>
+        created.workspace.intelligenceState.bySegment[id]?.translationMemoryMatches?.map(
+          (match) => match.targetText,
+        );
+      return { ...created, lookupSegmentConcordance, shown };
+    };
+
+    it("looks the open string up again, and others with its source text when they open", async () => {
+      const { controller, lookupSegmentConcordance, shown } = await setUp();
+      controller.forgetMemoryMatches("seg-02", "Second");
+      await vi.waitFor(() => expect(shown("seg-02")).toEqual(["new"]));
+      expect(lookupSegmentConcordance).toHaveBeenCalledTimes(1);
+      expect(shown("seg-01")).toEqual([]);
+      expect(shown("seg-03")).toEqual(["old"]);
+
+      await controller.loadConcordance("seg-01");
+      await controller.loadConcordance("seg-03");
+      expect(shown("seg-01")).toEqual(["new"]);
+      expect(lookupSegmentConcordance).toHaveBeenCalledTimes(2);
+    });
+
+    it("drops an answer that was on its way when the string was approved", async () => {
+      const { controller, workspace, lookupSegmentConcordance, shown } = await setUp();
+      let finish: (result: ContentEditorSegmentConcordanceResult) => void = () => {};
+      lookupSegmentConcordance.mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const late = controller.reloadConcordance("seg-01");
+      controller.forgetMemoryMatches("seg-01", "Second");
+      finish(answer("late"));
+      await late;
+      expect(shown("seg-01")).toEqual([]);
+      expect(workspace.intelligenceState.concordanceLoadingSegmentId).toBeNull();
+    });
+  });
+
   describe("panelVisible", () => {
     it("loads visual context for non-native providers", async () => {
       const visualContext = {
