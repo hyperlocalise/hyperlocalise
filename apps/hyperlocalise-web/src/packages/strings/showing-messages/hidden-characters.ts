@@ -44,7 +44,13 @@ const ALL = new RegExp(`[ \\n\\u200c\\u200d\\u3000]|${ALWAYS_MARKED.source}`, "g
 const ZERO_WIDTH_SPACE_LANGUAGES = new Set(["bo", "dz", "km", "lo", "my", "th"]);
 
 /** An emoji of several parts, such as a family, is held together by joiners: a mark breaks it. */
-const EMOJI_BEFORE = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f]$/u;
+const EMOJI_PART = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f]/u;
+
+/** Not with `$` at the end of the expression: V8 of Node 26 then misses a lone emoji. */
+function followsEmoji(text: string, index: number) {
+  const before = Array.from(text.slice(Math.max(0, index - 2), index)).at(-1);
+  return before !== undefined && EMOJI_PART.test(before);
+}
 
 const KINDS: Record<string, HiddenCharacterKind> = {
   " ": "space",
@@ -76,7 +82,7 @@ export function hiddenCharacterRanges(
   for (const { 0: char, index } of text.matchAll(showSpaces ? ALL : ALWAYS_MARKED)) {
     const kind = kindOf(char);
     if (kind === "zeroWidthSpace" && skipZeroWidthSpaces) continue;
-    if (kind === "joiner" && EMOJI_BEFORE.test(text.slice(Math.max(0, index - 2), index))) continue;
+    if (kind === "joiner" && followsEmoji(text, index)) continue;
     ranges.push({ start: index, end: index + 1, kind });
   }
   return ranges;
