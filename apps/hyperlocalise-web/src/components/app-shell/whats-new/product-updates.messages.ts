@@ -73,6 +73,23 @@ export const productUpdatesMessages = defineMessages({
     id: "uzt+mDjcL2",
     description: "Text of a product update about spelling checks",
   },
+  customFieldsTitle: {
+    defaultMessage: "Fields of your own on jobs and projects",
+    id: "OeWmCMizG3",
+    description: "Title of a product update about the workspace's own fields",
+  },
+  customFieldsText: {
+    defaultMessage:
+      "Track a client, a PO number or a budget. Ask for them in New job, then sort, group and filter the new Table view by them.",
+    id: "HJ1TEpV8Mc",
+    description: "Text of a product update about the workspace's own fields",
+  },
+  openCustomFields: {
+    defaultMessage: "Open Custom fields",
+    id: "CEVL9uYblf",
+    description:
+      "Link of a product update that opens the settings page with the workspace's own fields",
+  },
   managerNotesTitle: {
     defaultMessage: "Notes on a job that only managers see",
     id: "DCZsXIDVdi",

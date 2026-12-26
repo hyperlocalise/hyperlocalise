@@ -568,7 +568,7 @@ paths:
       description: Requires `custom-fields:read`, which every key with `files:read` or `projects:read` has.
       responses:
         "200":
-          description: The workspace's custom fields, by name, with their options.
+          description: The workspace's custom fields, in the order the app shows them, with their options.
           content:
             application/json:
               schema:
@@ -603,6 +603,8 @@ paths:
                 name: { type: string, minLength: 1, maxLength: 200 }
                 description: { type: string, maxLength: 2000 }
                 type: { $ref: "#/components/schemas/CustomFieldType" }
+                usedOn: { $ref: "#/components/schemas/CustomFieldUsedOn" }
+                required: { type: boolean, default: false, description: "Makes the app's forms ask for a value. The API never refuses a missing one." }
                 options:
                   type: array
                   maxItems: 500
@@ -650,12 +652,13 @@ paths:
     patch:
       operationId: updateCustomField
       tags: [Custom fields]
-      summary: Rename a custom field or change its options
+      summary: Change a custom field
       description: >-
         Requires `custom-fields:write`. `options` is the field's whole option list, in display
-        order: an entry with `id` keeps that option (renamed to `value`, so projects that chose it
-        keep it), an entry without `id` adds one, and options left out are removed, along with
-        every project's choice of them.
+        order: an entry with `id` keeps that option (renamed to `value`, so projects and jobs that
+        chose it keep it), an entry without `id` adds one, and options left out are removed, along
+        with every choice of them. A field no longer in `usedOn` for projects or jobs keeps its
+        values there, hidden until it is used there again.
       requestBody:
         required: true
         content:
@@ -667,6 +670,8 @@ paths:
               properties:
                 name: { type: string, minLength: 1, maxLength: 200 }
                 description: { type: string, maxLength: 2000 }
+                usedOn: { $ref: "#/components/schemas/CustomFieldUsedOn" }
+                required: { type: boolean }
                 options:
                   type: array
                   maxItems: 500
@@ -694,7 +699,7 @@ paths:
       operationId: deleteCustomField
       tags: [Custom fields]
       summary: Delete a custom field
-      description: Requires `custom-fields:write`. Removes every project's value for the field.
+      description: Requires `custom-fields:write`. Removes every project's and job's value for the field.
       responses:
         "204": { description: Deleted. }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -738,7 +743,7 @@ paths:
           description: The project's values.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/ProjectCustomFieldsResponse" }
+              schema: { $ref: "#/components/schemas/CustomFieldValuesResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -765,7 +770,56 @@ paths:
           description: The project's values after the change.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/ProjectCustomFieldsResponse" }
+              schema: { $ref: "#/components/schemas/CustomFieldValuesResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/jobs/{jobId}/custom-fields:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      operationId: getJobCustomFields
+      tags: [Custom fields]
+      summary: Get a job's custom field values
+      description: Requires `jobs:read`. Lists only the fields set on the job.
+      responses:
+        "200":
+          description: The job's values.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomFieldValuesResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    put:
+      operationId: setJobCustomFields
+      tags: [Custom fields]
+      summary: Set a job's custom field values
+      description: >-
+        Requires `jobs:write`. Sets the fields named in `customFields` and clears those set to
+        `null`; fields left out keep their values. Also works on a finished job.
+        Records `job_updated`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [customFields]
+              properties:
+                customFields: { $ref: "#/components/schemas/CustomFieldValuesInput" }
+      responses:
+        "200":
+          description: The job's values after the change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomFieldValuesResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3308,7 +3362,9 @@ paths:
         (`429 organization_job_budget_exceeded`). Send an `Idempotency-Key` header to
         retry safely. A repeat of the same request returns the first job with `200` and
         `Idempotent-Replayed: true`. The same key with a different body returns
-        `422 idempotency_key_reused`. Keys are shared with `POST /api/v1/jobs`.
+        `422 idempotency_key_reused`. Keys are shared with `POST /api/v1/jobs`. `customFields` sets
+        custom field values in the same request, as `PUT /v1/jobs/{jobId}/custom-fields` does; an
+        invalid value makes no job. `POST /api/v1/jobs` does not take them.
       parameters:
         - name: Idempotency-Key
           in: header
@@ -3342,6 +3398,7 @@ paths:
                     roles. The first of them to claim it owns it, unless `assignment.mode` is `auto`.
                   items: { $ref: "#/components/schemas/JobAssignee" }
                 assignment: { $ref: "#/components/schemas/JobAssignment" }
+                customFields: { $ref: "#/components/schemas/CustomFieldValuesInput" }
                 keysInput:
                   type: object
                   additionalProperties: false
@@ -5508,6 +5565,12 @@ components:
     CustomFieldType:
       type: string
       enum: [text, number, date, url, checkbox, single_select, multi_select]
+    CustomFieldUsedOn:
+      type: array
+      description: Where the field is used. Projects only when left out of a new field.
+      minItems: 1
+      maxItems: 2
+      items: { type: string, enum: [project, job] }
     CustomFieldOption:
       type: object
       required: [id, value]
@@ -5516,13 +5579,15 @@ components:
         value: { type: string }
     CustomField:
       type: object
-      required: [id, key, name, description, type, options, createdAt, updatedAt]
+      required: [id, key, name, description, type, usedOn, required, options, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         key: { type: string }
         name: { type: string }
         description: { type: string }
         type: { $ref: "#/components/schemas/CustomFieldType" }
+        usedOn: { $ref: "#/components/schemas/CustomFieldUsedOn" }
+        required: { type: boolean }
         options:
           type: array
           items: { $ref: "#/components/schemas/CustomFieldOption" }
@@ -5549,7 +5614,7 @@ components:
           - type: boolean
           - type: array
             items: { type: string }
-    ProjectCustomFieldValue:
+    CustomFieldValue:
       type: object
       required: [fieldId, key, name, type, value]
       properties:
@@ -5566,13 +5631,13 @@ components:
             - $ref: "#/components/schemas/CustomFieldOption"
             - type: array
               items: { $ref: "#/components/schemas/CustomFieldOption" }
-    ProjectCustomFieldsResponse:
+    CustomFieldValuesResponse:
       type: object
       required: [customFields]
       properties:
         customFields:
           type: array
-          items: { $ref: "#/components/schemas/ProjectCustomFieldValue" }
+          items: { $ref: "#/components/schemas/CustomFieldValue" }
     Query:
       type: object
       required: [id, identifier, number, projectId, projectName, title, description, issueType, status, createdAt, updatedAt]

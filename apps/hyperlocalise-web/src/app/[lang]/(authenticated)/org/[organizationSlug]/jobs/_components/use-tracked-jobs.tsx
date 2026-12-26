@@ -106,6 +106,12 @@ export function useTrackedJobs(
           : null,
       detailHref: buildDetailHref(organizationSlug, jobProjectId, job.id),
       editorHref: contentEditorHref(session, organizationSlug, jobProjectId, job),
+      fieldValues: job.customFieldValues,
+      canEditFields:
+        !session?.isVendor &&
+        ((session?.canManageJobs ?? false) ||
+          (session?.currentUser.id !== undefined &&
+            job.createdByUserId === session.currentUser.id)),
     };
   });
 }

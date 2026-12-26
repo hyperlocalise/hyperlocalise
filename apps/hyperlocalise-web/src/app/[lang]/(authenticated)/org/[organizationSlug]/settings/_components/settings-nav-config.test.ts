@@ -35,7 +35,15 @@ describe("settings nav config", () => {
       ["personal", ["account", "preferences"]],
       [
         "workspace",
-        ["general", "members", "project-templates", "job-templates", "billing", "activity-logs"],
+        [
+          "general",
+          "members",
+          "project-templates",
+          "job-templates",
+          "custom-fields",
+          "billing",
+          "activity-logs",
+        ],
       ],
       ["integrations-features", ["integrations", "ai-engine", "domains", "hyperlab"]],
       ["developer", ["api-keys", "webhooks"]],
@@ -138,6 +146,9 @@ describe("settings nav config", () => {
 
     expect(visible.flatMap((group) => group.items.map((item) => item.id))).toContain(
       "job-templates",
+    );
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/custom-fields", "acme")).toBe(
+      "custom-fields",
     );
     expect(resolveActiveSettingsNavItem("/org/acme/settings/job-templates", "acme")).toBe(
       "job-templates",

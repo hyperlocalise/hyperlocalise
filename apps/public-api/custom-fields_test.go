@@ -23,6 +23,8 @@ type fakeExtrasStore struct {
 	fieldUpdate   customfield.UpdateInput
 	fieldID       string
 	projectValues map[string]json.RawMessage
+	valuesJobID   string
+	jobValues     map[string]json.RawMessage
 	missingKeys   []string
 	bulkJobIDs    []string
 	bulkPatch     jobPatch
@@ -52,13 +54,26 @@ func (s *fakeExtrasStore) deleteCustomField(_ context.Context, _ principal, id s
 	return s.extrasErr
 }
 
-func (s *fakeExtrasStore) getProjectCustomFields(context.Context, principal, string) ([]customfield.ProjectValue, error) {
-	return []customfield.ProjectValue{}, s.extrasErr
+func (s *fakeExtrasStore) getProjectCustomFields(context.Context, principal, string) ([]customfield.Value, error) {
+	return []customfield.Value{}, s.extrasErr
 }
 
-func (s *fakeExtrasStore) setProjectCustomFields(_ context.Context, _ principal, _ string, values map[string]json.RawMessage) ([]customfield.ProjectValue, error) {
+func (s *fakeExtrasStore) setProjectCustomFields(_ context.Context, _ principal, _ string, values map[string]json.RawMessage) ([]customfield.Value, error) {
 	s.projectValues = values
-	return []customfield.ProjectValue{}, s.extrasErr
+	return []customfield.Value{}, s.extrasErr
+}
+
+func (s *fakeExtrasStore) getJobCustomFields(context.Context, principal, string) ([]customfield.Value, error) {
+	return []customfield.Value{}, s.extrasErr
+}
+
+func (s *fakeExtrasStore) setJobCustomFields(_ context.Context, _ principal, jobID string, values map[string]json.RawMessage) ([]customfield.Value, error) {
+	s.valuesJobID, s.jobValues = jobID, values
+	return []customfield.Value{}, s.extrasErr
+}
+
+func (s *fakeExtrasStore) checkJobCustomFields(context.Context, principal, map[string]json.RawMessage) error {
+	return s.extrasErr
 }
 
 func (s *fakeExtrasStore) missingStringKeys(context.Context, principal, string, []string) ([]string, error) {
@@ -123,6 +138,18 @@ func TestCustomFieldRoutes(t *testing.T) {
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 		require.JSONEq(t, `"REQ-7"`, string(store.projectValues["request_ref"]))
 		require.Equal(t, "null", string(store.projectValues["due"]))
+	})
+
+	t.Run("sets job values with jobs:write", func(t *testing.T) {
+		store := &fakeResourceStore{}
+		const body = `{"customFields":{"po":"PO-7"}}`
+		w := sendResource(t, resourcePrincipal(readScopes...), store, http.MethodPut, "/v1/jobs/job_1/custom-fields", body)
+		require.Equal(t, http.StatusForbidden, w.Code)
+		w = sendResource(t, resourcePrincipal(jobWriteScopes...), store, http.MethodPut, "/v1/jobs/job_1/custom-fields", body)
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, "job_1", store.valuesJobID)
+		w = sendResource(t, resourcePrincipal("jobs:read"), store, http.MethodGet, "/v1/jobs/job_1/custom-fields", "")
+		require.JSONEq(t, `{"customFields":[]}`, w.Body.String())
 	})
 
 	t.Run("accepts values larger than the default JSON body", func(t *testing.T) {
@@ -194,7 +221,7 @@ func TestCustomFieldStore(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Len(t, values, 2)
-	byKey := map[string]customfield.ProjectValue{}
+	byKey := map[string]customfield.Value{}
 	for _, value := range values {
 		byKey[value.Key] = value
 	}
@@ -363,4 +390,49 @@ func TestJobsBulkUpdate(t *testing.T) {
 		require.NoError(t, err)
 		require.Nil(t, unchanged.Title)
 	})
+}
+
+func TestJobCustomFieldStore(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	_, err := f.store.createCustomField(ctx, f.actor, customfield.CreateInput{
+		Key: "po", Name: "PO number", Type: "text", UsedOn: []string{"job"}, Required: true,
+	})
+	require.NoError(t, err)
+	_, err = f.store.createCustomField(ctx, f.actor, customfield.CreateInput{Key: "brief", Name: "Brief", Type: "url"})
+	require.NoError(t, err)
+	request := func(values map[string]json.RawMessage) jobCreate {
+		return jobCreate{
+			Type: "string", ProjectID: f.project, CustomFields: values,
+			String: &stringJobInput{SourceText: "Hi", SourceLocale: "en", TargetLocales: []string{"fr"}},
+		}
+	}
+	_, _, err = f.store.createJob(ctx, f.actor, request(map[string]json.RawMessage{"brief": json.RawMessage(`"https://example.com"`)}), nil)
+	require.ErrorContains(t, err, "customFields.brief: is not used on jobs")
+	plain, _, err := f.store.createJob(ctx, f.actor, request(nil), nil)
+	require.NoError(t, err, "a required field never refuses a job made through the API")
+	created, _, err := f.store.createJob(ctx, f.actor, request(map[string]json.RawMessage{"po": json.RawMessage(`"PO-7"`)}), nil)
+	require.NoError(t, err)
+
+	read := func(jobID string) []customfield.Value {
+		values, err := f.store.getJobCustomFields(ctx, f.actor, jobID)
+		require.NoError(t, err)
+		return values
+	}
+	require.Equal(t, "PO-7", read(created.ID)[0].Value)
+	require.Empty(t, read(plain.ID))
+	values, err := f.store.setJobCustomFields(ctx, f.actor, plain.ID, map[string]json.RawMessage{"po": json.RawMessage(`"PO-8"`)})
+	require.NoError(t, err)
+	require.Equal(t, "PO-8", values[0].Value)
+	require.Len(t, f.activities(t, "job_updated"), 1)
+	_, err = f.store.setJobCustomFields(ctx, f.actor, "job_missing", map[string]json.RawMessage{"po": json.RawMessage(`"x"`)})
+	require.ErrorIs(t, err, errJobNotFound)
+	require.Error(t, f.store.checkJobCustomFields(ctx, f.actor, map[string]json.RawMessage{"nope": json.RawMessage(`1`)}))
+	require.NoError(t, f.store.checkJobCustomFields(ctx, f.actor, map[string]json.RawMessage{"po": json.RawMessage(`"x"`)}))
+
+	first, err := request(map[string]json.RawMessage{"po": json.RawMessage(`"1"`)}).requestHash()
+	require.NoError(t, err)
+	second, err := request(map[string]json.RawMessage{"po": json.RawMessage(`"2"`)}).requestHash()
+	require.NoError(t, err)
+	require.NotEqual(t, first, second, "another value is another request")
 }

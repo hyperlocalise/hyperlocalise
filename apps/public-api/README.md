@@ -140,6 +140,7 @@ filters. Missing and inaccessible records both return `404`.
 | String search | `POST /v1/projects/{projectId}/strings/search` (up to 1,000 keys, reports `missingKeys`) | `strings:read` |
 | Custom fields | `GET, POST /v1/custom-fields`, `GET, PATCH, DELETE /v1/custom-fields/{fieldId}`, `GET .../options` | `custom-fields:read` / `custom-fields:write` (admins and localization managers) |
 | Project custom field values | `GET, PUT /v1/projects/{projectId}/custom-fields`; `customFields` on `POST /v1/projects` | `projects:read` / `projects:write` |
+| Job custom field values | `GET, PUT /v1/jobs/{jobId}/custom-fields`; `customFields` on `POST /v1/jobs` | `jobs:read` / `jobs:write` |
 | Tags and design links | `POST /v1/projects/{projectId}/strings/bulk-update` | `strings:write`, for admins, localization managers and developers |
 | Screenshots | `GET, POST /v1/projects/{projectId}/screenshots`, `GET, DELETE .../screenshots/{screenshotId}`, `POST .../finalize`, `POST .../markers`, `DELETE .../markers/{markerId}` | `strings:read` / `strings:write` |
 | Figma attachments | `GET, POST /v1/projects/{projectId}/figma-attachments`, `GET, DELETE .../figma-attachments/{attachmentId}`, `GET, POST, DELETE .../strings` (views over strings' `designUrl`) | `strings:read` / `strings:write`, for admins, localization managers and developers |

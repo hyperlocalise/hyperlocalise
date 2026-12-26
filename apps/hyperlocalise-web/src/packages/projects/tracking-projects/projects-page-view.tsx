@@ -15,7 +15,7 @@
 import { ValueLoadError } from "@/components/ui/no-value";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useMemo, type ReactNode } from "react";
-import { PlusIcon } from "@phosphor-icons/react";
+import { ListIcon, PlusIcon, TableIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -30,12 +30,23 @@ import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import { SearchField } from "@/components/ui/search-field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Table } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { cn } from "@/lib/primitives/cn";
+import {
+  NO_CUSTOM_FIELD_VALUES,
+  type CustomFieldValues,
+} from "@/packages/custom-fields/defining-fields/custom-field";
+import {
+  fieldSearchText,
+  sortByField,
+} from "@/packages/custom-fields/listing-by-fields/field-list";
+import { FieldTableMenus } from "@/packages/custom-fields/listing-by-fields/field-table-menus";
+import type { FieldTableData } from "@/packages/custom-fields/listing-by-fields/field-table-view";
 import { DeleteProjectDialog } from "@/packages/projects/editing-projects/delete-project-dialog";
 import { deleteProjectDialogMessages } from "@/packages/projects/editing-projects/delete-project-dialog.messages";
 import { ProjectDialog } from "@/packages/projects/editing-projects/project-dialog";
@@ -50,6 +61,7 @@ import { SaveAsTemplateDialog } from "@/packages/projects/editing-projects/save-
 
 import { ProjectAvatar } from "./project-avatar";
 import type { ProjectListLinks, ProjectListQuery, ProjectListRow } from "./project-list";
+import { ProjectFieldTable } from "./project-field-table";
 import { ProjectsEmptyState, ProjectsEmptyStateReadOnly } from "./projects-empty-state";
 import type { ProjectsPageStore, ProjectSourceFilter } from "./projects-page-store";
 import { projectsPageViewMessages } from "./projects-page-view.messages";
@@ -154,6 +166,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   nativeQuery,
   tms,
   templates,
+  fields,
   canEditProjects = false,
   canManageTemplates = false,
   onCreate,
@@ -170,6 +183,14 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   tms: TmsProjectList;
   /** What a new project can start from. */
   templates: readonly ProjectTemplateChoice[];
+  /** The workspace's own fields on our projects. */
+  fields?: FieldTableData & {
+    /** False while there is no field to show and the person can't add one. */
+    isUseful: boolean;
+    /** Why a value was not saved. */
+    notice: ReactNode;
+    dialogs: ReactNode;
+  };
   /** Lets people create, edit, copy and delete projects. */
   canEditProjects?: boolean;
   /** Lets people save projects as templates and share any project. */
@@ -257,9 +278,29 @@ export const ProjectsPageView = observer(function ProjectsPageView({
     () => [...tmsProjects, ...nativeProjects],
     [nativeProjects, tmsProjects],
   );
-  const filteredNativeProjects = pageStore.filterProjects(nativeProjects);
+  const fieldTextOf = (project: { customFieldValues?: CustomFieldValues }) =>
+    fieldSearchText(
+      fields?.fields ?? [],
+      project.customFieldValues ?? NO_CUSTOM_FIELD_VALUES,
+      intl,
+    );
+  const filteredNativeProjects = pageStore.filterProjects(nativeProjects, fieldTextOf);
   const filteredTmsProjects = pageStore.filterProjects(tmsProjects);
-  const visibleNativeProjects = filteredNativeProjects.slice(0, pageStore.nativeVisibleCount);
+  // Only our own projects have the workspace's fields.
+  const canShowTable = Boolean(fields?.isUseful) && pageStore.sourceFilter !== "tms";
+  const table = canShowTable && pageStore.view === "table" ? fields : undefined;
+  const listedNativeProjects = table
+    ? sortByField(
+        filteredNativeProjects.map((project) => ({
+          project,
+          values: project.customFieldValues ?? NO_CUSTOM_FIELD_VALUES,
+        })),
+        table.fields,
+        table.view.sort,
+        intl,
+      ).map(({ project }) => project)
+    : filteredNativeProjects;
+  const visibleNativeProjects = listedNativeProjects.slice(0, pageStore.nativeVisibleCount);
   const visibleTmsProjects = filteredTmsProjects.slice(0, pageStore.tmsVisibleCount);
   const removed = useRemovedRow(visibleNativeProjects, projectKey, pageStore.searchQuery);
   const hasMoreNativeProjects = visibleNativeProjects.length < filteredNativeProjects.length;
@@ -554,22 +595,40 @@ export const ProjectsPageView = observer(function ProjectsPageView({
             label={intl.formatMessage(projectsPageViewMessages.searchLabel)}
             placeholder={intl.formatMessage(projectsPageViewMessages.searchPlaceholder)}
           />
-          {hasTmsConnection ? (
-            <Tabs
-              value={pageStore.sourceFilter}
-              onValueChange={(value) => pageStore.setSourceFilter(value as ProjectSourceFilter)}
-            >
-              <TabsList>
-                <TabsTrigger value="all">
-                  <FormattedMessage {...projectsPageViewMessages.filterAll} />
-                </TabsTrigger>
-                <TabsTrigger value="native">
-                  <FormattedMessage {...projectsPageViewMessages.filterHyperlocalise} />
-                </TabsTrigger>
-                <TabsTrigger value="tms">{tmsProviderName}</TabsTrigger>
-              </TabsList>
-            </Tabs>
-          ) : null}
+          <Row spacing="1u" alignY="center" width="auto" wrap="wrap" constrainChildren={false}>
+            {canShowTable ? (
+              <SegmentedControl
+                aria-label={intl.formatMessage(projectsPageViewMessages.viewLabel)}
+                value={pageStore.view}
+                onValueChange={(view) => pageStore.setView(view)}
+              >
+                <SegmentedControlItem value="list">
+                  <ListIcon />
+                  <FormattedMessage {...projectsPageViewMessages.viewList} />
+                </SegmentedControlItem>
+                <SegmentedControlItem value="table">
+                  <TableIcon />
+                  <FormattedMessage {...projectsPageViewMessages.viewTable} />
+                </SegmentedControlItem>
+              </SegmentedControl>
+            ) : null}
+            {hasTmsConnection ? (
+              <Tabs
+                value={pageStore.sourceFilter}
+                onValueChange={(value) => pageStore.setSourceFilter(value as ProjectSourceFilter)}
+              >
+                <TabsList>
+                  <TabsTrigger value="all">
+                    <FormattedMessage {...projectsPageViewMessages.filterAll} />
+                  </TabsTrigger>
+                  <TabsTrigger value="native">
+                    <FormattedMessage {...projectsPageViewMessages.filterHyperlocalise} />
+                  </TabsTrigger>
+                  <TabsTrigger value="tms">{tmsProviderName}</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            ) : null}
+          </Row>
         </Row>
       ) : null}
 
@@ -617,18 +676,50 @@ export const ProjectsPageView = observer(function ProjectsPageView({
         )
       ) : (
         <>
-          <Table
-            stackBelow="small"
-            layout="fixed"
-            minWidth="xlarge"
-            frame="outline"
-            rowHover
-            aria-label={intl.formatMessage(projectsPageViewMessages.pageTitle)}
-          >
-            <ProjectsTableHeader />
-            {nativeSection}
-            {tmsSection}
-          </Table>
+          {table ? (
+            <Rows spacing="1.5u">
+              <Row spacing="0" alignX="end">
+                <FieldTableMenus data={table} />
+              </Row>
+              {table.notice}
+              <ProjectFieldTable
+                projects={removed.rows}
+                fields={table}
+                links={links}
+                canEdit={canEditProjects}
+                isLoading={nativeQuery.isLoading}
+                isNew={(projectId) =>
+                  done.labelAt(projectId) === intl.formatMessage(doneMarkMessages.created)
+                }
+                onOpenProject={(projectId) => pageStore.openProject(projectId, allProjects)}
+              />
+              {hasMoreNativeProjects ? (
+                <Row spacing="0" alignX="center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => pageStore.loadMoreNativeProjects()}
+                  >
+                    <FormattedMessage {...projectsTableMessages.loadMore} />
+                  </Button>
+                </Row>
+              ) : null}
+            </Rows>
+          ) : (
+            <Table
+              stackBelow="small"
+              layout="fixed"
+              minWidth="xlarge"
+              frame="outline"
+              rowHover
+              aria-label={intl.formatMessage(projectsPageViewMessages.pageTitle)}
+            >
+              <ProjectsTableHeader />
+              {nativeSection}
+              {tmsSection}
+            </Table>
+          )}
           {connectTmsSection}
         </>
       )}
@@ -641,6 +732,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
         projectSource={pageStore.editingProject?.source ?? "native"}
         initialValues={initialProjectValues}
         templates={templates}
+        fields={fields?.fields}
         canCopyAccess={canManageTemplates}
         isSaving={isSavingProject}
         failure={projectFailure.notice}
@@ -674,6 +766,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
         }}
         onDelete={deleteProject.start}
       />
+      {fields?.dialogs}
     </PageShell>
   );
 });

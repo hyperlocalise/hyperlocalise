@@ -2,7 +2,10 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "customfield",
-    srcs = ["customfield.go"],
+    srcs = [
+        "customfield.go",
+        "values.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/customfield",
     visibility = ["//:__subpackages__"],
     deps = [

@@ -21,6 +21,7 @@ import {
   UsersIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
+import { CustomFieldsSection } from "@/components/custom-fields/custom-fields-section";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -1141,7 +1142,7 @@ export function NativeJobDetailContent({
         renderExtraMain={
           showFailureNotice ||
           openQueryLocales.length > 0 ||
-          (job && (isProviderBackedJob(job) || hasActivity))
+          (job && (isProviderBackedJob(job) || hasActivity || !taskOwnerOnly))
             ? () => (
                 <>
                   {openQueryLocales.length > 0 ? (
@@ -1149,6 +1150,15 @@ export function NativeJobDetailContent({
                       organizationSlug={organizationSlug}
                       projectId={projectId}
                       targetLocales={openQueryLocales}
+                    />
+                  ) : null}
+                  {job && !isProviderBackedJob(job) && !taskOwnerOnly ? (
+                    <CustomFieldsSection
+                      organizationSlug={organizationSlug}
+                      target="job"
+                      id={jobId}
+                      values={job.customFieldValues}
+                      canEdit={canManageThisJob}
                     />
                   ) : null}
                   {job && hasActivity ? (
