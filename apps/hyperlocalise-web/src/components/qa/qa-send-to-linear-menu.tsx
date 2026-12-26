@@ -14,7 +14,7 @@
 
 import { useIntl } from "react-intl";
 
-import type { IssueTrackerMenuFailure } from "@/components/issue-tracker/use-issue-tracker-menu";
+import type { IssueTrackerFailure } from "@/components/issue-tracker/use-issue-destinations";
 import { LinearTeamMenu } from "@/components/linear/linear-team-menu";
 import { linearTeamMenuMessages } from "@/components/linear/linear-team-menu.messages";
 import { IssueTrackerIcon } from "@/components/issue-tracker/issue-tracker-icon";
@@ -39,7 +39,7 @@ export function QaSendToLinearMenu({
   findingIds: readonly string[];
   disabled: boolean;
   /** Shows why nothing was sent. */
-  failure: IssueTrackerMenuFailure;
+  failure: IssueTrackerFailure;
   /** Called with the findings that got an issue, and what to show. The others stay selected. */
   onSent: (findingIds: string[], result: SelectionResult) => void;
 }) {

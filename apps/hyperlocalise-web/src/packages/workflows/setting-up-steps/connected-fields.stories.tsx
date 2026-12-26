@@ -19,6 +19,7 @@ import type { BoundPort } from "@/packages/workflows/using-earlier-steps/bound-f
 
 import { CredentialField } from "./credential-field";
 import { StepChannelField } from "./step-channel-field";
+import { StepIssueDestinationField, type IssueDestinations } from "./step-issue-destination-field";
 import { StepDataPanel, WorkflowJsonField, WorkflowJsonValue } from "./step-data-panel";
 
 const PORT: BoundPort = {
@@ -76,6 +77,78 @@ export const SlackChannel: Story = {
 /** Slack isn't connected, so the channel is typed. */
 export const SlackChannelTyped: Story = {
   render: () => <ChannelStory listed={false} />,
+};
+
+const onConnect = fn();
+
+function DestinationStory({
+  tracker,
+  destinations,
+}: {
+  tracker: "linear" | "jira";
+  destinations: IssueDestinations;
+}) {
+  const [value, setValue] = useState("");
+  return (
+    <StepIssueDestinationField
+      id="destination"
+      tracker={tracker}
+      value={value}
+      onChange={setValue}
+      port={{ ...PORT, id: "destination" }}
+      destinations={destinations}
+      onConnect={onConnect}
+    />
+  );
+}
+
+export const LinearTeam: Story = {
+  render: () => (
+    <DestinationStory
+      tracker="linear"
+      destinations={{
+        kind: "ready",
+        options: [
+          { value: "team-1", key: "LOC", name: "Localization" },
+          { value: "team-2", key: "WEB", name: "Website" },
+        ],
+      }}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("combobox"));
+    await userEvent.click(await screen.findByRole("option", { name: /Website/ }));
+    await expect(canvas.getByRole("combobox")).toHaveTextContent("Website");
+  },
+};
+
+/** The person has projects in two Jira sites, so each project names its site. */
+export const JiraProject: Story = {
+  render: () => (
+    <DestinationStory
+      tracker="jira"
+      destinations={{
+        kind: "ready",
+        options: [
+          { value: "a:1", key: "LOC", name: "Localization", siteName: "acme" },
+          { value: "b:1", key: "LOC", name: "Localization", siteName: "acme-labs" },
+        ],
+      }}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("combobox"));
+    await userEvent.click(await screen.findByRole("option", { name: /acme-labs/ }));
+    await expect(canvas.getByRole("combobox")).toHaveTextContent("acme-labs");
+  },
+};
+
+export const JiraNotConnected: Story = {
+  render: () => <DestinationStory tracker="jira" destinations={{ kind: "not_connected" }} />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Connect Jira" }));
+    await expect(onConnect).toHaveBeenCalled();
+  },
 };
 
 const onSave = fn(async () => "new");

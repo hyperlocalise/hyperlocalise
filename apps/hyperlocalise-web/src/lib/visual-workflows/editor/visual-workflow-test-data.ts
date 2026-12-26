@@ -89,6 +89,7 @@ const MOCKABLE: Record<VisualCatalogType, boolean> = {
   "action.create_pull_request": true,
   "action.notify_slack": true,
   "action.notify_email": true,
+  "action.create_issue": true,
   "action.machine_translate": true,
   "action.create_translation_job": true,
   "action.create_task": true,

@@ -576,6 +576,17 @@ export const addingStepsMessages = defineMessages({
     id: "Crp/piiRbB",
     description: "Catalog description for the notify email action node",
   },
+  nodeCreateIssue: {
+    defaultMessage: "Create Linear or Jira issue",
+    id: "lmuK0F+Vbv",
+    description: "Catalog title for the workflow step that creates an issue in Linear or Jira",
+  },
+  nodeCreateIssueHint: {
+    defaultMessage: "Create an issue in a Linear team or a Jira project.",
+    id: "ENvaH1qGoO",
+    description:
+      "Catalog description for the workflow step that creates an issue in Linear or Jira",
+  },
   contextPickerTitle: {
     defaultMessage: "Add a step",
     id: "I4W/7/gfOu",

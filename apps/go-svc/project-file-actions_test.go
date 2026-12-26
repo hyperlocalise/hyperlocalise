@@ -219,6 +219,9 @@ func TestTranslationFileFits(t *testing.T) {
 		{"fr.yml", "en.yaml", true},
 		{"fr.XLF", "en.docx", true},
 		{"fr.csv", "en.json", false},
+		{"menu.mqxlz", "menu.mqxliff", true},
+		{"menu.sdlxliff", "menu.sdlxliff", true},
+		{"menu.sdlxliff", "menu.docx", false},
 	} {
 		require.Equal(t, tc.want, translationFileFits(tc.filename, tc.sourcePath), tc.filename)
 	}

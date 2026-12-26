@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   prepareSourceIngestSandboxStep: vi.fn(),
   writeSourceIngestFileStep: vi.fn(),
   extractSourceIngestEntriesStep: vi.fn(),
+  extractBilingualDocumentEntriesStep: vi.fn(),
   extractOfficeSourceEntriesStep: vi.fn(),
   loadSourceFileImportSettingsStep: vi.fn(),
   loadSourceFileSegmentationStep: vi.fn(),
@@ -506,5 +507,21 @@ describe("sourceFileIngestWorkflow Office files", () => {
     expect(mocks.loadSourceFileSegmentationStep).not.toHaveBeenCalled();
     expect(mocks.getProjectSourceLocaleStep).not.toHaveBeenCalled();
     expect(mocks.extractOfficeSourceEntriesStep).not.toHaveBeenCalled();
+  });
+});
+
+describe("sourceFileIngestWorkflow for a Trados or memoQ file", () => {
+  it("reads it without a sandbox, whose CLI does not know these files", async () => {
+    const entries = { "a#segment=1": "One." };
+    mocks.extractBilingualDocumentEntriesStep.mockResolvedValue(entries);
+    mocks.parseHlEntriesStep.mockResolvedValue([{ key: "a#segment=1", text: "One." }]);
+    mocks.reconcileSourceFileTranslationKeysStep.mockResolvedValue({ status: "reconciled" });
+
+    await expect(
+      sourceFileIngestWorkflow({ ...event, sourcePath: "docs/menu.sdlxliff" }),
+    ).resolves.toEqual({ status: "ingested", importedKeyCount: 1 });
+
+    expect(mocks.parseHlEntriesStep).toHaveBeenCalledWith(entries);
+    expect(mocks.createSourceIngestSandboxStep).not.toHaveBeenCalled();
   });
 });

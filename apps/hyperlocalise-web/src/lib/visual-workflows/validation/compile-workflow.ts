@@ -456,6 +456,9 @@ export function compileWorkflowIssues(
       !node.config.provider
     )
       add("invalid_node_config", node.id, undefined, { field: "provider", reason: "required" });
+    // Which tracker gets the issue is a setting a person picks too.
+    if (node.config.kind === "action.create_issue" && !node.config.tracker)
+      add("invalid_node_config", node.id, undefined, { field: "tracker", reason: "required" });
     // With nobody to pick from, every run would stop at this step.
     if (
       node.config.kind === "action.pick_assignee" &&

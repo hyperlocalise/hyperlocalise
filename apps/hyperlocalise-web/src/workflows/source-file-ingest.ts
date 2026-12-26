@@ -27,6 +27,7 @@ import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
 import { errorLogFieldsWithoutMessage } from "@/lib/safe-error-log-fields";
 import type { SourceFileIngestEventData } from "@/lib/workflow/types";
 import { isFigmaPluginSourcePath } from "@/lib/figma/figma-key-metadata";
+import { isBilingualDocumentFilename } from "@/lib/projects/files/bilingual-file-inspection";
 import { scannedPdfEntries } from "@/lib/projects/files/scanned-pdf-entries";
 import { PARSER_ERROR_MARKER } from "@/lib/projects/files/cli-parser-failure-reason";
 import {
@@ -37,6 +38,7 @@ import {
   dispatchSourceUploadAutomationsStep,
   ensureImageVariantsForSourceFileStep,
   ensureVideoVariantsForSourceFileStep,
+  extractBilingualDocumentEntriesStep,
   extractSourceIngestEntriesStep,
   extractOfficeSourceEntriesStep,
   getProjectSourceLocaleStep,
@@ -252,67 +254,76 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
 
     const content = await getStoredFileContentStep(event.storedFileId, event.organizationId);
 
-    const inputFilename = sanitizeSandboxFilename(
-      basename(event.sourcePath) || storedFile.filename,
-    );
-    ({ sandboxId } = await createSourceIngestSandboxStep());
-
-    await prepareSourceIngestSandboxStep(sandboxId);
-    const written = await writeSourceIngestFileStep(sandboxId, inputFilename, content, {
-      sourceTextOnly: true,
-    });
-
-    const importSettings = await loadSourceFileImportSettingsStep({
-      organizationId: event.organizationId,
-      projectId: event.projectId,
-      repositorySourceFileId,
-    });
-    // Import settings are applied by `hl entries` itself, for JSON, HTML and Excel alike.
-    const importSettingsPath = await writeImportSettingsStep(
-      sandboxId,
-      event.sourcePath,
-      importSettings,
-    );
-    const importSettingsOptions = importSettingsPath ? { importSettingsPath } : {};
-    let extractOptions: Parameters<typeof extractSourceIngestEntriesStep>[2];
-    if (isSpreadsheet) {
-      // Workbook keys address cells, so SRX spans would not map back onto the sheet.
-      const sourceLocale = await getProjectSourceLocaleStep({
+    let extractedEntries: Awaited<ReturnType<typeof extractSourceIngestEntriesStep>>;
+    if (isBilingualDocumentFilename(event.sourcePath)) {
+      extractedEntries = await extractBilingualDocumentEntriesStep({
         organizationId: event.organizationId,
-        projectId: event.projectId,
+        storedFileId: event.storedFileId,
+        sourcePath: event.sourcePath,
       });
-      extractOptions = {
-        ...sandboxEntriesLocaleOptions(inputFilename, sourceLocale),
-        ...importSettingsOptions,
-      };
-    } else if (isOffice || isPdf) {
-      // Document, slide, and PDF block keys address layout units, so SRX spans would not map back.
-      extractOptions = {};
     } else {
-      const segmentation = await loadSourceFileSegmentationStep({
+      const inputFilename = sanitizeSandboxFilename(
+        basename(event.sourcePath) || storedFile.filename,
+      );
+      ({ sandboxId } = await createSourceIngestSandboxStep());
+
+      await prepareSourceIngestSandboxStep(sandboxId);
+      const written = await writeSourceIngestFileStep(sandboxId, inputFilename, content, {
+        sourceTextOnly: true,
+      });
+
+      const importSettings = await loadSourceFileImportSettingsStep({
         organizationId: event.organizationId,
         projectId: event.projectId,
         repositorySourceFileId,
       });
-      const srxSandbox = await writeSourceFileSegmentationSrxStep(sandboxId, segmentation);
-      extractOptions = { srx: srxSandbox.srxFlag, ...importSettingsOptions };
-    }
-
-    let extractedEntries = await extractSourceIngestEntriesStep(
-      sandboxId,
-      inputFilename,
-      written?.unreadableText ? { ...extractOptions, unreadableText: true } : extractOptions,
-    );
-    if (extractedEntries === "scanned_pdf") {
-      const scan = await readScannedPdf({
-        organizationId: event.organizationId,
-        projectId: event.projectId,
-        storedFileId: event.storedFileId,
-      });
-      if (!scan.ok) {
-        throw new Error(scan.reason);
+      // Import settings are applied by `hl entries` itself, for JSON, HTML and Excel alike.
+      const importSettingsPath = await writeImportSettingsStep(
+        sandboxId,
+        event.sourcePath,
+        importSettings,
+      );
+      const importSettingsOptions = importSettingsPath ? { importSettingsPath } : {};
+      let extractOptions: Parameters<typeof extractSourceIngestEntriesStep>[2];
+      if (isSpreadsheet) {
+        // Workbook keys address cells, so SRX spans would not map back onto the sheet.
+        const sourceLocale = await getProjectSourceLocaleStep({
+          organizationId: event.organizationId,
+          projectId: event.projectId,
+        });
+        extractOptions = {
+          ...sandboxEntriesLocaleOptions(inputFilename, sourceLocale),
+          ...importSettingsOptions,
+        };
+      } else if (isOffice || isPdf) {
+        // Document, slide, and PDF block keys address layout units, so SRX spans would not map back.
+        extractOptions = {};
+      } else {
+        const segmentation = await loadSourceFileSegmentationStep({
+          organizationId: event.organizationId,
+          projectId: event.projectId,
+          repositorySourceFileId,
+        });
+        const srxSandbox = await writeSourceFileSegmentationSrxStep(sandboxId, segmentation);
+        extractOptions = { srx: srxSandbox.srxFlag, ...importSettingsOptions };
       }
-      extractedEntries = scannedPdfEntries(scan.pages);
+
+      extractedEntries = await extractSourceIngestEntriesStep(
+        sandboxId,
+        inputFilename,
+        written?.unreadableText ? { ...extractOptions, unreadableText: true } : extractOptions,
+      );
+      if (extractedEntries === "scanned_pdf") {
+        const scan = await readScannedPdf({
+          organizationId: event.organizationId,
+          projectId: event.projectId,
+          storedFileId: event.storedFileId,
+        });
+        if (!scan.ok) {
+          throw new Error(scan.reason);
+        }
+        extractedEntries = scannedPdfEntries(scan.pages);
+      }
     }
     let entries = await parseHlEntriesStep(extractedEntries);
     let figmaTags: string[] = [];

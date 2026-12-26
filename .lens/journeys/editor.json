@@ -457,12 +457,12 @@
       "steps": [
         {
           "id": "editor.layout",
-          "title": "Pick a starting layout and take the tour",
+          "title": "Arrange the editor your way, from a ready-made layout",
           "who": "Anyone",
           "steps": [
             {
               "id": "editor.layout.panels",
-              "title": "Show, hide, move, resize and stack panels",
+              "title": "Dock, stack, resize and hide panels",
               "who": "Anyone"
             },
             {

@@ -262,6 +262,8 @@ const TMS_PROVIDER_REASON =
   "it is the TMS connected to the workspace, which the assistant cannot see";
 const TMS_PROJECT_REASON = "it is a project's ID in the TMS, which the assistant cannot look up";
 const TMS_CONNECTION_REASON = "it is filled in from the person's own TMS connection when they save";
+const ISSUE_TRACKER_REASON =
+  "it depends on the person's own Linear or Jira account, which the assistant cannot see";
 const CALLED_WORKFLOW_REASON =
   "it comes from the workflow the person picks, one of the workspace's workflows, which the assistant cannot see";
 
@@ -361,6 +363,11 @@ const PERSON_ONLY_SETTINGS: Partial<Record<VisualCatalogType, Readonly<Record<st
     from: "the sender must be an address the workspace's email service accepts, which the assistant cannot check",
     recipients:
       "who receives the email is the person's decision, and the assistant would have to guess the addresses",
+  },
+  "action.create_issue": {
+    tracker: ISSUE_TRACKER_REASON,
+    destination: ISSUE_TRACKER_REASON,
+    workosUserId: "it is filled in from the person's own account when they save",
   },
   "logic.retry": {
     acknowledgeDuplicateRisk:

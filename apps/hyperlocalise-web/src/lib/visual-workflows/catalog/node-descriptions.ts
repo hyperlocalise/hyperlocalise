@@ -55,6 +55,11 @@ export const VISUAL_NODE_DESCRIPTIONS: Record<
     title: "Send email",
     purpose: "Send a transactional email through Resend or SendGrid.",
   },
+  "action.create_issue": {
+    title: "Create Linear or Jira issue",
+    purpose:
+      "Create an issue in a Linear team or a Jira project, with the account of the person who set up the step. Gives the issue's identifier and URL.",
+  },
   "action.machine_translate": {
     title: "AI translate",
     purpose:

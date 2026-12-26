@@ -253,6 +253,27 @@ export const stepSummaryMessages = defineMessages({
     id: "bUxWXgPiwr",
     description: "Card subtitle of a TMS step that works with Lokalise",
   },
+  noTracker: {
+    defaultMessage: "No tracker picked",
+    id: "U/8DE1mFif",
+    description: "Card subtitle of a step that creates an issue, before Linear or Jira is picked",
+  },
+  trackerLinear: {
+    defaultMessage: "Linear",
+    id: "uD3KpLdObx",
+    description: "Card subtitle of a step that creates an issue in Linear",
+  },
+  trackerJira: {
+    defaultMessage: "Jira",
+    id: "jQTR5RkcVj",
+    description: "Card subtitle of a step that creates an issue in Jira",
+  },
+  rowTitle: {
+    defaultMessage: "Title",
+    id: "tz3zdswchW",
+    description:
+      "Label of the row with the issue's title on the card of a step that creates an issue",
+  },
   oneCondition: {
     defaultMessage: "1 condition",
     id: "j9rLhrTP4T",
