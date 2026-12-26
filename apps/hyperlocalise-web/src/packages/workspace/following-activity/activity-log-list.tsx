@@ -141,6 +141,7 @@ const eventActions = {
   job_released: messages.jobReleasedAction,
   job_accepted: messages.jobAcceptedAction,
   job_declined: messages.jobDeclinedAction,
+  job_reference_file_opened: messages.jobReferenceFileOpenedAction,
   automation_created: messages.automationCreatedAction,
   automation_deleted: messages.automationDeletedAction,
   automation_run_started: messages.automationRunStartedAction,

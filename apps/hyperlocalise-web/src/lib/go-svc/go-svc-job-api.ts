@@ -159,6 +159,19 @@ export type GoSvcJobReferenceFile = {
   /** Null for a vendor, and when the person has left. */
   addedBy: { userId: string; name: string; avatarUrl: string | null } | null;
   canRemove: boolean;
+  /**
+   * The people on the job who haven't opened the file, then everyone who has, the latest first.
+   * Null for people who may not manage the job. An older go-svc leaves it out.
+   */
+  opens?:
+    | {
+        userId: string;
+        name: string;
+        avatarUrl: string | null;
+        onJob: boolean;
+        openedAt: string | null;
+      }[]
+    | null;
 };
 
 /** What managers tell each other about a job. Only managers may ask for it. */

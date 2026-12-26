@@ -179,7 +179,14 @@
       "id": "edit",
       "title": "A person translates or edits",
       "steps": [
-        { "id": "edit.reference", "title": "Download the job's reference files", "who": "Translator" },
+        {
+          "id": "edit.reference",
+          "title": "Download the job's reference files",
+          "who": "Translator",
+          "steps": [
+            { "id": "edit.reference.opened", "title": "See who has opened them, and who hasn't yet", "who": "Manager" }
+          ]
+        },
         { "id": "edit.reference.editor", "title": "Read the job's reference files beside the strings", "who": "Translator" },
         {
           "id": "edit.work",
