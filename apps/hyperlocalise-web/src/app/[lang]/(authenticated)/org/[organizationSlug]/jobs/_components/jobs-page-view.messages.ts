@@ -49,8 +49,8 @@ export const jobsPageViewMessages = defineMessages({
     description: "Jobs list column header for job status",
   },
   columnTaskDetails: {
-    defaultMessage: "Task details",
-    id: "1FrqZ8RCIU",
+    defaultMessage: "Job details",
+    id: "wz8hvTDyIb",
     description: "Jobs list column header for locales and assignees",
   },
   columnActions: {
@@ -60,8 +60,8 @@ export const jobsPageViewMessages = defineMessages({
   },
   dueMeta: {
     defaultMessage: "Due {due}",
-    id: "GvcjcKm7Sc",
-    description: "Relative due date under job task details",
+    id: "VpE6uCea0K",
+    description: "Relative due date under job job details",
   },
   filterSearch: {
     defaultMessage: "Search",

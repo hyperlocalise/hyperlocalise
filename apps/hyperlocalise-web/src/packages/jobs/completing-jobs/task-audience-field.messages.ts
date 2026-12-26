@@ -15,23 +15,23 @@ import { defineMessages } from "react-intl";
 export const taskAudienceFieldMessages = defineMessages({
   taskAudienceLabel: {
     defaultMessage: "Who does it",
-    id: "vNP3a2dpzR",
-    description: "Label for the people and teams a task is for: who can claim it or be given it",
+    id: "PZMgbDTfVW",
+    description: "Label for the people and teams a job is for: who can claim it or be given it",
   },
   taskAudienceEntryWithRoles: {
     defaultMessage: "{name} ({roles})",
-    id: "GTpdAocUMJ",
+    id: "letKymRV9l",
     description:
-      "A person or team who can claim a task, narrowed to some workspace roles, for example 'French team (reviewer)'",
+      "A person or team who can claim a job, narrowed to some workspace roles, for example 'French team (reviewer)'",
   },
   taskAudienceOnePerson: {
     defaultMessage: "One person",
-    id: "Zp11b8dPVq",
-    description: "Value of the task's Who does it property when the task goes to one person",
+    id: "fw5U8ZIOBe",
+    description: "Value of the job's Who does it property when the job goes to one person",
   },
   editTaskAudience: {
     defaultMessage: "Change",
-    id: "s3r0xIdTHw",
-    description: "Button on a task's page that opens the dialog to change who does the task",
+    id: "eObwd9SPXR",
+    description: "Button on a job's page that opens the dialog to change who does the job",
   },
 });

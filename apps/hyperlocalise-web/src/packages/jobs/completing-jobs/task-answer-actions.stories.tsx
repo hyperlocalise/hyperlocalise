@@ -84,6 +84,6 @@ export const CouldNotDecline: Story = {
   args: { declining: true, declineFailed: true, reason: "On holiday until Monday" },
   play: async () => {
     const dialog = within(await screen.findByRole("dialog"));
-    await expect(dialog.getByRole("alert")).toHaveTextContent("Couldn't decline this task");
+    await expect(dialog.getByRole("alert")).toHaveTextContent("Couldn't decline this job");
   },
 };

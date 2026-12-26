@@ -42,7 +42,7 @@ Give the people who do a job what they need to read, such as a brief, a layout, 
 
 - Reference files are for people to read. They are not translated, and AI translation does not use them. To give the AI rules to follow, use [guidelines](/platform/knowledge/guidelines).
 - All linked steps of a job share its files. A proofread that comes after a translation shows the same files, also when you add it later.
-- Everyone who can open the job can download them, and that includes [vendors](/platform/workspace/roles#vendors) with a task in the job. Vendors can't add files.
+- Everyone who can open the job can download them, and that includes [vendors](/platform/workspace/roles#vendors) who have the job. Vendors can't add files.
 - People who can work on jobs in the project can add files. Managers, the job's creator, and the person who added a file can remove it.
 - A job holds up to 20 reference files of any type, each up to 25 MB. A file is deleted when you remove it, or when the last job that has it is deleted.
 
@@ -76,7 +76,7 @@ The feed includes:
 - **Run cards** — one card per workflow attempt, labeled with the Hyperlocalise agent. The badge moves through **Preparing** (context, glossary, translation memory, reading the file), **Translating**, then **Finished**, **Failed**, or **Stopped** if you cancel or mark the job failed.
 - **Per locale** — waiting, translating, retrying, done, or failed, with translated string counts (for example `120 / 340`) and how many strings were reused from translation memory or existing translations.
 - **Detailed steps** — expand a run card to see stages such as strings extracted, translation memory reuse, per-locale progress updates, locale retries, and completion.
-- **Your actions** — cancel, retry, mark as failed, or mark done appear as separate rows when you use those controls. Proofread and post-edit tasks show who marked the task done.
+- **Your actions** — cancel, retry, mark as failed, or mark done appear as separate rows when you use those controls. Proofread and post-edit jobs show who marked the job done.
 
 Jobs started before activity logging was enabled may show only **Created** and the current status. If activity fails to load, an inline message appears; the rest of the job page still works. The jobs list and kanban do not show this feed yet; open the job detail page to follow progress.
 
@@ -84,20 +84,20 @@ Jobs started before activity logging was enabled may show only **Created** and t
 
 When you pick two or more people as assignees in **New job**, each file goes to one of them, and Hyperlocalise shares the files so that everyone gets about as many strings.
 
-To share one large file, or to share by words instead of files, select **Split by words**. The strings are put in the order the editor shows them and cut into one part for each person, with about as many words in each part. Every person gets their own task, named after the job with its part, such as **Handbook (1/3)**, and sees only the strings of their part.
+To share one large file, or to share by words instead of files, select **Split by words**. The strings are put in the order the editor shows them and cut into one part for each person, with about as many words in each part. Every person gets their own job, with the title you gave and its part, such as **Handbook (1/3)**, and sees only the strings of their part.
 
-- **Then proofread** adds a proofread task after each part, so finished parts can be reviewed while others are still being translated. The proofreader can't be one of the people who translate, and can't be a team.
-- With **Untranslated only** or **Not approved yet**, only those strings are shared. Strings that already belong to an open task are left out, and a message says how many.
-- With all strings, nothing is created if some of them already belong to an open task of the same step, or if a file has no strings yet, for example because it is still being imported.
+- **Then proofread** adds a proofread job after each part, so finished parts can be reviewed while others are still being translated. The proofreader can't be one of the people who translate, and can't be a team.
+- With **Untranslated only** or **Not approved yet**, only those strings are shared. Strings that already belong to an open job are left out, and a message says how many.
+- With all strings, nothing is created if some of them already belong to an open job of the same step, or if a file has no strings yet, for example because it is still being imported.
 - Each part holds at most 5,000 strings. The people need access to the project, and [vendors](/platform/workspace/roles#vendors) can't take a part of a file.
 - Text that repeats in the file can end up with different people. Ask the proofreader to check that it reads the same.
-- **Split by words** is for tasks for people. It isn't offered for AI translation or with a job template.
+- **Split by words** is for jobs for people. It isn't offered for AI translation or with a job template.
 
-A string added to the file later is in nobody's task. Create a job with **Untranslated only** for it.
+A string added to the file later is in nobody's job. Create a job with **Untranslated only** for it.
 
-## Tasks made of strings
+## Jobs made of strings
 
-A **key job** is a task for people on a chosen set of strings rather than a file. Create one from the Content Editor: tick strings, open the selection menu, and choose **Add to a task…**. On a project's **Jobs** page, **Create job → From strings in the content editor** opens the Content Editor ready for ticking. Give a new task a title, languages, and an optional due date and description, or add the strings to an open task of the project. A task covers each of its strings in each of its languages. Automation can create key jobs with the [API](/platform/api#create-a-job), picking strings by id, key name, or tag.
+A **key job** is a job for people on a chosen set of strings rather than a file. Create one from the Content Editor: tick strings, open the selection menu, and choose **Add to a task…**. On a project's **Jobs** page, **Create job → From strings in the content editor** opens the Content Editor ready for ticking. Give a new job a title, languages, and an optional due date and description, or add the strings to an open job of the project. A job covers each of its strings in each of its languages. Automation can create key jobs with the [API](/platform/api#create-a-job), picking strings by id, key name, or tag.
 
 A key job made with **Add to a task…** runs no AI translation. Its page shows how many visible strings it holds, and **Open Editor** opens the project's Content Editor filtered to the job's strings. A string hidden after it joined stays in the job but is left out of its count, its progress, and the queue, unless you choose the **Hidden** filter.
 
@@ -107,7 +107,7 @@ Reports counts key jobs as it counts file jobs. A key job for people gets its wo
 
 ## Reports on a job
 
-When workspace **Reports** is enabled, native jobs include a **Report** tab with that task's word counts, translation-memory match bands, time logged, and (for administrators and localization managers) cost and pricing. Match analysis runs shortly after the job is created; the tab shows progress until scoring finishes. See [Reports](/platform/workspace/reports).
+When workspace **Reports** is enabled, native jobs include a **Report** tab with that job's word counts, translation-memory match bands, time logged, and (for administrators and localization managers) cost and pricing. Match analysis runs shortly after the job is created; the tab shows progress until scoring finishes. See [Reports](/platform/workspace/reports).
 
 ## Understand status
 
@@ -134,105 +134,105 @@ Retrying without fixing a malformed file or disconnected provider is unlikely to
 
 For a native job that is queued, running, or waiting for review, select **Cancel job** and confirm when you want to stop it. Cancellation does not undo output or external actions that already completed.
 
-When other tasks wait for the job, the dialog asks what you mean:
+When other jobs wait for this one, the dialog asks what you mean:
 
-- **Cancel only this step** cancels only this job. The tasks that come after it keep waiting: a cancelled step never opens the next, so nobody reviews work that was not done. The job's creator is told it was cancelled. Cancel the later tasks when you no longer need them, or delete the cancelled job to open the next task without it.
-- **Cancel this and later steps** cancels this job and every unfinished task after it. Use it when the work itself is no longer needed, for example the wrong file.
+- **Cancel only this step** cancels only this job. The jobs that come after it keep waiting: a cancelled step never opens the next, so nobody reviews work that was not done. The job's creator is told it was cancelled. Cancel the later jobs when you no longer need them, or delete the cancelled job to open the next job without it.
+- **Cancel this and later steps** cancels this job and every unfinished job after it. Use it when the work itself is no longer needed, for example the wrong file.
 
-Cancelling several jobs from the jobs list works the same way: tick **Also cancel the tasks that come after them** to cancel their later steps too.
+Cancelling several jobs from the jobs list works the same way: tick **Also cancel the jobs that come after them** to cancel their later steps too.
 
 **Mark as failed** is a separate recovery action for active native jobs. It prevents the current workflow from later updating the job and removes it from the active queue. Use it when you have decided to abandon that attempt, rather than treating it as a refresh button.
 
-## Finish a task for people
+## Finish a job for people
 
-When the work on a translate, post-edit or proofread task is finished, select **Mark done** and confirm. The task moves to **Succeeded** and can't be reopened. Strings that are not finished stay as they are, and later edits no longer count towards the task. The file language shows as **Ready** after this, even if some strings are still unfinished.
+When the work on a translate, post-edit or proofread job is finished, select **Mark done** and confirm. The job moves to **Succeeded** and can't be reopened. Strings that are not finished stay as they are, and later edits no longer count towards the job. The file language shows as **Ready** after this, even if some strings are still unfinished.
 
-Reviewers, localization managers, and admins can mark any such task done. Anyone else with job access can mark done only a task assigned to them.
+Reviewers, localization managers, and admins can mark any such job done. Anyone else with job access can mark done only a job assigned to them.
 
-Mark done checks that every string of the task has a translation in each of its languages. If some are still empty, the task's owner can't mark it done: the dialog says how many are left and links to them in the editor. A reviewer, localization manager, or admin can select **Complete anyway**, and the task's activity records who completed it and how many strings were left. In the API, `POST /v1/orgs/{slug}/jobs/{jobId}/mark-done` answers `409 untranslated_strings` with `details.count`, and `?completeWithUntranslated=true` completes it anyway for reviewers and managers only (`403 untranslated_override_forbidden` for anyone else). A task waiting for this one opens about a minute later, and its owner gets a **Task open** notice in their Inbox and by email. Key jobs are finished the same way. Automation can do the same with [Complete a task for people](/platform/api#complete-a-task-for-people).
+Mark done checks that every string of the job has a translation in each of its languages. If some are still empty, the job's owner can't mark it done: the dialog says how many are left and links to them in the editor. A reviewer, localization manager, or admin can select **Complete anyway**, and the job's activity records who completed it and how many strings were left. In the API, `POST /v1/orgs/{slug}/jobs/{jobId}/mark-done` answers `409 untranslated_strings` with `details.count`, and `?completeWithUntranslated=true` completes it anyway for reviewers and managers only (`403 untranslated_override_forbidden` for anyone else). A job waiting for this one opens about a minute later, and its owner gets a **Job open** notice in their Inbox and by email. Key jobs are finished the same way. Automation can do the same with [Complete a task for people](/platform/api#complete-a-task-for-people).
 
-Whoever made the task (or the author of the automation that made it) gets a **Task done** notice, unless they marked it done themselves. When a task is cancelled, its maker and its owner get a **Task cancelled** notice. When a task has no maker, the workspace's localization managers are told instead.
+Whoever made the job (or the author of the automation that made it) gets a **Task done** notice, unless they marked it done themselves. When a job is cancelled, its maker and its owner get a **Task cancelled** notice. When a job has no maker, the workspace's localization managers are told instead.
 
 ## Check a random sample
 
-Before you deliver a finished task, have a second person check some of its strings. Open the task, and under **Quality check** select **Check a sample**. Choose how much to check (5, 10 or 20% of the strings, picked at random) and who checks it. The person who did the task isn't in the list, and neither are vendors.
+Before you deliver a finished job, have a second person check some of its strings. Open the job, and under **Quality check** select **Check a sample**. Choose how much to check (5, 10 or 20% of the strings, picked at random) and who checks it. The person who did the job isn't in the list, and neither are vendors.
 
-The reviewer gets a task of their own, in **My jobs** and in their Inbox. They go through the strings one at a time: **Enter** when there are no errors, **E** to mark one, **B** to go back. An error has a type and a severity, as in [MQM reviews](/platform/help/quality#quality-score), and is about some words or the whole string. They can close the page and go on later.
+The reviewer gets a job of their own, in **My jobs** and in their Inbox. They go through the strings one at a time: **Enter** when there are no errors, **E** to mark one, **B** to go back. An error has a type and a severity, as in [MQM reviews](/platform/help/quality#quality-score), and is about some words or the whole string. They can close the page and go on later.
 
 - **The score** is 100 × (1 − points ÷ words). The points and the pass threshold come from the **Quality score** tab of the project's check settings, as they were when the check started. A critical error fails the sample whatever the score is. Below about 1,000 words, one error moves the score a lot, and the page says so. When a sample can't pass any more, the reviewer can stop early.
 - **Risky strings** are extra: up to 20 strings with the lowest AI quality estimates, if a QA scan has made any. Their errors are listed apart and never change the score, because strings picked for being weak say nothing about the rest.
 
 When the reviewer finishes, whoever started the check gets a notice. If the sample failed, choose one:
 
-- **Send back** opens the task again for the person who did it, who sees the errors on it. AI translations can't be sent back.
-- **Review the rest** gives the reviewer a proofread task on every string nobody has checked.
+- **Send back** opens the job again for the person who did it, who sees the errors on it. AI translations can't be sent back.
+- **Review the rest** gives the reviewer a proofread job on every string nobody has checked.
 - **Check more** adds more random strings, and the score then covers all of them. You can also do this after a pass.
 
-Admins, localization managers and the person who created the task can start a check and decide about it. Everyone who can open the task reads the result, including a vendor who did it. A check approves nothing, so it doesn't count as a review where a project [delivers only after reviews](/platform/projects/settings#choose-when-translations-are-delivered). Each language of a task has a check of its own. Jobs from an external TMS have none.
+Admins, localization managers and the person who created the job can start a check and decide about it. Everyone who can open the job reads the result, including a vendor who did it. A check approves nothing, so it doesn't count as a review where a project [delivers only after reviews](/platform/projects/settings#choose-when-translations-are-delivered). Each language of a job has a check of its own. Jobs from an external TMS have none.
 
 ## One person per string, step and language
 
-A string can be in only one unfinished task per step and language in a project. Making a translate, post-edit or proofread task, or adding strings to one, is refused when another queued, open or waiting task of the same step and target language already holds any of its strings. A task on a file holds every string of that file. The error names the tasks in the way: finish or cancel them first. A task in another language, or for another step, is fine. Applying a job template makes none of its tasks when one of them is refused.
+A string can be in only one unfinished job per step and language in a project. Making a translate, post-edit or proofread job, or adding strings to one, is refused when another queued, open or waiting job of the same step and target language already holds any of its strings. A job on a file holds every string of that file. The error names the jobs in the way: finish or cancel them first. A job in another language, or for another step, is fine. Applying a job template makes none of its jobs when one of them is refused.
 
-## Who a task can be given to
+## Who a job can be given to
 
-While it is open or waiting, a translate, post-edit or proofread task on a file can be given to a [vendor](/platform/workspace/roles#vendors), to a vendor team, whose people can claim it and whose [manager](/platform/workspace/roles#a-vendor-teams-manager) can hand it to a person in the team, and to any active member whose role can work on jobs, whichever team the project belongs to. Its owner can open the task, the editor for its file and languages, and **Mark done**, even without access to the rest of the project. Outside the project's team they see the task and its file only, and are taken back to **My Jobs** when the task is done.
+While it is open or waiting, a translate, post-edit or proofread job on a file can be given to a [vendor](/platform/workspace/roles#vendors), to a vendor team, whose people can claim it and whose [manager](/platform/workspace/roles#a-vendor-teams-manager) can hand it to a person in the team, and to any active member whose role can work on jobs, whichever team the project belongs to. Its owner can open the job, the editor for its file and languages, and **Mark done**, even without access to the rest of the project. Outside the project's team they see the job and its file only, and are taken back to **My Jobs** when the job is done.
 
-When the owner of any other job is changed, a finished task included, the new owner must be someone who can open its project. No other job can be given to a vendor.
+When the owner of any other job is changed, a finished job included, the new owner must be someone who can open its project. No other job can be given to a vendor.
 
-## Accept or decline a task
+## Accept or decline a job
 
-When someone gives you a translate, post-edit or proofread task, it shows **Accept or decline** in **My Jobs**, and its page has both buttons.
+When someone gives you a translate, post-edit or proofread job, it shows **Accept or decline** in **My Jobs**, and its page has both buttons.
 
-- **Accept** tells the people who manage the project that you will do it. You don't have to accept before you start, and claiming a task accepts it.
-- **Decline** takes the task off you. You can write why, in up to 500 characters. What you have already saved stays.
+- **Accept** tells the people who manage the project that you will do it. You don't have to accept before you start, and claiming a job accepts it.
+- **Decline** takes the job off you. You can write why, in up to 500 characters. What you have already saved stays.
 - Changed your mind after accepting? Select **Give back**.
 
-What happens to a declined task depends on how it was given out:
+What happens to a declined job depends on how it was given out:
 
 - **Given to you alone:** nobody has it now. Whoever made it and the workspace's localization managers get a **Declined task** notice with your reason.
 - **Offered to a group:** it leaves your **Available to claim** list, and the others can still claim it. The managers are told only when everyone who could claim it has declined.
 - **Assigned automatically:** it goes to the next person in the group.
 
-You aren't offered a declined task again unless its group changes or a manager gives it to you. The task's page shows managers whether its owner accepted, and who declined and why. Vendors don't see other people's answers.
+You aren't offered a declined job again unless its group changes or a manager gives it to you. The job's page shows managers whether its owner accepted, and who declined and why. Vendors don't see other people's answers.
 
 ## Say when you are away or have time
 
 Select **Availability** in **My Jobs** to say on which days you are **Away** or **Free for more work**. You say it once: it counts in every workspace you work in. The days start and end in the time zone your app shows times in.
 
-- **While you are away**, no task is assigned to you automatically. If everyone in the group is away, the task waits for someone to claim it, and the localization managers are told. You can still claim tasks yourself, and the tasks you already have stay yours.
-- **While you have time**, you get the next task when you and others in the group are equally busy and it goes to the least busy person.
-- **The people who give out work** see it beside your name, such as **Away until Jan 2**, from two weeks before. This includes the manager of your vendor team. They can still give you a task.
+- **While you are away**, no job is assigned to you automatically. If everyone in the group is away, the job waits for someone to claim it, and the localization managers are told. You can still claim jobs yourself, and the jobs you already have stay yours.
+- **While you have time**, you get the next job when you and others in the group are equally busy and it goes to the least busy person.
+- **The people who give out work** see it beside your name, such as **Away until Jan 2**, from two weeks before. This includes the manager of your vendor team. They can still give you a job.
 
 Only you can add or remove your days.
 
-## Tasks anyone in a group can claim
+## Jobs anyone in a group can claim
 
-A translate, post-edit or proofread task can be given to a group instead of one person: any mix of people and teams, optionally only those with some workspace roles, such as "the French team, reviewers only". Nobody owns the task at first. The first person in the group to select **Claim** owns it, and from then on it works like any other task.
+A translate, post-edit or proofread job can be given to a group instead of one person: any mix of people and teams, optionally only those with some workspace roles, such as "the French team, reviewers only". Nobody owns the job at first. The first person in the group to select **Claim** owns it, and from then on it works like any other job.
 
-- Everyone who can claim an open task gets a **Task to claim** notice in their Inbox and by email. It also shows under **Available to claim** at the top of **My Jobs**.
-- The task's page shows who can claim it under **Can claim**. **Open Editor** and **Mark done** appear once you have claimed it.
-- Team membership counts when you claim: someone who joins the team later can claim the task, and someone who leaves can no longer claim it.
-- Someone whose [project access](/platform/workspace/roles) is limited to some languages can claim, be handed, or be given automatically only tasks in those languages. A job template step given to a named person leaves a task unassigned when that person's access leaves out its language.
-- Only active members whose role can work on jobs can claim. A task on chosen strings, or a translate task with no file, also needs access to its project and can't go to a vendor; a translate, post-edit or proofread task on a file needs no project access. People whose project access is limited to some languages can only get tasks in those languages. A task can also leave people out, or ask for a different reviewer, so whoever did the step before it never does this one, and whoever already has this one can't take the step before it.
-- A task that waits for another can be claimed before it opens, so you can take the next step ahead of time.
-- Changed your mind? **Give back** returns a task you claimed to the group, and everyone who can claim it is told again.
-- Localization managers can still give an unclaimed task straight to someone in the group, or take it off its owner. **Change** next to **Who does it** on the task's page changes the group, how the task is given out, and the claim window.
-- If nobody claims a task within the hours set when it was made, or it is due within a day and still unclaimed, whoever made it (or the author of the automation that made it) and the workspace's localization managers get an **Unclaimed task** notice. They get it too when the person who had a task leaves the workspace and nobody else can claim it.
+- Everyone who can claim an open job gets a **Task to claim** notice in their Inbox and by email. It also shows under **Available to claim** at the top of **My Jobs**.
+- The job's page shows who can claim it under **Can claim**. **Open Editor** and **Mark done** appear once you have claimed it.
+- Team membership counts when you claim: someone who joins the team later can claim the job, and someone who leaves can no longer claim it.
+- Someone whose [project access](/platform/workspace/roles) is limited to some languages can claim, be handed, or be given automatically only jobs in those languages. A job template step given to a named person leaves a job unassigned when that person's access leaves out its language.
+- Only active members whose role can work on jobs can claim. A job on chosen strings, or a translate job with no file, also needs access to its project and can't go to a vendor; a translate, post-edit or proofread job on a file needs no project access. People whose project access is limited to some languages can only get jobs in those languages. A job can also leave people out, or ask for a different reviewer, so whoever did the step before it never does this one, and whoever already has this one can't take the step before it.
+- A job that waits for another can be claimed before it opens, so you can take the next step ahead of time.
+- Changed your mind? **Give back** returns a job you claimed to the group, and everyone who can claim it is told again.
+- Localization managers can still give an unclaimed job straight to someone in the group, or take it off its owner. **Change** next to **Who does it** on the job's page changes the group, how the job is given out, and the claim window.
+- If nobody claims a job within the hours set when it was made, or it is due within a day and still unclaimed, whoever made it (or the author of the automation that made it) and the workspace's localization managers get an **Unclaimed task** notice. They get it too when the person who had a job leaves the workspace and nobody else can claim it.
 - Don't want **Task to claim** notices? Turn off **Tasks I can claim** in your notification settings.
 
-Instead of waiting for a claim, a task can be **assigned automatically** when it opens, to the least busy person in the group, to each in turn, or to the first in the list who can take it. People who are [away](#say-when-you-are-away-or-have-time) are skipped. Someone given a task this way can give it back, and it goes to someone else in the group. If nobody is left, the task waits for the group to claim it, and the localization managers are told.
+Instead of waiting for a claim, a job can be **assigned automatically** when it opens, to the least busy person in the group, to each in turn, or to the first in the list who can take it. People who are [away](#say-when-you-are-away-or-have-time) are skipped. Someone given a job this way can give it back, and it goes to someone else in the group. If nobody is left, the job waits for the group to claim it, and the localization managers are told.
 
-Make such tasks with a [visual automation](/platform/visual-workflows)'s **Assign task** step, set to **First to claim it** or **Assign automatically**, with the [Public API](/platform/api#file-task-for-a-person), or from **Create job** by sending the review to a team. The jobs list's **Available to me** filter shows the tasks you can claim.
+Make such jobs with a [visual automation](/platform/visual-workflows)'s **Assign task** step, set to **First to claim it** or **Assign automatically**, with the [Public API](/platform/api#file-task-for-a-person), or from **Create job** by sending the review to a team. The jobs list's **Available to me** filter shows the jobs you can claim.
 
-## Tasks that wait for another
+## Jobs that wait for another
 
-A post-edit or proofread task can be made to come after another job in the same project, usually the task before it on the same file. A reviser's task then exists from the start, with its owner and due date, but opens only when the post-editing is finished. A [visual automation](/platform/visual-workflows)'s **Assign task** step and the [API](/platform/api#create-a-job) can make such tasks.
+A post-edit or proofread job can be made to come after another job in the same project, usually the job before it on the same file. A reviser's job then exists from the start, with its owner and due date, but opens only when the post-editing is finished. A [visual automation](/platform/visual-workflows)'s **Assign task** step and the [API](/platform/api#create-a-job) can make such jobs.
 
-- A waiting task shows as **Queued** in job lists and in its owner's jobs. Its page has a **Comes after** row that links to the earlier task.
-- It has no **Mark done** and no **Open Editor** until it opens. You can still change its owner or due date, or cancel it. The Content Editor itself is not locked: work saved on the file before the task opens counts on the earlier task.
-- It opens, as **Waiting for review**, when the earlier job is marked done, usually within a minute. If an AI translation failed and the follow-up job it started by itself succeeds, the task opens too. If the earlier job otherwise failed or was cancelled, the task keeps waiting: retry the earlier job, cancel the waiting task, or delete the earlier job to open the task without it.
-- Reports counts work saved in the editor on the task that was open when it was saved, and shows a waiting task's cost in what is still to come.
+- A waiting job shows as **Queued** in job lists and in its owner's jobs. Its page has a **Comes after** row that links to the earlier job.
+- It has no **Mark done** and no **Open Editor** until it opens. You can still change its owner or due date, or cancel it. The Content Editor itself is not locked: work saved on the file before the job opens counts on the earlier job.
+- It opens, as **Waiting for review**, when the earlier job is marked done, usually within a minute. If an AI translation failed and the follow-up job it started by itself succeeds, the job opens too. If the earlier job otherwise failed or was cancelled, the job keeps waiting: retry the earlier job, cancel the waiting job, or delete the earlier job to open the job without it.
+- Reports counts work saved in the editor on the job that was open when it was saved, and shows a waiting job's cost in what is still to come.
 
 ## Hand off the result
 

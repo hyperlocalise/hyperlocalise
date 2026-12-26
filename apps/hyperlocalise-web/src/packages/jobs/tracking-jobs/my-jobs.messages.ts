@@ -15,25 +15,25 @@ import { defineMessages } from "react-intl";
 export const myJobsMessages = defineMessages({
   acceptOrDecline: {
     defaultMessage: "Accept or decline",
-    id: "hXDgeZ13d0",
+    id: "ny1A2QNpeX",
     description:
-      "Badge on a row in My jobs: the task was given to the reader, who has not said yet whether they will do it",
+      "Badge on a row in My jobs: the job was given to the reader, who has not said yet whether they will do it",
   },
   availableTitle: {
     defaultMessage: "Available to claim",
-    id: "TDnJD6OhnM",
+    id: "43Yp250Wc1",
     description:
-      "Heading of the My jobs list of tasks given to a group the reader is in that nobody has claimed",
+      "Heading of the My jobs list of jobs given to a group the reader is in that nobody has claimed",
   },
   availableDescription: {
-    defaultMessage: "The first to claim a task does it",
-    id: "+4GLyNJBqW",
+    defaultMessage: "The first to claim a job does it",
+    id: "o+7UrOlbIL",
     description: "Short explanation next to the Available to claim heading on My jobs",
   },
   availableAction: {
     defaultMessage: "View and claim",
-    id: "nB9r8OZp9Q",
-    description: "Link on an unclaimed task in My jobs to its page, where the reader can claim it",
+    id: "isOysgRcix",
+    description: "Link on an unclaimed job in My jobs to its page, where the reader can claim it",
   },
   tabsAriaLabel: {
     defaultMessage: "My jobs lists",

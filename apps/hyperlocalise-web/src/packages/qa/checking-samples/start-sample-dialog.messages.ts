@@ -17,8 +17,8 @@ import { defineMessages } from "react-intl";
 export const startSampleDialogMessages = defineMessages({
   title: {
     defaultMessage: "Check a sample",
-    id: "96cQ+Vo/iK",
-    description: "Title of the dialog that gives part of a finished task to a reviewer",
+    id: "53GYsSc62d",
+    description: "Title of the dialog that gives part of a finished job to a reviewer",
   },
   description: {
     defaultMessage: "Chooses strings at random and gives them to a reviewer.",
@@ -26,13 +26,13 @@ export const startSampleDialogMessages = defineMessages({
     description: "Read out by screen readers when the Check a sample dialog opens",
   },
   submit: {
-    defaultMessage: "Create task",
-    id: "fYVJiPzyAI",
-    description: "Button that gives the sample to the reviewer as a task",
+    defaultMessage: "Create job",
+    id: "uIL+tOgdJ2",
+    description: "Button that gives the sample to the reviewer as a job",
   },
   failed: {
-    defaultMessage: "Couldn't create the task",
-    id: "2FQ1IFYECp",
+    defaultMessage: "Couldn't create the job",
+    id: "pueLVTEDWH",
     description: "Title of the notice shown when a quality sample could not be made",
   },
   language: {
@@ -42,14 +42,14 @@ export const startSampleDialogMessages = defineMessages({
   },
   size: {
     defaultMessage: "Random strings",
-    id: "f7fhfxyz6L",
-    description: "Label: how much of the task the random part of the sample is",
+    id: "SWXfhnLFSF",
+    description: "Label: how much of the job the random part of the sample is",
   },
   sizeHelp: {
     defaultMessage:
       "{strings, plural, one {# string} other {# strings}}, about {words, number} words. This part gives the score.",
-    id: "2hrt0zvYy9",
-    description: "What the chosen percentage of a task comes to",
+    id: "XRCQggggx2",
+    description: "What the chosen percentage of a job comes to",
   },
   risky: {
     defaultMessage: "Risky strings",
@@ -100,7 +100,7 @@ export const startSampleDialogMessages = defineMessages({
   },
   total: {
     defaultMessage: "{strings, plural, one {# string} other {# strings}} to check",
-    id: "lXKeSwow1V",
-    description: "Beside the Create task button: the random and risky strings together",
+    id: "fY1/Mwcn3g",
+    description: "Beside the Create job button: the random and risky strings together",
   },
 });

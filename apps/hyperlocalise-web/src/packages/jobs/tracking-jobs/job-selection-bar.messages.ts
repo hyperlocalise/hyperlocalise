@@ -16,10 +16,10 @@ import { defineMessages } from "react-intl";
 
 export const jobSelectionBarMessages = defineMessages({
   cancelLaterSteps: {
-    defaultMessage: "Also cancel the tasks that come after them",
-    id: "WgSiP2Wz8n",
+    defaultMessage: "Also cancel the jobs that come after them",
+    id: "kKyB8Lpt8H",
     description:
-      "Checkbox in the bulk cancel dialog: cancel every unfinished task that waits for a ticked job, instead of leaving it waiting",
+      "Checkbox in the bulk cancel dialog: cancel every unfinished job that waits for a ticked job, instead of leaving it waiting",
   },
   urgent: {
     defaultMessage: "Urgent",

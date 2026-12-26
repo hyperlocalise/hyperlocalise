@@ -22,13 +22,13 @@ export const qualityCheckPageMessages = defineMessages({
   },
   title: {
     defaultMessage: "Quality check",
-    id: "RmmaiFP/LP",
-    description: "Title of the page with the result of a quality check of a finished task",
+    id: "iNh7ysAbiA",
+    description: "Title of the page with the result of a quality check of a finished job",
   },
   backToTask: {
-    defaultMessage: "Back to the task",
-    id: "Jxf51/BGtM",
-    description: "Link from the result of a quality check to the task whose strings were checked",
+    defaultMessage: "Back to the job",
+    id: "NFbXpbqznM",
+    description: "Link from the result of a quality check to the job whose strings were checked",
   },
   notFinished: {
     defaultMessage: "The result shows here when the reviewer finishes.",
