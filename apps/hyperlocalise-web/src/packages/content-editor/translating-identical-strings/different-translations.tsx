@@ -32,6 +32,7 @@ import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } fro
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { aiCostHint, isOutOfCredit } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -60,6 +61,7 @@ import type {
   ContentEditorSegmentIntelligence,
 } from "@/packages/strings/describing-strings/string-types";
 
+import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
 import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
 import { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
@@ -356,6 +358,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
 }) {
   const group = controller.store;
   const intl = useIntl();
+  const cost = useSmallAiCost("suggestion");
   const suggestion = ai.intelligence.aiSuggestion?.trim() ?? "";
   if (!suggestion && !ai.isLoading && !ai.error) return null;
 
@@ -460,7 +463,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  disabled={ai.isLoading}
+                  disabled={ai.isLoading || isOutOfCredit(cost)}
                   onClick={onRegenerate}
                   aria-label={regenerateLabel}
                 />
@@ -472,7 +475,12 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
                 <ArrowClockwiseIcon className="size-3.5" aria-hidden />
               )}
             </TooltipTrigger>
-            <TooltipContent>{regenerateLabel}</TooltipContent>
+            <TooltipContent>
+              <Rows spacing="0.25u">
+                {regenerateLabel}
+                {aiCostHint(cost)}
+              </Rows>
+            </TooltipContent>
           </Tooltip>
         ) : null}
       </Box>

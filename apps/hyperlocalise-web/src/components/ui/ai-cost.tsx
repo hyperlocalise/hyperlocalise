@@ -249,6 +249,85 @@ export function AiCostLine({
   );
 }
 
+/** The cost of doing the same work `count` times, such as for each block of a document. */
+export function timesAiCost<Cost extends AiCost | null>(cost: Cost, count: number): Cost {
+  if (cost?.state !== "ready") return cost;
+  const costUsd = typeof cost.costUsd === "number" ? cost.costUsd * count : cost.costUsd;
+  const { credit } = cost;
+  if (credit?.level !== "left") return { ...cost, costUsd };
+  const isPriced = typeof costUsd === "number" && credit.leftUsd != null;
+  // Without amounts, credit that is enough for one may not be enough for all.
+  const enough = isPriced
+    ? costUsd <= credit.leftUsd!
+    : credit.enough && count > 1
+      ? null
+      : credit.enough;
+  return { ...cost, costUsd, credit: { ...credit, enough } };
+}
+
+/**
+ * What a small action costs, such as one suggestion, for the tooltip of its button or under its
+ * name in a menu. A price beside each of these buttons would only be noise. Nothing while the cost
+ * is not known, and nothing once the credit is gone, which `NoAiCredit` says. A function, so that a
+ * tooltip can tell that there is nothing to show.
+ */
+export function aiCostHint(cost: AiCost | null): ReactNode {
+  if (!cost || isOutOfCredit(cost)) return null;
+  if (cost.state === "own_key") return <AiCostLine cost={cost} />;
+  return cost.state === "ready" ? <CostHint costUsd={cost.costUsd} /> : null;
+}
+
+function CostHint({ costUsd }: { costUsd: number | null | undefined }) {
+  const intl = useIntl();
+  return (
+    <Line icon={<CoinsIcon weight="fill" />}>
+      {typeof costUsd !== "number" ? (
+        <FormattedMessage {...messages.usesCredit} />
+      ) : costUsd < SMALLEST_SHOWN_USD ? (
+        <FormattedMessage
+          {...messages.usesUnder}
+          values={{ cost: formatUsd(intl, SMALLEST_SHOWN_USD) }}
+        />
+      ) : (
+        <FormattedMessage {...messages.usesAbout} values={{ cost: formatUsd(intl, costUsd) }} />
+      )}
+    </Line>
+  );
+}
+
+/**
+ * Why a small action is off once no credit is left, and who can change that. It stands beside the
+ * disabled button, because a tooltip would leave people to guess. Nothing while credit is left.
+ */
+export function NoAiCredit({
+  cost,
+  link = true,
+}: {
+  cost: AiCost | null;
+  /** Turn off inside a menu item, which can't hold a link. */
+  link?: boolean;
+}) {
+  const intl = useIntl();
+  if (cost?.state !== "ready" || cost.credit?.level !== "none") return null;
+  const { resetAt, changePlanHref } = cost.credit;
+  return (
+    <Line icon={<WarningIcon weight="fill" className="text-destructive" />}>
+      {resetAt ? (
+        <FormattedMessage {...messages.noneUntil} values={{ date: formatDay(intl, resetAt) }} />
+      ) : (
+        <FormattedMessage {...messages.noneNow} />
+      )}{" "}
+      {!changePlanHref ? (
+        <FormattedMessage {...messages.askAdmin} />
+      ) : link ? (
+        <Button variant="link" height="line" render={<Link href={changePlanHref} />}>
+          <FormattedMessage {...messages.changePlan} />
+        </Button>
+      ) : null}
+    </Line>
+  );
+}
+
 /** Whether the work may cost more than what is left. */
 export function isShortOfCredit(cost: AiCost | null | undefined) {
   return cost?.state === "ready" && cost.credit?.level === "left" && cost.credit.enough === false;

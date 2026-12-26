@@ -45,6 +45,29 @@ export const aiCostMessages = defineMessages({
     description:
       "Beside a button that starts AI work, when it is not known what it costs or whether the AI credit is enough",
   },
+  usesUnder: {
+    defaultMessage: "Uses under {cost} of AI credit",
+    id: "+c8p49Jg3U",
+    description: "Tooltip of a small AI action, such as one suggestion. {cost} is $0.01",
+  },
+  usesAbout: {
+    defaultMessage: "Uses about {cost} of AI credit",
+    id: "fnh3SDQsdR",
+    description:
+      "Tooltip of a small AI action, such as one suggestion. {cost} is estimated money, such as $0.03",
+  },
+  noneUntil: {
+    defaultMessage: "No AI credit left until {date}.",
+    id: "gt3gEgADa1",
+    description:
+      "Beside a disabled button for a small AI action. The workspace's AI credit renews on {date}",
+  },
+  noneNow: {
+    defaultMessage: "No AI credit left.",
+    id: "JpbXUFFDKc",
+    description:
+      "Beside a disabled button for a small AI action, when the workspace has used all its AI credit",
+  },
   none: {
     defaultMessage: "No AI credit left",
     id: "u2esU+n13o",

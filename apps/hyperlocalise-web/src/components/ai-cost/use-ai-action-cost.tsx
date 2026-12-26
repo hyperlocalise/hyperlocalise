@@ -23,33 +23,49 @@ import type { AiAction } from "@/lib/billing/past-action-cost";
 import { aiCostFromAnswer } from "./ai-cost-from-answer";
 import { aiActionCostMessages as messages } from "./use-ai-action-cost.messages";
 
+type Options = {
+  enabled: boolean;
+  /** The language it writes, which can have a model of its own. */
+  locale?: string;
+};
+
 /**
- * What one image, video or document costs in the workspace of the address, and the AI credit left.
- * Null while it isn't `enabled`, and outside a workspace.
+ * What one AI action costs in the workspace of the address, and the AI credit left. Null while it
+ * isn't `enabled`, and outside a workspace.
  */
-export function useAiActionCost(
-  action: AiAction,
-  { enabled }: { enabled: boolean },
-): AiCost | null {
+export function useAiActionCost(action: AiAction, options: Options): AiCost | null {
   const organizationSlug = useParams<{ organizationSlug?: string }>()?.organizationSlug;
+  return useAiActionCostIn(organizationSlug, action, options);
+}
+
+/** `useAiActionCost` for a screen that is told which workspace it shows. */
+export function useAiActionCostIn(
+  organizationSlug: string | undefined,
+  action: AiAction,
+  { enabled, locale }: Options,
+): AiCost | null {
   const isAsked = enabled && organizationSlug !== undefined;
   const query = useQuery({
-    queryKey: ["ai-action-cost", organizationSlug, action],
+    queryKey: ["ai-action-cost", organizationSlug, action, locale],
     queryFn: async () => {
       const response = await apiClient.api.orgs[":organizationSlug"]["ai-action-costs"][
         ":action"
-      ].$get({ param: { organizationSlug: organizationSlug!, action } });
+      ].$get({ param: { organizationSlug: organizationSlug!, action }, query: { locale } });
       if (!response.ok) throw new Error("ai_action_cost_failed");
-      return (await response.json()).estimate;
+      return response.json();
     },
     enabled: isAsked,
   });
   if (!isAsked) return null;
-  if (query.data) {
-    return aiCostFromAnswer(query.data, {
+  if (query.data?.ownKey) {
+    const { provider } = query.data.ownKey;
+    return { state: "own_key", providers: provider ? [provider] : [] };
+  }
+  if (query.data?.estimate) {
+    return aiCostFromAnswer(query.data.estimate, {
       organizationSlug,
       details:
-        query.data.amounts?.costUsd == null ? (
+        query.data.estimate.amounts?.costUsd == null ? (
           <Text size="small">
             <FormattedMessage {...messages.noPrice} />
           </Text>

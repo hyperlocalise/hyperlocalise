@@ -292,6 +292,8 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   | The cost is not known                  | "Cost isn't known yet"               | Starts the work                                                  |
   | The person can't see billing           | "Enough AI credit left", no amounts  | Starts the work                                                  |
 
+  A small action, such as one suggestion or a lookup, would drown in prices: its cost goes in the tooltip, or under its name in a menu ([`aiCostHint`](apps/hyperlocalise-web/src/components/ui/ai-cost.tsx)). Once no credit is left the button is off, and [`NoAiCredit`](apps/hyperlocalise-web/src/components/ui/ai-cost.tsx) stands beside it: "No AI credit left until Jan 1."
+
   The cost opens to its languages or items, and to where the estimate comes from. It never keeps the button from working while it loads or when it fails.
   Why: people started work without knowing that it would use up the credit of the whole workspace, and found out when the next job was refused.
   Not for: a cost of $0.00 when it is only unknown, or a dialog of its own that says that the credit ran out.

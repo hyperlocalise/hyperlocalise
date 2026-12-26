@@ -18,6 +18,13 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { app } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
+import {
+  defaultChoice,
+  initialPreferences,
+  type LlmModelChoice,
+  type ModelPreferences,
+} from "@/lib/providers/shared/model-preferences";
+import { defaultModelByProvider } from "@/lib/providers/shared/catalog";
 
 import { createProjectTestFixture } from "../project/project.fixture";
 
@@ -37,8 +44,14 @@ const fixture = createProjectTestFixture();
 
 type Charge = { source: string; amountUsd: string | null; credentialSource?: string };
 
-async function workspaceWith(charges: Charge[]) {
+async function workspaceWith(charges: Charge[], models?: Partial<ModelPreferences>) {
   const { identity, organization } = await fixture.createStoredProjectFixture();
+  if (models) {
+    await db.insert(schema.organizationModelPreferences).values({
+      organizationId: organization.id,
+      preferences: { ...initialPreferences(), ...models },
+    });
+  }
   if (charges.length > 0) {
     await db.insert(schema.usageEvents).values(
       charges.map(({ source, amountUsd, credentialSource = "gateway" }) => ({
@@ -52,13 +65,14 @@ async function workspaceWith(charges: Charge[]) {
       })),
     );
   }
-  return async (action: string) => {
+  return async (action: string, locale?: string) => {
     const response = await client.api.orgs[":organizationSlug"]["ai-action-costs"][":action"].$get(
       {
         param: {
           organizationSlug: identity.organization.slug ?? "missing-slug",
           action: action as "image",
         },
+        query: { locale },
       },
       { headers: await fixture.authHeadersFor(identity) },
     );
@@ -96,6 +110,56 @@ describe("AI action costs", () => {
     expect((await ask("document")).body.estimate).toMatchObject({
       amounts: { costUsd: null },
       credit: { enough: null },
+    });
+  });
+
+  describe("small actions", () => {
+    const suggestion = { source: "content_editor_ai_suggestion", amountUsd: "0.004" };
+    const lookup = { source: "project_file_string_context_lookup", amountUsd: "0.03" };
+    const ownKey: LlmModelChoice = {
+      source: "byok",
+      provider: "openai",
+      id: defaultModelByProvider.openai,
+    };
+
+    it("prices them from their own past charges", async () => {
+      const ask = await workspaceWith([suggestion, lookup]);
+
+      expect((await ask("suggestion", "de")).body.estimate).toMatchObject({
+        amounts: { costUsd: 0.004 },
+      });
+      expect((await ask("context")).body.estimate).toMatchObject({ amounts: { costUsd: 0.03 } });
+    });
+
+    it("takes no credit for a language on the workspace's own key", async () => {
+      const ask = await workspaceWith([suggestion], { translationByLocale: { de: ownKey } });
+
+      expect((await ask("suggestion", "de-DE")).body).toEqual({
+        ownKey: { provider: "OpenAI" },
+        estimate: null,
+      });
+      expect((await ask("suggestion", "fr")).body.ownKey).toBeNull();
+    });
+
+    it("takes credit for a passage where the language is on a translation engine", async () => {
+      const ask = await workspaceWith([suggestion], {
+        translation: { source: "byok", provider: "deepl", id: "deepl" } as never,
+      });
+
+      expect((await ask("suggestion", "de")).body.ownKey).toEqual({ provider: "DeepL" });
+      expect((await ask("passage", "de")).body).toMatchObject({
+        ownKey: null,
+        estimate: { amounts: { costUsd: 0.004 } },
+      });
+    });
+
+    it("never says that a lookup is refused when its check is skipped", async () => {
+      const ask = await workspaceWith([lookup], { ask: ownKey, coding: defaultChoice });
+
+      expect((await ask("context")).body.estimate).toMatchObject({
+        amounts: { costUsd: 0.03 },
+        credit: null,
+      });
     });
   });
 
