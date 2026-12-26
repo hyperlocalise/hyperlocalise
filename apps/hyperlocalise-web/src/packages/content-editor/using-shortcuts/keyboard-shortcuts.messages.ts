@@ -120,14 +120,20 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     description: "Keyboard shortcuts dialog row for copying the source text into the translation",
   },
   splitSegment: {
-    defaultMessage: "Split segment",
-    id: "t0DpS7pcHq",
+    defaultMessage: "Split string",
+    id: "UnRTXkWAMY",
     description: "Keyboard shortcuts dialog row for splitting the current segment in two",
   },
   joinSegmentWithNext: {
-    defaultMessage: "Join with next segment",
-    id: "u8gTkSF8qC",
+    defaultMessage: "Join with next string",
+    id: "GZtzmKC7nF",
     description: "Keyboard shortcuts dialog row for joining the current segment with the next one",
+  },
+  switchLetterCase: {
+    defaultMessage: "Switch between small and capital letters",
+    id: "PddF17gtzK",
+    description:
+      "Keyboard shortcuts dialog row for changing the selected text, or the word at the cursor, to small letters, a first capital or all capitals",
   },
   dictate: {
     defaultMessage: "Dictate the translation",
@@ -182,6 +188,18 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     id: "L7ZGuv33tS",
     description:
       "Keyboard shortcuts dialog row for letting the editing area fill the page, hiding the side panels, or bringing them back",
+  },
+  largerText: {
+    defaultMessage: "Larger text",
+    id: "O931o1s9YX",
+    description:
+      "Keyboard shortcuts dialog row for making sources and translations in the editor larger",
+  },
+  smallerText: {
+    defaultMessage: "Smaller text",
+    id: "aVJYQNqU18",
+    description:
+      "Keyboard shortcuts dialog row for making sources and translations in the editor smaller",
   },
   resetLayout: {
     defaultMessage: "Reset layout",

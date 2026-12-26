@@ -227,7 +227,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
       />,
     );
 
-    expect(screen.getByText("No segments in queue.")).toBeInTheDocument();
+    expect(screen.getByText("No strings in queue.")).toBeInTheDocument();
   });
 
   it("shows extracting copy while source-file ingest is still pending", () => {
@@ -241,8 +241,8 @@ describe("ContentEditorWorkspaceContainer UI", () => {
       />,
     );
 
-    expect(screen.getByText("Extracting segments…")).toBeInTheDocument();
-    expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
+    expect(screen.getByText("Extracting strings…")).toBeInTheDocument();
+    expect(screen.queryByText("No strings in queue.")).not.toBeInTheDocument();
   });
 
   it("shows ingest errors instead of an empty queue", () => {
@@ -257,9 +257,9 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     );
 
     expect(
-      screen.getByText("Segment extraction failed: sandbox install failed"),
+      screen.getByText("String extraction failed: sandbox install failed"),
     ).toBeInTheDocument();
-    expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
+    expect(screen.queryByText("No strings in queue.")).not.toBeInTheDocument();
   });
 
   it("shows the editor skeleton while a file loads on a layout without the grid", () => {
@@ -277,7 +277,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
 
     expect(screen.getAllByLabelText("Loading editor").length).toBeGreaterThan(0);
     expect(screen.queryByLabelText("Loading queue")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Loading segments")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Loading strings")).not.toBeInTheDocument();
   });
 
   it("shows the compact editor skeleton while a file loads on a narrow viewport", () => {
@@ -306,7 +306,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
 
       expect(screen.getByLabelText("Loading editor")).toBeInTheDocument();
       expect(screen.queryByLabelText("Loading queue")).not.toBeInTheDocument();
-      expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
+      expect(screen.queryByText("No strings in queue.")).not.toBeInTheDocument();
     } finally {
       window.matchMedia = originalMatchMedia;
     }
@@ -330,14 +330,14 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     expect(screen.getByText("en-US")).toBeInTheDocument();
     expect(screen.getByText("vi")).toBeInTheDocument();
     expect(screen.queryByText("Key & context")).not.toBeInTheDocument();
-    const grid = screen.getByLabelText("Loading segments");
+    const grid = screen.getByLabelText("Loading strings");
     expect(grid.closest("[data-tabset-id]")).toHaveAttribute("data-tabset-id", "center");
     const dock = grid.closest("[data-workspace]");
     expect(dock?.querySelector('[data-tab-id="files"]')).toBeInTheDocument();
     expect(dock?.querySelector('[data-tab-id="tm"]')).toBeInTheDocument();
     expect(dock?.closest("[inert]")).toBeInTheDocument();
     expect(screen.queryByLabelText("Loading queue")).not.toBeInTheDocument();
-    expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
+    expect(screen.queryByText("No strings in queue.")).not.toBeInTheDocument();
   });
 
   it("calls approve after editing the target translation", async () => {

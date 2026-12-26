@@ -46,8 +46,8 @@ export const projectSettingsNavMessages = defineMessages({
     description: "Project settings nav item for the project style guide",
   },
   locales: {
-    defaultMessage: "Locales",
-    id: "CE0CliH/OW",
+    defaultMessage: "Languages",
+    id: "mE/Yk+bNL0",
     description: "Project settings nav item for source and target locales",
   },
   issueTemplates: {

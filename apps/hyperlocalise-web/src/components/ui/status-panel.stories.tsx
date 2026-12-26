@@ -63,7 +63,7 @@ export const Default: Story = {
           <StatusPanelRow
             status="failed"
             statusLabel="Failed"
-            label="Locales"
+            label="Languages"
             detail={
               <>
                 1 of 4

@@ -953,7 +953,14 @@ export function ProjectFileContentEditorWorkspace({
   const queuePagination = useMemo(
     () =>
       isNarrowedToLinkedSegment && pagination
-        ? { ...pagination, offset: 0, returnedCount: 1, totalCount: 1, hasMore: false }
+        ? {
+            ...pagination,
+            offset: 0,
+            returnedCount: 1,
+            totalCount: 1,
+            hasMore: false,
+            wordCount: undefined,
+          }
         : pagination,
     [isNarrowedToLinkedSegment, pagination],
   );

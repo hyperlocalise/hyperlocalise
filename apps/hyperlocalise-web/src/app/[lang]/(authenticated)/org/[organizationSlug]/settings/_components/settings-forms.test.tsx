@@ -31,6 +31,7 @@ vi.mock("@/components/user-preferences/user-preferences-provider", () => ({
       hourCycle: "h12",
       editorDensity: "comfortable",
       editorOneLine: false,
+      editorTextSize: 100,
     },
     update: mocks.update,
   }),
@@ -56,8 +57,22 @@ describe("Settings forms", () => {
     expect(screen.getByRole("combobox", { name: "Theme" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /^Language/ }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("switch", { name: /one line per segment/i }));
+    await userEvent.click(screen.getByRole("switch", { name: /one line per string/i }));
     expect(mocks.update).toHaveBeenCalledWith({ editorOneLine: true });
+  });
+
+  it("saves the text size of the editor", async () => {
+    render(
+      <IntlProvider locale="en-US" messages={{}}>
+        <PreferencesForm />
+      </IntlProvider>,
+    );
+
+    const textSize = screen.getByRole("combobox", { name: "Text size in the editor" });
+    expect(textSize).toHaveTextContent("100%");
+    await userEvent.click(textSize);
+    await userEvent.click(await screen.findByRole("option", { name: "150%" }));
+    expect(mocks.update).toHaveBeenLastCalledWith({ editorTextSize: 150 });
   });
 
   it("keeps notification controls connected to their callbacks", async () => {

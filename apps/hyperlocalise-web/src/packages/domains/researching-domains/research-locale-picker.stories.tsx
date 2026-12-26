@@ -38,7 +38,7 @@ export const Default: Story = {};
 export const Changing: Story = {
   tags: ["!autodocs"],
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("combobox", { name: "Research locale" }));
+    await userEvent.click(canvas.getByRole("combobox", { name: "Research language" }));
     await userEvent.click(await screen.findByRole("option", { name: "German (Germany)" }));
     await expect(args.onLocaleChange).toHaveBeenCalledWith("germany-de");
   },

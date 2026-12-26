@@ -88,6 +88,11 @@ export function isWordCompletionOpen(state: EditorState) {
   return (wordCompletionKey.getState(state)?.suggestions.length ?? 0) > 0;
 }
 
+/** For a change that isn't typing, however short: no words are offered for it. */
+export function closeWordCompletion(tr: Transaction) {
+  return tr.setMeta(wordCompletionKey, { type: "close" } satisfies Action);
+}
+
 /** Puts a word in place of its typed beginning. Undo brings back what was typed. */
 export function acceptWord(view: EditorView, index: number) {
   const current = wordCompletionKey.getState(view.state);

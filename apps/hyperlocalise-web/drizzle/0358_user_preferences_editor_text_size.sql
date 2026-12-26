@@ -1,0 +1,1 @@
+ALTER TABLE "user_preferences" ADD COLUMN "editor_text_size" integer DEFAULT 100 NOT NULL;

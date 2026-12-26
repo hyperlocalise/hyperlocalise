@@ -86,8 +86,8 @@ export const cdnDestinationFormMessages = defineMessages({
     description: "Label for the public address that serves the bucket",
   },
   publicBaseUrlHelp: {
-    defaultMessage: "Apps download the manifest and locale files from this HTTPS address.",
-    id: "zSWYLZaO2E",
+    defaultMessage: "Apps download the manifest and language files from this HTTPS address.",
+    id: "st7Z9ocENc",
     description: "Help under the public base URL field",
   },
   advanced: {

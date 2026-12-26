@@ -43,8 +43,8 @@ export const distributionsMessages = defineMessages({
   },
   emptyDescription: {
     defaultMessage:
-      "Create a distribution, pick files and locales, then release a snapshot to the hosted CDN or a workspace S3 bucket.",
-    id: "aweugdnJ+2",
+      "Create a distribution, pick files and languages, then release a snapshot to the hosted CDN or a workspace S3 bucket.",
+    id: "oFr4DBZLn8",
     description: "Empty-state description for CDN distributions",
   },
   hostedCdn: {
@@ -78,8 +78,8 @@ export const distributionsMessages = defineMessages({
     description: "Label for selecting files in a CDN distribution",
   },
   localesLabel: {
-    defaultMessage: "Locales",
-    id: "7CfX7zd8oz",
+    defaultMessage: "Languages",
+    id: "/Y5aW2uCBY",
     description: "Label for selecting locales in a CDN distribution",
   },
   destinationLabel: {

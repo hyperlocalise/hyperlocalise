@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const createDistributionDialogMessages = defineMessages({
   description: {
-    defaultMessage: "Choose the files, locales and format that apps download, and where from.",
-    id: "HzfGogb3U/",
+    defaultMessage: "Choose the files, languages and format that apps download, and where from.",
+    id: "5TQ6VI0/gy",
     description: "Read out to screen readers when the dialog for a new CDN distribution opens",
   },
   namePlaceholder: {
@@ -60,8 +60,8 @@ export const createDistributionDialogMessages = defineMessages({
     description: "Error when a new distribution has no source files",
   },
   localesRequired: {
-    defaultMessage: "Select at least one locale.",
-    id: "8LUWDG3fiK",
+    defaultMessage: "Select at least one language.",
+    id: "c1OsOEIh2v",
     description: "Error when a new distribution has no locales",
   },
   resourceNamesTitle: {

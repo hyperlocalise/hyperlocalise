@@ -397,9 +397,9 @@ describe("DictionaryDetailPageContent", () => {
     );
     expect(await within(dialog).findByText("brand.csv")).toBeInTheDocument();
     expect(within(dialog).getByRole("combobox", { name: "Import into" })).toHaveTextContent(
-      "All locales in the file",
+      "All languages in the file",
     );
-    const words = within(dialog).getByRole("list", { name: "Words per locale" });
+    const words = within(dialog).getByRole("list", { name: "Words per language" });
     expect(
       within(words)
         .getAllByRole("listitem")
@@ -887,7 +887,7 @@ describe("DictionaryDetailPageContent", () => {
 
     await user.click(screen.getByRole("button", { name: "Assign project" }));
     expect(await screen.findByRole("option", { name: /Help center/ })).toHaveTextContent(
-      "3 locales",
+      "3 languages",
     );
     await user.click(screen.getByRole("option", { name: /Help center/ }));
 

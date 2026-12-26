@@ -22,6 +22,11 @@ import {
   readBrowserLocalStorageItem,
   writeBrowserLocalStorageItem,
 } from "@/lib/primitives/browser-local-storage/browser-local-storage";
+import {
+  DEFAULT_CONTENT_EDITOR_TEXT_SIZE,
+  isContentEditorTextSize,
+  type ContentEditorTextSize,
+} from "@/packages/content-editor/choosing-row-size/text-size";
 import { DEFAULT_USER_EDITOR_DENSITY } from "@/lib/database/schema/user-preferences";
 
 /**
@@ -32,6 +37,9 @@ export const CONTENT_EDITOR_DENSITY_STORAGE_KEY = "content-editor-density:v1";
 
 /** This browser's copy of the account's One line per segment setting. */
 export const CONTENT_EDITOR_ONE_LINE_STORAGE_KEY = "content-editor-one-line:v1";
+
+/** This browser's copy of the account's text size, in percent. */
+export const CONTENT_EDITOR_TEXT_SIZE_STORAGE_KEY = "content-editor-text-size:v1";
 
 /**
  * This browser's choice to show or hide the grid's # (segment number) column. Unset
@@ -72,6 +80,15 @@ export function writeContentEditorOneLine(oneLine: boolean) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_ONE_LINE_STORAGE_KEY, String(oneLine));
 }
 
+export function readContentEditorTextSize(): ContentEditorTextSize {
+  const stored = Number(readBrowserLocalStorageItem(CONTENT_EDITOR_TEXT_SIZE_STORAGE_KEY));
+  return isContentEditorTextSize(stored) ? stored : DEFAULT_CONTENT_EDITOR_TEXT_SIZE;
+}
+
+export function writeContentEditorTextSize(textSize: ContentEditorTextSize) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_TEXT_SIZE_STORAGE_KEY, String(textSize));
+}
+
 /** The stored # column choice, or `null` to follow the density. */
 export function readContentEditorSegmentNumbers(): boolean | null {
   const stored = readBrowserLocalStorageItem(CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY);
@@ -104,6 +121,17 @@ export function readContentEditorScreenshotColumn(): boolean {
 
 export function writeContentEditorScreenshotColumn(show: boolean) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY, String(show));
+}
+
+/** This browser's choice to mark ordinary spaces and line breaks in the texts. Off by default. */
+export const CONTENT_EDITOR_SHOW_SPACES_STORAGE_KEY = "content-editor-show-spaces:v1";
+
+export function readContentEditorShowSpaces(): boolean {
+  return readBrowserLocalStorageItem(CONTENT_EDITOR_SHOW_SPACES_STORAGE_KEY) === "true";
+}
+
+export function writeContentEditorShowSpaces(show: boolean) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_SHOW_SPACES_STORAGE_KEY, String(show));
 }
 
 /** This browser's choice to show what changed in the open string's translation. Off by default. */

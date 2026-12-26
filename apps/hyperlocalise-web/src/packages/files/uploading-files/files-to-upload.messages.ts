@@ -34,21 +34,21 @@ export const filesToUploadMessages = defineMessages({
   },
   bilingualLocaleMissing: {
     defaultMessage:
-      "{count, plural, one {{locale} isn't a target locale of this project, so only the source is uploaded. Add it in project settings to import translations.} other {{locale} aren't target locales of this project, so only the source is uploaded. Add them in project settings to import translations.}}",
-    id: "Xr6vM4uiCp",
+      "{count, plural, one {{locale} isn't a target language of this project, so only the source is uploaded. Add it in project settings to import translations.} other {{locale} aren't target languages of this project, so only the source is uploaded. Add them in project settings to import translations.}}",
+    id: "VQLITOJ5hz",
     description:
       "Shown on a bilingual file whose target locales the project does not translate into. {locale} lists the locales from the file, {count} how many",
   },
   bilingualLocaleUnknown: {
     defaultMessage:
-      "This file doesn't name its target locale. After uploading, use Import translations to choose one.",
-    id: "WJfywsEm7X",
+      "This file doesn't name its target language. After uploading, use Import translations to choose one.",
+    id: "YCi6UJOON4",
     description: "Shown on a bilingual XLIFF file that has translations but no target locale",
   },
   bilingualLocalesSkipped: {
     defaultMessage:
-      "{locales} {count, plural, one {isn't a target locale, so it's} other {aren't target locales, so they're}} skipped.",
-    id: "EkgcvdL6P0",
+      "{locales} {count, plural, one {isn't a target language, so it's} other {aren't target languages, so they're}} skipped.",
+    id: "XgydKY5+n/",
     description:
       "Follows the bilingual import help when some locales in the file are not project target locales. {locales} lists them",
   },
@@ -60,8 +60,9 @@ export const filesToUploadMessages = defineMessages({
       "Shown on a picked bilingual file whose source language is not the project's, which blocks the upload. {fileLocale} and {projectLocale} are locale codes",
   },
   catalogBadge: {
-    defaultMessage: "String Catalog · {source} → {count, plural, one {# locale} other {# locales}}",
-    id: "GUl9962HVy",
+    defaultMessage:
+      "String Catalog · {source} → {count, plural, one {# language} other {# languages}}",
+    id: "wedzd2/hQF",
     description:
       "Badge on a picked .xcstrings file that already carries translations. {source} is its source language, {count} how many locales it translates",
   },

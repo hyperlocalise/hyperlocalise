@@ -41,8 +41,8 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Error when adding a dictionary word fails",
   },
   exportFailed: {
-    defaultMessage: "Couldn't export words for this locale.",
-    id: "eYObgv3p1A",
+    defaultMessage: "Couldn't export words for this language.",
+    id: "Ryc/+M2rsA",
     description: "Error when exporting dictionary words fails",
   },
   attachFailed: {
@@ -61,13 +61,13 @@ export const dictionaryDetailMessages = defineMessages({
     description: "Toast after a dictionary is deleted successfully",
   },
   localeHelp: {
-    defaultMessage: "Choose the locale to view or manage its words.",
-    id: "dqVmSI7Y+k",
+    defaultMessage: "Choose the language to view or manage its words.",
+    id: "SMsIgB4gTt",
     description: "Help text for the locale input when the user can edit dictionary words",
   },
   readOnlyLocaleHelp: {
-    defaultMessage: "Choose the locale to view or export its words.",
-    id: "qPbHzaZVPS",
+    defaultMessage: "Choose the language to view or export its words.",
+    id: "n7A1t1/bqt",
     description: "Help text for the locale input on a read-only dictionary",
   },
   addMany: {

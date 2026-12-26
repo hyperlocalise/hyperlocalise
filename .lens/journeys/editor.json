@@ -54,6 +54,11 @@
               "title": "Search the source, the translation or the key",
               "who": "Translator"
             },
+            {
+              "id": "editor.find.comments",
+              "title": "Find strings by the words in their comments",
+              "who": "Translator"
+            },
             { "id": "editor.find.tags", "title": "Filter by tag", "who": "Translator" },
             {
               "id": "editor.find.sort",
@@ -90,6 +95,11 @@
             {
               "id": "editor.find.stay",
               "title": "A saved row stays in place until the list is read again",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.find.words",
+              "title": "See how many words a search or filter leaves",
               "who": "Translator"
             },
             { "id": "editor.find.none", "title": "No string matches", "who": "Translator" },
@@ -145,6 +155,11 @@
               "who": "Translator"
             },
             {
+              "id": "editor.type.case",
+              "title": "Switch between small and capital letters with one key",
+              "who": "Translator"
+            },
+            {
               "id": "editor.type.dictate",
               "title": "Speak a translation instead of typing it",
               "who": "Translator"
@@ -152,6 +167,11 @@
             {
               "id": "editor.type.characters",
               "title": "Insert a special character from a list",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.type.hidden",
+              "title": "See characters that are normally hidden, such as non-breaking spaces",
               "who": "Translator"
             },
             {
@@ -177,7 +197,18 @@
               "title": "From AI, or ask the AI chat about the string",
               "who": "Translator"
             },
-            { "id": "editor.suggest.term", "title": "From the glossary", "who": "Translator" },
+            {
+              "id": "editor.suggest.term",
+              "title": "From the glossary",
+              "who": "Translator",
+              "steps": [
+                {
+                  "id": "editor.suggest.term.note",
+                  "title": "Read the notes of a term beside the string",
+                  "who": "Translator"
+                }
+              ]
+            },
             {
               "id": "editor.suggest.down",
               "title": "The memory search fails, and work goes on",
@@ -481,6 +512,7 @@
               "title": "Compact or comfortable rows",
               "who": "Anyone"
             },
+            { "id": "editor.layout.text-size", "title": "Choose the text size", "who": "Anyone" },
             {
               "id": "editor.layout.safe",
               "title": "The translation box is always there",

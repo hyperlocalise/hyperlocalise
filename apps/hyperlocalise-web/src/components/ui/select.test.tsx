@@ -21,13 +21,13 @@ describe("Select", () => {
   it("shows the placeholder for an empty string value", () => {
     render(
       <Select value="">
-        <SelectTrigger aria-label="Locale">
-          <SelectValue placeholder="Choose a locale" />
+        <SelectTrigger aria-label="Language">
+          <SelectValue placeholder="Choose a language" />
         </SelectTrigger>
       </Select>,
     );
-    const trigger = screen.getByRole("combobox", { name: "Locale" });
-    expect(trigger).toHaveTextContent("Choose a locale");
+    const trigger = screen.getByRole("combobox", { name: "Language" });
+    expect(trigger).toHaveTextContent("Choose a language");
     expect(trigger).toHaveAttribute("data-placeholder");
   });
 
@@ -46,7 +46,7 @@ describe("Select", () => {
     const onValueChange = vi.fn();
     render(
       <Select defaultValue="fr" onValueChange={(value) => onValueChange(value)}>
-        <SelectTrigger aria-label="Locale">
+        <SelectTrigger aria-label="Language">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -59,7 +59,7 @@ describe("Select", () => {
         </SelectContent>
       </Select>,
     );
-    const trigger = screen.getByRole("combobox", { name: "Locale" });
+    const trigger = screen.getByRole("combobox", { name: "Language" });
     await userEvent.click(trigger);
     await userEvent.click(await screen.findByRole("option", { name: /German/ }));
     expect(onValueChange).toHaveBeenCalledWith("de");
@@ -71,18 +71,18 @@ describe("Select", () => {
     render(
       <form aria-label="Preferences">
         <Select name="locale">
-          <SelectTrigger aria-label="Locale" width="full">
-            <SelectValue placeholder="Choose a locale" />
+          <SelectTrigger aria-label="Language" width="full">
+            <SelectValue placeholder="Choose a language" />
           </SelectTrigger>
-          <SelectContent searchPlaceholder="Search locales" empty="No locales found">
+          <SelectContent searchPlaceholder="Search languages" empty="No locales found">
             <SelectItem value="fr">French</SelectItem>
             <SelectItem value="de">German</SelectItem>
           </SelectContent>
         </Select>
       </form>,
     );
-    await userEvent.click(screen.getByRole("combobox", { name: "Locale" }));
-    const search = await screen.findByPlaceholderText("Search locales");
+    await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
+    const search = await screen.findByPlaceholderText("Search languages");
     await userEvent.type(search, "zz");
     expect(await screen.findByText("No locales found")).toBeInTheDocument();
     await userEvent.clear(search);

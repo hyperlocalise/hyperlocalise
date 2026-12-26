@@ -52,8 +52,8 @@ export const exportFieldsMessages = defineMessages({
     description: "Explains the TMX translation memory export format",
   },
   exportFormatXliffNote: {
-    defaultMessage: "XLIFF 2.0. Each file holds one locale pair.",
-    id: "Yff52nZeQj",
+    defaultMessage: "XLIFF 2.0. Each file holds one language pair.",
+    id: "sKfCmRrNDP",
     description: "Explains why an XLIFF translation memory export needs a locale pair",
   },
   exportFormatXlsxNote: {

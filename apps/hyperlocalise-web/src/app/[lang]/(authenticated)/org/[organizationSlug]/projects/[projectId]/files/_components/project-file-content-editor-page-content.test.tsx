@@ -268,7 +268,7 @@ describe("ProjectFileContentEditorPageContent guard ordering", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText("This project does not have a source locale."),
+      screen.queryByText("This project does not have a source language."),
     ).not.toBeInTheDocument();
   });
 
@@ -294,7 +294,7 @@ describe("ProjectFileContentEditorPageContent guard ordering", () => {
 
     expect(useProjectPageQueryMock).toHaveBeenCalledWith("acme", "proj_1", { enabled: false });
     expect(
-      screen.queryByText("This project does not have a source locale."),
+      screen.queryByText("This project does not have a source language."),
     ).not.toBeInTheDocument();
   });
 });
@@ -484,7 +484,7 @@ describe("ProjectFileContentEditorPageContent CAT shell", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Files" })).toBeInTheDocument();
       expect(screen.getByLabelText("Source files")).toBeInTheDocument();
-      expect(screen.getByLabelText("Target locale")).toBeInTheDocument();
+      expect(screen.getByLabelText("Target language")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /^Source file/ })).toBeInTheDocument();
     });
     expect(screen.getByLabelText("Code repositories for string context")).toBeInTheDocument();
@@ -555,7 +555,7 @@ describe("ProjectFileContentEditorPageContent CAT shell", () => {
       );
     });
     expect(
-      screen.getByText("ja-JP is not a target locale for this file. Showing vi instead."),
+      screen.getByText("ja-JP is not a target language for this file. Showing vi instead."),
     ).toBeInTheDocument();
   });
 

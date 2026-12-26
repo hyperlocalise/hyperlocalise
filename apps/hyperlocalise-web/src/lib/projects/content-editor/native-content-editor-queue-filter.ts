@@ -165,6 +165,33 @@ function nativeCommentsSql(
 }
 
 /**
+ * Keeps the keys with a comment that contains the text. Mirrors go-svc `searchEditorCatComments`,
+ * so a comment that became a query is left out.
+ */
+function nativeCommentTextSql(
+  input: { organizationId: string; projectId: string; targetLocale: string },
+  text: string,
+) {
+  const pattern = `%${text.normalize("NFC").replace(/[\\%_]/g, "\\$&")}%`;
+  return sql`${schema.projectTranslationKeys.id} in (
+    select ${schema.projectTranslationComments.translationKeyId}
+    from ${schema.projectTranslationComments}
+    where ${schema.projectTranslationComments.organizationId} = ${input.organizationId}
+      and ${schema.projectTranslationComments.projectId} = ${input.projectId}
+      and ${schema.projectTranslationComments.targetLocale} = ${input.targetLocale}
+      and normalize(${schema.projectTranslationComments.text}, NFC) ilike ${pattern}
+      and (
+        ${schema.projectTranslationComments.type} = 'comment'
+        or not exists (
+          select 1
+          from ${schema.issueSheetIssues}
+          where ${schema.issueSheetIssues.linkedCommentId} = ${schema.projectTranslationComments.id}
+        )
+      )
+  )`;
+}
+
+/**
  * Keeps the keys in one visual context coverage state. A manual binding covers a key
  * (accepting an automatic match makes it manual); a key with only automatic bindings waits
  * for review. Mirrors go-svc `editorCatScreenshotsSQL`.
@@ -601,6 +628,9 @@ export function nativeQueueFilterCondition(input: {
     }
     if (advanced.comments) {
       fragments.push(nativeCommentsSql(input, advanced.comments));
+    }
+    if (advanced.commentText) {
+      fragments.push(nativeCommentTextSql(input, advanced.commentText));
     }
     if (advanced.screenshots) {
       fragments.push(nativeScreenshotsSql(input, advanced.screenshots));

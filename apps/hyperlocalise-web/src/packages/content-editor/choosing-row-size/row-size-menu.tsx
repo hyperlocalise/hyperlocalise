@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { RowsIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -34,20 +34,34 @@ import {
   type ContentEditorDensity,
 } from "@/packages/content-editor/browsing-strings/row-density";
 import { contentEditorRowSizeMessages as messages } from "./row-size.messages";
+import {
+  CONTENT_EDITOR_TEXT_SIZES,
+  isContentEditorTextSize,
+  type ContentEditorTextSize,
+} from "./text-size";
 
-/** Row size, One line per string, and the columns that people can add. */
+/** Row size, text size, One line per string, and the columns that people can add. */
 export function ContentEditorRowSizeMenu({
   rowSize,
   onRowSizeChange,
+  textSize,
+  onTextSizeChange,
   oneLine,
   onOneLineChange,
+  showSpaces,
+  onShowSpacesChange,
   matchColumn,
   screenshotColumn,
 }: {
   rowSize: ContentEditorDensity;
   onRowSizeChange: (rowSize: ContentEditorDensity) => void;
+  textSize: ContentEditorTextSize;
+  onTextSizeChange: (textSize: ContentEditorTextSize) => void;
   oneLine: boolean;
   onOneLineChange: (oneLine: boolean) => void;
+  /** Marks ordinary spaces and line breaks in the texts. */
+  showSpaces: boolean;
+  onShowSpacesChange: (shown: boolean) => void;
   /** Left out where the strings have no memory matches. */
   matchColumn?: { shown: boolean; onChange: (shown: boolean) => void };
   /** Left out where the list can't show the screenshots of its strings. */
@@ -95,8 +109,32 @@ export function ContentEditorRowSizeMenu({
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>
+            <FormattedMessage {...messages.textSize} />
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={String(textSize)}
+            onValueChange={(value) => {
+              const next = Number(value);
+              if (isContentEditorTextSize(next)) {
+                onTextSizeChange(next);
+              }
+            }}
+          >
+            {CONTENT_EDITOR_TEXT_SIZES.map((size) => (
+              <DropdownMenuRadioItem key={size} value={String(size)}>
+                <FormattedNumber value={size / 100} style="percent" />
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
         <DropdownMenuCheckboxItem checked={oneLine} onCheckedChange={onOneLineChange}>
           <FormattedMessage {...messages.oneLine} />
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem checked={showSpaces} onCheckedChange={onShowSpacesChange}>
+          <FormattedMessage {...messages.showSpaces} />
         </DropdownMenuCheckboxItem>
         {matchColumn ? (
           <DropdownMenuCheckboxItem

@@ -1106,9 +1106,16 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const lockedText = (
     <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
       {segment.targetText.trim() ? (
-        <Text size="editor" dir="auto" lang={contentLang(segment.targetLocale)} wrapStyle="pretty">
+        <Text
+          size="editor"
+          dir="auto"
+          lang={contentLang(segment.targetLocale)}
+          breakBehavior="word"
+          wrapStyle="pretty"
+        >
           <ContentEditorMessagePreview
             message={segment.targetText}
+            locale={segment.targetLocale}
             placeholderPatterns={segment.placeholderPatterns}
             companionMessage={segment.sourceText}
             source={segment.sourceText}
@@ -1199,8 +1206,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
             "truncate text-end font-mono text-muted-foreground tabular-nums",
             // Comfortable lines the number up with the first line inside the bordered cell.
-            isCompact ? "h-(--editor-line-height)" : "pt-[calc(0.375rem+1px)]",
-            CELL_TEXT_CLASS_NAME,
+            // It keeps its own size when a person enlarges the text, on the line of the first words.
+            isCompact
+              ? "h-(--editor-line-height) text-[0.8125rem]"
+              : "pt-[calc(0.375rem+1px)] text-sm",
+            "leading-(--editor-line-height)",
           )}
           data-slot="segment-number"
         >
@@ -1298,6 +1308,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     flexSize="grow"
                     dir={pluralSourceForms ? undefined : "auto"}
                     lang={contentLang(segment.sourceLocale)}
+                    breakBehavior="word"
                     wrapStyle="pretty"
                     data-slot={SEGMENT_TEXT_SLOT}
                   >
@@ -1309,6 +1320,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       {pluralSourceForms ?? (
                         <ContentEditorMessagePreview
                           message={segment.sourceText}
+                          locale={segment.sourceLocale}
                           placeholderPatterns={segment.placeholderPatterns}
                           companionMessage={segment.targetText}
                           translations={translationsToCompare}
@@ -1340,6 +1352,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   size="editor"
                   dir={pluralSourceForms ? undefined : "auto"}
                   lang={contentLang(segment.sourceLocale)}
+                  breakBehavior="word"
                   wrapStyle="pretty"
                   data-slot={SEGMENT_TEXT_SLOT}
                 >
@@ -1351,6 +1364,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     {pluralSourceForms ?? (
                       <ContentEditorMessagePreview
                         message={segment.sourceText}
+                        locale={segment.sourceLocale}
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.targetText}
                         translations={translationsToCompare}
@@ -1752,11 +1766,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       size="editor"
                       dir="auto"
                       lang={contentLang(segment.targetLocale)}
+                      breakBehavior="word"
                       wrapStyle="pretty"
                       data-slot={SEGMENT_TEXT_SLOT}
                     >
                       <ContentEditorMessagePreview
                         message={segment.targetText}
+                        locale={segment.targetLocale}
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.sourceText}
                         source={segment.sourceText}

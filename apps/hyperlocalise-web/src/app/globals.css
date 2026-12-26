@@ -2181,14 +2181,17 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
  * tool-view lists read these tokens instead of fixed padding. Comfortable is the
  * default so editor pieces rendered on their own keep today's spacing. The panel and
  * item tokens are for tool-view lists (queue, TM, Unicode, glossary, visual context).
+ *
+ * The workspace root also sets `--editor-text-scale`, the person's text size: 1.25 is 125%. It
+ * enlarges sources, translations and matches, not the controls around them.
  */
 :root,
 [data-density="comfortable"] {
   --editor-row-py: 0.75rem;
   --editor-row-gap: 0.5rem;
   --editor-cell-px: 1rem;
-  --editor-font-size: 0.875rem;
-  --editor-line-height: 1.25rem;
+  --editor-font-size: calc(0.875rem * var(--editor-text-scale, 1));
+  --editor-line-height: calc(1.25rem * var(--editor-text-scale, 1));
   --editor-header-py: 0.5rem;
   --editor-header-h: 2.375rem;
   --editor-status-w: 6.5rem;
@@ -2206,8 +2209,8 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
   --editor-row-py: 0.25rem;
   --editor-row-gap: 0.25rem;
   --editor-cell-px: 0.5rem;
-  --editor-font-size: 0.8125rem;
-  --editor-line-height: 1.125rem;
+  --editor-font-size: calc(0.8125rem * var(--editor-text-scale, 1));
+  --editor-line-height: calc(1.125rem * var(--editor-text-scale, 1));
   --editor-header-py: 0.25rem;
   --editor-header-h: 2rem;
   --editor-status-w: 1.125rem;
@@ -2226,23 +2229,40 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
  * (`data-larger-text` on the workspace), so the source and the translation stay side by side.
  */
 [data-larger-text][data-density="comfortable"] {
-  --editor-line-height: 1.375rem;
+  --editor-line-height: calc(1.375rem * var(--editor-text-scale, 1));
 }
 [data-larger-text][data-density="compact"] {
-  --editor-line-height: 1.25rem;
+  --editor-line-height: calc(1.25rem * var(--editor-text-scale, 1));
 }
 [data-density="comfortable"] [lang]:not([lang=""]) {
-  --editor-font-size: 0.875rem;
+  --editor-font-size: calc(0.875rem * var(--editor-text-scale, 1));
 
   @variant larger-text {
-    --editor-font-size: 0.9375rem;
+    --editor-font-size: calc(0.9375rem * var(--editor-text-scale, 1));
   }
 }
 [data-density="compact"] [lang]:not([lang=""]) {
-  --editor-font-size: 0.8125rem;
+  --editor-font-size: calc(0.8125rem * var(--editor-text-scale, 1));
 
   @variant larger-text {
-    --editor-font-size: 0.875rem;
+    --editor-font-size: calc(0.875rem * var(--editor-text-scale, 1));
+  }
+}
+
+/*
+ * Sources and translations outside the grid's rows, such as memory matches, use the app's text
+ * sizes. The line heights are a share of the size, so they follow. `lang` is what marks them.
+ */
+[data-density] [lang]:not([lang=""]) {
+  --text-2xs: calc(0.6875rem * var(--editor-text-scale, 1));
+  --text-xs: calc(0.75rem * var(--editor-text-scale, 1));
+  --text-sm: calc(0.875rem * var(--editor-text-scale, 1));
+  --text-base: calc(1rem * var(--editor-text-scale, 1));
+  --text-lg: calc(1.125rem * var(--editor-text-scale, 1));
+
+  @variant larger-text {
+    --text-2xs: calc(0.75rem * var(--editor-text-scale, 1));
+    --text-xs: calc(0.8125rem * var(--editor-text-scale, 1));
   }
 }
 
@@ -2258,6 +2278,83 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
   line-clamp: 1;
   overflow: hidden;
   overflow-wrap: anywhere;
+}
+
+/*
+ * Characters people can't see in a source text or a translation, such as non-breaking spaces
+ * (`packages/strings/showing-messages/hidden-characters.ts`). Each mark lies over its character, so
+ * it takes no room, and grey, because the character is often right. The empty text after the slash
+ * keeps the signs from screen readers.
+ */
+[data-hidden-character] {
+  position: relative;
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    color: var(--subtle-foreground);
+    font-style: normal;
+    font-weight: 400;
+    text-align: center;
+    text-indent: 0;
+    white-space: pre;
+    pointer-events: none;
+  }
+}
+[data-hidden-character="noBreakSpace"],
+[data-hidden-character="narrowNoBreakSpace"],
+[data-hidden-character="otherSpace"],
+[data-hidden-character="tab"] {
+  background: var(--accent);
+}
+[data-hidden-character="noBreakSpace"]::before,
+[data-hidden-character="narrowNoBreakSpace"]::before {
+  /* The sign is wider than a narrow space, so it is centered on it and not in it. */
+  inset-inline: -0.25em;
+  content: "°" / "";
+}
+[data-hidden-character="otherSpace"]::before,
+[data-hidden-character="space"]::before {
+  inset-inline: -0.25em;
+  content: "·" / "";
+}
+[data-hidden-character="tab"] {
+  white-space: pre;
+
+  &::before {
+    font-size: 0.75em;
+    content: "⇥" / "";
+  }
+}
+[data-hidden-character="fullWidthSpace"]::before {
+  content: "□" / "";
+}
+[data-hidden-character="lineBreak"]::before {
+  inset-inline-end: auto;
+  content: "↵" / "";
+}
+/* These have no width: a thin I between the letters shows where they are, and takes the pointer. */
+[data-hidden-character="softHyphen"]::before,
+[data-hidden-character="zeroWidthSpace"]::before,
+[data-hidden-character="zeroWidthNoBreak"]::before,
+[data-hidden-character="directionMark"]::before,
+[data-hidden-character="joiner"]::before {
+  inset-inline: -2.5px auto;
+  width: 5px;
+  background:
+    linear-gradient(currentcolor, currentcolor) center / 1px 100% no-repeat,
+    linear-gradient(currentcolor, currentcolor) top / 100% 1px no-repeat,
+    linear-gradient(currentcolor, currentcolor) bottom / 100% 1px no-repeat;
+  content: "" / "";
+  pointer-events: auto;
+}
+/* The end of each line in the translation field, where a line is a paragraph. */
+[data-hidden-line-break="text"]::after,
+[data-hidden-line-break="empty"]::before {
+  position: absolute;
+  color: var(--subtle-foreground);
+  content: "↵" / "";
+  pointer-events: none;
 }
 
 /*

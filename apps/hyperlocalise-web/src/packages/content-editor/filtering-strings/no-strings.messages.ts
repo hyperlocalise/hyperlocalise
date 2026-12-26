@@ -32,6 +32,17 @@ export const contentEditorQueueEmptyStateMessages = defineMessages({
     id: "Ys2EIOfE0j",
     description: "In the editor's empty string list, quotes the search that is on",
   },
+  activeCommentText: {
+    defaultMessage: "Comments: “{text}”",
+    id: "ENunqvK/SK",
+    description: "In the editor's empty string list, quotes the words looked for in comments",
+  },
+  searchComments: {
+    defaultMessage: "Search in comments",
+    id: "P6BYOQBtvk",
+    description:
+      "Button in the editor's empty string list, after a search that found nothing, that looks for the same words in the comments on the strings",
+  },
   activeTags: {
     defaultMessage: "{count, plural, one {Tag} other {Tags}}: {tags}",
     id: "KxLUKgm8Ys",

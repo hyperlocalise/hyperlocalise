@@ -156,15 +156,25 @@ export const preferencesFormMessages = defineMessages({
     description: "Editor row size option with tighter rows",
   },
   oneLineLabel: {
-    defaultMessage: "One line per segment",
-    id: "EBxF/UA5Ch",
+    defaultMessage: "One line per string",
+    id: "HHF3rY6KCN",
     description: "Label for the switch that clips editor rows to one line",
   },
   oneLineDescription: {
     defaultMessage:
       "Long text is cut off with an ellipsis. The selected row always shows it in full.",
-    id: "3wFY4iC3df",
-    description: "Helper text under the one line per segment switch",
+    id: "3AEPtv8LF7",
+    description: "Helper text under the one line per string switch",
+  },
+  textSizeLabel: {
+    defaultMessage: "Text size in the editor",
+    id: "oLe6xSKbAu",
+    description: "Label for how large sources and translations are in the translation editor",
+  },
+  textSizeHelp: {
+    defaultMessage: "How large sources, translations and memory matches are.",
+    id: "kIi8YO8y1B",
+    description: "Description of the text size of the translation editor",
   },
   saving: {
     defaultMessage: "Saving…",

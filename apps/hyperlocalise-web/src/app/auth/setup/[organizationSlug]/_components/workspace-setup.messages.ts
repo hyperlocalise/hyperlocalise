@@ -101,8 +101,8 @@ export const workspaceSetupMessages = defineMessages({
     description: "Label for the languages the project is translated into",
   },
   targetLanguagesSearch: {
-    defaultMessage: "Search or type a locale code",
-    id: "5t0b0ajNEx",
+    defaultMessage: "Search or type a language code",
+    id: "fN/xjg++kP",
     description: "Placeholder of the search field for target languages",
   },
   noMatchingLanguages: {

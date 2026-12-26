@@ -22,7 +22,11 @@ import {
   useContentEditorQueueStore,
   useContentEditorWorkspace,
 } from "../../content-editor-workspace-context";
-import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-workspace-view-model";
+import {
+  readViewInputs,
+  selectFilteredWordCount,
+  selectToggleSegmentChecked,
+} from "../content-editor-workspace-view-model";
 
 /** The list of strings in the open file. */
 const ContentEditorStringsView = observer(function ContentEditorStringsView() {
@@ -58,6 +62,7 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
         queueAdvanced={inputs.queueAdvanced}
         tagsShown={isQueueTagSearchEnabled(store.fileContext.providerKind)}
         onResetFilters={inputs.onResetQueueFilters}
+        onSearchComments={inputs.onSearchQueueComments}
         organizationSlug={inputs.organizationSlug}
         projectId={inputs.projectId}
         checkedSegmentIds={store.queue.checkedSegmentIds}
@@ -66,11 +71,13 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
         isFetchingPage={inputs.isQueueFetchingPage ?? false}
         isQueueLoading={inputs.isQueueListLoading ?? false}
         pagination={inputs.queuePagination ?? null}
+        filteredWordCount={selectFilteredWordCount(store)}
         hasMoreQueue={inputs.hasMoreQueue ?? false}
         onLoadMoreQueue={inputs.onLoadMoreQueue}
         ingestState={store.fileContext.ingestState}
         ingestError={store.fileContext.ingestError}
         density={store.ui.density}
+        textSize={store.ui.textSize}
       />
     </ContentEditorPanelErrorBoundary>
   );

@@ -59,6 +59,7 @@ export function ContentEditorEditorSourceSection({
       >
         <ContentEditorMessagePreview
           message={sourceText}
+          locale={sourceLocale}
           companionMessage={targetText}
           translations={translations}
           placeholderPatterns={placeholderPatterns}

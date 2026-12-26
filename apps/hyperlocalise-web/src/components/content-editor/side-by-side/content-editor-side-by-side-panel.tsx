@@ -30,6 +30,7 @@ import {
   type ContentEditorQueueFilter,
 } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { selectFilteredWordCount } from "@/components/content-editor/workspace/views/content-editor-workspace-view-model";
 import type { ContentEditorQueuePagination } from "@/packages/content-editor/browsing-strings/string-list-panel";
 import { stringListMessages } from "@/packages/content-editor/browsing-strings/string-list.messages";
 import { isSourceFileIngestInProgress } from "@/lib/projects/files/source-file-ingest-state";
@@ -129,6 +130,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   queueFilterQualifier,
   queueAdvanced,
   onResetFilters,
+  onSearchComments,
   organizationSlug,
   projectId,
   isFetchingPage = false,
@@ -194,6 +196,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
   /** Turns off the filter, search and tags, from the empty state. */
   onResetFilters?: () => void;
+  /** Looks for the search in comments instead, from the empty state. */
+  onSearchComments?: () => void;
   /** Name the member or job of a "Translated by" filter in the empty state. */
   organizationSlug?: string;
   projectId?: string;
@@ -281,6 +285,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         rowSizeMenu={<ContentEditorRowSizeMenu />}
         filename={fileContext.filename || fileContext.sourcePath}
         totalCount={totalSegments}
+        filteredWordCount={selectFilteredWordCount(store)}
         position={segmentPosition}
         onPrevious={hasPreviousSegment ? onPreviousSegment : undefined}
         onNext={hasNextSegment ? onNextSegment : undefined}
@@ -307,6 +312,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
             showSpinner={showExtractingSpinner}
             filters={activeFilters}
             onReset={onResetFilters}
+            onSearchComments={onSearchComments}
             organizationSlug={organizationSlug}
             projectId={projectId}
           />
@@ -364,6 +370,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               onNearEnd={onLoadMoreQueue}
               density={store.ui.density}
               oneLine={store.ui.oneLine}
+              textSize={store.ui.textSize}
               showSegmentNumbers={store.ui.showSegmentNumbers}
               showTmMatchColumn={showTmMatch}
               tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}

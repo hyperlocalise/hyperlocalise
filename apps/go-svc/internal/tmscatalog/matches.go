@@ -52,6 +52,7 @@ type GlossaryMatch struct {
 	ConceptID     *string             `json:"externalConceptId"`
 	Subject       *string             `json:"subject"`
 	Definition    *string             `json:"definition"`
+	Note          *string             `json:"note"`
 	Translatable  bool                `json:"translatable"`
 	Forbidden     bool                `json:"forbidden"`
 	CaseSensitive bool                `json:"caseSensitive"`
@@ -69,6 +70,7 @@ type GlossaryMatchTerm struct {
 	Type         *string `json:"type"`
 	PartOfSpeech *string `json:"partOfSpeech"`
 	Gender       *string `json:"gender"`
+	Note         *string `json:"note"`
 }
 
 // MemoryMatch is a translation memory segment close to a source text.
@@ -116,6 +118,7 @@ type crowdinMatchTerm struct {
 	Type         *string `json:"type"`
 	PartOfSpeech *string `json:"partOfSpeech"`
 	Gender       *string `json:"gender"`
+	Note         *string `json:"note"`
 	ConceptID    *int    `json:"conceptId"`
 }
 
@@ -130,6 +133,7 @@ type crowdinGlossaryMatch struct {
 		ID           int     `json:"id"`
 		Subject      *string `json:"subject"`
 		Definition   *string `json:"definition"`
+		Note         *string `json:"note"`
 		Translatable *bool   `json:"translatable"`
 	} `json:"concept"`
 }
@@ -159,7 +163,7 @@ func (m crowdinGlossaryMatch) match(translatable bool) GlossaryMatch {
 		out.ConceptID = &conceptID
 	}
 	if m.Concept != nil {
-		out.Subject, out.Definition = m.Concept.Subject, m.Concept.Definition
+		out.Subject, out.Definition, out.Note = m.Concept.Subject, m.Concept.Definition, m.Concept.Note
 	}
 	return out
 }
@@ -169,7 +173,7 @@ func crowdinMatchTerms(terms []crowdinMatchTerm) []GlossaryMatchTerm {
 	for _, term := range terms {
 		out = append(out, GlossaryMatchTerm{
 			ID: strconv.Itoa(term.ID), Language: term.LanguageID, Text: term.Text, Description: term.Description,
-			Status: term.Status, Type: term.Type, PartOfSpeech: term.PartOfSpeech, Gender: term.Gender,
+			Status: term.Status, Type: term.Type, PartOfSpeech: term.PartOfSpeech, Gender: term.Gender, Note: term.Note,
 		})
 	}
 	return out

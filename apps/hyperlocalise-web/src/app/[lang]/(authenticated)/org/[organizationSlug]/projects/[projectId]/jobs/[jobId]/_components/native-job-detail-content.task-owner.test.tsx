@@ -463,7 +463,7 @@ describe("agent job detail", () => {
     renderPage({ canEditJobFields: true, canManageAnyJobs: true });
 
     expect(await screen.findByRole("button", { name: /^Select assignee:/ })).toBeVisible();
-    for (const label of ["Assignees", "Target locales", "Progress"]) {
+    for (const label of ["Assignees", "Target languages", "Progress"]) {
       expect(screen.queryByText(label)).toBeNull();
     }
     await userEvent.click(screen.getByRole("button", { name: "Change status: Running" }));
@@ -482,8 +482,8 @@ describe("agent job detail", () => {
     });
     mocks.listEvents.mockResolvedValue({ events: [] });
     renderPage({ canEditJobFields: true, canManageAnyJobs: true });
-    expect(await screen.findByText("Some locales still need translation")).toBeVisible();
-    expect(await screen.findByText(/^Unfinished locales:/)).toBeVisible();
+    expect(await screen.findByText("Some languages still need translation")).toBeVisible();
+    expect(await screen.findByText(/^Unfinished languages:/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Open retry job" })).toHaveAttribute(
       "href",
       expect.stringContaining("job_retry"),

@@ -17,6 +17,7 @@ import {
   ArrowsClockwiseIcon,
   BookmarkIcon,
   DotsThreeIcon,
+  MinusIcon,
   PencilSimpleIcon,
   PlusIcon,
   SlidersHorizontalIcon,
@@ -28,6 +29,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import {
   DropdownMenu,
@@ -176,6 +178,23 @@ export type ViewToolbarDisplaySelect = {
   options: readonly ViewToolbarSelectOption[];
   value: string;
   onChange: (value: string) => void;
+};
+
+/**
+ * A size people step up and down in the display menu, which stays open. Leave out a handler where
+ * its button does nothing: at the largest, the smallest or the normal size.
+ */
+export type ViewToolbarDisplayStepper = {
+  id: string;
+  label: string;
+  /** Such as "125%". Pressing it goes back to the normal size. */
+  value: string;
+  decreaseLabel: string;
+  increaseLabel: string;
+  resetLabel: string;
+  onDecrease?: () => void;
+  onIncrease?: () => void;
+  onReset?: () => void;
 };
 
 /** A one-off command listed at the foot of the display menu (reset, undo, help). */
@@ -725,6 +744,7 @@ export type ViewToolbarDisplayMenuProps<
   /** Heading over the property pills; "Display properties" by default. */
   propertiesLabel?: string;
   selects?: readonly ViewToolbarDisplaySelect[];
+  steppers?: readonly ViewToolbarDisplayStepper[];
   actions?: readonly ViewToolbarDisplayAction[];
   /** Promotes the trigger to a Dew pill, for a display state that changes what is listed. */
   active?: boolean;
@@ -759,6 +779,7 @@ export function ViewToolbarDisplayMenu<
   onToggleProperty,
   propertiesLabel,
   selects,
+  steppers,
   actions,
   active = false,
   triggerProps,
@@ -898,9 +919,9 @@ export function ViewToolbarDisplayMenu<
               </div>
             ) : null}
 
-            {selects && selects.length > 0 ? (
+            {selects?.length || steppers?.length ? (
               <div className="flex flex-col gap-2">
-                {selects.map((select) => (
+                {selects?.map((select) => (
                   <div key={select.id} className="flex items-center justify-between gap-2 text-xs">
                     <span className="text-muted-foreground">{select.label}</span>
                     <select
@@ -915,6 +936,48 @@ export function ViewToolbarDisplayMenu<
                         </option>
                       ))}
                     </select>
+                  </div>
+                ))}
+                {steppers?.map((stepper) => (
+                  <div key={stepper.id} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-muted-foreground">{stepper.label}</span>
+                    <ButtonGroup aria-label={stepper.label}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-compact"
+                        aria-label={stepper.decreaseLabel}
+                        disabled={!stepper.onDecrease}
+                        focusableWhenDisabled
+                        onClick={stepper.onDecrease}
+                      >
+                        <MinusIcon aria-hidden />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="compact"
+                        weight="regular"
+                        aria-label={stepper.resetLabel}
+                        disabled={!stepper.onReset}
+                        disabledLook="plain"
+                        focusableWhenDisabled
+                        onClick={stepper.onReset}
+                      >
+                        <span className="min-w-9 text-center tabular-nums">{stepper.value}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-compact"
+                        aria-label={stepper.increaseLabel}
+                        disabled={!stepper.onIncrease}
+                        focusableWhenDisabled
+                        onClick={stepper.onIncrease}
+                      >
+                        <PlusIcon aria-hidden />
+                      </Button>
+                    </ButtonGroup>
                   </div>
                 ))}
               </div>

@@ -226,8 +226,8 @@ describe("ContentEditorEditorPanel UI", () => {
 
     renderEditorPanel({ onPrevious, onNext });
 
-    await user.click(screen.getByRole("button", { name: "Previous segment" }));
-    await user.click(screen.getByRole("button", { name: "Next segment" }));
+    await user.click(screen.getByRole("button", { name: "Previous string" }));
+    await user.click(screen.getByRole("button", { name: "Next string" }));
 
     expect(onPrevious).toHaveBeenCalled();
     expect(onNext).toHaveBeenCalled();

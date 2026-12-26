@@ -10,12 +10,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { eq } from "drizzle-orm";
+
+import { hasCapability } from "@/api/auth/policy";
 import {
   listOrganizationSlackChannels,
   readOrganizationSlackChannel,
   type SlackChannelsFailure,
 } from "@/lib/agents/slack/organization-channels";
+import { db, schema } from "@/lib/database/client";
+import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { listAccessibleGitLabProjects } from "@/lib/gitlab/repository-context";
+import {
+  connectSlackDirectMessages,
+  disconnectSlackDirectMessages,
+  getSlackDirectMessages,
+  type ConnectSlackError,
+  type SlackDirectMessages,
+} from "@/lib/notifications/slack-connection";
 import { sendWebhookTestEvent } from "@/lib/outbound-webhooks/webhook-endpoints";
 import { isErr } from "@/lib/primitives/result/results";
 import { asString, fail, ok, type ActionResult } from "@/lib/projects/iris-action-result";
@@ -37,6 +49,12 @@ const SLACK_FAILURE_MESSAGES: Record<SlackChannelsFailure["code"], string> = {
 
 const slackFailure = ({ status, code }: SlackChannelsFailure) =>
   fail(status, code, SLACK_FAILURE_MESSAGES[code]);
+
+const CONNECT_SLACK_FAILURES = {
+  slack_not_connected: [409, SLACK_FAILURE_MESSAGES.slack_not_connected],
+  slack_account_not_found: [404, "Nobody in this Slack workspace has your email address."],
+  slack_unavailable: [502, "Slack did not take the message."],
+} as const satisfies Record<ConnectSlackError["code"], readonly [number, string]>;
 
 /**
  * The parts of go-svc's settings routes that need this app: it holds the key that decrypts webhook
@@ -72,6 +90,10 @@ export async function runGoSvcSettingsAction(
       const channels = await listOrganizationSlackChannels({ organizationId });
       return isErr(channels) ? slackFailure(channels.error) : ok({ channels: channels.value });
     }
+    case "read_slack_direct_messages":
+    case "connect_slack_direct_messages":
+    case "disconnect_slack_direct_messages":
+      return changeSlackDirectMessages(action, organizationId, payload);
     case "list_gitlab_projects": {
       const { projects, error } = await listAccessibleGitLabProjects({
         localOrganizationId: organizationId,
@@ -95,5 +117,48 @@ export async function runGoSvcSettingsAction(
     }
     default:
       return fail(400, "unknown_settings_action", "Unknown settings action");
+  }
+}
+
+/** Someone's own notifications as Slack direct messages, as `slack-direct-messages.route.ts` does. */
+async function changeSlackDirectMessages(
+  action:
+    | "read_slack_direct_messages"
+    | "connect_slack_direct_messages"
+    | "disconnect_slack_direct_messages",
+  organizationId: string,
+  payload: Record<string, unknown>,
+): Promise<ActionResult> {
+  const person = { organizationId, userId: asString(payload.userId) };
+  const answer = (slack: SlackDirectMessages) =>
+    ok({
+      slackDirectMessages: {
+        ...slack,
+        canConnectWorkspace: hasCapability(
+          asString(payload.role) as OrganizationMembershipRole,
+          "provider_credentials:write",
+        ),
+      },
+    });
+  switch (action) {
+    case "read_slack_direct_messages":
+      return answer(await getSlackDirectMessages(person));
+    case "disconnect_slack_direct_messages":
+      return answer(await disconnectSlackDirectMessages(person));
+    case "connect_slack_direct_messages": {
+      const [user] = await db
+        .select({ email: schema.users.email })
+        .from(schema.users)
+        .where(eq(schema.users.id, person.userId))
+        .limit(1);
+      if (!user) return fail(404, "user_not_found", "User not found");
+      const connected = await connectSlackDirectMessages({ ...person, email: user.email });
+      if (isErr(connected)) {
+        const { code } = connected.error;
+        const [status, message] = CONNECT_SLACK_FAILURES[code];
+        return fail(status, code, message);
+      }
+      return answer(connected.value);
+    }
   }
 }

@@ -279,12 +279,14 @@ export const CreateDialogOpen: Story = {
     ).toBeInTheDocument();
 
     // No project is written in German, so both go.
-    await userEvent.click(dialog.getByRole("button", { name: /^Source locale:/ }));
-    await userEvent.type(await body.findByPlaceholderText("Search locales"), "de-DE{Enter}");
+    await userEvent.click(dialog.getByRole("button", { name: /^Source language:/ }));
+    await userEvent.type(await body.findByPlaceholderText("Search languages"), "de-DE{Enter}");
     await userEvent.click(
       await dialog.findByRole("button", { name: "Projects: Assign to projects" }),
     );
-    await expect(await body.findByText("No projects use this source locale.")).toBeInTheDocument();
+    await expect(
+      await body.findByText("No projects use this source language."),
+    ).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
 
     await userEvent.type(name, "Product terms{Enter}");

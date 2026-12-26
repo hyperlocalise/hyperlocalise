@@ -293,6 +293,67 @@ describe("memory and glossary lookup", () => {
     expect((await s.lookUp("fr-FR", "ext:crowdin:123")).status).toBe(404);
   });
 
+  it("shows a vendor a concept's note, and not the notes on its terms", async () => {
+    const s = await setUp("vendor");
+    await s.addTask({ targetLocales: ["fr-FR"] });
+    const [glossary] = await db
+      .insert(schema.glossaries)
+      .values({
+        organizationId: s.project.organizationId,
+        name: "Product terms",
+        sourceLocale: "en-US",
+        status: "active",
+      })
+      .returning({ id: schema.glossaries.id });
+    await db.insert(schema.projectGlossaries).values({
+      organizationId: s.project.organizationId,
+      projectId: s.project.id,
+      glossaryId: glossary!.id,
+      priority: 0,
+    });
+    const [concept] = await db
+      .insert(schema.glossaryConcepts)
+      .values({ glossaryId: glossary!.id, primaryTerm: "Hello", note: "Only on the first page" })
+      .returning({ id: schema.glossaryConcepts.id });
+    await db.insert(schema.glossaryTerms).values(
+      [
+        { locale: "en-US", term: "Hello" },
+        { locale: "fr-FR", term: "Bonjour" },
+      ].map((term) => ({
+        ...term,
+        glossaryId: glossary!.id,
+        conceptId: concept!.id,
+        sourceTerm: term.term,
+        targetTerm: term.term,
+        note: "Between us",
+      })),
+    );
+    type Term = { text: string; note?: string };
+    const conceptsFor = async () => {
+      const response = await s.lookUp("fr-FR");
+      expect(response.status).toBe(200);
+      const { concordance } = (await response.json()) as {
+        concordance: {
+          glossaryConcepts: { note?: string; sourceTerms: Term[]; targetTerms: Term[] }[];
+        };
+      };
+      return concordance.glossaryConcepts.map(({ note, sourceTerms, targetTerms }) => ({
+        note,
+        terms: [...sourceTerms, ...targetTerms].map((term) => [term.text, term.note]),
+      }));
+    };
+
+    expect(await conceptsFor()).toEqual([
+      {
+        note: "Only on the first page",
+        terms: [
+          ["Hello", undefined],
+          ["Bonjour", undefined],
+        ],
+      },
+    ]);
+  });
+
   it("answers only for the text of a string in the task's file, so it cannot be used to browse", async () => {
     const s = await setUp("vendor");
     await s.addTask();

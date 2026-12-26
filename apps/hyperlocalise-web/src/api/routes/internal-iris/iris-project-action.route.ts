@@ -27,6 +27,8 @@ import { runGoSvcJobAction, type GoSvcJobActionDeps } from "@/lib/projects/jobs/
 import { runGoSvcSettingsAction } from "@/lib/settings/go-svc-settings-actions";
 import { serviceUnavailableResponse, unauthorizedResponse } from "@/api/response.schema";
 
+import { createIrisAutomationAssistantRoutes } from "./iris-automation-assistant.route";
+
 /** Room for base64-encoded project file bytes plus JSON metadata (matches go-svc). */
 const irisProjectActionBodyLimit = Math.ceil(maxProjectFileUploadBytes * (4 / 3)) + 64 * 1024;
 
@@ -45,6 +47,7 @@ export function createIrisProjectActionRoutes(
         }
         await next();
       })
+      .route("/automation-assistant", createIrisAutomationAssistantRoutes())
       .post(
         "/project-action",
         createRequestBodyLimitMiddleware({

@@ -139,8 +139,8 @@ describe("WorkspaceReplaceInMemoryDialog", () => {
       ...request,
       filters: { targetLocale: "fr-FR" },
     });
-    await userEvent.click(screen.getByRole("combobox", { name: "Target locale" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Every locale" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Target language" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Every language" }));
     await userEvent.click(screen.getByRole("button", { name: "Find" }));
     expect(previewReplace).toHaveBeenLastCalledWith("acme", "mem_1", { ...request, filters: {} });
   });
