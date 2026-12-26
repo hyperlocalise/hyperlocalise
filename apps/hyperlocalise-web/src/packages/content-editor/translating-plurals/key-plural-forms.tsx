@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 
+import { insertTagsOnKey } from "@/packages/content-editor/writing-translations/insert-tags-textarea";
 import { switchLetterCaseOnKey } from "@/packages/content-editor/writing-translations/letter-case-textarea";
 import { NoValue } from "@/components/ui/no-value";
 import { contentLang } from "@/lib/i18n/content-language";
@@ -227,7 +228,10 @@ export const ContentEditorKeyPluralTargetForms = observer(
                         if (form.id !== focusedFormId) onFocusForm(form.id);
                       }}
                       onChange={(event) => onFormChange(form.id, event.target.value)}
-                      onKeyDown={(event) => switchLetterCaseOnKey(event, { locale })}
+                      onKeyDown={(event) => {
+                        if (switchLetterCaseOnKey(event, { locale })) return;
+                        insertTagsOnKey(event, form);
+                      }}
                       className={cn(
                         "block field-sizing-content min-h-(--editor-line-height) w-full min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
                         hasError && "outline-destructive",
@@ -421,7 +425,10 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
           aria-describedby={hasError ? findingsId : undefined}
           onFocus={onFocus}
           onChange={(event) => onChange(event.target.value)}
-          onKeyDown={(event) => switchLetterCaseOnKey(event, { locale: form.targetLocale })}
+          onKeyDown={(event) => {
+            if (switchLetterCaseOnKey(event, { locale: form.targetLocale })) return;
+            insertTagsOnKey(event, form);
+          }}
           className={cn(
             "block field-sizing-content min-h-10 w-full resize-none rounded-lg bg-muted-faint px-3 py-2 text-base [overflow-wrap:anywhere] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
             hasError && form.targetText.trim().length === 0 && "bg-destructive-muted/40",

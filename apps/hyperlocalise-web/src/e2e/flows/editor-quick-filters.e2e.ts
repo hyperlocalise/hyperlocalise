@@ -711,6 +711,7 @@ describe("quick filters, search, sort and links in the editor", () => {
 
   // @journey editor.find.combine.statuses
   // @journey editor.find.combine.any
+  // @journey editor.find.combine.clear
   it(
     "shows strings of several statuses, and strings that match any filter instead of all",
     async () => {
@@ -798,6 +799,16 @@ describe("quick filters, search, sort and links in the editor", () => {
         translated.filter((key) => found.has(key)),
       );
       expect(await match(viewToolbarMessages.matchAnyFilter).count()).toBe(0);
+
+      // The shortcut works from inside the search box too, and leaves the search as it is.
+      const cleared = waitForQueue(page, { search: SOURCE_WORD });
+      await searchBox(page).press("Alt+Shift+F");
+      await expectShown(
+        page,
+        await cleared,
+        inFileOrder((key) => found.has(key)),
+      );
+      expect(await searchBox(page).inputValue()).toBe(SOURCE_WORD);
     },
     TIMEOUT,
   );
