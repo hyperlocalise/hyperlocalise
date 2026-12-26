@@ -109,6 +109,27 @@ Translations already in the workbook are not imported on upload; use
 Legacy `.xls` workbooks are read with the same rules. Their translated download
 is an `.xlsx` workbook, so `strings.xls` downloads as `strings-fr.xlsx`.
 
+### Page headers and footers
+
+The text Excel prints at the top and bottom of each page is not translated until
+you ask for it. Open the file's **Import filters** and check **Translate the text
+printed at the top and bottom of each page**. Each left, center, and right part
+of a header or footer then becomes a segment after the cells of its sheet, with
+a key such as `Pricing!header:left` or `Pricing!footer:center`.
+
+- Codes such as the page number, date, file name, and picture are placeholders,
+  so they stay in the translation. Fonts, sizes, and colors around the text are
+  kept as they are.
+- Different first-page and even-page headers have their own segments when the
+  sheet uses them.
+- Each downloaded workbook holds the header and footer in its own language, also
+  when the sheet has a column per language.
+- Excel allows 255 characters per header or footer, codes included. If the
+  translated parts together are longer, that header or footer keeps its source
+  text.
+- Legacy `.xls` workbooks lose their headers and footers when they are converted.
+  Save them as `.xlsx` first.
+
 ## Word and PowerPoint files
 
 Native projects split `.docx` and `.pptx` uploads into one segment per

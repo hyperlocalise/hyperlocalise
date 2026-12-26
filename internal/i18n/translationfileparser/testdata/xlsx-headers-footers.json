@@ -1,0 +1,177 @@
+[
+  {
+    "name": "parts, formatting and page numbers",
+    "source": {
+      "oddHeader": "&L&\"Arial,Bold\"&14Annual report&CPage &P of &N&R&D",
+      "oddFooter": "&LSales && marketing <EU>&R&F"
+    },
+    "entries": [
+      {
+        "key": "Sheet1!header:left",
+        "text": "Annual report",
+        "comment": "Page header, left part, on sheet \"Sheet1\".",
+        "maxLength": 218
+      },
+      {
+        "key": "Sheet1!header:center",
+        "text": "Page \u001eHLOXPH_2650_1\u001f of \u001eHLOXPH_264E_0\u001f",
+        "comment": "Page header, center part, on sheet \"Sheet1\".\nPreserve every placeholder token matching \\x1eHLOXPH_…\\x1f exactly (do not translate, remove, or rename them). Each one stands for something Excel fills in or for formatting, such as the page number.",
+        "maxLength": 214,
+        "inlineTags": {
+          "HLOXPH_264E_0": "<pages/>",
+          "HLOXPH_2650_1": "<page/>"
+        }
+      },
+      {
+        "key": "Sheet1!footer:left",
+        "text": "Sales & marketing <EU>",
+        "comment": "Page footer, left part, on sheet \"Sheet1\".",
+        "maxLength": 248
+      }
+    ],
+    "values": {
+      "Sheet1!footer:left": "Vertrieb & Marketing <EU>",
+      "Sheet1!header:center": "Von \u001eHLOXPH_264E_0\u001f Seiten: \u001eHLOXPH_2650_1\u001f",
+      "Sheet1!header:left": "2027 Bericht & mehr"
+    },
+    "translated": {
+      "oddHeader": "&L&\"Arial,Bold\"&14 2027 Bericht && mehr&CVon &N Seiten: &P&R&D",
+      "oddFooter": "&LVertrieb && Marketing <EU>&R&F"
+    }
+  },
+  {
+    "name": "even and first pages",
+    "source": {
+      "differentOddEven": true,
+      "differentFirst": true,
+      "oddHeader": "Odd",
+      "evenHeader": "&REven",
+      "firstHeader": "&P",
+      "firstFooter": "&CFirst\nline two"
+    },
+    "entries": [
+      {
+        "key": "Sheet1!header:center",
+        "text": "Odd",
+        "comment": "Page header, center part, on sheet \"Sheet1\".",
+        "maxLength": 255
+      },
+      {
+        "key": "Sheet1!even-header:right",
+        "text": "Even",
+        "comment": "Header of even pages, right part, on sheet \"Sheet1\".",
+        "maxLength": 253
+      },
+      {
+        "key": "Sheet1!first-footer:center",
+        "text": "First\nline two",
+        "comment": "Footer of the first page, center part, on sheet \"Sheet1\".",
+        "maxLength": 253
+      }
+    ],
+    "values": {
+      "Sheet1!even-header:right": "Gerade",
+      "Sheet1!first-footer:center": "Erste\nzweite Zeile"
+    },
+    "translated": {
+      "differentOddEven": true,
+      "differentFirst": true,
+      "oddHeader": "Odd",
+      "evenHeader": "&RGerade",
+      "firstHeader": "&P",
+      "firstFooter": "&CErste\nzweite Zeile"
+    }
+  },
+  {
+    "name": "unused even and first pages",
+    "source": {
+      "oddHeader": "Odd",
+      "evenHeader": "Even",
+      "firstHeader": "First"
+    },
+    "entries": [
+      {
+        "key": "Sheet1!header:center",
+        "text": "Odd",
+        "comment": "Page header, center part, on sheet \"Sheet1\".",
+        "maxLength": 255
+      }
+    ],
+    "values": {
+      "Sheet1!even-header:center": "Gerade",
+      "Sheet1!first-header:center": "Erste"
+    },
+    "translated": {
+      "oddHeader": "Odd",
+      "evenHeader": "Even",
+      "firstHeader": "First"
+    }
+  },
+  {
+    "name": "formatting inside the text, repeated sections and escapes",
+    "source": {
+      "oddHeader": "&LOnly &BA&B and &BB&B&K01+000 now&LAgain_x000A_here&\"-,Полужирный\" x&\"-,Regular\""
+    },
+    "entries": [
+      {
+        "key": "Sheet1!header:left",
+        "text": "Only \u001eHLOXPH_2642_0\u001fA\u001eHLOXPH_2642_1\u001f and \u001eHLOXPH_2642_2\u001fB\u001eHLOXPH_2642_3\u001f\u001eHLOXPH_264B30312B303030_4\u001f now",
+        "comment": "Page header, left part, on sheet \"Sheet1\".\nPreserve every placeholder token matching \\x1eHLOXPH_…\\x1f exactly (do not translate, remove, or rename them). Each one stands for something Excel fills in or for formatting, such as the page number.",
+        "maxLength": 190,
+        "inlineTags": {
+          "HLOXPH_2642_0": "<b/>",
+          "HLOXPH_2642_1": "<b/>",
+          "HLOXPH_2642_2": "<b/>",
+          "HLOXPH_2642_3": "<b/>",
+          "HLOXPH_264B30312B303030_4": "<color/>"
+        }
+      },
+      {
+        "key": "Sheet1!header:left#2",
+        "text": "Again\u001eHLOXPH_5F78303030415F_1\u001fhere\u001eHLOXPH_26222D2CD09FD0BED0BBD183D0B6D0B8D180D0BDD18BD0B922_0\u001f x",
+        "comment": "Page header, left part, on sheet \"Sheet1\".\nPreserve every placeholder token matching \\x1eHLOXPH_…\\x1f exactly (do not translate, remove, or rename them). Each one stands for something Excel fills in or for formatting, such as the page number.",
+        "maxLength": 185,
+        "inlineTags": {
+          "HLOXPH_26222D2CD09FD0BED0BBD183D0B6D0B8D180D0BDD18BD0B922_0": "<font/>",
+          "HLOXPH_5F78303030415F_1": "<break/>"
+        }
+      }
+    ],
+    "values": {
+      "Sheet1!header:left": "Nur \u001eHLOXPH_2642_0\u001fA\u001eHLOXPH_2642_1\u001f\u001eHLOXPH_2642_7\u001f",
+      "Sheet1!header:left#2": "Wieder"
+    },
+    "translated": {
+      "oddHeader": "&LNur &BA&B&B&B&K01+000&LWieder_x000A_&\"-,Полужирный\"&\"-,Regular\""
+    }
+  },
+  {
+    "name": "over the limit of 255 characters",
+    "source": {
+      "oddHeader": "&LReport",
+      "oddFooter": "&LEnd"
+    },
+    "entries": [
+      {
+        "key": "Sheet1!header:left",
+        "text": "Report",
+        "comment": "Page header, left part, on sheet \"Sheet1\".",
+        "maxLength": 253
+      },
+      {
+        "key": "Sheet1!footer:left",
+        "text": "End",
+        "comment": "Page footer, left part, on sheet \"Sheet1\".",
+        "maxLength": 253
+      }
+    ],
+    "values": {
+      "Sheet1!footer:left": "äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+      "Sheet1!header:left": "ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"
+    },
+    "translated": {
+      "oddHeader": "&LReport",
+      "oddFooter": "&Läääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää"
+    }
+  }
+]

@@ -28,6 +28,7 @@ import { errorLogFieldsWithoutMessage } from "@/lib/safe-error-log-fields";
 import type { SourceFileIngestEventData } from "@/lib/workflow/types";
 import { isFigmaPluginSourcePath } from "@/lib/figma/figma-key-metadata";
 import { isBilingualDocumentFilename } from "@/lib/projects/files/bilingual-file-inspection";
+import { readsExcelHeadersFooters } from "@/lib/projects/files/source-file-import-settings-schema";
 import { scannedPdfEntries } from "@/lib/projects/files/scanned-pdf-entries";
 import { PARSER_ERROR_MARKER } from "@/lib/projects/files/cli-parser-failure-reason";
 import {
@@ -40,6 +41,7 @@ import {
   ensureVideoVariantsForSourceFileStep,
   extractBilingualDocumentEntriesStep,
   extractSourceIngestEntriesStep,
+  extractWorkbookWithHeadersFootersStep,
   extractOfficeSourceEntriesStep,
   getProjectSourceLocaleStep,
   getProjectTargetLocalesStep,
@@ -254,12 +256,31 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
 
     const content = await getStoredFileContentStep(event.storedFileId, event.organizationId);
 
+    const workbookImportSettings =
+      inferredFormat === "xlsx"
+        ? await loadSourceFileImportSettingsStep({
+            organizationId: event.organizationId,
+            projectId: event.projectId,
+            repositorySourceFileId,
+          })
+        : null;
+
     let extractedEntries: Awaited<ReturnType<typeof extractSourceIngestEntriesStep>>;
     if (isBilingualDocumentFilename(event.sourcePath)) {
       extractedEntries = await extractBilingualDocumentEntriesStep({
         organizationId: event.organizationId,
         storedFileId: event.storedFileId,
         sourcePath: event.sourcePath,
+      });
+    } else if (
+      workbookImportSettings &&
+      readsExcelHeadersFooters(event.sourcePath, workbookImportSettings)
+    ) {
+      extractedEntries = await extractWorkbookWithHeadersFootersStep({
+        organizationId: event.organizationId,
+        projectId: event.projectId,
+        storedFileId: event.storedFileId,
+        importSettings: workbookImportSettings,
       });
     } else {
       const inputFilename = sanitizeSandboxFilename(
@@ -272,11 +293,13 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
         sourceTextOnly: true,
       });
 
-      const importSettings = await loadSourceFileImportSettingsStep({
-        organizationId: event.organizationId,
-        projectId: event.projectId,
-        repositorySourceFileId,
-      });
+      const importSettings =
+        workbookImportSettings ??
+        (await loadSourceFileImportSettingsStep({
+          organizationId: event.organizationId,
+          projectId: event.projectId,
+          repositorySourceFileId,
+        }));
       // Import settings are applied by `hl entries` itself, for JSON, HTML and Excel alike.
       const importSettingsPath = await writeImportSettingsStep(
         sandboxId,
