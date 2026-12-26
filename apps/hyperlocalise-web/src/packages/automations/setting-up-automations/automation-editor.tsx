@@ -204,6 +204,8 @@ type ConnectedParts = {
     tool: ConnectedAutomationTool,
     settings: AutomationToolSettings,
   ) => ReactNode;
+  /** Keeps the tools in the list in step with their services. It shows nothing. */
+  renderToolDefaults?: (settings: AutomationToolSettings) => ReactNode;
   renderIntegrationsLink: (words: ReactNode) => ReactNode;
   /** The link to the workspace's guideline, which a button draws. */
   guidelineLink: ReactElement;
@@ -2528,6 +2530,7 @@ function SuggestionChips({
 }
 
 function ToolsSettings({
+  renderToolDefaults,
   renderToolSettings,
   renderIntegrationsLink,
   guidelineLink,
@@ -2613,6 +2616,7 @@ function ToolsSettings({
 
   return (
     <EditorSection title={intl.formatMessage(automationEditorMessages.toolsSection)}>
+      {renderToolDefaults?.(toolSettings)}
       <EditorPanel>
         {form.knowledgeEnabled ? (
           <EditorRow
@@ -4240,6 +4244,7 @@ export function AutomationEditor({
   onChange,
   renderIntegrationsLink,
   renderOwner,
+  renderToolDefaults,
   renderToolSettings,
   renderTriggerSettings,
   runHistory,
@@ -4578,6 +4583,7 @@ export function AutomationEditor({
             knowledgeAvailable={knowledgeAvailable}
             onChange={onChange}
             renderIntegrationsLink={renderIntegrationsLink}
+            renderToolDefaults={renderToolDefaults}
             renderToolSettings={renderToolSettings}
           />
         </TabsContent>

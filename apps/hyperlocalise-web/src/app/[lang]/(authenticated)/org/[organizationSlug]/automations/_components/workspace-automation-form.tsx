@@ -29,6 +29,7 @@ import { AutomationAssistantProvider } from "./automation-assistant-provider";
 import { AutomationAssistantSummary } from "./automation-assistant-summary";
 import { AutomationOwnerField } from "./automation-owner-field";
 import { useAutomationConnections } from "./use-automation-connections";
+import { WorkspaceAutomationToolDefaults } from "./workspace-automation-tool-defaults";
 import { WorkspaceAutomationToolSettings } from "./workspace-automation-tool-settings";
 import { TriggerSettings } from "./workspace-automation-trigger-settings";
 
@@ -54,6 +55,7 @@ export function WorkspaceAutomationEditor({
   | "guidelineLink"
   | "renderIntegrationsLink"
   | "renderOwner"
+  | "renderToolDefaults"
   | "renderToolSettings"
   | "renderTriggerSettings"
 > & {
@@ -118,6 +120,13 @@ export function WorkspaceAutomationEditor({
               )
             : undefined
         }
+        renderToolDefaults={(settings) => (
+          <WorkspaceAutomationToolDefaults
+            connections={connections}
+            organizationSlug={organizationSlug}
+            settings={settings}
+          />
+        )}
         renderToolSettings={(tool, settings) => (
           <WorkspaceAutomationToolSettings
             automationId={automationId}

@@ -23,7 +23,10 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useWebflowDefaults } from "./use-webflow-tool";
 import { WorkspaceAutomationWebflowSettings } from "./workspace-automation-webflow-settings";
+
+const CONNECTIONS = [webflowConnectionFixture];
 
 function WebflowSettingsStory({
   connected = true,
@@ -39,13 +42,21 @@ function WebflowSettingsStory({
     webflowEnabled: true,
     ...overrides,
   }));
+  const connections = connected ? CONNECTIONS : [];
+  useWebflowDefaults({
+    organizationSlug: "acme",
+    form,
+    webflowConnected: connected,
+    connections,
+    onChange: setForm,
+  });
   return (
     <WorkspaceAutomationWebflowSettings
       organizationSlug="acme"
       form={form}
       errors={errors}
       webflowConnected={connected}
-      connections={connected ? [webflowConnectionFixture] : []}
+      connections={connections}
       projectSourceLocale="en-US"
       projectTargetLocales={["fr-FR", "ja-JP"]}
       onChange={setForm}

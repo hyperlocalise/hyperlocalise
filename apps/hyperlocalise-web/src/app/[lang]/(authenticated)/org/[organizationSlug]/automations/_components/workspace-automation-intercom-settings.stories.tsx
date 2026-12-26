@@ -22,6 +22,7 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useIntercomDefaults } from "./use-intercom-tool";
 import { WorkspaceAutomationIntercomSettings } from "./workspace-automation-intercom-settings";
 
 function IntercomSettingsStory({
@@ -38,6 +39,12 @@ function IntercomSettingsStory({
     intercomEnabled: true,
     ...overrides,
   }));
+  useIntercomDefaults({
+    organizationSlug: "acme",
+    form,
+    intercomConnected: connected,
+    onChange: setForm,
+  });
   return (
     <WorkspaceAutomationIntercomSettings
       organizationSlug="acme"

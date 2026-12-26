@@ -12,8 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -29,13 +28,13 @@ import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import type { WebflowConnectionSummary, WebflowLocale } from "@/lib/webflow/types";
 import { resolveWebflowLocaleKey } from "@/lib/webflow/webflow-locale";
 import { ConnectionField } from "@/packages/automations/choosing-content/connection-field";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
 
+import { useWebflowContent } from "./use-webflow-tool";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 function applyWebflowConnection(
@@ -72,80 +71,11 @@ export function WorkspaceAutomationWebflowSettings({
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
   const intl = useIntl();
-  const { client, loading: sessionLoading } = useGoSvcClient();
-  const selectedConnection = connections.find(
-    (connection) => connection.id === form.webflowConnectionId,
-  );
-
-  const canDiscover = form.webflowEnabled && webflowConnected && Boolean(form.webflowConnectionId);
-  const discoverQuery = useQuery({
-    queryKey: ["webflow-discover", organizationSlug, form.webflowConnectionId],
-    enabled: canDiscover && !sessionLoading,
-    queryFn: async ({ signal }) => {
-      const body = await client.cms.discoverWebflow(
-        organizationSlug,
-        { connectionId: form.webflowConnectionId },
-        { signal },
-      );
-      return body.webflowDiscovery;
-    },
+  const { collections, discoverQuery, discovery, isDiscovering, primaryTag } = useWebflowContent({
+    organizationSlug,
+    form,
+    webflowConnected,
   });
-
-  const isDiscovering = canDiscover && discoverQuery.isPending;
-  const discovery = discoverQuery.data ?? null;
-  const collections = useMemo(() => discovery?.collections ?? [], [discovery?.collections]);
-  const primaryTag = discovery?.locales?.primary.tag ?? null;
-
-  // Default to every collection: an empty selection is invalid ("Choose at
-  // least one Webflow collection"), so pre-check all of them once per
-  // connection. The applied key lets the user uncheck everything afterwards
-  // without the default fighting back.
-  //
-  // The source locale is the live site primary locale, never a saved snapshot:
-  // always sync it from discovery so a changed site primary flows through. Both
-  // go in one change: a second one would start from the same form and undo the
-  // first.
-  const autoSelectedCollectionsKeyRef = useRef<string | null>(null);
-  useEffect(() => {
-    const next = { ...form };
-    const collectionIds = collections.map((collection) => collection.id);
-    const key = `${form.webflowConnectionId ?? ""}|${collectionIds.join(",")}`;
-    if (
-      collectionIds.length > 0 &&
-      form.webflowCollectionIds.length === 0 &&
-      autoSelectedCollectionsKeyRef.current !== key
-    ) {
-      autoSelectedCollectionsKeyRef.current = key;
-      next.webflowCollectionIds = collectionIds;
-    }
-    if (primaryTag) {
-      next.webflowSourceLocale = primaryTag;
-    }
-    if (
-      next.webflowCollectionIds !== form.webflowCollectionIds ||
-      next.webflowSourceLocale !== form.webflowSourceLocale
-    ) {
-      onChange(next);
-    }
-  }, [collections, form, onChange, primaryTag]);
-
-  useEffect(() => {
-    if (!form.webflowEnabled || !webflowConnected || form.webflowConnectionId) {
-      return;
-    }
-    const first = connections[0];
-    if (!first) {
-      return;
-    }
-    onChange({ ...form, webflowConnectionId: first.id, webflowSiteId: first.siteId });
-  }, [connections, form, onChange, webflowConnected]);
-
-  useEffect(() => {
-    if (!selectedConnection || form.webflowSiteId === selectedConnection.siteId) {
-      return;
-    }
-    onChange({ ...form, webflowSiteId: selectedConnection.siteId });
-  }, [form, onChange, selectedConnection]);
 
   const localeMappingRows = useMemo(() => {
     const secondary: WebflowLocale[] = discovery?.locales?.secondary ?? [];

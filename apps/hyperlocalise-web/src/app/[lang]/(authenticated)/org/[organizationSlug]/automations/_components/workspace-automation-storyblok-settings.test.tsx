@@ -30,6 +30,7 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useStoryblokDefaults } from "./use-storyblok-tool";
 import { WorkspaceAutomationStoryblokSettings } from "./workspace-automation-storyblok-settings";
 
 const mocks = vi.hoisted(() => ({
@@ -53,24 +54,34 @@ type Options = {
   connected?: boolean;
 };
 
+const CONNECTIONS = [storyblokConnectionFixture];
+
 function Harness({ form: overrides, errors = {}, connected = true }: Options) {
   const [form, setForm] = useState<WorkspaceAutomationFormState>(() => ({
     ...createDefaultWorkspaceAutomationFormState(),
     storyblokEnabled: true,
     ...overrides,
   }));
+  const connections = connected ? CONNECTIONS : [];
+  const onChange = (next: WorkspaceAutomationFormState) => {
+    mocks.onForm(next);
+    setForm(next);
+  };
+  useStoryblokDefaults({
+    form,
+    storyblokConnected: connected,
+    connections,
+    onChange,
+  });
   return (
     <WorkspaceAutomationStoryblokSettings
       organizationSlug="acme"
       form={form}
       errors={errors}
       storyblokConnected={connected}
-      connections={connected ? [storyblokConnectionFixture] : []}
+      connections={connections}
       projectTargetLocales={["fr-FR", "ja-JP"]}
-      onChange={(next) => {
-        mocks.onForm(next);
-        setForm(next);
-      }}
+      onChange={onChange}
     />
   );
 }

@@ -10,8 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMemo, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,12 +27,12 @@ import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
-import { apiClient } from "@/lib/api-client-instance";
 import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
 import { mapProjectLocalesToZendesk, type ZendeskLocaleTarget } from "@/lib/zendesk/zendesk-locale";
 import { ConnectionField } from "@/packages/automations/choosing-content/connection-field";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
 
+import { useZendeskContent } from "./use-zendesk-tool";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 const SKIPPED_LABELS: Record<
@@ -65,30 +64,11 @@ export function WorkspaceAutomationZendeskSettings({
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
   const intl = useIntl();
-  const connectionId = form.zendeskConnectionId;
-  const selectedConnection = connections.find((connection) => connection.id === connectionId);
-
-  const helpCenterQuery = useQuery({
-    queryKey: ["zendesk-help-center", organizationSlug, connectionId],
-    enabled: Boolean(selectedConnection),
-    queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["zendesk-connections"][
-        ":connectionId"
-      ]["help-center"].$get({ param: { organizationSlug, connectionId } });
-      if (!response.ok) {
-        throw new Error("Couldn't load the Zendesk help center");
-      }
-      return (await response.json()).zendeskHelpCenter;
-    },
+  const { helpCenter, helpCenterQuery, selectedConnection } = useZendeskContent({
+    organizationSlug,
+    form,
+    connections,
   });
-  const helpCenter = helpCenterQuery.data;
-
-  const firstConnectionId = connections[0]?.id;
-  useEffect(() => {
-    if (!connectionId && firstConnectionId) {
-      onChange({ ...form, zendeskConnectionId: firstConnectionId });
-    }
-  }, [connectionId, firstConnectionId, form, onChange]);
 
   const mapping = useMemo(
     () =>

@@ -23,7 +23,10 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useStoryblokDefaults } from "./use-storyblok-tool";
 import { WorkspaceAutomationStoryblokSettings } from "./workspace-automation-storyblok-settings";
+
+const CONNECTIONS = [storyblokConnectionFixture];
 
 function StoryblokSettingsStory({
   connected = true,
@@ -39,13 +42,20 @@ function StoryblokSettingsStory({
     storyblokEnabled: true,
     ...overrides,
   }));
+  const connections = connected ? CONNECTIONS : [];
+  useStoryblokDefaults({
+    form,
+    storyblokConnected: connected,
+    connections,
+    onChange: setForm,
+  });
   return (
     <WorkspaceAutomationStoryblokSettings
       organizationSlug="acme"
       form={form}
       errors={errors}
       storyblokConnected={connected}
-      connections={connected ? [storyblokConnectionFixture] : []}
+      connections={connections}
       projectTargetLocales={["fr-FR", "ja-JP"]}
       onChange={setForm}
     />

@@ -12,8 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -29,12 +28,12 @@ import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveStoryblokLanguage } from "@/lib/storyblok/storyblok-locale";
 import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
 import { ConnectionField } from "@/packages/automations/choosing-content/connection-field";
 import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
 
+import { useStoryblokContent } from "./use-storyblok-tool";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 export function WorkspaceAutomationStoryblokSettings({
@@ -55,45 +54,8 @@ export function WorkspaceAutomationStoryblokSettings({
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
   const intl = useIntl();
-  const { client, loading: sessionLoading } = useGoSvcClient();
-  const selectedConnection = connections.find(
-    (connection) => connection.id === form.storyblokConnectionId,
-  );
-
-  const canDiscover = form.storyblokEnabled && storyblokConnected && Boolean(selectedConnection);
-  const discoverQuery = useQuery({
-    queryKey: [
-      "storyblok-discover",
-      organizationSlug,
-      form.storyblokConnectionId,
-      selectedConnection?.spaceId,
-    ],
-    enabled: canDiscover && !sessionLoading,
-    queryFn: async ({ signal }) => {
-      const body = await client.cms.discoverStoryblok(
-        organizationSlug,
-        { connectionId: form.storyblokConnectionId, spaceId: selectedConnection?.spaceId },
-        { signal },
-      );
-      return body.storyblokDiscovery;
-    },
-  });
-
-  const isDiscovering = canDiscover && discoverQuery.isPending;
-  const discovery = discoverQuery.data ?? null;
-  const folders = discovery?.folders ?? [];
-  const languages = useMemo(() => discovery?.space?.languages ?? [], [discovery]);
-
-  useEffect(() => {
-    if (!form.storyblokEnabled || !storyblokConnected || form.storyblokConnectionId) {
-      return;
-    }
-    const first = connections[0];
-    if (!first) {
-      return;
-    }
-    onChange({ ...form, storyblokConnectionId: first.id });
-  }, [connections, form, onChange, storyblokConnected]);
+  const { discoverQuery, folders, isDiscovering, languages, selectedConnection } =
+    useStoryblokContent({ organizationSlug, form, storyblokConnected, connections });
 
   const localeMappingRows = useMemo(
     () =>
