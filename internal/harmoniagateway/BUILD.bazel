@@ -4,6 +4,7 @@ go_library(
     name = "harmoniagateway",
     srcs = [
         "access-pass.go",
+        "change-reads.go",
         "conn.go",
         "drain.go",
         "gateway.go",
@@ -15,6 +16,7 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/harmoniagateway",
     visibility = ["//:__subpackages__"],
     deps = [
+        "//internal/background",
         "//internal/harmonia",
         "//internal/harmoniafeed",
         "//internal/servicelog",
@@ -32,6 +34,7 @@ go_test(
     name = "harmoniagateway_test",
     srcs = [
         "access-pass_test.go",
+        "change-reads_test.go",
         "drain_test.go",
         "gateway_test.go",
         "scope_test.go",

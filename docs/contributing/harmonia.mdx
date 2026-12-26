@@ -28,7 +28,7 @@ ECS starts the new tasks, then stops the old ones. An old task has 60 seconds an
 2. It closes its connections in random order over 20 seconds, so that the new tasks are not hit by all of them at once. A connection first finishes the edit it is saving and answers it.
 3. After 37 seconds it cuts what is left. Those clients send unanswered edits again, and each edit is applied once.
 
-Clients wait a random part of their backoff before they return.
+Clients wait a random part of their backoff before they return. A task reads what four of them missed at a time.
 
 ### Before the first deploy
 
@@ -94,7 +94,7 @@ Lines hold IDs, codes, counts and times. They never hold the text of a translati
 | `harmonia_list_slow` | A list takes so long to read that it is read alone, and less often. `list` and `owner_id` name it. |
 | `harmonia_status_poll_failed`, `harmonia_status_poll_recovered` | Which jobs, QA scans and imports are active, or which lists changed, could not be read. Pages that follow them catch up once it recovers. |
 | `harmonia_drain_started`, `harmonia_drain_progress`, `harmonia_drain_finished` | A task is stopping. `forced` is how many clients were cut off. |
-| `valkey_connect_failed`, `valkey_connected` | Valkey is missing. Sync still works, up to a second slower. |
+| `valkey_connect_failed`, `valkey_connected` | Valkey is missing. Sync still works, up to a quarter of a second slower. |
 
 An HTTP `pull` or `push` has one line instead, with the same IDs.
 
@@ -150,7 +150,8 @@ ECS scales on the CloudWatch metric `Connections` in `Hyperlocalise/Harmonia`, t
 | --- | --- |
 | `poll_age` grows on every task | The database. Clients stay connected and catch up when it returns. The health check stays green on purpose, or an outage would also disconnect everyone. |
 | `poll_age` grows on one task | Its log. After a minute without a finished read the health check fails and ECS replaces the task. |
-| `delta_lag` is near one second | Valkey, and `sync_wake_failed` in the go-svc logs. Tasks fall back to reading the log every second. |
+| `delta_lag` is near a quarter of a second | Normal for edits from the web app, jobs and the public API, which send no wake-up. If most edits are saved through go-svc, look at Valkey, and at `sync_wake_failed` in the go-svc logs. |
+| `delta_lag` is above a quarter of a second | The database, or a write that held its transaction open: the lag counts from when the change was written, and it is read after the commit. |
 | Many `slow_client` | People on slow networks, or one very busy file: compare `project_id`. |
 | Many `connection_lost` at the same age | Something between the client and the task ends connections. Check that the DNS record is DNS only. |
 | `forced` above zero after a deploy | Edits that take too long: search `harmonia_mutation_applied` for a high `duration_ms`. |
