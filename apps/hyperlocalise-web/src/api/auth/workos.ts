@@ -137,10 +137,6 @@ export function createWorkosAuthMiddleware() {
         requestUrl.searchParams.get("teamSlug") ||
         undefined;
 
-      c.get("log").set({
-        auth: { organizationSlug, teamSlug },
-      });
-
       if (!c.req.raw.headers.has("cookie")) {
         throw new Error("missing_auth_context");
       }
@@ -169,8 +165,6 @@ export function createWorkosAuthMiddleware() {
       c.set("auth", authFromSession);
       c.get("log").set({
         auth: {
-          organizationSlug,
-          teamSlug,
           localUserId: authFromSession.user.localUserId,
           localOrganizationId: authFromSession.organization.localOrganizationId,
           activeTeamId: authFromSession.activeTeam?.id,

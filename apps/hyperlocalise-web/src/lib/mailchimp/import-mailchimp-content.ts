@@ -246,7 +246,8 @@ async function maybeCreateJob(input: {
   if (!created.ok) {
     logger.warn(
       {
-        resourceLabel: input.resourceLabel,
+        projectId: input.projectId,
+        sourceFileId: input.sourceFileId,
         code: created.code,
         message: created.message,
       },

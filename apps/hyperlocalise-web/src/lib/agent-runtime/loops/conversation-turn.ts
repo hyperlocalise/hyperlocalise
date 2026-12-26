@@ -576,7 +576,7 @@ export async function getOrCreateConversationRepositorySandbox(input: {
   log.info(
     {
       installationId: input.githubContext.installationId,
-      branch: input.githubContext.branch ?? null,
+      hasBranch: Boolean(input.githubContext.branch),
       commitSha: input.githubContext.commitSha ?? null,
     },
     "creating repository sandbox for conversation agent",

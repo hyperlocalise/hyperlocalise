@@ -341,7 +341,6 @@ async function logTranslatedFileDiagnostics(
   console.info("[email-translation-workflow] translated email attachment diagnostics", {
     requestId: task.requestId,
     attachmentId: attachment.id,
-    sourceFilename: attachment.filename,
     targetLocale: task.parameters.translate.targetLocale,
     diagnostics,
   });

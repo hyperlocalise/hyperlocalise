@@ -13,6 +13,7 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import type { DrainContext, WideEvent } from "evlog";
 import { configureLoggerForTest, createLogger, serializeErrorForLog } from "./log";
+import { safeErrorForLog } from "./safe-error-log-fields";
 
 const drainedEvents: WideEvent[] = [];
 
@@ -248,5 +249,57 @@ describe("Logger Redaction", () => {
     const nested = event?.nested as Record<string, unknown>;
     expect(event?.["x-phraseapp-signature"]).toBe("[REDACTED]");
     expect(nested["event-signature"]).toBe("[REDACTED]");
+  });
+
+  it("should redact fields that name a customer, a file or a repository", () => {
+    createLogger()
+      .child({ repositoryFullName: "acme/site" })
+      .info({
+        organizationId: "org_1",
+        organizationSlug: "acme",
+        nested: { sourcePath: "acme/launch.json", sourceFileId: "file_1" },
+      });
+
+    expect(JSON.stringify(drainedEvents)).not.toContain("acme");
+    expect(drainedEvents[0]).toMatchObject({
+      organizationId: "org_1",
+      organizationSlug: "[REDACTED]",
+      nested: { sourceFileId: "file_1" },
+    });
+  });
+
+  it("should log an error without query values, links, addresses or the provider's answer", () => {
+    const cause = new Error("anna@example.com is not a member");
+    const error = Object.assign(new Error("Failed query: select $1\nparams: Anna", { cause }), {
+      json: { text: "Anna" },
+      response: { status: 404, url: "https://api.github.com/repos/acme/site" },
+    });
+    const logger = createLogger();
+    logger.warn({ err: error }, "failed");
+    logger.warn({ error: error.message }, "failed");
+    logger.warn({ error: "GET https://api.github.com/repos/acme/site: 404" }, "failed");
+
+    const text = JSON.stringify(drainedEvents);
+    expect(text).not.toMatch(/anna|acme/i);
+    expect(drainedEvents[0]?.err).toMatchObject({
+      message: "Failed query: select $1",
+      responseStatus: 404,
+      responseHost: "api.github.com",
+      cause: { message: "<email> is not a member" },
+    });
+    expect(drainedEvents[2]?.error).toBe("GET <url> 404");
+  });
+
+  it("should log errors that cause each other, and the code of a thrown object", () => {
+    const error = new Error("first");
+    error.cause = new Error("second", { cause: error });
+
+    createLogger().warn({ err: error }, "failed");
+    expect(drainedEvents[0]?.err).toMatchObject({ cause: { message: "second" } });
+    expect(safeErrorForLog(error).message).toBe("first");
+    expect(serializeErrorForLog({ code: "not_found", name: "Anna" })).toEqual({
+      error: "unknown error",
+      code: "not_found",
+    });
   });
 });

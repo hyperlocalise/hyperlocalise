@@ -212,7 +212,6 @@ export function createGithubInstallationRoutes() {
       logger.info(
         {
           organizationId: c.var.auth.organization.localOrganizationId,
-          organizationSlug: slug,
           userId: c.var.auth.user.localUserId,
         },
         "minted github app install url",

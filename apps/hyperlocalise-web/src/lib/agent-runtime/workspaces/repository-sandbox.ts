@@ -31,8 +31,7 @@ export async function createRepositorySandbox(
 ): Promise<string> {
   const log = logger.child({
     installationId: githubContext.installationId,
-    repositoryFullName: githubContext.repositoryFullName,
-    branch: githubContext.branch ?? null,
+    revisionKind: githubContext.commitSha ? "commit" : githubContext.branch ? "branch" : "head",
     commitSha: githubContext.commitSha ?? null,
   });
   log.info("minting github installation token for repository sandbox");
@@ -40,7 +39,7 @@ export async function createRepositorySandbox(
   const octokit = await getInstallationOctokit(githubContext.installationId);
   const { token } = (await octokit.auth({ type: "installation" })) as InstallationAuth;
   const revision = githubContext.commitSha ?? githubContext.branch ?? "HEAD";
-  log.info({ revision }, "creating vercel repository sandbox from git source");
+  log.info("creating vercel repository sandbox from git source");
   let workspace;
   try {
     workspace = await createVercelSandboxWorkspace({

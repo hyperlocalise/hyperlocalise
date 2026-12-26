@@ -135,7 +135,6 @@ describe("forwardPublicRequestToGoSvc", () => {
         reason: "go_svc_unreachable",
         method: "GET",
         goSvcHost: "go-svc.test",
-        goSvcPath: "/v1/projects/proj_1/files/download",
         error: "fetch failed",
         causeCode: "ECONNREFUSED",
         causeMessage: "connect ECONNREFUSED",

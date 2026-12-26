@@ -64,6 +64,7 @@ import {
   translationFailureCounts,
 } from "@/lib/translation/machine-translation-string-engine";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 
 export type ClaimedTranslationJob = {
   id: string;
@@ -663,7 +664,7 @@ class TranslationJobCompletionService {
             projectId: input.projectId,
             organizationId: project.organizationId,
             translationKeyId: parsedInput.data.translationKeyId,
-            error,
+            ...safeErrorLogFields(error),
           });
         }
         await recordStringJobReporting({

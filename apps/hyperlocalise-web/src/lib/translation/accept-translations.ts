@@ -32,6 +32,7 @@ import {
   findCustomPlaceholderMismatch,
 } from "@/lib/translation/custom-placeholder-protection";
 import type { TranslationFileSettings } from "@/lib/translation/domain";
+import { safeErrorMessage } from "@/lib/safe-error-log-fields";
 
 const FORMAT_CHECK_TIMEOUT_MS = 10_000;
 
@@ -170,7 +171,7 @@ async function formatCheck(
     };
   } catch (error) {
     console.warn("[accept-translations] go-svc format check failed; skipping it", {
-      error: error instanceof Error ? error.message : "unknown error",
+      error: safeErrorMessage(error),
     });
     // Custom placeholders need no go-svc, so they are still checked: a job must not save an
     // answer that drops one just because the format check was down.

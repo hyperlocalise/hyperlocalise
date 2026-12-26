@@ -15,6 +15,7 @@ import { routePath } from "hono/route";
 
 import { env } from "@/lib/env";
 import { DEFAULT_GO_SVC_BASE_URL } from "@/lib/go-svc/go-svc-request";
+import { recordIdsInPath } from "@/api/record-ids-in-path";
 import { createLogger } from "@/lib/log";
 import { currentRequestId, REQUEST_ID_HEADER } from "@/lib/request-log-context";
 
@@ -51,14 +52,15 @@ const FORWARDED_RESPONSE_HEADERS = [
 ] as const;
 
 /**
- * The fields of a forwarding log line. The query is left out: it carries file paths and other
- * caller input.
+ * The fields of a forwarding log line. The path and query are left out: they carry names, file
+ * paths and other caller input.
  */
-function forwardLogContext(c: Context, goSvcPath: string, startedAt: number) {
+function forwardLogContext(c: Context, startedAt: number) {
+  const route = routePath(c);
   return {
     method: c.req.method,
-    route: routePath(c),
-    goSvcPath,
+    route,
+    ...recordIdsInPath(route, c.req.path),
     durationMs: Math.round(performance.now() - startedAt),
   };
 }
@@ -116,7 +118,7 @@ export async function forwardPublicRequestToGoSvc(c: Context, goSvcPath: string)
   } catch (error) {
     logger.error(
       {
-        ...forwardLogContext(c, goSvcPath, startedAt),
+        ...forwardLogContext(c, startedAt),
         reason: "go_svc_unreachable",
         goSvcHost: target.host,
         ...fetchFailureDetails(error),
@@ -129,7 +131,7 @@ export async function forwardPublicRequestToGoSvc(c: Context, goSvcPath: string)
   if (response.status >= 500 || (response.status >= 300 && response.status < 400)) {
     logger.warn(
       {
-        ...forwardLogContext(c, goSvcPath, startedAt),
+        ...forwardLogContext(c, startedAt),
         reason: response.status >= 500 ? "go_svc_server_error" : "go_svc_redirect",
         goSvcHost: target.host,
         status: response.status,
