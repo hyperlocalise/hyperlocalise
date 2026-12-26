@@ -569,6 +569,7 @@ go_integration_test(
         "domain_research_product_unit_test.go",
         "editor-cat-approval-memory_test.go",
         "editor-cat-assets_test.go",
+        "editor-cat-comment-search_test.go",
         "editor-cat-comment-threads_test.go",
         "editor-cat-concordance-search_test.go",
         "editor-cat-dictation_test.go",

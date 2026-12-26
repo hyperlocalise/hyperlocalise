@@ -37,6 +37,8 @@ export type ContentEditorQueueFilters = {
 /** The option of a field for any of its values. */
 export const ANY_VALUE = "*";
 export const NO_LABEL_VALUE = "__no_label__";
+/** Stands for the text that the Comments field looks for. */
+export const COMMENT_TEXT_VALUE = "text";
 
 export const statusFilters = [
   "untranslated",
@@ -77,7 +79,7 @@ const advancedKeys: Partial<
   qa_issues: ["qaIssues", "qaIssueType"],
   labels: ["includeLabelIds", "includeLabelMode", "withoutLabels"],
   excluded_labels: ["excludeLabelIds", "excludeLabelMode"],
-  comments: ["comments"],
+  comments: ["comments", "commentText"],
   added: ["addedFrom", "addedTo"],
   updated: ["updatedFrom", "updatedTo"],
   string_type: ["stringType"],
@@ -216,7 +218,7 @@ export function selectedQueueFilterValues(
         : one(advanced.qaIssueType ?? (advanced.qaIssues && ANY_VALUE)),
     labels: advanced.withoutLabels ? [NO_LABEL_VALUE] : (advanced.includeLabelIds ?? []),
     excluded_labels: advanced.excludeLabelIds ?? [],
-    comments: one(advanced.comments),
+    comments: one(advanced.commentText ? COMMENT_TEXT_VALUE : advanced.comments),
     added: selectedDatePeriod({ from: advanced.addedFrom, to: advanced.addedTo }),
     updated: selectedDatePeriod({ from: advanced.updatedFrom, to: advanced.updatedTo }),
     string_type: one(advanced.stringType),
@@ -230,6 +232,14 @@ export function selectedQueueFilterValues(
 export function countQueueFilterFields(filters: ContentEditorQueueFilters) {
   return Object.values(selectedQueueFilterValues(filters)).filter((values) => values.length > 0)
     .length;
+}
+
+/** Looks for a text in the comments. An empty one takes the field off. */
+export function setCommentTextFilter(
+  filters: ContentEditorQueueFilters,
+  text: string,
+): ContentEditorQueueFilters {
+  return setAdvancedQueueFilter(filters, "comments", { commentText: text.trim() || undefined });
 }
 
 /** Chooses a value of a field, or takes it off when it is chosen already. */

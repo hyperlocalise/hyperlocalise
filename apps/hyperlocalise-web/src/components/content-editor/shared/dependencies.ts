@@ -307,6 +307,8 @@ export interface ContentEditorWorkspaceViewProps {
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
   /** Turns off the filter, search and tags; offered by an empty list. */
   onResetQueueFilters?: () => void;
+  /** Looks for the search in comments instead; offered by an empty list. */
+  onSearchQueueComments?: () => void;
   buildSegmentShareUrl?: (segment: ContentEditorSegment) => string | null;
   organizationSlug?: string;
   projectId?: string;
