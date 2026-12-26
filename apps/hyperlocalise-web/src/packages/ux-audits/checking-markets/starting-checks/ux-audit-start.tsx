@@ -53,7 +53,7 @@ export type UxAuditStartProps = {
   initialSite?: string;
   /** Chosen from the start, such as the markets of the linked site. */
   initialMarketIds?: readonly string[];
-  /** Shows the choice to go through the checkout. */
+  /** Shows the choice to go through the checkout. Only for a site that the workspace has verified. */
   offersCheckout?: boolean;
   /** Shows the choice to repeat the audit every week. */
   offersSchedule?: boolean;

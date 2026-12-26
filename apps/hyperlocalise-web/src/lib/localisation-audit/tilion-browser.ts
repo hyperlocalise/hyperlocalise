@@ -72,6 +72,17 @@ type TilionSessionResponse = {
   connect_url?: string | null;
   persona?: string | null;
   region?: string | null;
+  geo_applied?: boolean | null;
+};
+
+/** Where a session browses from, and whether Tilion may answer a site's challenges in it. */
+export type TilionSessionOptions = {
+  /** A region of Tilion's own. It sets the exit country and the browser's locale. */
+  region?: string;
+  /** Any other country, as an ISO code. The visits leave through a home connection there. */
+  country?: string;
+  /** Off leaves a page that a site blocks as it is. On by default, as at Tilion. */
+  recoversBlockedPages?: boolean;
 };
 
 type CreatedTilionSession = {
@@ -80,6 +91,8 @@ type CreatedTilionSession = {
   persona?: string;
   region?: string;
   tilionRequestId?: string;
+  /** Whether it browses from the country that was asked for. Null when none was. */
+  countryApplied: boolean | null;
 };
 
 const measureLayoutExpression = `(${AUDIT_LAYOUT_MEASURE_SOURCE})(${JSON.stringify(AUDIT_BROWSER_LAYOUT_LIMITS)})`;
@@ -94,11 +107,12 @@ function tilionRequestIdFrom(response: Response) {
 
 async function createTilionSession(
   apiKey: string,
+  options: TilionSessionOptions,
 ): Promise<Result<CreatedTilionSession, TilionAuditBrowserError>> {
   const startedAt = performance.now();
   logger.info("tilion session create request", {
     rendererKind: "tilion",
-    tilionRegion: TILION_SESSION_REGION,
+    tilionRegion: options.region,
     ttlSeconds: TILION_SESSION_TTL_SECONDS,
     idleTimeoutSeconds: TILION_SESSION_IDLE_TIMEOUT_SECONDS,
   });
@@ -114,14 +128,18 @@ async function createTilionSession(
       body: JSON.stringify({
         ttl: TILION_SESSION_TTL_SECONDS,
         idle_timeout: TILION_SESSION_IDLE_TIMEOUT_SECONDS,
-        region: TILION_SESSION_REGION,
+        ...(options.region ? { region: options.region } : {}),
+        ...(options.country
+          ? { residential: true, geo: { country: options.country.toLowerCase() } }
+          : {}),
+        ...(options.recoversBlockedPages === false ? { cdp_observe: false } : {}),
       }),
       signal: AbortSignal.timeout(TILION_CREATE_TIMEOUT_MS),
     });
   } catch (error) {
     logger.warn("tilion session create request failed", {
       rendererKind: "tilion",
-      tilionRegion: TILION_SESSION_REGION,
+      tilionRegion: options.region,
       durationMs: auditElapsedMs(startedAt),
       ...auditErrorLogFields(error),
     });
@@ -172,7 +190,7 @@ async function createTilionSession(
     rendererKind: "tilion",
     tilionSessionId: session.session_id,
     tilionPersona: session.persona ?? undefined,
-    tilionRegion: session.region ?? TILION_SESSION_REGION,
+    tilionRegion: session.region ?? options.region,
     tilionRequestId,
     durationMs: auditElapsedMs(startedAt),
   });
@@ -180,8 +198,9 @@ async function createTilionSession(
     sessionId: session.session_id,
     connectUrl: session.connect_url,
     persona: session.persona ?? undefined,
-    region: session.region ?? TILION_SESSION_REGION,
+    region: session.region ?? options.region,
     tilionRequestId,
+    countryApplied: options.country ? session.geo_applied === true : null,
   });
 }
 
@@ -303,20 +322,20 @@ async function fetchTilionText(context: BrowserContext, url: string): Promise<st
   }
 }
 
-/**
- * Renders audit pages in one Tilion cloud browser session, driven over CDP.
- * Pages open in the session's default context, which carries Tilion's stealth
- * persona and automatic block recovery, so the user agent and locale are left
- * to the persona. Only when the session exposes no context does it open an
- * isolated one, still without overriding the user agent. robots.txt and sitemaps
- * are fetched through the same browser via `fetchText`.
- * Tilion's browser runs on Tilion's network and refuses private navigations,
- * so subresource requests are not intercepted the way the sandbox script does.
- */
-export async function createTilionAuditBrowserSession(input: {
+export type OpenTilionBrowser = CreatedTilionSession & {
+  context: BrowserContext;
+  /** False when pages open in the session's own context, with Tilion's persona. */
+  ownsContext: boolean;
+  /** Ends the session too, which is what stops its cost. */
+  close: () => Promise<void>;
+};
+
+/** Starts one Tilion cloud browser session and connects to it over CDP. */
+export async function openTilionBrowser(input: {
   apiKey: string;
-}): Promise<Result<HtmlPageRenderer, TilionAuditBrowserError>> {
-  const session = await createTilionSession(input.apiKey);
+  session: TilionSessionOptions;
+}): Promise<Result<OpenTilionBrowser, TilionAuditBrowserError>> {
+  const session = await createTilionSession(input.apiKey, input.session);
   if (isErr(session)) {
     return err(session.error);
   }
@@ -371,6 +390,44 @@ export async function createTilionAuditBrowserSession(input: {
     });
   }
   const connectedBrowser = browser;
+  return ok({
+    ...session.value,
+    context,
+    ownsContext,
+    async close() {
+      try {
+        if (ownsContext) {
+          await context.close().catch(() => undefined);
+        }
+        await connectedBrowser.close().catch(() => undefined);
+      } finally {
+        await deleteTilionSession(input.apiKey, sessionId);
+      }
+    },
+  });
+}
+
+/**
+ * Renders audit pages in one Tilion cloud browser session, driven over CDP.
+ * Pages open in the session's default context, which carries Tilion's stealth
+ * persona and automatic block recovery, so the user agent and locale are left
+ * to the persona. Only when the session exposes no context does it open an
+ * isolated one, still without overriding the user agent. robots.txt and sitemaps
+ * are fetched through the same browser via `fetchText`.
+ * Tilion's browser runs on Tilion's network and refuses private navigations,
+ * so subresource requests are not intercepted the way the sandbox script does.
+ */
+export async function createTilionAuditBrowserSession(input: {
+  apiKey: string;
+}): Promise<Result<HtmlPageRenderer, TilionAuditBrowserError>> {
+  const opened = await openTilionBrowser({
+    apiKey: input.apiKey,
+    session: { region: TILION_SESSION_REGION },
+  });
+  if (isErr(opened)) {
+    return err(opened.error);
+  }
+  const { sessionId, persona, region, context, ownsContext } = opened.value;
   const identity: AuditBrowserIdentity = {
     kind: "tilion",
     userAgentSource: ownsContext ? "tilion_isolated" : "tilion_persona",
@@ -402,15 +459,6 @@ export async function createTilionAuditBrowserSession(input: {
     fetchText(url: string) {
       return fetchTilionText(context, url);
     },
-    async close() {
-      try {
-        if (ownsContext) {
-          await context.close().catch(() => undefined);
-        }
-        await connectedBrowser.close().catch(() => undefined);
-      } finally {
-        await deleteTilionSession(input.apiKey, sessionId);
-      }
-    },
+    close: opened.value.close,
   });
 }

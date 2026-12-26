@@ -67,6 +67,7 @@ type RouteTitleKey =
   | "ranks"
   | "brand"
   | "qa"
+  | "ux-audit"
   | "reports"
   | "search-console"
   | "audit"
@@ -154,6 +155,7 @@ function isRouteTitleKey(value: string): value is RouteTitleKey {
     value === "ranks" ||
     value === "brand" ||
     value === "qa" ||
+    value === "ux-audit" ||
     value === "reports" ||
     value === "search-console" ||
     value === "audit" ||
@@ -453,6 +455,12 @@ function formatRouteTitle(intl: IntlShape, key: RouteTitleKey): string {
         defaultMessage: "QA",
         id: "A4tXh3Cw8D",
         description: "App shell breadcrumb title for the QA page",
+      });
+    case "ux-audit":
+      return intl.formatMessage({
+        defaultMessage: "UX audit",
+        id: "UTJT6Q6Xa7",
+        description: "App shell breadcrumb title for the page that checks a website by market",
       });
     case "reports":
       return intl.formatMessage({
