@@ -76,7 +76,19 @@
             {
               "id": "editor.find.sort",
               "title": "Sort, and combine with filters",
-              "who": "Translator"
+              "who": "Translator",
+              "steps": [
+                {
+                  "id": "editor.find.sort.text",
+                  "title": "Sort by the source or the translation, from A to Z or back",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.find.sort.length",
+                  "title": "Sort by the length of the translation",
+                  "who": "Translator"
+                }
+              ]
             },
             {
               "id": "editor.find.advanced",

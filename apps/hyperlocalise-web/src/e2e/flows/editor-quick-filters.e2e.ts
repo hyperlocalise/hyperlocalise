@@ -536,6 +536,24 @@ const SORTS: readonly QuickSort[] = [
   "file_order",
 ];
 
+/** Chooses each sort in turn, and checks the order of the list and the link. */
+async function checkSorts(
+  page: Page,
+  seed: readonly QuickSeedString[],
+  sorts: readonly QuickSort[],
+) {
+  for (const sort of sorts) {
+    const expected = sortedQuickKeys(seed, sort);
+    const response = await applySort(page, sort);
+    try {
+      await expectShown(page, response, expected);
+    } catch (error) {
+      throw new Error(`${sort}: ${String(error)}`, { cause: error });
+    }
+    expect(new URL(page.url()).searchParams.get("queueSort") ?? "file_order", sort).toBe(sort);
+  }
+}
+
 describe("quick filters, search, sort and links in the editor", () => {
   useE2eBrowser();
 
@@ -865,21 +883,55 @@ describe("quick filters, search, sort and links in the editor", () => {
       const { project, file, seed } = await provisionQuickFilterFixture(identity);
       await openEditor(page, project, file.sourcePath);
 
-      for (const sort of SORTS) {
-        const expected = sortedQuickKeys(seed, sort);
-        const response = await applySort(page, sort);
-        try {
-          await expectShown(page, response, expected);
-        } catch (error) {
-          throw new Error(`${sort}: ${String(error)}`, { cause: error });
-        }
-        expect(new URL(page.url()).searchParams.get("queueSort") ?? "file_order", sort).toBe(sort);
-      }
+      await checkSorts(page, seed, SORTS);
       // The sorts are not all the same order, so each one was checked on its own.
       expect(sortedQuickKeys(seed, "key_asc")).not.toEqual(sortedQuickKeys(seed, "file_order"));
       expect(sortedQuickKeys(seed, "untranslated_first")).not.toEqual(
         sortedQuickKeys(seed, "file_order"),
       );
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.sort.text
+  it(
+    "orders the list by the source and the translation, from A to Z and back",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      await checkSorts(page, seed, [
+        "source_text_asc",
+        "source_text_desc",
+        "target_text_asc",
+        "target_text_desc",
+      ]);
+
+      // A third of the strings have no French, and they come last both ways.
+      const untranslated = expectedQuickKeys(seed, "all").filter(
+        (key) => !seed.find((string) => string.key === key)?.frenchText,
+      );
+      expect(untranslated).toHaveLength(10);
+      for (const sort of ["target_text_asc", "target_text_desc"] as const) {
+        expect(sortedQuickKeys(seed, sort).slice(-10), sort).toEqual(untranslated);
+      }
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.sort.length
+  it(
+    "orders the list by the length of the translation, with untranslated strings last",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      await checkSorts(page, seed, ["target_length_asc", "target_length_desc"]);
+
+      const longest = sortedQuickKeys(seed, "target_length_desc")[0];
+      expect(seed.find((string) => string.key === longest)?.frenchText).toBe("Voir le panier 17");
     },
     TIMEOUT,
   );

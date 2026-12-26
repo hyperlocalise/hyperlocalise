@@ -188,6 +188,9 @@ type editorCatQueueQuery struct {
 	// commentMatches are the keys with a comment that contains the filter's CommentText. queueScope
 	// reads them.
 	commentMatches []pgtype.UUID
+	// textCollation is the PostgreSQL collation that a sort by text follows. listKeys and
+	// findNextUntranslated look it up; it is empty for the other sorts.
+	textCollation string
 	// wholeWord leaves out a match of search inside a longer word.
 	wholeWord   bool
 	offset      int
@@ -1057,6 +1060,12 @@ func isValidEditorCatQueueSort(sort string) bool {
 		"key_desc",
 		"source_length_asc",
 		"source_length_desc",
+		"source_text_asc",
+		"source_text_desc",
+		"target_text_asc",
+		"target_text_desc",
+		"target_length_asc",
+		"target_length_desc",
 		"updated_desc",
 		"updated_asc",
 		"created_desc",
@@ -1070,7 +1079,7 @@ func isValidEditorCatQueueSort(sort string) bool {
 
 // editorCatQueueOrderSQL returns the ORDER BY clause for listKeys, appending targetLocale to args
 // only when the sort expression references it (pgx rejects unused arguments).
-func editorCatQueueOrderSQL(queueSort string, includeSourcePath bool, targetLocale string, args *[]any) string {
+func editorCatQueueOrderSQL(query editorCatQueueQuery, includeSourcePath bool, args *[]any) string {
 	// Keys read in the file's order; keys whose format reports none (null sorts last) by key.
 	fileOrder := `k.position, k.key, k.id`
 	reverseFileOrder := `k.position desc nulls first, k.key desc, k.id desc`
@@ -1079,10 +1088,15 @@ func editorCatQueueOrderSQL(queueSort string, includeSourcePath bool, targetLoca
 		reverseFileOrder = `f.source_path desc, ` + reverseFileOrder
 	}
 	bindLocale := func() string {
-		*args = append(*args, targetLocale)
+		*args = append(*args, query.targetLocale)
 		return strconv.Itoa(len(*args))
 	}
-	switch queueSort {
+	// A string with no translation gives null, which these sorts put last in both directions: they
+	// are for looking at translations.
+	targetText := func() string {
+		return `(select t.text from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + bindLocale() + ` and trim(t.text) != '')`
+	}
+	switch query.queueSort {
 	case "file_order_desc":
 		return reverseFileOrder
 	case "untranslated_first":
@@ -1101,6 +1115,18 @@ func editorCatQueueOrderSQL(queueSort string, includeSourcePath bool, targetLoca
 		return `char_length(k.source_text) asc, ` + fileOrder
 	case "source_length_desc":
 		return `char_length(k.source_text) desc, ` + fileOrder
+	case "source_text_asc":
+		return editorCatAlphabeticalSQL(`k.source_text`, query.textCollation) + ` asc, ` + fileOrder
+	case "source_text_desc":
+		return editorCatAlphabeticalSQL(`k.source_text`, query.textCollation) + ` desc, ` + fileOrder
+	case "target_text_asc":
+		return editorCatAlphabeticalSQL(targetText(), query.textCollation) + ` asc nulls last, ` + fileOrder
+	case "target_text_desc":
+		return editorCatAlphabeticalSQL(targetText(), query.textCollation) + ` desc nulls last, ` + fileOrder
+	case "target_length_asc":
+		return `char_length(` + targetText() + `) asc nulls last, ` + fileOrder
+	case "target_length_desc":
+		return `char_length(` + targetText() + `) desc nulls last, ` + fileOrder
 	case "updated_desc":
 		localeN := bindLocale()
 		updatedAt := `greatest(k.updated_at, coalesce((select t.updated_at from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + `), k.updated_at))`
@@ -1227,10 +1253,13 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	if err != nil {
 		return nil, editorCatQueueSize{}, err
 	}
+	if query.textCollation, err = editorCatQueueTextCollation(r.Context(), tx, project, query); err != nil {
+		return nil, editorCatQueueSize{}, err
+	}
 	join, where, countArgs, scopeWhere, scopeArgs := scope.join, scope.where, scope.args, scope.scopeWhere, scope.scopeArgs
 	identity := editorCatGroupIdentitySQL("k")
 	listArgs := append([]any(nil), countArgs...)
-	order := editorCatQueueOrderSQL(query.queueSort, includeSourcePath, query.targetLocale, &listArgs)
+	order := editorCatQueueOrderSQL(query, includeSourcePath, &listArgs)
 	lockLocaleN := 0
 	if query.grouped {
 		listArgs = append(listArgs, query.targetLocale)
