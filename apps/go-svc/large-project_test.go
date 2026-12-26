@@ -115,6 +115,25 @@ func editorListPath(scope *testenv.Scope, query string, stringCount int) string 
 // or for each string of a page.
 const maxStatementsForARead = 25
 
+// maxRoundTripsForAList is how often an unfiltered list waits for the database. The reads that do
+// not need each other's rows go together, because go-svc reaches the database across a network.
+const maxRoundTripsForAList = 9
+
+func TestOpeningAListTakesFewRoundTrips(t *testing.T) {
+	const stringCount = 2 * stringsPerFile
+	editor, scope := editorCatTestAPI(t, "admin")
+	seedLargeProject(t, scope, stringCount)
+	pool, statements := testenv.PoolWithConnections(t, goSvcMaxDBConns)
+	editor.Pool = pool
+	for _, query := range []string{"sourcePath=files/0.json", "sourcePath=*"} {
+		count := statements.During(func() {
+			rec := editorCatRequestScope(editor, scope, http.MethodGet, editorListPath(scope, query, stringCount), "")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		})
+		require.LessOrEqual(t, count.RoundTrips, maxRoundTripsForAList, query)
+	}
+}
+
 // One query for each string or file passes the other tests, and is slow only where each query
 // crosses a network.
 func TestReadsOfALargeProjectSendFewStatements(t *testing.T) {

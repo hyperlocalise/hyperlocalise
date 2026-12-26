@@ -6,6 +6,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/acceptedwords"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -91,8 +92,10 @@ func TestSharedLocaleWordsApplyToVariants(t *testing.T) {
 	require.Empty(t, resolvedWordsFor(t, api, scope, projectID, "de-DE").Words)
 
 	// The editor's batch check reads the same words.
-	editor, err := loadProjectSpellcheckAcceptedWords(t.Context(), scope.Pool, scope.OrganizationID, projectID, "en-GB")
-	require.NoError(t, err)
+	batch := &pgx.Batch{}
+	var editor acceptedwords.Resolved
+	acceptedwords.Queue(batch, scope.OrganizationID, projectID, "en-GB", func(words []acceptedwords.Word) { editor = acceptedwords.Merge(words) })
+	require.NoError(t, scope.Pool.SendBatch(t.Context(), batch).Close())
 	require.Equal(t, []string{"AuthKit", "Lorry"}, editor.Words)
 
 	// Sending the same list again changes nothing.

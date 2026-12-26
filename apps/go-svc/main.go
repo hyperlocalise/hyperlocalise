@@ -242,7 +242,7 @@ func main() {
 		fatal("configure database", err)
 	}
 	if databaseURL != "" {
-		pool, err := openServiceDatabase(context.Background(), databaseURL)
+		pool, err := openServiceDatabase(context.Background(), databaseURL, os.Getenv(goSvcMaxDBConnsEnv))
 		if err != nil {
 			fatal("configure dictionary store", err)
 		}
@@ -440,7 +440,7 @@ func main() {
 	addr := ":" + port
 	// Keep request logging inside tracing. requestLogMiddleware copies the mux
 	// Pattern back onto the outer request so spans keep the matched route.
-	server := newHTTPServer(addr, tracingMiddleware(requestLogMiddleware(corsMiddleware(routes))))
+	server := newHTTPServer(addr, tracingMiddleware(compressionMiddleware(requestLogMiddleware(corsMiddleware(routes)))))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

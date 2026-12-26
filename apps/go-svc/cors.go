@@ -8,7 +8,9 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/browserorigin"
 )
 
-const corsMaxAgeSeconds = "600"
+// The browser asks again for each URL, not once for the API. Chromium keeps an answer for two hours
+// at most, and Safari for ten minutes.
+const corsMaxAgeSeconds = "7200"
 
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
