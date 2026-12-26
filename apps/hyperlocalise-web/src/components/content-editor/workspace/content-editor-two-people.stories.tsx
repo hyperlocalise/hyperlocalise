@@ -11,6 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { create } from "@bufbuild/protobuf";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
@@ -21,6 +22,8 @@ import {
   mockValidateFormat,
 } from "@/components/content-editor/shared/content-editor.fixture";
 import { Box } from "@/components/ui/layout/box";
+import { ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
+import { pendingEdit } from "@/lib/harmonia/replica";
 import type { ContentEditorCellNotice } from "@/packages/content-editor/working-together/conflicts-store";
 import { ContentEditorPresenceStore } from "@/packages/content-editor/working-together/presence-store";
 
@@ -48,12 +51,15 @@ function scene({
   hasNewSource = false,
   copies,
   selected = cell.segmentId,
+  keptHere = [],
 }: {
   notice?: ContentEditorCellNotice;
   isWriting?: boolean;
   hasNewSource?: boolean;
   copies?: number;
   selected?: string;
+  /** Strings that were saved while nothing gets through. */
+  keptHere?: readonly string[];
 }): Pick<Story, "args" | "decorators"> {
   const old = contentEditorSegmentsFixture.find((segment) => segment.id === cell.segmentId)!;
   let sourceText = old.sourceText;
@@ -62,6 +68,18 @@ function scene({
     { ...linh, keyId: isWriting ? cell.segmentId : "seg-05", editing: isWriting },
   ]);
   const edits = new ContentEditorEditsStore(() => Promise.resolve());
+  if (keptHere.length > 0) {
+    edits.update({
+      connection: "offline",
+      rejected: [],
+      pending: keptHere.map((keyId) =>
+        pendingEdit(create(ScopeSchema), {
+          case: "saveTranslation",
+          value: { keyId, locale: cell.targetLocale, text: MINE },
+        }),
+      ),
+    });
+  }
   const { conflicts } = edits;
   conflicts.setDrafts({
     isDirty: () => true,
@@ -200,5 +218,15 @@ export const ClosedRowSourceChanged: Story = {
   ...scene({ hasNewSource: true, selected: "seg-04" }),
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Source changed")).toBeVisible();
+  },
+};
+
+/** Without a connection, a cloud marks the strings whose edits wait in this browser. */
+export const KeptInThisBrowser: Story = {
+  ...scene({ keptHere: ["seg-01", "seg-04"], selected: "seg-03" }),
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findAllByText("Kept in this browser until the connection is back"),
+    ).toHaveLength(2);
   },
 };

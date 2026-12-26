@@ -356,7 +356,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   | Live updates paused          | Grey  | Only teammates' changes don't arrive live. Saving works            |
   | Back online                  | Green | For four seconds after the last edit is sent                       |
 
-  Red is only for edits that exist in the open tab alone, because closing it loses them. Say "safe in this browser" only about edits that are stored there. Say whose fault it is only when we checked. A page that can't open says so with [`ConnectionPage`](apps/hyperlocalise-web/src/packages/workspace/showing-connection/connection-page.tsx) and opens by itself later.
+  Red is only for edits that exist in the open tab alone, because closing it loses them. Say "safe in this browser" only about edits that are stored there. In the editor an amber cloud marks each string whose edit waits. Say whose fault it is only when we checked. A page that can't open says so with [`ConnectionPage`](apps/hyperlocalise-web/src/packages/workspace/showing-connection/connection-page.tsx) and opens by itself later.
   Why: a translator on a train has to know at a glance whether their work is safe, and during an outage nobody should restart their router.
   Not for: one part of a page that fails while the rest works (`LoadError`), or a save the server refused (`FailureNotice`).
   Example: the EveryState story in [`connection-sign.stories.tsx`](apps/hyperlocalise-web/src/packages/workspace/showing-connection/connection-sign.stories.tsx).

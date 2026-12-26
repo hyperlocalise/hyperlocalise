@@ -31,7 +31,7 @@ export function liveEditingFixture(notice?: ContentEditorCellNotice): ContentEdi
   if (notice) conflicts.show(notice);
   return {
     presence,
-    edits: { conflicts },
+    edits: { conflicts, isKeptHere: () => false },
     focusString: () => undefined,
     leaveString: () => undefined,
     keepMine: () => Promise.resolve(true),
