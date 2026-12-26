@@ -84,6 +84,8 @@ export type NotificationRow = {
     stringCount?: number;
     proposalCount?: number;
     openJobCount?: number;
+    newProblemCount?: number;
+    fixedProblemCount?: number;
     wordCount?: number;
     /** `guideline_source_failed`: the guideline. */
     guidelineDocumentId?: string;
@@ -199,6 +201,7 @@ function subjectKind(row: NotificationRow): EmailNotificationSubjectKind {
   if (row.type === "project_due_soon" || row.type === "project_overdue") return "project";
   if (row.type === "ai_credit_low" || row.type === "ai_credit_used_up") return "aiCredit";
   if (row.type === "webhook_stopped") return "webhook";
+  if (row.type === "ux_audit_changed") return "uxAudit";
   if (row.type === "content_sync_failed") return "contentSync";
   return "qa";
 }
@@ -239,6 +242,7 @@ function subjectGroupKey(row: NotificationRow, kind: EmailNotificationSubjectKin
     case "aiCredit":
     case "webhook":
     case "contentSync":
+    case "uxAudit":
       return `${kind}:${row.id}`;
   }
 }
@@ -270,6 +274,8 @@ export function toEmailItem(
     stringCount: row.payload.stringCount ?? null,
     proposalCount: row.payload.proposalCount ?? null,
     openJobCount: row.payload.openJobCount ?? null,
+    newProblemCount: row.payload.newProblemCount ?? null,
+    fixedProblemCount: row.payload.fixedProblemCount ?? null,
     wordCount: row.payload.wordCount ?? null,
     dueAt: row.payload.dueAt ?? null,
     previousDueAt: row.payload.previousDueAt ?? null,
@@ -394,7 +400,8 @@ export async function partitionByProjectAccess(
         ))) ||
       ((row.type === "run_failed" ||
         row.type === "glossary_proposals_waiting" ||
-        row.type === "guideline_source_failed") &&
+        row.type === "guideline_source_failed" ||
+        row.type === "ux_audit_changed") &&
         (await recipientIsOperator(row, database))) ||
       ((row.type === "ai_credit_low" ||
         row.type === "ai_credit_used_up" ||

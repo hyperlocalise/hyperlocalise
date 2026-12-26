@@ -81,7 +81,9 @@ export type InboxNotificationType =
   /** A webhook was switched off, because too many deliveries in a row failed (subject: the webhook). */
   | "webhook_stopped"
   /** A project's content sync fails. Sent once until a sync works again (subject: the sync). */
-  | "content_sync_failed";
+  | "content_sync_failed"
+  /** A weekly UX audit found something new or fixed. */
+  | "ux_audit_changed";
 
 export type InboxIssueNotification = {
   id: string;
@@ -115,6 +117,9 @@ export type InboxIssueNotification = {
     syncProvider?: string;
     /** `project_due_soon` and `project_overdue`: jobs that are not done yet. */
     openJobCount?: number;
+    /** `ux_audit_changed`: problems that are new, and that are fixed. */
+    newProblemCount?: number;
+    fixedProblemCount?: number;
     commentId?: string;
     commentExcerpt?: string;
     previousStatus?: string;

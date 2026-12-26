@@ -27,17 +27,22 @@ import { createLogger } from "@/lib/log";
 import { isErr, type Result } from "@/lib/primitives/result/results";
 import type { UxAuditProblem } from "@/packages/ux-audits/checking-markets/ux-audit";
 
+import { decideCheckoutStepFor } from "./decide-checkout-step";
 import { judgeUxAuditPages } from "./judge-pages";
 import {
   completeUxAuditMarket,
   findUxAuditMarket,
+  hasVerifiedUxAuditSite,
+  listKnownUxAuditProblems,
   listUxAuditCaptures,
   saveUxAuditCapture,
+  setUxAuditCheckoutOutcome,
   setUxAuditMarketPlace,
   stopUxAuditMarket,
 } from "./store";
 import type { UxAuditMarketRow } from "./types";
 import { visitUxAuditSite, type UxAuditCapturedPage } from "./visit-site";
+import { walkUxAuditCheckout } from "./walk-checkout";
 
 const logger = createLogger("ux-audit");
 
@@ -140,6 +145,57 @@ export async function visitUxAuditMarket(
   }
 }
 
+/**
+ * Goes through the checkout as a guest from the market, when the audit includes it. A market whose
+ * checkout can't be finished keeps the rest of its result. False when the audit was cancelled.
+ */
+export async function visitUxAuditCheckout(
+  marketId: string,
+  open: OpenUxAuditBrowser = openBrowser,
+  decideFor = decideCheckoutStepFor,
+): Promise<boolean> {
+  const market = await findUxAuditMarket(marketId);
+  if (!market) return false;
+  if (!market.includesCheckout) return true;
+  // go-svc checked this at the start. A site can lose its verification while the audit waits.
+  if (!(await hasVerifiedUxAuditSite(market.organizationId, market.siteKey))) return true;
+  if (!(await setUxAuditMarketPlace(marketId, { page: "checkout", device: "desktop" }))) {
+    return false;
+  }
+
+  const browser = await open(uxAuditSessionFor(market.country));
+  if (isErr(browser)) {
+    await setUxAuditCheckoutOutcome(marketId, "failed");
+    return true;
+  }
+  try {
+    if (browser.value.countryApplied === false) {
+      await setUxAuditCheckoutOutcome(marketId, "failed");
+      return true;
+    }
+    let position = (await listUxAuditCaptures(marketId)).length;
+    const walked = await walkUxAuditCheckout({
+      context: browser.value.context,
+      siteUrl: market.siteUrl,
+      siteKey: market.siteKey,
+      locale: market.locale,
+      decide: decideFor(market),
+      onLook: (page, device) => setUxAuditMarketPlace(marketId, { page, device }),
+      onCapture: (captured) => keepCapture(market, position++, captured),
+    });
+    if (walked.stopped) return false;
+    await setUxAuditCheckoutOutcome(marketId, walked.outcome);
+    logger.info("ux audit checkout walked", {
+      auditId: market.auditId,
+      marketId,
+      outcome: walked.outcome,
+    });
+    return true;
+  } finally {
+    await browser.value.close();
+  }
+}
+
 /** Judges the pages that were kept and saves what is wrong with them. */
 export async function judgeUxAuditMarket(marketId: string) {
   const market = await findUxAuditMarket(marketId);
@@ -155,16 +211,18 @@ export async function judgeUxAuditMarket(marketId: string) {
       ).content,
     })),
   );
-  const found = await judgeUxAuditPages({
+  const judged = await judgeUxAuditPages({
     market,
     captures,
+    known: await listKnownUxAuditProblems(market),
     signal: AbortSignal.timeout(JUDGE_TIMEOUT_MS),
   });
-  await completeUxAuditMarket(marketId, found);
+  await completeUxAuditMarket(market, judged);
   logger.info("ux audit market checked", {
     auditId: market.auditId,
     marketId,
     captureCount: captures.length,
-    findingCount: found.length,
+    findingCount: judged.found.length,
+    fixedCount: judged.fixedProblemIds.length,
   });
 }

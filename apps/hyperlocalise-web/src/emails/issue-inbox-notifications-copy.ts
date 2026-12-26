@@ -222,6 +222,12 @@ export function emailSubjectLabel(
         id: "FWp60s2qSr",
         description: "Kind of thing a notification email is about, shown before its name",
       });
+    case "uxAudit":
+      return intl.formatMessage({
+        defaultMessage: "UX audit",
+        id: "KdKJxIGYLF",
+        description: "Kind of thing a notification email is about, shown before its name",
+      });
     case "contentSync":
       return intl.formatMessage({
         defaultMessage: "Content sync",
@@ -607,6 +613,16 @@ function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
           id: "fYrwZFLRY3",
           description:
             "Subject of an email about one notification. title is the name of the webhook",
+        },
+        { title },
+      );
+    case "ux_audit_changed":
+      return intl.formatMessage(
+        {
+          defaultMessage: "UX audit of {title}: what changed",
+          id: "IeLZ9mqT1J",
+          description:
+            "Subject of an email about one notification. title is the address of the website",
         },
         { title },
       );
@@ -1008,6 +1024,16 @@ function summaryOf(
         id: "6f1c2pXP/+",
         description: "Line of a notification email",
       });
+    case "ux_audit_changed":
+      return intl.formatMessage(
+        {
+          defaultMessage:
+            "This week's audit compared with the one before: {newCount, plural, =0 {no new problems} one {# new problem} other {# new problems}}, {fixedCount, number} fixed.",
+          id: "N5xdzEElAg",
+          description: "Line of a notification email about a weekly UX audit of a website",
+        },
+        { newCount: item.newProblemCount ?? 0, fixedCount: item.fixedProblemCount ?? 0 },
+      );
     case "content_sync_failed":
       return intl.formatMessage({
         defaultMessage:

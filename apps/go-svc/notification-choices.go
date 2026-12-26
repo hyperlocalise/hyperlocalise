@@ -17,7 +17,7 @@ var notificationGroupTypes = map[string][]string{
 	"claimable":  {"job_available"},
 	"mentions":   {"mentioned", "comment", "comment_resolved"},
 	"queries":    {"assigned", "assignee_changed", "status_changed", "source_mistake_raised", "query_answered"},
-	"qa":         {"qa_errors_increased", "qa_scan_failed"},
+	"qa":         {"qa_errors_increased", "qa_scan_failed", "ux_audit_changed"},
 	"glossaries": {"glossary_proposal_approved", "glossary_proposal_rejected", "glossary_proposals_waiting", "guideline_source_failed"},
 	"projects":   {"project_due_soon", "project_overdue"},
 	"workspace":  {"run_failed", "ai_credit_low", "ai_credit_used_up", "webhook_stopped", "content_sync_failed"},

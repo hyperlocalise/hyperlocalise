@@ -61,9 +61,15 @@ export function toUxAudit(
     finishedAt: wire.completedAt,
     pageCount: wire.pageCount,
     devices: ["phone", "desktop"],
+    includesCheckout: wire.includesCheckout,
+    siteVerified: wire.siteVerified,
+    nextRunAt: wire.nextRunAt,
     markets: wire.markets.map((market) => ({
       market: uxAuditMarketOf(market.country, names),
       status: statusOf(market),
+      checkout: market.checkout,
+      fixed: market.fixed,
+      previous: market.previous,
       findings: market.findings.map(
         ({ capture, element, found, expected, visitedAt, response, loadMs, ...finding }) => ({
           ...finding,

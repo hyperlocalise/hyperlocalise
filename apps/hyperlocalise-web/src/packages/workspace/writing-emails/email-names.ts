@@ -59,7 +59,7 @@ export const EMAIL_GROUPS = [
   {
     id: "qa",
     title: messages.groupQa,
-    types: ["qa_errors_increased", "qa_scan_failed"],
+    types: ["qa_errors_increased", "qa_scan_failed", "ux_audit_changed"],
   },
   {
     id: "glossaries",
@@ -109,6 +109,7 @@ export const EMAIL_NAMES: Record<EmailType, MessageDescriptor> = {
   source_mistake_raised: messages.sourceMistakeRaised,
   qa_errors_increased: messages.qaErrorsIncreased,
   qa_scan_failed: messages.qaScanFailed,
+  ux_audit_changed: messages.uxAuditChanged,
   glossary_proposals_waiting: messages.glossaryProposalsWaiting,
   glossary_proposal_approved: messages.glossaryProposalApproved,
   glossary_proposal_rejected: messages.glossaryProposalRejected,

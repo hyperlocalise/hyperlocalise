@@ -46,6 +46,8 @@ export type InboxNotification = {
     syncProvider?: string;
     /** `project_due_soon` and `project_overdue`: jobs that are not done yet. */
     openJobCount?: number;
+    newProblemCount?: number;
+    fixedProblemCount?: number;
     /** A failed run, and the workflow or automation it is of. */
     /** `guideline_source_failed`: the guideline. */
     guidelineDocumentId?: string;
@@ -129,7 +131,8 @@ export type InboxUpdateKind =
   | "aiCreditLow"
   | "aiCreditUsedUp"
   | "webhookStopped"
-  | "contentSyncFailed";
+  | "contentSyncFailed"
+  | "uxAuditChanged";
 
 export type InboxUpdate = {
   id: string;
@@ -186,6 +189,7 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   ai_credit_used_up: "aiCreditUsedUp",
   webhook_stopped: "webhookStopped",
   content_sync_failed: "contentSyncFailed",
+  ux_audit_changed: "uxAuditChanged",
 };
 
 export type ApprovalStatus = NonNullable<InboxNotification["approval"]>["status"];

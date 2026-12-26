@@ -448,6 +448,13 @@ export const inboxBellMessages = defineMessages({
     id: "t+IDWeQTgs",
     description: "Inbox update for admins about a webhook; its name or address is shown above",
   },
+  uxAuditChanged: {
+    defaultMessage:
+      "{newCount, plural, =0 {No new problems} one {# new problem} other {# new problems}}, {fixedCount, number} fixed",
+    id: "y+TaNUMvpv",
+    description:
+      "Inbox update about a weekly UX audit; the website is shown above. fixedCount is how many problems are gone",
+  },
   contentSyncFailed: {
     defaultMessage: "The latest content sync failed",
     id: "0OKwRrMMnG",
@@ -471,6 +478,11 @@ export const inboxBellMessages = defineMessages({
     id: "KwpWovL0QD",
     description:
       "Button on an Inbox update about AI credit: opens the usage of the plan in the billing settings",
+  },
+  openUxAudit: {
+    defaultMessage: "Open UX audit",
+    id: "tywfGsOhAF",
+    description: "Button on an Inbox update about a weekly UX audit: opens its report",
   },
   openWebhooks: {
     defaultMessage: "Open webhooks",

@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { toUxAuditFindings, type UxAuditJudgedFinding } from "./judge-pages";
-import type { UxAuditSavedCapture } from "./store";
+import type { KnownUxAuditProblem, UxAuditSavedCapture } from "./store";
 
 const region = { x: 0, y: 0.2, width: 0.5, height: 0.1 };
 
@@ -42,6 +42,7 @@ function capture(id: string, device: "phone" | "desktop"): UxAuditSavedCapture {
 const captures = [capture("one", "desktop"), capture("two", "phone")];
 
 const judged: UxAuditJudgedFinding = {
+  known: null,
   place: "c1.e3",
   onBothDevices: false,
   category: "prices",
@@ -92,6 +93,22 @@ describe("toUxAuditFindings", () => {
       captures,
     );
     expect(found).toHaveLength(1);
+  });
+
+  it("keeps the problem of an earlier audit, whatever it is called now", () => {
+    const known = [
+      { id: "problem-1", title: "Dollar prices", reason: "", page: "pricing", url: "" },
+    ] as unknown as KnownUxAuditProblem[];
+    const found = toUxAuditFindings(
+      [
+        { ...judged, known: "p0" },
+        { ...judged, known: "p0", title: "Said twice" },
+        { ...judged, known: "p7", title: "Not one that we gave" },
+      ],
+      captures,
+      known,
+    );
+    expect(found.map(({ knownProblemId }) => knownProblemId)).toEqual(["problem-1", null]);
   });
 
   it("keeps ratings from 1 to 10, and what matters most when there is too much", () => {

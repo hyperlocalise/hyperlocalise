@@ -164,6 +164,12 @@ export const emailNameMessages = defineMessages({
     id: "uPA4ulsATD",
     description: "Name of the notification email people get when a QA scan failed",
   },
+  uxAuditChanged: {
+    defaultMessage: "New or fixed in a UX audit",
+    id: "bQZ9+BSYzE",
+    description:
+      "Name of the notification email people get when a weekly UX audit finds problems that are new or fixed",
+  },
   glossaryProposalsWaiting: {
     defaultMessage: "Term suggestions waiting",
     id: "lrd1J11adN",

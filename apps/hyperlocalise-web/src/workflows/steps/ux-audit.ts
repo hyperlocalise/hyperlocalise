@@ -43,6 +43,16 @@ export async function visitUxAuditMarketStep({ marketId }: { marketId: string })
 // A second visit would take the first one's pictures again, and cost the same.
 visitUxAuditMarketStep.maxRetries = 0;
 
+/** False when the audit was cancelled. A checkout that breaks leaves the rest of the market. */
+export async function visitUxAuditCheckoutStep({ marketId }: { marketId: string }) {
+  "use step";
+
+  const { visitUxAuditCheckout } = await import("@/lib/ux-audit/check-market");
+  return visitUxAuditCheckout(marketId);
+}
+// A second walk would start another basket in the shop, and cost the same.
+visitUxAuditCheckoutStep.maxRetries = 0;
+
 export async function judgeUxAuditMarketStep({ marketId }: { marketId: string }) {
   "use step";
 
@@ -63,4 +73,12 @@ export async function finishUxAuditStep({ auditId }: UxAuditEventData) {
 
   const { finishUxAudit } = await import("@/lib/ux-audit/store");
   await finishUxAudit(auditId);
+}
+
+/** Tells who set up the weekly repeat, when it found something new or fixed. */
+export async function notifyUxAuditStep({ auditId }: UxAuditEventData) {
+  "use step";
+
+  const { notifyUxAuditChanged } = await import("@/lib/ux-audit/notify-audit-changed");
+  await notifyUxAuditChanged(auditId);
 }

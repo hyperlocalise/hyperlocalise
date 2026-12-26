@@ -35,14 +35,14 @@ import { UX_AUDIT_PAGES_PER_MARKET, type UxAuditPageEvidence } from "./types";
 
 const logger = createLogger("ux-audit-visit");
 
-const NAVIGATION_TIMEOUT_MS = 30_000;
+export const NAVIGATION_TIMEOUT_MS = 30_000;
 /** No new page is opened after this, so that one slow site can't outlive its step. */
 const VISIT_BUDGET_MS = 180_000;
 /** A longer page is cut here: more than this can't be read in one picture. */
 const MAX_CAPTURE_HEIGHT = 3_600;
 const CAPTURE_QUALITY = 70;
 
-const DEVICES = [
+export const UX_AUDIT_VIEWS = [
   { device: "desktop", viewport: AUDIT_BROWSER_VIEWPORT },
   { device: "phone", viewport: AUDIT_BROWSER_MOBILE_VIEWPORT },
 ] as const satisfies ReadonlyArray<{ device: UxAuditDevice; viewport: object }>;
@@ -84,7 +84,7 @@ function problemOf(error: unknown): UxAuditProblem {
 }
 
 /** Goes down the page and back, so that pictures that load on the way are there. */
-async function showWholePage(page: Page) {
+export async function showWholePage(page: Page) {
   await page
     .evaluate(
       `(async () => {
@@ -100,6 +100,28 @@ async function showWholePage(page: Page) {
   await page.waitForTimeout(AUDIT_BROWSER_SETTLE_MS);
 }
 
+/** What the page shows at its present size: a picture, and the text in it. */
+export async function captureView(page: Page, width: number) {
+  const { height, links, ...evidence } = uxAuditPageReportSchema.parse(
+    await page.evaluate(uxAuditEvidenceExpression(MAX_CAPTURE_HEIGHT)),
+  );
+  const image = await page.screenshot({
+    type: "jpeg",
+    quality: CAPTURE_QUALITY,
+    scale: "css",
+    fullPage: true,
+    animations: "disabled",
+    clip: { x: 0, y: 0, width, height },
+  });
+  return { image, width, height, evidence, links };
+}
+
+/** Asks for pages in the language of the market's visitors. */
+export async function speakLocale(context: BrowserContext, locale: string) {
+  const [language] = locale.split("-");
+  await context.setExtraHTTPHeaders({ "Accept-Language": `${locale},${language};q=0.9` });
+}
+
 async function lookAtPage(
   input: VisitInput,
   target: { url: string; page: UxAuditPage },
@@ -111,12 +133,12 @@ async function lookAtPage(
     let links: UxAuditPageLink[] = [];
     let response: Response | null = null;
     let loadMs: number | null = null;
-    for (const { device, viewport } of DEVICES) {
+    for (const { device, viewport } of UX_AUDIT_VIEWS) {
       if (!(await input.onLook(target.page, device))) {
         return ok({ links, url: page.url(), stopped: true });
       }
       await page.setViewportSize(viewport);
-      if (device === DEVICES[0].device) {
+      if (device === UX_AUDIT_VIEWS[0].device) {
         const startedAt = now();
         response = await page.goto(target.url, {
           waitUntil: "load",
@@ -136,29 +158,15 @@ async function lookAtPage(
       if (detectLocalisationAuditCrawlBlock(status, await page.content())) return err("blocked");
       if (status >= 400) return err("failed");
 
-      const report = uxAuditPageReportSchema.parse(
-        await page.evaluate(uxAuditEvidenceExpression(MAX_CAPTURE_HEIGHT)),
-      );
-      const { height, links: found, ...evidence } = report;
-      if (device === DEVICES[0].device) links = found;
-      const image = await page.screenshot({
-        type: "jpeg",
-        quality: CAPTURE_QUALITY,
-        scale: "css",
-        fullPage: true,
-        animations: "disabled",
-        clip: { x: 0, y: 0, width: viewport.width, height },
-      });
+      const { links: found, ...view } = await captureView(page, viewport.width);
+      if (device === UX_AUDIT_VIEWS[0].device) links = found;
       const kept = await input.onCapture({
+        ...view,
         url,
         page: target.page,
         device,
         response: describeResponse(response),
         loadMs,
-        image,
-        width: viewport.width,
-        height,
-        evidence,
       });
       if (!kept) return ok({ links, url, stopped: true });
     }
@@ -181,10 +189,7 @@ export async function visitUxAuditSite(
 ): Promise<Result<{ stopped: boolean }, UxAuditProblem>> {
   const now = input.now ?? Date.now;
   const startedAt = now();
-  const [language] = input.locale.split("-");
-  await input.context.setExtraHTTPHeaders({
-    "Accept-Language": `${input.locale},${language};q=0.9`,
-  });
+  await speakLocale(input.context, input.locale);
 
   const home = await lookAtPage(input, { url: input.siteUrl, page: "home" });
   if (isErr(home)) return home;
