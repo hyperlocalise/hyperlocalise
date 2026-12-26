@@ -142,9 +142,9 @@ export const aiUsageLabelsMessages = defineMessages({
     description: "AI usage detail: the project",
   },
   ai_dimension_task: {
-    id: "+Fi3NEta4Y",
-    defaultMessage: "Task",
-    description: "AI usage detail: the task",
+    id: "Wgn57racs9",
+    defaultMessage: "Job",
+    description: "AI usage detail: the job",
   },
   ai_dimension_automation: {
     id: "Vz+Pht0RPH",
@@ -179,9 +179,9 @@ export const aiUsageLabelsMessages = defineMessages({
       "AI key type: billing did not record which key was used, as on rows from before it did",
   },
   noneGroup: {
-    id: "1gkCz7B8Qb",
+    id: "HzPT0pULyw",
     defaultMessage: "None",
-    description: "AI usage group for calls without that detail, such as no task or no model",
+    description: "AI usage group for calls without that detail, such as no job or no model",
   },
   outsideProjects: {
     id: "B6JWhVWhYA",
@@ -189,9 +189,9 @@ export const aiUsageLabelsMessages = defineMessages({
     description: "AI usage group: calls tied to no project, such as chat",
   },
   noTask: {
-    id: "wCUR6X8Z7Z",
-    defaultMessage: "No task",
-    description: "AI usage group: calls on no task",
+    id: "OPRH1uHv6C",
+    defaultMessage: "No job",
+    description: "AI usage group: calls on no job",
   },
   noAutomation: {
     id: "CTzO+JUWTM",
@@ -209,14 +209,14 @@ export const aiUsageLabelsMessages = defineMessages({
     description: "AI usage group: calls made outside an Iris desktop app thread",
   },
   feature_translation_job_create: {
-    id: "AR3GmLE5U8",
-    defaultMessage: "Translation tasks",
-    description: "AI feature: a task translating content",
+    id: "KK1roj4/zb",
+    defaultMessage: "Translation jobs",
+    description: "AI feature: a job translating content",
   },
   feature_email_translation_job_create: {
-    id: "0l5RN3KDrD",
-    defaultMessage: "Translation tasks from email",
-    description: "AI feature: a task made from an emailed file",
+    id: "m/jMiXxZtG",
+    defaultMessage: "Translation jobs from email",
+    description: "AI feature: a job made from an emailed file",
   },
   feature_contentful_agent: {
     id: "Mod2wvXZ5N",
@@ -305,9 +305,9 @@ export const aiUsageLabelsMessages = defineMessages({
     description: "AI feature: reading the text of a scanned PDF so that it can be translated",
   },
   feature_agent_run_create: {
-    id: "hI8KYvfk45",
-    defaultMessage: "Connected TMS tasks",
-    description: "AI feature: AI runs on tasks from a connected translation management system",
+    id: "8vMSZVYCp5",
+    defaultMessage: "Connected TMS jobs",
+    description: "AI feature: AI runs on jobs from a connected translation management system",
   },
   feature_workspace_orchestrator: {
     id: "s0B+f3G8Yz",

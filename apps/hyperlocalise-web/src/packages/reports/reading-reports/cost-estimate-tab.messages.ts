@@ -16,27 +16,27 @@ import { defineMessages } from "react-intl";
 
 export const costEstimateTabMessages = defineMessages({
   chooseTasksTitle: {
-    id: "trS29lmrge",
-    defaultMessage: "Choose tasks to estimate",
-    description: "Shown on the cost estimate tab before any task is chosen",
+    id: "+zMbvJQ1JI",
+    defaultMessage: "Choose jobs to estimate",
+    description: "Shown on the cost estimate tab before any job is chosen",
   },
   chooseTasksDescription: {
-    id: "zdt5t48/02",
+    id: "PQIco55zAz",
     defaultMessage:
-      "Pick up to 50 tasks above, or choose one project to estimate all of it. The estimate covers every word, finished or not.",
+      "Pick up to 50 jobs above, or choose one project to estimate all of it. The estimate covers every word, finished or not.",
     description: "Explains how to start a cost estimate",
   },
   wholeProjectNote: {
-    id: "5CA5krT8sM",
+    id: "BPetmjHdhc",
     defaultMessage:
-      "The whole project: every string it holds now, in a task or not, priced by the project budget's rate card or the one chosen here. Pick tasks to price them by their own cards.",
-    description: "Line above a cost estimate of a whole project rather than chosen tasks",
+      "The whole project: every string it holds now, in a job or not, priced by the project budget's rate card or the one chosen here. Pick jobs to price them by their own cards.",
+    description: "Line above a cost estimate of a whole project rather than chosen jobs",
   },
   unitsInEstimate: {
-    id: "IJXB3q7bIj",
+    id: "h0d4LFILb/",
     defaultMessage: "{unit} in this estimate",
     description:
-      "Cost estimate card: every unit of the chosen tasks or project, finished or not, at every step",
+      "Cost estimate card: every unit of the chosen jobs or project, finished or not, at every step",
   },
   unitsForStep: {
     id: "LHcvKTa2yT",
@@ -50,15 +50,14 @@ export const costEstimateTabMessages = defineMessages({
     description: "Shown instead of a cost when no rate applies to any of the work",
   },
   wholeProjectCount: {
-    id: "d5JCHvYpif",
+    id: "Vqp2eUSSXy",
     defaultMessage: "The whole project",
-    description:
-      "In place of the task count under the units card when a whole project is estimated",
+    description: "In place of the job count under the units card when a whole project is estimated",
   },
   tasksCount: {
-    id: "GZKnztd4Eu",
-    defaultMessage: "{count, plural, one {# task} other {# tasks}}",
-    description: "How many tasks an estimate covers",
+    id: "u3tlmcZGiI",
+    defaultMessage: "{count, plural, one {# job} other {# jobs}}",
+    description: "How many jobs an estimate covers",
   },
   languagesCount: {
     id: "eYGVX6Qlp+",
@@ -66,10 +65,9 @@ export const costEstimateTabMessages = defineMessages({
     description: "How many languages an estimate covers",
   },
   unitsDetail: {
-    id: "a7g4EIMlNZ",
+    id: "KA+o3zscKb",
     defaultMessage: "{tasks}, {languages}, finished or not",
-    description:
-      "Detail under the units card: the counts of tasks and of languages, already worded",
+    description: "Detail under the units card: the counts of jobs and of languages, already worded",
   },
   weighted: {
     id: "twzYauR4y5",
@@ -82,9 +80,9 @@ export const costEstimateTabMessages = defineMessages({
     description: "Detail under the weighted units card",
   },
   estimatedCost: {
-    id: "R9KGmh3yua",
+    id: "3wsSR5ikUG",
     defaultMessage: "Estimated cost",
-    description: "Estimate card: what the chosen tasks will cost",
+    description: "Estimate card: what the chosen jobs will cost",
   },
   estimatedCostDetail: {
     id: "vDhrUq0hWX",
@@ -99,8 +97,8 @@ export const costEstimateTabMessages = defineMessages({
       "Detail under the estimated cost card when rows are priced by more than one rate card",
   },
   estimatedCostNoCard: {
-    id: "Hn0nYW2Eoc",
-    defaultMessage: "Task and budget rates · translation and review",
+    id: "eJcZbKn0sR",
+    defaultMessage: "Job and budget rates · translation and review",
     description: "Detail under the estimated cost card when no rate card is chosen",
   },
   incomplete: {
@@ -170,9 +168,9 @@ export const costEstimateTabMessages = defineMessages({
     description: "Plural noun: hours",
   },
   noEstimate: {
-    id: "cUjIt05HlY",
+    id: "7cDOxa2zYI",
     defaultMessage: "No time estimate",
-    description: "Shown when an hourly line's task has no time estimate",
+    description: "Shown when an hourly line's job has no time estimate",
   },
   noRateNote: {
     id: "gDpBbPZdyc",
@@ -201,9 +199,9 @@ export const costEstimateTabMessages = defineMessages({
       "Rate card cell: a rate card's name, then why that card applies to the row, such as Agency B · budget",
   },
   pricedBy_task: {
-    id: "clvzZNjf5F",
-    defaultMessage: "task",
-    description: "Why a card applies to a row: it is the task's own rate card",
+    id: "QDTP6GIF/O",
+    defaultMessage: "job",
+    description: "Why a card applies to a row: it is the job's own rate card",
   },
   pricedBy_budget: {
     id: "ERxDR4qEWS",
@@ -221,26 +219,26 @@ export const costEstimateTabMessages = defineMessages({
     description: "Rate card cell when no rate card applies to the row",
   },
   fixedFees: {
-    id: "uCFqHd7i8y",
+    id: "0OBh0JhSFN",
     defaultMessage: "Fixed fees",
-    description: "Heading of the list of tasks priced at a fixed fee",
+    description: "Heading of the list of jobs priced at a fixed fee",
   },
   fixedFeesLeftOut: {
-    id: "EBmQpNhtBF",
+    id: "kOnjCIBwS/",
     defaultMessage:
-      "{count, plural, one {# fixed fee belongs to a whole task, not a language, so it is left out while a language is chosen.} other {# fixed fees belong to whole tasks, not languages, so they are left out while a language is chosen.}}",
+      "{count, plural, one {# fixed fee belongs to a whole job, not a language, so it is left out while a language is chosen.} other {# fixed fees belong to whole jobs, not languages, so they are left out while a language is chosen.}}",
     description: "Note when fixed fees are left out under a language filter",
   },
   unestimatedNote: {
-    id: "9OTiPECmGp",
-    defaultMessage: "Hourly work on a task with no time estimate is left out of the cost.",
+    id: "iSTwVp8tQ/",
+    defaultMessage: "Hourly work on a job with no time estimate is left out of the cost.",
     description: "Note when an hourly line has no time estimate",
   },
   pricingOrder: {
-    id: "4yXMx8Oi07",
+    id: "Q1SzUuGoRb",
     defaultMessage:
-      "A task's own rate card comes first, then its project budget's rate card, then the one chosen here. The first card found prices every language.",
-    description: "Note on which rate prices each task",
+      "A job's own rate card comes first, then its project budget's rate card, then the one chosen here. The first card found prices every language.",
+    description: "Note on which rate prices each job",
   },
   uncountedNote: {
     id: "nkP88FjStD",

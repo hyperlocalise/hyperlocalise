@@ -16,9 +16,9 @@ import { defineMessages } from "react-intl";
 
 export const rateTextMessages = defineMessages({
   fixedFee: {
-    id: "LN9F71LX3/",
+    id: "TgstUdiWT1",
     defaultMessage: "Fixed fee",
-    description: "Shown instead of a rate when the task has a fixed price",
+    description: "Shown instead of a rate when the job has a fixed price",
   },
   noRate: {
     id: "xC5/Uw5o1W",
