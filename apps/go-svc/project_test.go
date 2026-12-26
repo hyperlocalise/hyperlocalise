@@ -472,6 +472,12 @@ func TestParseProjectFilesQuery(t *testing.T) {
 		locale: "fr-FR",
 	}, searchAndLocale)
 
+	for value, skip := range map[string]bool{"": false, "true": false, "false": true} {
+		query, parseErr := parseProjectFilesQuery(url.Values{"readiness": {value}})
+		require.NoError(t, parseErr, value)
+		require.Equal(t, skip, query.skipReadiness, value)
+	}
+
 	for _, values := range []url.Values{
 		{"origin": {"provider"}},
 		{"resourceType": {"key"}},
@@ -509,6 +515,7 @@ func TestParseProjectFilesQuery(t *testing.T) {
 		{"syncState": {strings.Repeat("z", 65)}},
 		{"branch": {""}},
 		{"branch": {strings.Repeat("b", 257)}},
+		{"readiness": {"no"}},
 	} {
 		_, parseErr := parseProjectFilesQuery(values)
 		require.Error(t, parseErr, values.Encode())

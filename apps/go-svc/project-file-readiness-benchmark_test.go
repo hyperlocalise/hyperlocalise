@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -74,6 +75,19 @@ func BenchmarkDatabaseFileLists(b *testing.B) {
 			require.NoError(b, err)
 		}
 		check(b, files)
+	})
+	b.Run("project without readiness", func(b *testing.B) {
+		query, err := parseProjectFilesQuery(url.Values{"readiness": {"false"}})
+		require.NoError(b, err)
+		var raw json.RawMessage
+		for b.Loop() {
+			raw, err = api.files(b.Context(), actor, projectID, query)
+			require.NoError(b, err)
+		}
+		var files []map[string]any
+		require.NoError(b, json.Unmarshal(raw, &files))
+		require.Len(b, files, readinessBenchmarkFiles)
+		require.NotContains(b, files[0], "localeReadiness")
 	})
 	b.Run("workspace", func(b *testing.B) {
 		query, err := parseWorkspaceFilesQuery(map[string][]string{"projectId": {projectID}})
