@@ -154,6 +154,7 @@ func (api *irisGenerationAPI) scope(w http.ResponseWriter, r *http.Request) (iri
 			writeJSON(w, access.Status, map[string]string{"error": access.Code, "message": access.Message})
 			return irisOrgScope{}, false
 		}
+		logRequestFailure(r, "iris_generation_resolve_workspace_failed", "authorize", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal_error", "message": "Could not resolve the workspace"})
 		return irisOrgScope{}, false
 	}
@@ -600,6 +601,7 @@ func (api *irisGenerationAPI) createUpload(w http.ResponseWriter, r *http.Reques
 	}
 	signer, _, err := api.presigner(r.Context())
 	if err != nil {
+		logRequestFailure(r, "iris_generation_presign_failed", "upload", err)
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "object_storage_not_configured", "message": "S3 object storage is not configured"})
 		return
 	}
@@ -743,6 +745,9 @@ func (api *irisGenerationAPI) getJob(w http.ResponseWriter, r *http.Request) {
 	jobID := strings.TrimSpace(r.PathValue("jobId"))
 	job, err := api.loadJob(r.Context(), scope.OrganizationID, jobID)
 	if err != nil {
+		if !errors.Is(err, objectstore.ErrNotFound) {
+			logRequestFailure(r, "iris_generation_load_job_failed", "load", err)
+		}
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "job_not_found", "message": "Job not found"})
 		return
 	}
@@ -758,11 +763,15 @@ func (api *irisGenerationAPI) cancelJob(w http.ResponseWriter, r *http.Request) 
 	jobID := strings.TrimSpace(r.PathValue("jobId"))
 	job, err := api.loadJob(r.Context(), scope.OrganizationID, jobID)
 	if err != nil {
+		if !errors.Is(err, objectstore.ErrNotFound) {
+			logRequestFailure(r, "iris_generation_load_job_failed", "load", err)
+		}
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "job_not_found", "message": "Job not found"})
 		return
 	}
 	if job.Status == "queued" || job.Status == "running" {
 		if err := api.requestCancel(r.Context(), job.OrgID, job.ID); err != nil {
+			logRequestFailure(r, "iris_generation_cancel_failed", "cancel", err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal_error", "message": "Could not cancel the job"})
 			return
 		}
@@ -772,6 +781,7 @@ func (api *irisGenerationAPI) cancelJob(w http.ResponseWriter, r *http.Request) 
 		job.Error = &irisJobError{Code: "CANCELED", Message: "The generation was canceled."}
 		job.ETARemainingSeconds = nil
 		if err := api.saveJob(r.Context(), job); err != nil {
+			logRequestFailure(r, "iris_generation_cancel_failed", "cancel", err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal_error", "message": "Could not cancel the job"})
 			return
 		}
