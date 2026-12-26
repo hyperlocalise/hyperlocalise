@@ -420,7 +420,7 @@ func QualityFromAnswer(answer aisdk.Answer, levels int) (float64, bool) {
 func expectedLevel(answer aisdk.Answer, levels int) (float64, bool) {
 	if len(answer.Probabilities) > 0 {
 		total, weight := 0.0, 0.0
-		for i := 0; i < levels; i++ {
+		for i := range levels {
 			p, ok := answer.Probabilities[fmt.Sprint(i)]
 			if !ok {
 				continue

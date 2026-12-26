@@ -10,6 +10,7 @@ package runsvc
 
 import (
 	"errors"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -160,9 +161,7 @@ func (r *runResults) recordFlush(targetPath, targetLocale string, entries map[st
 		return
 	}
 	record := flushRecord{entries: make(map[string]string, len(entries)), fallback: make(map[string]bool, len(fallbackKeys))}
-	for key, value := range entries {
-		record.entries[key] = value
-	}
+	maps.Copy(record.entries, entries)
 	for _, key := range fallbackKeys {
 		record.fallback[key] = true
 	}

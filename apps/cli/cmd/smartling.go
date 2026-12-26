@@ -587,7 +587,7 @@ func smartlingPathUnderDirectory(dir, relative string) (string, error) {
 	if rel == "" {
 		return "", fmt.Errorf("smartling download: empty file path")
 	}
-	for _, part := range strings.Split(rel, "/") {
+	for part := range strings.SplitSeq(rel, "/") {
 		if part == "" || part == "." || part == ".." {
 			return "", fmt.Errorf("smartling download: file uri %q is not a safe relative path", relative)
 		}
@@ -619,7 +619,7 @@ func rejectSmartlingSymlinkInPath(root, dest string) error {
 		return fmt.Errorf("smartling download: file uri is not a safe relative path")
 	}
 	current := root
-	for _, part := range strings.Split(rel, string(os.PathSeparator)) {
+	for part := range strings.SplitSeq(rel, string(os.PathSeparator)) {
 		if part == "" || part == "." {
 			continue
 		}
@@ -867,8 +867,8 @@ func writeSmartlingDownloadedFileAtomic(action, path string, content []byte, per
 }
 
 func removeSmartlingDownloadedTranslationOutputs(paths []string) {
-	for i := len(paths) - 1; i >= 0; i-- {
-		_ = os.Remove(paths[i])
+	for _, path := range slices.Backward(paths) {
+		_ = os.Remove(path)
 	}
 }
 

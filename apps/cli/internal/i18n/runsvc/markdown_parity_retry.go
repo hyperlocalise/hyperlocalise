@@ -67,7 +67,7 @@ func (s *Service) retryMarkdownASTParityScope(ctx context.Context, in *markdownP
 	fixCtx := markdownParityFixContext(parityMsgs)
 	mismatches := len(parityMsgs)
 	var lastMarshalErr error
-	for pass := 0; pass < markdownParityScopeMaxPasses; pass++ {
+	for range markdownParityScopeMaxPasses {
 		retry, err := s.markdownParityCulprits(targetPath, output, llmTasks, mismatches)
 		if err != nil {
 			return err

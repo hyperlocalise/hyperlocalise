@@ -992,10 +992,3 @@ func dedupAdjacent(items []string) []string {
 func round3(v float64) float64 {
 	return math.Round(v*1000) / 1000
 }
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}

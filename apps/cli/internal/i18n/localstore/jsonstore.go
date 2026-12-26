@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -270,10 +271,8 @@ func (s *JSONStore) validateWritableLocale(locale string) error {
 	if locale == s.cfg.Locales.Source {
 		return nil
 	}
-	for _, target := range s.cfg.Locales.Targets {
-		if locale == target {
-			return nil
-		}
+	if slices.Contains(s.cfg.Locales.Targets, locale) {
+		return nil
 	}
 	return fmt.Errorf("apply pull: remote locale %q is not configured", locale)
 }
