@@ -388,7 +388,7 @@ func captureFailingPatRevokedLogs(t *testing.T) *bytes.Buffer {
 func requirePatAuditFailureLogged(t *testing.T, logs string, organizationID, tokenID string) {
 	t.Helper()
 	var found map[string]any
-	for _, line := range strings.Split(strings.TrimSpace(logs), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(logs), "\n") {
 		var entry map[string]any
 		if json.Unmarshal([]byte(line), &entry) == nil && entry["msg"] == "pat_audit_emit_failed" {
 			found = entry

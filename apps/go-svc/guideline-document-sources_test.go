@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -78,10 +79,8 @@ func (n *notionWorkspace) Do(req *http.Request) (*http.Response, error) {
 		}
 	}
 	canOpen := func(page *notionTestPage) bool {
-		for _, allowed := range page.sharedWith {
-			if allowed == token {
-				return true
-			}
+		if slices.Contains(page.sharedWith, token) {
+			return true
 		}
 		return len(page.sharedWith) == 0
 	}

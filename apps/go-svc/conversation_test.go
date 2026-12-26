@@ -161,11 +161,11 @@ func TestConversationReadsShape(t *testing.T) {
 	projectID := f.scope.ProjectID
 	conversationID := mustConversation(t, f.scope, conversationSeed{title: "Translate docs", projectID: &projectID})
 	userMessageID := mustConversationMessage(t, f.scope, conversationID, conversationMessageSeed{
-		text: "Please translate", senderEmail: ptr("first@example.com"),
-		attachments: ptr(`[{"id":"file_1","filename":"en.json","contentType":"application/json","url":"/api/orgs/acme/files/file_1"}]`),
+		text: "Please translate", senderEmail: new("first@example.com"),
+		attachments: new(`[{"id":"file_1","filename":"en.json","contentType":"application/json","url":"/api/orgs/acme/files/file_1"}]`),
 	})
 	agentMessageID := mustConversationMessage(t, f.scope, conversationID, conversationMessageSeed{
-		senderType: "agent", text: "Done", parts: ptr(`[{"type":"tool-translate","input":{}},{"type":"text","text":"Done"}]`),
+		senderType: "agent", text: "Done", parts: new(`[{"type":"tool-translate","input":{}},{"type":"text","text":"Done"}]`),
 		createdAt: conversationTestBase.Add(time.Second),
 	})
 	translationJobID := mustConversationJob(t, f.scope, f.scope.OrganizationID, conversationID, &projectID, conversationTestBase)
@@ -306,7 +306,7 @@ func TestConversationReadsTeamAccess(t *testing.T) {
 		ownedLive := mustConversation(t, f.scope, conversationSeed{projectID: &liveProject})
 		mustConversationMessage(t, f.scope, ownedLive, conversationMessageSeed{text: "hi", senderEmail: &f.email})
 		someoneElse := mustConversation(t, f.scope, conversationSeed{})
-		mustConversationMessage(t, f.scope, someoneElse, conversationMessageSeed{text: "hi", senderEmail: ptr("other@example.com")})
+		mustConversationMessage(t, f.scope, someoneElse, conversationMessageSeed{text: "hi", senderEmail: new("other@example.com")})
 		agentOnly := mustConversation(t, f.scope, conversationSeed{})
 		mustConversationMessage(t, f.scope, agentOnly, conversationMessageSeed{senderType: "agent", text: "hi", senderEmail: &f.email})
 		otherSource := mustConversation(t, f.scope, conversationSeed{source: "email_agent"})
@@ -357,7 +357,7 @@ func TestConversationReadsTeamAccess(t *testing.T) {
 			requireVisible(t, f, mustConversation(t, f.scope, conversationSeed{projectID: &projectID}), true)
 			requireVisible(t, f, mustConversation(t, f.scope, conversationSeed{source: "github_agent"}), true)
 			someoneElses := mustConversation(t, f.scope, conversationSeed{})
-			mustConversationMessage(t, f.scope, someoneElses, conversationMessageSeed{text: "hi", senderEmail: ptr("other@example.com")})
+			mustConversationMessage(t, f.scope, someoneElses, conversationMessageSeed{text: "hi", senderEmail: new("other@example.com")})
 			requireVisible(t, f, someoneElses, true)
 		})
 	}
@@ -478,8 +478,8 @@ func TestConversationListParticipantAndLastMessage(t *testing.T) {
 	at := func(seconds int) time.Time { return conversationTestBase.Add(time.Duration(seconds) * time.Second) }
 	thread := mustConversation(t, f.scope, conversationSeed{lastMessageAt: at(30)})
 	mustConversationMessage(t, f.scope, thread, conversationMessageSeed{senderType: "agent", text: "greeting", createdAt: at(1)})
-	mustConversationMessage(t, f.scope, thread, conversationMessageSeed{text: "first", senderEmail: ptr("first@example.com"), createdAt: at(2)})
-	mustConversationMessage(t, f.scope, thread, conversationMessageSeed{text: "second", senderEmail: ptr("second@example.com"), createdAt: at(3)})
+	mustConversationMessage(t, f.scope, thread, conversationMessageSeed{text: "first", senderEmail: new("first@example.com"), createdAt: at(2)})
+	mustConversationMessage(t, f.scope, thread, conversationMessageSeed{text: "second", senderEmail: new("second@example.com"), createdAt: at(3)})
 	mustConversationMessage(t, f.scope, thread, conversationMessageSeed{senderType: "agent", text: "latest", createdAt: at(4)})
 	agentOnly := mustConversation(t, f.scope, conversationSeed{lastMessageAt: at(20)})
 	mustConversationMessage(t, f.scope, agentOnly, conversationMessageSeed{senderType: "agent", text: "only agent", createdAt: at(1)})
@@ -495,7 +495,7 @@ func TestConversationListParticipantAndLastMessage(t *testing.T) {
 	require.NoError(t, json.Unmarshal(f.get(t, "").Body.Bytes(), &body))
 	require.Len(t, body.Conversations, 3)
 	require.Equal(t, thread, body.Conversations[0].ID)
-	require.Equal(t, ptr("first@example.com"), body.Conversations[0].ParticipantEmail)
+	require.Equal(t, new("first@example.com"), body.Conversations[0].ParticipantEmail)
 	require.JSONEq(t, `{"text":"latest","senderType":"agent","createdAt":"2026-03-04T05:06:11.891Z"}`, string(body.Conversations[0].LastMessage))
 	require.Equal(t, agentOnly, body.Conversations[1].ID)
 	require.Nil(t, body.Conversations[1].ParticipantEmail)
@@ -549,7 +549,7 @@ func TestConversationReadsSanitizeByRole(t *testing.T) {
 			conversationID := mustConversation(t, f.scope, conversationSeed{})
 			mustConversationMessage(t, f.scope, conversationID, conversationMessageSeed{text: "hello", senderEmail: &f.email})
 			mustConversationMessage(t, f.scope, conversationID, conversationMessageSeed{
-				senderType: "agent", text: "secret plan\nvisible", parts: ptr(parts), createdAt: conversationTestBase.Add(time.Second),
+				senderType: "agent", text: "secret plan\nvisible", parts: new(parts), createdAt: conversationTestBase.Add(time.Second),
 			})
 
 			for _, suffix := range []string{"", "/messages"} {

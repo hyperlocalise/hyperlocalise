@@ -141,7 +141,7 @@ func TestEditorCatTmBestMatchesSkipsWordSearchForExactMatches(t *testing.T) {
 	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Save changes", "Enregistrer")
 	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Delete this file", "Supprimer ce fichier")
 	pool, statements := testenv.PoolWithConnections(t, 1)
-	api := &editorCatAPI{editorCatCore: editorCatCore{Pool: pool}}
+	api := &editorCatAPI{Pool: pool}
 	actor := editorCatActor{}
 	actor.OrganizationID = scope.OrganizationID
 	project := editorCatProject{ID: scope.ProjectID, Source: "native"}

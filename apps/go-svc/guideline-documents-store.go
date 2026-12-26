@@ -112,7 +112,7 @@ func guidelineOptionalText(value pgtype.Text) *string {
 	if !value.Valid {
 		return nil
 	}
-	return stringPointer(value.String)
+	return new(value.String)
 }
 
 // projectFilter matches org-scoped documents. project_id is deprecated and

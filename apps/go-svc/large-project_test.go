@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -137,6 +138,42 @@ func TestOpeningAListTakesFewRoundTrips(t *testing.T) {
 			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		})
 		require.LessOrEqual(t, count.RoundTrips, maxRoundTripsForAList, query)
+	}
+}
+
+// A page far from the start is found another way, and must continue where the page before it ended.
+func TestDeepPageContinuesTheList(t *testing.T) {
+	const stringCount, overlap = editorCatDeepOffset + 30, 20
+	for _, shape := range []struct {
+		name, sourcePath string
+		inFile           int
+	}{
+		{"all files", "*", stringsPerFile},
+		{"one file", "files/0.json", stringCount},
+	} {
+		t.Run(shape.name, func(t *testing.T) {
+			editor, scope := editorCatTestAPI(t, "admin")
+			seedLargeProjectFiles(t, scope, stringCount, shape.inFile)
+			page := func(offset int) (keys []string, total int) {
+				rec := editorCatRequestScope(editor, scope, http.MethodGet,
+					editorListPath(scope, fmt.Sprintf("sourcePath=%s&limit=50&offset=%d", shape.sourcePath, offset), stringCount), "")
+				require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+				var body struct {
+					ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+				}
+				require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+				for _, segment := range body.ContentEditorQueue.Segments {
+					keys = append(keys, segment.Key)
+				}
+				return keys, body.ContentEditorQueue.Pagination.TotalCount
+			}
+			before, total := page(editorCatDeepOffset - overlap)
+			require.Len(t, before, 50)
+			require.Equal(t, stringCount, total)
+			deep, total := page(editorCatDeepOffset)
+			require.Equal(t, before[overlap:], deep)
+			require.Equal(t, stringCount, total)
+		})
 	}
 }
 

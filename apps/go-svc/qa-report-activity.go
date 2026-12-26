@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
 	"sort"
 
@@ -81,9 +82,7 @@ func (activity qaSegmentActivity) payload(extra map[string]any) map[string]any {
 	if activity.findingCount > 1 {
 		payload["itemCount"] = activity.findingCount
 	}
-	for key, value := range extra {
-		payload[key] = value
-	}
+	maps.Copy(payload, extra)
 	return payload
 }
 

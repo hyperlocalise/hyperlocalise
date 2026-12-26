@@ -202,7 +202,8 @@ func TestHarmoniaTaskMarks(t *testing.T) {
 	check("a vendor team's task", true, false, func() {
 		exec(`insert into job_audience_entries (organization_id, job_id, kind, team_id) values ($1, $2, 'team', $3)`, f.scope.OrganizationID, managed, vendors)
 	})
-	check("whose manager they become", false, true, func() {
+	// Who may see a task depends on the teams, so every change to a team moves the workspace's mark too.
+	check("whose manager they become", true, true, func() {
 		exec(`update team_memberships set role = 'manager' where team_id = $1 and user_id = $2`, vendors, f.scope.UserID)
 	})
 	check("a due date of it", true, true, func() { exec(`update jobs set due_at = now() where id = $1`, managed) })

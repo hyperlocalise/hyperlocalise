@@ -121,8 +121,7 @@ func (s *smartling) SaveTranslations(ctx context.Context, projectID, fileID, loc
 	}
 	content, err := smartlingImportFile(fileType, path, source, values, locale)
 	if err != nil {
-		var refused *ProviderError
-		if errors.As(err, &refused) {
+		if _, ok := errors.AsType[*ProviderError](err); ok {
 			return nil, err
 		}
 		return nil, &ProviderError{Status: http.StatusUnprocessableEntity, Message: "These translations could not be written in the file's format"}

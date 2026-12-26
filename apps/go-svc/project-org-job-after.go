@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -233,9 +234,7 @@ func (api *projectAPI) orgJobAfterHandler(r *http.Request, actor projectActor) (
 	}
 
 	extra := map[string]any{"changedFields": []string{"afterJobId"}}
-	for key, value := range taskStepExtra(task.TaskStep) {
-		extra[key] = value
-	}
+	maps.Copy(extra, taskStepExtra(task.TaskStep))
 	api.publishJobActivity(ctx, actor, "job_updated", task.ID, task.Kind, task.ProjectID, extra)
 	if status == "waiting_for_review" && task.Status == "queued" && task.AssignmentMode == "auto" && task.OwnerUserID == nil {
 		// An `auto` task is given out when it opens, as openWaitingTasks does.

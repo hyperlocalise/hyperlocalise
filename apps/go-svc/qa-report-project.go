@@ -598,14 +598,15 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 		from:  `scan lr`,
 		matches: func(alias string) string {
 			f := alias + "."
-			filterSQL := f + "organization_id = $1 and " + f + "project_id = $2"
+			var filterSQL strings.Builder
+			filterSQL.WriteString(f + "organization_id = $1 and " + f + "project_id = $2")
 			for _, condition := range conditions {
-				filterSQL += " and " + f + fmt.Sprintf(condition.sql, condition.arg)
+				filterSQL.WriteString(" and " + f + fmt.Sprintf(condition.sql, condition.arg))
 			}
 			if searchN > 0 {
-				filterSQL += " and " + qaFindingSearchSQL(f, searchN)
+				filterSQL.WriteString(" and " + qaFindingSearchSQL(f, searchN))
 			}
-			return filterSQL
+			return filterSQL.String()
 		},
 		args: filters,
 	}

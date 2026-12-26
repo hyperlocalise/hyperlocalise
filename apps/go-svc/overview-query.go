@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -127,7 +128,7 @@ func fillOverviewDailySeries(rows []overviewDayCount, now time.Time) []int {
 	}
 	series := make([]int, overviewLookbackDays)
 	start := time.Date(now.UTC().Year(), now.UTC().Month(), now.UTC().Day(), 0, 0, 0, 0, time.UTC)
-	for i := 0; i < overviewLookbackDays; i++ {
+	for i := range overviewLookbackDays {
 		day := start.AddDate(0, 0, i-(overviewLookbackDays-1))
 		series[i] = counts[overviewUTCDayKey(day)]
 	}
@@ -399,8 +400,8 @@ func overviewDisplayFilename(filename string) string {
 	normalized := strings.ReplaceAll(trimmed, "\\", "/")
 	if overviewLooksInternalStorage(normalized) {
 		parts := strings.Split(normalized, "/")
-		for i := len(parts) - 1; i >= 0; i-- {
-			part := strings.TrimSpace(parts[i])
+		for _, part := range slices.Backward(parts) {
+			part := strings.TrimSpace(part)
 			if part != "" && !overviewLooksInternalFileID(part) {
 				return part
 			}

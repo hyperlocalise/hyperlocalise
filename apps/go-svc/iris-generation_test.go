@@ -367,7 +367,7 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 		provider := &stubIrisProvider{outputs: []irisProviderOutput{{
 			Bytes: []byte("png-bytes"), Filename: "image.png", ContentType: "image/png",
 		}}}
-		store := failingPrefixStore{presigningMemory: presigningMemory{Store: memory.New()}, failPrefix: "/idempotency/"}
+		store := failingPrefixStore{Store: memory.New(), failPrefix: "/idempotency/"}
 		reg, err := objectstore.NewRegistry("s3-files", map[string]objectstore.Store{"s3-files": store})
 		require.NoError(t, err)
 		api := &irisGenerationAPI{

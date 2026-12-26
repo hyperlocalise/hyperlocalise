@@ -144,7 +144,10 @@ type Change struct {
 	// ResetFamily is what a reset marker covers. A marker that is Deleted, or has no family, covers
 	// everything in its scope.
 	ResetFamily Family
-	OperationID string
+	// ResetFileIDs and ResetLocales are the files and languages a reset marker covers, or nil for any.
+	ResetFileIDs []string
+	ResetLocales []string
+	OperationID  string
 	// Age is how long before this read the change's transaction started.
 	Age time.Duration
 	// Actor is nil when the writer did not tag its transaction and wrote no translation revision.
@@ -705,6 +708,9 @@ func scopes(subscriptions []*Subscription) (projects, organizations, topics []st
 // changesSQL reads the changes of the transactions that the cursor $3 does not see, for the projects
 // $1, the organizations $2 and the topics $4. Attribution comes from the writer's sync tags, or else
 // from the translation revision the same transaction wrote for the same row.
+//
+// What a reset marker covers is read through to_jsonb, which gives null for a column that is not
+// there: this service may be deployed before the migration that adds them (0370).
 const changesSQL = `
 SELECT c.seq, c.txid::text::bigint AS txid, c.organization_id::text, coalesce(c.project_id, ''),
 	coalesce(c.branch_name, ''), c.entity_kind, coalesce(c.entity_id::text, ''),
@@ -712,7 +718,9 @@ SELECT c.seq, c.txid::text::bigint AS txid, c.organization_id::text, coalesce(c.
 	c.deleted, coalesce(c.topic, ''), c.reset_family, coalesce(c.operation_id, ''),
 	greatest(extract(epoch FROM clock_timestamp() - c.created_at), 0)::float8,
 	CASE WHEN c.actor_kind IS NOT NULL THEN c.actor_kind ELSE r.actor_kind END,
-	CASE WHEN c.actor_kind IS NOT NULL THEN c.actor_user_id::text ELSE r.actor_user_id::text END
+	CASE WHEN c.actor_kind IS NOT NULL THEN c.actor_user_id::text ELSE r.actor_user_id::text END,
+	CASE WHEN c.entity_kind = 'reset' THEN to_jsonb(c)->'reset_file_ids' END,
+	CASE WHEN c.entity_kind = 'reset' THEN to_jsonb(c)->'reset_locales' END
 FROM sync_changes c
 LEFT JOIN LATERAL (
 	SELECT r.actor_kind, r.actor_user_id
@@ -747,7 +755,8 @@ func scanChange(rows pgx.Rows, before ...any) (Change, error) {
 	var actorKind, actorUserID *string
 	var ageSeconds float64
 	if err := rows.Scan(append(before, &c.Seq, &c.Txid, &c.OrganizationID, &c.ProjectID, &c.Branch, &kind, &c.EntityID,
-		&c.KeyID, &c.Locale, &c.Version, &c.Deleted, &c.Topic, &c.ResetFamily, &c.OperationID, &ageSeconds, &actorKind, &actorUserID)...); err != nil {
+		&c.KeyID, &c.Locale, &c.Version, &c.Deleted, &c.Topic, &c.ResetFamily, &c.OperationID, &ageSeconds, &actorKind, &actorUserID,
+		&c.ResetFileIDs, &c.ResetLocales)...); err != nil {
 		return Change{}, err
 	}
 	c.Kind = EntityKind(kind)

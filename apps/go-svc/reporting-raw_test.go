@@ -37,8 +37,8 @@ func seedReportingRaw(t *testing.T) reportingRawFixture {
             where id = $1`, job, due, completed, locales)
 		return job
 	}
-	f.translate = task("task_a", "translation", "succeeded", "", "2026-06-05T00:00:00Z", some("2026-06-04T10:00:00Z"), `["fr-FR", "de-DE"]`)
-	f.postEdit = task("task_b", "proofread", "succeeded", "edit", "2026-06-05T00:00:00Z", some("2026-06-06T00:00:00Z"), `["fr-FR"]`)
+	f.translate = task("task_a", "translation", "succeeded", "", "2026-06-05T00:00:00Z", new("2026-06-04T10:00:00Z"), `["fr-FR", "de-DE"]`)
+	f.postEdit = task("task_b", "proofread", "succeeded", "edit", "2026-06-05T00:00:00Z", new("2026-06-06T00:00:00Z"), `["fr-FR"]`)
 	f.failed = task("task_e", "proofread", "failed", "", "2026-06-08T00:00:00Z", nil, `["de-DE"]`)
 	f.overdue = task("task_c", "proofread", "running", "", "2026-06-10T00:00:00Z", nil, `["de-DE"]`)
 	f.pending = task("task_d", "proofread", "waiting_for_review", "", "2026-06-15T23:00:00Z", nil, `["fr-FR"]`)

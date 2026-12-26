@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -99,8 +100,7 @@ func (h *handler) refreshDomainOverview(r *http.Request, actor workspaceActor) (
 		if errors.Is(err, context.Canceled) {
 			return nil, 0, err
 		}
-		var databaseErr *domainOverviewDatabaseError
-		if errors.As(err, &databaseErr) {
+		if _, ok := errors.AsType[*domainOverviewDatabaseError](err); ok {
 			return nil, 0, workspaceFailure(500, "domain_overview_data_unavailable", "Tracked keyword data is temporarily unavailable.")
 		}
 		return nil, 0, researchProviderError(err)
@@ -124,10 +124,8 @@ func overviewMarket(domain linkedDomainRecord, requested string) (researchMarket
 	if !ok {
 		return researchMarket{}, workspaceFailure(400, "market_not_found", "Unknown research market.")
 	}
-	for _, id := range marketIDs {
-		if id == market.ID {
-			return market, nil
-		}
+	if slices.Contains(marketIDs, market.ID) {
+		return market, nil
 	}
 	return researchMarket{}, workspaceFailure(400, "market_not_enabled", "This market is not enabled for the domain.")
 }

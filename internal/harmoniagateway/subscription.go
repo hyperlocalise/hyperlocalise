@@ -297,14 +297,18 @@ func (s *subscription) start(requestID uint64, cursor string) (string, bool) {
 		}
 		return snapshot, true
 	}
-	var pending *harmoniav1.Snapshot
+	var pending *snapshotPage
+	send := func(page *snapshotPage, rest *harmoniav1.Snapshot) bool {
+		rest.SubscriptionId = s.id
+		return s.c.sendFrame(s.ctx, frame{snapshot: &sharedSnapshot{requestID: requestID, page: page, rest: rest}})
+	}
 	ctx, finish := g.cfg.StartSpan(s.ctx, "harmonia.snapshot")
-	snapshot, err := g.readSnapshot(ctx, s.source, s.scope, func(records []*harmoniav1.Record) error {
-		if pending != nil && !s.send(snapshotMessage(requestID, pending)) {
+	snapshot, err := g.shareSnapshot(ctx, s.source, s.scope, s.c.format, func(page *snapshotPage) error {
+		if pending != nil && !send(pending, &harmoniav1.Snapshot{}) {
 			return context.Canceled
 		}
-		pending = &harmoniav1.Snapshot{SubscriptionId: s.id, Records: records}
-		s.snapshot.add(pending)
+		pending = page
+		s.snapshot.addPage(page)
 		return nil
 	})
 	finish(err)
@@ -322,12 +326,10 @@ func (s *subscription) start(requestID uint64, cursor string) (string, bool) {
 		return "", false
 	}
 	if pending == nil {
-		pending = &harmoniav1.Snapshot{SubscriptionId: s.id}
+		pending = &snapshotPage{}
 	}
-	pending.Complete = true
-	pending.Cursor = encoded
 	g.measureSnapshot(s.snapshot)
-	return snapshot, s.send(snapshotMessage(requestID, pending))
+	return snapshot, send(pending, &harmoniav1.Snapshot{Complete: true, Cursor: encoded})
 }
 
 // failFeed ends the subscription for a feed error: a Reset for a cursor the feed cannot serve,

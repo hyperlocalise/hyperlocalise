@@ -11,16 +11,14 @@ import (
 type organizationMembershipLookup = publicauth.MembershipLookup
 
 func mapOrganizationAccessError(err error, fail func(status int, code, message string) error) error {
-	var access *publicauth.AccessError
-	if errors.As(err, &access) {
+	if access, ok := errors.AsType[*publicauth.AccessError](err); ok {
 		return fail(access.Status, access.Code, access.Message)
 	}
 	return err
 }
 
 func mapOrganizationAccessCode(err error, fail func(status int, code string) error) error {
-	var access *publicauth.AccessError
-	if errors.As(err, &access) {
+	if access, ok := errors.AsType[*publicauth.AccessError](err); ok {
 		return fail(access.Status, access.Code)
 	}
 	return err

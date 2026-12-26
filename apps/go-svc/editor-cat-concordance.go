@@ -315,7 +315,7 @@ func filterEditorCatActivityEventTypes(allowed []string, requested []string) ([]
 	selected := make([]string, 0, len(allowed))
 	seen := map[string]bool{}
 	for _, raw := range requested {
-		for _, part := range strings.Split(raw, ",") {
+		for part := range strings.SplitSeq(raw, ",") {
 			eventType := trimEditorCat(part)
 			if eventType == "" {
 				continue

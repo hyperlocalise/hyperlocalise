@@ -105,7 +105,7 @@ func editorCatNextUntranslatedSQL(scope editorCatQueueScope, query editorCatQueu
         )
         select k.id, k.position
         from (
-            select id, is_hidden, group_identity, row_number() over (order by queue_rank) - 1 as position
+            select id, is_hidden, group_identity, row_number() over (order by ` + order.byColumns() + `) - 1 as position
             from matched
             where group_rank = 1
         ) k
@@ -117,8 +117,8 @@ func editorCatNextUntranslatedSQL(scope editorCatQueueScope, query editorCatQueu
 	return `
         select k.id, k.position
         from (
-            select k.id, k.is_hidden, row_number() over (order by ` + order + `) - 1 as position
-            from project_translation_keys k` + scope.join + `
+            select k.id, k.is_hidden, row_number() over (order by ` + order.by() + `) - 1 as position
+            from project_translation_keys k` + scope.join + scope.filterJoin + order.join + `
             where ` + scope.where + `
         ) k
         where k.position >= $` + offsetN + ` and not k.is_hidden and ` + untranslated + `

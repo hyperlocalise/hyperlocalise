@@ -66,7 +66,7 @@ A change to a translation's text or status writes a row to `project_translation_
 
 - **Segment locks.** A person's write to a translation must refuse a locked segment, and a job or sync must leave it as it is. Check `project_cat_segment_locks` inside the transaction, after locking the key rows. In the web app, use `listLockedSegments` or `translationSegmentNotLocked` (`project-translation-revisions.ts`) in the `writeProjectTranslations` callback.
 - **Source changes.** A change to a key's `source_text` marks its translations `source_outdated`. Unless the project or version keeps approved translations, it also sends approved translations back to `needs_review`, with a revision.
-- **No `TRUNCATE`, no replica sessions.** They skip row triggers. A bulk write over the reset threshold sets `bulk` on its tag instead, and clients re-snapshot.
+- **No `TRUNCATE`, no replica sessions.** They skip row triggers. A bulk write over the reset threshold sets `bulk` on its tag instead, and the clients that have a file it changed open, in a language it changed, load that file again. The marker names up to 200 files. Past that, and for segment locks, it covers every file in the project.
 
 ## 4. Wake Harmonia
 

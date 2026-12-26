@@ -33,8 +33,7 @@ func glossaryImportColumnMapping(format string, mapping map[string]glossaryimpor
 		return nil, glossaryFailure(400, "invalid_glossary_import_columns", "Only CSV and XLSX imports take a column mapping")
 	}
 	checked, err := glossaryimport.ValidateMapping(mapping, sourceLocale)
-	var mappingErr *glossaryimport.MappingError
-	if errors.As(err, &mappingErr) {
+	if mappingErr, ok := errors.AsType[*glossaryimport.MappingError](err); ok {
 		return nil, glossaryFailure(400, mappingErr.Code, mappingErr.Message)
 	}
 	return checked, err

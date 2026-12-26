@@ -26,7 +26,7 @@ const (
 //	    -bench BenchmarkEditorCatTmBestMatches -benchtime 4x -count 6
 func BenchmarkEditorCatTmBestMatches(b *testing.B) {
 	scope := testenv.Seed(b, testenv.Options{Role: "translator", WithProject: true})
-	api := &editorCatAPI{editorCatCore: editorCatCore{Pool: scope.Pool}}
+	api := &editorCatAPI{Pool: scope.Pool}
 	memoryID := scope.MustMemory(b, "", "Benchmark TM")
 	mustAttachMemory(b, scope, scope.ProjectID, memoryID)
 	// Sources of 3 to 12 words from a 3,000-word vocabulary where, as in real text, a few words
