@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -91,10 +92,12 @@ var editorListRequests = []struct{ name, query string }{
 	{"sort by untranslated", "sourcePath=*&queueSort=untranslated_first"},
 	{"sort by last updated", "sourcePath=*&queueSort=updated_desc"},
 	{"filter by untranslated", "sourcePath=*&queueFilter=untranslated"},
+	{"search whole words", "sourcePath=*&search=settings&queueAdvanced=" + url.QueryEscape(`{"wholeWord":true}`)},
+	{"match any filter", "sourcePath=*&queueFilter=untranslated&queueAdvanced=" + url.QueryEscape(`{"match":"any","comments":"with","statuses":["needs_review"],"qaIssues":"with"}`)},
 }
 
 func editorListPath(scope *testenv.Scope, query string, stringCount int) string {
-	if strings.Contains(query, "%") {
+	if strings.Contains(query, "%[1]d") {
 		query = fmt.Sprintf(query, stringCount-editorCatDefaultLimit)
 	}
 	return editorCatPathFor(scope, "/files/detail/cat/queue?targetLocale=fr&includeTargets=true&"+query)

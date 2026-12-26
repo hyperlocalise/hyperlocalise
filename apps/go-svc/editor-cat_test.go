@@ -1496,12 +1496,12 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 	)
 	require.NotContains(t, originAny, "t.origin::text=")
 
-	advancedSQL := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
+	advancedSQL := strings.Join(editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
 		AddedFrom:         "2026-01-01",
 		StringType:        "icu",
 		TranslationStatus: "untranslated",
 		Visibility:        "visible",
-	}, orgN, projectN, localeN, &[]any{"org", "project", "de-DE"})
+	}, orgN, projectN, localeN, false, &[]any{"org", "project", "de-DE"}), "")
 	require.Contains(t, advancedSQL, "k.created_at >= $4::timestamptz")
 	require.Contains(t, advancedSQL, "k.type = 'icu'")
 	require.Contains(t, advancedSQL, "k.is_hidden = false")
@@ -1514,10 +1514,10 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 	require.Contains(t, plainSQL, "'plain'")
 	require.Contains(t, plainSQL, "'string'")
 
-	withoutSQL := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
+	withoutSQL := strings.Join(editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
 		QaIssues: "without",
 		Comments: "without",
-	}, orgN, projectN, localeN, &[]any{"org", "project", "de-DE"})
+	}, orgN, projectN, localeN, false, &[]any{"org", "project", "de-DE"}), "")
 	require.Contains(t, withoutSQL, " and not exists (\n            select 1 from translation_qa_findings q")
 	require.Contains(t, withoutSQL, " and not exists (\n            select 1 from project_translation_comments c")
 	require.NotContains(t, withoutSQL, "q.check_type=")

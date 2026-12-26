@@ -25,6 +25,12 @@ export const stringsToolbarMessages = defineMessages({
     id: "XVqv2BTGC8",
     description: "Accessible label for CAT queue search input",
   },
+  wholeWord: {
+    defaultMessage: "Whole words only",
+    id: "4F1SAsAZuK",
+    description:
+      "Toggle in the editor's search box that leaves out matches inside longer words, so cat doesn't find catalog",
+  },
   keyJobScope: {
     defaultMessage: "Showing the strings of one task",
     id: "ieniHtb4tT",

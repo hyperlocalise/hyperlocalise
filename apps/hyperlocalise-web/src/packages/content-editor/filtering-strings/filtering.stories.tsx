@@ -85,6 +85,27 @@ export const Menu: Story = {
   },
 };
 
+/** Several statuses, and strings that match any of the filters. */
+export const MatchAnyFilter: Story = {
+  render: () => (
+    <Filters initial={{ filter: "untranslated", advanced: { includeLabelIds: ["checkout"] } }} />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Status: Untranslated. Change" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Not approved" }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await canvas.findByRole("button", { name: "Match all filters. Change" }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Match any filter" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Match any filter. Change" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Status: Untranslated, Not approved. Change" }),
+    ).toBeVisible();
+  },
+};
+
 /** Finds strings by the words in their comments, in the same menu as With comments. */
 export const WordsInComments: Story = {
   render: () => <Filters initial={{ filter: "all" }} />,
@@ -131,6 +152,28 @@ export const NothingFoundInText: Story = {
       />
     </Box>
   ),
+};
+
+export const NoWholeWordOfAnyStatus: Story = {
+  render: () => (
+    <Box padding="3u">
+      <ContentEditorQueueEmptyState
+        copy={{ message: noMatchingStringsMessages.emptySearchResults }}
+        filters={{
+          queueFilter: "all",
+          search: "cat",
+          queueAdvanced: { statuses: ["untranslated", "needs_review"], wholeWord: true },
+          tagsShown: true,
+        }}
+        onReset={fn()}
+      />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Status: Untranslated or Not approved")).toBeVisible();
+    await expect(canvas.getByText("Whole word: “cat”")).toBeVisible();
+  },
 };
 
 export const NoStringsWithFilters: Story = {

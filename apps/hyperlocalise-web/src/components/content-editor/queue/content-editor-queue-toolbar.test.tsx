@@ -12,6 +12,7 @@
  */
 // @vitest-environment happy-dom
 
+import type { ComponentProps } from "react";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -86,7 +87,9 @@ describe("ContentEditorQueueToolbar", () => {
     );
 
     await openFilterCategory(user, "Status");
-    expect(screen.getByRole("menuitemradio", { name: "Unsaved translations" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitemcheckbox", { name: "Unsaved translations" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "QA issues" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Pre-translated" })).toBeInTheDocument();
     await user.click(screen.getByRole("menuitem", { name: "Comments" }));
@@ -100,6 +103,46 @@ describe("ContentEditorQueueToolbar", () => {
     );
 
     expect(onQueueSortChange).toHaveBeenCalledWith("untranslated_first");
+  });
+
+  it("looks for whole words, and keeps the rest of the filters", async () => {
+    const user = userEvent.setup();
+    const onQueueAdvancedChange = vi.fn();
+    const toolbar = (
+      props: Pick<ComponentProps<typeof ContentEditorQueueToolbar>, "search" | "queueAdvanced">,
+    ) => (
+      <ContentEditorQueueToolbar
+        onSearchChange={vi.fn()}
+        onQueueAdvancedChange={onQueueAdvancedChange}
+        providerKind="native"
+        {...props}
+      />
+    );
+
+    const { rerender } = renderWithContentEditorProviders(
+      toolbar({ search: "", queueAdvanced: { jobId: "job_1" } }),
+    );
+    expect(screen.queryByRole("button", { name: "Whole words only" })).not.toBeInTheDocument();
+
+    rerender(toolbar({ search: "cat", queueAdvanced: { jobId: "job_1" } }));
+    await user.click(screen.getByRole("button", { name: "Whole words only", pressed: false }));
+    expect(onQueueAdvancedChange).toHaveBeenLastCalledWith({ jobId: "job_1", wholeWord: true });
+
+    rerender(toolbar({ search: "", queueAdvanced: { wholeWord: true } }));
+    await user.click(screen.getByRole("button", { name: "Whole words only", pressed: true }));
+    expect(onQueueAdvancedChange).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("has no whole words for a project whose strings another service searches", () => {
+    renderWithContentEditorProviders(
+      <ContentEditorQueueToolbar
+        search="cat"
+        onSearchChange={vi.fn()}
+        onQueueAdvancedChange={vi.fn()}
+        providerKind="crowdin"
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Whole words only" })).not.toBeInTheDocument();
   });
 
   it("hides sort when untranslated first is not available", () => {
