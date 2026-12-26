@@ -75,7 +75,8 @@ mkdir -p "$STAGE_DICT" "$STAGE_LICENSE"
 
 fetch_and_verify() {
     local url="$1" sha="$2" dest="$3"
-    curl -fsSL -o "$dest" "$url"
+    # GitHub sometimes answers 503 for a moment, so do not fail the build on the first error.
+    curl -fsSL --retry 5 --retry-all-errors --connect-timeout 20 -o "$dest" "$url"
     echo "${sha}  ${dest}" | sha256sum -c -
 }
 
