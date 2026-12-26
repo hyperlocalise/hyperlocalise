@@ -472,6 +472,10 @@ const editorCatShownCommentSQL = `(c.type = 'comment' or not exists (
             select 1 from issue_sheet_issues i where i.linked_comment_id = c.id
         ))`
 
+// editorCatCommentWordsSQL is a comment as people read it: without the addresses behind mentions and
+// pictures, which hold words such as the workspace's name.
+const editorCatCommentWordsSQL = `regexp_replace(c.text, '\]\((mention:|/api/orgs/)[^)]*\)', ']', 'g')`
+
 // searchEditorCatComments returns the keys with a comment or reply, open or resolved, that contains
 // the text in the queue's language. A project has far fewer comments than strings, so they are read
 // through the project's index. Like searchEditorCatKeys, it runs before the queue's own statement.
@@ -480,7 +484,7 @@ func searchEditorCatComments(ctx context.Context, tx pgx.Tx, organizationID, pro
         select distinct c.translation_key_id from project_translation_comments c
         where c.organization_id=$1 and c.project_id=$2 and c.target_locale=$3
           and c.translation_key_id is not null
-          and `+editorCatNFCTextSQL("c.text")+` ilike $4 escape '\'
+          and `+editorCatNFCTextSQL(editorCatCommentWordsSQL)+` ilike $4 escape '\'
           and `+editorCatShownCommentSQL,
 		organizationID, projectID, targetLocale, "%"+escapeEditorCatIlike(text)+"%")
 	if err != nil {

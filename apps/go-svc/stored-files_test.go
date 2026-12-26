@@ -250,7 +250,7 @@ func TestEditorFilesStayInObjectStorage(t *testing.T) {
 	require.NoError(t, err)
 	api := &editorCatAPI{editorCatCore: editorCatCore{Pool: pool}, objects: objects}
 
-	_, url, err := api.insertOrgEditorStoredFile(t.Context(), editorCatActor{OrganizationID: "org_1", UserID: "user_1"}, nil, "a.png", []byte("png"), "image/png")
+	_, url, err := api.insertOrgEditorStoredFile(t.Context(), editorCatActor{OrganizationID: "org_1", UserID: "user_1"}, nil, "a.png", []byte("png"), "image/png", nil)
 	require.NoError(t, err)
 	require.True(t, strings.HasPrefix(url, "object://primary/editor-uploads/org_1/"), url)
 	keys, err := s3.List(t.Context(), "editor-uploads/")

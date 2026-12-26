@@ -887,6 +887,7 @@ export function ProjectFileContentEditorWorkspace({
     saveTranslation,
     postComment,
     resolveComment,
+    uploadCommentImage,
     regenerateImage,
     editImage,
     uploadImage,
@@ -1780,11 +1781,17 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const commentMentions = useStringCommentMentions(organizationSlug, projectId);
+  const uploadCommentImageRef = useRef(uploadCommentImage);
+  uploadCommentImageRef.current = uploadCommentImage;
   const commentThreads = useMemo(
     () =>
       isNativeProject
         ? {
             mentions: commentMentions,
+            imagesFor: (segmentId: string, options?: { targetLocale?: string }) => ({
+              upload: (image: File) =>
+                uploadCommentImageRef.current(image, { externalStringId: segmentId, ...options }),
+            }),
             onReopenComment: handleReopenComment,
             // A go-svc that does not send the flag yet still refuses what it must.
             canResolve: (comment: { canResolve?: boolean }) =>

@@ -31,6 +31,7 @@ import { stringsToolbarMessages } from "@/packages/content-editor/using-toolbar/
 import { contentEditorViewMenuMessages as viewMenuMessages } from "@/packages/content-editor/using-toolbar/view-menu.messages";
 import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { addingImagesMessages } from "@/packages/documents/editing-markdown/adding-images/adding-images.messages";
 import { mentioningMessages } from "@/packages/documents/editing-markdown/mentioning/mentioning.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -424,6 +425,92 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.picture
+  it(
+    "shows a picture from a comment and from its reply to the other person",
+    async () => {
+      const fixture = await provision();
+      const { page, owner, project, file, manager, translator, switchTo } = fixture;
+      const keyId = file.keyIds.cart!;
+      const panel = page.locator("[data-inspector-comments]");
+      const addPicture = (name: string) =>
+        panel
+          .locator("[data-markdown-image-input]")
+          .first()
+          .setInputFiles({ name: `${name}.png`, mimeType: "image/png", buffer: PNG });
+      const picture = (scope: Locator, name: string) =>
+        scope.getByRole("button", {
+          name: uiText(addingImagesMessages.openNamedImage, { name }),
+          exact: true,
+        });
+      const expectLoaded = (image: Locator) =>
+        vi.waitFor(
+          async () =>
+            expect(
+              await image.evaluate((element) => (element as HTMLImageElement).naturalWidth),
+            ).toBeGreaterThan(0),
+          SAVED,
+        );
+
+      // The translator reaches the project through a task only. A picture is enough for a comment.
+      await openContentEditor(page, project, file.sourcePath);
+      await openComments(page, CART);
+      const send = button(page, commentsMessages.addComment);
+      expect(await send.isDisabled()).toBe(true);
+      await addPicture("cut-off");
+      await vi.waitFor(async () => expect(await send.isDisabled()).toBe(false), SAVED);
+      await send.click();
+      const [asked] = await waitForComments(keyId, 1);
+      expect(asked!.authorUserId).toBe(translator.userId);
+      const address = /^!\[cut-off\]\((\/api\/orgs\/[^/]+\/files\/file_[^)]+)\)$/.exec(
+        asked!.text.trim(),
+      )?.[1];
+      expect(address).toBeDefined();
+      await expectLoaded(picture(panel, "cut-off"));
+
+      await switchTo(manager);
+      await openContentEditor(page, project, file.sourcePath);
+      await openComments(page, CART);
+      await expectLoaded(picture(panel, "cut-off"));
+      await picture(panel, "cut-off").click();
+      const viewer = page.getByRole("dialog", { name: "cut-off", exact: true });
+      await viewer.waitFor({ timeout: UI_TIMEOUT });
+      await page.keyboard.press("Escape");
+      await viewer.waitFor({ state: "detached", timeout: UI_TIMEOUT });
+
+      const asking = panel
+        .getByRole("listitem")
+        .filter({ has: picture(page.locator("body"), "cut-off") })
+        .first();
+      await button(asking, threadMessages.reply).click();
+      await asking.getByLabel(uiText(threadMessages.replyPlaceholder), { exact: true }).click();
+      await page.keyboard.type("Fixed here:");
+      await asking
+        .locator("[data-markdown-image-input]")
+        .setInputFiles({ name: "fixed.png", mimeType: "image/png", buffer: PNG });
+      const sendReply = button(asking, threadMessages.sendReply);
+      await picture(asking, "fixed").or(asking.getByAltText("fixed")).first().waitFor({
+        timeout: UI_TIMEOUT,
+      });
+      await vi.waitFor(async () => expect(await sendReply.isDisabled()).toBe(false), SAVED);
+      await sendReply.click();
+      const [, reply] = await waitForComments(keyId, 2);
+      expect(reply).toMatchObject({ parentId: asked!.id, authorUserId: manager.userId });
+      expect(reply!.text).toMatch(/^Fixed here:\s+!\[fixed\]\(/);
+
+      await switchTo(translator);
+      await openContentEditor(page, project, file.sourcePath);
+      await openComments(page, CART);
+      await expectLoaded(picture(panel, "fixed"));
+
+      // Someone of the workspace who is not on the project has the address, and gets nothing.
+      const outsider = await provisionWorkspaceMember(owner, "member", OUTSIDER);
+      await switchTo({ identity: outsider });
+      expect((await page.request.get(e2eUrl(address!))).status()).toBe(404);
+    },
+    TIMEOUT,
+  );
+
   // @journey query.raise
   it(
     "creates and links queries that lead from the string and back to it",
@@ -531,10 +618,10 @@ describe("comments, mentions and linked issues on a string", () => {
       await page.keyboard.type("See the screenshot.");
       await button(asking, threadMessages.sendReply).click();
       await waitForComments(file.keyIds.cart!, 2);
-      // A reply takes no image, so the screenshot goes on the string itself.
+      // On the string itself, where it stays for everyone who opens the string.
       await openTool(page, "visual");
       await page
-        .locator('input[type="file"][accept*="image/png"]')
+        .locator('input[type="file"][accept*="image/png"]:not([data-markdown-image-input])')
         .first()
         .setInputFiles({ name: "checkout.png", mimeType: "image/png", buffer: PNG });
       const screenshots = page.locator("figure img");
@@ -577,7 +664,7 @@ describe("comments, mentions and linked issues on a string", () => {
       await showColumn();
       await openTool(page, "visual");
       await page
-        .locator('input[type="file"][accept*="image/png"]')
+        .locator('input[type="file"][accept*="image/png"]:not([data-markdown-image-input])')
         .first()
         .setInputFiles({ name: "checkout.png", mimeType: "image/png", buffer: PNG });
       // The list gets the new screenshot without a reload.

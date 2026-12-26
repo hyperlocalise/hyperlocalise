@@ -25,6 +25,11 @@
               "who": "Translator"
             },
             {
+              "id": "query.comment.picture",
+              "title": "Add a picture to a comment or reply",
+              "who": "Anyone"
+            },
+            {
               "id": "query.comment.safe",
               "title": "Script in a comment shows as text",
               "who": "Anyone"

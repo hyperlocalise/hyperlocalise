@@ -50,6 +50,29 @@ describe("MarkdownContent", () => {
   });
 });
 
+describe("MarkdownContent images", () => {
+  const value = "Cut off here:\n\n![checkout](/images/claude.png)\n\n![](/images/other.png)";
+
+  it("opens an image with a click or the keyboard", async () => {
+    render(withIntl(<MarkdownContent value={value} openImages />));
+    const image = await screen.findByRole("button", { name: "Open image: checkout" });
+    await userEvent.click(image);
+    expect(await screen.findByRole("dialog", { name: "checkout" })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    screen.getByRole("button", { name: "Open image" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name: "Image" })).toBeTruthy();
+  });
+
+  it("shows plain images unless the app asks for more", async () => {
+    render(withIntl(<MarkdownContent value={value} />));
+    await userEvent.click(await screen.findByRole("img", { name: "checkout" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
 describe("MarkdownPreview", () => {
   it("shows a table", async () => {
     render(
