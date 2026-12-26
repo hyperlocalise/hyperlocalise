@@ -20,6 +20,15 @@ type TranslationSnapshot struct {
 	version int64
 }
 
+const snapshotColumns = `id, text, status::text, provenance::text, origin::text, source_job_id, updated_at, version`
+
+func (snapshot *TranslationSnapshot) fields() []any {
+	return []any{
+		&snapshot.ID, &snapshot.Text, &snapshot.Status, &snapshot.Provenance, &snapshot.origin, &snapshot.sourceJobID,
+		&snapshot.updatedAt, &snapshot.version,
+	}
+}
+
 // LockTranslation locks and reads the translation a write is about to change. It
 // returns nil when the string has no translation in the locale yet.
 //
@@ -37,12 +46,12 @@ func LockTranslation(ctx context.Context, db DB, organizationID, keyID, targetLo
 	}
 	var snapshot TranslationSnapshot
 	err := db.QueryRow(ctx, `
-        select id, text, status::text, provenance::text, origin::text, source_job_id, updated_at, version
+        select `+snapshotColumns+`
         from project_translations
         where organization_id=$1 and translation_key_id=$2 and target_locale=$3
         for update`,
 		organizationID, keyID, targetLocale,
-	).Scan(&snapshot.ID, &snapshot.Text, &snapshot.Status, &snapshot.Provenance, &snapshot.origin, &snapshot.sourceJobID, &snapshot.updatedAt, &snapshot.version)
+	).Scan(snapshot.fields()...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -67,11 +76,25 @@ type RevisionWrite struct {
 // change to a translation with no history also keeps its earlier state as a baseline, so the
 // change can be undone. It returns "" when the write left text and status unchanged.
 func RecordRevision(ctx context.Context, db DB, organizationID string, write RevisionWrite) (string, error) {
-	if before := write.Before; before != nil {
-		if before.Text == write.AfterText && before.Status == write.AfterStatus {
-			return "", nil
+	if write.isUnchanged() {
+		return "", nil
+	}
+	if write.Before != nil {
+		if _, err := db.Exec(ctx, baselineRevisionSQL, write.baselineArgs(organizationID)...); err != nil {
+			return "", err
 		}
-		if _, err := db.Exec(ctx, `
+	}
+	var revisionID string
+	err := db.QueryRow(ctx, revisionSQL, write.args(organizationID)...).Scan(&revisionID)
+	return revisionID, err
+}
+
+func (write RevisionWrite) isUnchanged() bool {
+	before := write.Before
+	return before != nil && before.Text == write.AfterText && before.Status == write.AfterStatus
+}
+
+const baselineRevisionSQL = `
             insert into project_translation_revisions (
                 organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
                 provenance, origin, source_job_id, actor_kind, created_at
@@ -83,14 +106,16 @@ func RecordRevision(ctx context.Context, db DB, organizationID string, write Rev
                 $7::timestamptz
             from project_translations t
             where t.id=$1 and t.organization_id=$2
-                and not exists (select 1 from project_translation_revisions r where r.translation_id=$1)`,
-			write.TranslationID, organizationID, before.Text, before.Status, before.Provenance, before.sourceJobID, before.updatedAt, before.origin,
-		); err != nil {
-			return "", err
-		}
+                and not exists (select 1 from project_translation_revisions r where r.translation_id=$1)`
+
+func (write RevisionWrite) baselineArgs(organizationID string) []any {
+	before := write.Before
+	return []any{
+		write.TranslationID, organizationID, before.Text, before.Status, before.Provenance, before.sourceJobID, before.updatedAt, before.origin,
 	}
-	var revisionID string
-	err := db.QueryRow(ctx, `
+}
+
+const revisionSQL = `
         insert into project_translation_revisions (
             organization_id, project_id, translation_id, translation_key_id, target_locale, text, status,
             provenance, origin, source_job_id, actor_kind, actor_user_id, operation_id, restored_from_revision_id, created_at,
@@ -101,10 +126,12 @@ func RecordRevision(ctx context.Context, db DB, organizationID string, write Rev
             clock_timestamp(), $6::jsonb
         from project_translations t
         where t.id=$1 and t.organization_id=$2
-        returning id`,
+        returning id`
+
+func (write RevisionWrite) args(organizationID string) []any {
+	return []any{
 		write.TranslationID, organizationID, write.ActorUserID, write.OperationID, write.RestoredFromRevisionID, write.QaCheck,
-	).Scan(&revisionID)
-	return revisionID, err
+	}
 }
 
 // originPrevious is the snapshot as the origin rule reads it, nil when there is no translation.
