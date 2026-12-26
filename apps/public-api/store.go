@@ -24,6 +24,8 @@ type pagination struct {
 	Offset int `json:"offset"`
 	Limit  int `json:"limit"`
 	Total  int `json:"total"`
+	// NextCursor asks for the next page, on the lists that take a cursor. The last page has none.
+	NextCursor string `json:"nextCursor,omitempty"`
 }
 
 // pageOf cuts page from a short list read whole, and sets its total.

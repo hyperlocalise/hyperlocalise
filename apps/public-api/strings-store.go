@@ -95,6 +95,8 @@ type stringFilters struct {
 	IncludeHidden bool
 	Limit         int
 	Offset        int
+	// Cursor starts the page after its row instead of at Offset.
+	Cursor *listCursor
 }
 
 type translationFilters struct {
@@ -106,6 +108,8 @@ type translationFilters struct {
 	IncludeHidden bool
 	Limit         int
 	Offset        int
+	// Cursor starts the page after its row instead of at Offset.
+	Cursor *listCursor
 }
 
 type stringCreate struct {
@@ -357,6 +361,10 @@ func (s *postgresStore) listStrings(ctx context.Context, actor principal, projec
 	}
 	if len(filters.Tags) > 0 {
 		where.add("k.tags @> ?::text[]", filters.Tags)
+	}
+	if filters.Cursor != nil {
+		items, err := s.listStringsAfter(ctx, where, filters.Limit, *filters.Cursor)
+		return items, filters.Cursor.Total, err
 	}
 	return s.listStringsWhere(ctx, where, filters.Limit, filters.Offset)
 }
@@ -726,14 +734,25 @@ func (s *postgresStore) listTranslations(ctx context.Context, actor principal, p
 		where.add("k.key = ANY(?::text[])", filters.Keys)
 		countSQL = `SELECT count(*) ` + translationFrom + ` WHERE k.project_id = $2 AND ` + where.sql()
 	}
-	total, err := s.countRows(ctx, countSQL, where.args)
-	if err != nil {
-		return nil, 0, fmt.Errorf("count translations: %w", err)
+	var total int
+	var page listPage
+	if cursor := filters.Cursor; cursor != nil {
+		total, page = cursor.Total, listPage{limit: filters.Limit, direction: " ASC"}
+		key, id, locale := where.arg(cursor.After[0]), where.arg(cursor.After[1]), where.arg(cursor.After[2])
+		// The first condition finds the place in the index; the second leaves out the languages of
+		// its string that the page before held.
+		where.conditions = append(where.conditions,
+			fmt.Sprintf("(k.key, k.id) >= (%s, %s::uuid)", key, id),
+			fmt.Sprintf("(k.key, k.id, t.target_locale) > (%s, %s::uuid, %s)", key, id, locale))
+	} else {
+		if total, err = s.countRows(ctx, countSQL, where.args); err != nil {
+			return nil, 0, fmt.Errorf("count translations: %w", err)
+		}
+		if filters.Offset >= total {
+			return []translationRecord{}, total, nil
+		}
+		page = pageFromNearerEnd(total, filters.Limit, filters.Offset)
 	}
-	if filters.Offset >= total {
-		return []translationRecord{}, total, nil
-	}
-	page := pageFromNearerEnd(total, filters.Limit, filters.Offset)
 	const order = ` ORDER BY key %[1]s, translation_key_id %[1]s, target_locale %[1]s`
 	// The project's keys are read in order from an index.
 	matches := `SELECT t.id, k.key, k.id AS translation_key_id, t.target_locale` + translationFrom + ` WHERE k.project_id = $2 AND ` + where.sql()
@@ -968,6 +987,12 @@ func newSQLFilter(base string, args ...any) *sqlFilter {
 func (f *sqlFilter) add(condition string, value any) {
 	f.args = append(f.args, value)
 	f.conditions = append(f.conditions, strings.ReplaceAll(condition, "?", fmt.Sprintf("$%d", len(f.args))))
+}
+
+// arg adds an argument and returns its placeholder.
+func (f *sqlFilter) arg(value any) string {
+	f.args = append(f.args, value)
+	return fmt.Sprintf("$%d", len(f.args))
 }
 
 func (f *sqlFilter) clone() *sqlFilter {
