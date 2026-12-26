@@ -62,6 +62,7 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
         queueAdvanced={inputs.queueAdvanced}
         tagsShown={isQueueTagSearchEnabled(store.fileContext.providerKind)}
         onResetFilters={inputs.onResetQueueFilters}
+        onSearchComments={inputs.onSearchQueueComments}
         organizationSlug={inputs.organizationSlug}
         projectId={inputs.projectId}
         checkedSegmentIds={store.queue.checkedSegmentIds}

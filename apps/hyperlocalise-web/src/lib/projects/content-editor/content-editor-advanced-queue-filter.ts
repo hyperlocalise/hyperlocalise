@@ -158,6 +158,8 @@ export const contentEditorAdvancedQueueFilterSchema = z
     qaIssues: z.enum(contentEditorPresenceFilters).optional(),
     qaIssueType: z.string().trim().min(1).max(64).optional(),
     comments: z.enum(contentEditorPresenceFilters).optional(),
+    /** Only the strings with a comment that contains this text (native projects). */
+    commentText: z.string().trim().min(1).max(256).optional(),
     screenshots: z.enum(contentEditorScreenshotFilters).optional(),
     visibility: z.enum(contentEditorVisibilityFilters).optional(),
     /**
@@ -218,6 +220,11 @@ export function advancedQueueFilterSupportsUnreviewedScreenshots(
   return providerKind == null || providerKind === "native";
 }
 
+/** Only native projects keep their comments here, so only theirs can be searched. */
+export function advancedQueueFilterSupportsCommentText(providerKind: string | null | undefined) {
+  return providerKind == null || providerKind === "native";
+}
+
 /** Partly translated or approved: some target languages are, others are not. */
 export function advancedQueueFilterSupportsPartialStatuses(
   providerKind: string | null | undefined,
@@ -268,6 +275,7 @@ export function compactAdvancedQueueFilter(
   if (filter.qaIssues) compacted.qaIssues = filter.qaIssues;
   if (filter.qaIssueType) compacted.qaIssueType = filter.qaIssueType;
   if (filter.comments) compacted.comments = filter.comments;
+  if (filter.commentText) compacted.commentText = filter.commentText;
   if (filter.screenshots) compacted.screenshots = filter.screenshots;
   if (filter.visibility) compacted.visibility = filter.visibility;
   if (filter.queries) compacted.queries = filter.queries;
@@ -473,7 +481,7 @@ export function countAdvancedQueueFilterFields(
     compacted.translationStatus,
     compacted.approvalStatus,
     compacted.qaIssues || compacted.qaIssueType,
-    compacted.comments,
+    compacted.comments || compacted.commentText,
     compacted.screenshots,
     compacted.visibility,
     compacted.queries,

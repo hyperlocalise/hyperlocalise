@@ -108,6 +108,11 @@ const WORST: PanelData = {
       glossaryName: "Northwind Industries Holdings legal and compliance terms",
       definition:
         "What an administrator may change for everyone in a workspace: which messages are sent, on which channel, and how often. Not the same as a person's own settings.",
+      note: Array.from(
+        { length: 9 },
+        (_, index) =>
+          `${index + 1}. Say who gets the message, on which channel, and what happens when nobody answers it in time.`,
+      ).join("\n"),
       targetTerms: [
         {
           id: "long",
@@ -119,7 +124,13 @@ const WORST: PanelData = {
           partOfSpeech: "noun",
           gender: "neuter",
         },
-        { id: "rtl", locale: "ar", text: "إعدادات الإشعارات", status: "admitted" },
+        {
+          id: "rtl",
+          locale: "ar",
+          text: "إعدادات الإشعارات",
+          status: "admitted",
+          note: "فقط في القائمة الجانبية",
+        },
         { id: "url", locale: "vi-VN", text: LONG_KEY, status: "not_recommended", forbidden: true },
       ],
     },

@@ -16,6 +16,7 @@ import { Box } from "@/components/ui/layout/box";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { CommentIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -115,9 +116,14 @@ export function describeContentEditorQueueFilters(
       }),
     );
   }
-  const others = countAdvancedQueueFilterFields(
-    withoutShownScope(filters.queueAdvanced, filters.tagsShown),
-  );
+  const commentText = filters.queueAdvanced?.commentText;
+  if (commentText) {
+    lines.push(intl.formatMessage(messages.activeCommentText, { text: commentText }));
+  }
+  const others = countAdvancedQueueFilterFields({
+    ...withoutShownScope(filters.queueAdvanced, filters.tagsShown),
+    commentText: undefined,
+  });
   if (others > 0) {
     lines.push(intl.formatMessage(messages.activeAdvanced, { count: others }));
   }
@@ -172,6 +178,7 @@ export function ContentEditorQueueEmptyState({
   showSpinner = false,
   filters,
   onReset,
+  onSearchComments,
   renderTranslatedByOptions,
   className,
 }: {
@@ -179,6 +186,8 @@ export function ContentEditorQueueEmptyState({
   showSpinner?: boolean;
   filters?: ContentEditorQueueActiveFilters;
   onReset?: () => void;
+  /** Looks for the search in comments instead. Left out where comments can't be searched. */
+  onSearchComments?: () => void;
   /** Names the member or job of a "Translated by" filter. */
   renderTranslatedByOptions?: RenderTranslatedByOptions;
   className?: string;
@@ -213,12 +222,20 @@ export function ContentEditorQueueEmptyState({
           <ActiveFilterList lines={describeContentEditorQueueFilters(intl, filters)} />
         )
       ) : null}
-      {filtered && onReset ? (
-        <Button type="button" variant="outline" size="sm" onClick={onReset}>
-          <ArrowCounterClockwiseIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.reset} />
-        </Button>
-      ) : null}
+      <Row spacing="1u" alignX="center" wrap="wrap" width="auto" constrainChildren={false}>
+        {filters?.search.trim() && onSearchComments ? (
+          <Button type="button" variant="outline" size="sm" onClick={onSearchComments}>
+            <CommentIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.searchComments} />
+          </Button>
+        ) : null}
+        {filtered && onReset ? (
+          <Button type="button" variant="outline" size="sm" onClick={onReset}>
+            <ArrowCounterClockwiseIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.reset} />
+          </Button>
+        ) : null}
+      </Row>
     </div>
   );
 }

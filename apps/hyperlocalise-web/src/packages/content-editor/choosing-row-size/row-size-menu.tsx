@@ -41,6 +41,8 @@ export function ContentEditorRowSizeMenu({
   onRowSizeChange,
   oneLine,
   onOneLineChange,
+  showSpaces,
+  onShowSpacesChange,
   matchColumn,
   screenshotColumn,
 }: {
@@ -48,6 +50,9 @@ export function ContentEditorRowSizeMenu({
   onRowSizeChange: (rowSize: ContentEditorDensity) => void;
   oneLine: boolean;
   onOneLineChange: (oneLine: boolean) => void;
+  /** Marks ordinary spaces and line breaks in the texts. */
+  showSpaces: boolean;
+  onShowSpacesChange: (shown: boolean) => void;
   /** Left out where the strings have no memory matches. */
   matchColumn?: { shown: boolean; onChange: (shown: boolean) => void };
   /** Left out where the list can't show the screenshots of its strings. */
@@ -97,6 +102,9 @@ export function ContentEditorRowSizeMenu({
         <DropdownMenuSeparator />
         <DropdownMenuCheckboxItem checked={oneLine} onCheckedChange={onOneLineChange}>
           <FormattedMessage {...messages.oneLine} />
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem checked={showSpaces} onCheckedChange={onShowSpacesChange}>
+          <FormattedMessage {...messages.showSpaces} />
         </DropdownMenuCheckboxItem>
         {matchColumn ? (
           <DropdownMenuCheckboxItem

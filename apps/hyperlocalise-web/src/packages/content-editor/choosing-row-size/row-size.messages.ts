@@ -36,10 +36,16 @@ export const contentEditorRowSizeMessages = defineMessages({
     description: "Row size option in the content editor: short rows that fit more strings",
   },
   oneLine: {
-    defaultMessage: "One line per segment",
-    id: "UEbhj3He8x",
+    defaultMessage: "One line per string",
+    id: "jXNEGbE5cw",
     description:
       "Toggle in the content editor row size menu: clip every row except the open one to one line",
+  },
+  showSpaces: {
+    defaultMessage: "Spaces and line breaks",
+    id: "TPsGkSuYL5",
+    description:
+      "Toggle in the content editor view menu: mark every space and line break in the source texts and translations with a small sign",
   },
   tmMatchColumn: {
     defaultMessage: "Match % column",

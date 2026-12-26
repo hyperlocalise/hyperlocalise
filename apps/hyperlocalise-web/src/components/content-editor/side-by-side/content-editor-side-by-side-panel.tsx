@@ -130,6 +130,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   queueFilterQualifier,
   queueAdvanced,
   onResetFilters,
+  onSearchComments,
   organizationSlug,
   projectId,
   isFetchingPage = false,
@@ -195,6 +196,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
   /** Turns off the filter, search and tags, from the empty state. */
   onResetFilters?: () => void;
+  /** Looks for the search in comments instead, from the empty state. */
+  onSearchComments?: () => void;
   /** Name the member or job of a "Translated by" filter in the empty state. */
   organizationSlug?: string;
   projectId?: string;
@@ -309,6 +312,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
             showSpinner={showExtractingSpinner}
             filters={activeFilters}
             onReset={onResetFilters}
+            onSearchComments={onSearchComments}
             organizationSlug={organizationSlug}
             projectId={projectId}
           />

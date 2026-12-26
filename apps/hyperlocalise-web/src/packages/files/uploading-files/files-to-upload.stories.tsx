@@ -166,19 +166,19 @@ export const WithTranslations: Story = {
 export const StringCatalog: Story = {
   args: { files: [CATALOG], translations: translations([CATALOG, CATALOG_UPLOAD]) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/^String Catalog · .*→ 3 locales$/)).toBeVisible();
+    await expect(canvas.getByText(/^String Catalog · .*→ 3 languages$/)).toBeVisible();
     await expect(
       canvas.getByRole("checkbox", { name: /^Also import translations for German.*French/ }),
     ).toBeChecked();
     await expect(canvas.getByText(/de-DE 98 of 150, fr-FR 120 of 150/)).toBeVisible();
-    await expect(canvas.getByText(/isn't a target locale, so it's skipped/)).toBeVisible();
+    await expect(canvas.getByText(/isn't a target language, so it's skipped/)).toBeVisible();
   },
 };
 
 export const NotATargetLocale: Story = {
   args: { files: [XLIFF], translations: translations([XLIFF, xliffInto("fr-CA")]) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/isn't a target locale of this project/)).toBeVisible();
+    await expect(canvas.getByText(/isn't a target language of this project/)).toBeVisible();
     await expect(canvas.queryByRole("checkbox", { name: /Also import/ })).toBeNull();
   },
 };
@@ -213,6 +213,6 @@ export const WorstCase: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole("listitem")).toHaveLength(5);
-    await expect(canvas.getByText(/doesn't name its target locale/)).toBeVisible();
+    await expect(canvas.getByText(/doesn't name its target language/)).toBeVisible();
   },
 };

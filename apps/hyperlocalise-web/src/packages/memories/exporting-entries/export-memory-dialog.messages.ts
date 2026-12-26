@@ -22,8 +22,8 @@ export const exportMemoryDialogMessages = defineMessages({
   },
   exportDescription: {
     defaultMessage:
-      "Download the full memory, or limit the file to one source and target locale pair. Choose a file format and the details to include.",
-    id: "wUp2mLTEgt",
+      "Download the full memory, or limit the file to one source and target language pair. Choose a file format and the details to include.",
+    id: "8NBYDa2QuI",
     description: "Description for the translation memory export dialog",
   },
   exportDownload: {
@@ -32,13 +32,13 @@ export const exportMemoryDialogMessages = defineMessages({
     description: "Button that exports a translation memory with the options that are chosen",
   },
   exportLocalesLabel: {
-    defaultMessage: "Locales",
-    id: "YBOzh0TdC2",
+    defaultMessage: "Languages",
+    id: "RD7MuzumkK",
     description: "Label for the locales a translation memory export includes: all, or one pair",
   },
   exportLocalesAll: {
-    defaultMessage: "All locales",
-    id: "YfLWKsvJ/2",
+    defaultMessage: "All languages",
+    id: "8QMctZypU3",
     description: "Export option: include every locale of the translation memory",
   },
   exportLocalesTo: {
@@ -84,13 +84,13 @@ export const exportMemoryDialogMessages = defineMessages({
     description: "Shown when the translation memory export dialog cannot count entries",
   },
   sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "E5FKq7Jvuw",
+    defaultMessage: "Source language",
+    id: "0NLyBwLt56",
     description: "Label for the optional TMX export source locale",
   },
   targetLocaleLabel: {
-    defaultMessage: "Target locale",
-    id: "0d2hyvxzDu",
+    defaultMessage: "Target language",
+    id: "k5W9E3mr1z",
     description: "Label for the optional TMX export target locale",
   },
 });

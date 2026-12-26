@@ -21,13 +21,13 @@ export const dictionaryLocalePickerMessages = defineMessages({
     description: "Locale picker button, after the language: how many words it has",
   },
   triggerLabel: {
-    defaultMessage: "Locale: {locale}. Change locale",
-    id: "O6GJIz1NSl",
+    defaultMessage: "Language: {locale}. Change language",
+    id: "mvY7dDTE/l",
     description: "Accessible label of the dictionary locale picker button",
   },
   search: {
-    defaultMessage: "Search locales",
-    id: "2MiowClvYb",
+    defaultMessage: "Search languages",
+    id: "w4fLk7EUKP",
     description: "Placeholder of the search field in the dictionary locale picker",
   },
   inDictionary: {
@@ -36,18 +36,18 @@ export const dictionaryLocalePickerMessages = defineMessages({
     description: "Locale picker group: locales that already have words",
   },
   inProjects: {
-    defaultMessage: "Other locales in assigned projects",
-    id: "byAexmT+Vr",
+    defaultMessage: "Other languages in assigned projects",
+    id: "fBE80j552M",
     description: "Locale picker group: locales of assigned projects that have no words yet",
   },
   addLocale: {
-    defaultMessage: "Add locale",
-    id: "Db+C+EB0G7",
+    defaultMessage: "Add language",
+    id: "IVnwGG7nm4",
     description: "Locale picker action that starts a locale the list doesn't have",
   },
   addLocaleHint: {
-    defaultMessage: "Any locale code, like pt-BR",
-    id: "fPLc9/1KDv",
+    defaultMessage: "Any language code, like pt-BR",
+    id: "LO+4QTsJdt",
     description: "Hint next to Add locale when nothing is typed yet",
   },
   addTypedLocale: {
@@ -56,8 +56,8 @@ export const dictionaryLocalePickerMessages = defineMessages({
     description: "Locale picker action that starts the locale code typed in the search",
   },
   noMatch: {
-    defaultMessage: "No locale matches. Type a locale code, like pt-BR.",
-    id: "/Y2pAG5P1P",
+    defaultMessage: "No language matches. Type a language code, like pt-BR.",
+    id: "QKiknG2c56",
     description: "Locale picker empty state",
   },
   selected: {

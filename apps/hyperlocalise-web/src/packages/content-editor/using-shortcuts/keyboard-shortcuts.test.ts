@@ -60,6 +60,16 @@ describe("cat keyboard shortcuts", () => {
     expect(rows.find((row) => row.id === "useSuggestion1")?.keys).toEqual(["⌥", "1–3"]);
   });
 
+  it("shows easier keys for the letter case on macOS, where F3 is a system key", () => {
+    expect(getCatShortcutLabel(true, "switchLetterCase")).toBe("⌘⇧U");
+    expect(getCatShortcutLabel(false, "switchLetterCase")).toBe("Shift+F3");
+    expect(getCatShortcutAriaKeys(true, "switchLetterCase")).toBe("Meta+Shift+U");
+    const keys = (isMac: boolean) =>
+      getCatShortcutDialogRows(isMac, "editing").find((row) => row.id === "switchLetterCase")?.keys;
+    expect(keys(true)).toEqual(["⌘", "⇧", "U"]);
+    expect(keys(false)).toEqual(["Shift", "F3"]);
+  });
+
   it("lists the translation memory search shortcut in the editing group", () => {
     const row = getCatShortcutDialogRows(true, "editing").find(
       (candidate) => candidate.id === "searchTranslationMemory",

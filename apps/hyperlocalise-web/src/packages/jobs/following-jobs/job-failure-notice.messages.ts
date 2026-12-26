@@ -21,13 +21,13 @@ export const jobFailureNoticeMessages = defineMessages({
     description: "Heading on the job detail failure notice",
   },
   partialTitle: {
-    defaultMessage: "Some locales still need translation",
-    id: "gQTLQI8WWt",
+    defaultMessage: "Some languages still need translation",
+    id: "9V91zCSRBF",
     description: "Heading when a job finished some locales and left others for retry",
   },
   failedLocales: {
-    defaultMessage: "Unfinished locales: {locales}",
-    id: "EfNE1Pwz+v",
+    defaultMessage: "Unfinished languages: {locales}",
+    id: "+J2Mtr2eCz",
     description: "Lists locales that did not finish in a file translation job",
   },
   followUpLink: {

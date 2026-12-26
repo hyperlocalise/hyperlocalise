@@ -111,6 +111,7 @@ export function wholeFileMatchesAdvancedQueueFilter(
   // A whole file has no strings to bind to a screenshot.
   if (
     filter.comments === "with" ||
+    filter.commentText ||
     filter.screenshots === "with" ||
     filter.screenshots === "auto_only"
   ) {

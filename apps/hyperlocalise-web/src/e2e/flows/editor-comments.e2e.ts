@@ -22,8 +22,12 @@ import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating
 import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
+import { contentEditorAdvancedFilterMessages as filterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { contentEditorQueueEmptyStateMessages as emptyListMessages } from "@/packages/content-editor/filtering-strings/no-strings.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
+import { stringsToolbarMessages } from "@/packages/content-editor/using-toolbar/strings-toolbar.messages";
 import { contentEditorViewMenuMessages as viewMenuMessages } from "@/packages/content-editor/using-toolbar/view-menu.messages";
 import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
@@ -47,11 +51,13 @@ import {
   openContentEditorWithAuth,
   openRow,
   provisionEditorFixture,
+  queueFilterField,
   SAVED,
   seedTaskForFile,
   signInMember,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { activeFilters, clearFilters } from "../helpers/editor-filters";
 import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
 import { resolveIdentityOrganizationAndUser } from "../helpers/issue-sheet-fixture";
 import { uiText } from "../helpers/ui-text";
@@ -179,7 +185,7 @@ async function readNotifications(projectId: string) {
 async function seedComment(
   { project, file }: Pick<Fixture, "project" | "file">,
   key: string,
-  input: { authorUserId: string; text: string; resolved?: boolean },
+  input: { authorUserId: string; text: string; resolved?: boolean; parentId?: string },
 ) {
   const [comment] = await db
     .insert(commentsTable)
@@ -191,6 +197,7 @@ async function seedComment(
       type: "comment",
       text: input.text,
       authorUserId: input.authorUserId,
+      parentId: input.parentId,
       ...(input.resolved ? { resolvedAt: new Date(), resolvedByUserId: input.authorUserId } : {}),
     })
     .returning({ id: commentsTable.id });
@@ -762,6 +769,62 @@ describe("comments, mentions and linked issues on a string", () => {
       await button(thread(page, own), threadMessages.reopen).click();
       await button(thread(page, own), threadMessages.resolve).waitFor({ timeout: UI_TIMEOUT });
       expect(await isResolved(ownId)).toBe(false);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.comments
+  it(
+    "finds strings by the words in their comments",
+    async () => {
+      const fixture = await provision();
+      const { page, project, file, manager, translator } = fixture;
+      const askedId = await seedComment(fixture, "cart", {
+        authorUserId: manager.userId,
+        text: "Is this the shopping cart or the checkout?",
+      });
+      await seedComment(fixture, "cart", {
+        authorUserId: translator.userId,
+        text: "Legal wants the Refund Policy wording here.",
+        parentId: askedId,
+      });
+      await seedComment(fixture, "pay", {
+        authorUserId: manager.userId,
+        text: "The refund policy names this button.",
+        resolved: true,
+      });
+      await seedComment(fixture, "cancel", {
+        authorUserId: manager.userId,
+        text: "Keep it short.",
+      });
+      await openContentEditor(page, project, file.sourcePath);
+      await expectRows(page, [CART, PAY, CANCEL]);
+
+      // A reply and a resolved comment count too, in any case.
+      const words = "refund policy";
+      const active = activeFilters(page).getByText(
+        uiText(fieldMessages.commentsContaining, { text: words }),
+      );
+      await queueFilterField(page, filterMessages.comments, () =>
+        page
+          .getByRole("searchbox", { name: uiText(fieldMessages.searchComments), exact: true })
+          .fill(words),
+      );
+      await expectRows(page, [CART, PAY]);
+      await active.waitFor({ timeout: UI_TIMEOUT });
+
+      // The filter is part of the address, so a reload or a shared link keeps it.
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await active.waitFor({ timeout: UI_TIMEOUT });
+      await expectRows(page, [CART, PAY]);
+      await clearFilters(page);
+      await expectRows(page, [CART, PAY, CANCEL]);
+
+      // The search box looks at the strings only. Its empty list offers the comments instead.
+      await page.getByLabel(uiText(stringsToolbarMessages.searchAria)).fill(words);
+      await button(page, emptyListMessages.searchComments).click({ timeout: UI_TIMEOUT });
+      await active.waitFor({ timeout: UI_TIMEOUT });
+      await expectRows(page, [CART, PAY]);
     },
     TIMEOUT,
   );

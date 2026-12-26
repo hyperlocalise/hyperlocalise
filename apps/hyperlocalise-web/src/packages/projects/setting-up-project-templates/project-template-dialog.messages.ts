@@ -239,18 +239,18 @@ export const projectTemplateDialogMessages = defineMessages({
     description: "Heading over how new projects fill strings from memory and with AI",
   },
   sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "D3fXkkGN2/",
+    defaultMessage: "Source language",
+    id: "+6zxEiva5A",
     description: "Label of the source locale of a project template",
   },
   targetLocalesLabel: {
-    defaultMessage: "Target locales",
-    id: "4ivl0IeMMZ",
+    defaultMessage: "Target languages",
+    id: "gheyYIgBxw",
     description: "Label of the target locales of a project template",
   },
   targetLocalesPlaceholder: {
-    defaultMessage: "Add target locales",
-    id: "Ix9fO8gRQp",
+    defaultMessage: "Add target languages",
+    id: "pIt1ICzpEZ",
     description: "In place of the target locales of a project template, while there are none",
   },
   teamSearch: {

@@ -193,7 +193,7 @@ describe("ImportTranslationsDialog", () => {
       }),
     );
     await chooseFiles([file]);
-    expect(await screen.findByText("Choose a locale")).toBeTruthy();
+    expect(await screen.findByText("Choose a language")).toBeTruthy();
   });
 
   it("omits branch when the files page is on the default line", async () => {
@@ -400,7 +400,7 @@ describe("ImportTranslationsDialog", () => {
     render(dialogTree(createQueryClient(), { targetLocales: ["de", "fr"] }));
     await chooseFiles([new File(['{"greeting":"Salut"}'], "messages.json")]);
 
-    expect(await screen.findByText("The file doesn't say its locale. Choose one.")).toBeTruthy();
+    expect(await screen.findByText("The file doesn't say its language. Choose one.")).toBeTruthy();
     expect(screen.getByText("Files that need a choice: 1 of 1")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Import file" })).toHaveProperty("disabled", true);
   });

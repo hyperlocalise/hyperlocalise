@@ -21,8 +21,8 @@ export const sideBySideMessages = defineMessages({
     description: "Placeholder shown in a locked side-by-side row that has no translation",
   },
   segmentNumberColumn: {
-    defaultMessage: "Segment number",
-    id: "LuhXF4FQ5O",
+    defaultMessage: "String number",
+    id: "PKaF6KL8td",
     description:
       "Screen reader name of the # column heading, which shows each segment's number in side-by-side CAT view",
   },

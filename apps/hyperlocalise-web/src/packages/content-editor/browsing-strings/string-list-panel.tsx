@@ -59,6 +59,7 @@ export function ContentEditorQueuePanel({
   queueAdvanced,
   tagsShown = false,
   onResetFilters,
+  onSearchComments,
   renderTranslatedByOptions,
   newStringsNotice,
   RowBoundary,
@@ -87,6 +88,8 @@ export function ContentEditorQueuePanel({
   tagsShown?: boolean;
   /** Turns off the filter, search and tags, from the empty state. */
   onResetFilters?: () => void;
+  /** Looks for the search in comments instead, from the empty state. */
+  onSearchComments?: () => void;
   /** Names the member or job of a "Translated by" filter in the empty state. */
   renderTranslatedByOptions?: RenderTranslatedByOptions;
   /** Offers the strings that the list has gained. */
@@ -147,6 +150,7 @@ export function ContentEditorQueuePanel({
           showSpinner={showExtractingSpinner}
           filters={activeFilters}
           onReset={onResetFilters}
+          onSearchComments={onSearchComments}
           renderTranslatedByOptions={renderTranslatedByOptions}
         />
       ) : (

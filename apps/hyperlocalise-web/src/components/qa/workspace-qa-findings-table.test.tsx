@@ -226,7 +226,7 @@ describe("WorkspaceQaFindingsTable grouping", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Mark an error" }));
     const form = screen.getByRole("form", { name: "Mark an error in this translation" });
     expect(within(form).queryByText("Bonjour le monde")).not.toBeInTheDocument();
-    expect(within(form).getByText("Whole segment")).toBeInTheDocument();
+    expect(within(form).getByText("Whole string")).toBeInTheDocument();
 
     const text = within(screen.getByRole("complementary")).getByText("Bonjour le monde");
     const range = document.createRange();

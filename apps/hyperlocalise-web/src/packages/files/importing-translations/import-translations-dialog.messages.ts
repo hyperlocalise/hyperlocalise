@@ -47,8 +47,8 @@ export const importTranslationsDialogMessages = defineMessages({
     description: "Placeholder of the search field above the list of source files",
   },
   needsBoth: {
-    defaultMessage: "No source file matches, and the file doesn't say its locale. Choose both.",
-    id: "kSm7UA8Rna",
+    defaultMessage: "No source file matches, and the file doesn't say its language. Choose both.",
+    id: "+iT9gBuYqG",
     description: "Error below a picked file that needs a source file and a target locale",
   },
   needsSourceFile: {
@@ -57,14 +57,14 @@ export const importTranslationsDialogMessages = defineMessages({
     description: "Error below a picked file whose source file could not be guessed",
   },
   needsLocale: {
-    defaultMessage: "The file doesn't say its locale. Choose one.",
-    id: "F89RwOcgij",
+    defaultMessage: "The file doesn't say its language. Choose one.",
+    id: "4+LHyEYxkH",
     description: "Error below a picked file whose target locale could not be guessed",
   },
   localeNotInProject: {
     defaultMessage:
-      "{locale} {count, plural, one {isn't a target locale} other {aren't target locales}}. Choose one.",
-    id: "TCnUp6cz71",
+      "{locale} {count, plural, one {isn't a target language} other {aren't target languages}}. Choose one.",
+    id: "6t1aOi9nJs",
     description:
       "Error below a picked file that names locales the project does not translate into. {locale} lists the locales from the file, {count} how many",
   },
@@ -75,8 +75,8 @@ export const importTranslationsDialogMessages = defineMessages({
       "Beside the disabled Import button: how many of the picked files can't be imported yet",
   },
   noTargetLocales: {
-    defaultMessage: "Add target locales in project settings before importing translations.",
-    id: "qGyBLDEXmx",
+    defaultMessage: "Add target languages in project settings before importing translations.",
+    id: "pn0lvrjwtd",
     description: "Shown in the import dialog when the project has no target locales",
   },
   noSourceFiles: {
@@ -96,13 +96,13 @@ export const importTranslationsDialogMessages = defineMessages({
     description: "Placeholder of the source file select when no source file matched",
   },
   targetLocaleLabel: {
-    defaultMessage: "Target locale",
-    id: "jcrH8PK7xS",
+    defaultMessage: "Target language",
+    id: "lgV1FwEMv8",
     description: "Accessible label of the target locale select for one import file",
   },
   chooseLocale: {
-    defaultMessage: "Choose a locale",
-    id: "XxOzGSZfRZ",
+    defaultMessage: "Choose a language",
+    id: "Y4u7MGtWlu",
     description: "Placeholder of the target locale select when no locale was found in the file",
   },
   stringsTranslated: {

@@ -36,18 +36,18 @@ export const projectFormMessages = defineMessages({
     description: "Validation error when translation context exceeds 20,000 characters",
   },
   invalidSourceLocale: {
-    defaultMessage: "Select a valid source locale.",
-    id: "QhAcz8vXW1",
+    defaultMessage: "Select a valid source language.",
+    id: "nwLFXUWjEb",
     description: "Validation error when the source locale is invalid",
   },
   sourceInTargets: {
-    defaultMessage: "Remove the source locale from target locales.",
-    id: "g2vXuLe4hc",
+    defaultMessage: "Remove the source language from target languages.",
+    id: "Ckj4EV6/3p",
     description: "Validation error when the source locale is also selected as a target",
   },
   targetLocalesRequired: {
-    defaultMessage: "Select at least one valid target locale.",
-    id: "X9X74tk3Lj",
+    defaultMessage: "Select at least one valid target language.",
+    id: "sxvxAaP8NB",
     description: "Validation error when no valid target locales are selected",
   },
   invalidIdentifier: {
@@ -56,8 +56,8 @@ export const projectFormMessages = defineMessages({
     description: "Validation error when the project issue identifier is invalid",
   },
   noLocalesConfigured: {
-    defaultMessage: "No locales configured",
-    id: "Up5yLUnVpF",
+    defaultMessage: "No languages configured",
+    id: "ALUDH1+WKB",
     description: "Summary when a project has no source or target locales",
   },
   localeSummary: {

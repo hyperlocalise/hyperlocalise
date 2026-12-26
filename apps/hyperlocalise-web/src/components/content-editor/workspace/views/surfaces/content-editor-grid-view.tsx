@@ -157,6 +157,7 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
         queueFilterQualifier={inputs.queueFilterQualifier}
         queueAdvanced={inputs.queueAdvanced}
         onResetFilters={inputs.onResetQueueFilters}
+        onSearchComments={inputs.onSearchQueueComments}
         organizationSlug={inputs.organizationSlug}
         projectId={inputs.projectId}
         isFetchingPage={inputs.isQueueFetchingPage ?? false}

@@ -21,8 +21,8 @@ export const stringsToolbarMessages = defineMessages({
     description: "Placeholder for CAT queue search input",
   },
   searchAria: {
-    defaultMessage: "Search segments by key, source text, or translation",
-    id: "Kjim0yzISM",
+    defaultMessage: "Search strings by key, source text, or translation",
+    id: "XVqv2BTGC8",
     description: "Accessible label for CAT queue search input",
   },
   keyJobScope: {

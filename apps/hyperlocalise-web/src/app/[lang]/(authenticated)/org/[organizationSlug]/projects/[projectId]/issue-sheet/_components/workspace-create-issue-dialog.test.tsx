@@ -186,7 +186,7 @@ describe("WorkspaceCreateIssueDialog", () => {
     expect(screen.getByLabelText("Priority")).toBeInTheDocument();
 
     await openMoreProperties(user);
-    await openSubmenuItem(user, "Set locale");
+    await openSubmenuItem(user, "Set language");
     expect(await screen.findByRole("menuitemradio", { name: /French \(France\)/ })).toBeChecked();
     expect(await screen.findByLabelText("Source path")).toHaveValue("marketing/home.json");
   });
@@ -602,7 +602,7 @@ describe("WorkspaceCreateIssueDialog", () => {
     });
 
     await openMoreProperties(user);
-    await openSubmenuItem(user, "Set locale");
+    await openSubmenuItem(user, "Set language");
     expect(await screen.findByRole("menuitemradio", { name: /Japanese/ })).toBeInTheDocument();
   });
 });

@@ -559,9 +559,10 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   <!-- 2026-12-24: "implement list", after this change to Enter was suggested, approved with "write all" -->
 
 - **A feature has one name everywhere, including its buttons and panel titles: "New query", never "Ask a question".**
+  What is translated into is a "language", never a "locale". A text to translate is a "string", never a "segment". "Segment" stays for translation memories and for the rules that split text, and "locale" for what another service or a file calls so.
   Lint: `hyperlocalise/one-name`, which knows the words that were replaced.
   Why: two names look like two features.
-  <!-- 2026-12-24: "The design is great but the labels don't match our features" and "Ask a question is Query right?", approved with "write all" -->
+  <!-- 2026-12-24: "The design is great but the labels don't match our features" and "Ask a question is Query right?", approved with "write all"; 2026-12-26: chose "Language and string" -->
 
 - **A button that repeats something that failed says "Try again". "Retry" is only for a button that names what runs again, such as "Retry job".** Why: two words for one action look like two actions.
 

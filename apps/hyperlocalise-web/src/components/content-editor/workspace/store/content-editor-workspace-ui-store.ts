@@ -28,6 +28,7 @@ import {
   readContentEditorDensity,
   readContentEditorOneLine,
   readContentEditorScreenshotColumn,
+  readContentEditorShowSpaces,
   readContentEditorSegmentNumbers,
   readContentEditorTmMatchColumn,
   readContentEditorTrackChanges,
@@ -36,6 +37,7 @@ import {
   writeContentEditorDensity,
   writeContentEditorOneLine,
   writeContentEditorScreenshotColumn,
+  writeContentEditorShowSpaces,
   writeContentEditorSegmentNumbers,
   writeContentEditorTmMatchColumn,
   writeContentEditorTrackChanges,
@@ -113,6 +115,8 @@ export class ContentEditorWorkspaceUiStore {
   showTmMatchColumn = readContentEditorTmMatchColumn();
   /** Show a small screenshot of each string in a column before the source. */
   showScreenshotColumn = readContentEditorScreenshotColumn();
+  /** Mark ordinary spaces and line breaks in the texts. Other hidden characters always are. */
+  showSpaces = readContentEditorShowSpaces();
   /** Show what changed in the open string's translation, kept while moving between strings. */
   trackChanges = readContentEditorTrackChanges();
   /** Which earlier text the open string's translation is compared with. */
@@ -221,6 +225,15 @@ export class ContentEditorWorkspaceUiStore {
 
     this.segmentNumbersChoice = show;
     writeContentEditorSegmentNumbers(show);
+  }
+
+  setShowSpaces(show: boolean) {
+    if (this.showSpaces === show) {
+      return;
+    }
+
+    this.showSpaces = show;
+    writeContentEditorShowSpaces(show);
   }
 
   setShowTmMatchColumn(show: boolean) {

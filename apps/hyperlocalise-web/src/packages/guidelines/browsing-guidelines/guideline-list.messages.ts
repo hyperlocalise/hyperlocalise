@@ -26,8 +26,8 @@ export const guidelineListMessages = defineMessages({
     description: "Guideline document title column",
   },
   localesColumn: {
-    defaultMessage: "Locales",
-    id: "kHVxDF1zoc",
+    defaultMessage: "Languages",
+    id: "vRsu8kKE2s",
     description: "Guideline document locales column",
   },
   projectsColumn: {
@@ -109,8 +109,8 @@ export const guidelineListMessages = defineMessages({
     description: "Status badge for a guideline document that could not be read",
   },
   allLocales: {
-    defaultMessage: "All locales",
-    id: "HdjslZ2CfZ",
+    defaultMessage: "All languages",
+    id: "oRJYh9DS7c",
     description: "Label for a guideline document that applies to every target locale",
   },
   allProjects: {

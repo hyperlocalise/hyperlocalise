@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const choosingContentMessages = defineMessages({
   sourceLocale: {
-    defaultMessage: "Source locale",
-    id: "H3GCPPhLAU",
+    defaultMessage: "Source language",
+    id: "T48qd6jrTA",
     description: "Label of the dropdown that picks the language the original copy is written in",
   },
   chooseSourceLocale: {
-    defaultMessage: "Choose a source locale",
-    id: "lB+REo9iDa",
+    defaultMessage: "Choose a source language",
+    id: "GQ8E4+AeD7",
     description: "Placeholder of the source language dropdown",
   },
   loadingLibrary: {
@@ -201,19 +201,19 @@ export const choosingContentMessages = defineMessages({
     description: "Group of Mailchimp templates in a content tree",
   },
   policySeedEmpty: {
-    defaultMessage: "Only empty locales",
-    id: "PK2/olZEb+",
+    defaultMessage: "Only empty languages",
+    id: "i5DLXs4qms",
     description: "Choice about existing translations: import them only where the project has none",
   },
   policyRefreshImported: {
-    defaultMessage: "Refresh imported locales",
-    id: "2BX08B4gB1",
+    defaultMessage: "Refresh imported languages",
+    id: "8hxXGhmzMy",
     description:
       "Choice about existing translations: also update the ones that came from the connected tool",
   },
   policyOverwriteAll: {
-    defaultMessage: "Overwrite all locales",
-    id: "U3WV6ppGKo",
+    defaultMessage: "Overwrite all languages",
+    id: "RnUxavgBSo",
     description: "Choice about existing translations: replace what the project has",
   },
 });

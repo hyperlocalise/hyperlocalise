@@ -205,8 +205,8 @@ export const glossariesPageViewMessages = defineMessages({
     description: "Placeholder for the glossary description field",
   },
   sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "krU/epezb1",
+    defaultMessage: "Source language",
+    id: "CgJCFPlH8h",
     description: "Names the field with the source locale of a new glossary",
   },
   projectLabel: {
@@ -221,8 +221,8 @@ export const glossariesPageViewMessages = defineMessages({
       "Shown in the create glossary dialog while no project is chosen. Opens a list of projects",
   },
   projectSelectionEmpty: {
-    defaultMessage: "No projects use this source locale.",
-    id: "wUXhMGSGlH",
+    defaultMessage: "No projects use this source language.",
+    id: "9pNfQ3O3dW",
     description: "Empty state for the project multi-select",
   },
 });

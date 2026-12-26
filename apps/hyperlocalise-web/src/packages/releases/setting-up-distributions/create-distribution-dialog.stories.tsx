@@ -78,7 +78,7 @@ export const Filled: Story = {
       "Northwind mobile app, checkout and onboarding",
     );
     await choose(/^Source files/, [/nboarding/, /mobile.*checkout/]);
-    await choose(/^Locales/, [/French/, /Chinese/, /Serbian/]);
+    await choose(/^Languages/, [/French/, /Chinese/, /Serbian/]);
     await userEvent.click(screen.getByRole("button", { name: /^Destination/ }));
     await userEvent.click(await screen.findByRole("option", { name: /Northwind/ }));
     await expect(screen.getByText(/^6 JSON files and a manifest/)).toBeInTheDocument();
@@ -94,7 +94,7 @@ export const ChoicesMissing: Story = {
     await userEvent.click(await screen.findByRole("button", { name: "Create distribution" }));
     await expect(screen.getByText("Enter a name.")).toBeInTheDocument();
     await expect(screen.getByText("Select at least one source file.")).toBeInTheDocument();
-    await expect(screen.getByText("Select at least one locale.")).toBeInTheDocument();
+    await expect(screen.getByText("Select at least one language.")).toBeInTheDocument();
   },
 };
 
@@ -107,7 +107,7 @@ export const NotCreated: Story = {
   play: async () => {
     await userEvent.type(await screen.findByRole("textbox", { name: "Name" }), "Mobile app");
     await choose(/^Source files/, [/nboarding/]);
-    await choose(/^Locales/, [/French/]);
+    await choose(/^Languages/, [/French/]);
     await userEvent.click(screen.getByRole("button", { name: "Create distribution" }));
     await expect(
       await screen.findByText("Another distribution has this name."),

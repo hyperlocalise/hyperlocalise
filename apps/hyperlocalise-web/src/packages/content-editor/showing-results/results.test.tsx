@@ -65,16 +65,16 @@ describe("ContentEditorResults", () => {
 
   it("shows on the string and goes away by itself", () => {
     show(failures);
-    act(() => failures.results.showOnString("a", { title: "Segment split" }));
-    expect(string()).toHaveTextContent("Segment split");
+    act(() => failures.results.showOnString("a", { title: "String split" }));
+    expect(string()).toHaveTextContent("String split");
     pass(4000);
     expect(string()).toBeEmptyDOMElement();
   });
 
   it("shows under the toolbar when the string is not on screen, or not known", () => {
     show(failures);
-    act(() => failures.results.showOnString("b", { title: "Segment split" }));
-    expect(page()).toHaveTextContent("Segment split");
+    act(() => failures.results.showOnString("b", { title: "String split" }));
+    expect(page()).toHaveTextContent("String split");
     act(() => failures.results.showOnString(undefined, { title: "Link copied" }));
     expect(page()).toHaveTextContent("Link copied");
     expect(string()).toBeEmptyDOMElement();

@@ -34,6 +34,8 @@ type ContentEditorShortcutDefinition = {
   /** `useHotkeys` binding. Matches the character typed, whatever the keyboard layout. */
   hotkey: string;
   keys: readonly ShortcutKeyToken[];
+  /** The keys shown on Apple keyboards, when others are easier there. */
+  macKeys?: readonly ShortcutKeyToken[];
   label: MessageDescriptor;
   group: ContentEditorShortcutGroup;
   /** Keys shown in the dialog when one row stands for several bindings. */
@@ -72,6 +74,15 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     hotkey: "mod+shift+backspace",
     keys: ["mod", "shift", "backspace"],
     label: messages.clearTarget,
+    group: "editing",
+  },
+  // The keys of Word, Phrase and memoQ. On a Mac, F3 opens Mission Control unless you hold Fn.
+  // Cmd, not Mod: Ctrl+Shift+U types a character by its code on Linux.
+  switchLetterCase: {
+    hotkey: "shift+f3, meta+shift+u",
+    keys: ["shift", "F3"],
+    macKeys: ["mod", "shift", "U"],
+    label: messages.switchLetterCase,
     group: "editing",
   },
   // Alt+Shift: the browser keeps ⌘D for bookmarks.
@@ -236,12 +247,16 @@ export const CONTENT_EDITOR_SHORTCUT_GROUPS: readonly ContentEditorShortcutGroup
   "workspace",
 ];
 
+function shownKeys(definition: ContentEditorShortcutDefinition, isMac: boolean) {
+  return (isMac && definition.macKeys) || definition.keys;
+}
+
 export function getModKeyLabel(isMac: boolean): string {
   return formatKeyCaps(["mod"], isMac)[0]!;
 }
 
 export function getCatShortcutKeys(isMac: boolean, shortcut: ContentEditorShortcutId): string[] {
-  return formatKeyCaps(CONTENT_EDITOR_SHORTCUTS[shortcut].keys, isMac);
+  return formatKeyCaps(shownKeys(CONTENT_EDITOR_SHORTCUTS[shortcut], isMac), isMac);
 }
 
 export function getCatShortcutLabel(isMac: boolean, shortcut: ContentEditorShortcutId): string {
@@ -268,7 +283,7 @@ const ARIA_KEY_NAMES: Record<string, string> = {
 
 /** Value for `aria-keyshortcuts`. */
 export function getCatShortcutAriaKeys(isMac: boolean, shortcut: ContentEditorShortcutId): string {
-  return CONTENT_EDITOR_SHORTCUTS[shortcut].keys
+  return shownKeys(CONTENT_EDITOR_SHORTCUTS[shortcut], isMac)
     .map((key) => (key === "mod" ? (isMac ? "Meta" : "Control") : (ARIA_KEY_NAMES[key] ?? key)))
     .join("+");
 }
@@ -305,11 +320,14 @@ export function getCatShortcutDialogRows(
       {
         id,
         label: definition.label,
-        binding: [definition.dialogKeys ?? definition.keys, definition.alternateKeys ?? []]
+        binding: [
+          definition.dialogKeys ?? shownKeys(definition, isMac),
+          definition.alternateKeys ?? [],
+        ]
           .filter((keys) => keys.length > 0)
           .map((keys) => keys.join("+"))
           .join(" "),
-        keys: formatKeyCaps(definition.dialogKeys ?? definition.keys, isMac),
+        keys: formatKeyCaps(definition.dialogKeys ?? shownKeys(definition, isMac), isMac),
         alternateKeys: definition.alternateKeys
           ? formatKeyCaps(definition.alternateKeys, isMac)
           : undefined,

@@ -34,12 +34,12 @@ describe("Checkbox", () => {
     const onCheckedChange = vi.fn();
     render(
       <Checkbox
-        aria-label="All locales"
+        aria-label="All languages"
         checked="indeterminate"
         onCheckedChange={onCheckedChange}
       />,
     );
-    const checkbox = screen.getByRole("checkbox", { name: "All locales" });
+    const checkbox = screen.getByRole("checkbox", { name: "All languages" });
     expect(checkbox).toBePartiallyChecked();
 
     checkbox.focus();

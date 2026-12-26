@@ -32,7 +32,7 @@ export const DEFAULT_USER_EDITOR_DENSITY: UserEditorDensity = "compact";
 
 /**
  * Account-scoped appearance: color theme, UI locale, timezone, clock, and
- * content editor row size (density, one line per segment) and the editor tips seen.
+ * content editor row size (density, one line per string) and the editor tips seen.
  * Notification email delivery stays on user_notification_preferences.
  */
 export const userPreferences = pgTable("user_preferences", {

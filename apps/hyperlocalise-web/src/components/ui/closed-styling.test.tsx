@@ -437,11 +437,11 @@ describe("components without className", () => {
       // @ts-expect-error A button group takes no className
       <ButtonGroup className="p-9" style={{ color: "red" }}>
         {/* @ts-expect-error Button group text takes no className */}
-        <ButtonGroupText className="p-9">Locales</ButtonGroupText>
+        <ButtonGroupText className="p-9">Languages</ButtonGroupText>
       </ButtonGroup>,
     );
 
-    expect(screen.getByText("Locales")).not.toHaveClass("p-9");
+    expect(screen.getByText("Languages")).not.toHaveClass("p-9");
     expect(screen.getByRole("group")).not.toHaveClass("p-9");
     expect(screen.getByRole("group").style.color).toBe("");
   });
@@ -857,7 +857,7 @@ describe("components without className", () => {
             French
           </ComboboxChip>
           {/* @ts-expect-error A combobox chips input takes no className */}
-          <ComboboxChipsInput aria-label="Locales" className="p-9" />
+          <ComboboxChipsInput aria-label="Languages" className="p-9" />
         </ComboboxChips>
         {/* @ts-expect-error Combobox content takes no className */}
         <ComboboxContent data-testid="content" className="p-9">
@@ -880,13 +880,13 @@ describe("components without className", () => {
     for (const id of ["chips", "chip", "content", "empty", "item"]) {
       expect(screen.getByTestId(id)).not.toHaveClass("p-9");
     }
-    expect(screen.getByRole("combobox", { name: "Locales" })).not.toHaveClass("p-9");
+    expect(screen.getByRole("combobox", { name: "Languages" })).not.toHaveClass("p-9");
   });
 
   it("ignores styling passed to a toggle group and its items", () => {
     render(
       // @ts-expect-error A toggle group takes no className
-      <ToggleGroup aria-label="Locales" className="p-9">
+      <ToggleGroup aria-label="Languages" className="p-9">
         {/* @ts-expect-error A toggle group item takes no className */}
         <ToggleGroupItem value="fr" className="p-9" style={{ color: "red" }}>
           French
@@ -894,7 +894,7 @@ describe("components without className", () => {
       </ToggleGroup>,
     );
 
-    expect(screen.getByRole("group", { name: "Locales" })).not.toHaveClass("p-9");
+    expect(screen.getByRole("group", { name: "Languages" })).not.toHaveClass("p-9");
     const item = screen.getByRole("button", { name: "French" });
     expect(item).not.toHaveClass("p-9");
     expect(item).not.toHaveAttribute("style");

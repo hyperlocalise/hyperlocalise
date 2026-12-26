@@ -90,8 +90,8 @@ describe("ContentEditorLocaleSelect", () => {
     );
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("combobox", { name: "Target locale" }));
-    await user.type(await screen.findByLabelText("Search locales"), "japan");
+    await user.click(screen.getByRole("combobox", { name: "Target language" }));
+    await user.type(await screen.findByLabelText("Search languages"), "japan");
 
     const match = screen.getByRole("option");
     expect(match).toHaveTextContent("Japanese");
@@ -110,11 +110,11 @@ describe("ContentEditorLocaleSelect", () => {
     );
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("combobox", { name: "Target locale" }));
-    await user.type(await screen.findByLabelText("Search locales"), "klingon");
+    await user.click(screen.getByRole("combobox", { name: "Target language" }));
+    await user.type(await screen.findByLabelText("Search languages"), "klingon");
 
     expect(screen.queryAllByRole("option")).toHaveLength(0);
-    expect(screen.getByText("No matching locales")).toBeInTheDocument();
+    expect(screen.getByText("No matching languages")).toBeInTheDocument();
   });
 });
 

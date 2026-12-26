@@ -122,8 +122,8 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
     description: "Title when leaving the CAT workspace with unsaved target text",
   },
   unsavedPageNavigationDescription: {
-    defaultMessage: "Some segments have unsaved edits. Leave without saving?",
-    id: "mmB/r+ohDb",
+    defaultMessage: "Some strings have unsaved edits. Leave without saving?",
+    id: "9RH2xZgB+/",
     description: "Body when leaving the CAT workspace with unsaved target text",
   },
   unsavedNavigationStay: {
@@ -258,8 +258,8 @@ export const contentEditorEditorPanelMessages = defineMessages({
     description: "Tooltip when copying a CAT segment share link fails",
   },
   shareSegmentAria: {
-    defaultMessage: "Copy link to this segment",
-    id: "CqDUHu+YvU",
+    defaultMessage: "Copy link to this string",
+    id: "IyEvm6iK2K",
     description: "Accessible label for the CAT segment share link button",
   },
 });

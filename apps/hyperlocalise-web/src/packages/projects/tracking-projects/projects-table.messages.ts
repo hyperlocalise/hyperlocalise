@@ -93,8 +93,8 @@ export const projectsTableMessages = defineMessages({
     description: "Menu item to delete a project",
   },
   localesLabel: {
-    defaultMessage: "Locales",
-    id: "LHjP+HTMcQ",
+    defaultMessage: "Languages",
+    id: "IjrkJElWHc",
     description: "Project card metadata label for locales",
   },
   openJobsLabel: {
