@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const useContentEditorMutationsMessages = defineMessages({
   missingSegmentSourceFile: {
-    defaultMessage: "Couldn't save. The segment's source file is missing.",
-    id: "HkkbcDJ5ii",
+    defaultMessage: "Couldn't save. The string's source file is missing.",
+    id: "arB1pWcLxF",
     description: "Error when a CAT mutation cannot resolve the segment source path",
   },
   sourceChangedSinceLoaded: {
@@ -146,13 +146,13 @@ export const useContentEditorMutationsMessages = defineMessages({
     description: "Fallback error when saving a string's source text in the content editor fails",
   },
   failedToSplitSegment: {
-    defaultMessage: "Couldn't split the segment",
-    id: "OjKrM0wEqs",
+    defaultMessage: "Couldn't split the string",
+    id: "jbm73w1Hk+",
     description: "Fallback error when splitting a segment in the content editor fails",
   },
   failedToJoinSegments: {
-    defaultMessage: "Couldn't join the segments",
-    id: "P9Czh03f9f",
+    defaultMessage: "Couldn't join the strings",
+    id: "UOGlDizAGl",
     description:
       "Fallback error when joining a segment with the next one in the content editor fails",
   },

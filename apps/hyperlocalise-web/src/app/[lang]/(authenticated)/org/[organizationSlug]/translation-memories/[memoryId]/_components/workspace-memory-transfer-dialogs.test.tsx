@@ -214,8 +214,8 @@ describe("the import and export dialogs of a memory", () => {
     renderDialogs();
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
     expect(await screen.findByText("About 1,234 entries")).toBeTruthy();
-    chooseLocale("Source locale", /^English \(United States\)/);
-    expect(screen.getByRole("button", { name: "Target locale: French (France)" })).toBeTruthy();
+    chooseLocale("Source language", /^English \(United States\)/);
+    expect(screen.getByRole("button", { name: "Target language: French (France)" })).toBeTruthy();
     expect(await screen.findByText("About 1 entry")).toBeTruthy();
     expect(listEntriesMock).toHaveBeenLastCalledWith(
       "acme",
@@ -224,7 +224,7 @@ describe("the import and export dialogs of a memory", () => {
       expect.anything(),
     );
 
-    chooseLocale("Source locale", "All locales");
+    chooseLocale("Source language", "All languages");
     choose("Entries", /^All, with status/);
     await waitFor(() =>
       expect(listEntriesMock).toHaveBeenCalledWith(
@@ -252,8 +252,8 @@ describe("the import and export dialogs of a memory", () => {
     renderDialogs();
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
     choose("File format", /^XLIFF/);
-    fireEvent.click(screen.getByRole("button", { name: /^Source locale:/ }));
-    expect(screen.queryByRole("option", { name: "All locales" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Source language:/ }));
+    expect(screen.queryByRole("option", { name: "All languages" })).toBeNull();
     fireEvent.click(screen.getByRole("option", { name: /^English \(United States\)/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Include:/ }));
     for (const name of ["Project", "Keys", "Author", "Dates"]) {

@@ -140,19 +140,19 @@ export const jobActivityViewMessages = defineMessages({
   },
   summaryTranslating: {
     defaultMessage:
-      "{done} of {total, plural, one {# locale} other {# locales}} done. Translating the rest.",
-    id: "gjJjblKPww",
+      "{done} of {total, plural, one {# language} other {# languages}} done. Translating the rest.",
+    id: "rmFEH2STLO",
     description: "Run card summary while translation is in progress",
   },
   summarySucceeded: {
-    defaultMessage: "Translated {done} of {total, plural, one {# locale} other {# locales}}.",
-    id: "4ciFI7Zk4c",
+    defaultMessage: "Translated {done} of {total, plural, one {# language} other {# languages}}.",
+    id: "FzbjR4t79d",
     description: "Run card summary when the run finished",
   },
   summaryFailed: {
     defaultMessage:
-      "The run failed after translating {done} of {total, plural, one {# locale} other {# locales}}.",
-    id: "razaxKQr7l",
+      "The run failed after translating {done} of {total, plural, one {# language} other {# languages}}.",
+    id: "dxFiOqnRlQ",
     description: "Run card summary when the run failed",
   },
   summaryStopped: {
@@ -203,13 +203,14 @@ export const jobActivityViewMessages = defineMessages({
     description: "Accessible label for a locale that failed to translate",
   },
   followUpLink: {
-    defaultMessage: "Remaining locales continue in a follow-up job",
-    id: "p1yyW8sfHI",
+    defaultMessage: "Remaining languages continue in a follow-up job",
+    id: "xoAtSyMJx8",
     description: "Link from a run card to the follow-up job for leftover locales",
   },
   stepStarted: {
-    defaultMessage: "Started translating into {count, plural, one {# locale} other {# locales}}",
-    id: "/gyx1EdG+j",
+    defaultMessage:
+      "Started translating into {count, plural, one {# language} other {# languages}}",
+    id: "DG3Oi9GF01",
     description: "Run step when the agent starts",
   },
   stepContextReady: {
@@ -318,8 +319,9 @@ export const jobActivityViewMessages = defineMessages({
     description: "Job activity step when guideline documents are disabled",
   },
   stepGuidelinesRetrieveCalled: {
-    defaultMessage: "Requested guidelines for {count, plural, one {# locale} other {# locales}}.",
-    id: "tRvndOqpZA",
+    defaultMessage:
+      "Requested guidelines for {count, plural, one {# language} other {# languages}}.",
+    id: "sHD4YtRSWE",
     description: "Job activity step when guideline retrieval is requested",
   },
   stepGuidelinesRetrieveSkipped: {
@@ -396,8 +398,8 @@ export const jobActivityViewMessages = defineMessages({
     description: "Job activity step when guideline search passages are not considered",
   },
   summaryFailedAll: {
-    defaultMessage: "The run failed before any locale was translated.",
-    id: "L5Hfhv+llN",
+    defaultMessage: "The run failed before any language was translated.",
+    id: "PNK5TbUscV",
     description: "Run card summary when the run failed without finishing any locale",
   },
   localeNotTranslated: {
@@ -492,9 +494,9 @@ export const jobActivityViewMessages = defineMessages({
   },
   progressSummary: {
     defaultMessage:
-      "{done} of {total, plural, one {# locale} other {# locales}} saved. {locale} · {remaining}",
+      "{done} of {total, plural, one {# language} other {# languages}} saved. {locale} · {remaining}",
     description: "Agent run summary when only one locale has unfinished strings",
-    id: "F7TemCpC4S",
+    id: "81i/vPzube",
   },
   progressUpdate: {
     defaultMessage:
@@ -548,13 +550,13 @@ export const jobActivityViewMessages = defineMessages({
     description: "Job activity timeline · code",
   },
   failedLocales: {
-    defaultMessage: "Failed locales",
-    id: "cBW8lC5+lb",
+    defaultMessage: "Failed languages",
+    id: "MH4PM0f3Tu",
     description: "Job activity timeline · failedLocales",
   },
   locale: {
-    defaultMessage: "Locale",
-    id: "Jag3ObFWEg",
+    defaultMessage: "Language",
+    id: "VE1iIIRI0X",
     description: "Job activity timeline · locale",
   },
   followUp: {
@@ -598,8 +600,8 @@ export const jobActivityViewMessages = defineMessages({
     description: "Job activity timeline · retryAt",
   },
   sourceCounts: {
-    defaultMessage: "{count, plural, one {# target locale} other {# target locales}}",
-    id: "U1B7FxiItZ",
+    defaultMessage: "{count, plural, one {# target language} other {# target languages}}",
+    id: "sl061FBMTs",
     description: "Job activity timeline · sourceCounts",
   },
   context: {

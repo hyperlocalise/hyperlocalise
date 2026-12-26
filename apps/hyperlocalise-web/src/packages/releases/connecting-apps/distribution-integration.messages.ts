@@ -203,8 +203,8 @@ export const distributionIntegrationMessages = defineMessages({
     description: "Badge of the release apps get now",
   },
   previewLocale: {
-    defaultMessage: "Preview locale",
-    id: "z1m0Wf0M1m",
+    defaultMessage: "Preview language",
+    id: "PWYyltXA5U",
     description: "Label of the locale choice for the example files",
   },
   files: {
@@ -223,8 +223,8 @@ export const distributionIntegrationMessages = defineMessages({
     description: "Accessible name of the link that opens a published file",
   },
   noFiles: {
-    defaultMessage: "This locale has no files in the live release.",
-    id: "LriI4vhSiP",
+    defaultMessage: "This language has no files in the live release.",
+    id: "hY6WN6vI4b",
     description: "Shown when a locale has no files",
   },
   behaviour: {

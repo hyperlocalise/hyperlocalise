@@ -76,7 +76,7 @@ export const AiTranslation: Story = {
   play: async ({ userEvent }) => {
     await userEvent.click(await screen.findByRole("radio", { name: "AI translation" }));
     await expect(
-      await screen.findByRole("button", { name: "Target locales: German (Germany)" }),
+      await screen.findByRole("button", { name: "Target languages: German (Germany)" }),
     ).toBeInTheDocument();
     await expect(
       await screen.findByRole("combobox", { name: /Model for this job/ }),

@@ -89,7 +89,7 @@ describe("ProjectDialog", () => {
   it("closes once the user confirms that a changed language can be lost", async () => {
     const user = userEvent.setup();
     const onOpenChange = renderDialog();
-    await user.click(await screen.findByRole("button", { name: /^Target locales:/ }));
+    await user.click(await screen.findByRole("button", { name: /^Target languages:/ }));
     await user.click(await screen.findByRole("option", { name: /de-DE$/ }));
     await user.keyboard("{Escape}");
 
@@ -133,8 +133,8 @@ describe("ProjectDialog", () => {
 
     await waitFor(() => expect(picker).toHaveTextContent("App UI strings"));
     // Its languages come with it.
-    expect(screen.getByRole("button", { name: /^Target locales:/ })).toHaveAccessibleName(
-      "Target locales: Italian (Italy)",
+    expect(screen.getByRole("button", { name: /^Target languages:/ })).toHaveAccessibleName(
+      "Target languages: Italian (Italy)",
     );
   });
 
@@ -177,7 +177,7 @@ describe("ProjectDialog", () => {
     renderDialog({ values: { ...initialValues, targetLocales: [] }, onSubmit });
     await user.click(await screen.findByRole("button", { name: "Create project" }));
     expect(screen.getByText("Project name is required.")).toBeInTheDocument();
-    expect(screen.getByText("Select at least one valid target locale.")).toBeInTheDocument();
+    expect(screen.getByText("Select at least one valid target language.")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

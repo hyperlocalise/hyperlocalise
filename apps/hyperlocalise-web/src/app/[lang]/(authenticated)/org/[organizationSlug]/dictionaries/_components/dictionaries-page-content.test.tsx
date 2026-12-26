@@ -153,7 +153,7 @@ describe("DictionariesPageContent", () => {
     expect(
       await screen.findByRole("heading", { name: "Teach spellcheck your words" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Add words by locale")).toBeInTheDocument();
+    expect(screen.getByText("Add words by language")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dictionaries", pressed: true })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Create dictionary" }));
     const dialog = screen.getByRole("dialog");

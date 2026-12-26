@@ -199,7 +199,7 @@ describe("GuidelineDocumentDetailContent", () => {
       "/org/acme/knowledge",
     );
     expect(screen.getByRole("switch", { name: "Always apply" })).toBeChecked();
-    expect(screen.getByText("All locales")).toBeTruthy();
+    expect(screen.getByText("All languages")).toBeTruthy();
   });
 
   it("toggles the mandatory switch", async () => {

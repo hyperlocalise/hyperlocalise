@@ -43,7 +43,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Language: Story = {
   play: async ({ canvas, args }) => {
-    await userEvent.click(canvas.getByRole("combobox", { name: "Target locale" }));
+    await userEvent.click(canvas.getByRole("combobox", { name: "Target language" }));
     const option = await screen.findByRole("option", { name: /Japanese/ });
     await waitFor(() => expect(option).toBeVisible());
     await userEvent.click(option);

@@ -21,8 +21,8 @@ export const createJobDialogMessages = defineMessages({
     description: "Create job dialog title",
   },
   description: {
-    defaultMessage: "Create a job with context, files, locales, and assignees.",
-    id: "/e6ibZCuf5",
+    defaultMessage: "Create a job with context, files, languages, and assignees.",
+    id: "V2efiCwW0g",
     description: "Create job dialog accessible description",
   },
   expandedTitle: {
@@ -66,18 +66,18 @@ export const createJobDialogMessages = defineMessages({
     description: "Placeholder for the optional job description field",
   },
   targetLocalesLabel: {
-    defaultMessage: "Target locales",
-    id: "zedkthWR8N",
+    defaultMessage: "Target languages",
+    id: "8XCKs895De",
     description: "Label for the target locales selection list",
   },
   localesPlaceholder: {
-    defaultMessage: "Locales",
-    id: "iVnVwwFFdq",
+    defaultMessage: "Languages",
+    id: "1uVpgGu7cP",
     description: "Chip placeholder when no target locales are selected",
   },
   noTargetLocalesConfigured: {
-    defaultMessage: "Add target locales in project settings before creating jobs.",
-    id: "Ho5CjjaEBq",
+    defaultMessage: "Add target languages in project settings before creating jobs.",
+    id: "qT34E0v1L0",
     description: "Hint when the project has no target locales configured",
   },
   assigneesLabel: {
@@ -116,8 +116,8 @@ export const createJobDialogMessages = defineMessages({
     description: "Validation error when creating a job without a title",
   },
   localesRequired: {
-    defaultMessage: "Select at least one target locale.",
-    id: "YQqA4dnF4n",
+    defaultMessage: "Select at least one target language.",
+    id: "qZTQTD/Umg",
     description: "Validation error when creating a job without target locales",
   },
   filesRequired: {

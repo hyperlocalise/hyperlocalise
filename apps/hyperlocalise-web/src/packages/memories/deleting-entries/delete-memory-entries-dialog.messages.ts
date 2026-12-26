@@ -70,8 +70,8 @@ export const deleteMemoryEntriesDialogMessages = defineMessages({
       "Line in the delete dialog of a clean up: how many entries it takes, how many the memory holds, and their locales",
   },
   deleteScopeAllLocales: {
-    defaultMessage: "every locale",
-    id: "XRHWke/njr",
+    defaultMessage: "every language",
+    id: "Xek3rzOQVj",
     description: "Part of a line in the delete dialog, when the entries can have any locale",
   },
   deleteScopeSourceLocale: {
@@ -85,8 +85,8 @@ export const deleteMemoryEntriesDialogMessages = defineMessages({
     description: "Part of a line in the delete dialog, when only the target locale is filtered",
   },
   deleteScopeManyPairs: {
-    defaultMessage: "{count, plural, one {# locale pair} other {# locale pairs}}",
-    id: "o9itBnKoZN",
+    defaultMessage: "{count, plural, one {# language pair} other {# language pairs}}",
+    id: "aoNEZvb/pe",
     description:
       "Part of a line in the delete dialog, when the selected entries have several pairs of locales",
   },

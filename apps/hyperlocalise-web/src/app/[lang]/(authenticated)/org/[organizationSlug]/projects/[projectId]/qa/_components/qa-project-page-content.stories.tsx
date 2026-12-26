@@ -590,7 +590,7 @@ export const MqmScoring: Story = {
         name: "Mark an error",
       }),
     );
-    await expect(await details.findByText("Whole segment")).toBeInTheDocument();
+    await expect(await details.findByText("Whole string")).toBeInTheDocument();
     await userEvent.click(details.getByRole("radio", { name: /Major/ }));
     await userEvent.type(details.getByLabelText("Comment"), "Wrong number of days");
     await userEvent.click(details.getByRole("button", { name: "Add error · −5 points" }));

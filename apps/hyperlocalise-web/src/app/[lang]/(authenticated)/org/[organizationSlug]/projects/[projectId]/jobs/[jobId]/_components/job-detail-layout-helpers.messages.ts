@@ -82,8 +82,8 @@ export const jobDetailLayoutHelpersMessages = defineMessages({
     description: "Job property row label for task type",
   },
   labelTargetLocales: {
-    defaultMessage: "Target locales",
-    id: "sNPTwegSVn",
+    defaultMessage: "Target languages",
+    id: "9P2NBUQCQ5",
     description: "Job property row label for target locales",
   },
   labelAssignees: {

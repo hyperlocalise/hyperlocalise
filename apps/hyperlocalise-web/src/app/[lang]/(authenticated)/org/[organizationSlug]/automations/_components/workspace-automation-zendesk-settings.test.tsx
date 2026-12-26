@@ -120,7 +120,7 @@ describe("WorkspaceAutomationZendeskSettings", () => {
     );
     expectForm({ zendeskOverwriteRemoteChanges: true });
     await user.click(screen.getByLabelText("Existing Zendesk translations"));
-    await user.click(await screen.findByRole("option", { name: "Refresh imported locales" }));
+    await user.click(await screen.findByRole("option", { name: "Refresh imported languages" }));
     expectForm({ zendeskExistingTranslationPolicy: "refresh_imported" });
   });
 

@@ -88,7 +88,7 @@ export const UnfinishedRule: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Add fallback rule" }));
     await userEvent.click(canvas.getByRole("button", { name: "Save settings" }));
-    await expect(await canvas.findByText(/Choose at least one locale/)).toBeVisible();
+    await expect(await canvas.findByText(/Choose at least one language/)).toBeVisible();
   },
 };
 

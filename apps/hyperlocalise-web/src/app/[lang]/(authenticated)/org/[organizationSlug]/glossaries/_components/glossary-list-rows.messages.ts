@@ -21,8 +21,8 @@ export const glossaryListRowsMessages = defineMessages({
     description: "Fallback when a glossary has no description",
   },
   noLocalesListed: {
-    defaultMessage: "No locales listed",
-    id: "u4dBI5XABY",
+    defaultMessage: "No languages listed",
+    id: "uhZgpch8EM",
     description: "Fallback when a glossary has no locale coverage",
   },
   unknownTermCount: {

@@ -225,13 +225,13 @@ export const memoryImportOutcomeMessages = defineMessages({
     description: "Suggested fix for a unit whose key belongs to another entry",
   },
   fixSameLocale: {
-    defaultMessage: "Import the file again and save the two languages as different locales.",
-    id: "coL4HNtDg7",
+    defaultMessage: "Import the file again and save each one as its own language.",
+    id: "2GIWvZPwmP",
     description: "Suggested fix for units whose source and target were mapped to one locale",
   },
   fixLocaleSkipped: {
-    defaultMessage: "To add them, import the file again and choose a locale for this language.",
-    id: "Ue1gTih18L",
+    defaultMessage: "To add them, import the file again and choose which language this is.",
+    id: "XimCQ16XLs",
     description: "Suggested fix for units of a language that the person skipped",
   },
   fixOverLimit: {

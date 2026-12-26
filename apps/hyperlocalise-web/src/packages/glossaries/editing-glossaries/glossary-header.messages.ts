@@ -36,8 +36,8 @@ export const glossaryHeaderMessages = defineMessages({
     description: "Glossary detail tab that opens every change made to the glossary",
   },
   subtitleSourceLocale: {
-    defaultMessage: "Source locale: {language}",
-    id: "6BH+w2wUbd",
+    defaultMessage: "Source language: {language}",
+    id: "zRn5vlhzuC",
     description: "Glossary detail subtitle part naming the glossary's source language",
   },
   editName: {
