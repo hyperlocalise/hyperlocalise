@@ -70,6 +70,23 @@ The text appears in the translation for you to correct. Nothing is saved until y
 
 Dictation uses AI credit for each second recorded, and it is off where [AI is switched off](/platform/workspace/turn-off-ai). Hyperlocalise doesn't store the recording. Plural forms, images and videos, the table of all languages, and merged strings that have different translations have no **Dictate** button.
 
+### See hidden characters
+
+Some characters look like an ordinary space, or like nothing at all. The Content Editor marks them in grey in the source and in the translation, also while you type:
+
+| Mark | Character |
+| --- | --- |
+| `°` | Non-breaking space, or narrow non-breaking space |
+| `·` on grey | Space of another width, such as a thin space |
+| `⇥` | Tab |
+| Thin grey `I` between two letters | Something without a width: a zero-width space, soft hyphen or text direction mark |
+
+Hover over a mark to see the character's name. The marks are only drawn on screen. They don't move the text, and they are never copied or saved.
+
+To mark ordinary spaces (`·`) and line breaks (`↵`) too, for example to find a double space, open **View options** above the strings and turn on **Spaces and line breaks**. Your browser remembers the choice.
+
+In Khmer, Lao, Thai, Burmese, Tibetan and Dzongkha, zero-width spaces are normal between words, so they are marked only while **Spaces and line breaks** is on. The text boxes of plural forms don't show marks.
+
 ### See a screenshot on every row
 
 On a native project, open **View options** above the strings and turn on **Screenshot column**. Each string that has a screenshot then shows a small one before its source text, moved in on the place where the string appears. Hover over it to see the whole screenshot, or select it to open it full size. The pictures don't make rows taller, and your browser remembers the choice.

@@ -47,6 +47,7 @@ import { cn } from "@/lib/primitives/cn";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { useContentEditorLiveLocales } from "@/packages/content-editor/working-together/live-editing";
 import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
+import { HiddenCharacterMarks } from "@/packages/strings/showing-messages/hidden-character-marks";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import {
   ContentEditorSegmentCheckbox,
@@ -574,6 +575,9 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                           <MessageText
                             text={segment.sourceText}
                             placeholderPatterns={segment.placeholderPatterns}
+                            renderText={(text) => (
+                              <HiddenCharacterMarks text={text} locale={segment.sourceLocale} />
+                            )}
                           />
                         </TooltipTrigger>
                         <TooltipContent>{segment.sourceText}</TooltipContent>

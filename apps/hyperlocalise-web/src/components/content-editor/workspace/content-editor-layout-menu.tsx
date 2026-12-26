@@ -127,6 +127,12 @@ export const ContentEditorLayoutDisplayExtension = observer(
             checked: store.ui.oneLine,
             onCheckedChange: (checked) => setOneLine(checked),
           },
+          {
+            id: "show-spaces",
+            label: label(rowSizeMessages.showSpaces),
+            checked: store.ui.showSpaces,
+            onCheckedChange: (checked) => store.ui.setShowSpaces(checked),
+          },
           ...(isNativeContentEditorProviderKind(store.fileContext.providerKind)
             ? [
                 {
