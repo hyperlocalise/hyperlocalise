@@ -24,8 +24,6 @@ type applyOptions struct {
 	baseSettings map[string]*branchSettings
 	// written, when set, collects the ids of the source keys whose source text was written.
 	written map[string]bool
-	// sourceKeys and targetKeys are the keys of both branches as the changes were found in them.
-	sourceKeys, targetKeys []keySnapshot
 	// propagateRemovals hides on the target the keys a merge's source removed.
 	propagateRemovals bool
 	// keepHidden keeps a key as it is on the target, hidden or shown, when a sync writes source text:
@@ -73,48 +71,51 @@ type branchApplier struct {
 	compared    comparedKeys
 }
 
-func applyBranchChanges(
-	ctx context.Context,
+func newBranchApplier(
 	db DB,
-	organizationID, projectID, sourceBranch, targetBranch string,
-	changes []MergeChange,
-	strategy string,
+	organizationID, projectID, sourceBranch, targetBranch, strategy string,
 	opts applyOptions,
-) error {
-	useBranch := strategy == "use_branch"
+) *branchApplier {
+	return &branchApplier{
+		db: db, organizationID: organizationID, projectID: projectID,
+		sourceBranch: sourceBranch, targetBranch: targetBranch, useBranch: strategy == "use_branch", opts: opts,
+		addedByPath: map[string]map[string]string{},
+	}
+}
+
+// applyChanges writes changes onto the target. sourceKeys and targetKeys are the keys of both
+// branches as the changes were found in them. A caller with many changes can pass them in parts.
+func (a *branchApplier) applyChanges(ctx context.Context, changes []MergeChange, sourceKeys, targetKeys []keySnapshot) error {
 	accepted := make([]MergeChange, 0, len(changes))
-	removed := []MergeChange{}
+	removed := []string{}
 	for _, change := range changes {
 		if change.Kind == "removed" {
-			removed = append(removed, change)
+			removed = append(removed, change.targetID)
 			continue
 		}
-		writesSource := change.SourceChanged || (change.SourceConflicted && useBranch)
-		if !writesSource && len(change.Translations) == 0 && (!useBranch || len(change.ConflictedTranslations) == 0) {
+		writesSource := change.SourceChanged || (change.SourceConflicted && a.useBranch)
+		if !writesSource && len(change.Translations) == 0 && (!a.useBranch || len(change.ConflictedTranslations) == 0) {
 			continue
 		}
 		accepted = append(accepted, change)
 	}
-	if opts.propagateRemovals && len(removed) > 0 {
-		if err := hideRemovedKeys(ctx, db, projectID, targetBranch, removed); err != nil {
+	if a.opts.propagateRemovals && len(removed) > 0 {
+		if err := hideRemovedKeys(ctx, a.db, removed); err != nil {
 			return err
 		}
 	}
 	if len(accepted) == 0 {
 		return nil
 	}
-	sourceByID := make(map[string]keySnapshot, len(opts.sourceKeys))
-	for _, key := range opts.sourceKeys {
-		sourceByID[keyIdentity(key.sourcePath, key.key)] = key
+	sourceByID := make(map[string]*keySnapshot, len(sourceKeys))
+	for i := range sourceKeys {
+		sourceByID[keyIdentity(sourceKeys[i].sourcePath, sourceKeys[i].key)] = &sourceKeys[i]
 	}
-	applier := branchApplier{
-		db: db, organizationID: organizationID, projectID: projectID,
-		sourceBranch: sourceBranch, targetBranch: targetBranch, useBranch: useBranch, opts: opts,
-		addedByPath: map[string]map[string]string{},
-		compared:    newComparedKeys(opts.targetKeys),
-	}
-	if err := applier.load(ctx); err != nil {
-		return err
+	a.compared = newComparedKeys(targetKeys)
+	if a.fileIDByPath == nil {
+		if err := a.load(ctx); err != nil {
+			return err
+		}
 	}
 
 	group := make([]branchKeyWrite, 0, min(len(accepted), branchApplyGroup))
@@ -123,7 +124,7 @@ func applyBranchChanges(
 		if len(group) == 0 {
 			return nil
 		}
-		if err := applier.apply(ctx, group); err != nil {
+		if err := a.apply(ctx, group); err != nil {
 			return err
 		}
 		group = group[:0]
@@ -133,14 +134,14 @@ func applyBranchChanges(
 	for _, change := range accepted {
 		write := branchKeyWrite{
 			change:       change,
-			writesSource: change.SourceChanged || (change.SourceConflicted && useBranch),
+			writesSource: change.SourceChanged || (change.SourceConflicted && a.useBranch),
 		}
 		identity := write.identity()
 		snapshot, ok := sourceByID[identity]
 		if !ok {
 			continue
 		}
-		write.snapshot = snapshot
+		write.snapshot = *snapshot
 		// Strings in no file can share a key. The second one meets the row the first one wrote,
 		// which one statement cannot do.
 		if len(group) == branchApplyGroup || inGroup[identity] {
@@ -148,7 +149,7 @@ func applyBranchChanges(
 				return err
 			}
 		}
-		fileID, err := applier.targetFile(ctx, change.SourcePath)
+		fileID, err := a.targetFile(ctx, change.SourcePath)
 		if err != nil {
 			return err
 		}
@@ -156,12 +157,18 @@ func applyBranchChanges(
 		group = append(group, write)
 		inGroup[identity] = true
 	}
-	if err := flush(); err != nil {
-		return err
-	}
-	for path, added := range applier.addedByPath {
-		positioned := positionedSnapshots(opts.sourceKeys, path)
-		if err := placeAddedKeys(ctx, db, projectID, targetBranch, path, positioned, added); err != nil {
+	return flush()
+}
+
+// placeAdded gives the strings that were added their place among the target's own. source returns
+// the source branch's strings of a file that have a place, in order.
+func (a *branchApplier) placeAdded(ctx context.Context, source func(path string) ([]positionedKey, error)) error {
+	for path, added := range a.addedByPath {
+		positioned, err := source(path)
+		if err != nil {
+			return err
+		}
+		if err := placeAddedKeys(ctx, a.db, a.projectID, a.targetBranch, path, positioned, added); err != nil {
 			return err
 		}
 	}
@@ -713,20 +720,11 @@ func (a *branchApplier) writeTranslations(ctx context.Context, carried []carried
 // hideRemovedKeys hides on the target the keys the merged branch removed, as an upload without
 // them does: an upload that has one again shows it again, and merging the target into its own
 // parent carries the removal on.
-func hideRemovedKeys(ctx context.Context, db DB, projectID, targetBranch string, removed []MergeChange) error {
-	paths := make([]*string, len(removed))
-	keys := make([]string, len(removed))
-	for i, change := range removed {
-		paths[i], keys[i] = change.SourcePath, change.Key
-	}
+func hideRemovedKeys(ctx context.Context, db DB, ids []string) error {
 	if _, err := db.Exec(ctx, `
-		update project_translation_keys k
+		update project_translation_keys
 		set is_hidden = true, hidden_by_sync_at = now(), updated_at = now()
-		from unnest($3::text[], $4::text[]) as v(source_path, key)
-		where k.project_id = $1 and k.branch_name = $2 and k.key = v.key and not k.is_hidden
-			and (select f.source_path from repository_source_files f where f.id = k.repository_source_file_id)
-				is not distinct from v.source_path`,
-		projectID, targetBranch, paths, keys); err != nil {
+		where id = any($1::uuid[]) and not is_hidden`, ids); err != nil {
 		return fmt.Errorf("hide removed branch keys: %w", err)
 	}
 	return nil

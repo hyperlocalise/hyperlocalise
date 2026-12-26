@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -102,7 +103,7 @@ func (c comparedKeys) check(ctx context.Context, db DB, group []branchKeyWrite) 
 // lockUnchangedBranch locks a branch's files and strings until the transaction ends, and returns
 // errBranchChanged when the strings are not the compared ones. A save or an upload that comes later
 // waits, and then finds the branch merged.
-func lockUnchangedBranch(ctx context.Context, db DB, projectID, branchName string, compared []keySnapshot) error {
+func lockUnchangedBranch(ctx context.Context, db DB, projectID, branchName string, compared []keyDigest) error {
 	// The lock on a file also holds up new strings in it, and the lock on a string new translations.
 	for _, table := range []string{"repository_source_files", "project_translation_keys"} {
 		if _, err := db.Exec(ctx, `
@@ -113,17 +114,22 @@ func lockUnchangedBranch(ctx context.Context, db DB, projectID, branchName strin
 			return fmt.Errorf("lock merged branch: %w", err)
 		}
 	}
-	stamps, err := loadStamps(ctx, db, `k.project_id = $1 and k.branch_name = $2`, projectID, branchName)
-	if err != nil {
-		return err
-	}
-	if len(stamps) != len(compared) {
-		return errBranchChanged
-	}
+	stamps := make(map[[16]byte]uint64, len(compared))
 	for _, key := range compared {
-		if stamps[key.id] != key.stamp {
+		stamps[key.id] = key.stamp
+	}
+	found := 0
+	if err := eachStamp(ctx, db, `k.project_id = $1 and k.branch_name = $2`, []any{projectID, branchName}, func(id [16]byte, stamp string) error {
+		found++
+		if known, ok := stamps[id]; !ok || known != stampDigest(stamp) {
 			return errBranchChanged
 		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	if found != len(compared) {
+		return errBranchChanged
 	}
 	return nil
 }
@@ -138,27 +144,40 @@ func stampsByID(keys []keySnapshot) map[string]string {
 
 // loadStamps reads the stamps of the strings k that filter lets through.
 func loadStamps(ctx context.Context, db DB, filter string, args ...any) (map[string]string, error) {
+	stamps := map[string]string{}
+	err := eachStamp(ctx, db, filter, args, func(id [16]byte, stamp string) error {
+		stamps[uuid.UUID(id).String()] = stamp
+		return nil
+	})
+	return stamps, err
+}
+
+// eachStamp calls each with the stamp of every string k that filter lets through, until it returns an
+// error.
+func eachStamp(ctx context.Context, db DB, filter string, args []any, each func(id [16]byte, stamp string) error) error {
 	rows, err := db.Query(ctx, `
-		select k.id::text, `+keyStampSQL+`
+		select k.id, `+keyStampSQL+`
 		from project_translation_keys k
 		cross join lateral (
 			select `+translationStampSQL+` as stamp from project_translations t where t.translation_key_id = k.id
 		) translations
 		where `+filter, args...)
 	if err != nil {
-		return nil, fmt.Errorf("compare branch keys again: %w", err)
+		return fmt.Errorf("compare branch keys again: %w", err)
 	}
 	defer rows.Close()
-	stamps := map[string]string{}
 	for rows.Next() {
-		var id, stamp string
+		var id [16]byte
+		var stamp string
 		if err := rows.Scan(&id, &stamp); err != nil {
-			return nil, fmt.Errorf("compare branch keys again: %w", err)
+			return fmt.Errorf("compare branch keys again: %w", err)
 		}
-		stamps[id] = stamp
+		if err := each(id, stamp); err != nil {
+			return err
+		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("compare branch keys again: %w", err)
+		return fmt.Errorf("compare branch keys again: %w", err)
 	}
-	return stamps, nil
+	return nil
 }
