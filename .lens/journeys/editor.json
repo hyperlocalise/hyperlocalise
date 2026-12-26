@@ -187,7 +187,18 @@
               "title": "From AI, or ask the AI chat about the string",
               "who": "Translator"
             },
-            { "id": "editor.suggest.term", "title": "From the glossary", "who": "Translator" },
+            {
+              "id": "editor.suggest.term",
+              "title": "From the glossary",
+              "who": "Translator",
+              "steps": [
+                {
+                  "id": "editor.suggest.term.note",
+                  "title": "Read the notes of a term beside the string",
+                  "who": "Translator"
+                }
+              ]
+            },
             {
               "id": "editor.suggest.down",
               "title": "The memory search fails, and work goes on",

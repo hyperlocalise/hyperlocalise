@@ -34,6 +34,7 @@ export type NormalizedGlossaryConceptTerm = {
   termType?: string | null;
   partOfSpeech?: string | null;
   gender?: string | null;
+  note?: string | null;
 };
 
 export type NormalizedGlossaryConcept = {
@@ -41,6 +42,7 @@ export type NormalizedGlossaryConcept = {
   primaryTerm: string;
   subject?: string | null;
   definition?: string | null;
+  note?: string | null;
   glossaryUrl?: string | null;
   translatable?: boolean;
   sourceTerms: NormalizedGlossaryConceptTerm[];

@@ -146,6 +146,7 @@ function toNativeConcordanceConceptTerm(row: GlossaryTermRow): NormalizedGlossar
     termType: row.termType,
     partOfSpeech: row.partOfSpeech,
     gender: row.gender,
+    note: row.note,
   };
 }
 
@@ -178,6 +179,7 @@ function buildNormalizedConcept(input: {
     primaryTerm: input.concept.primaryTerm,
     subject: input.concept.subject,
     definition: input.concept.definition,
+    note: input.concept.note,
     glossaryUrl: input.glossaryUrl ?? null,
     translatable: input.concept.translatable ?? true,
     sourceTerms: conceptTerms.filter((term) => term.locale === input.sourceLocale),
