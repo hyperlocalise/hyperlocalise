@@ -19,7 +19,7 @@ import { CheckIcon, ImageIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
 import { Box } from "@/components/ui/layout/box";
@@ -210,10 +210,9 @@ export const ContentEditorLocaleImageCard = observer(function ContentEditorLocal
               <Row spacing="0.5u" alignY="center" width="auto">
                 {target?.sourceOutdated ? <ContentEditorSourceChangedBadge file /> : null}
                 {isApproved ? (
-                  <Badge variant="outline" weight="regular">
-                    <CheckIcon className="size-3 text-primary" aria-hidden />
+                  <StatusBadge status="done">
                     {intl.formatMessage(savedStatusMessages.approved)}
-                  </Badge>
+                  </StatusBadge>
                 ) : null}
               </Row>
             ) : null

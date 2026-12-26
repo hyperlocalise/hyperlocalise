@@ -883,7 +883,13 @@ export const ManageProjects: Story = {
     await userEvent.click(trigger);
     const dialog = await within(document.body).findByRole("dialog", { name: "Manage projects" });
     await expect(
-      within(dialog).getByText("Spanish (Spain) missing · Vietnamese (Vietnam) covered"),
+      within(dialog).getByText(
+        (_, element) =>
+          element?.tagName === "P" &&
+          /Spanish \(Spain\) missing · \S*\s*Vietnamese \(Vietnam\) covered/.test(
+            element.textContent,
+          ),
+      ),
     ).toBeInTheDocument();
     const save = within(dialog).getByRole("button", { name: "Save projects" });
     await expect(save).toBeDisabled();

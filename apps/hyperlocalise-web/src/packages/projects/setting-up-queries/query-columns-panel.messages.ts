@@ -40,6 +40,36 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     id: "0iVz+ZWOJc",
     description: "Description for core system issue fields",
   },
+  fieldTitle: {
+    defaultMessage: "Title",
+    id: "YnN1SySdg2",
+    description: "Name of a field that every query has",
+  },
+  fieldStatus: {
+    defaultMessage: "Status",
+    id: "n24zIkQIIU",
+    description: "Name of a field that every query has",
+  },
+  fieldType: {
+    defaultMessage: "Type",
+    id: "IbZUzqRuyV",
+    description: "Name of a field that every query has",
+  },
+  fieldLanguage: {
+    defaultMessage: "Language",
+    id: "iuwXxpLVrz",
+    description: "Name of a field that every query has",
+  },
+  fieldAssignee: {
+    defaultMessage: "Assignee",
+    id: "XxnMh2i+Nb",
+    description: "Name of a field that every query has",
+  },
+  fieldDescription: {
+    defaultMessage: "Description",
+    id: "c4CGBuFdvx",
+    description: "Name of a field that every query has",
+  },
   builtInTitle: {
     defaultMessage: "Built-in",
     id: "od4AanOJNW",

@@ -32,6 +32,7 @@ import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } fro
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { aiCostHint, isOutOfCredit } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import {
@@ -564,13 +565,13 @@ const VariantEditor = observer(function VariantEditor({
             {occurrencesLabel}
           </Text>
           {!variant.variant.text ? (
-            <Badge variant="outline">
+            <StatusBadge status="queued">
               <FormattedMessage {...differentTranslationsMessages.untranslated} />
-            </Badge>
+            </StatusBadge>
           ) : variant.variant.isApproved ? (
-            <Badge variant="secondary">
+            <StatusBadge status="done">
               <FormattedMessage {...differentTranslationsMessages.approved} />
-            </Badge>
+            </StatusBadge>
           ) : null}
           {unlockedCount === 0 ? <Badge variant="warning">{lockedLabel}</Badge> : null}
         </Box>

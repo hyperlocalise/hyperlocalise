@@ -335,14 +335,16 @@ describe("image workspace", () => {
       "aria-checked",
       "true",
     );
-    expect(screen.queryByRole("heading", { name: "Localised · fr" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Localised · French fr" }),
+    ).not.toBeInTheDocument();
 
     await user.click(within(view).getByRole("radio", { name: "Localised" }));
     expect(within(view).getByRole("radio", { name: "Localised" })).toHaveAttribute(
       "aria-checked",
       "true",
     );
-    expect(screen.getByRole("heading", { name: "Localised · fr" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Localised · French fr" })).toBeInTheDocument();
   });
   it("sends a comment with its reference image as an edit of the localised image", async () => {
     vi.stubGlobal(

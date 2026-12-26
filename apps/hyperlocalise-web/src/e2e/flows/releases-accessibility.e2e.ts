@@ -165,7 +165,7 @@ describe("Releases: keyboard and announcements", () => {
     await page.unroute(reviewing);
     await failed.getByRole("button", { name: uiText(loadErrorMessages.retry) }).click();
     await page
-      .getByRole("group", { name: uiText(reviewMessages.changeFilterLabel) })
+      .getByRole("radiogroup", { name: uiText(reviewMessages.changeFilterLabel) })
       .waitFor({ timeout: RELEASE_TIMEOUT_MS });
   });
 });

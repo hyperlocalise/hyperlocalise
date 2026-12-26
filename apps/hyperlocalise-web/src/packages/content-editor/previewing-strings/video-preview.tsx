@@ -30,7 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import type { ContentEditorVisualContextVideoLoader } from "./preview-loaders";
 import { cn } from "@/lib/primitives/cn";
 import { isErr } from "@/lib/primitives/result/results";
@@ -231,27 +231,22 @@ const VideoCapture = observer(function VideoCapture(
       {cues.length > 0 ? (
         <Row spacing="1u" alignY="center">
           <RowLabel label={messages.captionsLabel} />
-          <ToggleGroup
+          <SegmentedControl
             size="compact"
             aria-label={intl.formatMessage(messages.captionsLabel)}
-            value={[mode]}
-            onValueChange={(values: string[]) => {
-              const next = values[0];
-              if (next === "target" || next === "source" || next === "off") {
-                props.onModeChange(next);
-              }
-            }}
+            value={mode}
+            onValueChange={props.onModeChange}
           >
-            <ToggleGroupItem value="target">
+            <SegmentedControlItem value="target">
               <FormattedMessage {...messages.captionsTranslation} />
-            </ToggleGroupItem>
-            <ToggleGroupItem value="source">
+            </SegmentedControlItem>
+            <SegmentedControlItem value="source">
               <FormattedMessage {...messages.captionsSource} />
-            </ToggleGroupItem>
-            <ToggleGroupItem value="off">
+            </SegmentedControlItem>
+            <SegmentedControlItem value="off">
               <FormattedMessage {...messages.captionsOff} />
-            </ToggleGroupItem>
-          </ToggleGroup>
+            </SegmentedControlItem>
+          </SegmentedControl>
         </Row>
       ) : null}
 

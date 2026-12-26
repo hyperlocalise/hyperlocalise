@@ -32,7 +32,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { SearchField } from "@/components/ui/search-field";
 import { LanguageRoute } from "@/components/ui/language";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -523,23 +523,18 @@ function ContentEditorTmSearchForm({
             wrap="wrap"
             constrainChildren={false}
           >
-            <ToggleGroup<ContentEditorDetailsSearchFilter>
+            <SegmentedControl<ContentEditorDetailsSearchFilter>
               size="xs"
-              value={[filter]}
-              onValueChange={(value) => {
-                const next = value[0];
-                if (next) {
-                  setFilter(next);
-                }
-              }}
+              value={filter}
+              onValueChange={setFilter}
               aria-label={intl.formatMessage(messages.scopeLabel)}
             >
               {SEARCH_FILTERS.map((value) => (
-                <ToggleGroupItem key={value} value={value}>
+                <SegmentedControlItem key={value} value={value}>
                   <FormattedMessage {...FILTER_LABELS[value]} />
-                </ToggleGroupItem>
+                </SegmentedControlItem>
               ))}
-            </ToggleGroup>
+            </SegmentedControl>
             {action}
           </Row>
         )}

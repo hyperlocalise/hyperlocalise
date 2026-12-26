@@ -115,7 +115,7 @@ describe("ContentEditorSegmentActivityList", () => {
     expect(document.querySelectorAll("[data-activity-kind]")).toHaveLength(3);
     expect(document.querySelector('[data-activity-kind="approval"]')).toHaveTextContent("Approved");
 
-    await user.click(screen.getByRole("button", { name: "Comments" }));
+    await user.click(screen.getByRole("radio", { name: "Comments" }));
 
     expect(document.querySelectorAll("[data-activity-kind]")).toHaveLength(1);
     expect(document.querySelector('[data-activity-kind="comment"]')).toBeInTheDocument();

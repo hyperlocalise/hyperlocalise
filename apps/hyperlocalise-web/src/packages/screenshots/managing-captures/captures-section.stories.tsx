@@ -49,7 +49,7 @@ export const Populated: Story = {
     await expect(canvas.getByRole("heading", { name: /HTML previews/ })).toBeInTheDocument();
     // The three captures of one story are one card with viewport and variant choices.
     await expect(canvas.getAllByText("Checkout / Button")).toHaveLength(1);
-    await userEvent.click(canvas.getByRole("button", { name: "375×812" }));
+    await userEvent.click(canvas.getByRole("radio", { name: "375×812" }));
     await expect(canvas.getByText("2 nodes need a string")).toBeInTheDocument();
     await userEvent.click(canvas.getByText("2 nodes need a string"));
     await expect(args.onOpenBindings).toHaveBeenCalled();
