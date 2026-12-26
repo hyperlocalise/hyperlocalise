@@ -17,6 +17,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 import { DictationContext } from "@/packages/content-editor/dictating-translations/dictation";
 import { replaceMicrophone } from "@/packages/content-editor/dictating-translations/microphone.fixture";
+import { nearbyStringsFixture } from "@/packages/content-editor/browsing-strings/nearby-strings.fixture";
 import { stringScreenshotsFixture } from "@/packages/content-editor/previewing-strings/string-screenshot.fixture";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
@@ -60,17 +61,21 @@ const screenshots = new Map([
   ["checkout.address", stringScreenshotsFixture.address],
 ]);
 
+const nearbyStrings = nearbyStringsFixture(strings[0]!.id, strings[1]!.id);
+
 /** Typing and opening rows works as in the editor. Nothing is saved. */
 function SideBySide({
   density,
   canEdit,
   showScreenshots = false,
   oneLine = false,
+  showNearby = false,
 }: {
   density: ContentEditorDensity;
   canEdit: boolean;
   showScreenshots?: boolean;
   oneLine?: boolean;
+  showNearby?: boolean;
 }) {
   const [segments, setSegments] = useState(strings);
   const [focusedId, setFocusedId] = useState(strings[1]!.id);
@@ -92,6 +97,7 @@ function SideBySide({
       />
       <ContentEditorSideBySideVirtualList
         segments={segments}
+        nearbyStrings={showNearby ? nearbyStrings : undefined}
         focusedSegmentId={focusedId}
         canEdit={canEdit}
         density={density}
@@ -182,6 +188,32 @@ export const ScreenshotsOneLine: Story = {
     const row = picture!.closest("[data-segment-row]")!;
     await expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(52);
   },
+};
+
+/** A filtered list with the strings around its first two. Tab reaches those of the open string. */
+export const NearbyStringsCompact: Story = {
+  args: { showNearby: true, showScreenshots: true },
+  play: async ({ canvas }) => {
+    const before = await canvas.findByRole("group", { name: "Strings before checkout.title" });
+    await expect(
+      within(before)
+        .getAllByRole("link")
+        .map(({ tabIndex }) => tabIndex),
+    ).toEqual([-1, -1]);
+    const after = canvas.getByRole("group", { name: "Strings after checkout.pay" });
+    const [note] = within(after).getAllByRole("link");
+    await expect(note).toHaveAccessibleName("Open checkout.note in a new tab");
+    await expect(note!.tabIndex).toBe(0);
+    // One string is between the two rows, and it shows once.
+    await expect(canvas.getAllByText("Back to the basket")).toHaveLength(1);
+    // A click on a nearby string opens no row.
+    await userEvent.click(within(before).getByText("Your basket"));
+    await expect(canvas.getByText("2 / 4")).toBeInTheDocument();
+  },
+};
+
+export const NearbyStringsComfortable: Story = {
+  args: { showNearby: true, density: "comfortable" },
 };
 
 const dictating: Story = {

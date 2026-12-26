@@ -58,6 +58,14 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
             }
           : undefined
       }
+      nearbyStrings={
+        isNativeProject
+          ? {
+              shown: store.ui.showNearbyStrings,
+              onChange: (shown) => store.ui.setShowNearbyStrings(shown),
+            }
+          : undefined
+      }
     />
   );
 });

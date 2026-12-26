@@ -614,6 +614,20 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 		require.JSONEq(t, `{"screenshots":[],"strings":[]}`, rec.Body.String())
 	})
 
+	t.Run("nearby strings", func(t *testing.T) {
+		rows := func(path, locale, key string) string {
+			return `{"sourcePath":"` + path + `","targetLocale":"` + locale + `","externalStringIds":["` + key + `"]}`
+		}
+		require.Equal(t, http.StatusOK, f.cat(http.MethodPost, "/queue/nearby", rows(f.path, "fr", f.keyID)).Code)
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/queue/nearby", rows(f.path, "de", f.keyID)).Code)
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/queue/nearby", rows(f.otherPath, "fr", f.otherKey)).Code)
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/queue/nearby", rows("*", "fr", f.otherKey)).Code)
+		// Naming the task's file does not reach the strings around a string of another file.
+		rec := f.cat(http.MethodPost, "/queue/nearby", rows(f.path, "fr", f.otherKey))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.JSONEq(t, `{"nearby":[],"strings":[]}`, rec.Body.String())
+	})
+
 	t.Run("every other editor route refuses a vendor", func(t *testing.T) {
 		q := "?sourcePath=" + url.QueryEscape(f.path) + "&targetLocale=fr"
 		own := `"sourcePath":"` + f.path + `","targetLocale":"fr"`
@@ -1226,6 +1240,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST cat/dictation",
 		// Undo of the person's own operation, when every string it wrote is in the task.
 		"POST cat/operations/{operationId}/undo",
+		// The strings before and after strings of the task's file.
+		"POST cat/queue/nearby",
 		"POST cat/replace",
 		"POST cat/replace/preview",
 		// Ask a question about a string of the task.

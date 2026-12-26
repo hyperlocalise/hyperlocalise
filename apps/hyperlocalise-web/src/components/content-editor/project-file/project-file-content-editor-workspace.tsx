@@ -163,6 +163,7 @@ import type { ContentEditorMultilingualConfig } from "@/components/content-edito
 import type {
   ContentEditorBulkApproveResult,
   ContentEditorBulkProgressListener,
+  ContentEditorNearbyStrings,
   ContentEditorStringScreenshots,
 } from "@/components/content-editor/shared/dependencies";
 import { refreshStringScreenshots } from "@/components/content-editor/side-by-side/use-string-screenshots";
@@ -2755,6 +2756,30 @@ export function ProjectFileContentEditorWorkspace({
         : undefined,
     [branch, catGoSvcClient, isNativeProject, organizationSlug, projectId, sourcePath],
   );
+  const nearbyStrings = useMemo<ContentEditorNearbyStrings | undefined>(
+    () =>
+      isNativeProject && catGoSvcClient && targetLocale
+        ? {
+            scope: [organizationSlug, projectId, branch, sourcePath, targetLocale],
+            load: (externalStringIds, signal) =>
+              catGoSvcClient.cat.nearbyStrings(
+                organizationSlug,
+                projectId,
+                { sourcePath, targetLocale, externalStringIds },
+                { ...withCatBranch(branch), signal },
+              ),
+          }
+        : undefined,
+    [
+      branch,
+      catGoSvcClient,
+      isNativeProject,
+      organizationSlug,
+      projectId,
+      sourcePath,
+      targetLocale,
+    ],
+  );
   const refreshAfterReplace = useCallback(
     () =>
       // Replace changes translations across the queue's scope; the list keeps its rows in place.
@@ -3180,6 +3205,7 @@ export function ProjectFileContentEditorWorkspace({
                                                 : lookupSegmentContext,
                                               lookupSegmentVisualContext,
                                               stringScreenshots,
+                                              nearbyStrings,
                                               loadVisualContextPreview:
                                                 isNativeProject && !taskScoped
                                                   ? loadVisualContextPreview

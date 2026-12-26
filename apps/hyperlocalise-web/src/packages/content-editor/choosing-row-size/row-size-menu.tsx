@@ -52,6 +52,7 @@ export function ContentEditorRowSizeMenu({
   onShowSpacesChange,
   matchColumn,
   screenshotColumn,
+  nearbyStrings,
 }: {
   rowSize: ContentEditorDensity;
   onRowSizeChange: (rowSize: ContentEditorDensity) => void;
@@ -66,6 +67,8 @@ export function ContentEditorRowSizeMenu({
   matchColumn?: { shown: boolean; onChange: (shown: boolean) => void };
   /** Left out where the list can't show the screenshots of its strings. */
   screenshotColumn?: { shown: boolean; onChange: (shown: boolean) => void };
+  /** The strings around each string of a filtered list. Left out where they can't be loaded. */
+  nearbyStrings?: { shown: boolean; onChange: (shown: boolean) => void };
 }) {
   const intl = useIntl();
   const label = intl.formatMessage(messages.menuTrigger);
@@ -150,6 +153,14 @@ export function ContentEditorRowSizeMenu({
             onCheckedChange={screenshotColumn.onChange}
           >
             <FormattedMessage {...messages.screenshotColumn} />
+          </DropdownMenuCheckboxItem>
+        ) : null}
+        {nearbyStrings ? (
+          <DropdownMenuCheckboxItem
+            checked={nearbyStrings.shown}
+            onCheckedChange={nearbyStrings.onChange}
+          >
+            <FormattedMessage {...messages.nearbyStrings} />
           </DropdownMenuCheckboxItem>
         ) : null}
       </DropdownMenuContent>

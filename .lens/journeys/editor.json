@@ -144,6 +144,11 @@
               "who": "Translator"
             },
             {
+              "id": "editor.find.nearby",
+              "title": "See the strings before and after each result",
+              "who": "Translator"
+            },
+            {
               "id": "editor.find.words",
               "title": "See how many words a search or filter leaves",
               "who": "Translator"

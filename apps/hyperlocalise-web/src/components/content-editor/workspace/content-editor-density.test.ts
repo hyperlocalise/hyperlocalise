@@ -23,6 +23,7 @@ import {
   readContentEditorDensity,
   readContentEditorOneLine,
   readContentEditorSegmentNumbers,
+  readContentEditorNearbyStrings,
   readContentEditorScreenshotColumn,
   readContentEditorTextSize,
   readContentEditorTmMatchColumn,
@@ -84,6 +85,15 @@ describe("content editor density", () => {
 
     ui.setShowScreenshotColumn(false);
     expect(new ContentEditorWorkspaceUiStore().showScreenshotColumn).toBe(false);
+  });
+
+  it("leaves nearby strings out by default and remembers turning them on", () => {
+    const ui = new ContentEditorWorkspaceUiStore();
+    expect(ui.showNearbyStrings).toBe(false);
+
+    ui.setShowNearbyStrings(true);
+    expect(readContentEditorNearbyStrings()).toBe(true);
+    expect(new ContentEditorWorkspaceUiStore().showNearbyStrings).toBe(true);
   });
 
   it("shows the Match % column by default and remembers turning it off", () => {
