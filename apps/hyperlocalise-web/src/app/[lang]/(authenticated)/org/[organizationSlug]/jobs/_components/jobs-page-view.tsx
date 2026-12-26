@@ -35,6 +35,9 @@ import {
   type JobsStatusFilter,
   jobMatchesFilters,
 } from "./job-row";
+import type { FieldTableSource } from "@/components/custom-fields/use-field-table";
+import { NO_CUSTOM_FIELD_VALUES } from "@/packages/custom-fields/defining-fields/custom-field";
+import { fieldSearchText } from "@/packages/custom-fields/listing-by-fields/field-list";
 import { WorkspaceJobSelectionBar } from "./workspace-job-selection-bar";
 import type { JobListSelection } from "@/packages/jobs/tracking-jobs/job-list";
 import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job";
@@ -168,6 +171,7 @@ export const JobsPageView = observer(function JobsPageView({
   buildJobDetailHref: buildDetailHref = buildJobDetailHref,
   canManageJobs = false,
   createdNativeJobs = [],
+  fieldTable,
   hasActiveTmsConnection = false,
   headerActions,
   initialSearch = "",
@@ -206,6 +210,8 @@ export const JobsPageView = observer(function JobsPageView({
    */
   canManageJobs?: boolean;
   createdNativeJobs?: JobRow[];
+  /** The workspace's own fields on native jobs. Needs `pageStore`. */
+  fieldTable?: FieldTableSource;
   hasActiveTmsConnection?: boolean;
   headerActions?: ReactNode;
   initialSearch?: string;
@@ -260,7 +266,21 @@ export const JobsPageView = observer(function JobsPageView({
     useState<JobsStatusFilter>(initialStatusFilter);
   const selectedStatusFilter =
     pageStore?.statusFilter ?? controlledStatusFilter ?? uncontrolledStatusFilter;
-  const listViewMode = projectId ? viewMode : "row";
+  const [localSource, setLocalSource] = useState<JobsSource>("native");
+  const isPersonalWork = scope === "personal";
+  const showNativeSection = !isProviderProjectScope;
+  const showTmsSection = isProviderProjectScope || (!projectId && hasActiveTmsConnection);
+  const showSourceTabs = !isPersonalWork && showNativeSection && showTmsSection;
+  const source = pageStore?.jobSource ?? localSource;
+  const viewingTms = isProviderProjectScope || (showSourceTabs && source === "tms");
+  // Only our own jobs have the workspace's fields.
+  const shownFields = pageStore && !isPersonalWork && !viewingTms ? fieldTable : undefined;
+  const views: JobsViewMode[] = [
+    "row",
+    ...(projectId ? (["kanban"] as const) : []),
+    ...(shownFields?.isUseful ? (["table"] as const) : []),
+  ];
+  const listViewMode = views.includes(viewMode) ? viewMode : "row";
   const isBoardView = listViewMode === "kanban";
   const statusFilter: JobsStatusFilter = isBoardView ? "all" : selectedStatusFilter;
 
@@ -317,14 +337,26 @@ export const JobsPageView = observer(function JobsPageView({
     handleStatusFilterChange("all");
   };
 
+  const searchedFields = shownFields?.fields;
   const filterJobs = useCallback(
     (jobs: JobRow[]) => {
       const normalizedSearch = search.trim().toLowerCase();
       return jobs.filter((job) =>
-        jobMatchesFilters(job, { search: normalizedSearch, statusFilter }),
+        jobMatchesFilters(job, {
+          search: normalizedSearch,
+          statusFilter,
+          fieldText:
+            normalizedSearch && searchedFields
+              ? fieldSearchText(
+                  searchedFields,
+                  job.customFieldValues ?? NO_CUSTOM_FIELD_VALUES,
+                  intl,
+                )
+              : undefined,
+        }),
       );
     },
-    [search, statusFilter],
+    [intl, search, searchedFields, statusFilter],
   );
 
   const visibleNativeJobs = useMemo(() => filterJobs(nativeJobs), [nativeJobs, filterJobs]);
@@ -338,21 +370,13 @@ export const JobsPageView = observer(function JobsPageView({
     [createdNativeJobs, filterJobs],
   );
 
-  const isPersonalWork = scope === "personal";
-  const showNativeSection = !isProviderProjectScope;
-  const showTmsSection = isProviderProjectScope || (!projectId && hasActiveTmsConnection);
-
-  const showSourceTabs = !isPersonalWork && showNativeSection && showTmsSection;
-  const [localSource, setLocalSource] = useState<JobsSource>("native");
-  const source = pageStore?.jobSource ?? localSource;
   const setSource = (next: JobsSource) => {
     if (pageStore) pageStore.setJobSource(next);
     else setLocalSource(next);
   };
-  const viewingTms = isProviderProjectScope || (showSourceTabs && source === "tms");
 
   const isBulkSelectionEnabled = Boolean(
-    pageStore && canManageJobs && !isPersonalWork && !viewingTms && listViewMode === "row",
+    pageStore && canManageJobs && !isPersonalWork && !viewingTms && !isBoardView,
   );
   const visibleNativeJobIds = useMemo(
     () => visibleNativeJobs.map((job) => job.id),
@@ -377,7 +401,10 @@ export const JobsPageView = observer(function JobsPageView({
   }, [isBulkSelectionEnabled, pageStore, selectedJobIds]);
 
   const isFiltered =
-    search.trim() !== "" || statusFilter !== "all" || (pageStore?.availableOnly ?? false);
+    search.trim() !== "" ||
+    statusFilter !== "all" ||
+    (pageStore?.availableOnly ?? false) ||
+    (shownFields !== undefined && (pageStore?.fieldFilters.length ?? 0) > 0);
   const nativeJobsTitle = intl.formatMessage(jobsPageViewMessages.nativeJobsTitle);
   const tmsJobsTitle = intl.formatMessage(jobsPageViewMessages.tmsJobsTitle);
 
@@ -402,6 +429,8 @@ export const JobsPageView = observer(function JobsPageView({
             organizationSlug={organizationSlug}
             selectedJobIds={pageStore.selectedJobIds}
             jobs={visibleNativeJobs}
+            fields={shownFields?.fields}
+            onSetField={shownFields?.setMany}
             onSelectAll={() => pageStore.setJobsSelected(visibleNativeJobIds, true)}
             onClearSelection={() => pageStore.clearSelectedJobs()}
             onJobsSettled={(changedJobIds) => pageStore.setJobsSelected(changedJobIds, false)}
@@ -410,6 +439,8 @@ export const JobsPageView = observer(function JobsPageView({
       }
       description={intl.formatMessage(jobsPageViewMessages.nativeJobsDescription)}
       view={listViewMode}
+      fields={shownFields}
+      notice={shownFields?.notice}
     />
   );
   const tmsSection = (
@@ -449,8 +480,19 @@ export const JobsPageView = observer(function JobsPageView({
               onAvailableOnlyChange: (value: boolean) => pageStore.setAvailableOnly(value),
             }
           : {})}
+        {...(pageStore && shownFields
+          ? {
+              fields: shownFields.fields,
+              fieldFilters: pageStore.fieldFilters,
+              onToggleFieldFilter: (fieldId: string, value: string) =>
+                pageStore.toggleFieldFilter(fieldId, value),
+              onClearFieldFilter: (fieldId: string) => pageStore.clearFieldFilter(fieldId),
+            }
+          : {})}
         trailing={
-          projectId ? <JobsViewSwitch view={viewMode} onViewChange={handleViewModeChange} /> : null
+          views.length > 1 ? (
+            <JobsViewSwitch view={listViewMode} views={views} onViewChange={handleViewModeChange} />
+          ) : null
         }
       />
 
@@ -500,6 +542,7 @@ export const JobsPageView = observer(function JobsPageView({
       ) : (
         tmsSection
       )}
+      {shownFields?.dialogs}
     </Rows>
   );
 

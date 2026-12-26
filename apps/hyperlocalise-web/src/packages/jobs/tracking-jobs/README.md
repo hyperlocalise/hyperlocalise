@@ -6,6 +6,7 @@ and urgency look.
 - `jobs-section.tsx`: `JobsSection`, the jobs of one source as a list or a board, or why there are none. `JobsLoadError` says that they didn't load
 - `jobs-view-switch.tsx`: `JobsViewSwitch`, the switch between the list and the board
 - `job-list.tsx`: `JobList`, the jobs by the day they last changed, with checkboxes when it is given `selection`
+- `job-table.tsx`: `JobTable`, the jobs with a column for each of the workspace's own fields
 - `job-board.tsx`: `JobBoard`, one column for each status
 - `my-jobs.tsx`: `MyJobs`, the reader's own jobs by what they ask for. The sorting is in `my-jobs-sections.ts`
 - `job-toolbar.tsx`: `JobToolbar`, the search, filters and saved views above a list

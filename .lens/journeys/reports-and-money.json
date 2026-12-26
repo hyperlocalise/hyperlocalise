@@ -33,8 +33,7 @@
             {
               "id": "report.words.estimated",
               "title": "See which numbers are estimates, and where they come from",
-              "who": "Manager",
-              "missing": "No test yet."
+              "who": "Manager"
             }
           ]
         },

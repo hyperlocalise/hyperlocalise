@@ -21,6 +21,7 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { CustomFieldsSection } from "@/components/custom-fields/custom-fields-section";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -175,6 +176,8 @@ export type ProjectOverviewPageContentViewProps = {
   onCreateJob?: () => void;
   /** Beside the New job button, after it made jobs. */
   jobsCreated?: ReactNode;
+  /** The values of the workspace's own fields. */
+  customFields?: ReactNode;
   onDueDateChange?: (dueAt: string | null) => void;
   isSavingDueDate?: boolean;
   dueDateFailure?: ReactNode;
@@ -306,6 +309,7 @@ export function ProjectOverviewPageContentView({
   onSelectionChange = noop,
   onCreateJob = noop,
   jobsCreated,
+  customFields,
   onDueDateChange = noop,
   isSavingDueDate = false,
   dueDateFailure,
@@ -511,15 +515,18 @@ export function ProjectOverviewPageContentView({
         <Rows spacing="4u">
           {header}
           {focus.kind === "setup" ? (
-            viewOnly ? (
-              <ProjectOverviewSetupViewOnly />
-            ) : (
-              <ProjectOverviewSetup
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                project={project}
-              />
-            )
+            <>
+              {viewOnly ? (
+                <ProjectOverviewSetupViewOnly />
+              ) : (
+                <ProjectOverviewSetup
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  project={project}
+                />
+              )}
+              {customFields}
+            </>
           ) : (
             // Fades in over the skeleton swap; opacity only, since this page opens many times a day.
             <Box entrance="fade">
@@ -550,6 +557,7 @@ export function ProjectOverviewPageContentView({
                     ) : null}
                   </Rows>
                 </Box>
+                {customFields}
                 <ProjectOverviewLanguages
                   locales={locales}
                   jobs={openJobs}
@@ -830,6 +838,17 @@ export function ProjectOverviewPageContent({
         onRetryProject={() => void projectQuery.refetch()}
         canEdit={canEdit}
         canReview={canReview}
+        customFields={
+          project && isNative ? (
+            <CustomFieldsSection
+              organizationSlug={organizationSlug}
+              target="project"
+              id={projectId}
+              values={project.customFieldValues}
+              canEdit={canEdit}
+            />
+          ) : null
+        }
         jobs={jobs}
         openJobs={openJobs}
         isJobsLoading={jobsQuery.isLoading}
@@ -992,6 +1011,7 @@ export function ProjectOverviewPageContent({
         branch={isNative ? linkBranch : null}
         defaultJobTemplateId={project?.defaultJobTemplateId ?? null}
         projectDueAt={project?.dueAt ?? null}
+        projectFieldValues={project?.customFieldValues}
         onCreated={async (jobIds) => {
           setCreatedJobIds(new Set(jobIds));
           await Promise.all([jobsQuery.refetch(), isTms ? null : openJobsQuery.refetch()]);

@@ -200,6 +200,8 @@ var taskOwnerMetadataKeys = []string{"title", "description", "workflowTaskStep",
 // the job, how it ran and whatever its creator stored with it are not theirs to read.
 func redactJobForVendor(job *jobWithProjectRecord) {
 	job.CreatedByUserID = nil
+	// They may hold what a client pays or a purchase order.
+	job.CustomFieldValues = nil
 	// Who else may claim the task is the workspace's business.
 	job.Audience = json.RawMessage(`[]`)
 	job.DeclinedBy = nil

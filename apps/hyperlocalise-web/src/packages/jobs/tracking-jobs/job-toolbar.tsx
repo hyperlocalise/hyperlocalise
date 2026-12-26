@@ -25,6 +25,14 @@ import {
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
 import { activeFiltersOf } from "@/components/ui/view-toolbar-filter-values";
+import type { CustomField } from "@/packages/custom-fields/defining-fields/custom-field";
+import {
+  fieldFilterCategories,
+  filteredFieldId,
+  selectedFieldFilters,
+  type FieldFilterId,
+} from "@/packages/custom-fields/listing-by-fields/field-filters";
+import type { FieldFilter } from "@/packages/custom-fields/listing-by-fields/field-list";
 import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
 import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
 import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
@@ -34,7 +42,10 @@ import { JOB_STATUS_FILTERS, JOB_STATUS_STYLES, type JobStatusFilter } from "./j
 import { getJobStatusMessage } from "./job-status.messages";
 import { jobToolbarMessages as messages } from "./job-toolbar.messages";
 
-type JobFilterField = "status" | "availability";
+type JobFilterField = "status" | "availability" | FieldFilterId;
+
+const NO_FIELDS: readonly CustomField[] = [];
+const NO_FIELD_FILTERS: readonly FieldFilter[] = [];
 
 const AVAILABLE_TO_ME = "me";
 
@@ -89,6 +100,10 @@ export function JobToolbar({
   showStatusFilter = true,
   availableOnly = false,
   onAvailableOnlyChange,
+  fields = NO_FIELDS,
+  fieldFilters = NO_FIELD_FILTERS,
+  onToggleFieldFilter,
+  onClearFieldFilter,
   savedViews,
   trailing,
 }: {
@@ -102,22 +117,33 @@ export function JobToolbar({
   /** Set to offer the Available to me filter: tasks nobody has yet that the reader may claim. */
   availableOnly?: boolean;
   onAvailableOnlyChange?: (availableOnly: boolean) => void;
+  /** The workspace's own fields that jobs can be filtered by. */
+  fields?: readonly CustomField[];
+  fieldFilters?: readonly FieldFilter[];
+  onToggleFieldFilter?: (fieldId: string, value: string) => void;
+  onClearFieldFilter?: (fieldId: string) => void;
   /** Leave out for a list that can't save views. */
   savedViews?: SavedViews;
   trailing?: ReactNode;
 }) {
   const intl = useIntl();
-  const categories = filterCategories(intl, {
-    offersStatus: showStatusFilter,
-    offersAvailability: onAvailableOnlyChange !== undefined,
-  });
+  const categories = [
+    ...filterCategories(intl, {
+      offersStatus: showStatusFilter,
+      offersAvailability: onAvailableOnlyChange !== undefined,
+    }),
+    ...fieldFilterCategories(fields, intl),
+  ];
   const selected = {
     status: showStatusFilter && statusFilter !== "all" ? [statusFilter] : [],
     availability: onAvailableOnlyChange && availableOnly ? [AVAILABLE_TO_ME] : [],
+    ...selectedFieldFilters(fields, fieldFilters),
   };
   const activeFilters = activeFiltersOf(categories, selected);
   const onToggleValue = (field: JobFilterField, value: string) => {
-    if (field === "availability") onAvailableOnlyChange?.(!availableOnly);
+    const fieldId = filteredFieldId(field);
+    if (fieldId) onToggleFieldFilter?.(fieldId, value);
+    else if (field === "availability") onAvailableOnlyChange?.(!availableOnly);
     else onStatusFilterChange(value === statusFilter ? "all" : (value as JobStatusFilter));
   };
 
@@ -157,9 +183,12 @@ export function JobToolbar({
         categories={categories}
         selectedValues={selected}
         onToggleValue={onToggleValue}
-        onRemove={(field) =>
-          field === "availability" ? onAvailableOnlyChange?.(false) : onStatusFilterChange("all")
-        }
+        onRemove={(field) => {
+          const fieldId = filteredFieldId(field);
+          if (fieldId) onClearFieldFilter?.(fieldId);
+          else if (field === "availability") onAvailableOnlyChange?.(false);
+          else onStatusFilterChange("all");
+        }}
         onClearAll={onClearFilters}
         variant="page"
       />

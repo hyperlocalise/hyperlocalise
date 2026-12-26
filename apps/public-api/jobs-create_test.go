@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/stretchr/testify/require"
@@ -202,8 +203,8 @@ func TestJobCreateRoutes(t *testing.T) {
 
 	t.Run("refuses unknown fields, naming them", func(t *testing.T) {
 		for body, field := range map[string]string{
-			`{"type":"keys","projectId":"p","customFields":{"market":"DE"},"keysInput":{"sourceLocale":"en","targetLocales":["fr"],"keys":["a"]}}`: "customFields",
-			`{"type":"keys","projectId":"p","keysInput":{"sourceLocale":"en","targetLocales":["fr"],"keys":["a"],"notes":"x"}}`:                    "notes",
+			`{"type":"keys","projectId":"p","market":"DE","keysInput":{"sourceLocale":"en","targetLocales":["fr"],"keys":["a"]}}`: "market",
+			`{"type":"keys","projectId":"p","keysInput":{"sourceLocale":"en","targetLocales":["fr"],"keys":["a"],"notes":"x"}}`:   "notes",
 		} {
 			store := &fakeResourceStore{}
 			w := sendResource(t, resourcePrincipal(jobWriteScopes...), store, http.MethodPost, "/v1/jobs", body)
@@ -910,6 +911,33 @@ func TestJobCreateFilePretranslationAndTranslateStep(t *testing.T) {
 		require.Contains(t, forwardedBody, `"memoryThreshold":85`)
 		require.Contains(t, forwardedBody, `"lockExactMatches":true`)
 		require.Contains(t, forwardedBody, `"aiFill":false`)
+	})
+
+	t.Run("checks an AI job's custom fields, then sets them on the job the platform made", func(t *testing.T) {
+		const body = `{"type":"string","projectId":"p","customFields":{"po":"PO-7"},"stringInput":{"sourceText":"Hi","sourceLocale":"en","targetLocales":["fr"]}}`
+		calls := 0
+		store := &fakeResourceStore{}
+		h := platformHandler(t, resourcePrincipal(jobWriteScopes...), store, func(w http.ResponseWriter, r *http.Request) {
+			calls++
+			var payload map[string]any
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&payload))
+			require.NotContains(t, payload, "customFields", "the platform refuses fields it does not know")
+			require.Equal(t, "string", payload["type"])
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"job":{"id":"job_ai","type":"string","status":"queued"}}`))
+		})
+		w := serve(h, newJSONRequest(http.MethodPost, "/v1/jobs", body))
+		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+		require.JSONEq(t, `{"job":{"id":"job_ai","type":"string","status":"queued"}}`, w.Body.String())
+		require.Equal(t, "job_ai", store.valuesJobID)
+		require.JSONEq(t, `"PO-7"`, string(store.jobValues["po"]))
+
+		store.extrasErr = customfield.ValidationError{Field: "customFields.po", Message: "bad"}
+		w = serve(h, newJSONRequest(http.MethodPost, "/v1/jobs", body))
+		require.Equal(t, http.StatusBadRequest, w.Code)
+		require.Contains(t, w.Body.String(), "customFields.po")
+		require.Equal(t, 1, calls, "a refused value makes no job")
 	})
 
 	t.Run("rejects invalid fileInput.pretranslation values", func(t *testing.T) {

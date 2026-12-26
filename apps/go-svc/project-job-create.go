@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
@@ -72,6 +73,8 @@ type jobCreateBody struct {
 	// SplitByWords gives each person in assigneeUserIds a part of the files' strings with about as
 	// many words, instead of whole files.
 	SplitByWords bool `json:"splitByWords"`
+	// CustomFields are values of the workspace's own fields, by field id or key, for every job made.
+	CustomFields map[string]json.RawMessage `json:"customFields"`
 	jobModelBody
 }
 
@@ -117,6 +120,8 @@ type jobCreateRequest struct {
 	jobModel
 	// splitOwners are the people the strings are split between by words, or empty.
 	splitOwners []string
+	// customFields are values of the workspace's own fields for every job.
+	customFields map[string]json.RawMessage
 }
 
 // newJob is one job to write.
@@ -257,6 +262,7 @@ func (b jobCreateBody) check(actor projectActor) (jobCreateRequest, error) {
 		locales:      b.TargetLocales,
 		branch:       strings.TrimSpace(b.Branch),
 		ignoreMemory: b.IgnoreTranslationMemory,
+		customFields: b.CustomFields,
 	}
 	if len(b.FileIDs) == 0 {
 		return request, invalidJobBody("At least one file is required")
@@ -729,10 +735,26 @@ func (api *projectAPI) insertNewJobs(ctx context.Context, actor projectActor, pr
 			return mapJobCreateError(err)
 		}
 	}
+	if err := setNewJobFields(ctx, tx, actor, request, jobs); err != nil {
+		return err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit new jobs: %w", err)
 	}
 	return nil
+}
+
+// setNewJobFields sets the request's own field values on every job it made.
+func setNewJobFields(ctx context.Context, tx pgx.Tx, actor projectActor, request jobCreateRequest, jobs []*newJob) error {
+	if len(request.customFields) == 0 {
+		return nil
+	}
+	ids := make([]string, len(jobs))
+	for i, job := range jobs {
+		ids[i] = job.id
+	}
+	return projectCustomFieldError(customfield.SetValues(ctx, tx, customfield.Jobs, actor.organizationID, actor.userID,
+		ids, request.customFields))
 }
 
 func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID string, request jobCreateRequest, job *newJob) error {

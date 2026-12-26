@@ -1,6 +1,8 @@
 ---
 name: check-iris-api-impact
 description: Check whether an API change breaks the Iris desktop app, which calls the same go-svc API from a separate repository. Use when adding, changing, moving, or removing a go-svc route, request or response field, enum value, error code, permission, or limit, and when renaming a web app page Iris links to.
+metadata:
+  internal: true
 ---
 
 # Check an API change against Iris

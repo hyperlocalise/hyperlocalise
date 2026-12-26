@@ -21,6 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CaretDownIcon, PlusIcon, TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { useFieldTable } from "@/components/custom-fields/use-field-table";
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-connection-prompt";
@@ -66,6 +67,8 @@ import {
   tmsJobsQueryKey as buildTmsJobsQueryKey,
   toJobRows,
   toNativeJobRows,
+  fieldQueryParams,
+  type JobFieldQuery,
   type JobListResponse,
 } from "./workspace-jobs-query";
 import { WorkspaceMyAvailability } from "./workspace-my-availability";
@@ -177,9 +180,11 @@ async function fetchNativeProjectJobs(
   projectId: string,
   statusFilter: JobsStatusFilter,
   relationship?: "available",
+  fields?: JobFieldQuery,
 ) {
   const body = await jobApi.listProject<JobListResponse>(organizationSlug, projectId, {
     limit: 100,
+    ...fieldQueryParams(fields),
     ...(relationship ? { relationship } : {}),
     ...(statusFilter === "all" ? {} : { status: statusFilter }),
   });
@@ -236,17 +241,42 @@ export const JobsPageContent = observer(function JobsPageContent({
 
   // Available to me: only tasks nobody has yet that the person may claim.
   const availableOnly = scope !== "personal" && pageStore.availableOnly;
+  const fieldTable = useFieldTable({
+    organizationSlug,
+    target: "job",
+    view: pageStore.tableView,
+    onViewChange: (change) => pageStore.setTableView(change),
+  });
+  // A filter by a field that is gone would hide every job, with no way to see why.
+  const knownField = (fieldId: string) =>
+    fieldTable.customFields.query.isError || fieldTable.fields.some(({ id }) => id === fieldId);
+  const { sort } = pageStore.tableView;
+  const jobFields: JobFieldQuery | undefined =
+    scope === "personal"
+      ? undefined
+      : {
+          filters: pageStore.fieldFilters.filter(({ fieldId }) => knownField(fieldId)),
+          sort: pageStore.viewMode === "table" && sort && knownField(sort.fieldId) ? sort : null,
+        };
+  const waitsForFields =
+    fieldTable.customFields.query.isLoading &&
+    (pageStore.fieldFilters.length > 0 || (pageStore.viewMode === "table" && sort !== null));
   const nativeJobsQueryKey = buildNativeJobsQueryKey(organizationSlug, {
     scope,
     statusFilter,
     projectId,
     availableOnly,
+    fields: jobFields,
   });
   const tmsJobsQueryKey = buildTmsJobsQueryKey(organizationSlug, { scope, projectId });
 
   const nativeJobsQuery = useQuery({
     queryKey: nativeJobsQueryKey,
-    enabled: !isVendor && !isProviderProjectScope && (scope !== "personal" || !projectId),
+    enabled:
+      !isVendor &&
+      !isProviderProjectScope &&
+      !waitsForFields &&
+      (scope !== "personal" || !projectId),
     queryFn: async () => {
       if (projectId) {
         return fetchNativeProjectJobs(
@@ -255,6 +285,7 @@ export const JobsPageContent = observer(function JobsPageContent({
           projectId,
           statusFilter,
           availableOnly ? "available" : undefined,
+          jobFields,
         );
       }
 
@@ -263,6 +294,7 @@ export const JobsPageContent = observer(function JobsPageContent({
         organizationSlug,
         statusFilter,
         availableOnly ? "available" : undefined,
+        jobFields,
       );
     },
   });
@@ -321,7 +353,7 @@ export const JobsPageContent = observer(function JobsPageContent({
   const isNativeLoading =
     scope === "personal"
       ? assignedNativeJobsQuery.isLoading || (!isVendor && createdNativeJobsQuery.isLoading)
-      : nativeJobsQuery.isLoading;
+      : waitsForFields || nativeJobsQuery.isLoading;
 
   const canCreateJob = Boolean(projectId);
   const created = useDoneMark();
@@ -338,6 +370,7 @@ export const JobsPageContent = observer(function JobsPageContent({
         availableNativeJobs={availableNativeJobs}
         canManageJobs={canManageJobs}
         createdNativeJobs={createdNativeJobs}
+        fieldTable={fieldTable}
         // Only for that moment, so another view of the list doesn't flash them again.
         newJobIds={created.markAt() ? createdJobIds : undefined}
         hasActiveTmsConnection={
@@ -417,6 +450,7 @@ export const JobsPageContent = observer(function JobsPageContent({
           targetLocales={targetLocales}
           defaultJobTemplateId={projectQuery.data?.defaultJobTemplateId ?? null}
           projectDueAt={projectQuery.data?.dueAt ?? null}
+          projectFieldValues={projectQuery.data?.customFieldValues}
           onCreated={async (jobIds) => {
             await Promise.all([nativeJobsQuery.refetch(), tmsJobsQuery.refetch()]);
             setCreatedJobIds(new Set(jobIds));

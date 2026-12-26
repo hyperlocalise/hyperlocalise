@@ -4,6 +4,8 @@
 //   API has no way to end one early without revoking it.
 // - A control that makes an organization require single sign-on, and one that switches a connection
 //   to its identity provider off or on. WorkOS has both in its dashboard only.
+// - A control that connects an organization's directory. In WorkOS an admin does it on a setup page,
+//   which the emulator only has an address for.
 // - The Pipes call that connects a provider with an API key, `PUT /data-integrations/{slug}/api-key`.
 //   Asking for the credential later gives that key back, as WorkOS does.
 // - What happens to an organization's connected account when the member who connected it leaves: its
@@ -17,7 +19,10 @@
 //                                             the organization must sign in through its connection
 //     POST /connections/{id}/deactivate       the identity provider can't be used
 //     POST /connections/{id}/activate         it can be used again
+//     POST /organizations/{id}/connect-directory
+//                                             the organization's people come from a directory
 //   Like WorkOS, the emulator works out an invitation's state from that time when it is read.
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 
@@ -141,17 +146,33 @@ const CONTROLS = {
   "connections/activate": () => ({ state: "active" }),
 };
 
+/** Connects a directory as its setup page does, with the fields that the emulator's seed gives one. */
+function connectDirectory(organization) {
+  return getWorkOSStore(emulator.store).directories.insert({
+    object: "directory",
+    organization_id: organization.id,
+    name: `${organization.name} directory`,
+    domain: null,
+    type: "generic scim v2.0",
+    state: "linked",
+    external_key: randomUUID(),
+  });
+}
+
 createServer((req, res) => {
   const { pathname } = new URL(req.url, "http://localhost");
   if (pathname === "/health") return send(res, 200, { status: "ok" });
 
   const [, collection, id, action] = /^\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(pathname) ?? [];
+  const isDirectory = collection === "organizations" && action === "connect-directory";
   const change = CONTROLS[`${collection}/${action}`];
-  if (!change) return send(res, 404, { error: "not_found" });
+  if (!change && !isDirectory) return send(res, 404, { error: "not_found" });
   if (req.method !== "POST") return send(res, 405, { error: "method_not_allowed" });
 
   const records = getWorkOSStore(emulator.store)[collection];
-  if (!records.get(id)) return send(res, 404, { error: `${collection}_not_found` });
+  const record = records.get(id);
+  if (!record) return send(res, 404, { error: `${collection}_not_found` });
+  if (isDirectory) return send(res, 200, connectDirectory(record));
   const fields = change();
   records.update(id, fields);
   return send(res, 200, { id, ...fields });

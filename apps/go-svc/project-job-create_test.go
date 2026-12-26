@@ -165,6 +165,24 @@ func TestNativeJobCreate(t *testing.T) {
 		return n
 	}
 
+	t.Run("sets the workspace's own fields on every job, or makes none", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		mustCustomField(t, f.scope, map[string]any{"name": "PO number", "type": "text", "usedOn": []string{"job"}})
+		_, err := createJobs(t, api, f.scope, `{"fileIds":["`+f.path+`"],"targetLocales":["fr"],"assignToAgent":true,"customFields":{"po_number":7}}`)
+		var failure *projectError
+		require.ErrorAs(t, err, &failure)
+		require.Equal(t, customFieldInvalidPayload, failure.code)
+		require.Zero(t, count(t, f))
+		jobs, err := createJobs(t, api, f.scope, `{"fileIds":["`+f.path+`"],"targetLocales":["fr"],"reviewStep":true,"assignToAgent":true,"customFields":{"po_number":"PO-7"}}`)
+		require.NoError(t, err)
+		require.Len(t, jobs, 2)
+		var set int
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select count(*) from job_custom_field_values v
+			join jobs j on j.id = v.job_id where j.project_id = $1 and v.value = '"PO-7"'`, f.scope.ProjectID).Scan(&set))
+		require.Equal(t, 2, set)
+	})
+
 	t.Run("writes a translation and its waiting review, and starts only the translation", func(t *testing.T) {
 		f, api := setUp(t)
 		calls := captureJobActions(t, nil)

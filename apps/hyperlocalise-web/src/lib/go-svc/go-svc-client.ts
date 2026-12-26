@@ -42,6 +42,7 @@ import { GoSvcMemberApi } from "./go-svc-member-api";
 import { GoSvcOverviewApi } from "./go-svc-overview-api";
 import { GoSvcGoogleDriveApi } from "./go-svc-google-drive-api";
 import { GoSvcNotionApi } from "./go-svc-notion-api";
+import { GoSvcCustomFieldApi } from "./go-svc-custom-field-api";
 import { GoSvcSavedViewApi } from "./go-svc-saved-view-api";
 import { GoSvcSettingsApi } from "./go-svc-settings-api";
 import { GoSvcMarketingApi } from "./go-svc-marketing-api";
@@ -92,6 +93,7 @@ export class GoSvcClient {
   readonly overview: GoSvcOverviewApi;
   readonly googleDrive: GoSvcGoogleDriveApi;
   readonly notion: GoSvcNotionApi;
+  readonly customField: GoSvcCustomFieldApi;
   readonly savedView: GoSvcSavedViewApi;
   readonly settings: GoSvcSettingsApi;
   readonly marketing: GoSvcMarketingApi;
@@ -141,6 +143,7 @@ export class GoSvcClient {
     this.overview = new GoSvcOverviewApi(request);
     this.googleDrive = new GoSvcGoogleDriveApi(request);
     this.notion = new GoSvcNotionApi(request);
+    this.customField = new GoSvcCustomFieldApi(request);
     this.savedView = new GoSvcSavedViewApi(request);
     this.settings = new GoSvcSettingsApi(request);
     this.marketing = new GoSvcMarketingApi(request);

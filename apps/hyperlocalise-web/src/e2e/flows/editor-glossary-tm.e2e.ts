@@ -396,12 +396,14 @@ describe("glossary and translation memory help in the editor", () => {
             page
               .getByRole("tab", { name: uiText(message), exact: true })
               .click({ timeout: UI_TIMEOUT_MS });
-          await openTab(contentEditorWorkspaceMessages.tabAi);
           const box = page.getByRole("searchbox", {
             name: uiText(contentEditorTmSearchMessages.inputLabel),
             exact: true,
           });
-          await box.fill("checkout");
+          // The shortcut opens the tab with the box, and puts the cursor in it.
+          await page.keyboard.press("ControlOrMeta+Shift+KeyF");
+          await box.and(page.locator(":focus")).waitFor({ timeout: UI_TIMEOUT_MS });
+          await page.keyboard.type("checkout");
           await box.press("Enter");
 
           /** The results by group, each as its translation and its source. */

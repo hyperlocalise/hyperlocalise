@@ -14,6 +14,20 @@ const UNLIMITED = Number.POSITIVE_INFINITY;
 const STARTED_AT = Date.now();
 
 // A number is an allowance, and `true` a feature that is on or off.
+const GROWTH_FEATURES = {
+  ai_features: true,
+  ai_tokens: 100,
+  translation_jobs: 1000,
+  agent_runs: 1000,
+  seats: UNLIMITED,
+  projects: UNLIMITED,
+  automations: 50,
+  integrations: 50,
+  automation_workflow: true,
+  "queries-board": true,
+  guidelines: true,
+  guideline_checks: 10000,
+};
 const PLANS = {
   free: {
     name: "Free",
@@ -28,20 +42,13 @@ const PLANS = {
   growth: {
     name: "Growth",
     price: 99,
-    features: {
-      ai_features: true,
-      ai_tokens: 100,
-      translation_jobs: 1000,
-      agent_runs: 1000,
-      seats: UNLIMITED,
-      projects: UNLIMITED,
-      automations: 50,
-      integrations: 50,
-      automation_workflow: true,
-      "queries-board": true,
-      guidelines: true,
-      guideline_checks: 10000,
-    },
+    features: GROWTH_FEATURES,
+  },
+  // Sold by us and not in the app, so it has no price here. The app asks for it by its id.
+  enterprise: {
+    name: "Enterprise",
+    price: null,
+    features: GROWTH_FEATURES,
   },
 };
 const NEW_CUSTOMER_PLAN = "growth";

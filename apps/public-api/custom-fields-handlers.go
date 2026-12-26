@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -89,7 +90,7 @@ func (s apiServer) customField(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if body.Empty() {
-			writeError(w, http.StatusBadRequest, "invalid_body", "Provide name, description, or options")
+			writeError(w, http.StatusBadRequest, "invalid_body", "Provide name, description, options, usedOn, or required")
 			return
 		}
 		field, err := s.store.updateCustomField(r.Context(), p, fieldID, body)
@@ -139,22 +140,36 @@ func (s apiServer) customFieldOptions(w http.ResponseWriter, r *http.Request) {
 
 // projectCustomFields reads (GET) or sets (PUT) a project's custom field values.
 func (s apiServer) projectCustomFields(w http.ResponseWriter, r *http.Request) {
+	s.customFieldValues(w, r, "projectId", "projects", s.store.getProjectCustomFields, s.store.setProjectCustomFields)
+}
+
+// jobCustomFields reads (GET) or sets (PUT) a job's custom field values.
+func (s apiServer) jobCustomFields(w http.ResponseWriter, r *http.Request) {
+	s.customFieldValues(w, r, "jobId", "jobs", s.store.getJobCustomFields, s.store.setJobCustomFields)
+}
+
+// customFieldValues answers for the project or job that the path parameter names. permission is
+// what its read and write permissions start with.
+func (s apiServer) customFieldValues(w http.ResponseWriter, r *http.Request, parameter, permission string,
+	get func(context.Context, principal, string) ([]customfield.Value, error),
+	set func(context.Context, principal, string, map[string]json.RawMessage) ([]customfield.Value, error),
+) {
 	if !allowMethods(w, r, http.MethodGet, http.MethodPut) {
 		return
 	}
-	projectID, ok := pathID(w, r, "projectId")
+	id, ok := pathID(w, r, parameter)
 	if !ok {
 		return
 	}
-	permission := "projects:write"
+	action := ":write"
 	if r.Method == http.MethodGet || r.Method == http.MethodHead {
-		permission = "projects:read"
+		action = ":read"
 	}
-	p, ok := s.authenticateWithStore(w, r, permission)
+	p, ok := s.authenticateWithStore(w, r, permission+action)
 	if !ok {
 		return
 	}
-	var values []customfield.ProjectValue
+	var values []customfield.Value
 	var err error
 	if r.Method == http.MethodPut {
 		var body struct {
@@ -163,15 +178,15 @@ func (s apiServer) projectCustomFields(w http.ResponseWriter, r *http.Request) {
 		if !decodeJSONBodyLimit(w, r, &body, maxStringBatchBodyBytes) {
 			return
 		}
-		values, err = s.store.setProjectCustomFields(r.Context(), p, projectID, body.CustomFields)
+		values, err = set(r.Context(), p, id, body.CustomFields)
 	} else {
-		values, err = s.store.getProjectCustomFields(r.Context(), p, projectID)
+		values, err = get(r.Context(), p, id)
 	}
 	if err != nil {
-		writeCustomFieldError(w, err, "project custom fields")
+		writeCustomFieldError(w, err, permission+" custom fields")
 		return
 	}
 	writeJSON(w, http.StatusOK, struct {
-		CustomFields []customfield.ProjectValue `json:"customFields"`
+		CustomFields []customfield.Value `json:"customFields"`
 	}{values})
 }

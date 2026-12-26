@@ -1,6 +1,8 @@
 ---
 name: create-sqs-lambda-worker
 description: Scaffold a Go-first SQS-triggered Lambda worker in Hyperlocalise, including its message contract, shared-secret configuration, tests, build metadata, and deployment handoff.
+metadata:
+  internal: true
 ---
 
 # Create an SQS Lambda worker

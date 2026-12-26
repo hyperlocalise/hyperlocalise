@@ -476,6 +476,7 @@ describe("getAppShellBreadcrumbs", () => {
   });
 
   it.each([
+    ["custom-fields", "Custom fields"],
     ["job-templates", "Job templates"],
     ["notification-emails", "Notification emails"],
     ["project-templates", "Project templates"],

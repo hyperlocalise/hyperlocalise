@@ -15,6 +15,26 @@
 import { defineMessages } from "react-intl";
 
 export const projectsPageViewMessages = defineMessages({
+  viewLabel: {
+    defaultMessage: "View",
+    id: "bsLhx1FaYZ",
+    description: "Name of the switch between the list and the table of projects",
+  },
+  viewList: {
+    defaultMessage: "List",
+    id: "FxQ2ihim5j",
+    description: "Shows the projects as a list",
+  },
+  viewTable: {
+    defaultMessage: "Table",
+    id: "VxYklRlT++",
+    description: "Shows the projects as a table with the workspace's own fields as columns",
+  },
+  noProjectsInTable: {
+    defaultMessage: "No projects match your search.",
+    id: "fHwdAmB8zz",
+    description: "Shown in the table of projects when no project is left",
+  },
   recentlyOpened: {
     defaultMessage: "Recently opened",
     id: "ra0EyftjV0",

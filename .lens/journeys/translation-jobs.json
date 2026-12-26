@@ -48,6 +48,11 @@
         { "id": "start.taken", "title": "The strings are already in an open job", "who": "Manager" },
         { "id": "start.partly", "title": "Some jobs are not created, and are tried again", "who": "Manager" },
         {
+          "id": "start.fields",
+          "title": "Fill in the required fields of your own, and start with the project's values",
+          "who": "Manager"
+        },
+        {
           "id": "start.brief",
           "title": "Tell AI what one job is about",
           "who": "Manager"
@@ -302,6 +307,20 @@
       "title": "A manager steps in",
       "steps": [
         { "id": "manage.note", "title": "Leave a note on a job that only managers see", "who": "Manager" },
+        {
+          "id": "manage.fields",
+          "title": "Add fields of your own to jobs, such as a client or a PO number",
+          "who": "Manager",
+          "steps": [
+            { "id": "manage.fields.fill", "title": "Fill them in on the job", "who": "Manager" },
+            {
+              "id": "manage.fields.table",
+              "title": "Fill in, sort, group and filter the table of jobs by them",
+              "who": "Manager"
+            },
+            { "id": "manage.fields.refused", "title": "Translators read them, and can't change them", "who": "Translator" }
+          ]
+        },
         { "id": "manage.reassign", "title": "Give an open task to someone else", "who": "Manager" },
         {
           "id": "manage.due",
