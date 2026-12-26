@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -428,43 +427,26 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	if filter.EntryIDs, filter.Matching, err = exportSelection(options); err != nil {
 		return permanentMemoryInterchangeFailure("invalid_options", err)
 	}
-	query, args := memoryinterchange.ExportQuery(memoryID, filter)
-	rows, err := pool.Query(ctx, query, args...)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	entries := []memoryinterchange.Candidate{}
-	for rows.Next() {
-		row, err := memoryinterchange.ScanExportRow(rows)
-		if err != nil {
-			return err
-		}
-		entries = append(entries, row)
-	}
-	if err := rows.Err(); err != nil {
-		return err
-	}
 	format = strings.ToLower(strings.TrimSpace(format))
 	if format == "" {
-		format = "tmx"
+		format = memoryinterchange.FormatTMX
 	}
-	file, err := memoryinterchange.SerializeExport(format, entries, metadata)
+	file, err := writeExport(ctx, pool, memoryID, format, filter, metadata)
 	if exportErr, ok := errors.AsType[*memoryinterchange.ExportError](err); ok {
 		return permanentMemoryInterchangeFailure(exportErr.Code, exportErr)
 	}
 	if err != nil {
 		return err
 	}
-	body, contentType, ext := file.Body, file.ContentType, file.Extension
-	key := fmt.Sprintf("memory-interchange/%s/%s/export/%s.%s", location, memoryID, attemptID, ext)
-	if _, _, err := objects.Put(ctx, objectstore.PutInput{Key: key, Body: bytes.NewReader(body), Size: int64(len(body)), ContentType: contentType}); err != nil {
+	defer file.remove()
+	key := fmt.Sprintf("memory-interchange/%s/%s/export/%s.%s", location, memoryID, attemptID, file.extension)
+	if _, _, err := objects.Put(ctx, objectstore.PutInput{Key: key, Body: file.body, Size: file.size, ContentType: file.contentType}); err != nil {
 		return err
 	}
-	filename := fmt.Sprintf("%s.%s", exportSlug(memoryName), ext)
-	servicelog.NoteContext(ctx, "entries", len(entries), "file_bytes", len(body))
-	counts, _ := json.Marshal(map[string]int{"entries": len(entries)})
-	_, err = pool.Exec(ctx, `update memory_import_attempts set status='completed', processing_started_at=null, result_object_location=$2, result_object_key=$3, result_filename=$4, result_content_type=$5, counts=$6::jsonb, completed_at=now() where id=$1`, attemptID, location, key, filename, contentType, counts)
+	filename := fmt.Sprintf("%s.%s", exportSlug(memoryName), file.extension)
+	servicelog.NoteContext(ctx, "entries", file.entries, "file_bytes", file.size)
+	counts, _ := json.Marshal(map[string]int{"entries": file.entries})
+	_, err = pool.Exec(ctx, `update memory_import_attempts set status='completed', processing_started_at=null, result_object_location=$2, result_object_key=$3, result_filename=$4, result_content_type=$5, counts=$6::jsonb, completed_at=now() where id=$1`, attemptID, location, key, filename, file.contentType, counts)
 	return err
 }
 
