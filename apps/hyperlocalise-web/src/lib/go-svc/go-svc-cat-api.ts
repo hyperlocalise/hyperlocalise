@@ -166,6 +166,22 @@ export type CatTmBestMatchesResponse = {
   matches: CatTmBestMatch[];
 };
 
+export type CatStringScreenshotsBody = {
+  sourcePath: string;
+  externalStringIds: string[];
+};
+
+/** The first picture of each string that has one, and the pictures they share. */
+export type CatStringScreenshotsResponse = {
+  screenshots: { id: string; name: string | null; imageUrl: string }[];
+  strings: {
+    externalStringId: string;
+    screenshotId: string;
+    marker: { left: number; top: number; width: number; height: number } | null;
+    count: number;
+  }[];
+};
+
 /** Adds `?branch=` for native version-branch CAT calls. Empty means the default branch. */
 export function withCatBranch(
   branch?: string | null,
@@ -508,6 +524,19 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<ProjectFileContentEditorVisualContextResponse>(
       catPath(organizationSlug, projectId, "visual-context"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** A small screenshot for each string on a page of the editor grid (up to 50 strings). */
+  stringScreenshots(
+    organizationSlug: string,
+    projectId: string,
+    body: CatStringScreenshotsBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatStringScreenshotsResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "strings"),
       { method: "POST", body, ...options },
     );
   }

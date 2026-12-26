@@ -601,6 +601,17 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 		}
 		require.Equal(t, http.StatusOK, f.cat(http.MethodPost, "/visual-context", body(f.path, f.keyID)).Code)
 		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/visual-context", body(f.otherPath, f.otherKey)).Code)
+
+		mustLibraryBinding(t, f.scope, mustReadyVisualContextScreenshot(t, f.scope), f.otherKey, "manual")
+		rows := func(path, key string) string {
+			return `{"sourcePath":"` + path + `","externalStringIds":["` + key + `"]}`
+		}
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/visual-context/strings", rows(f.otherPath, f.otherKey)).Code)
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/visual-context/strings", rows("*", f.otherKey)).Code)
+		// Naming the task's file does not reach the screenshot of a string of another file.
+		rec := f.cat(http.MethodPost, "/visual-context/strings", rows(f.path, f.otherKey))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.JSONEq(t, `{"screenshots":[],"strings":[]}`, rec.Body.String())
 	})
 
 	t.Run("every other editor route refuses a vendor", func(t *testing.T) {
@@ -1215,6 +1226,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST cat/targets",
 		"POST cat/translations",
 		"POST cat/visual-context",
+		"POST cat/visual-context/strings",
 		"POST m/leave",
 		// Claim a task given to a group the vendor is in, or give back one they claimed
 		// (project-org-job-tasks.go).

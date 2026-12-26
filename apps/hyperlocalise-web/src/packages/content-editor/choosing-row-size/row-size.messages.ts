@@ -47,6 +47,12 @@ export const contentEditorRowSizeMessages = defineMessages({
     description:
       "Toggle in the content editor view menu: show each string's best translation memory match percentage in the grid",
   },
+  screenshotColumn: {
+    defaultMessage: "Screenshot column",
+    id: "cv5AwFZPHu",
+    description:
+      "Toggle in the content editor view menu: show a small screenshot of where each string appears in the grid",
+  },
   promptTitle: {
     defaultMessage: "See about twice as many strings: try Compact rows",
     id: "v3QSpHUP/T",

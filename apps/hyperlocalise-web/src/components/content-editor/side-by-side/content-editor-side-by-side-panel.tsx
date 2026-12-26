@@ -39,6 +39,8 @@ import type {
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
 } from "@/packages/strings/describing-strings/string-types";
+import type { StringScreenshot } from "@/packages/content-editor/previewing-strings/string-screenshot-thumbnail";
+import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorWorkspaceNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorDensityPrompt } from "@/components/content-editor/workspace/content-editor-density-prompt";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
@@ -88,6 +90,9 @@ export const ContentEditorSideBySidePanelSkeleton = observer(
           compact={ui.density === "compact"}
           showSegmentNumbers={ui.showSegmentNumbers}
           showTmMatch={ui.showTmMatchColumn}
+          showScreenshots={
+            ui.showScreenshotColumn && isNativeContentEditorProviderKind(fileContext.providerKind)
+          }
         />
         <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
           <ContentEditorQueueSkeletonList className="px-4 py-3" />
@@ -156,6 +161,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onUseTmMatch,
   showTmMatchColumn,
   tmMatchPercentBySegmentId,
+  screenshotBySegmentId,
   primaryActionLabel,
   segmentShareUrl = null,
   className,
@@ -223,6 +229,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onUseTmMatch?: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => void;
   showTmMatchColumn?: boolean;
   tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+  /** Shows the screenshot column when set. */
+  screenshotBySegmentId?: ReadonlyMap<string, StringScreenshot>;
   primaryActionLabel?: string;
   segmentShareUrl?: string | null;
   className?: string;
@@ -286,6 +294,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         compact={store.ui.density === "compact"}
         showSegmentNumbers={store.ui.showSegmentNumbers}
         showTmMatch={showTmMatch}
+        showScreenshots={screenshotBySegmentId !== undefined}
       />
 
       <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
@@ -358,6 +367,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               showSegmentNumbers={store.ui.showSegmentNumbers}
               showTmMatchColumn={showTmMatch}
               tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
+              showScreenshotColumn={screenshotBySegmentId !== undefined}
+              screenshotBySegmentId={screenshotBySegmentId}
               renderRow={renderRow}
             />
           </ContentEditorPanelErrorBoundary>

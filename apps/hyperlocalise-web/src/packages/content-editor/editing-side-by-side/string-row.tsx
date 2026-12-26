@@ -139,12 +139,17 @@ import { bestInlineTmMatch } from "@/packages/content-editor/reusing-translation
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
   SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
+  SIDE_BY_SIDE_SCREENSHOT_AREA_CLASS_NAME,
   SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME,
   SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
-  sideBySideGridClassName,
+  sideBySideGrid,
   sideBySideMatchAreaClassName,
 } from "@/packages/content-editor/editing-side-by-side/columns";
+import {
+  StringScreenshotThumbnail,
+  type StringScreenshot,
+} from "@/packages/content-editor/previewing-strings/string-screenshot-thumbnail";
 import {
   ContentEditorChangedSource,
   ContentEditorConflictMark,
@@ -316,6 +321,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   showSegmentNumber = false,
   showTmMatch = false,
   tmMatchPercent,
+  showScreenshot = false,
+  screenshot,
   translationsToCompare,
   completion,
   upgradeButton,
@@ -374,6 +381,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   showTmMatch?: boolean;
   /** This string's best translation memory match %, when it has one. */
   tmMatchPercent?: number;
+  /** Shows the screenshot column before the source; the header must agree. */
+  showScreenshot?: boolean;
+  /** Where this string appears, when it has a screenshot. */
+  screenshot?: StringScreenshot;
   /**
    * The forms of a plural stored as a key per form (Android `<plurals>`), shown in this one
    * row. `segment` is then the form being edited.
@@ -1096,21 +1107,24 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       : null;
   // Comfortable shows it right under the text box, above the suggestions and Approve.
   const showChangesUnderEditor = !pluralForms && canEdit && !isLockedTextTarget;
+  const grid = sideBySideGrid({
+    compact: isCompact,
+    selection: Boolean(onCheckedChange),
+    index: showSegmentNumber,
+    match: showTmMatch,
+    screenshot: showScreenshot,
+  });
 
   return (
     <div
       className={cn(
-        sideBySideGridClassName({
-          compact: isCompact,
-          selection: Boolean(onCheckedChange),
-          index: showSegmentNumber,
-          match: showTmMatch,
-        }),
+        grid.className,
         "group/row relative gap-y-(--editor-row-gap) border-b border-border px-(--editor-cell-px) py-(--editor-row-py) transition-colors",
         isFocused ? "bg-primary-muted" : isActive && "bg-muted-faint",
         // The line box follows the row's own line height, so Compact sets it here too.
         isCompact && CELL_TEXT_CLASS_NAME,
       )}
+      style={grid.style}
       data-density={density}
       data-larger-text={
         needsLargerText(segment.sourceLocale) || needsLargerText(segment.targetLocale)
@@ -1125,6 +1139,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         // A plural form's field selects its own form. Selecting the row as well would move the
         // selection back to the form that was selected before.
         if (pluralForms && event.target.closest(`[${PLURAL_FORM_FIELD_ATTRIBUTE}]`)) return;
+        // Nor does focus in something that opened over the page, such as the full-size screenshot.
+        if (!event.currentTarget.contains(event.target)) return;
         onFocus();
       }}
     >
@@ -1168,6 +1184,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </div>
       ) : null}
 
+      {showScreenshot && screenshot ? (
+        <StringScreenshotThumbnail
+          screenshot={screenshot}
+          inTabOrder={isFocused}
+          className={SIDE_BY_SIDE_SCREENSHOT_AREA_CLASS_NAME}
+        />
+      ) : null}
       <div className={SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME}>
         <Rows spacing="1u">
           {showMediaSourceEditor && isVideoSegment ? (

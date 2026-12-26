@@ -12,9 +12,10 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import type { ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
+import { stringScreenshotsFixture } from "@/packages/content-editor/previewing-strings/string-screenshot.fixture";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorSideBySideVirtualList } from "./row-list";
@@ -50,8 +51,25 @@ const strings = [
   string(4, "checkout.legal", "Terms apply", "Es gelten die AGB", { isLocked: true }),
 ];
 
+/** Three of the four strings are on a screenshot. */
+const screenshots = new Map([
+  ["checkout.title", stringScreenshotsFixture.title],
+  ["checkout.pay", stringScreenshotsFixture.pay],
+  ["checkout.address", stringScreenshotsFixture.address],
+]);
+
 /** Typing and opening rows works as in the editor. Nothing is saved. */
-function SideBySide({ density, canEdit }: { density: ContentEditorDensity; canEdit: boolean }) {
+function SideBySide({
+  density,
+  canEdit,
+  showScreenshots = false,
+  oneLine = false,
+}: {
+  density: ContentEditorDensity;
+  canEdit: boolean;
+  showScreenshots?: boolean;
+  oneLine?: boolean;
+}) {
   const [segments, setSegments] = useState(strings);
   const [focusedId, setFocusedId] = useState(strings[1]!.id);
   const compact = density === "compact";
@@ -68,13 +86,17 @@ function SideBySide({ density, canEdit }: { density: ContentEditorDensity; canEd
         targetLocale="de"
         compact={compact}
         showSegmentNumbers
+        showScreenshots={showScreenshots}
       />
       <ContentEditorSideBySideVirtualList
         segments={segments}
         focusedSegmentId={focusedId}
         canEdit={canEdit}
         density={density}
+        oneLine={oneLine}
         showSegmentNumbers
+        showScreenshotColumn={showScreenshots}
+        screenshotBySegmentId={screenshots}
         onFocusSegment={setFocusedId}
         onVisibleRangeChange={() => undefined}
         onTargetChange={(id, targetText) =>
@@ -123,6 +145,40 @@ export const ReadOnly: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText("Es gelten die AGB")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: /^Approve/ })).toBeNull();
+  },
+};
+
+/** A look at another string's picture doesn't open that string, and Tab skips it. */
+export const ScreenshotsCompact: Story = {
+  args: { showScreenshots: true },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const pictures = await canvas.findAllByRole("button", { name: /^Open screenshot/ });
+    await expect(pictures).toHaveLength(3);
+    await expect(pictures.map((picture) => picture.tabIndex)).toEqual([-1, 0, -1]);
+
+    await step("Look at the first string's screenshot", async () => {
+      await userEvent.click(pictures[0]!);
+      const viewer = await screen.findByRole("dialog");
+      await waitFor(() => expect(viewer).toBeVisible());
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await expect(canvas.getByText("2 / 4")).toBeInTheDocument();
+    });
+  },
+};
+
+export const ScreenshotsComfortable: Story = {
+  args: { showScreenshots: true, density: "comfortable" },
+};
+
+/** Rows of one line keep their height. */
+export const ScreenshotsOneLine: Story = {
+  args: { showScreenshots: true, oneLine: true },
+  play: async ({ canvas }) => {
+    const [picture] = await canvas.findAllByRole("button", { name: /^Open screenshot/ });
+    const row = picture!.closest("[data-segment-row]")!;
+    await expect(row.getBoundingClientRect().height).toBeLessThanOrEqual(52);
   },
 };
 

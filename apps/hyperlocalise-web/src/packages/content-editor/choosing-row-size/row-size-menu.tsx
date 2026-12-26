@@ -35,13 +35,14 @@ import {
 } from "@/packages/content-editor/browsing-strings/row-density";
 import { contentEditorRowSizeMessages as messages } from "./row-size.messages";
 
-/** Row size, One line per string, and the match column where strings have memory matches. */
+/** Row size, One line per string, and the columns that people can add. */
 export function ContentEditorRowSizeMenu({
   rowSize,
   onRowSizeChange,
   oneLine,
   onOneLineChange,
   matchColumn,
+  screenshotColumn,
 }: {
   rowSize: ContentEditorDensity;
   onRowSizeChange: (rowSize: ContentEditorDensity) => void;
@@ -49,6 +50,8 @@ export function ContentEditorRowSizeMenu({
   onOneLineChange: (oneLine: boolean) => void;
   /** Left out where the strings have no memory matches. */
   matchColumn?: { shown: boolean; onChange: (shown: boolean) => void };
+  /** Left out where the list can't show the screenshots of its strings. */
+  screenshotColumn?: { shown: boolean; onChange: (shown: boolean) => void };
 }) {
   const intl = useIntl();
   const label = intl.formatMessage(messages.menuTrigger);
@@ -101,6 +104,14 @@ export function ContentEditorRowSizeMenu({
             onCheckedChange={matchColumn.onChange}
           >
             <FormattedMessage {...messages.tmMatchColumn} />
+          </DropdownMenuCheckboxItem>
+        ) : null}
+        {screenshotColumn ? (
+          <DropdownMenuCheckboxItem
+            checked={screenshotColumn.shown}
+            onCheckedChange={screenshotColumn.onChange}
+          >
+            <FormattedMessage {...messages.screenshotColumn} />
           </DropdownMenuCheckboxItem>
         ) : null}
       </DropdownMenuContent>
