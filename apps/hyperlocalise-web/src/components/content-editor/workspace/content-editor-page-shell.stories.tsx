@@ -26,9 +26,11 @@ import {
 } from "@/components/content-editor/file-view/content-editor-file-view.fixture";
 import { contentEditorActivityLogMswHandlers } from "@/components/content-editor/activity-log/content-editor-activity-log-msw-handlers";
 import { contentEditorMultilingualStoryMswHandlers } from "@/components/content-editor/multilingual/content-editor-multilingual-story-msw-handlers";
+import { contentEditorReferenceFilesMswHandlers } from "@/components/content-editor/reference-files/reference-files-msw-handlers";
 import { contentEditorGlossaryConceptsMswHandlers } from "@/components/content-editor/intelligence/content-editor-glossary-concepts-msw-handlers";
 import { contentEditorDocumentMswHandlers } from "@/packages/content-editor/editing-text-files/document-msw-handlers";
 import { contentEditorOfficeMswHandlers } from "@/packages/content-editor/editing-office-files/office-msw-handlers";
+import { storyReferenceFiles } from "@/packages/content-editor/reading-reference-files/reference-files.fixture";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { mockValidateFormat } from "@/components/content-editor/shared/content-editor.fixture";
 
@@ -375,6 +377,48 @@ function StoryFilteredQueue(props: ComponentProps<typeof ContentEditorPageShellS
     />
   );
 }
+
+/** Opened from a job with files to read: a brief beside the strings it is about. */
+export const ReferenceFiles: Story = {
+  args: {
+    ...Default.args,
+    inProject: true,
+    referenceFilesJobId: "job_1",
+    referenceFileCount: storyReferenceFiles.length,
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        ...contentEditorReferenceFilesMswHandlers,
+        ...contentEditorDocumentMswHandlers,
+        ...contentEditorActivityLogMswHandlers,
+        ...contentEditorGlossaryConceptsMswHandlers,
+        ...contentEditorMultilingualStoryMswHandlers,
+      ],
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const tab = await canvas.findByRole("tab", { name: "Reference files, 5" });
+    await userEvent.click(tab);
+    await userEvent.click(await canvas.findByRole("button", { name: /^tone-of-voice\.md/ }));
+    await expect(await canvas.findByText("Friendly, never cute")).toBeVisible();
+
+    // The file is still open after its panel was away.
+    await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
+    await waitFor(() =>
+      expect(canvas.queryByRole("button", { name: "All reference files" })).toBeNull(),
+    );
+    await userEvent.click(tab);
+    await expect(await canvas.findByText("Friendly, never cute")).toBeVisible();
+
+    // The strings and the panels about them stay beside it.
+    const panel = canvasElement.querySelector(
+      '[data-testid="content-editor-panel-reference-files"]',
+    );
+    await expect(panel?.closest("[data-tabset-id]")).toHaveAttribute("data-tabset-id", "left");
+    await expect(canvas.getByRole("tab", { name: /^TM/ })).toHaveAttribute("aria-selected", "true");
+  },
+};
 
 /**
  * Every filter is in the one Filter menu, and those that are on stay in a row above the

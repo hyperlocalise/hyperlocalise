@@ -314,6 +314,9 @@ export interface ContentEditorWorkspaceViewProps {
   organizationSlug?: string;
   projectId?: string;
   nativeIssuesEnabled?: boolean;
+  /** The job the editor was opened from, when it has files for people to read. */
+  referenceFilesJobId?: string | null;
+  referenceFileCount?: number;
   onReloadConcordance?: (segmentId: string) => void;
   /** Loads an HTML capture revision for the rendered preview, through the intelligence controller. */
   onLoadVisualContextPreview?: ContentEditorVisualContextPreviewLoader;

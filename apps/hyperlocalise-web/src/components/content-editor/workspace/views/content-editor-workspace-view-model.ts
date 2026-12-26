@@ -344,12 +344,16 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
   if (!store.viewInputs.inputs) {
     return null;
   }
+  const badge = (count: number, tone: ContentEditorPanelCount["tone"]) =>
+    count > 0 ? { count, tone } : null;
+  // These files are about the job, so they count without an open string too.
+  if (viewId === "reference-files") {
+    return badge(store.viewInputs.inputs.referenceFileCount ?? 0, "count");
+  }
   const segment = selectDetailsSegment(store);
   if (!segment) {
     return null;
   }
-  const badge = (count: number, tone: ContentEditorPanelCount["tone"]) =>
-    count > 0 ? { count, tone } : null;
 
   switch (viewId) {
     case "qa": {

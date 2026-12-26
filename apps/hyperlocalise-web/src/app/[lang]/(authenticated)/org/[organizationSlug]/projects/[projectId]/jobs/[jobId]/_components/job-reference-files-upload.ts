@@ -20,10 +20,6 @@ import { uploadProjectFile } from "@/lib/projects/files/project-upload-client";
 
 import { jobReferenceFilesMessages as messages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 
-export function jobReferenceFilesQueryKey(organizationSlug: string, jobId: string) {
-  return ["job-reference-files", organizationSlug, jobId] as const;
-}
-
 /** Sends a file to storage. The upload counts once `addReferenceFile` puts it on a job. */
 export function uploadJobReferenceFile(
   client: Pick<GoSvcClient, "storedFile">,

@@ -29,6 +29,8 @@ import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job
 import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-failure-notice.messages";
 import { jobManagerNoteMessages } from "@/packages/jobs/editing-jobs/job-manager-note.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
+import { referenceFilesPanelMessages } from "@/packages/content-editor/reading-reference-files/reference-files-panel.messages";
 import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
@@ -49,11 +51,13 @@ import {
 } from "../fixtures/browser";
 import {
   editorRow,
+  openContentEditor,
   openRow,
   openTaskContentEditor,
   seedPostEditTask,
   seedSourceFile,
   seedStringsTask,
+  showFilesPanel,
 } from "../helpers/content-editor-fixture";
 import { fillTitle, pickProofreader, pickTranslator } from "../helpers/create-job-dialog";
 import { runCron } from "../helpers/cron";
@@ -110,6 +114,17 @@ async function seedStrings(project: NativeProjectFixture, prefix: string) {
     { key: `${prefix}.ship`, sourceText: `${prefix} ship today` },
   ]);
   return Object.values(file.keyIds);
+}
+
+/** Adds a reference file with the button of the page or of the New job dialog. */
+async function pickReferenceFile(page: Page, scope: Page | Locator, name: string, text: string) {
+  const chooser = page.waitForEvent("filechooser");
+  await scope
+    .getByRole("button", { name: uiText(jobReferenceFilesMessages.add), exact: true })
+    .click();
+  await (
+    await chooser
+  ).setFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text, "utf8") });
 }
 
 /** Expects the page to offer none of Retry, Cancel and Mark as failed. */
@@ -619,22 +634,12 @@ describe("the job page", () => {
           .where(eq(schema.jobReferenceFiles.organizationId, project.organizationId));
         return rows.map(({ jobId, name }) => `${jobId} ${name}`).sort();
       };
-      const pickFiles = async (scope: Page | Locator, name: string, text: string) => {
-        const chooser = page.waitForEvent("filechooser");
-        await scope
-          .getByRole("button", { name: uiText(jobReferenceFilesMessages.add), exact: true })
-          .click();
-        await (
-          await chooser
-        ).setFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text, "utf8") });
-      };
-
       // New job: a translation for one person and its review for another both get the file.
       const dialog = await openCreateJobDialog(page, project, ["app.json"]);
       await fillTitle(dialog, "Spring sale");
       await pickTranslator(page, dialog, translator);
       await pickProofreader(page, dialog, reviewer.displayName);
-      await pickFiles(dialog, "brief.txt", "Keep it short.");
+      await pickReferenceFile(page, dialog, "brief.txt", "Keep it short.");
       await dialog.getByText("brief.txt", { exact: true }).waitFor({ state: "visible" });
       await submitCreateJob(dialog);
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
@@ -649,7 +654,7 @@ describe("the job page", () => {
       // A manager adds another on one step's page, and the other step has it too.
       await openJobPage(page, project, translation);
       await page.getByText("brief.txt", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
-      await pickFiles(page, "layout.txt", "Two lines at most.");
+      await pickReferenceFile(page, page, "layout.txt", "Two lines at most.");
       await page.getByText("layout.txt", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
       expect((await attached()).length).toBe(4);
 
@@ -703,6 +708,69 @@ describe("the job page", () => {
           );
         expect(left).toEqual([{ name: "layout.txt" }]);
       }, SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey edit.reference.editor
+  it(
+    "shows a job's reference files beside its strings to a vendor, and not outside the job",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Reference panel E2E");
+      const vendor = await addTeammate(admin, project.organizationId, "translator", {
+        firstName: "Vera",
+        lastName: "Vendor",
+      });
+      const file = await seedSourceFile(project, "checkout.json", [
+        { key: "pay", sourceText: "Pay now", text: "Payer", status: "needs_review" },
+        { key: "ship", sourceText: "Ship today", text: "Expédier", status: "needs_review" },
+      ]);
+      const taskId = await seedPostEditTask(project, {
+        ownerUserId: vendor.userId,
+        file,
+        title: "Translate checkout",
+      });
+      await openJobPage(page, project, taskId);
+      const files = { "brief.txt": "Keep it short.", "layout.txt": "Two lines at most." };
+      for (const [name, text] of Object.entries(files)) {
+        await pickReferenceFile(page, page, name, text);
+        await page.getByText(name, { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+      }
+
+      await joinVendorTeam(vendor.identity);
+      await switchTo(page, vendor);
+      await openTaskContentEditor(page, project, taskId);
+      await openRow(editorRow(page, "Pay now"));
+      const tab = page.getByRole("tab", {
+        name: `${uiText(contentEditorViewTitleMessages.referenceFiles)}, 2`,
+      });
+      await tab.click({ timeout: UI_TIMEOUT_MS });
+      const panel = page.getByTestId("content-editor-panel-reference-files");
+      await panel.getByRole("button", { name: /^brief\.txt/ }).click({ timeout: UI_TIMEOUT_MS });
+      const brief = panel.getByText(files["brief.txt"], { exact: true });
+      await brief.waitFor({ timeout: UI_TIMEOUT_MS });
+
+      // The brief stays while they go on to the next string.
+      await openRow(editorRow(page, "Ship today"));
+      expect(await brief.isVisible()).toBe(true);
+
+      await panel
+        .getByRole("button", { name: uiText(referenceFilesPanelMessages.back), exact: true })
+        .click();
+      await panel.getByRole("button", { name: /^layout\.txt/ }).click();
+      await panel
+        .getByText(files["layout.txt"], { exact: true })
+        .waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await brief.count()).toBe(0);
+
+      // The same string can be in several jobs, so the file's own editor has no reference files.
+      await page.context().clearCookies();
+      await loginAsIdentity(page, admin);
+      await openContentEditor(page, project, "checkout.json");
+      await showFilesPanel(page, "checkout.json");
+      expect(await tab.count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );

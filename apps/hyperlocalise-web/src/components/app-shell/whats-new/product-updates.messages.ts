@@ -59,8 +59,9 @@ export const productUpdatesMessages = defineMessages({
     description: "Title of a product update about files that explain a job",
   },
   referenceFilesText: {
-    defaultMessage: "Download the brief, the layout or an older translation from the job's page.",
-    id: "ImaNrb/VMq",
+    defaultMessage:
+      "Read the brief or the layout beside your strings in the editor, or download it from the job's page.",
+    id: "DnF8lDXRcF",
     description: "Text of a product update about files that explain a job",
   },
   spellingTitle: {
