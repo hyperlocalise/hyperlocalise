@@ -17,7 +17,6 @@ import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ScreenshotsIcon } from "@/components/ui/app-icons";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { Language } from "@/components/ui/language";
@@ -28,6 +27,7 @@ import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 
+import { ListSize } from "@/packages/content-editor/filtering-strings/list-size";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
   SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
@@ -139,6 +139,7 @@ export function ContentEditorSideBySideColumnHeader({
 export function ContentEditorSideBySideToolbar({
   filename,
   totalCount,
+  filteredWordCount,
   position,
   rowSizeMenu,
   onPrevious,
@@ -146,6 +147,8 @@ export function ContentEditorSideBySideToolbar({
 }: {
   filename?: string;
   totalCount: number | null;
+  /** The words of the filtered list. Undefined when nothing narrows it or nobody counts them. */
+  filteredWordCount?: number;
   position: number;
   /** Changes how tall the rows are. */
   rowSizeMenu?: ReactNode;
@@ -171,11 +174,7 @@ export function ContentEditorSideBySideToolbar({
           </Text>
         </>
       ) : null}
-      {totalCount !== null ? (
-        <Badge variant="outline" font="mono" numeric="tabular">
-          <FormattedMessage {...sideBySideMessages.stringCount} values={{ count: totalCount }} />
-        </Badge>
-      ) : null}
+      <ListSize strings={totalCount} words={filteredWordCount} leavesOutStringsWhenNarrow />
       <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
         {rowSizeMenu}
         <Button

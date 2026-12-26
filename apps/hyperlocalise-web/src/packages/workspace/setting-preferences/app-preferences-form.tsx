@@ -45,6 +45,12 @@ import {
   listAutomationTimeZones,
 } from "@/lib/agents/automation-time-zones";
 
+import {
+  CONTENT_EDITOR_TEXT_SIZES,
+  isContentEditorTextSize,
+  type ContentEditorTextSize,
+} from "@/packages/content-editor/choosing-row-size/text-size";
+
 import { preferencesFormMessages as messages } from "./app-preferences-form.messages";
 
 type TimezoneOption = {
@@ -75,6 +81,8 @@ export type AppPreferences = {
   editorDensity: "comfortable" | "compact";
   /** Clip editor rows to one line, except the active row. */
   editorOneLine: boolean;
+  /** Size of sources and translations in the content editor, in percent. */
+  editorTextSize: ContentEditorTextSize;
 };
 
 /** How the app looks and behaves for one person. Each change saves at once. */
@@ -150,6 +158,11 @@ export function AppPreferencesForm({
     { value: "dark", label: intl.formatMessage(themeToggleMessages.dark) },
   ];
 
+  const textSizes = CONTENT_EDITOR_TEXT_SIZES.map((size) => ({
+    value: String(size),
+    label: intl.formatNumber(size / 100, { style: "percent" }),
+  }));
+
   return (
     <Rows spacing="4u">
       <SettingsSection title={intl.formatMessage(messages.appearanceTitle)}>
@@ -217,6 +230,37 @@ export function AppPreferencesForm({
               <SelectItem value="compact" label={intl.formatMessage(messages.rowSizeCompact)}>
                 <FormattedMessage {...messages.rowSizeCompact} />
               </SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsItem>
+        <SettingsItem
+          label={intl.formatMessage(messages.textSizeLabel)}
+          description={intl.formatMessage(messages.textSizeHelp)}
+        >
+          <Select
+            value={String(preferences.editorTextSize)}
+            items={textSizes}
+            disabled={isSaving}
+            onValueChange={(value) => {
+              const size = Number(value);
+              if (isContentEditorTextSize(size)) {
+                update({ editorTextSize: size });
+              }
+            }}
+          >
+            <SelectTrigger
+              variant="ghost"
+              tone="subtle"
+              aria-label={intl.formatMessage(messages.textSizeLabel)}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {textSizes.map(({ value, label }) => (
+                <SelectItem key={value} value={value} label={label}>
+                  {label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </SettingsItem>

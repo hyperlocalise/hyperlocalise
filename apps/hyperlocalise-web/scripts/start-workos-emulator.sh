@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Keep in sync with docker/workos-emulator-e2e/package.json, and the options below with server.mjs there.
-VERSION="${WORKOS_EMULATE_VERSION:-0.23.0}"
+VERSION="${WORKOS_EMULATE_VERSION:-0.24.0}"
 PORT="${WORKOS_EMULATE_PORT:-4100}"
 HOST="${WORKOS_EMULATE_HOST:-127.0.0.1}"
 CACHE_DIR="${ROOT}/.cache/workos-emulate"

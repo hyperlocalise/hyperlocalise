@@ -24,7 +24,7 @@ import { useCallback, useEffect, useRef, type ComponentType, type ReactNode } fr
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
-import { QUEUE_ROW_HEIGHT, type ContentEditorDensity } from "./row-density";
+import { queueRowEstimate, type ContentEditorDensity } from "./row-density";
 
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
@@ -66,6 +66,7 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
   isLoadingMore = false,
   onNearEnd,
   density = "comfortable",
+  textSize = 100,
   RowBoundary = NoBoundary,
   className,
 }: {
@@ -80,6 +81,8 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
   isLoadingMore?: boolean;
   onNearEnd?: () => boolean | void;
   density?: ContentEditorDensity;
+  /** Size of the source text, in percent (the workspace root applies it). */
+  textSize?: number;
   RowBoundary?: StringRowBoundary;
   className?: string;
 }) {
@@ -97,7 +100,7 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
   const virtualizer = useVirtualizer({
     count: segments.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => QUEUE_ROW_HEIGHT[density],
+    estimateSize: () => queueRowEstimate(density, textSize),
     overscan: 8,
     getItemKey,
     onChange: (instance) => {
@@ -117,13 +120,14 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
     checkForNearEnd(virtualizer.getVirtualItems());
   }, [checkForNearEnd, virtualizer]);
 
-  // Items change height with density: drop the old measurements and estimates.
-  const measuredDensity = useRef(density);
+  // Items change height with density and text size: drop the old measurements and estimates.
+  const measuredItemSize = useRef(`${density}:${textSize}`);
   useEffect(() => {
-    if (measuredDensity.current === density) return;
-    measuredDensity.current = density;
+    const itemSize = `${density}:${textSize}`;
+    if (measuredItemSize.current === itemSize) return;
+    measuredItemSize.current = itemSize;
     virtualizer.measure();
-  }, [density, virtualizer]);
+  }, [density, textSize, virtualizer]);
 
   return (
     <div

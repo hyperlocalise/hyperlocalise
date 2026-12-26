@@ -83,12 +83,15 @@ export function PluralFormLine({
   );
 }
 
-/** The form's name, such as `one` or `few`. */
+/**
+ * The form's name, such as `one` or `few`. It keeps its size when a person enlarges the text, also
+ * inside a source, where `text-2xs` grows: its column is as wide as the longest name.
+ */
 export function PluralFormKey(props: Omit<React.ComponentProps<"span">, "className">) {
   return (
     <span
       {...props}
-      className="w-10 shrink-0 font-mono text-2xs leading-(--editor-line-height) text-muted-foreground"
+      className="w-10 shrink-0 font-mono text-[0.6875rem] leading-(--editor-line-height) text-muted-foreground"
     />
   );
 }

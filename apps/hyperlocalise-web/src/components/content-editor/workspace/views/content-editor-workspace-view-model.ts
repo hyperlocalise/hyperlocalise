@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isContentEditorQueueFiltered } from "@/packages/content-editor/filtering-strings/no-strings";
 import { isServerQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
@@ -68,6 +69,33 @@ export function isSideBySideDesktop(store: Workspace) {
   return store.showsGrid;
 }
 
+/**
+ * True when the server counts every string its filter matches, loaded or not: the host filters on
+ * the server and the filter is one the server knows. A filter only this browser applies
+ * (Skipped, Unsaved) reaches the server as All.
+ */
+function serverCountsQueue(store: Workspace) {
+  const { filter, usesServerFilter } = store.queue;
+  return filter === "all" || (usesServerFilter && isServerQueueFilter(filter));
+}
+
+/**
+ * The source words of the strings a search or filter leaves. Undefined when nothing narrows the
+ * list, and for a list whose words are not counted, such as a connected tool's.
+ */
+export function selectFilteredWordCount(store: Workspace) {
+  const { queuePagination, queueFilter, queueSearch, queueFilterQualifier, queueAdvanced } =
+    readViewInputs(store);
+  const isFiltered = isContentEditorQueueFiltered({
+    queueFilter: queueFilter ?? "all",
+    search: queueSearch ?? "",
+    queueFilterQualifier,
+    queueAdvanced,
+    tagsShown: false,
+  });
+  return isFiltered && serverCountsQueue(store) ? queuePagination?.wordCount : undefined;
+}
+
 /** Where the selected string sits in the queue, and whether there is one before or after it. */
 export function selectEditorNavigation(store: Workspace) {
   const { shell, queueSegments, selectedSegment, queuePagination, hasMoreQueue } =
@@ -85,13 +113,9 @@ export function selectEditorNavigation(store: Workspace) {
       : selectedSegmentIndex >= 0
         ? selectedSegmentIndex + 1
         : 1);
-  // The server counts every string its filter matches, loaded or not, when the host filters on
-  // the server and the filter is one the server knows. A filter only this browser applies
-  // (Skipped, Unsaved) reaches the server as All, so it is counted from the loaded rows.
-  const { filter, usesServerFilter } = store.queue;
-  const serverCountsQueue = filter === "all" || (usesServerFilter && isServerQueueFilter(filter));
+  // What the server doesn't count is counted from the loaded rows.
   const totalSegments =
-    queuePagination && serverCountsQueue
+    queuePagination && serverCountsQueue(store)
       ? queuePagination.totalCount
       : hasMoreQueue
         ? null

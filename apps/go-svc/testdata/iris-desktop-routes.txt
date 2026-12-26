@@ -551,6 +551,9 @@ PATCH /v1/orgs/{}/saved-views/{}
 GET /v1/orgs/{}/service-connections
 GET /v1/orgs/{}/sign-in
 POST /v1/orgs/{}/sign-in/portal-link
+DELETE /v1/orgs/{}/slack-direct-messages
+GET /v1/orgs/{}/slack-direct-messages
+POST /v1/orgs/{}/slack-direct-messages
 GET /v1/orgs/{}/storyblok-connections
 POST /v1/orgs/{}/storyblok-connections
 POST /v1/orgs/{}/storyblok-connections/discover
@@ -627,6 +630,7 @@ GET /v1/orgs/{}/visual-workflows/{}/runs/{}
 POST /v1/orgs/{}/visual-workflows/{}/runs/{}/cancel
 POST /v1/orgs/{}/visual-workflows/{}/runs/{}/retry
 POST /v1/orgs/{}/visual-workflows/{}/test
+GET /v1/orgs/{}/visual-workflows/{}/test-setup
 GET /v1/orgs/{}/visual-workflows/{}/webhook-url
 GET /v1/orgs/{}/webflow-connections
 POST /v1/orgs/{}/webflow-connections

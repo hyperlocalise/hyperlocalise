@@ -55,6 +55,7 @@ export function mergeContentEditorQueuePages(
             (firstPage.pagination?.offset ?? 0) + segments.length + Number(lastPagination.hasMore),
           ),
           hasMore: lastPagination.hasMore,
+          wordCount: lastPagination.wordCount,
         }
       : undefined,
   };

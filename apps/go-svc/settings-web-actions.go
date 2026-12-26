@@ -22,6 +22,11 @@ func (api *settingsAPI) registerWebActions(route func(string, string, settingsHa
 	// The channels a workflow step can post to, for people who can change workflows.
 	route("GET "+slack, "integrations:write", api.listSlackChannels)
 	route("GET "+slack+"/verify", "integrations:read", api.verifySlackChannel)
+	// Someone's own notifications in Slack, which everyone in the workspace decides for themselves.
+	messages := orgRoutePrefix + "/slack-direct-messages"
+	route("GET "+messages, "workspace:read", api.slackDirectMessages("read_slack_direct_messages"))
+	route("POST "+messages, "workspace:read", api.slackDirectMessages("connect_slack_direct_messages"))
+	route("DELETE "+messages, "workspace:read", api.slackDirectMessages("disconnect_slack_direct_messages"))
 	route("GET "+orgRoutePrefix+"/gitlab/projects", "integrations:read", api.listGitLabProjects)
 	route("GET "+orgRoutePrefix+"/zendesk-connections/{connectionId}/help-center", "integrations:read", api.readZendeskHelpCenter)
 }
@@ -46,6 +51,14 @@ func (api *settingsAPI) verifySlackChannel(r *http.Request, actor organizationAc
 		return nil, 0, settingsBadRequest("invalid_slack_channel_query", "Enter a Slack channel ID.")
 	}
 	return api.runWebAction(r.Context(), actor, "read_slack_channel", map[string]any{"channelId": channelID})
+}
+
+// slackDirectMessages answers whether the person gets their notifications in Slack, before or after
+// the change that the action makes.
+func (api *settingsAPI) slackDirectMessages(action string) settingsHandler {
+	return func(r *http.Request, actor organizationActor) (any, int, error) {
+		return api.runWebAction(r.Context(), actor, action, map[string]any{"userId": actor.UserID, "role": actor.Role})
+	}
 }
 
 // listGitLabProjects lists what the person's own GitLab account, or the workspace's token, can see.

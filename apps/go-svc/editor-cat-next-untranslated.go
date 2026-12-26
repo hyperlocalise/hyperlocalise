@@ -94,7 +94,7 @@ func editorCatNextUntranslatedSQL(scope editorCatQueueScope, query editorCatQueu
 
 	if query.grouped {
 		return `
-        with matched as (` + editorCatGroupedMatchSQL(scope, order, localeN) + `
+        with matched as (` + editorCatGroupedMatchSQL(scope, order, localeN, false) + `
         ), untranslated_groups as (
             select distinct ` + editorCatGroupIdentitySQL("k") + ` as group_identity
             from project_translation_keys k` + scope.join + `

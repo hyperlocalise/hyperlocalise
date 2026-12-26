@@ -131,3 +131,68 @@ func TestCancelAndRetryVisualWorkflowRun(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, missing.Code, missing.Body.String())
 	require.Len(t, web.calls, 2, "a run that isn't there is not passed on")
 }
+
+func TestVisualWorkflowTestSetup(t *testing.T) {
+	testenv.Require(t)
+	f := newAutomationFixture(t, "admin")
+	path := f.scope.OrgPath("/visual-workflows")
+	create := f.request(http.MethodPost, path, `{"name":"Test me"}`)
+	require.Equal(t, http.StatusCreated, create.Code, create.Body.String())
+	var created struct {
+		VisualWorkflow visualWorkflowRecord `json:"visualWorkflow"`
+	}
+	require.NoError(t, json.Unmarshal(create.Body.Bytes(), &created))
+	path += "/" + created.VisualWorkflow.ID
+	stored := func() (setup *string, revision int) {
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select encrypted_test_setup::text, revision from visual_workflows where id=$1`, created.VisualWorkflow.ID).Scan(&setup, &revision))
+		return setup, revision
+	}
+	const definition = `{"schemaVersion":3,"name":"Test me","nodes":[{"id":"trigger","type":"trigger.manual","config":{"kind":"trigger.manual"}}],"edges":[],"editor":{"positions":{}}}`
+	const setup = `{"data":{"trigger":{"id":12345678901234567}},"realNodeIds":[],"failures":{}}`
+
+	web := newAutomationWebApp(t, map[string]automationWebAnswer{
+		"visual_workflow_test_setup_encrypt": {200, `{"result":{"encryptedTestSetup":{"ciphertext":"abc"}}}`},
+		"visual_workflow_test_setup":         {200, `{"result":{"testSetup":{"data":{}}}}`},
+	})
+	saved := f.request(http.MethodPatch, path, `{"expectedRevision":1,"definition":`+definition+`,"testSetup":`+setup+`}`)
+	require.Equal(t, http.StatusOK, saved.Code, saved.Body.String())
+	require.NotContains(t, saved.Body.String(), "abc")
+	require.Equal(t, []string{"visual_workflow_test_setup_encrypt"}, web.actions())
+	payload := web.calls[0]["payload"].(map[string]any)
+	require.Equal(t, []any{"trigger"}, payload["nodeIds"])
+	require.Contains(t, payload["testSetup"].(map[string]any)["data"], "trigger")
+	got, revision := stored()
+	require.JSONEq(t, `{"ciphertext":"abc"}`, *got)
+	require.Equal(t, 2, revision)
+
+	// A save without a test setup keeps the stored one, and asks the web app for nothing.
+	renamed := f.request(http.MethodPatch, path, `{"expectedRevision":2,"name":"Renamed"}`)
+	require.Equal(t, http.StatusOK, renamed.Code, renamed.Body.String())
+	require.Len(t, web.calls, 1)
+	got, _ = stored()
+	require.JSONEq(t, `{"ciphertext":"abc"}`, *got)
+
+	// A stale save stops before the web app is asked.
+	stale := f.request(http.MethodPatch, path, `{"expectedRevision":1,"testSetup":`+setup+`}`)
+	require.Equal(t, http.StatusConflict, stale.Code, stale.Body.String())
+	require.Len(t, web.calls, 1)
+
+	read := f.request(http.MethodGet, path+"/test-setup", "")
+	require.Equal(t, http.StatusOK, read.Code, read.Body.String())
+	require.JSONEq(t, `{"testSetup":{"data":{}}}`, read.Body.String())
+	require.Equal(t, created.VisualWorkflow.ID, web.calls[1]["payload"].(map[string]any)["visualWorkflowId"])
+	missing := f.request(http.MethodGet, f.scope.OrgPath("/visual-workflows/"+uuid.NewString()+"/test-setup"), "")
+	require.Equal(t, http.StatusNotFound, missing.Code, missing.Body.String())
+	require.Len(t, web.calls, 2)
+
+	// What the web app refuses changes nothing.
+	newAutomationWebApp(t, map[string]automationWebAnswer{
+		"visual_workflow_test_setup_encrypt": {400, `{"error":"invalid_test_setup","message":"Test data is too large to save."}`},
+	})
+	refused := f.request(http.MethodPatch, path, `{"expectedRevision":3,"name":"Not saved","testSetup":`+setup+`}`)
+	require.Equal(t, http.StatusBadRequest, refused.Code, refused.Body.String())
+	require.Contains(t, refused.Body.String(), "Test data is too large to save.")
+	_, revision = stored()
+	require.Equal(t, 3, revision)
+}
