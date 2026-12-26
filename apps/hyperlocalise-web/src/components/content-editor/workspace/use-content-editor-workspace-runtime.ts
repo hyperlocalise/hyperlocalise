@@ -116,6 +116,7 @@ export function useContentEditorWorkspaceRuntime({
   const lookupSegmentConcordance = serviceOverrides?.lookupSegmentConcordance;
   const lookupSyncedGlossaryTerms = serviceOverrides?.lookupSyncedGlossaryTerms;
   const lookupSegmentVisualContext = serviceOverrides?.lookupSegmentVisualContext;
+  const stringScreenshots = serviceOverrides?.stringScreenshots;
   const generateAiRecommendation = serviceOverrides?.generateAiRecommendation;
 
   const onSelectSegment = navigationOverrides?.onSelectSegment;
@@ -243,6 +244,7 @@ export function useContentEditorWorkspaceRuntime({
     serviceOverrides?.runGuidelineCheck,
     serviceOverrides?.runGuidelineExplain,
     store,
+    stringScreenshots,
     validateFormat,
   ]);
 
@@ -402,6 +404,7 @@ export function useContentEditorWorkspaceRuntime({
         lookupSyncedGlossaryTerms,
         validateFormat,
         runQaChecks,
+        stringScreenshots,
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the overrides it reads are listed

@@ -135,6 +135,12 @@ export const ContentEditorLayoutDisplayExtension = observer(
                   checked: store.ui.showTmMatchColumn,
                   onCheckedChange: (checked: boolean) => store.ui.setShowTmMatchColumn(checked),
                 },
+                {
+                  id: "screenshot-column",
+                  label: label(rowSizeMessages.screenshotColumn),
+                  checked: store.ui.showScreenshotColumn,
+                  onCheckedChange: (checked: boolean) => store.ui.setShowScreenshotColumn(checked),
+                },
               ]
             : []),
           {

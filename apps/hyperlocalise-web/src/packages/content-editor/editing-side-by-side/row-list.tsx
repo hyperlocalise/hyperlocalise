@@ -32,6 +32,7 @@ import {
 } from "react";
 
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
+import type { StringScreenshot } from "@/packages/content-editor/previewing-strings/string-screenshot-thumbnail";
 import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import { isContentEditorImageGenerating } from "@/packages/content-editor/translating-media/image-generation-state";
 import { cn } from "@/lib/primitives/cn";
@@ -203,6 +204,19 @@ function useAvailableRowActions(
   );
 }
 
+/** A plural row shows the screenshot of the open form, or else of the first form that has one. */
+function screenshotOfRow(
+  screenshots: ReadonlyMap<string, StringScreenshot> | undefined,
+  segment: ContentEditorSegment,
+  pluralForms: readonly ContentEditorSegment[] | undefined,
+) {
+  if (!screenshots) return undefined;
+  const own = screenshots.get(segment.id);
+  if (own || !pluralForms) return own;
+  const form = pluralForms.find(({ id }) => screenshots.has(id));
+  return form && screenshots.get(form.id);
+}
+
 type RenderSideBySideRow = (props: ComponentProps<typeof ContentEditorSideBySideRow>) => ReactNode;
 
 const renderPlainRow: RenderSideBySideRow = (props) => <ContentEditorSideBySideRow {...props} />;
@@ -339,6 +353,8 @@ export const ContentEditorSideBySideVirtualList = observer(
     showSegmentNumbers = false,
     showTmMatchColumn = false,
     tmMatchPercentBySegmentId,
+    showScreenshotColumn = false,
+    screenshotBySegmentId,
     className,
     renderRow = renderPlainRow,
   }: {
@@ -401,6 +417,10 @@ export const ContentEditorSideBySideVirtualList = observer(
     showTmMatchColumn?: boolean;
     /** Best translation memory match % per segment ID. */
     tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+    /** Rows show a small screenshot before the source. */
+    showScreenshotColumn?: boolean;
+    /** Where each string appears, per segment ID. Strings without a screenshot are left out. */
+    screenshotBySegmentId?: ReadonlyMap<string, StringScreenshot>;
     className?: string;
     /** The row, for an app that adds to it. Keep it the same function, or every row draws again. */
     renderRow?: RenderSideBySideRow;
@@ -695,6 +715,8 @@ export const ContentEditorSideBySideVirtualList = observer(
                     showSegmentNumber={showSegmentNumbers}
                     showTmMatch={showTmMatchColumn}
                     tmMatchPercent={tmMatchPercentBySegmentId?.get(segment.id)}
+                    showScreenshot={showScreenshotColumn}
+                    screenshot={screenshotOfRow(screenshotBySegmentId, segment, pluralForms)}
                     selectable={showSelection && Boolean(onToggleSegmentChecked)}
                     actions={rowActions}
                     available={availableActions}

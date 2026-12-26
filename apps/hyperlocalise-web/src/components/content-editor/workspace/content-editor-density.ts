@@ -42,6 +42,9 @@ export const CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY = "content-editor-segmen
 /** This browser's choice to show or hide the grid's Match % column. On by default. */
 export const CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY = "content-editor-tm-match-column:v1";
 
+/** This browser's choice to show a small screenshot in every row of the grid. Off by default. */
+export const CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY = "content-editor-screenshot-column:v1";
+
 /**
  * Where the "try Compact rows" card was remembered before the guidance store
  * (`density_prompt`), which still counts it as seen.
@@ -93,6 +96,14 @@ export function readContentEditorTmMatchColumn(): boolean {
 
 export function writeContentEditorTmMatchColumn(show: boolean) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY, String(show));
+}
+
+export function readContentEditorScreenshotColumn(): boolean {
+  return readBrowserLocalStorageItem(CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY) === "true";
+}
+
+export function writeContentEditorScreenshotColumn(show: boolean) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY, String(show));
 }
 
 /** This browser's choice to show what changed in the open string's translation. Off by default. */

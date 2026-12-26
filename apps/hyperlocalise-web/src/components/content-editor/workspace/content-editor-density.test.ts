@@ -22,6 +22,7 @@ import {
   readContentEditorDensity,
   readContentEditorOneLine,
   readContentEditorSegmentNumbers,
+  readContentEditorScreenshotColumn,
   readContentEditorTmMatchColumn,
   writeContentEditorDensity,
 } from "./content-editor-density";
@@ -68,6 +69,18 @@ describe("content editor density", () => {
     window.localStorage.setItem(CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY, "yes");
 
     expect(readContentEditorSegmentNumbers()).toBeNull();
+  });
+
+  it("hides the Screenshot column by default and remembers turning it on", () => {
+    const ui = new ContentEditorWorkspaceUiStore();
+    expect(ui.showScreenshotColumn).toBe(false);
+
+    ui.setShowScreenshotColumn(true);
+    expect(readContentEditorScreenshotColumn()).toBe(true);
+    expect(new ContentEditorWorkspaceUiStore().showScreenshotColumn).toBe(true);
+
+    ui.setShowScreenshotColumn(false);
+    expect(new ContentEditorWorkspaceUiStore().showScreenshotColumn).toBe(false);
   });
 
   it("shows the Match % column by default and remembers turning it off", () => {

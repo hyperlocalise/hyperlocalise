@@ -21,7 +21,9 @@ import { useHotkeys } from "@/hooks/use-hotkeys";
 import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorSideBySidePanel } from "@/components/content-editor/side-by-side/content-editor-side-by-side-panel";
+import { useStringScreenshots } from "@/components/content-editor/side-by-side/use-string-screenshots";
 import { useTmBestMatches } from "@/components/content-editor/side-by-side/use-tm-best-matches";
+import type { StringScreenshot } from "@/packages/content-editor/previewing-strings/string-screenshot-thumbnail";
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -47,20 +49,22 @@ import {
 const ContentEditorGridView = observer(function ContentEditorGridView() {
   const store = useContentEditorWorkspace();
   const isNativeProject = isNativeContentEditorProviderKind(store.fileContext.providerKind);
-  // Only the Match % column calls go-svc, which needs a signed-in session. Grids without it,
-  // such as the homepage demo, must render with no session at all.
-  return isNativeProject && store.ui.showTmMatchColumn ? (
-    <ContentEditorGridWithTmMatches />
+  // Only the Match % and Screenshot columns call go-svc, which needs a signed-in session. Grids
+  // without them, such as the homepage demo, must render with no session at all.
+  return isNativeProject && (store.ui.showTmMatchColumn || store.ui.showScreenshotColumn) ? (
+    <ContentEditorGridWithLoadedColumns />
   ) : (
     <ContentEditorGrid />
   );
 });
 
-/** The grid with each string's best TM match score in its Match % column. */
-const ContentEditorGridWithTmMatches = observer(function ContentEditorGridWithTmMatches() {
+/** The grid with what go-svc knows about each string: its best TM match score and its screenshot. */
+const ContentEditorGridWithLoadedColumns = observer(function ContentEditorGridWithLoadedColumns() {
   const store = useContentEditorWorkspace();
   const { client: goSvcClient } = useGoSvcClient();
   const inputs = readViewInputs(store);
+  const { showTmMatchColumn, showScreenshotColumn } = store.ui;
+  const hasStrings = Boolean(inputs.selectedSegment);
   const tmMatchPercentBySegmentId = useTmBestMatches({
     client: goSvcClient,
     organizationSlug: inputs.organizationSlug,
@@ -68,15 +72,27 @@ const ContentEditorGridWithTmMatches = observer(function ContentEditorGridWithTm
     sourceLocale: store.fileContext.sourceLocale,
     targetLocale: store.fileContext.targetLocale,
     segments: inputs.queueSegments,
-    enabled: Boolean(inputs.selectedSegment),
+    enabled: hasStrings && showTmMatchColumn,
   });
-  return <ContentEditorGrid tmMatchPercentBySegmentId={tmMatchPercentBySegmentId} />;
+  const screenshotBySegmentId = useStringScreenshots({
+    source: inputs.dependencies.services?.stringScreenshots,
+    segments: inputs.queueSegments,
+    enabled: hasStrings && showScreenshotColumn,
+  });
+  return (
+    <ContentEditorGrid
+      tmMatchPercentBySegmentId={showTmMatchColumn ? tmMatchPercentBySegmentId : undefined}
+      screenshotBySegmentId={showScreenshotColumn ? screenshotBySegmentId : undefined}
+    />
+  );
 });
 
 const ContentEditorGrid = observer(function ContentEditorGrid({
   tmMatchPercentBySegmentId,
+  screenshotBySegmentId,
 }: {
   tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+  screenshotBySegmentId?: ReadonlyMap<string, StringScreenshot>;
 }) {
   const store = useContentEditorWorkspace();
   const queue = useContentEditorQueueStore();
@@ -232,6 +248,7 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
         onUseTmMatch={(segmentId, match) => editing.onUseTmMatch(segmentId, match)}
         showTmMatchColumn={showTmMatchColumn}
         tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
+        screenshotBySegmentId={screenshotBySegmentId}
         primaryActionLabel={shell.primaryActionLabel}
         segmentShareUrl={inputs.buildSegmentShareUrl?.(focusedSegment) ?? null}
       />
