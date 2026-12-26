@@ -42,7 +42,10 @@ import type {
 import { useOptionalUserPreferences } from "@/components/user-preferences/user-preferences-provider";
 import { ContentEditorQueueToolbarConnected } from "@/components/content-editor/queue/content-editor-queue-toolbar-connected";
 import { contentEditorWorkspaceContainerMessages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import {
+  advancedQueueFilterSupportsCommentText,
+  type ContentEditorAdvancedQueueFilter,
+} from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type {
   ContentEditorSegment,
   ContentEditorWorkspaceState,
@@ -459,6 +462,21 @@ const ContentEditorWorkspaceContainerObserver = observer(
                   store.queue.setSearch("");
                 }
               }}
+              onSearchQueueComments={
+                onQueueSearchChange &&
+                onQueueAdvancedChange &&
+                queueSearch?.trim() &&
+                advancedQueueFilterSupportsCommentText(store.fileContext.providerKind)
+                  ? () => {
+                      onQueueAdvancedChange({
+                        ...queueAdvanced,
+                        comments: undefined,
+                        commentText: queueSearch.trim(),
+                      });
+                      onQueueSearchChange("");
+                    }
+                  : undefined
+              }
               buildSegmentShareUrl={controller.resolvedBuildSegmentShareUrl}
               organizationSlug={lazySegment?.organizationSlug}
               projectId={lazySegment?.projectId}

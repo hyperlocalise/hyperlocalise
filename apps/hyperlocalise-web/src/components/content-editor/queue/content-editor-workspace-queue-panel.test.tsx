@@ -106,6 +106,33 @@ describe("ContentEditorQueuePanel empty filtered list", () => {
     expect(onResetFilters).toHaveBeenCalledTimes(1);
   });
 
+  it("offers to look for a search in comments, and names it once it is on", async () => {
+    const user = userEvent.setup();
+    const onSearchComments = vi.fn();
+    const panel = { segments: [], selectedSegmentId: "", onSelectSegment: vi.fn() };
+
+    const { rerender } = renderWithContentEditorProviders(
+      <ContentEditorWorkspaceQueuePanel
+        {...panel}
+        search="wrong price"
+        onSearchComments={onSearchComments}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Search in comments" }));
+    expect(onSearchComments).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <ContentEditorWorkspaceQueuePanel
+        {...panel}
+        queueAdvanced={{ commentText: "wrong price" }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Search in comments" })).not.toBeInTheDocument();
+    const filters = screen.getByRole("list", { name: "Filters on" });
+    expect(filters).toHaveTextContent("Comments: “wrong price”");
+    expect(filters).not.toHaveTextContent("more filter");
+  });
+
   it("offers no Reset when no filter is on, as for an empty file", () => {
     renderWithContentEditorProviders(
       <ContentEditorWorkspaceQueuePanel

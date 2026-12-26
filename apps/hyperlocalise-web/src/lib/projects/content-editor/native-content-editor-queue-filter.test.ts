@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { is, SQL, StringChunk } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -235,6 +236,18 @@ describe("nativeQueueFilterCondition", () => {
       advancedFilter: { comments: "without" },
     });
     expect(withoutComments.trimStart()).toMatch(/^not\s+exists\b/);
+  });
+
+  it("looks for a text in comments, with its wildcards as plain characters", () => {
+    const query = new PgDialect().sqlToQuery(
+      nativeQueueFilterCondition({
+        ...scope,
+        advancedFilter: { commentText: "100% sure_" },
+      })!,
+    );
+    expect(query.sql).toContain("project_translation_comments");
+    expect(query.sql).toContain("linked_comment_id");
+    expect(query.params).toContain("%100\\% sure\\_%");
   });
 
   it("inverts qa_issues for advanced without and keeps the latest-run subquery", () => {

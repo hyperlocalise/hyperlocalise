@@ -60,6 +60,7 @@ func TestParseEditorCatAdvancedFilter(t *testing.T) {
 		"qaIssues":"with",
 		"qaIssueType":"spelling",
 		"comments":"without",
+		"commentText":" refund ",
 		"visibility":"hidden"
 	}`)
 	require.NoError(t, err)
@@ -74,8 +75,19 @@ func TestParseEditorCatAdvancedFilter(t *testing.T) {
 		QaIssues:          "with",
 		QaIssueType:       "spelling",
 		Comments:          "without",
+		CommentText:       "refund",
 		Visibility:        "hidden",
 	}, filter)
+}
+
+func TestParseEditorCatAdvancedFilterLeavesOutLongCommentText(t *testing.T) {
+	filter, err := parseEditorCatAdvancedFilter(`{"commentText":"` + strings.Repeat("ế", editorCatMaxSearchLen) + `"}`)
+	require.NoError(t, err)
+	require.Len(t, []rune(filter.CommentText), editorCatMaxSearchLen)
+
+	filter, err = parseEditorCatAdvancedFilter(`{"commentText":"` + strings.Repeat("a", editorCatMaxSearchLen+1) + `"}`)
+	require.NoError(t, err)
+	require.Nil(t, filter)
 }
 
 func TestValidEditorCatISODate(t *testing.T) {

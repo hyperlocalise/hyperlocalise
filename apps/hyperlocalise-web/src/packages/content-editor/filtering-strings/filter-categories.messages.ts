@@ -71,6 +71,18 @@ export const contentEditorQueueFilterCategoryMessages = defineMessages({
     id: "SdGqaIJ7A8",
     description: "Content editor filter menu: option for strings that have no comments",
   },
+  commentsContaining: {
+    defaultMessage: "Containing “{text}”",
+    id: "rtW/kASIAA",
+    description:
+      "Content editor filter menu: option for strings with a comment that contains the text. Also follows the field name, as in Comments: Containing “refund”",
+  },
+  searchComments: {
+    defaultMessage: "Words in comments",
+    id: "rGM8Bm0jMe",
+    description:
+      "Content editor filter menu: name and placeholder of the field that finds strings by the words in their comments",
+  },
   anyOf: {
     defaultMessage: "any of",
     id: "wrXralj8wQ",

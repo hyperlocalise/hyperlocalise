@@ -28,6 +28,12 @@ DELETE /v1/orgs/{}/api-keys/{}
 PATCH /v1/orgs/{}/api-keys/{}
 GET /v1/orgs/{}/automations
 POST /v1/orgs/{}/automations
+GET /v1/orgs/{}/automations/assistant/sessions
+POST /v1/orgs/{}/automations/assistant/sessions
+DELETE /v1/orgs/{}/automations/assistant/sessions/{}
+GET /v1/orgs/{}/automations/assistant/sessions/{}
+PATCH /v1/orgs/{}/automations/assistant/sessions/{}
+POST /v1/orgs/{}/automations/assistant/sessions/{}/turns
 DELETE /v1/orgs/{}/automations/{}
 GET /v1/orgs/{}/automations/{}
 PATCH /v1/orgs/{}/automations/{}
