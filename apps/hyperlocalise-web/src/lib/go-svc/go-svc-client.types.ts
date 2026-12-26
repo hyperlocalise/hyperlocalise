@@ -1522,6 +1522,15 @@ export type ProjectContentEditorBehavior = {
   aiDisabled?: boolean;
   /** The widest switch that has AI off for the project: its workspace, its team or itself. */
   aiDisabledBy?: AiDisabledBy | null;
+  /** The staging pages that may show the project's drafts. Older go-svc builds leave it out. */
+  livePreviewUrls?: string[];
+};
+
+/** Lets one staging page show the project's drafts for a few minutes. */
+export type LivePreviewSession = {
+  token: string;
+  origin: string;
+  expiresInSeconds: number;
 };
 
 export type ProjectContentEditorBehaviorPreview = {

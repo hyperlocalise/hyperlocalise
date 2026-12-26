@@ -1066,6 +1066,8 @@ type updateContentEditorBehaviorRequest struct {
 	// AIDisabled switches AI off for the project. False does not switch it on for a project whose
 	// team or workspace has it off.
 	AIDisabled *bool `json:"aiDisabled"`
+	// LivePreviewURLs replaces the list of staging pages that may show the project's drafts.
+	LivePreviewURLs *[]string `json:"livePreviewUrls"`
 }
 
 func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor projectActor) (any, int, error) {
@@ -1082,7 +1084,7 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 	}
 	if req.AutomaticallyGroupIdenticalStrings == nil && req.ApprovedTranslationsOnSourceChange == nil &&
 		req.DeliveryRequirement == nil && req.SourceTextEditable == nil && req.AIDisabled == nil &&
-		req.SourceReviewRequired == nil && (req.Pretranslation == nil || req.Pretranslation.Empty()) {
+		req.SourceReviewRequired == nil && req.LivePreviewURLs == nil && (req.Pretranslation == nil || req.Pretranslation.Empty()) {
 		return nil, 0, invalidProjectPayload()
 	}
 	if value := req.ApprovedTranslationsOnSourceChange; value != nil && *value != "stay_approved" && *value != "needs_review" {
@@ -1090,6 +1092,12 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 	}
 	if value := req.DeliveryRequirement; value != nil && !nativeproject.ValidDeliveryRequirement(*value) {
 		return nil, 0, invalidProjectPayload()
+	}
+	var livePreviewURLs []string
+	if req.LivePreviewURLs != nil {
+		if livePreviewURLs, err = normalizeLivePreviewURLs(*req.LivePreviewURLs); err != nil {
+			return nil, 0, err
+		}
 	}
 
 	ctx := r.Context()
@@ -1235,6 +1243,27 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 		}
 		aiSwitched = tag.RowsAffected() > 0
 	}
+	livePreviewChanged := false
+	if req.LivePreviewURLs != nil {
+		encoded, err := json.Marshal(livePreviewURLs)
+		if err != nil {
+			return nil, 0, err
+		}
+		tag, err := tx.Exec(ctx, `
+			update projects p
+			set live_preview_urls=$3::jsonb,
+				updated_by_user_id=$4,
+				updated_at=now()
+			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(5, 6, 2)+`
+				and p.live_preview_urls is distinct from $3::jsonb`,
+			projectID, actor.organizationID, string(encoded), actor.userID,
+			actor.canReadAllTeams(), actor.userID,
+		)
+		if err != nil {
+			return nil, 0, err
+		}
+		livePreviewChanged = tag.RowsAffected() > 0
+	}
 	behavior, err := loadContentEditorBehavior(ctx, tx, projectID, actor)
 	if isNoRows(err) {
 		return nil, 0, projectNotFound()
@@ -1254,6 +1283,20 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 				"aiDisabled":    behavior.aiDisabled,
 				"changedFields": []string{"aiDisabled"},
 				"projectId":     projectID,
+			},
+			TargetID:   projectID,
+			TargetKind: "project",
+		})
+	}
+	if livePreviewChanged {
+		api.publishActivity(ctx, activityLogEventInput{
+			ActorUserID:    actor.userID,
+			EventType:      "project_settings_changed",
+			OrganizationID: actor.organizationID,
+			Payload: map[string]any{
+				"changedFields":   []string{"livePreviewUrls"},
+				"livePreviewUrls": behavior.livePreviewURLs,
+				"projectId":       projectID,
 			},
 			TargetID:   projectID,
 			TargetKind: "project",

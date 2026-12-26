@@ -44,6 +44,8 @@ import {
   StatusPanelTitle,
 } from "@/components/ui/status-panel";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ContentEditorLivePreview } from "@/components/content-editor/live-preview/content-editor-live-preview";
+import { useLivePreview } from "@/components/content-editor/live-preview/live-preview-context";
 import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { countRunes } from "@/lib/qa/count-runes";
@@ -580,6 +582,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
 /** Screenshots of where the string appears, with upload where the project allows it. */
 export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSectionProps) {
   const intl = useIntl();
+  const livePreview = useLivePreview();
   const {
     intelligence,
     isVisualContextLoading = false,
@@ -612,7 +615,7 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
   const videoAssets = isVideoPending ? lastAssets : loadedAssets;
   const showVideo = Boolean(loadVisualContextVideo && listVideoCaptures(videoAssets).length > 0);
   const showRendered = showHtmlPreview || showVideo;
-  const visualIsEmpty = !isVisualContextLoading && visualScreenshots.length === 0 && !showRendered;
+  const showsMedia = isVisualContextLoading || visualScreenshots.length > 0 || showRendered;
   const visualCanUpload = Boolean(
     canUploadVisualContext && !isTranslationLocked && onUploadVisualContext,
   );
@@ -622,7 +625,7 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
       section="intelligence.visualContext"
       resetKeys={[props.segmentId ?? props.segmentKey ?? null]}
     >
-      {visualIsEmpty ? (
+      {!showsMedia && !livePreview ? (
         <ContentEditorDetailsCompactRow
           sectionId="visual"
           title={intl.formatMessage(contentEditorVisualContextPanelMessages.title)}
@@ -645,6 +648,15 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
           title={intl.formatMessage(contentEditorVisualContextPanelMessages.title)}
           icon={ImagesIcon}
         >
+          {livePreview ? (
+            <Box paddingBottom={showsMedia || visualCanUpload ? "1.5u" : undefined}>
+              <ContentEditorLivePreview
+                livePreview={livePreview}
+                targetLocale={props.targetLocale ?? ""}
+                hasSavedPreview={showHtmlPreview}
+              />
+            </Box>
+          ) : null}
           {showHtmlPreview && loadVisualContextPreview ? (
             <Box
               paddingBottom={
@@ -679,7 +691,7 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
               />
             </Box>
           ) : null}
-          {showRendered && visualScreenshots.length === 0 ? (
+          {(showRendered || !showsMedia) && visualScreenshots.length === 0 ? (
             visualCanUpload && onUploadVisualContext ? (
               <ContentEditorVisualContextAddRow
                 isUploading={isUploadingVisualContext}

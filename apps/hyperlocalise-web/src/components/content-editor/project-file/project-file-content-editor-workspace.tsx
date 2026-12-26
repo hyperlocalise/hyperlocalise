@@ -60,6 +60,7 @@ import { useRouter } from "next/navigation";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { useProjectLivePreview } from "@/components/content-editor/live-preview/live-preview-context";
 import { Box } from "@/components/ui/layout/box";
 import {
   Select,
@@ -2120,6 +2121,13 @@ export function ProjectFileContentEditorWorkspace({
     [editorBehavior, failures, intl, isGrouped, isNativeProject, isSavingSourceText, setSourceText],
   );
 
+  const livePreview = useProjectLivePreview({
+    client: goSvcClient,
+    organizationSlug,
+    projectId,
+    sites: isNativeProject ? editorBehavior?.livePreviewUrls : undefined,
+  });
+
   // Split and join change the file's strings in every language, so they need edit rights on all
   // of them (go-svc checks), and a merged row stands for several strings.
   const canEditSegments = Boolean(
@@ -3138,6 +3146,7 @@ export function ProjectFileContentEditorWorkspace({
                                         <AiFeaturesUpgradeHrefProvider value={upgradePlanHref}>
                                           <ContentEditorWorkspaceContainer
                                             multilingual={multilingual}
+                                            livePreview={livePreview}
                                             initialState={workspaceForRender}
                                             queueSnapshot={workspaceState}
                                             fileScopeKey={`${sourcePath}:${externalResourceId ?? "source-path"}:${targetLocale}`}

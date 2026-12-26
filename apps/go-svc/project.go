@@ -189,6 +189,8 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+project+"/open-job-count", bindActor(api, (*projectAPI).openJobCountHandler))
 	route("GET "+project+"/content-editor-behavior", bindActor(api, (*projectAPI).contentEditorBehaviorHandler))
 	route("PATCH "+project+"/content-editor-behavior", bindActor(api, (*projectAPI).updateContentEditorBehaviorHandler))
+	route("POST "+project+"/live-preview/sessions", bindActor(api, (*projectAPI).createLivePreviewSessionHandler))
+	mux.HandleFunc("POST "+livePreviewVerifyPath, api.verifyLivePreviewHandler)
 	route("GET "+project+"/content-editor-behavior/preview", bindActor(api, (*projectAPI).contentEditorBehaviorPreviewHandler))
 	route("GET "+project+"/placeholder-patterns", bindActor(api, (*projectAPI).placeholderPatternsHandler))
 	route("PUT "+project+"/placeholder-patterns", bindActor(api, (*projectAPI).updatePlaceholderPatternsHandler))
@@ -498,6 +500,8 @@ type contentEditorBehavior struct {
 	// text (internal/sourcereview).
 	sourceReviewRequired bool
 	pretranslation       nativeproject.Pretranslation
+	// livePreviewURLs are the staging pages that may show the project's drafts (live-preview.go).
+	livePreviewURLs []string
 	// aiDisabled is the project's own switch. aiDisabledBy is the widest one that is off, among
 	// the workspace's, the owning team's and the project's.
 	aiDisabled   bool
@@ -528,7 +532,7 @@ func loadContentEditorBehaviorWith(ctx context.Context, db contentEditorBehavior
 			p.approved_translations_on_source_change, p.delivery_requirement, p.source_text_editable, p.source_review_required,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-			p.pretranslation_strict_terminology, p.pretranslation_memory_examples, p.ai_disabled, `+aipolicy.Level("ai_org", "ai_team", "p")+`,
+			p.pretranslation_strict_terminology, p.pretranslation_memory_examples, p.live_preview_urls, p.ai_disabled, `+aipolicy.Level("ai_org", "ai_team", "p")+`,
 			not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
 		from projects p
 		join organizations ai_org on ai_org.id = p.organization_id
@@ -542,7 +546,7 @@ func loadContentEditorBehaviorWith(ctx context.Context, db contentEditorBehavior
 		&behavior.deliveryRequirement, &behavior.sourceTextEditable, &behavior.sourceReviewRequired, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
 		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology, &behavior.pretranslation.MemoryExamples,
-		&behavior.aiDisabled, &behavior.aiDisabledBy,
+		&behavior.livePreviewURLs, &behavior.aiDisabled, &behavior.aiDisabledBy,
 		&behavior.grantOnly)
 	return behavior, err
 }
@@ -553,6 +557,10 @@ func (b contentEditorBehavior) canReviewSource(actor projectActor) bool {
 }
 
 func (b contentEditorBehavior) response(actor projectActor) map[string]any {
+	livePreviewURLs := b.livePreviewURLs
+	if livePreviewURLs == nil {
+		livePreviewURLs = []string{}
+	}
 	return map[string]any{
 		"contentEditorBehavior": map[string]any{
 			"automaticallyGroupIdenticalStrings": b.automaticallyGroupIdenticalStrings,
@@ -562,6 +570,7 @@ func (b contentEditorBehavior) response(actor projectActor) map[string]any {
 			"sourceTextEditable":                 b.sourceTextEditable,
 			"sourceReviewRequired":               b.sourceReviewRequired,
 			"pretranslation":                     b.pretranslation,
+			"livePreviewUrls":                    livePreviewURLs,
 			"aiDisabled":                         b.aiDisabled,
 			"aiDisabledBy":                       b.aiDisabledBy.JSON(),
 			"canManage":                          actor.canManageContentEditorBehavior(),
