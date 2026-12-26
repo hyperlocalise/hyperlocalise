@@ -314,7 +314,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
           .enum(["any", "approved", "one_review", "two_reviews"])
           .optional()
           .describe(
-            "What a translation needs before downloads, syncs, integrations and releases send it: nothing more, an approval, or an approval and one or two finished review tasks by different people.",
+            "What a translation needs before downloads, syncs, integrations and releases send it: nothing more, an approval, or an approval and one or two finished review jobs by different people.",
           ),
         sourceTextEditable: z.boolean().optional().describe("Allow editing source text."),
         sourceReviewRequired: z

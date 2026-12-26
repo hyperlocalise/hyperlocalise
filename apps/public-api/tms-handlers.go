@@ -52,7 +52,7 @@ var storeErrorResponses = []storeErrorResponse{
 	{errQAMustFixFailed, http.StatusUnprocessableEntity, "qa_must_fix_failed", "Translation fails a QA check the project requires fixing"},
 	{errApprovalForbidden, http.StatusForbidden, "forbidden", "Missing required permission: translations:approve"},
 	{errLocaleForbidden, http.StatusForbidden, "locale_forbidden", "This project is shared with you for other languages"},
-	{errOutsideAssignedTask, http.StatusForbidden, "outside_assigned_task", "This string is not part of an open task of yours in this language"},
+	{errOutsideAssignedTask, http.StatusForbidden, "outside_assigned_task", "This string is not part of an open job of yours in this language"},
 	{errProtectedBranch, http.StatusConflict, "protected_branch", "This branch is protected"},
 	{errTooManyCustomMetadata, http.StatusBadRequest, "invalid_custom_metadata", "A string can hold at most 50 customMetadata keys"},
 }

@@ -100,7 +100,7 @@ func TestJobLifecycleRoutes(t *testing.T) {
 		w := sendResource(t, resourcePrincipal(jobWriteScopes...), store, http.MethodPost, "/v1/jobs/job_1/complete", "")
 		require.Equal(t, http.StatusConflict, w.Code)
 		require.JSONEq(t, `{"error":"qa_must_fix_findings",
-			"message":"Fix the open must-fix QA findings before completing this task","details":{"count":3}}`, w.Body.String())
+			"message":"Fix the open must-fix QA findings before completing this job","details":{"count":3}}`, w.Body.String())
 	})
 }
 

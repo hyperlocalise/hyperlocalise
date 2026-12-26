@@ -125,11 +125,11 @@ export const createPublicJobBodySchema = z.discriminatedUnion("type", [
         })
         .strict()
         .refine((input) => input.after === undefined || input.step !== undefined, {
-          message: "after is for a task with a step",
+          message: "after is for a job with a step",
           path: ["after"],
         })
         .refine((input) => input.differentReviewer === undefined || input.after !== undefined, {
-          message: "differentReviewer is for a task that comes after another job",
+          message: "differentReviewer is for a job that comes after another job",
           path: ["differentReviewer"],
         }),
     })

@@ -54,7 +54,7 @@ export const MemoryRoles: Story = {
   play: async ({ args }) => {
     const dialog = within(await screen.findByRole("dialog"));
     await expect(
-      dialog.getByRole("checkbox", { name: "Promote when a task chain finishes" }),
+      dialog.getByRole("checkbox", { name: "Promote when a job chain finishes" }),
     ).toBeChecked();
     await userEvent.click(dialog.getByRole("button", { name: /^Translation memories:/ }));
     await userEvent.click(await screen.findByRole("option", { name: /Crowdin product TM/ }));

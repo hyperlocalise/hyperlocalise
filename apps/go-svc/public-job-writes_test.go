@@ -185,7 +185,7 @@ func TestPublicJobClaimAndRelease(t *testing.T) {
 		giveTaskTo(t, f.scope, notMine, "claim", userEntry(f.other))
 		rec := publicJobWrite(api, claim, principal, notMine)
 		require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
-		require.Equal(t, "You are not one of the people this task was given to", decodePublicJobWrite(t, rec)["message"])
+		require.Equal(t, "You are not one of the people this job was given to", decodePublicJobWrite(t, rec)["message"])
 	})
 }
 
@@ -223,7 +223,7 @@ func TestPublicJobComplete(t *testing.T) {
 		finished := f.mustTask(t, taskSeed{owner: &me, status: "succeeded"})
 		rec := publicJobWrite(api, complete, publicPrincipalOf(f.scope, "admin"), finished)
 		requireJobError(t, rec, http.StatusConflict, "job_action_unavailable")
-		require.Equal(t, "Only an open task for people can be completed", decodePublicJobWrite(t, rec)["message"])
+		require.Equal(t, "Only an open job for people can be completed", decodePublicJobWrite(t, rec)["message"])
 	})
 }
 

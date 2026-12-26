@@ -3340,7 +3340,7 @@ paths:
       summary: Create a job
       description: >-
         Requires `jobs:write`. Takes the same body and checks as `POST /api/v1/jobs` on the files and
-        jobs host. A `keys` job is a task for people on a native project's strings. It starts as
+        jobs host. A `keys` job is a job for people on a native project's strings. It starts as
         `waiting_for_review` and is ready to work in the editor. A `string` job, or a `file` job
         without `fileInput.step`, is AI translation: it is created by `POST /api/v1/jobs`, which
         reserves its usage and starts it, so it returns `queued` and moves on to `running` and
@@ -3349,16 +3349,16 @@ paths:
         An archived project returns `409 project_archived`. AI translation of a file whose source text
         all waits for review returns `409 source_review_pending`.
         Upload a file job's source with `POST /v1/files` first. A `file` job with
-        `fileInput.step` is a task for a person on that file instead: it starts as
+        `fileInput.step` is a job for a person on that file instead: it starts as
         `waiting_for_review`, or as `queued` when `fileInput.after` names a job of the same project
         that is not yet `succeeded` or `cancelled`, and opens when that job is
-        (`400 after_job_not_found` when no such job is in the project). A task for people created
+        (`400 after_job_not_found` when no such job is in the project). A job for people created
         here is not analysed for Reports until work is saved in it; one created with
         `POST /api/v1/jobs` is.
         Languages must be enabled on the project. A file job's `fileFormat` must match its source
         file's name (`400 source_file_format_mismatch` gives `details.expectedFileFormat`). A
-        workspace holds at most 50 open jobs, not counting tasks for people (`keys` jobs and file
-        jobs with a `step`), and creates at most 120 jobs an hour, tasks for people included
+        workspace holds at most 50 open jobs, not counting jobs for people (`keys` jobs and file
+        jobs with a `step`), and creates at most 120 jobs an hour, jobs for people included
         (`429 organization_job_budget_exceeded`). Send an `Idempotency-Key` header to
         retry safely. A repeat of the same request returns the first job with `200` and
         `Idempotent-Replayed: true`. The same key with a different body returns
@@ -3393,8 +3393,8 @@ paths:
                   minItems: 1
                   maxItems: 50
                   description: >-
-                    For a file task with `fileInput.step`, instead of `ownerEmail`: the people (by
-                    email) and teams the task is for, each optionally narrowed to some workspace
+                    For a file job with `fileInput.step`, instead of `ownerEmail`: the people (by
+                    email) and teams the job is for, each optionally narrowed to some workspace
                     roles. The first of them to claim it owns it, unless `assignment.mode` is `auto`.
                   items: { $ref: "#/components/schemas/JobAssignee" }
                 assignment: { $ref: "#/components/schemas/JobAssignment" }
@@ -3438,8 +3438,8 @@ paths:
                     branch: { type: string, minLength: 1, maxLength: 128, description: "The project version branch; `main` when left out." }
                     pretranslation:
                       $ref: "#/components/schemas/PretranslationInput"
-                    step: { type: string, enum: [translate, post_edit, proofread], description: "Makes the job a task for a person at this step, not AI work." }
-                    after: { type: string, minLength: 1, maxLength: 128, description: "With `step`: the id of a job in the same project that this task comes after. The task waits as `queued` until that job is marked done or cancelled." }
+                    step: { type: string, enum: [translate, post_edit, proofread], description: "Makes this a job for a person at this step, not AI work." }
+                    after: { type: string, minLength: 1, maxLength: 128, description: "With `step`: the id of a job in the same project that this job comes after. It waits as `queued` until that job is marked done or cancelled." }
       responses:
         "200":
           description: The job an earlier request with this Idempotency-Key created.
@@ -3613,9 +3613,9 @@ paths:
         Requires `jobs:write`. Adds the picked visible strings in the files of the job's project
         (hidden strings, strings in no file and strings on another branch than the job's are
         skipped). A tag picks the strings carrying it now. A job holds at most 5,000 strings.
-        Adding strings to a task for people that another unfinished task of the same step and
+        Adding strings to a job for people that another unfinished job of the same step and
         locale already holds is refused with `409 strings_in_active_task`; `details.jobIds` names
-        the tasks in the way.
+        the jobs in the way.
       requestBody:
         required: true
         content:
@@ -3692,9 +3692,9 @@ paths:
       summary: Add a locale to an open key job
       description: >-
         Requires `jobs:write`. The locale must be a project target locale. A job holds at most 40
-        locales. When another unfinished task for people of the same step already holds any of the
+        locales. When another unfinished job for people of the same step already holds any of the
         job's strings in this locale, the request fails with `409 strings_in_active_task`;
-        `details.jobIds` names the tasks in the way.
+        `details.jobIds` names the jobs in the way.
       requestBody:
         required: true
         content:
@@ -3755,7 +3755,7 @@ paths:
           `contributors`: each person's finished work by match and post-edit band, time logged and
           pay. Raw rows for your own calculations, by bar and any breakdowns (`groupBy`):
           `volume`: words, characters, strings and weighted words finished (or arrived), split by
-          the person who finished them; `delivery`: tasks with a due date, each on time, late,
+          the person who finished them; `delivery`: jobs with a due date, each on time, late,
           overdue or pending, with counts and the on-time rate; `mt-usage`: machine-translated
           characters and words, all translated characters, and finished words by machine and
           human, by MT engine and profile.
@@ -4005,19 +4005,19 @@ paths:
       - $ref: "#/components/parameters/ReportFormat"
       - name: rateCard
         in: query
-        description: The rate card the estimate falls back to when neither the task nor its project's budget names one.
+        description: The rate card the estimate falls back to when neither the job nor its project's budget names one.
         schema: { type: string, minLength: 1, maxLength: 100 }
     get:
       operationId: getJobReport
       tags: [Reports]
-      summary: Read a task's report
+      summary: Read a job's report
       description: >-
-        Requires `reports:read`. A native task's words and match bands per language and step, its
+        Requires `reports:read`. A native job's words and match bands per language and step, its
         post-edit bands, cost estimate, time logged and pricing, as its Report tab shows them. With
         `format=csv`, the step's words by language.
       responses:
         "200":
-          description: The task's report, or its CSV download.
+          description: The job's report, or its CSV download.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ReportResponse" }
@@ -4035,12 +4035,12 @@ paths:
     post:
       operationId: completeJob
       tags: [Jobs]
-      summary: Complete an open task for people
+      summary: Complete an open job for people
       description: >-
         Requires `jobs:write`. Same rules as Mark done in the app. Only an open proofread or
-        post-edit task (`waiting_for_review`) for people can be completed, not one for an agent.
+        post-edit job (`waiting_for_review`) for people can be completed, not one for an agent.
         Reviewers, localization managers and admins can complete
-        any task. Anyone else can complete only a task they own, and gets `403 not_task_assignee`
+        any job. Anyone else can complete only a job they own, and gets `403 not_task_assignee`
         otherwise. Other jobs, and provider-backed jobs, return `409 job_action_unavailable`. The
         job moves to `succeeded` and its unfinished strings stay as they are.
       responses:
@@ -4060,16 +4060,16 @@ paths:
     post:
       operationId: claimJob
       tags: [Jobs]
-      summary: Claim a task given to several people and teams
+      summary: Claim a job given to several people and teams
       description: >-
         Requires `jobs:write`. Acts as the key's owner, with the same rules as Claim in the app.
-        A task nobody has yet goes to you when you are one of its assignees; a waiting task can be
+        A job nobody has yet goes to you when you are one of its assignees; a waiting job can be
         claimed before it opens. Returns `403 not_in_task_audience` when you are not one of them,
         `409 task_already_claimed` when someone else has it, and `409 job_action_unavailable` for
         any other job.
       responses:
         "200":
-          description: The claimed task.
+          description: The claimed job.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/JobResponse" }
@@ -4084,15 +4084,15 @@ paths:
     post:
       operationId: releaseJob
       tags: [Jobs]
-      summary: Give back a task you hold
+      summary: Give back a job you hold
       description: >-
-        Requires `jobs:write`. Acts as the key's owner, as Give back in the app: a task given to
-        several people and teams that you hold goes back to them. A task assigned automatically
+        Requires `jobs:write`. Acts as the key's owner, as Give back in the app: a job given to
+        several people and teams that you hold goes back to them. A job assigned automatically
         then goes to someone else among them, leaving you out, within a minute. Returns
-        `404 job_not_found` when you don't hold the task.
+        `404 job_not_found` when you don't hold the job.
       responses:
         "200":
-          description: The task, back with its assignees.
+          description: The job, back with its assignees.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/JobResponse" }
@@ -4985,7 +4985,7 @@ components:
       in: query
       description: >-
         Last day, inclusive (YYYY-MM-DD, UTC). Defaults to today. A later day counts as today, except
-        in `delivery` by due date, which then includes tasks still to come.
+        in `delivery` by due date, which then includes jobs still to come.
       schema: { type: string, format: date }
     ReportProjectId:
       name: projectId
@@ -6035,7 +6035,7 @@ components:
           type: integer
           minimum: 1
           maximum: 720
-          description: Tell whoever made the task when nobody has it this many hours after it opened.
+          description: Tell whoever made the job when nobody has it this many hours after it opened.
     Job:
       type: object
       required: [id, projectId, kind, type, status, createdAt, updatedAt, completedAt, lastError, title, description, dueAt, ownerEmail, assignees, assignment, claimed, outputFiles, failedLocales, followUpJobId, sourceFile, sourceLocale, targetLocales, step, after, delivery]
@@ -6055,14 +6055,14 @@ components:
         ownerEmail: { type: [string, "null"] }
         assignees:
           type: array
-          description: The people and teams a task is for; empty for a task for one person.
+          description: The people and teams a job is for; empty for a job for one person.
           items: { $ref: "#/components/schemas/JobAssignee" }
         assignment:
           oneOf:
             - { $ref: "#/components/schemas/JobAssignment" }
             - { type: "null" }
-          description: How a task with assignees is given out; `null` for a task for one person.
-        claimed: { type: boolean, description: "`true` once someone has the task." }
+          description: How a job with assignees is given out; `null` for a job for one person.
+        claimed: { type: boolean, description: "`true` once someone has the job." }
         outputFiles:
           type: [array, "null"]
           description: Translated files of a finished file job.
@@ -6104,12 +6104,12 @@ components:
           type: [string, "null"]
           enum: [translate, post_edit, proofread, null]
           description: >-
-            The job's step as a task for people. `null` for AI jobs and for jobs synced from another
-            TMS. A post-edit task and a proofread task both have kind `proofread`.
+            The step people do in the job. `null` for AI jobs and for jobs synced from another
+            TMS. A post-edit job and a proofread job both have kind `proofread`.
         after:
           type: [string, "null"]
           description: >-
-            The job this task comes after. While that job is unfinished the task's status is
+            The earlier job this one comes after. While that job is unfinished this job's status is
             `queued`.
         delivery:
           type: [string, "null"]
@@ -6117,7 +6117,7 @@ components:
           description: >-
             Delivery against `dueAt`: finished by it (`on_time`), after it (`late`), still open past
             it (`overdue`) or before it (`pending`). `null` without a due date, and for a failed or
-            cancelled job. The `delivery` report counts it per task, language and step.
+            cancelled job. The `delivery` report counts it per job, language and step.
     JobResponse:
       type: object
       required: [job]

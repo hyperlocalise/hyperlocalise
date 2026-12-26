@@ -377,7 +377,7 @@ export async function applyJobTemplate(
     );
     const cancelled = await cancelJobs(input.organizationId, [jobId], {
       code: "job_template_ai_translation_not_started",
-      message: "AI translation could not start, so the tasks after it opened without it.",
+      message: "AI translation could not start, so the jobs after it opened without it.",
     });
     aiStatuses.set(jobId, cancelled ? "cancelled" : "failed");
     if (cancelled) {

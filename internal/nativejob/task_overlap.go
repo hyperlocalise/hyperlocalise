@@ -18,7 +18,7 @@ import (
 const StringsInActiveTaskCode = "strings_in_active_task"
 
 // StringsInActiveTaskMessage is the web app's stringsInActiveTaskError message.
-const StringsInActiveTaskMessage = "Some of these strings are already in an unfinished task for the same step and language. Finish or cancel that task first."
+const StringsInActiveTaskMessage = "Some of these strings are already in an unfinished job for the same step and language. Finish or cancel that job first."
 
 // maxConflictingTasks is the web app's MAX_CONFLICTING_TASKS.
 const maxConflictingTasks = 20

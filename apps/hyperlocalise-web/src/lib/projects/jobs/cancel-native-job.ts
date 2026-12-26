@@ -78,7 +78,7 @@ export async function cancelNativeJob(input: {
       laterIds.length === 0
         ? []
         : await updateJobs(tx, {
-            set: cancelledSet("cancelled_with_earlier_step", "Cancelled with a task it came after"),
+            set: cancelledSet("cancelled_with_earlier_step", "Cancelled with a job it came after"),
             where: and(
               inArray(schema.jobs.id, laterIds),
               eq(schema.jobs.organizationId, input.organizationId),

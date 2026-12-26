@@ -527,7 +527,7 @@ describe("a translator in a task", () => {
       ]);
       expect(refused.status()).toBe(403);
       await page
-        .getByText(/not part of an open task of yours/)
+        .getByText(/not part of an open job of yours/)
         .first()
         .waitFor();
       const input = row.getByRole("textbox", {

@@ -134,7 +134,7 @@ func (p *phraseStrings) ListMembers(context.Context, string) ([]Member, error) {
 }
 
 func (p *phraseStrings) ListTaskComments(context.Context, string, string) ([]TaskComment, error) {
-	return nil, &ProviderError{Status: http.StatusNotImplemented, Message: "Task comments are not available for Phrase"}
+	return nil, &ProviderError{Status: http.StatusNotImplemented, Message: "Job comments are not available for Phrase"}
 }
 
 func (p *phraseStrings) LocaleReadiness(context.Context, string, string) (map[string]LocaleReadiness, error) {

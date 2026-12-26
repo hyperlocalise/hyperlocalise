@@ -62,11 +62,11 @@ type afterJobTask struct {
 func checkAfterJobTask(task afterJobTask) error {
 	if task.External || task.Kind != "proofread" || task.assignedToAgent() || task.ProjectID == nil {
 		return projectFailure(http.StatusConflict, "after_job_unsupported",
-			"Only a proofread or edit task for people can come after another task")
+			"Only a proofread or edit job for people can come after another job")
 	}
 	if task.Status != "queued" && task.Status != "waiting_for_review" {
 		return projectFailure(http.StatusConflict, "job_action_unavailable",
-			"Only an open or waiting task can come after another task")
+			"Only an open or waiting job can come after another job")
 	}
 	return nil
 }
@@ -86,18 +86,18 @@ type afterJobEarlier struct {
 // already, which would make a loop that never opens.
 func checkAfterJobEarlier(task afterJobTask, earlier afterJobEarlier) error {
 	if earlier.ID == task.ID {
-		return invalidAfterJob("A task cannot come after itself")
+		return invalidAfterJob("A job cannot come after itself")
 	}
 	if earlier.ProjectID == nil || task.ProjectID == nil || *earlier.ProjectID != *task.ProjectID {
-		return invalidAfterJob("The earlier task must be in the same project")
+		return invalidAfterJob("The earlier job must be in the same project")
 	}
 	if earlier.External || (earlier.Status != afterJobOpeningStatus && !slices.Contains(nativejob.OpenStatuses, earlier.Status)) {
 		return projectFailure(http.StatusConflict, "after_job_not_open",
-			"The earlier task is failed or cancelled, so it would never open this task")
+			"The earlier job is failed or cancelled, so it would never open this job")
 	}
 	if slices.Contains(earlier.Ancestors, task.ID) {
 		return projectFailure(http.StatusConflict, "after_job_cycle",
-			"The earlier task already comes after this task")
+			"The earlier job already comes after this job")
 	}
 	return nil
 }
@@ -122,7 +122,7 @@ func lockAfterJobTask(ctx context.Context, tx pgx.Tx, actor projectActor, jobID 
 		return afterJobTask{}, err
 	}
 	if !actor.mayManageJob(job.CreatedBy) {
-		return afterJobTask{}, projectFailure(http.StatusForbidden, "forbidden", "Only managers or the task's creator can change what it comes after")
+		return afterJobTask{}, projectFailure(http.StatusForbidden, "forbidden", "Only managers or the job's creator can change what it comes after")
 	}
 	task := afterJobTask{actionJob: job}
 	if err := tx.QueryRow(ctx, `select after_job_id, assignment_mode::text from jobs where id = $1 and organization_id = $2`,
@@ -141,7 +141,7 @@ func readAfterJobEarlier(ctx context.Context, tx pgx.Tx, organizationID, jobID s
         from jobs j where j.id = $1 and j.organization_id = $2
         for share of j`, jobID, organizationID).Scan(&earlier.ProjectID, &earlier.Status, &earlier.External)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return afterJobEarlier{}, projectFailure(http.StatusBadRequest, "after_job_not_found", "The earlier task was not found")
+		return afterJobEarlier{}, projectFailure(http.StatusBadRequest, "after_job_not_found", "The earlier job was not found")
 	}
 	if err != nil {
 		return afterJobEarlier{}, fmt.Errorf("read earlier job: %w", err)
