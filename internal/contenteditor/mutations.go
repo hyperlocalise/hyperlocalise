@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -889,9 +890,7 @@ func (api *Editor) RecordSegmentActivity(r *http.Request, actor Actor, project P
 	if len(activity.SegmentIDs) > 1 {
 		payload["segmentIds"] = activity.SegmentIDs
 	}
-	for key, value := range activity.extra {
-		payload[key] = value
-	}
+	maps.Copy(payload, activity.extra)
 	if groupID, err := QueryGroupID(r.Context(), api.Pool, actor.OrganizationID, project.ID, activity.SegmentID); err == nil && groupID != "" {
 		payload["groupId"] = groupID
 	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) { // A whole file is in no group.

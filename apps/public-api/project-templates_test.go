@@ -185,8 +185,8 @@ func TestProjectTemplateStore(t *testing.T) {
 
 	targets := []string{"es-419", "az"}
 	created, err := f.store.createProject(ctx, f.actor, projectCreate{
-		ProjectRequest: projecttemplate.ProjectRequest{Name: "REQ-1042 Futures", TargetLocales: &targets},
-		TemplateID:     &tmpl.ID,
+		Name: "REQ-1042 Futures", TargetLocales: &targets,
+		TemplateID: &tmpl.ID,
 	})
 	require.NoError(t, err)
 	require.Equal(t, "native", created.Source)
@@ -206,7 +206,7 @@ func TestProjectTemplateStore(t *testing.T) {
 
 	// Without Autumn the workspace may hold one project, as in go-svc.
 	f.store.autumn = nil
-	_, err = f.store.createProject(ctx, f.actor, projectCreate{ProjectRequest: projecttemplate.ProjectRequest{Name: "Blocked"}, TemplateID: &tmpl.ID})
+	_, err = f.store.createProject(ctx, f.actor, projectCreate{Name: "Blocked", TemplateID: &tmpl.ID})
 	require.ErrorIs(t, err, errProjectLimitReached)
 
 	require.NoError(t, f.store.deleteProjectTemplate(ctx, f.actor, tmpl.ID))
@@ -235,7 +235,7 @@ func TestProjectTemplateKeepsPretranslationSettings(t *testing.T) {
 	require.Equal(t, want, tmpl.Pretranslation)
 
 	created, err := f.store.createProject(ctx, f.actor, projectCreate{
-		ProjectRequest: projecttemplate.ProjectRequest{Name: "From settings"}, TemplateID: &tmpl.ID,
+		Name: "From settings", TemplateID: &tmpl.ID,
 	})
 	require.NoError(t, err)
 	require.Equal(t, &want, created.Pretranslation)

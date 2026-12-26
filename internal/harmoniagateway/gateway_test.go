@@ -762,11 +762,17 @@ func (s slowStore) Snapshot(ctx context.Context, scope *harmoniav1.Scope, pageSi
 }
 
 func TestSubscribeRightAfterUnsubscribe(t *testing.T) {
+	store := slowStore{calls: new(int), callsMu: &sync.Mutex{}}
 	h := newHarness(t, func(cfg *Config) {
-		cfg.Store = slowStore{calls: new(int), callsMu: &sync.Mutex{}}
+		cfg.Store = store
 	})
 	c := h.connect(t, testToken)
 	c.write(subscribe(2, "s1", ""))
+	require.Eventually(t, func() bool {
+		store.callsMu.Lock()
+		defer store.callsMu.Unlock()
+		return *store.calls == 1
+	}, 2*time.Second, time.Millisecond, "the first snapshot is being read")
 	c.write(&harmoniav1.ClientMessage{RequestId: 3, Body: &harmoniav1.ClientMessage_Unsubscribe{Unsubscribe: &harmoniav1.Unsubscribe{SubscriptionId: "s1"}}})
 	c.write(subscribe(4, "s1", ""))
 
@@ -1089,4 +1095,48 @@ func TestQuietClientLeavesPresence(t *testing.T) {
 	c.write(presenceUpdate("k1", true))
 	require.Eventually(t, func() bool { return presence.only(scope).KeyID == "k1" }, 2*time.Second, 5*time.Millisecond,
 		"it is listed again, though its focus did not change")
+}
+
+// blockingStore holds every snapshot until release is closed.
+type blockingStore struct {
+	fakeStore
+	started chan struct{}
+	release chan struct{}
+}
+
+func (s blockingStore) Snapshot(ctx context.Context, scope *harmoniav1.Scope, pageSize int, emit func([]*harmoniav1.Record) error) (string, error) {
+	s.started <- struct{}{}
+	<-s.release
+	return s.fakeStore.Snapshot(ctx, scope, pageSize, emit)
+}
+
+func TestSnapshotsWaitForAPlace(t *testing.T) {
+	store := blockingStore{started: make(chan struct{}, 3), release: make(chan struct{})}
+	h := newHarness(t, func(cfg *Config) {
+		cfg.Store = store
+		cfg.MaxSnapshots = 2
+	})
+	clients := make([]*client, 3)
+	for i := range clients {
+		clients[i] = h.connect(t, testToken)
+		clients[i].write(subscribe(2, "s1", ""))
+	}
+	<-store.started
+	<-store.started
+	select {
+	case <-store.started:
+		t.Fatal("a third snapshot started while two were running")
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(store.release)
+	for _, c := range clients {
+		require.NotNil(t, c.next().GetSnapshot(), "the snapshot that waited is sent too")
+	}
+}
+
+func TestPresencePaceSlowsWithTheCrowd(t *testing.T) {
+	require.Equal(t, presenceDebounce, presencePace(1))
+	require.Equal(t, presenceDebounce, presencePace(presenceCrowd))
+	require.Equal(t, 800*time.Millisecond, presencePace(200))
+	require.Equal(t, presenceMaxWait, presencePace(5000))
 }

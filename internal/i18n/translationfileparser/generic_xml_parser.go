@@ -430,7 +430,7 @@ func genericXMLAttrValueSpan(rawStartTag, attrName string, from int) (int, int, 
 
 func genericXMLInsideQuotedValue(s string, offset int) bool {
 	var quote byte
-	for i := 0; i < offset; i++ {
+	for i := range offset {
 		if quote != 0 {
 			if s[i] == quote {
 				quote = 0

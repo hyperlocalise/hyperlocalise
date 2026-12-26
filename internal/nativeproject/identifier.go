@@ -162,7 +162,7 @@ func InsertWithAllocatedIdentifier(
 		return "", err
 	}
 	base := DeriveIdentifierCandidate(name)
-	for attempt := 0; attempt < IdentifierInsertAttempts; attempt++ {
+	for range IdentifierInsertAttempts {
 		identifier := UniquifyIdentifier(base, taken)
 		if identifier == "" {
 			return "", ErrIdentifierExhausted

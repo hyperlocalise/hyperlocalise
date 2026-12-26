@@ -405,7 +405,7 @@ func ParseTBXTermNote(note string) (TBXTermLabels, string) {
 		return labels, strings.TrimSpace(note)
 	}
 	plain := make([]string, 0, 4)
-	for _, line := range strings.Split(note, "\n") {
+	for line := range strings.SplitSeq(note, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue

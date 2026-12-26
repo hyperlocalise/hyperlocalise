@@ -10,6 +10,7 @@
 package wordbreak
 
 import (
+	"slices"
 	"unicode/utf16"
 	"unicode/utf8"
 
@@ -169,9 +170,9 @@ type engineState struct {
 // engineFor is RuleBasedBreakIterator::getLanguageBreakEngine, with every dictionary engine
 // already loaded, as in a process that has segmented such text before.
 func (s *engineState) engineFor(c int) breakEngine {
-	for i := len(s.stack) - 1; i >= 0; i-- {
-		if s.stack[i].handles(c) {
-			return s.stack[i]
+	for _, v := range slices.Backward(s.stack) {
+		if v.handles(c) {
+			return v
 		}
 	}
 	if s.unhandled != nil && s.unhandled[scriptOf(c)] {

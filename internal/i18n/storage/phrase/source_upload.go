@@ -207,7 +207,7 @@ func sourceUploadResultFromPhrase(upload phraseapi.Upload) SourceUploadResult {
 func joinTrimmed(values []string) string {
 	trimmed := make([]string, 0, len(values))
 	for _, value := range values {
-		for _, part := range strings.Split(value, ",") {
+		for part := range strings.SplitSeq(value, ",") {
 			if s := strings.TrimSpace(part); s != "" {
 				trimmed = append(trimmed, s)
 			}

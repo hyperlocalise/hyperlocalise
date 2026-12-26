@@ -10,11 +10,11 @@ func createBenchmarkINIData(numSections, keysPerSection int) ([]byte, map[string
 	var sb strings.Builder
 	values := make(map[string]string, numSections*keysPerSection)
 
-	for s := 0; s < numSections; s++ {
+	for s := range numSections {
 		secName := fmt.Sprintf("section_%d", s)
 		fmt.Fprintf(&sb, "[%s]\n", secName)
 		fmt.Fprintf(&sb, "; Comment for section %d\n", s)
-		for k := 0; k < keysPerSection; k++ {
+		for k := range keysPerSection {
 			key := fmt.Sprintf("key_%d", k)
 			val := fmt.Sprintf("value_%d_%d", s, k)
 			flatKey := secName + "." + key

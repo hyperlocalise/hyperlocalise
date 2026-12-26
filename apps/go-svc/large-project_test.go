@@ -21,6 +21,12 @@ const stringsPerFile = 100
 // others are approved. Neighbouring files repeat some source texts, as real projects do.
 func seedLargeProject(tb testing.TB, scope *testenv.Scope, stringCount int) {
 	tb.Helper()
+	seedLargeProjectFiles(tb, scope, stringCount, stringsPerFile)
+}
+
+// seedLargeProjectFiles is seedLargeProject with another number of strings in each file.
+func seedLargeProjectFiles(tb testing.TB, scope *testenv.Scope, stringCount, stringsPerFile int) {
+	tb.Helper()
 	exec := func(sql string, args ...any) {
 		tb.Helper()
 		_, err := scope.Pool.Exec(tb.Context(), sql, args...)
@@ -114,6 +120,25 @@ func editorListPath(scope *testenv.Scope, query string, stringCount int) string 
 // maxStatementsForARead is above what any request below needs, and below one query for each file
 // or for each string of a page.
 const maxStatementsForARead = 25
+
+// maxRoundTripsForAList is how often an unfiltered list waits for the database. The reads that do
+// not need each other's rows go together, because go-svc reaches the database across a network.
+const maxRoundTripsForAList = 9
+
+func TestOpeningAListTakesFewRoundTrips(t *testing.T) {
+	const stringCount = 2 * stringsPerFile
+	editor, scope := editorCatTestAPI(t, "admin")
+	seedLargeProject(t, scope, stringCount)
+	pool, statements := testenv.PoolWithConnections(t, goSvcMaxDBConns)
+	editor.Pool = pool
+	for _, query := range []string{"sourcePath=files/0.json", "sourcePath=*"} {
+		count := statements.During(func() {
+			rec := editorCatRequestScope(editor, scope, http.MethodGet, editorListPath(scope, query, stringCount), "")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		})
+		require.LessOrEqual(t, count.RoundTrips, maxRoundTripsForAList, query)
+	}
+}
 
 // One query for each string or file passes the other tests, and is slow only where each query
 // crosses a network.

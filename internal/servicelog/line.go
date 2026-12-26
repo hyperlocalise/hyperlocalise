@@ -103,12 +103,10 @@ func recordFailure(ctx context.Context, event string, attrs []any, level slog.Le
 // Postgres code and names. They hold no row values.
 func ErrorAttrs(err error) []any {
 	var attrs []any
-	var detailed attrsError
-	if errors.As(err, &detailed) {
+	if detailed, ok := errors.AsType[attrsError](err); ok {
 		attrs = append(attrs, detailed.LogAttrs()...)
 	}
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 		for _, field := range []struct{ key, value string }{
 			{"pg_code", pgErr.Code},
 			{"pg_severity", pgErr.Severity},

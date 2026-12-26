@@ -140,10 +140,7 @@ func visitYAMLTexts(node *yaml.Node, visit func(text *string)) {
 func validateYAMLMarshalTemplate(root *yaml.Node) error {
 	// BOLT OPTIMIZATION: Hint capacity for the validation map based on the
 	// mapping node's content size to reduce re-allocations.
-	capacity := len(root.Content) / 2
-	if capacity < 4 {
-		capacity = 4
-	}
+	capacity := max(len(root.Content)/2, 4)
 	entries := make(map[string]string, capacity)
 	return flattenYAMLNode(entries, nil, "", root, "")
 }

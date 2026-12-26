@@ -1,6 +1,7 @@
 package runsvc
 
 import (
+	"maps"
 	"strings"
 	"testing"
 )
@@ -184,9 +185,7 @@ func TestSharedStagedIndexMatchesScan(t *testing.T) {
 
 	// Stage what the tasks would stage, then compare every path both ways.
 	staged := map[string]stagedOutput{}
-	for key, output := range initial {
-		staged[key] = output
-	}
+	maps.Copy(staged, initial)
 	for _, task := range tasks {
 		key := stagedOutputKey(task.TargetPath, task.TargetLocale)
 		if _, ok := staged[key]; !ok {

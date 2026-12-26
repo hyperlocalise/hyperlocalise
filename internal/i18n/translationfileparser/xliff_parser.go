@@ -825,9 +825,7 @@ func xliffInlineCodes(source *xliffElement, value string) (xliffInlineSignature,
 			}
 			scope := make(map[string]string)
 			if len(scopes) > 0 {
-				for name, namespace := range scopes[len(scopes)-1] {
-					scope[name] = namespace
-				}
+				maps.Copy(scope, scopes[len(scopes)-1])
 			}
 			for _, attr := range t.Attr {
 				if attr.Name.Space == "xmlns" {

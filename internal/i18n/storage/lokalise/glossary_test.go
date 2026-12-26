@@ -262,7 +262,7 @@ func TestHTTPClientWriteGlossaryCSVContinuesPastFullInvalidLanguagePage(t *testi
 		switch r.URL.Query().Get("page") {
 		case "1":
 			languages := make([]any, 0, glossaryLanguagePageLimit)
-			for i := 0; i < glossaryLanguagePageLimit; i++ {
+			for range glossaryLanguagePageLimit {
 				languages = append(languages, map[string]any{"lang_id": 0, "lang_iso": ""})
 			}
 			writeLokaliseJSON(t, w, map[string]any{"languages": languages})

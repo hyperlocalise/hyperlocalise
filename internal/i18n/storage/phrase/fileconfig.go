@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -253,7 +254,7 @@ func SplitCLITags(values []string) []string {
 	seen := make(map[string]struct{}, len(values))
 	tags := make([]string, 0, len(values))
 	for _, value := range values {
-		for _, part := range strings.Split(value, ",") {
+		for part := range strings.SplitSeq(value, ",") {
 			tag := strings.TrimSpace(part)
 			if tag == "" {
 				continue
@@ -393,10 +394,8 @@ func normalizeCLIPullTarget(raw cliPullTargetYAML, cfg CLIConfig) (CLIPullTarget
 
 func validatePhraseConfigPath(path string) error {
 	normalized := filepath.ToSlash(strings.TrimSpace(path))
-	for _, segment := range strings.Split(normalized, "/") {
-		if segment == ".." {
-			return fmt.Errorf("path must not contain parent directory traversal")
-		}
+	if slices.Contains(strings.Split(normalized, "/"), "..") {
+		return fmt.Errorf("path must not contain parent directory traversal")
 	}
 	return nil
 }

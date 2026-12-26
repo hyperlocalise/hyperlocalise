@@ -535,7 +535,7 @@ func markdownPlaceholderToken(idx int, literal string) string {
 	var sb strings.Builder
 	sb.Grow(32)
 	sb.WriteString("\x1eHLMDPH_")
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		b := sum[i]
 		sb.WriteByte(hexDigits[b>>4])
 		sb.WriteByte(hexDigits[b&0x0f])

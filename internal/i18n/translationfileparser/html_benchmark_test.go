@@ -42,7 +42,7 @@ func generateLargeHTML(n int) []byte {
 	var sb strings.Builder
 	sb.WriteString("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<title>Benchmark page</title>\n")
 	sb.WriteString("<style>body { font-family: sans-serif; }</style>\n</head>\n<body>\n")
-	for i := 0; i < n; i++ {
+	for i := range n {
 		fmt.Fprintf(&sb, "<section id=\"s%d\">\n", i)
 		fmt.Fprintf(&sb, "  <h2>Section heading %d</h2>\n", i)
 		fmt.Fprintf(&sb, "  <p>Paragraph %d with <strong>bold</strong> and <a href=\"/docs/%d\" title=\"Read docs %d\">a link</a>.</p>\n", i, i, i)

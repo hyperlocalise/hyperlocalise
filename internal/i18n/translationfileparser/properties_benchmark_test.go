@@ -8,7 +8,7 @@ import (
 
 func BenchmarkJavaPropertiesParser(b *testing.B) {
 	var sb strings.Builder
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		fmt.Fprintf(&sb, "key.%d = value %d\n", i, i)
 	}
 	content := []byte(sb.String())
@@ -25,7 +25,7 @@ func BenchmarkJavaPropertiesParser(b *testing.B) {
 func BenchmarkMarshalJavaProperties(b *testing.B) {
 	var sb strings.Builder
 	values := make(map[string]string, 1000)
-	for i := 0; i < 1000; i++ {
+	for i := range 1000 {
 		key := fmt.Sprintf("key.%d", i)
 		fmt.Fprintf(&sb, "%s = value %d\n", key, i)
 		values[key] = fmt.Sprintf("updated value %d", i)

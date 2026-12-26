@@ -271,9 +271,7 @@ func (s *Service) executePool(ctx context.Context, llmTasks []Task, mtTasks []Ta
 	}
 
 	if len(mtTasks) > 0 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			mtCtx, mtSpan := startRunSpan(ctx, "run.execute_pool.mt")
 			mtSpan.SetAttributes(
 				attribute.String("translation.type", config.TranslationTypeMT),
@@ -281,7 +279,7 @@ func (s *Service) executePool(ctx context.Context, llmTasks []Task, mtTasks []Ta
 			)
 			s.runMTTasks(mtCtx, mtTasks, mtBatchSize, mtEngines, completions, targetFailures, state, emitter)
 			endRunSpan(mtSpan, nil, "")
-		}()
+		})
 	}
 
 	go s.feedJobs(ctx, jobs, scheduledTasks)
@@ -1150,9 +1148,8 @@ func (s *Service) rollbackLockAfterFailedFlush(lockPath string, lockState *lockf
 	if removed == 0 {
 		return 0, nil
 	}
-	var targetErr *targetFlushError
 	failedTarget := ""
-	if errors.As(flushErr, &targetErr) {
+	if targetErr, ok := errors.AsType[*targetFlushError](flushErr); ok {
 		failedTarget = targetErr.TargetPath
 	}
 	if err := s.saveLock(lockPath, *lockState); err != nil {

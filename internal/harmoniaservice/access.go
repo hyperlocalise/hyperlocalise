@@ -30,8 +30,7 @@ type Authenticator struct {
 func (a Authenticator) Authenticate(ctx context.Context, token string) (harmoniagateway.Identity, error) {
 	claims, err := a.Verifier.VerifyAccessToken(ctx, token)
 	if err != nil {
-		var rejected publicauth.SessionError
-		if errors.As(err, &rejected) {
+		if rejected, ok := errors.AsType[publicauth.SessionError](err); ok {
 			return harmoniagateway.Identity{}, fmt.Errorf("%w: %s", harmoniagateway.ErrUnauthenticated, rejected.Reason)
 		}
 		return harmoniagateway.Identity{}, err

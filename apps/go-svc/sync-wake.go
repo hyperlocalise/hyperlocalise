@@ -12,7 +12,7 @@ import (
 	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 )
 
-// syncWakeTimeout bounds publishing one request's wake-ups. Harmonia polls every second anyway.
+// syncWakeTimeout bounds publishing one request's wake-ups. Harmonia polls anyway.
 const syncWakeTimeout = 500 * time.Millisecond
 
 type syncWakePublisher interface {

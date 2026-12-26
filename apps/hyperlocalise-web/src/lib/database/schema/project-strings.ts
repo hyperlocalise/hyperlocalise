@@ -193,6 +193,17 @@ export const projectTranslationKeys = pgTable(
       table.projectId,
       sql`normalize(${table.key} || chr(31) || ${table.sourceText} || chr(31) || coalesce(${table.context}, ''), NFC) gin_trgm_ops`,
     ),
+    // The strings that repeat a string, which the editor marks on each page. The expression must be
+    // GroupIdentitySQL in go-svc (internal/contenteditor), or its queries read the whole project.
+    index("idx_project_translation_keys_identity").on(
+      table.projectId,
+      sql`md5(case when (coalesce(${table.metadata}->>'contentKind', '') in ('image_url','video_url')
+        or ((trim(${table.sourceText}) like 'http://%' or trim(${table.sourceText}) like 'https://%')
+          and split_part(split_part(lower(regexp_replace(trim(${table.sourceText}), '^https?://[^/?#]+', '', 'i')), '?', 1), '#', 1) ~ '\\.(png|jpe?g|webp|mp4)$'))
+        then 'media:' || ${table.id}::text
+        else 'text:' || ${table.sourceText} || case when strpos(${table.sourceText}, chr(30) || 'HLOXPH_') > 0 and ${table.inlineTags} is not null
+          then chr(31) || ${table.inlineTags}::text else '' end end)`,
+    ),
     index("idx_project_translation_keys_source_file_version")
       .on(table.sourceFileVersionId)
       .where(sql`${table.sourceFileVersionId} is not null`),

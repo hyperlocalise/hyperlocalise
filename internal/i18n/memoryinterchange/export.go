@@ -69,7 +69,7 @@ func ParseExportMetadata(raw string) (*ExportMetadata, error) {
 	if raw == ExportMetadataNone {
 		return metadata, nil
 	}
-	for _, field := range strings.Split(raw, ",") {
+	for field := range strings.SplitSeq(raw, ",") {
 		switch strings.TrimSpace(field) {
 		case "keys":
 			metadata.Keys = true

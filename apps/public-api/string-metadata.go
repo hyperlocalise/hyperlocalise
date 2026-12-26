@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"strings"
@@ -77,9 +78,7 @@ func validCustomMetadataPatch(patch map[string]*string) bool {
 // mergeCustomMetadata applies a merge patch to stored custom metadata.
 func mergeCustomMetadata(current map[string]string, patch map[string]*string) (map[string]string, error) {
 	merged := make(map[string]string, len(current)+len(patch))
-	for key, value := range current {
-		merged[key] = value
-	}
+	maps.Copy(merged, current)
 	for key, value := range patch {
 		if value == nil {
 			delete(merged, key)

@@ -828,10 +828,7 @@ func (m *runInteractiveModel) refreshFileTablePreservingPosition(page int, absol
 		start, end = m.pager.GetSliceBounds(len(m.tableRows))
 	}
 
-	cursor := absoluteIndex - start
-	if cursor < 0 {
-		cursor = 0
-	}
+	cursor := max(absoluteIndex-start, 0)
 	if visible := end - start; visible > 0 && cursor >= visible {
 		cursor = visible - 1
 	}

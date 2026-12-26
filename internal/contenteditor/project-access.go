@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -115,12 +116,7 @@ func workspaceRoleAllowsGrantAction(role string, action ProjectGrantAction) bool
 }
 
 func grantRoleAllows(grantRole string, action ProjectGrantAction) bool {
-	for _, allowed := range GrantRoleActions[grantRole] {
-		if allowed == action {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(GrantRoleActions[grantRole], action)
 }
 
 type ProjectGrantEntry struct {

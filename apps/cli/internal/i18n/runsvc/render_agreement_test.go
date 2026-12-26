@@ -1,6 +1,7 @@
 package runsvc
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -192,9 +193,7 @@ func TestAcceptedTranslationsRenderInEveryFormat(t *testing.T) {
 						continue
 					}
 					values := make(map[string]string, len(sources))
-					for k, v := range sources {
-						values[k] = v
-					}
+					maps.Copy(values, sources)
 					values[key] = accepted
 					if slices.Contains(format.render(template, values), key) {
 						t.Errorf("%s %s (%s): validation accepted %q but the renderer wrote the source", name, key, label, accepted)
@@ -299,9 +298,7 @@ func FuzzAcceptedTranslationsRender(f *testing.F) {
 			return
 		}
 		values := make(map[string]string, len(sources))
-		for k, v := range sources {
-			values[k] = v
-		}
+		maps.Copy(values, sources)
 		values[key] = accepted
 		if slices.Contains(format.render(template, values), key) {
 			t.Fatalf("%s %s: accepted %q but the renderer wrote the source", entry.ext, key, accepted)

@@ -77,11 +77,11 @@ func skippedDirsForPattern(normalizedPattern string) []string {
 // DoublestarBaseDir returns the directory before the first `**` in a pattern.
 func DoublestarBaseDir(pattern string) string {
 	normalized := filepath.ToSlash(pattern)
-	idx := strings.Index(normalized, "**")
-	if idx == -1 {
+	before, _, ok := strings.Cut(normalized, "**")
+	if !ok {
 		return filepath.Dir(pattern)
 	}
-	prefix := strings.TrimSuffix(normalized[:idx], "/")
+	prefix := strings.TrimSuffix(before, "/")
 	if prefix == "" {
 		return "."
 	}

@@ -61,7 +61,7 @@ func TestBilingualExportRoute(t *testing.T) {
 		store.bilingualRows = []editor_export.Row{{Key: "home.title", SourceText: "Home", TargetText: "Accueil", SourceLocale: "en", TargetLocale: "fr", SourcePath: "en.json"}}
 		w := sendResource(t, resourcePrincipal(readScopes...), store, http.MethodGet, "/v1/projects/project-1/bilingual-file?locale=fr&filePath=en.json", "")
 		require.Equal(t, http.StatusOK, w.Code)
-		require.Equal(t, bilingualExportQuery{Locale: "fr", FilePath: ptr("en.json"), Branch: "main"}, store.bilingualQuery)
+		require.Equal(t, bilingualExportQuery{Locale: "fr", FilePath: new("en.json"), Branch: "main"}, store.bilingualQuery)
 		require.Contains(t, w.Header().Get("Content-Type"), "xliff")
 		require.Equal(t, "attachment; filename*=UTF-8''en-fr.xliff", w.Header().Get("Content-Disposition"))
 		require.Contains(t, w.Body.String(), "Accueil")
@@ -137,7 +137,7 @@ func TestBilingualImportRoute(t *testing.T) {
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 		require.JSONEq(t, `{"import":{"matched":1,"imported":1,"unchanged":0,"skipped":0,"files":1,"tagMismatch":0,"qaMustFix":0,"maxLengthExceeded":0}}`, w.Body.String())
 		require.Equal(t, "fr", store.bilingualImport.Locale)
-		require.Equal(t, ptr("en.json"), store.bilingualImport.FilePath)
+		require.Equal(t, new("en.json"), store.bilingualImport.FilePath)
 		require.Equal(t, "main", store.bilingualImport.Branch)
 		require.Equal(t, bilingualImportStatusApproveChanged, store.bilingualImport.Status)
 		require.False(t, store.bilingualImport.AllowExceedMaxLength)
@@ -259,7 +259,7 @@ func TestGroupBilingualImportRows(t *testing.T) {
 		{Key: "a", TargetText: "A2", SourcePath: "en.json"},
 	}
 
-	entries, skipped := groupBilingualImportRows(rows, "fr", ptr("en.json"))
+	entries, skipped := groupBilingualImportRows(rows, "fr", new("en.json"))
 	require.Equal(t, []bilingualEntry{{Path: "en.json", Key: "a", Text: "A2"}, {Path: "en.json", Key: "d", Text: "D"}}, entries)
 	require.Equal(t, 5, skipped)
 	require.Equal(t, 1, countBilingualFiles(entries))
@@ -294,5 +294,3 @@ func FuzzGroupBilingualImportRows(f *testing.F) {
 		}
 	})
 }
-
-func ptr[T any](value T) *T { return &value }

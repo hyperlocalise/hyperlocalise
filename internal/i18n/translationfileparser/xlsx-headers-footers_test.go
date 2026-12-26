@@ -129,7 +129,7 @@ func TestXLSXHeadersFootersOfEvenAndFirstPages(t *testing.T) {
 func TestXLSXHeadersFootersInMultilingualSheet(t *testing.T) {
 	content := xlsxWithHeaderFooter(t, map[string]string{"A1": "Key", "B1": "English", "C1": "German", "A2": "total", "B2": "Total"},
 		excelize.HeaderFooterOptions{OddHeader: "Price list"})
-	mapped := ExcelImportOptions{HeadersFooters: true, Columns: ExcelColumnScheme{Source: intPtr(1), Targets: map[string]int{"de": 2}}}
+	mapped := ExcelImportOptions{HeadersFooters: true, Columns: ExcelColumnScheme{Source: new(1), Targets: map[string]int{"de": 2}}}
 	for name, options := range map[string]ExcelImportOptions{"header row": headersFootersOptions, "mapped columns": mapped} {
 		t.Run(name, func(t *testing.T) {
 			values := map[string]string{"total": "Summe", "Sheet1!header:center": "Preisliste"}

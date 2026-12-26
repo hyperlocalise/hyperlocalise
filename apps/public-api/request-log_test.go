@@ -27,7 +27,7 @@ func captureAccessLog(t *testing.T) func() []map[string]any {
 	t.Cleanup(func() { slog.SetDefault(previous) })
 	return func() []map[string]any {
 		var lines []map[string]any
-		for _, raw := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+		for raw := range strings.SplitSeq(strings.TrimSpace(buf.String()), "\n") {
 			if raw == "" {
 				continue
 			}

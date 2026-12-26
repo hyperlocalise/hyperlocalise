@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -528,9 +529,9 @@ func validateLokaliseDownloadOutputPath(path string, force bool) error {
 }
 
 func removeLokaliseDownloadedOutputs(outputs []lokaliseDownloadedOutput) {
-	for i := len(outputs) - 1; i >= 0; i-- {
-		if outputs[i].removeOnRollback {
-			_ = os.Remove(outputs[i].path)
+	for _, output := range slices.Backward(outputs) {
+		if output.removeOnRollback {
+			_ = os.Remove(output.path)
 		}
 	}
 }

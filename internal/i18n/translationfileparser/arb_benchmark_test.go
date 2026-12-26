@@ -46,7 +46,7 @@ func BenchmarkMarshalARB_Large(b *testing.B) {
 	numEntries := 1000
 	template := "{\n  \"@@locale\": \"en\""
 	values := map[string]string{}
-	for i := 0; i < numEntries; i++ {
+	for i := range numEntries {
 		key := fmt.Sprintf("key_%d", i)
 		template += fmt.Sprintf(",\n  %q: %q", key, fmt.Sprintf("value_%d", i))
 		template += fmt.Sprintf(",\n  %q: { %q: %q }", "@"+key, "description", fmt.Sprintf("desc_%d", i))
@@ -64,7 +64,7 @@ func BenchmarkMarshalARB_Large(b *testing.B) {
 func BenchmarkARBParser_ParseLarge(b *testing.B) {
 	numEntries := 1000
 	template := "{\n  \"@@locale\": \"en\""
-	for i := 0; i < numEntries; i++ {
+	for i := range numEntries {
 		key := fmt.Sprintf("key_%d", i)
 		template += fmt.Sprintf(",\n  %q: %q", key, fmt.Sprintf("value_%d", i))
 		template += fmt.Sprintf(",\n  %q: { %q: %q }", "@"+key, "description", fmt.Sprintf("desc_%d", i))

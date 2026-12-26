@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -29,12 +30,10 @@ func Allowed(origin, requestHost string) bool {
 		return true
 	}
 	canonical := Canonical(parsed)
-	for _, allowed := range defaultBrowserOrigins {
-		if canonical == allowed {
-			return true
-		}
+	if slices.Contains(defaultBrowserOrigins, canonical) {
+		return true
 	}
-	for _, extra := range strings.Split(os.Getenv("GO_SVC_CORS_ORIGINS"), ",") {
+	for extra := range strings.SplitSeq(os.Getenv("GO_SVC_CORS_ORIGINS"), ",") {
 		trimmed := strings.TrimSpace(extra)
 		if trimmed == "" {
 			continue

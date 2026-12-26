@@ -32,6 +32,10 @@ func (p existsBoolPool) Begin(context.Context) (pgx.Tx, error) {
 	return nil, errors.New("unexpected begin")
 }
 
+func (p existsBoolPool) SendBatch(_ context.Context, batch *pgx.Batch) pgx.BatchResults {
+	return pgx.FailedBatchResults(batch, errors.New("unexpected batch"))
+}
+
 type existsBoolRow struct{ exists bool }
 
 func (r existsBoolRow) Scan(dest ...any) error {
@@ -51,6 +55,10 @@ func (noRowsPool) Exec(context.Context, string, ...any) (pgconn.CommandTag, erro
 
 func (noRowsPool) Begin(context.Context) (pgx.Tx, error) {
 	return nil, errors.New("unexpected begin")
+}
+
+func (noRowsPool) SendBatch(_ context.Context, batch *pgx.Batch) pgx.BatchResults {
+	return pgx.FailedBatchResults(batch, errors.New("unexpected batch"))
 }
 
 type noRowsRow struct{}

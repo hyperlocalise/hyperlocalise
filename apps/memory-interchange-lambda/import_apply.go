@@ -37,10 +37,7 @@ func loadExistingEntriesForImport(
 	}
 	keyLocales := map[string]string{}
 	for start := 0; start < len(externalKeys); start += memoryImportLookupBatchSize {
-		end := start + memoryImportLookupBatchSize
-		if end > len(externalKeys) {
-			end = len(externalKeys)
-		}
+		end := min(start+memoryImportLookupBatchSize, len(externalKeys))
 		batch := externalKeys[start:end]
 		// A join, unlike "= any", stays fast when the planner's statistics are older than the memory's
 		// entries: it never compares every entry with every key.
@@ -89,10 +86,7 @@ func loadExistingEntriesForImport(
 		unresolved = append(unresolved, candidate)
 	}
 	for start := 0; start < len(unresolved); start += memoryImportLookupBatchSize {
-		end := start + memoryImportLookupBatchSize
-		if end > len(unresolved) {
-			end = len(unresolved)
-		}
+		end := min(start+memoryImportLookupBatchSize, len(unresolved))
 		batch := unresolved[start:end]
 		sourceLocales := make([]string, 0, len(batch))
 		targetLocales := make([]string, 0, len(batch))

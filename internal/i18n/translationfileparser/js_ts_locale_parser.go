@@ -422,10 +422,7 @@ func parseJSTSLocaleEntries(src string, objectStart, objectEnd int) ([]jstsLocal
 	}
 
 	// BOLT OPTIMIZATION: Use heuristic capacity hint for entries based on content size.
-	capacity := (objectEnd - objectStart) / 64
-	if capacity < 4 {
-		capacity = 4
-	}
+	capacity := max((objectEnd-objectStart)/64, 4)
 	entries := make([]jstsLocaleEntry, 0, capacity)
 	// BOLT OPTIMIZATION: Instead of re-parsing the root object's properties from scratch
 	// using flattenJSTSLocaleValue on the entire object, iterate over the already-parsed props
@@ -590,10 +587,7 @@ func parseJSTSObjectProperties(src string, objectStart, objectEnd int) ([]jstsOb
 	}
 
 	// BOLT OPTIMIZATION: Use heuristic capacity hint for properties based on content size.
-	capacity := (objectEnd - objectStart) / 64
-	if capacity < 4 {
-		capacity = 4
-	}
+	capacity := max((objectEnd-objectStart)/64, 4)
 	props := make([]jstsObjectProperty, 0, capacity)
 	for i := objectStart + 1; i < objectEnd; {
 		i = skipJSTSWhitespaceAndComments(src, i)
@@ -641,10 +635,7 @@ func parseJSTSArrayItems(src string, arrayStart, arrayEnd int) ([]struct{ start,
 	}
 
 	// BOLT OPTIMIZATION: Use heuristic capacity hint for items based on content size.
-	capacity := (arrayEnd - arrayStart) / 32
-	if capacity < 4 {
-		capacity = 4
-	}
+	capacity := max((arrayEnd-arrayStart)/32, 4)
 	items := make([]struct{ start, end int }, 0, capacity)
 	expectValue := true
 	for i := arrayStart + 1; i < arrayEnd; {

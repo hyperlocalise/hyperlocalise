@@ -115,10 +115,7 @@ func (c *Client) startDub(ctx context.Context, req DubRequest, target string) (s
 		"watermark":   {"false"},
 	}
 	if req.Speakers > 0 {
-		speakers := req.Speakers
-		if speakers > maxDubSpeakers {
-			speakers = maxDubSpeakers
-		}
+		speakers := min(req.Speakers, maxDubSpeakers)
 		fields.Set("num_speakers", strconv.Itoa(speakers))
 	}
 	body, _, err := c.doMultipart(ctx, dubbingPath, nil, fields, "file", req.Media, req.ContentType)

@@ -111,10 +111,7 @@ func splitMTBatches(tasks []Task, batchSize int) [][]Task {
 	}
 	batches := make([][]Task, 0, (len(tasks)+batchSize-1)/batchSize)
 	for start := 0; start < len(tasks); start += batchSize {
-		end := start + batchSize
-		if end > len(tasks) {
-			end = len(tasks)
-		}
+		end := min(start+batchSize, len(tasks))
 		batches = append(batches, tasks[start:end])
 	}
 	return batches
@@ -235,7 +232,7 @@ func (s *Service) recordMTTaskSuccess(ctx context.Context, task Task, value stri
 			TargetPath:      task.TargetPath,
 			EntryKey:        task.EntryKey,
 			TranslationType: task.TranslationType,
-			MTUsage:         MTUsage{SourceChars: sourceChars, TranslatedChars: translatedChars},
+			SourceChars:     sourceChars, TranslatedChars: translatedChars,
 		})
 	}
 	succeeded := state.report.Succeeded
@@ -273,7 +270,7 @@ func (s *Service) failMTBatch(ctx context.Context, batch []Task, err error, targ
 func (s *Service) translateMTBatchWithRetry(ctx context.Context, engine mt.Engine, req mt.Request) (mt.Response, mtBatchAttemptStats, error) {
 	start := time.Now()
 	requestCount := 0
-	for attempt := 0; attempt < mtBatchMaxAttempts; attempt++ {
+	for attempt := range mtBatchMaxAttempts {
 		resp, err := engine.Translate(ctx, req)
 		requestCount += mtProviderRequestCount(resp)
 		stats := mtBatchAttemptStats{Attempts: attempt + 1, RequestCount: requestCount, Duration: time.Since(start)}

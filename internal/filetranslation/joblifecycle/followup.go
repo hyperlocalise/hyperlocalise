@@ -267,15 +267,13 @@ func (s *Store) CreateFileTranslationJob(ctx context.Context, input CreateFileJo
 		return CreatedFileJob{}, fmt.Errorf("load project: %w", err)
 	}
 	if err := CheckAIFeatures(ctx, s.Pool, s.Autumn, input.OrganizationID, input.ProjectID, ModelSourceManaged, nil); err != nil {
-		var refused *AIFeaturesError
-		if errors.As(err, &refused) {
+		if refused, ok := errors.AsType[*AIFeaturesError](err); ok {
 			return CreatedFileJob{}, &CreateJobError{Code: refused.Code, Message: refused.Message}
 		}
 		return CreatedFileJob{}, err
 	}
 	if err := nativejob.ValidateLocales(project, input.SourceLocale, input.TargetLocales); err != nil {
-		var locale nativejob.LocaleError
-		if errors.As(err, &locale) {
+		if locale, ok := errors.AsType[nativejob.LocaleError](err); ok {
 			return CreatedFileJob{}, &CreateJobError{Code: locale.Code, Message: locale.Message}
 		}
 		return CreatedFileJob{}, err
@@ -384,8 +382,7 @@ func (s *Store) CreateFileTranslationJob(ctx context.Context, input CreateFileJo
 		return err
 	})
 	if err != nil {
-		var budget nativejob.BudgetError
-		if errors.As(err, &budget) {
+		if budget, ok := errors.AsType[nativejob.BudgetError](err); ok {
 			return CreatedFileJob{}, &CreateJobError{Code: nativejob.BudgetExceededCode, Message: budget.Message}
 		}
 		return CreatedFileJob{}, &CreateJobError{Code: CodeTranslationJobCreate, Message: err.Error()}

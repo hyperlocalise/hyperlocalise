@@ -105,10 +105,8 @@ func (c *HTTPClient) listGlossaryTerms(ctx context.Context, glossaryID int) ([]*
 	for {
 		page, _, err := c.client.Glossaries.ListTerms(ctx, glossaryID, &model.TermsListOptions{
 			OrderBy: "id",
-			ListOptions: model.ListOptions{
-				Limit:  glossaryCSVPageLimit,
-				Offset: offset,
-			},
+			Limit:   glossaryCSVPageLimit,
+			Offset:  offset,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("list glossary terms: %w", err)
@@ -130,10 +128,8 @@ func (c *HTTPClient) listGlossaryConcepts(ctx context.Context, glossaryID int) (
 	for {
 		page, _, err := c.client.Glossaries.ListConcepts(ctx, glossaryID, &model.ConceptsListOptions{
 			OrderBy: "id",
-			ListOptions: model.ListOptions{
-				Limit:  glossaryCSVPageLimit,
-				Offset: offset,
-			},
+			Limit:   glossaryCSVPageLimit,
+			Offset:  offset,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("list glossary concepts: %w", err)

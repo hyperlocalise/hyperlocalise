@@ -22,7 +22,7 @@ items =
     }
 `)
 
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		content = append(content, []byte(fmt.Sprintf("\nmessage%d = Value %d\n    .attr = Attr %d\n", i, i, i))...)
 	}
 
@@ -49,7 +49,7 @@ items =
        *[other] { $count } items
     }
 `)
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		content = append(content, []byte(fmt.Sprintf("\nmessage%d = Value %d\n    .attr = Attr %d\n", i, i, i))...)
 	}
 

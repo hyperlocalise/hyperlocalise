@@ -172,15 +172,16 @@ func lastLine(region string) string {
 }
 
 func (s *mdxPathState) nextTextPath(line string, stack []mdxContainer) string {
-	base := "mdx/root"
+	var base strings.Builder
+	base.WriteString("mdx/root")
 	for _, container := range stack {
-		base += "/jsx/" + container.signature
+		base.WriteString("/jsx/" + container.signature)
 	}
-	base += "/" + mdxLineKind(line)
-	ordinal := s.textOrdinals[base]
-	s.textOrdinals[base] = ordinal + 1
+	base.WriteString("/" + mdxLineKind(line))
+	ordinal := s.textOrdinals[base.String()]
+	s.textOrdinals[base.String()] = ordinal + 1
 	// BOLT OPTIMIZATION: Use string concatenation and strconv.Itoa instead of fmt.Sprintf
-	return base + "/text[" + strconv.Itoa(ordinal) + "]"
+	return base.String() + "/text[" + strconv.Itoa(ordinal) + "]"
 }
 
 func mdxLineKind(line string) string {
@@ -234,7 +235,7 @@ func mdxParseContainerLiteral(literal string) (mdxContainer, bool, bool, bool) {
 	sb.Grow(len(name) + 2 + 12)
 	sb.WriteString(name)
 	sb.WriteByte('[')
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		b := sum[i]
 		sb.WriteByte(hexDigitsLower[b>>4])
 		sb.WriteByte(hexDigitsLower[b&0x0f])
@@ -259,8 +260,8 @@ func isMDXESMStatement(trimmed string) bool {
 	if trimmed == "" {
 		return false
 	}
-	if strings.HasPrefix(trimmed, "import ") {
-		rest := strings.TrimSpace(strings.TrimPrefix(trimmed, "import "))
+	if after, ok := strings.CutPrefix(trimmed, "import "); ok {
+		rest := strings.TrimSpace(after)
 		return strings.HasPrefix(rest, "\"") || strings.HasPrefix(rest, "'") || strings.Contains(rest, " from ")
 	}
 	if !strings.HasPrefix(trimmed, "export ") {
