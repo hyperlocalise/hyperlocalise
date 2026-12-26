@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { observable } from "mobx";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { renderWithIntl } from "@/packages/render-with-intl";
 import type {
+  ContentEditorSegment,
   ContentEditorSegmentComment,
   ContentEditorSegmentCommentInput,
 } from "@/packages/strings/describing-strings/string-types";
@@ -213,10 +214,13 @@ describe("comment threads", () => {
   const upload = vi.fn();
   const imagesFor = vi.fn(() => ({ upload }));
 
+  const following = { list: vi.fn(async () => [] as string[]), set: vi.fn(async () => {}) };
+
   function renderThread(
     comment: Partial<ContentEditorSegmentComment>,
     canAddComment = true,
     targetLocale?: string,
+    segment?: ContentEditorSegment,
   ) {
     const root = {
       id: "thread_1",
@@ -233,11 +237,12 @@ describe("comment threads", () => {
           mentions: { search: async () => ({ users: [], issues: [] }) },
           onReopenComment,
           imagesFor,
+          following,
           canResolve: (thread) => thread.canResolve === true,
         }}
       >
         <ContentEditorEditorCommentsSection
-          segment={createCatEditorCommentsSegment({ comments: [root] })}
+          segment={segment ?? createCatEditorCommentsSegment({ comments: [root] })}
           isLoading={false}
           canAddComment={canAddComment}
           supportsIssueComments={false}
@@ -280,6 +285,63 @@ describe("comment threads", () => {
     expect(onReopenComment).toHaveBeenCalledWith(expect.any(String), "thread_1", {
       targetLocale: "fr",
     });
+  });
+
+  it("lets someone who can only read follow a thread and leave it again", async () => {
+    renderThread({ canResolve: false }, false, "de");
+    await userEvent.click(await screen.findByRole("button", { name: "Follow" }));
+    expect(following.list).toHaveBeenLastCalledWith(expect.any(String), { targetLocale: "de" });
+    expect(following.set).toHaveBeenLastCalledWith(expect.any(String), "thread_1", true, {
+      targetLocale: "de",
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Unfollow" }));
+    expect(following.set).toHaveBeenLastCalledWith(expect.any(String), "thread_1", false, {
+      targetLocale: "de",
+    });
+    expect(await screen.findByRole("button", { name: "Follow" })).toBeInTheDocument();
+  });
+
+  it("takes the change back and says so when it can't be saved", async () => {
+    following.list.mockResolvedValueOnce(["thread_1"]);
+    following.set.mockRejectedValueOnce(new Error("offline"));
+    renderThread({});
+    await userEvent.click(await screen.findByRole("button", { name: "Unfollow" }));
+    expect(await screen.findByText("Couldn't unfollow the thread. Try again.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Unfollow" })).toBeInTheDocument();
+  });
+
+  it("offers no Follow on a resolved thread, or when it is not known who follows", async () => {
+    renderThread({ resolvedAt: "2026-01-01T00:00:00.000Z" });
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: "Follow" })).not.toBeInTheDocument();
+    cleanup();
+    following.list.mockRejectedValueOnce(new Error("not found"));
+    renderThread({});
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: "Follow" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reply" })).toBeInTheDocument();
+  });
+
+  it("asks again when a comment arrives, as writing in a thread follows it", async () => {
+    const root = { id: "thread_1", type: "comment", text: "Which cart?" } as const;
+    const store = observable(
+      { comments: [root] as unknown as ContentEditorSegmentComment[] },
+      undefined,
+      { deep: false },
+    );
+    const segment = Object.defineProperty(createCatEditorCommentsSegment(), "comments", {
+      get: () => store.comments,
+    });
+    renderThread({}, true, undefined, segment);
+    expect(await screen.findByRole("button", { name: "Follow" })).toBeInTheDocument();
+    following.list.mockResolvedValueOnce(["thread_1"]);
+    act(() => {
+      store.comments = [
+        ...store.comments,
+        { ...root, id: "reply_1", parentId: "thread_1" } as unknown as ContentEditorSegmentComment,
+      ];
+    });
+    expect(await screen.findByRole("button", { name: "Unfollow" })).toBeInTheDocument();
   });
 
   it("sends a comment that is only a picture, once it is uploaded", async () => {

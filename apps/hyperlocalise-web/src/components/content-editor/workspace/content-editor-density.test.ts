@@ -23,6 +23,7 @@ import {
   readContentEditorDensity,
   readContentEditorOneLine,
   readContentEditorSegmentNumbers,
+  readContentEditorContextNotes,
   readContentEditorScreenshotColumn,
   readContentEditorTextSize,
   readContentEditorTmMatchColumn,
@@ -84,6 +85,18 @@ describe("content editor density", () => {
 
     ui.setShowScreenshotColumn(false);
     expect(new ContentEditorWorkspaceUiStore().showScreenshotColumn).toBe(false);
+  });
+
+  it("hides context notes by default and remembers turning them on", () => {
+    const ui = new ContentEditorWorkspaceUiStore();
+    expect(ui.showContextNotes).toBe(false);
+
+    ui.setShowContextNotes(true);
+    expect(readContentEditorContextNotes()).toBe(true);
+    expect(new ContentEditorWorkspaceUiStore().showContextNotes).toBe(true);
+
+    ui.setShowContextNotes(false);
+    expect(new ContentEditorWorkspaceUiStore().showContextNotes).toBe(false);
   });
 
   it("shows the Match % column by default and remembers turning it off", () => {
@@ -149,6 +162,9 @@ describe("content editor density", () => {
 
   it("estimates one-line rows exactly and leaves room for a wrap otherwise", () => {
     expect(sideBySideRowEstimate("compact", true)).toBe(SIDE_BY_SIDE_ROW_HEIGHT.compact);
+    expect(sideBySideRowEstimate("compact", true, 150, true)).toBe(
+      sideBySideRowEstimate("compact", true, 150) + 26,
+    );
     expect(sideBySideRowEstimate("comfortable", true)).toBe(SIDE_BY_SIDE_ROW_HEIGHT.comfortable);
     expect(sideBySideRowEstimate("compact", false)).toBeGreaterThan(
       SIDE_BY_SIDE_ROW_HEIGHT.compact,

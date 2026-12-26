@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { contentLang, needsLargerText } from "@/lib/i18n/content-language";
-import { LockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
+import { formatLockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
 import { LockedIcon, LockedMark, LockedNote } from "@/components/ui/locked";
 import { PadlockIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
 import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
@@ -152,6 +152,7 @@ import {
   sideBySideGrid,
   sideBySideMatchAreaClassName,
 } from "@/packages/content-editor/editing-side-by-side/columns";
+import { RowContextNote } from "@/packages/content-editor/describing-keys/row-context-note";
 import {
   StringScreenshotThumbnail,
   type StringScreenshot,
@@ -331,6 +332,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   tmMatchPercent,
   showScreenshot = false,
   screenshot,
+  showContextNote = false,
   translationsToCompare,
   completion,
   upgradeButton,
@@ -393,6 +395,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   showScreenshot?: boolean;
   /** Where this string appears, when it has a screenshot. */
   screenshot?: StringScreenshot;
+  /** Shows the string's context note under its source. */
+  showContextNote?: boolean;
   /**
    * The forms of a plural stored as a key per form (Android `<plurals>`), shown in this one
    * row. `segment` is then the form being edited.
@@ -984,11 +988,6 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     (showReviewActions && Boolean(onSaveDraft)) ||
     showToolbarLockToggle ||
     Boolean(compactAiItem);
-  const lockedReason = segment.isLocked
-    ? contentEditorLockedStringMessages.lockedBanner
-    : segment.sourceReviewPending
-      ? contentEditorSourceReviewMessages.banner
-      : contentEditorOutsideTaskMessages.banner;
   // An empty string that can't be translated says so, and doesn't invite a click.
   const emptyReadOnlyMessage = segment.isLocked
     ? contentEditorLockedStringMessages.locked
@@ -997,12 +996,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       : segment.outsideTask
         ? contentEditorOutsideTaskMessages.badge
         : sideBySideMessages.noTranslation;
-  const lockReason = isReadOnly ? <LockedStringReason segment={segment} /> : null;
+  const lockReason = isReadOnly
+    ? formatLockedStringReason(intl, segment, canEdit && Boolean(onToggleLocked))
+    : null;
   // Compact marks the row with a padlock. Opening the row says why in a note that floats, so the
   // row keeps its height.
-  const compactLock = isReadOnly ? (
-    <LockedMark kind="locked" reason={intl.formatMessage(lockedReason)} />
-  ) : null;
+  const compactLock = lockReason ? <LockedMark kind="locked" reason={lockReason} /> : null;
   const unlockButton =
     segment.isLocked && showLockToggle && onToggleLocked ? (
       <ContentEditorSegmentLockToggle
@@ -1154,6 +1153,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       : null;
   // Comfortable shows it right under the text box, above the suggestions and Approve.
   const showChangesUnderEditor = !pluralForms && canEdit && !isLockedTextTarget;
+  // Read only when it shows, so that a row without it does not draw again for a changed note.
+  const note = showContextNote ? segment.contextLabel?.trim() : undefined;
+  // Compact cuts it to one line in the open row too, which keeps its height.
+  const contextNote = note ? (
+    <RowContextNote note={note} lineClamp={isCompact ? 1 : isFocused ? 6 : 2} />
+  ) : null;
   const grid = sideBySideGrid({
     compact: isCompact,
     selection: Boolean(onCheckedChange),
@@ -1300,41 +1305,44 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             </button>
           ) : isCompact ? (
             <>
-              <Tooltip>
-                <TooltipTrigger render={<Row spacing="1u" alignY="start" />}>
-                  <Text
-                    size="editor"
-                    minWidth="0"
-                    flexSize="grow"
-                    dir={pluralSourceForms ? undefined : "auto"}
-                    lang={contentLang(segment.sourceLocale)}
-                    breakBehavior="word"
-                    wrapStyle="pretty"
-                    data-slot={SEGMENT_TEXT_SLOT}
-                  >
-                    <ContentEditorChangedSource
-                      segmentId={segment.id}
-                      sourceLocale={segment.sourceLocale}
-                      targetLocale={segment.targetLocale}
+              <Rows spacing="0.25u">
+                <Tooltip>
+                  <TooltipTrigger render={<Row spacing="1u" alignY="start" />}>
+                    <Text
+                      size="editor"
+                      minWidth="0"
+                      flexSize="grow"
+                      dir={pluralSourceForms ? undefined : "auto"}
+                      lang={contentLang(segment.sourceLocale)}
+                      breakBehavior="word"
+                      wrapStyle="pretty"
+                      data-slot={SEGMENT_TEXT_SLOT}
                     >
-                      {pluralSourceForms ?? (
-                        <ContentEditorMessagePreview
-                          message={segment.sourceText}
-                          locale={segment.sourceLocale}
-                          placeholderPatterns={segment.placeholderPatterns}
-                          companionMessage={segment.targetText}
-                          translations={translationsToCompare}
-                          highlightTokens={glossarySourceTerms}
-                          highlightStatus="glossary"
-                          highlightWholeTerm
-                        />
-                      )}
-                    </ContentEditorChangedSource>
-                  </Text>
-                  {occurrenceBadge}
-                </TooltipTrigger>
-                <TooltipContent>{segment.key}</TooltipContent>
-              </Tooltip>
+                      <ContentEditorChangedSource
+                        segmentId={segment.id}
+                        sourceLocale={segment.sourceLocale}
+                        targetLocale={segment.targetLocale}
+                      >
+                        {pluralSourceForms ?? (
+                          <ContentEditorMessagePreview
+                            message={segment.sourceText}
+                            locale={segment.sourceLocale}
+                            placeholderPatterns={segment.placeholderPatterns}
+                            companionMessage={segment.targetText}
+                            translations={translationsToCompare}
+                            highlightTokens={glossarySourceTerms}
+                            highlightStatus="glossary"
+                            highlightWholeTerm
+                          />
+                        )}
+                      </ContentEditorChangedSource>
+                    </Text>
+                    {occurrenceBadge}
+                  </TooltipTrigger>
+                  <TooltipContent>{segment.key}</TooltipContent>
+                </Tooltip>
+                {contextNote}
+              </Rows>
               {/* Always shown, so a row is as tall before and after it is opened. */}
               <ContentEditorSegmentKeyMeta
                 segmentKey={segment.key}
@@ -1375,6 +1383,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     )}
                   </ContentEditorChangedSource>
                 </Text>
+                {contextNote}
               </Box>
               <div className={cn(CELL_FOOTER_CLASS_NAME, "@container/source-footer relative")}>
                 {sourceMeta}
@@ -1386,6 +1395,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           )}
           {isAssetSegment ? (
             <>
+              {contextNote}
               <ContentEditorSegmentKeyMeta
                 segmentKey={segment.key}
                 sourcePath={segment.sourcePath}

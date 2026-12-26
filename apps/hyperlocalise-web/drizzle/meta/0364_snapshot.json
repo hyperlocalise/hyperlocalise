@@ -1,5 +1,5 @@
 {
-  "id": "a137c756-9354-4376-9177-bfdb7a06acec",
+  "id": "f2586ef0-e963-4b6c-ab3f-991009a86d03",
   "prevId": "0eb0f57a-a98b-463c-93b0-13685c0272a9",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -29362,6 +29355,95 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.project_translation_comment_followers": {
+      "name": "project_translation_comment_followers",
+      "schema": "",
+      "columns": {
+        "comment_id": {
+          "name": "comment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "following": {
+          "name": "following",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_project_translation_comment_followers_user": {
+          "name": "idx_project_translation_comment_followers_user",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "project_translation_comment_followers_comment_id_project_translation_comments_id_fk": {
+          "name": "project_translation_comment_followers_comment_id_project_translation_comments_id_fk",
+          "tableFrom": "project_translation_comment_followers",
+          "tableTo": "project_translation_comments",
+          "columnsFrom": [
+            "comment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "project_translation_comment_followers_user_id_users_id_fk": {
+          "name": "project_translation_comment_followers_user_id_users_id_fk",
+          "tableFrom": "project_translation_comment_followers",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "project_translation_comment_followers_comment_id_user_id_pk": {
+          "name": "project_translation_comment_followers_comment_id_user_id_pk",
+          "columns": [
+            "comment_id",
+            "user_id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

@@ -1202,6 +1202,41 @@ export function useContentEditorMutations(input: {
     }
   };
 
+  /** Following is per person, so it is not in the comments that everyone on the file shares. */
+  const listFollowedThreads = async (externalStringId: string, targetLocale?: string) => {
+    if (!input.goSvcClient) {
+      return [];
+    }
+    const { sourcePath } = resolveCatMutationFileIdentity(input, externalStringId, intl);
+    return input.goSvcClient.cat.followedThreads(
+      input.organizationSlug,
+      input.projectId,
+      externalStringId,
+      { sourcePath, targetLocale: targetLocale ?? input.targetLocale },
+      catOptions,
+    );
+  };
+
+  const setThreadFollowed = async (target: {
+    externalStringId: string;
+    externalCommentId: string;
+    following: boolean;
+    targetLocale?: string;
+  }) => {
+    if (!input.goSvcClient) {
+      throw new Error("thread_follow_failed");
+    }
+    const { sourcePath } = resolveCatMutationFileIdentity(input, target.externalStringId, intl);
+    await input.goSvcClient.cat.setThreadFollowed(
+      input.organizationSlug,
+      input.projectId,
+      target.externalCommentId,
+      target.following,
+      { sourcePath, targetLocale: target.targetLocale ?? input.targetLocale },
+      catOptions,
+    );
+  };
+
   const resolveCommentMutation = useMutation({
     ...editOptions,
     mutationFn: async (mutationInput: {
@@ -2359,6 +2394,8 @@ export function useContentEditorMutations(input: {
     commentMutation,
     postComment,
     uploadCommentImage,
+    listFollowedThreads,
+    setThreadFollowed,
     resolveCommentMutation,
     resolveComment,
     regenerateImageMutation,

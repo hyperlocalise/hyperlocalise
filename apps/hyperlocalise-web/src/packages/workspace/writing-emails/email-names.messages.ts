@@ -121,6 +121,12 @@ export const emailNameMessages = defineMessages({
     id: "9KW/pxQAcj",
     description: "Name of the notification email people get when there is a new comment",
   },
+  commentResolved: {
+    defaultMessage: "Comments resolved",
+    id: "zp8U1TiOgm",
+    description:
+      "Name of the notification email people get when someone resolves a comment thread they follow",
+  },
   assigned: {
     defaultMessage: "Query assigned",
     id: "cjZ6PLO1p+",

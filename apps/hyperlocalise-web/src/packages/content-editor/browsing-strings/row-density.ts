@@ -43,6 +43,10 @@ const TEXT_LINE_HEIGHT: Record<ContentEditorDensity, number> = {
   compact: 18,
 };
 
+/** A context note of one line, with the gap above it. Its text is 16px high at 100%. */
+const CONTEXT_NOTE_LINE_HEIGHT = 16;
+const CONTEXT_NOTE_GAP = 2;
+
 /** What larger text (`textSize` in percent) adds to this many lines. */
 function extraTextHeight(density: ContentEditorDensity, textSize: number, lines: number) {
   return (TEXT_LINE_HEIGHT[density] * lines * (textSize - 100)) / 100;
@@ -58,14 +62,18 @@ const SIDE_BY_SIDE_WRAPPED_LINE_ALLOWANCE: Record<ContentEditorDensity, number> 
  * First height estimate for a side-by-side row. With One line per segment on, every
  * row that isn't open is exactly one line, so the one-line height is exact; with it
  * off, long strings wrap and the virtualizer corrects the estimate as rows are measured.
+ * Context notes count as if every string had one, so that rows without one correct it too.
  */
 export function sideBySideRowEstimate(
   density: ContentEditorDensity,
   oneLine: boolean,
   textSize = 100,
+  contextNotes = false,
 ) {
   const oneLineHeight =
-    SIDE_BY_SIDE_ROW_HEIGHT[density] + extraTextHeight(density, textSize, oneLine ? 1 : 2);
+    SIDE_BY_SIDE_ROW_HEIGHT[density] +
+    extraTextHeight(density, textSize, oneLine ? 1 : 2) +
+    (contextNotes ? CONTEXT_NOTE_GAP + (CONTEXT_NOTE_LINE_HEIGHT * textSize) / 100 : 0);
   return oneLine
     ? oneLineHeight
     : oneLineHeight +

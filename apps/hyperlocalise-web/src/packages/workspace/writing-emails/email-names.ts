@@ -43,7 +43,7 @@ export const EMAIL_GROUPS = [
   {
     id: "mentions",
     title: messages.groupMentions,
-    types: ["mentioned", "comment"],
+    types: ["mentioned", "comment", "comment_resolved"],
   },
   {
     id: "queries",
@@ -101,6 +101,7 @@ export const EMAIL_NAMES: Record<EmailType, MessageDescriptor> = {
   approval_due_soon: messages.approvalDueSoon,
   mentioned: messages.mentioned,
   comment: messages.comment,
+  comment_resolved: messages.commentResolved,
   assigned: messages.assigned,
   assignee_changed: messages.assigneeChanged,
   status_changed: messages.statusChanged,

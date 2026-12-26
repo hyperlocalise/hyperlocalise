@@ -39,6 +39,7 @@ export type EmailVariable = "recipient" | "title" | "actor" | "project" | "due" 
 const TYPES_WITH_ACTOR: ReadonlySet<IssueNotificationType> = new Set([
   "mentioned",
   "comment",
+  "comment_resolved",
   "assigned",
   "assignee_changed",
   "status_changed",

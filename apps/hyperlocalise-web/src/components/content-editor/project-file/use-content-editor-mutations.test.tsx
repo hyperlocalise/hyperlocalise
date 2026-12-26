@@ -2128,6 +2128,30 @@ describe("useContentEditorMutations optimistic queue rows", () => {
       await expect(upload()).rejects.toThrow("image_too_large");
     });
 
+    it("follows a thread in the file and language of its comment", async () => {
+      const followedThreads = vi.fn().mockResolvedValue(["thread-1"]);
+      const setThreadFollowed = vi.fn().mockResolvedValue(undefined);
+      Object.assign(rest, { followedThreads, setThreadFollowed });
+      const { result } = renderLive("live");
+      const { sourcePath, targetLocale } = contentEditorApiTestContext;
+      await expect(result.current.listFollowedThreads("segment-1")).resolves.toEqual(["thread-1"]);
+      expect(followedThreads.mock.lastCall!.slice(2, 4)).toEqual([
+        "segment-1",
+        { sourcePath, targetLocale },
+      ]);
+      await result.current.setThreadFollowed({
+        externalStringId: "segment-1",
+        externalCommentId: "thread-1",
+        following: true,
+        targetLocale: "de-DE",
+      });
+      expect(setThreadFollowed.mock.lastCall!.slice(2, 5)).toEqual([
+        "thread-1",
+        true,
+        { sourcePath, targetLocale: "de-DE" },
+      ]);
+    });
+
     it("refuses a document's paragraph that the server refused or did not answer", async () => {
       const { result } = renderLive("live");
       const saveParagraph = () =>

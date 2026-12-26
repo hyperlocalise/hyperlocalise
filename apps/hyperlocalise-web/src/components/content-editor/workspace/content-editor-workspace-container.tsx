@@ -72,6 +72,10 @@ import {
   ContentEditorRowPreferencesSync,
   ContentEditorTextSizeShortcuts,
 } from "./content-editor-row-preferences";
+import {
+  ContentEditorLastStringSync,
+  type ContentEditorLastStringInput,
+} from "./content-editor-last-string-sync";
 import { ContentEditorFirstStrings } from "./content-editor-first-strings";
 import { ContentEditorTipsSync } from "./content-editor-tips-sync";
 import {
@@ -152,6 +156,8 @@ export interface ContentEditorWorkspaceContainerProps {
   findReplace?: ContentEditorFindReplaceHandlers;
   /** Stable identity for the open file/locale. Changing this resets workspace data only. */
   fileScopeKey?: string;
+  /** Opens the file on the string that was open last. Left out where nothing is remembered. */
+  lastString?: ContentEditorLastStringInput;
 }
 
 const ContentEditorWorkspaceContainerObserver = observer(
@@ -206,6 +212,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
     isImportingBilingualFile = false,
     findReplace,
     fileScopeKey,
+    lastString,
   }: ContentEditorWorkspaceContainerProps & { store: ContentEditorWorkspaceOrchestrator }) {
     const userPreferences = useOptionalUserPreferences();
     const controller = useContentEditorWorkspaceRuntime({
@@ -378,6 +385,9 @@ const ContentEditorWorkspaceContainerObserver = observer(
           snapshot={queueSnapshot ?? null}
           initialSegmentKeyOrId={initialSegmentKeyOrId}
         />
+        {lastString ? (
+          <ContentEditorLastStringSync {...lastString} fileScopeKey={fileScopeKey} />
+        ) : null}
         {lazySegment ? (
           <ContentEditorWorkspaceLazySegmentSync
             {...lazySegment}

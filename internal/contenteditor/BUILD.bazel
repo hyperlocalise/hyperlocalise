@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "contenteditor",
     srcs = [
+        "comment-follows.go",
         "comment-threads.go",
         "dictionary.go",
         "dictionary-projects.go",

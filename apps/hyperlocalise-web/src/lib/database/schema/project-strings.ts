@@ -21,6 +21,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -415,5 +416,30 @@ export const projectTranslationComments = pgTable(
       foreignColumns: [table.id],
       name: "project_translation_comments_parent_id_fk",
     }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * What someone chose for a string comment thread, by its root comment. Whoever writes in a thread or
+ * is mentioned in it follows it without a row here: `following` is false for those who left it.
+ */
+export const projectTranslationCommentFollowers = pgTable(
+  "project_translation_comment_followers",
+  {
+    commentId: uuid("comment_id")
+      .notNull()
+      .references(() => projectTranslationComments.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    following: boolean("following").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    primaryKey({ columns: [table.commentId, table.userId] }),
+    index("idx_project_translation_comment_followers_user").on(table.userId),
   ],
 );
