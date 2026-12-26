@@ -205,6 +205,11 @@ func TestOverviewRoutes(t *testing.T) {
 			"job_"+scope.ProjectID+"_open", scope.OrganizationID, scope.ProjectID)
 		require.NoError(t, err)
 
+		_, err = scope.Pool.Exec(t.Context(), `
+            update projects set source_locale = 'en-US', target_locales = '["fr-FR","de-DE","ja-JP"]'::jsonb
+            where id = $1`, scope.ProjectID)
+		require.NoError(t, err)
+
 		rec := overviewRequest(api, scope, scope.OrgPath("/overview/projects"))
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		var body struct {
@@ -218,6 +223,8 @@ func TestOverviewRoutes(t *testing.T) {
 		require.Equal(t, description, *body.Projects[0].Description)
 		require.JSONEq(t, icon, string(body.Projects[0].Icon))
 		require.GreaterOrEqual(t, body.Projects[0].OpenCount, 1)
+		require.Equal(t, "en-US", *body.Projects[0].SourceLocale)
+		require.Equal(t, []string{"fr-FR", "de-DE", "ja-JP"}, body.Projects[0].TargetLocales)
 	})
 
 	t.Run("loads extras for materialized projects beyond the preview limit", func(t *testing.T) {
@@ -282,6 +289,8 @@ func TestOverviewRoutes(t *testing.T) {
 		}
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 
+		// The page reads the length of this list, so it is never null.
+		require.NotContains(t, rec.Body.String(), `"targetLocales":null`)
 		byID := make(map[string]overviewProjectItem, len(body.Projects))
 		for _, project := range body.Projects {
 			byID[project.ID] = project
