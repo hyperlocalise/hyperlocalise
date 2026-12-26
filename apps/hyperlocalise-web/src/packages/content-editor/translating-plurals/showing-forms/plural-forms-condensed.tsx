@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { switchLetterCaseOnKey } from "@/packages/content-editor/writing-translations/letter-case-textarea";
 import { contentLang } from "@/lib/i18n/content-language";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
@@ -214,6 +215,7 @@ export function ContentEditorPluralFormsCondensed({
                   aria-describedby={showFindings ? findingsId : undefined}
                   placeholder={formatPluralFormExample(intl, form)}
                   onChange={(event) => state.setFormValue(form.key, event.target.value)}
+                  onKeyDown={(event) => switchLetterCaseOnKey(event, { locale: state.locale })}
                   className={cn(
                     "block field-sizing-content min-h-(--editor-line-height) min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
                     status === "error" && "outline-destructive",

@@ -145,6 +145,11 @@
               "who": "Translator"
             },
             {
+              "id": "editor.type.case",
+              "title": "Switch between small and capital letters with one key",
+              "who": "Translator"
+            },
+            {
               "id": "editor.type.dictate",
               "title": "Speak a translation instead of typing it",
               "who": "Translator"
