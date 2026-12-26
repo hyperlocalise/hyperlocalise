@@ -50,19 +50,35 @@ class FigmaNode extends WithPluginData {
   }
 }
 
+/** Every letter is as wide as the next in this Figma, so a test can say what fits. */
+export const CHARACTER_WIDTH = 8;
+const LINE_HEIGHT = 16;
+
 export class FigmaText extends FigmaNode {
   visible = true;
   locked = false;
   readonly hasMissingFont = false;
   readonly fontName = { family: "Inter", style: "Regular" };
-  readonly textAutoResize = "WIDTH_AND_HEIGHT";
-  readonly absoluteBoundingBox = null;
-  readonly absoluteRenderBounds = null;
+  /** How wide the layer's box is, in pixels. Without a width, the box grows with its text. */
+  width: number | null = null;
   constructor(
     public characters: string,
     name = characters,
   ) {
     super("TEXT", name);
+  }
+  get textAutoResize() {
+    return this.width === null ? "WIDTH_AND_HEIGHT" : "NONE";
+  }
+  get absoluteBoundingBox() {
+    return { x: 0, y: 0, width: this.width ?? this.textWidth, height: LINE_HEIGHT };
+  }
+  /** What is drawn, on one line. It can stick out of a box with a fixed width. */
+  get absoluteRenderBounds() {
+    return { x: 0, y: 0, width: this.textWidth, height: LINE_HEIGHT };
+  }
+  private get textWidth() {
+    return Array.from(this.characters).length * CHARACTER_WIDTH;
   }
   getRangeAllFontNames() {
     return [this.fontName];
@@ -70,6 +86,7 @@ export class FigmaText extends FigmaNode {
   /** Copying a layer, or a frame around it, copies the plugin's notes on it. */
   clone(): FigmaText {
     const copy = new FigmaText(this.characters, this.name);
+    copy.width = this.width;
     copy.pluginData = new Map(this.pluginData);
     return copy;
   }

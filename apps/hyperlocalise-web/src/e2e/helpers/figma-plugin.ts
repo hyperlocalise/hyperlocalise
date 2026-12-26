@@ -25,7 +25,12 @@ import {
   pullFigmaSourcePage,
   pullFigmaTranslations,
 } from "../../../../figma-plugin/src/hyperlocalise-client";
+import { summarizeLanguageStatus } from "../../../../figma-plugin/src/language-status";
 import { pickTranslationsForLocale } from "../../../../figma-plugin/src/locale-map";
+import {
+  DEFAULT_PSEUDO_OPTIONS,
+  type PseudoOptions,
+} from "../../../../figma-plugin/src/pseudo-localize";
 import { selectedPagesShowSourceLocale } from "../../../../figma-plugin/src/settings";
 import {
   DEFAULT_UPLOAD_OPTIONS,
@@ -59,6 +64,16 @@ export function openFigmaPlugin(
       { type: "extract", pageId: page.id, preserveFormatting: false, uploadOptions },
       "extracted",
     );
+  }
+
+  /** Where each language of the project stands on each of these pages. */
+  async function readLocales(pages: FigmaPage[]) {
+    const { locales } = await fetchFigmaLocaleStatusesFromApi({
+      ...connection,
+      fileKey: file.fileKey,
+      pageIds: pages.map(({ id }) => id),
+    });
+    return locales;
   }
 
   return {
@@ -120,13 +135,41 @@ export function openFigmaPlugin(
 
     /** Where a language stands on each of these pages. */
     async statuses(pages: FigmaPage[], locale: string) {
-      const { locales } = await fetchFigmaLocaleStatusesFromApi({
-        ...connection,
-        fileKey: file.fileKey,
-        pageIds: pages.map(({ id }) => id),
-      });
+      const locales = await readLocales(pages);
       const found = locales.find((entry) => entry.locale === locale)?.pages ?? [];
       return pages.map(({ id }) => found.find((page) => page.pageId === id)?.status);
+    },
+
+    /** What the plugin's list of languages says for these selected pages, by language. */
+    async languages(pages: FigmaPage[]) {
+      const pageIds = pages.map(({ id }) => id);
+      const locales = await readLocales(pages);
+      return Object.fromEntries(
+        locales.map((entry) => [entry.locale, summarizeLanguageStatus(entry, pageIds).label]),
+      );
+    },
+
+    /**
+     * Writes accented, longer text onto a copy of a page. Returns the copy, and the names of the
+     * layers whose text no longer fits.
+     */
+    async pseudoLocalize(page: FigmaPage, options: Partial<PseudoOptions> = {}) {
+      const { copyPageName, count, overflowNodeIds } = await askFigma(
+        file,
+        {
+          type: "pseudo-localize",
+          pageId: page.id,
+          sourceLocale,
+          options: { ...DEFAULT_PSEUDO_OPTIONS, ...options },
+          sampleValues: {},
+        },
+        "pseudo-localized",
+      );
+      return {
+        copy: file.pages().find(({ name }) => name === copyPageName)!,
+        count,
+        tooLong: overflowNodeIds.map((id) => file.find(id)?.name),
+      };
     },
 
     /** Writes a language onto a page, or onto a copy of it, and returns the page it wrote to. */

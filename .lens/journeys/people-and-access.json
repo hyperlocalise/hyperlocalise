@@ -225,7 +225,16 @@
               "id": "people.role.why",
               "title": "See that something is locked, and who can change it",
               "who": "Translator",
-              "missing": "No test yet."
+              "bugs": [
+                {
+                  "ticket": "HL-2523",
+                  "title": "Reviewers see load errors and connected services as not connected on Integrations"
+                },
+                {
+                  "ticket": "HL-2524",
+                  "title": "A locked string tells translators to unlock it, which they can't"
+                }
+              ]
             }
           ]
         },
@@ -259,8 +268,7 @@
         {
           "id": "people.sso",
           "title": "Set up company sign-in and user sync yourself",
-          "who": "Manager",
-          "missing": "No test yet."
+          "who": "Admin"
         }
       ]
     },

@@ -15,6 +15,12 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
+import { lockedMessages } from "@/components/ui/locked.messages";
+import { dictionaryHeaderMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-header.messages";
+import { dictionaryWordFormMessages } from "@/packages/dictionaries/adding-words/dictionary-word-form.messages";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { gitlabServerConnectionPanelMessages as gitlabMessages } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel.messages";
+import { contentEditorLockedStringMessages as lockMessages } from "@/packages/strings/describing-strings/locked-string.messages";
 import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
 import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
 import { db, schema } from "@/lib/database/client";
@@ -32,9 +38,24 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import {
+  chooseStringAction,
+  editorRow,
+  openContentEditor,
+  openRow,
+  provisionEditorFixture,
+  readTranslations,
+  SAVED,
+  seedTaskForFile,
+  signInMember,
+} from "../helpers/content-editor-fixture";
+import { openDictionary, seedDictionary } from "../helpers/dictionary-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
+import { provisionGitLabSync } from "../helpers/gitlab-fixture";
 import { localIds } from "../helpers/library-fixture";
 import { type GoSvcMethod, openMembersPage, orgRequest, readMembership } from "../helpers/members";
+import { trySaveTranslationAs } from "../helpers/person-task-fixture";
+import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const ADMIN_ONLY_SETTINGS = [
@@ -279,4 +300,113 @@ describe("role-based access", () => {
     // One comparison of the whole table, so a failure lists every row that is wrong at once.
     expect(outcomes).toEqual(expected);
   }, 420_000);
+
+  // @journey people.role > people.role.why
+  it("says that a connection and a dictionary are view only, and who can change them", async () => {
+    const { page, identity, project } = await provisionGitLabSync(getE2ePage(), {
+      "locales/en.json": "{}\n",
+    });
+    const dictionary = await seedDictionary(project.organizationId, {
+      words: [{ locale: "fr-FR", word: "panier" }],
+      projects: [project],
+    });
+    // Developers see what is connected, and may not change it.
+    await signInMember(page, identity, "developer");
+    const viewOnly = (whoCanChangeIt: string) =>
+      `${uiText(lockedMessages.viewOnlyTitle)} ${whoCanChangeIt}`;
+
+    // A service nobody connected says who could, in place of the button.
+    await openIntegrations(page, identity);
+    const zendesk = serviceRow(page, "Zendesk");
+    await zendesk.row
+      .getByText(uiText(integrationRowMessages.adminsCanConnect), { exact: true })
+      .waitFor({ state: "visible", timeout: 30_000 });
+    expect(await zendesk.row.getByRole("button").count()).toBe(0);
+
+    // A connected one opens, with its values and nothing to change them with.
+    const gitlab = serviceRow(page, uiText(gitlabMessages.name));
+    await gitlab.row
+      .getByRole("button", { name: uiText(integrationRowMessages.viewOnly), exact: true })
+      .click({ timeout: 30_000 });
+    await gitlab.settings
+      .locator('[data-slot="locked-note"]')
+      .filter({ hasText: viewOnly(uiText(integrationRowMessages.askToChange)) })
+      .waitFor({ state: "visible", timeout: 30_000 });
+    for (const message of [gitlabMessages.addConnection, gitlabMessages.disconnect]) {
+      expect(await gitlab.settings.getByRole("button", { name: uiText(message) }).count()).toBe(0);
+    }
+    expect(await gitlab.settings.getByRole("textbox").count()).toBe(0);
+
+    await openDictionary(page, project.organizationSlug, dictionary.id);
+    await page
+      .locator('[data-slot="locked-note"]')
+      .filter({ hasText: viewOnly(uiText(dictionaryHeaderMessages.viewOnly)) })
+      .waitFor({ state: "visible", timeout: 30_000 });
+    await page.getByText("panier", { exact: true }).waitFor({ state: "visible" });
+    expect(
+      await page.getByRole("button", { name: uiText(dictionaryWordFormMessages.addWord) }).count(),
+    ).toBe(0);
+  }, 300_000);
+
+  // @journey people.role > people.role.why
+  it("shows a translator who locked a string and when, and lets only a manager unlock it", async () => {
+    const page = getE2ePage();
+    await page.context().clearCookies();
+    const admin = await loginAsAdmin(page);
+    const { project, file } = await provisionEditorFixture(admin, [
+      { key: "terms", sourceText: "Sales terms", text: "Conditions de vente" },
+      { key: "cart", sourceText: "Your cart" },
+    ]);
+    const manager = await signInMember(page, admin, "localization_manager", {
+      firstName: "Mai",
+      lastName: "Tran",
+    });
+    await openContentEditor(page, project, file.sourcePath);
+    const row = editorRow(page, "Sales terms");
+    await openRow(row);
+    await chooseStringAction(page, row, lockMessages.lock);
+    const unlock = row.getByRole("button", {
+      name: uiText(lockMessages.unlockTooltip),
+      exact: true,
+    });
+    await unlock.waitFor({ state: "visible", timeout: SAVED.timeout });
+
+    const translator = await signInMember(page, admin, "translator");
+    // A translator changes only the strings an open task of theirs gives them.
+    await seedTaskForFile(project, translator.userId, file);
+    await openContentEditor(page, project, file.sourcePath);
+    await openRow(row);
+    const today = await page.evaluate(() =>
+      new Intl.DateTimeFormat(document.documentElement.lang, {
+        month: "short",
+        day: "numeric",
+      }).format(new Date()),
+    );
+    const reason = uiText(lockMessages.lockedBy, { name: "Mai Tran", date: today });
+    await row.getByText(reason, { exact: true }).waitFor({ state: "visible", timeout: 30_000 });
+    expect(await row.getByRole("textbox").count()).toBe(0);
+    expect(await unlock.count()).toBe(0);
+    const before = await readTranslations(project.projectId);
+    expect(
+      await trySaveTranslationAs(translator, project, {
+        key: "terms",
+        targetLocale: "fr-FR",
+        text: "Conditions",
+      }),
+    ).toMatchObject({ status: 409, error: "cat_segment_locked" });
+    expect(await readTranslations(project.projectId)).toEqual(before);
+
+    // The other string is theirs to translate.
+    const open = editorRow(page, "Your cart");
+    await openRow(open);
+    await open.getByRole("textbox").first().waitFor({ state: "visible" });
+
+    await page.context().clearCookies();
+    await loginAsIdentity(page, manager.identity);
+    await openContentEditor(page, project, file.sourcePath);
+    await openRow(row);
+    await row.getByText(reason, { exact: true }).waitFor({ state: "visible", timeout: 30_000 });
+    await unlock.click();
+    await row.getByRole("textbox").first().waitFor({ state: "visible", timeout: SAVED.timeout });
+  }, 300_000);
 });

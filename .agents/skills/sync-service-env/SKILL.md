@@ -1,6 +1,8 @@
 ---
 name: sync-service-env
 description: Sync ECS service environment from Go code to OpenTofu infra so go-svc, public-api and harmonia never miss an env var defined in code or infra.
+metadata:
+  internal: true
 ---
 
 # Sync service env (code -> infra)
