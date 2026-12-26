@@ -27,6 +27,7 @@ import {
   readContentEditorChangesBaseline,
   readContentEditorDensity,
   readContentEditorOneLine,
+  readContentEditorNearbyStrings,
   readContentEditorContextNotes,
   readContentEditorScreenshotColumn,
   readContentEditorShowSpaces,
@@ -38,6 +39,7 @@ import {
   writeContentEditorChangesBaseline,
   writeContentEditorDensity,
   writeContentEditorOneLine,
+  writeContentEditorNearbyStrings,
   writeContentEditorContextNotes,
   writeContentEditorScreenshotColumn,
   writeContentEditorShowSpaces,
@@ -125,6 +127,8 @@ export class ContentEditorWorkspaceUiStore {
   showTmMatchColumn = readContentEditorTmMatchColumn();
   /** Show a small screenshot of each string in a column before the source. */
   showScreenshotColumn = readContentEditorScreenshotColumn();
+  /** A filtered list shows the strings before and after each string, for context. */
+  showNearbyStrings = readContentEditorNearbyStrings();
   /** Show each string's context note under its source text. */
   showContextNotes = readContentEditorContextNotes();
   /** Mark ordinary spaces and line breaks in the texts. Other hidden characters always are. */
@@ -278,6 +282,15 @@ export class ContentEditorWorkspaceUiStore {
 
     this.showScreenshotColumn = show;
     writeContentEditorScreenshotColumn(show);
+  }
+
+  setShowNearbyStrings(show: boolean) {
+    if (this.showNearbyStrings === show) {
+      return;
+    }
+
+    this.showNearbyStrings = show;
+    writeContentEditorNearbyStrings(show);
   }
 
   setShowContextNotes(show: boolean) {

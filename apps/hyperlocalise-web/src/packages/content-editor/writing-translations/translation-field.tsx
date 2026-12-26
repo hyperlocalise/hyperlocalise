@@ -84,6 +84,17 @@ import { fitSpokenText } from "@/packages/content-editor/dictating-translations/
 import { contentEditorTargetEditorMessages } from "./translation-field.messages";
 import { createWordCompletionExtension } from "@/packages/content-editor/writing-translations/completing-words/word-completion-extension";
 import { createLetterCaseExtension } from "@/packages/content-editor/writing-translations/changing-case/letter-case-extension";
+import {
+  createInsertTagsExtension,
+  runTagCommand,
+  type TagContext,
+} from "@/packages/content-editor/writing-translations/inserting-tags/insert-tags-extension";
+import {
+  insertablePieces,
+  missingTags,
+  tagRanges,
+} from "@/packages/content-editor/writing-translations/inserting-tags/source-pieces";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { WordCompletionList } from "@/packages/content-editor/writing-translations/completing-words/word-completion-list";
 import { useWordVocabulary } from "./word-completion-source";
 import { type WordCompletionSource } from "./word-completion-source";
@@ -636,6 +647,27 @@ export function ContentEditorTargetEditor({
     );
   }
 
+  /** The tags, placeholders and numbers of the source that people place in this field. */
+  function tagContext(targetText: string): TagContext {
+    const source = sourceTextRef.current;
+    const options = { placeholderPatterns: placeholderPatternsRef.current };
+    return {
+      sourceText: source,
+      source: insertablePieces(source, options).filter(
+        (piece) =>
+          piece.kind !== "markup" ||
+          !(
+            // The field keeps the formatting of Office files in place, and shows links as links.
+            officeRunKeyboardRef.current() ||
+            isStructuralMarkdownMarkupToken(piece, source, targetText)
+          ),
+      ),
+      targetText,
+      options,
+      getTextRanges: contentEditorTextOffsetRanges,
+    };
+  }
+
   const completionListId = useId();
   const getVocabulary = useWordVocabulary(completion, sourceTokens);
 
@@ -650,6 +682,7 @@ export function ContentEditorTargetEditor({
         }),
         getTextRanges: contentEditorTextOffsetRanges,
       }),
+      createInsertTagsExtension((activeEditor) => tagContext(persistedEditorValue(activeEditor))),
       createCatMessageFormatExtension(() => ({
         source: sourceTextRef.current,
         placeholderPatterns: placeholderPatternsRef.current,
@@ -814,6 +847,20 @@ export function ContentEditorTargetEditor({
       .run();
   }
 
+  function runTags(command: "insertAllTags" | "removeAllTags") {
+    if (!editor || disabled) return;
+    runTagCommand(editor.view, command, tagContext(persistedEditorValue(editor)));
+    editor.view.focus();
+  }
+
+  const showsTokens = sourceTokens.length > 0 && !inline && !officeRunMode;
+  const tags = showsTokens ? tagContext(value) : null;
+  const hasMissingTags = tags !== null && missingTags(tags.source, value, tags.options).length > 0;
+  const hasTags = tags !== null && tagRanges(value, tags.options).length > 0;
+  const firstMissingToken = sourceTokens.find((token) =>
+    missingTokens.some((missingToken) => missingToken.id === token.id),
+  );
+
   // Shown at zero too: a line that appears on the first keystroke would push the row down.
   const showCharacterCount = !inline;
   const characterCountLabel = showCharacterCount ? (
@@ -891,7 +938,7 @@ export function ContentEditorTargetEditor({
         </Box>
       ) : null}
 
-      {sourceTokens.length > 0 && !inline && !officeRunMode ? (
+      {showsTokens ? (
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <Box
             tagName="span"
@@ -918,9 +965,32 @@ export function ContentEditorTargetEditor({
                 tone={isMissing ? "warning" : isPresent ? "muted" : undefined}
               >
                 {tokenLabel(token)}
+                {token === firstMissingToken ? (
+                  <ContentEditorShortcutHint shortcut="insertNextTag" />
+                ) : null}
               </Button>
             );
           })}
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => runTags("insertAllTags")}
+            disabled={disabled || !hasMissingTags}
+            aria-label={intl.formatMessage(contentEditorTargetEditorMessages.insertAllTagsAria)}
+          >
+            <FormattedMessage {...contentEditorTargetEditorMessages.insertAllTags} />
+            <ContentEditorShortcutHint shortcut="insertAllTags" placement="below" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => runTags("removeAllTags")}
+            disabled={disabled || !hasTags}
+            aria-label={intl.formatMessage(contentEditorTargetEditorMessages.removeAllTagsAria)}
+          >
+            <FormattedMessage {...contentEditorTargetEditorMessages.removeAllTags} />
+            <ContentEditorShortcutHint shortcut="removeAllTags" placement="below" />
+          </Button>
         </Row>
       ) : null}
     </div>

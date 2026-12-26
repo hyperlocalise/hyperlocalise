@@ -40,7 +40,7 @@ import { Button } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { Shortcut, ShortcutHint } from "@/components/ui/shortcuts/shortcut";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
@@ -938,6 +938,8 @@ export type ViewToolbarActiveFiltersProps<TField extends string = string> = {
   match?: ViewToolbarFilterMatch | null;
   /** At the end of the row, before Clear. Use it for the number of results. */
   trailing?: ReactNode;
+  /** The shortcut that clears the filters, such as `"alt+shift+F"`, shown while Ctrl or Cmd is held. */
+  clearKeys?: string;
   /** Match the `ViewToolbar` above. */
   variant?: ViewToolbarVariant;
 };
@@ -955,6 +957,7 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
   onToggleValue,
   match,
   trailing,
+  clearKeys,
   variant = "bar",
 }: ViewToolbarActiveFiltersProps<TField>) {
   const intl = useIntl();
@@ -993,6 +996,7 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
         {trailing}
         <Button type="button" variant="ghost" size="compact" weight="regular" onClick={onClearAll}>
           {intl.formatMessage(viewToolbarMessages.clearFilters)}
+          {clearKeys ? <ShortcutHint keys={clearKeys} placement="below" /> : null}
         </Button>
       </div>
     </div>

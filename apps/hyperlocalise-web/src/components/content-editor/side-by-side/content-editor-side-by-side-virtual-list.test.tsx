@@ -23,6 +23,7 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import { ContentEditorQueueStore } from "@/components/content-editor/workspace/store/content-editor-queue-store";
 
 import { ContentEditorSideBySideVirtualList } from "@/packages/content-editor/editing-side-by-side/row-list";
+import { nearbyStringsFixture } from "@/packages/content-editor/browsing-strings/nearby-strings.fixture";
 import { rowChecksMessages } from "@/packages/content-editor/showing-checks/row-checks.messages";
 
 const ROW_HEIGHT = 72;
@@ -249,6 +250,34 @@ describe("ContentEditorSideBySideVirtualList selection", () => {
 
     expect(onToggleSegmentChecked).toHaveBeenCalledWith(segments[2]!.id, true, false);
     expect(onFocusSegment).not.toHaveBeenCalled();
+  });
+
+  it("does not select a string when a string beside it is Shift-clicked", async () => {
+    const onRowSelectGesture = vi.fn();
+    const onFocusSegment = vi.fn();
+    const segments = contentEditorSegmentsFixture.slice(0, 5);
+    renderWithContentEditorProviders(
+      <ContentEditorSideBySideVirtualList
+        segments={segments}
+        nearbyStrings={nearbyStringsFixture(segments[0]!.id, segments[1]!.id)}
+        focusedSegmentId={segments[0]!.id}
+        canEdit
+        onFocusSegment={onFocusSegment}
+        onVisibleRangeChange={vi.fn()}
+        onTargetChange={vi.fn()}
+        onRowSelectGesture={onRowSelectGesture}
+      />,
+    );
+
+    const user = userEvent.setup();
+    await user.keyboard("{Shift>}");
+    await user.click(screen.getByText("Your basket"));
+    expect(onRowSelectGesture).not.toHaveBeenCalled();
+    expect(onFocusSegment).not.toHaveBeenCalled();
+
+    await user.click(screen.getAllByText(segments[2]!.sourceText)[0]!);
+    expect(onRowSelectGesture).toHaveBeenCalledWith(segments[2]!.id, "range");
+    await user.keyboard("{/Shift}");
   });
 
   it("keeps ticks on rows that scroll back into view after more strings load", () => {

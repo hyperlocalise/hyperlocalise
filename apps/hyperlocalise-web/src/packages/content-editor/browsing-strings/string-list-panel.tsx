@@ -27,6 +27,7 @@ import {
   isContentEditorQueueFiltered,
 } from "@/packages/content-editor/filtering-strings/no-strings";
 import { ContentEditorQueueSkeletonList } from "./string-list-skeleton";
+import type { NearbyStrings } from "./nearby-strings";
 import type { ContentEditorDensity } from "./row-density";
 import type { ContentEditorTextSize } from "@/packages/content-editor/choosing-row-size/text-size";
 import { ContentEditorQueueVirtualList, type StringRowBoundary } from "./string-list";
@@ -51,6 +52,7 @@ export type ContentEditorQueuePagination = {
 
 export function ContentEditorQueuePanel({
   segments,
+  nearbyStrings,
   selectedSegmentId,
   dirtySegmentIds,
   onSelectSegment,
@@ -79,6 +81,8 @@ export function ContentEditorQueuePanel({
   textSize,
 }: {
   segments: ContentEditorSegment[];
+  /** The strings of the file around those that the filters keep. */
+  nearbyStrings?: NearbyStrings;
   selectedSegmentId: string;
   dirtySegmentIds?: ReadonlySet<string>;
   onSelectSegment: (segmentId: string) => void;
@@ -166,6 +170,7 @@ export function ContentEditorQueuePanel({
           ) : null}
           <ContentEditorQueueVirtualList
             segments={segments}
+            nearbyStrings={nearbyStrings}
             selectedSegmentId={selectedSegmentId}
             dirtySegmentIds={dirtySegmentIds}
             checkedSegmentIds={checkedSegmentIds}
