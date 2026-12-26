@@ -139,6 +139,17 @@ export class GoSvcDevToolsApi {
     });
   }
 
+  /** Files a UX audit's problem in Linear. A problem that has an issue keeps it. */
+  createLinearUxProblemIssue(
+    organizationSlug: string,
+    body: { teamId: string; problemId: string },
+  ) {
+    return this.request.json<QueryIssue>(orgPath(organizationSlug, "linear", "ux-problem-issues"), {
+      method: "POST",
+      body,
+    });
+  }
+
   listJiraProjects(organizationSlug: string) {
     return this.request.json<{ projects: JiraProjectOption[] }>(
       orgPath(organizationSlug, "jira", "projects"),
@@ -161,6 +172,17 @@ export class GoSvcDevToolsApi {
     body: { siteId: string; jiraProjectId: string; projectId: string; queryId: string },
   ) {
     return this.request.json<QueryIssue>(orgPath(organizationSlug, "jira", "query-issues"), {
+      method: "POST",
+      body,
+    });
+  }
+
+  /** Files a UX audit's problem in Jira. A problem that has an issue keeps it. */
+  createJiraUxProblemIssue(
+    organizationSlug: string,
+    body: { siteId: string; jiraProjectId: string; problemId: string },
+  ) {
+    return this.request.json<QueryIssue>(orgPath(organizationSlug, "jira", "ux-problem-issues"), {
       method: "POST",
       body,
     });

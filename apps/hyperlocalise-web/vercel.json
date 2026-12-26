@@ -37,6 +37,10 @@
       "schedule": "*/15 * * * *"
     },
     {
+      "path": "/api/cron/ux-audit-schedule",
+      "schedule": "*/15 * * * *"
+    },
+    {
       "path": "/api/cron/guideline-ingest-sweep",
       "schedule": "*/15 * * * *"
     },
