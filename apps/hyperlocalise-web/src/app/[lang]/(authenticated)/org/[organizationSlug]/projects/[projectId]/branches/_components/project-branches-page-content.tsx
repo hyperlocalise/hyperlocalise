@@ -93,7 +93,7 @@ export function ProjectBranchesPageContent({
   const createBranch = useMutation({
     onMutate: createFailure.clear,
     mutationFn: () =>
-      client.projectBranch.create(organizationSlug, projectId, {
+      client.projectBranch.createAndWait(organizationSlug, projectId, {
         name,
         title: title.trim() || null,
         baseBranchName: copyFromBranchName,
@@ -168,7 +168,7 @@ export function ProjectBranchesPageContent({
       if (!mergeBranch) {
         throw new Error(intl.formatMessage(messages.loadFailed));
       }
-      return client.projectBranch.merge(organizationSlug, projectId, mergeBranch.name, {
+      return client.projectBranch.mergeAndWait(organizationSlug, projectId, mergeBranch.name, {
         strategy: mergeStrategy,
         propagateRemovals,
       });

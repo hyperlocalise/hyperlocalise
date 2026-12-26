@@ -1,0 +1,115 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { GoSvcRequestOptions } from "./go-svc-client.types";
+import { GoSvcClientError, goSvcResponseError, orgPath, type GoSvcRequest } from "./go-svc-request";
+
+/** A slow action that go-svc does outside the request. See internal/operations in the repository. */
+export type GoSvcOperation<T> = {
+  id: string;
+  type: string;
+  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  result: T | null;
+  error: { code: string; message: string; retryable: boolean } | null;
+};
+
+const DEFAULT_WAIT_SECONDS = 2;
+/** Reads that may fail in a row before the caller hears of it, about a minute without a network. */
+const MAX_FAILED_READS = 10;
+const FAILED_READ_WAIT_MS = 5_000;
+
+/**
+ * Starts an action that can take minutes, and waits until it has ended. go-svc may also answer when
+ * the work is done, because it treats `Prefer` as a wish; that answer has the shape of `T` too.
+ *
+ * Aborting stops the waiting, not the action.
+ */
+export async function runOperation<T>(
+  request: GoSvcRequest,
+  organizationSlug: string,
+  path: string,
+  body: unknown,
+  { signal, ...options }: GoSvcRequestOptions = {},
+): Promise<T> {
+  // The browser may lose the answer after the action started. The key makes the second request
+  // return the same action.
+  const headers = { Prefer: "respond-async", "Idempotency-Key": crypto.randomUUID() };
+  const send = () => request.response(path, { method: "POST", body, headers, signal, ...options });
+  let response = await send().catch((error: unknown) => {
+    if (error instanceof GoSvcClientError && error.code === "network_error") {
+      return send();
+    }
+    throw error;
+  });
+  if (!response.ok) {
+    throw await goSvcResponseError(response);
+  }
+  if (response.status !== 202) {
+    return (await response.json()) as T;
+  }
+
+  let { operation } = (await response.json()) as { operation: GoSvcOperation<T> };
+  const operationPath = orgPath(organizationSlug, "operations", operation.id);
+  let failedReads = 0;
+  while (operation.status === "queued" || operation.status === "running") {
+    await wait(failedReads > 0 ? FAILED_READ_WAIT_MS : retryAfterMs(response), signal);
+    try {
+      response = await request.response(operationPath, { signal });
+      if (!response.ok) {
+        throw await goSvcResponseError(response);
+      }
+      ({ operation } = (await response.json()) as { operation: GoSvcOperation<T> });
+      failedReads = 0;
+    } catch (error) {
+      failedReads += 1;
+      if (!isPassing(error) || failedReads >= MAX_FAILED_READS) {
+        throw error;
+      }
+    }
+  }
+
+  if (operation.status !== "succeeded") {
+    throw new GoSvcClientError({
+      code: operation.error?.code ?? "operation_cancelled",
+      message: operation.error?.message ?? "This was cancelled. Nothing was changed.",
+    });
+  }
+  return operation.result as T;
+}
+
+/** Whether reading again can help: the action goes on while go-svc cannot be reached. */
+function isPassing(error: unknown): boolean {
+  return (
+    error instanceof GoSvcClientError &&
+    (error.code === "network_error" || error.status === 429 || (error.status ?? 0) >= 500)
+  );
+}
+
+function retryAfterMs(response: Response): number {
+  const seconds = Number(response.headers.get("Retry-After"));
+  return (seconds > 0 ? seconds : DEFAULT_WAIT_SECONDS) * 1_000;
+}
+
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    signal?.throwIfAborted();
+    const stop = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", stop);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", stop, { once: true });
+  });
+}
