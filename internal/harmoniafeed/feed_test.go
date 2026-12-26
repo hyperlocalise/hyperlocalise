@@ -17,6 +17,7 @@ import (
 // fixture is an organization with a native project, one key and its French translation.
 type fixture struct {
 	*testenv.Scope
+	fileID        string
 	keyID         string
 	translationID string
 }
@@ -28,11 +29,10 @@ func newFixture(t *testing.T) fixture {
 	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
 	f := fixture{Scope: scope}
 	ctx := t.Context()
-	var fileID string
 	require.NoError(t, f.Pool.QueryRow(ctx, `INSERT INTO repository_source_files (organization_id, project_id, source_path, branch_name)
-		VALUES ($1, $2, 'en.json', 'main') RETURNING id::text`, f.OrganizationID, f.ProjectID).Scan(&fileID))
+		VALUES ($1, $2, 'en.json', 'main') RETURNING id::text`, f.OrganizationID, f.ProjectID).Scan(&f.fileID))
 	require.NoError(t, f.Pool.QueryRow(ctx, `INSERT INTO project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text)
-		VALUES ($1, $2, $3, 'greeting', 'Hello', 'hello') RETURNING id::text`, f.OrganizationID, f.ProjectID, fileID).Scan(&f.keyID))
+		VALUES ($1, $2, $3, 'greeting', 'Hello', 'hello') RETURNING id::text`, f.OrganizationID, f.ProjectID, f.fileID).Scan(&f.keyID))
 	require.NoError(t, f.Pool.QueryRow(ctx, `INSERT INTO project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin)
 		VALUES ($1, $2, $3, 'fr', 'Bonjour', 'draft', 'manual', 'human') RETURNING id::text`, f.OrganizationID, f.ProjectID, f.keyID).Scan(&f.translationID))
 	return f
@@ -256,6 +256,37 @@ func TestProjectDeleteSendsResetMarker(t *testing.T) {
 	require.Equal(t, KindReset, batch.Changes[0].Kind)
 	require.True(t, batch.Changes[0].Deleted)
 	require.Equal(t, f.ProjectID, batch.Changes[0].ProjectID)
+}
+
+// A bulk write names the files and languages it changed, live and to a client that comes back later.
+func TestBulkWriteSendsWhatItChanged(t *testing.T) {
+	f := newFixture(t)
+	before := f.cursor(t)
+	feed := f.feed(t, Config{PollInterval: 50 * time.Millisecond})
+	sub := f.subscribe(t, feed, before)
+	joined(t, sub)
+
+	require.NoError(t, pgx.BeginFunc(t.Context(), f.Pool, func(tx pgx.Tx) error {
+		if err := synctag.Tag(t.Context(), tx, synctag.Tags{ActorKind: synctag.System, Bulk: true}); err != nil {
+			return err
+		}
+		_, err := tx.Exec(t.Context(), `UPDATE project_translations SET text = 'Salut' WHERE id = $1`, f.translationID)
+		return err
+	}))
+	for _, sub := range []*Subscription{sub, f.subscribe(t, feed, before)} {
+		batch := next(t, sub, 3*time.Second)
+		require.Len(t, batch.Changes, 1)
+		require.Equal(t, KindReset, batch.Changes[0].Kind)
+		require.Equal(t, []string{f.fileID}, batch.Changes[0].ResetFileIDs)
+		require.Equal(t, []string{"fr"}, batch.Changes[0].ResetLocales)
+	}
+	// Markers of other writers say neither.
+	_, err := f.Pool.Exec(t.Context(), `INSERT INTO sync_changes (organization_id, project_id, entity_kind) VALUES ($1, $2, 'reset')`,
+		f.OrganizationID, f.ProjectID)
+	require.NoError(t, err)
+	batch := next(t, sub, 3*time.Second)
+	require.Nil(t, batch.Changes[0].ResetFileIDs)
+	require.Nil(t, batch.Changes[0].ResetLocales)
 }
 
 func TestSubscribeRejectsInvalidCursor(t *testing.T) {
