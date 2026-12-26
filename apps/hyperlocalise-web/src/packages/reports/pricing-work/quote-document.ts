@@ -134,15 +134,18 @@ export function quoteDocument(intl: IntlShape, estimate: CostEstimateReport, quo
     <td class="n">${escapeHtml(formatUsd(intl, estimate.totals.costUsd))}</td>
   </tr></tfoot>
 </table>
-${quoteNotes(intl, estimate)
-  .map((note) => `<p class="note">${note}</p>`)
+${quoteCaveats(intl, estimate)
+  .map((note) => `<p class="note">${escapeHtml(note)}</p>`)
   .join("")}
 </body>
 </html>`;
 }
 
-/** What the printed quote leaves out or estimates, matching the Excel notes. */
-function quoteNotes(intl: IntlShape, estimate: CostEstimate): string[] {
+/**
+ * What a quote's total leaves out or estimates, as plain text for the dialog and, escaped, the
+ * printed quote. Empty when every line is priced exactly.
+ */
+export function quoteCaveats(intl: IntlShape, estimate: CostEstimate): string[] {
   const notes: string[] = [];
   if (estimate.totals.unpricedUnits > 0) {
     notes.push(
@@ -158,6 +161,14 @@ function quoteNotes(intl: IntlShape, estimate: CostEstimate): string[] {
       }),
     );
   }
+  if (estimate.totals.uncounted > 0) {
+    notes.push(
+      intl.formatMessage(messages.uncountedNote, { count: Math.round(estimate.totals.uncounted) }),
+    );
+  }
+  if (estimate.fixedFeesLeftOut > 0) {
+    notes.push(intl.formatMessage(messages.fixedFeesNote, { count: estimate.fixedFeesLeftOut }));
+  }
   if (estimate.rows.some((row) => row.unestimated)) {
     notes.push(intl.formatMessage(messages.unestimatedNote));
   }
@@ -167,5 +178,5 @@ function quoteNotes(intl: IntlShape, estimate: CostEstimate): string[] {
   if (estimate.totals.incomplete && notes.length === 0) {
     notes.push(intl.formatMessage(messages.notExact));
   }
-  return notes.map(escapeHtml);
+  return notes;
 }

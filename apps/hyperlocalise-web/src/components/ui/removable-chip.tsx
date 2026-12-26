@@ -61,7 +61,7 @@ export function RemovableChip({
             data-slot="removable-chip"
             className={cn(
               "inline-flex h-6 max-w-72 min-w-0 items-center gap-1 rounded-full border ps-2.5 text-xs",
-              onRemove ? "pe-0.5" : "pe-2.5",
+              onRemove ? "pe-0" : "pe-2.5",
               toneClassNames[tone],
             )}
           />
@@ -73,10 +73,11 @@ export function RemovableChip({
         {onRemove ? (
           <button
             type="button"
+            data-slot="removable-chip-remove"
             aria-label={removeLabel}
             disabled={disabled}
             onClick={onRemove}
-            className="relative inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none after:absolute after:-inset-0.5 pointer-coarse:after:-inset-y-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background"
+            className="relative -my-px -me-px inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background"
           >
             <XIcon className="size-3" aria-hidden />
           </button>

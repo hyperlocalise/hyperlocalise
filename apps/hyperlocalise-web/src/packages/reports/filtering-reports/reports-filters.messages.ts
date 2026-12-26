@@ -190,6 +190,17 @@ export const reportsFiltersMessages = defineMessages({
     defaultMessage: "Rate card",
     description: "Label of the rate card filter",
   },
+  defaultRateCard: {
+    id: "n8KC00nXr8",
+    defaultMessage: "Default rate card: {card}",
+    description:
+      "Beside the Cost estimate's filters: the rate card that prices work whose task and project budget have none of their own",
+  },
+  noRateCards: {
+    id: "R9qTMoL5Xz",
+    defaultMessage: "No rate cards yet",
+    description: "Beside the Cost estimate's filters when the workspace has no rate card",
+  },
   manageRates: {
     id: "R5AurDxCCm",
     defaultMessage: "Manage rates",

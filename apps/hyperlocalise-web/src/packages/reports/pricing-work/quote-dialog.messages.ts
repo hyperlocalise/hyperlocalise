@@ -155,6 +155,24 @@ export const quoteDialogMessages = defineMessages({
     defaultMessage: "Some hourly work has no time estimate and is not in the total.",
     description: "Printed quote note when an hourly line has no time estimate",
   },
+  uncountedNote: {
+    id: "pYH1R3hNNc",
+    defaultMessage:
+      "{count, plural, one {# string couldn't be counted and is not in the total.} other {# strings couldn't be counted and are not in the total.}}",
+    description: "Quote note when the units of some strings are not known",
+  },
+  fixedFeesNote: {
+    id: "3pTJTN3xXL",
+    defaultMessage:
+      "{count, plural, one {# fixed fee is not in the total, because the estimate is for one language.} other {# fixed fees are not in the total, because the estimate is for one language.}}",
+    description:
+      "Quote note when a language is chosen, which fees for a whole task do not count for",
+  },
+  notExactTitle: {
+    id: "YVh+xwTTdq",
+    defaultMessage: "This quote is not exact",
+    description: "Title of the warning in the quote dialog, above what the total leaves out",
+  },
   postEditNote: {
     id: "+mf+eK5IV5",
     defaultMessage:

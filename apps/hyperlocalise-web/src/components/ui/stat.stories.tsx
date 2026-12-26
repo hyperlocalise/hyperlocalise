@@ -75,6 +75,26 @@ export const Strip: Story = {
   ),
 };
 
+/**
+ * `minColumns={2}` keeps figures side by side on a phone, under the headline. `large` marks a second
+ * figure that matters as much.
+ */
+export const TwoColumnsOnAPhone: Story = {
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  render: () => (
+    <Rows spacing="3u">
+      <StatGroup minColumns={2}>
+        <Stat featured label="Words finished" value="9,320" change="+18% vs previous 7 days" />
+        <Stat large label="Progress" value="82%" change="No change" />
+        <Stat label="Words to translate" value="2,410" change="+310" />
+        <Stat label="Words reviewed" value="1,204" change="+12% vs previous 7 days" />
+        <Stat label="Source words" value="4,870" change="No change" />
+      </StatGroup>
+      <StatGroupSkeleton count={5} minColumns={2} largeCount={2} changes />
+    </Rows>
+  ),
+};
+
 /** Every figure with a chart the reader can move through, by mouse, touch or arrow keys. */
 export const WithCharts: Story = {
   render: () => (

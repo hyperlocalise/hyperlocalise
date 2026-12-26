@@ -34,5 +34,19 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Turns a cost estimate into a quote to send. Downloading fails here, to show how that looks. */
+/**
+ * Turns a cost estimate into a quote to send, and says first what its total leaves out. Downloading fails here, to show how that looks.
+ */
 export const Default: Story = {};
+
+/** An estimate with an exact price for all of its work needs no warning. */
+export const Exact: Story = {
+  args: {
+    estimate: {
+      ...reportsCostEstimate,
+      unit: "words",
+      rows: reportsCostEstimate.rows.filter((row) => row.pricing === "rate"),
+      totals: { ...reportsCostEstimate.totals, unpricedUnits: 0, incomplete: false },
+    },
+  },
+};

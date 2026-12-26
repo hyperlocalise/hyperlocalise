@@ -69,6 +69,7 @@ export function Stat({
   detail,
   hint,
   featured = false,
+  large = false,
   chart,
 }: {
   label: string;
@@ -85,6 +86,8 @@ export function Stat({
   hint?: string;
   /** The headline of its group: larger, and it fills the spare column when a row has one. */
   featured?: boolean;
+  /** As large as the headline, for a second figure that matters as much. */
+  large?: boolean;
   /** A `Sparkline`. Beside a featured figure, or below any other. */
   chart?: ReactNode;
 }) {
@@ -95,6 +98,7 @@ export function Stat({
     <div
       data-slot="stat"
       data-featured={featured || undefined}
+      data-large={large || undefined}
       data-chart={!featured && chart ? "below" : undefined}
       className={cn(
         // Figures share a line at the bottom, or at the top when a neighbour has a chart or a source
@@ -131,8 +135,8 @@ export function Stat({
         <div className="flex min-w-0 flex-col gap-1">
           <p
             className={cn(
-              "font-semibold tracking-[-0.02em] tabular-nums",
-              featured || variant === "cards" ? "text-3xl/tight" : "text-xl/tight",
+              "font-semibold tracking-[-0.02em] wrap-anywhere tabular-nums",
+              featured || large || variant === "cards" ? "text-3xl/tight" : "text-xl/tight",
               VALUE_TONES[tone],
             )}
           >
@@ -176,13 +180,18 @@ const GRID_COLUMNS: Record<number, string> = {
   7: "@md:grid-cols-2 @4xl:grid-cols-4",
 };
 const FEATURED_SPANS = new Set([5, 7]);
+/** Five figures of which the second is large too: it gets a wider column, from the headline's two. */
+const LARGE_COLUMNS = "@5xl:has-[>[data-large]]:grid-cols-[0.85fr_0.85fr_1.3fr_1fr_1fr_1fr]";
 
 type StatGroupProps = {
   /** `strip` splits the figures by hairlines. `cards` gives each its own, for use over an image. */
   variant?: StatGroupVariant;
   /** `none` when the strip sits inside a section that already has a border. */
   frame?: "outline" | "none";
-  /** 2 keeps short figures side by side on a phone. */
+  /**
+   * 2 keeps short figures side by side on a phone, with the featured one above them when there are
+   * five or seven. Large type puts them under each other again.
+   */
   minColumns?: 1 | 2;
 };
 
@@ -214,10 +223,12 @@ export function StatGroup({
         <div
           className={cn(
             "group/stats grid",
-            minColumns === 2 ? "grid-cols-2" : "grid-cols-1",
+            minColumns === 2 ? "grid-cols-1 @3xs:grid-cols-2" : "grid-cols-1",
             strip ? "-ms-px -mt-px" : "gap-3",
             GRID_COLUMNS[count] ?? GRID_COLUMNS[4],
             FEATURED_SPANS.has(count) && "@md:[&>[data-featured]]:col-span-2",
+            FEATURED_SPANS.has(count) && minColumns === 2 && "@3xs:[&>[data-featured]]:col-span-2",
+            count === 5 && LARGE_COLUMNS,
           )}
         >
           {children}
@@ -231,12 +242,18 @@ export function StatGroup({
 export function StatGroupSkeleton({
   count,
   charts = false,
+  changes = false,
+  largeCount = 1,
   variant = "strip",
   ...group
 }: StatGroupProps & {
   count: number;
   /** Leaves room for a chart below each figure. */
   charts?: boolean;
+  /** Leaves room for the change below each figure, which takes two lines in a narrow column. */
+  changes?: boolean;
+  /** How many of the first figures are featured or `large`. */
+  largeCount?: 1 | 2;
 }) {
   return (
     <StatGroup variant={variant} {...group}>
@@ -245,9 +262,18 @@ export function StatGroupSkeleton({
           key={index}
           aria-hidden
           data-featured={index === 0 || undefined}
+          data-large={(index > 0 && index < largeCount) || undefined}
           className={cn(
             "flex flex-col gap-3",
-            charts ? "min-h-[170px]" : "min-h-[84px]",
+            charts
+              ? "min-h-[170px]"
+              : !changes
+                ? "min-h-[84px]"
+                : index === 0
+                  ? "min-h-[6.9375rem]"
+                  : index < largeCount
+                    ? "min-h-[7.9375rem] @md:min-h-[6.9375rem]"
+                    : "min-h-[7.125rem] @md:min-h-[6.125rem]",
             FRAMES[variant],
           )}
         >

@@ -424,6 +424,56 @@ describe("Reports page", () => {
       expect(callsTo(endpoint)).toEqual([]);
   });
 
+  it.each([
+    {
+      who: "People",
+      search: "tab=contributors",
+      financial: true,
+      from: "Contributors",
+      to: "Time",
+    },
+    { who: "Money", search: "tab=costs", financial: true, from: "Costs", to: "Cost estimate" },
+    { who: "a member", search: "tab=time", financial: false, from: "Time", to: "Contributors" },
+  ])("moves between the reports of $who with the keyboard", async (each) => {
+    mocks.search = each.search;
+    mocks.bodies = reportsResponseBodies(
+      createReportsSettings({ financial: each.financial, canManage: each.financial }),
+    );
+    renderPage();
+    const views = await screen.findByRole("radiogroup", { name: "View" });
+    const view = (name: string) => within(views).getByRole("radio", { name });
+    // One stop for the whole group, on the open report.
+    expect(
+      within(views)
+        .getAllByRole("radio")
+        .filter((radio) => radio.tabIndex === 0),
+    ).toEqual([view(each.from)]);
+    act(() => view(each.from).focus());
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect(view(each.to)).toBeChecked());
+    const tab = { Time: "time", "Cost estimate": "estimate", Contributors: "contributors" }[
+      each.to
+    ];
+    await waitFor(() => expect(currentHref()).toContain(`tab=${tab}`));
+    expect(view(each.to)).toHaveFocus();
+    await userEvent.tab();
+    expect(views).not.toContainElement(document.activeElement as HTMLElement);
+    await userEvent.tab({ shift: true });
+    expect(view(each.to)).toHaveFocus();
+  });
+
+  it("moves focus to the next filter when one is removed, and to the menu after the last", async () => {
+    mocks.search = "tab=words&project=project_web&language=de-DE&task=job_release";
+    renderPage();
+    const remove = (name: string) => screen.findByRole("button", { name: `Remove ${name} filter` });
+    await userEvent.click(await remove("Project"));
+    // Another project's task goes with the project.
+    await waitFor(async () => expect(await remove("Language")).toHaveFocus());
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words`));
+    expect(screen.getByRole("button", { name: "Filter" })).toHaveFocus();
+  });
+
   it("filters Contributors by a member, shown by name", async () => {
     mocks.search = "tab=contributors";
     renderPage();
@@ -1034,6 +1084,10 @@ describe("Reports page", () => {
     await waitFor(() =>
       expect(currentHref()).toBe("/en/org/acme/reports?tab=ai&automation=auto_1"),
     );
+    expect(screen.getByRole("button", { name: "Remove filter: Automation" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(currentHref()).toBe("/en/org/acme/reports?tab=ai"));
+    expect(document.body).not.toHaveFocus();
   });
 
   it("estimates a project's own page whole when no task is chosen", async () => {
@@ -1074,6 +1128,42 @@ describe("Reports page", () => {
     expect(row("de-DE")).toContain("Standard 2026 · budget");
     expect(row("fr-FR")).toContain("Standard 2026 · chosen here");
     expect(screen.getByText(/fr-FR has no rate on Standard 2026/)).toBeInTheDocument();
+  });
+
+  it.each([
+    { chosen: "", card: "Standard 2026" },
+    { chosen: "&card=Agency B", card: "Agency B" },
+    // A card that was removed falls back to the first.
+    { chosen: "&card=Gone", card: "Standard 2026" },
+  ])("names the default rate card the estimate uses: $card for '$chosen'", async (each) => {
+    mocks.search = `tab=estimate&tasks=job_release${each.chosen}`;
+    renderPage();
+    expect(await screen.findByText(`Default rate card: ${each.card}`)).toBeInTheDocument();
+    await screen.findByRole("table", { name: "Cost estimate" });
+    // The test's browser would leave the page for the file.
+    const save = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    await userEvent.click(screen.getByRole("button", { name: "Download CSV" }));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    save.mockRestore();
+    expect(callsTo("cost-estimate")).toHaveLength(2);
+    for (const call of callsTo("cost-estimate")) expect(call.args.query?.rateCard).toBe(each.card);
+  });
+
+  it("follows the default rate card when another is chosen, and says when there is none", async () => {
+    mocks.search = "tab=estimate&tasks=job_release";
+    const { unmount } = renderPage();
+    await screen.findByText("Default rate card: Standard 2026");
+    await chooseFilter("Rate card", "Agency B");
+    expect(await screen.findByText("Default rate card: Agency B")).toBeInTheDocument();
+    unmount();
+
+    mocks.bodies = reportsResponseBodies(
+      createReportsSettings({ rateCardNames: [], canManage: false }),
+    );
+    renderPage();
+    expect(await screen.findByText("No rate cards yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View rates" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Manage rates" })).not.toBeInTheDocument();
   });
 
   it("names each row's own card, not the one chosen, and leaves fixed fees without one", async () => {

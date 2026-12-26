@@ -45,6 +45,27 @@ type Story = StoryObj<typeof meta>;
 /** Words finished, by whom and in which language, and the time each step took. */
 export const Default: Story = {};
 
+/** On a phone the headline has its own line, and the other figures sit two by two. */
+export const OnAPhone: Story = { globals: { viewport: { value: "mobile1", isRotated: false } } };
+
+/** Large figures wrap rather than being cut off. */
+export const LargeFiguresOnAPhone: Story = {
+  globals: OnAPhone.globals,
+  args: {
+    activity: loadedReport({
+      ...reportsActivity,
+      current: {
+        ...reportsActivity.current,
+        source: 1_234_567_890,
+        arrived: 1_234_567_890,
+        arrivedDone: 987_654_321,
+        finished: 1_234_567_890,
+        reviewed: 123_456_789,
+      },
+    }),
+  },
+};
+
 /** The figures are loading. */
 export const Loading: Story = { args: { activity: loadingReport, stepTimes: loadingReport } };
 
