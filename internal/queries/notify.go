@@ -191,6 +191,11 @@ func notifyReply(ctx context.Context, db contenteditor.DB, actor Actor, projectI
 	if err != nil || title == "" {
 		return err
 	}
+	groupMembers, err := contenteditor.GroupsMentionedIn(body).Members(ctx, db, actor.OrganizationID, projectID)
+	if err != nil {
+		return err
+	}
+	mentioned = append(slices.Clone(mentioned), groupMembers...)
 	if err := notifyMentions(ctx, db, actor, projectID, queryID, replyID, body, mentioned); err != nil {
 		return err
 	}

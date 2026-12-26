@@ -33,6 +33,9 @@ export type GoSvcMentionSuggestions = {
     title: string;
     status: string;
   }>;
+  /** How many people a mention of everyone on the project tells. */
+  everyoneCount?: number;
+  teams?: Array<{ teamId: string; name: string; memberCount: number }>;
 };
 
 export class GoSvcInboxApi {
