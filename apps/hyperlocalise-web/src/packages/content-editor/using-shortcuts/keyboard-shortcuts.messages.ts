@@ -129,6 +129,12 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     id: "GZtzmKC7nF",
     description: "Keyboard shortcuts dialog row for joining the current segment with the next one",
   },
+  switchLetterCase: {
+    defaultMessage: "Switch between small and capital letters",
+    id: "PddF17gtzK",
+    description:
+      "Keyboard shortcuts dialog row for changing the selected text, or the word at the cursor, to small letters, a first capital or all capitals",
+  },
   dictate: {
     defaultMessage: "Dictate the translation",
     id: "mJvmrPIuKn",
