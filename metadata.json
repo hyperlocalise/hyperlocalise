@@ -1,0 +1,35 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAT9KH0R7KPRE9N5CXQSV2WR",
+  "strategy": "manual-commit",
+  "branch": "claude/instant-workspace-navigation",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "apps/hyperlocalise-web/pr-screenshots/dash.png",
+    "apps/hyperlocalise-web/pr-screenshots/editor.png",
+    "apps/hyperlocalise-web/pr-screenshots/enter.png"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "redaction": {
+    "replacements": 116,
+    "layers": {
+      "betterleaks": 145,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 21,
+      "credentialed_uri": 31,
+      "entropy": 16,
+      "key_context": 3,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
