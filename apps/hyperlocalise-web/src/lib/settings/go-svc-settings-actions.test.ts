@@ -20,6 +20,10 @@ const mocks = vi.hoisted(() => ({
   sendWebhookTestEvent: vi.fn(),
   listOrganizationSlackChannels: vi.fn(),
   readOrganizationSlackChannel: vi.fn(),
+  listAccessibleGitLabProjects: vi.fn(),
+  getZendeskConnection: vi.fn(),
+  loadZendeskClient: vi.fn(),
+  discoverZendeskHelpCenter: vi.fn(),
 }));
 
 vi.mock("@/lib/outbound-webhooks/webhook-endpoints", () => ({
@@ -28,6 +32,15 @@ vi.mock("@/lib/outbound-webhooks/webhook-endpoints", () => ({
 vi.mock("@/lib/agents/slack/organization-channels", () => ({
   listOrganizationSlackChannels: mocks.listOrganizationSlackChannels,
   readOrganizationSlackChannel: mocks.readOrganizationSlackChannel,
+}));
+
+vi.mock("@/lib/gitlab/repository-context", () => ({
+  listAccessibleGitLabProjects: mocks.listAccessibleGitLabProjects,
+}));
+vi.mock("@/lib/zendesk/connections", () => ({
+  getZendeskConnection: mocks.getZendeskConnection,
+  loadZendeskClient: mocks.loadZendeskClient,
+  discoverZendeskHelpCenter: mocks.discoverZendeskHelpCenter,
 }));
 
 describe("runGoSvcSettingsAction", () => {
@@ -75,6 +88,54 @@ describe("runGoSvcSettingsAction", () => {
       status: 200,
       body: { result: { channels } },
     });
+  });
+
+  it("lists GitLab projects, and says when GitLab doesn't answer", async () => {
+    const projects = [{ id: 1, pathWithNamespace: "acme/web" }];
+    mocks.listAccessibleGitLabProjects.mockResolvedValue({ projects, error: null });
+    const payload = { organizationId: "org", workosUserId: "user_1" };
+    expect(await runGoSvcSettingsAction("list_gitlab_projects", payload)).toEqual({
+      status: 200,
+      body: { result: { projects } },
+    });
+    expect(mocks.listAccessibleGitLabProjects).toHaveBeenCalledWith({
+      localOrganizationId: "org",
+      workosUserId: "user_1",
+    });
+
+    const refuse = (code: string) =>
+      mocks.listAccessibleGitLabProjects.mockResolvedValue({
+        projects: [],
+        error: { code, message: "GitLab did not answer." },
+      });
+    refuse("gitlab_pipes_needs_reauthorization");
+    expect(await runGoSvcSettingsAction("list_gitlab_projects", payload)).toMatchObject({
+      body: { result: { projects: [] } },
+    });
+    refuse("gitlab_request_failed");
+    expect(await runGoSvcSettingsAction("list_gitlab_projects", payload)).toMatchObject({
+      status: 503,
+      body: { error: "gitlab_request_failed" },
+    });
+  });
+
+  it("reads a Zendesk help center of the workspace only", async () => {
+    const payload = { organizationId: "org", connectionId: "connection_1" };
+    mocks.getZendeskConnection.mockResolvedValue(null);
+    expect(await runGoSvcSettingsAction("read_zendesk_help_center", payload)).toMatchObject({
+      status: 404,
+    });
+    expect(mocks.loadZendeskClient).not.toHaveBeenCalled();
+
+    const helpCenter = { sections: [{ id: "1", name: "Billing", categoryName: null }] };
+    mocks.getZendeskConnection.mockResolvedValue({ id: "connection_1" });
+    mocks.loadZendeskClient.mockResolvedValue({ client: {} });
+    mocks.discoverZendeskHelpCenter.mockResolvedValue(ok(helpCenter));
+    expect(await runGoSvcSettingsAction("read_zendesk_help_center", payload)).toEqual({
+      status: 200,
+      body: { result: { zendeskHelpCenter: helpCenter } },
+    });
+    expect(mocks.getZendeskConnection).toHaveBeenCalledWith(payload);
   });
 
   it("refuses a call without a workspace, and an action it doesn't know", async () => {

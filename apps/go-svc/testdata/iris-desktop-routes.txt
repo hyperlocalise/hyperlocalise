@@ -106,6 +106,7 @@ POST /v1/orgs/{}/files
 GET /v1/orgs/{}/files/{}
 GET /v1/orgs/{}/github-installation
 GET /v1/orgs/{}/github-installation/repositories
+GET /v1/orgs/{}/gitlab/projects
 GET /v1/orgs/{}/glossaries
 POST /v1/orgs/{}/glossaries
 DELETE /v1/orgs/{}/glossaries/{}
@@ -534,6 +535,7 @@ GET /v1/orgs/{}/saved-views
 POST /v1/orgs/{}/saved-views
 DELETE /v1/orgs/{}/saved-views/{}
 PATCH /v1/orgs/{}/saved-views/{}
+GET /v1/orgs/{}/service-connections
 GET /v1/orgs/{}/sign-in
 POST /v1/orgs/{}/sign-in/portal-link
 GET /v1/orgs/{}/storyblok-connections
@@ -621,4 +623,5 @@ POST /v1/orgs/{}/webhook-endpoints/{}/rotate-secret
 POST /v1/orgs/{}/webhook-endpoints/{}/test
 GET /v1/orgs/{}/workspace
 PATCH /v1/orgs/{}/workspace
+GET /v1/orgs/{}/zendesk-connections/{}/help-center
 POST /v1/validate/segment

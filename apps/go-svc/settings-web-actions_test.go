@@ -22,11 +22,13 @@ func TestSettingsWebActions(t *testing.T) {
 	api.registerWebActions(func(pattern, capability string, fn settingsHandler) {
 		handlers[strings.TrimPrefix(pattern[strings.Index(pattern, "}")+1:], "/")] = requireSettingsCapability(capability, fn)
 	})
-	require.Len(t, handlers, 3)
+	require.Len(t, handlers, 5)
 	call := func(name, role, endpointID, query string) error {
 		action, sent = "", nil
 		r := httptest.NewRequest(http.MethodGet, "/"+query, nil)
 		r.SetPathValue("endpointId", endpointID)
+		r.SetPathValue("connectionId", endpointID)
+		r = r.WithContext(context.WithValue(r.Context(), authContextKey{}, AuthClaims{UserID: "workos_user"}))
 		_, _, err := handlers[name](r, organizationActor{OrganizationID: "org", UserID: "user", Role: role})
 		return err
 	}
@@ -43,6 +45,16 @@ func TestSettingsWebActions(t *testing.T) {
 	require.NoError(t, call(verify, "admin", "", "?channelId=+C0123+"))
 	require.Equal(t, "read_slack_channel", action)
 	require.Equal(t, map[string]any{"organizationId": "org", "channelId": "C0123"}, sent)
+
+	const gitlab, zendesk = "gitlab/projects", "zendesk-connections/{connectionId}/help-center"
+	require.NoError(t, call(gitlab, "admin", "", ""))
+	require.Equal(t, "list_gitlab_projects", action)
+	require.Equal(t, map[string]any{"organizationId": "org", "workosUserId": "workos_user"}, sent)
+
+	require.NoError(t, call(zendesk, "admin", id, ""))
+	require.Equal(t, "read_zendesk_help_center", action)
+	require.Equal(t, map[string]any{"organizationId": "org", "connectionId": id}, sent)
+	_ = requireSettingsFailure(t, call(zendesk, "admin", "nope", ""), http.StatusNotFound, "zendesk_connection_not_found")
 
 	_ = requireSettingsFailure(t, call(test, "admin", "nope", ""), http.StatusNotFound, "webhook_endpoint_not_found")
 	for _, query := range []string{"", "?channelId=" + strings.Repeat("C", maxSlackChannelIDLength+1)} {
