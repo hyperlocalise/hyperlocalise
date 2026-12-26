@@ -671,7 +671,12 @@ function PricingSection({
       title={intl.formatMessage(messages.pricing)}
       description={intl.formatMessage(messages.pricingDetail)}
     >
-      <Table density="compact" rowHover aria-label={intl.formatMessage(messages.pricingLabel)}>
+      <Table
+        stickyFirstColumn
+        density="compact"
+        rowHover
+        aria-label={intl.formatMessage(messages.pricingLabel)}
+      >
         <TableHeader>
           <TableRow>
             <TableHead>{intl.formatMessage(messages.stepColumn)}</TableHead>

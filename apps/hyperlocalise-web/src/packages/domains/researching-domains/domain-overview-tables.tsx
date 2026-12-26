@@ -79,6 +79,7 @@ export function DomainOverviewTables({
         />
       ) : tab === "keywords" ? (
         <Table
+          stickyFirstColumn
           frame="outline"
           layout="fixed"
           minWidth="medium"
@@ -119,6 +120,7 @@ export function DomainOverviewTables({
         </Table>
       ) : (
         <Table
+          stickyFirstColumn
           frame="outline"
           layout="fixed"
           minWidth="medium"

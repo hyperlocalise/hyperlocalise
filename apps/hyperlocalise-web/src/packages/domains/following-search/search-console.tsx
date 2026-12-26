@@ -344,6 +344,7 @@ function SearchConsoleTables({
         />
       ) : (
         <Table
+          stickyFirstColumn
           frame="outline"
           layout="fixed"
           minWidth="large"

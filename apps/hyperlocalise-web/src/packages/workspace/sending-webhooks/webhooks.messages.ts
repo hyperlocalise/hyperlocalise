@@ -101,8 +101,8 @@ export const webhooksPageContentMessages = defineMessages({
   },
   pageDescription: {
     defaultMessage:
-      "Send signed events for job, file, string, and translation changes to your own systems. Failed deliveries are retried for about a day.",
-    id: "9jbZKPChIf",
+      "Send signed events for job, file, string, translation, comment, and query changes to your own systems. Failed deliveries are retried for about a day.",
+    id: "ChO8DX28FM",
     description: "Description at the top of the webhooks settings page",
   },
   addButton: {
@@ -435,6 +435,16 @@ export const webhooksPageContentMessages = defineMessages({
     defaultMessage: "Translation deleted",
     id: "W/5/4S/FOU",
     description: "Event type checkbox for translation.deleted webhooks",
+  },
+  eventCommentAdded: {
+    defaultMessage: "Comment added",
+    id: "bdvZdnWLnK",
+    description: "Event type checkbox for comment.added webhooks: a comment on a string or a query",
+  },
+  eventQueryAdded: {
+    defaultMessage: "Query added",
+    id: "wpkebVhI4Q",
+    description: "Event type checkbox for query.added webhooks: a new question about the content",
   },
   eventFileTranslated: {
     defaultMessage: "File fully translated in a language",

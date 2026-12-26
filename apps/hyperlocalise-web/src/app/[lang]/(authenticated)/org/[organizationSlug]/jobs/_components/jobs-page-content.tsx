@@ -386,6 +386,7 @@ export const JobsPageContent = observer(function JobsPageContent({
           )
         }
         isNativeLoading={isNativeLoading}
+        locales={targetLocales}
         isProviderProjectScope={isProviderProjectScope}
         isTmsLoading={tmsJobsQuery.isLoading && !tmsJobsQuery.data}
         nativeError={nativeError}

@@ -13,6 +13,7 @@ go_library(
         "issue-org-notify.go",
         "issue-sheet-access.go",
         "key-details.go",
+        "mentioned-groups.go",
         "mutations.go",
         "organization-actor.go",
         "project-access.go",

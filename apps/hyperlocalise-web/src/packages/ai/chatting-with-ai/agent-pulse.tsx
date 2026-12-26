@@ -10,24 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { cn } from "@/lib/primitives/cn";
 
-const UNICORN_SRC = "/images/unicorn.svg";
-
 /**
- * The unicorn that breathes while an agent turn or tool is running. Drawn at
- * 20px but laid out as 16px, so it stands in for a 16px icon without shifting
- * the text; the detailed drawing is unreadable any smaller.
+ * The unicorn that breathes while the agent works. It is drawn at 20px but laid out as 16px, so it
+ * stands in for a 16px icon without shifting the text.
  */
 export function AgentPulse({ className }: { className?: string }) {
-  return (
-    // decorative static SVG
-    <img
-      src={UNICORN_SRC}
-      alt=""
-      aria-hidden
-      draggable={false}
-      className={cn("agent-pulse -m-0.5 size-5 shrink-0", className)}
-    />
-  );
+  return <UnicornIcon className={cn("agent-pulse -m-0.5 size-5 shrink-0", className)} />;
 }

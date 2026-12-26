@@ -17,6 +17,7 @@ import { observer } from "mobx-react-lite";
 import {
   WORKSPACE_SETUP_SCENES,
   WorkspaceSetupLayout,
+  type WorkspaceSetupScene,
 } from "@/components/workspace-setup/workspace-setup-layout";
 
 import type { WorkspaceSetupStep } from "../store/workspace-setup-store";
@@ -39,7 +40,7 @@ export type WorkspaceSetupFlowProps = {
   canInvite: boolean;
 };
 
-const SCENE_BY_STEP: Record<WorkspaceSetupStep, string> = {
+const SCENE_BY_STEP: Record<WorkspaceSetupStep, WorkspaceSetupScene> = {
   project: WORKSPACE_SETUP_SCENES.project,
   content: WORKSPACE_SETUP_SCENES.content,
   knowledge: WORKSPACE_SETUP_SCENES.knowledge,

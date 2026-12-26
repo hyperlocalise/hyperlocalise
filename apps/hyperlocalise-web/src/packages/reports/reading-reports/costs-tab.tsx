@@ -96,6 +96,7 @@ export function CostsTab({
               <ReportEmpty description={intl.formatMessage(messages.noCosts)} />
             ) : (
               <Table
+                stickyFirstColumn
                 density="compact"
                 rowHover
                 aria-label={intl.formatMessage(messages.tableLabel)}

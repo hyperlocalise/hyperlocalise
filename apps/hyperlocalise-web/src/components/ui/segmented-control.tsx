@@ -47,7 +47,7 @@ const segmentedControlVariants = cva(
 );
 
 const trayItemVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-feedback group-data-instant/segmented-control:transition-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-checked:text-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "relative touch-area inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors duration-feedback group-data-instant/segmented-control:transition-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-checked:text-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       size: {

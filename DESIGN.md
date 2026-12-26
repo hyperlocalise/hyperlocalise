@@ -130,6 +130,36 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/require-centered-scroll-gutter`, the same rule as in Iris.
   Example: [`content-editor-editor-panel.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-editor-panel.tsx).
 
+## Small screens
+
+These rules are for phones, below 640px. Between 640 and 1024px only side panels change. Nothing changes on a computer.
+
+- **On a phone a list becomes rows: the whole name first, on up to two lines, then the facts under it, then the person and the time at the end. Tables of numbers stay tables with every column. Their first column stays in place while the others slide.**
+  Why: a name cut off after a few letters can't be told from the next one, and numbers only mean something beside each other.
+  Lint: `hyperlocalise/table-phone-layout`. `stackBelow` is for lists, `stickyFirstColumn` for numbers.
+  <!-- 2026-12-25: "Work on all, can we incorporate linter to make it faster to check", then "Build all five" (HL-2506) -->
+
+- **The first row of a list shows in the top half of a phone. Figures sit in one strip, views slide sideways on one line, and the page's main button moves to a bar at the bottom.**
+  Why: people open a list to see what is in it, not the controls above it.
+  Check: `vp run test:phone`, for stories that name their first row with `parameters.phone.firstRow`.
+  <!-- 2026-12-25: same request as the rule above -->
+
+- **A detail page starts with its facts, all of them, under the title. Its main button stays in view at the bottom, and so does Approve in the content editor.**
+  Why: a panel that is beside the text on a computer lands under everything on a phone, where nobody scrolls to.
+  Check: `vp run test:phone`, for buttons marked with `data-main-action`.
+  <!-- 2026-12-25: same request as the rule above -->
+
+- **A phone shows one thing at a time. A panel for a quick look slides up from the bottom. To write or work, it opens as a page of its own with a way back. A panel never lands under the list.**
+  Why: when a panel opens below a long list, a tap on a row looks like it did nothing.
+  Example: [`qa-finding-panel.tsx`](apps/hyperlocalise-web/src/packages/qa/reviewing-findings/showing-findings/qa-finding-panel.tsx).
+  <!-- 2026-12-25: same request as the rule above -->
+
+- **Everything reacts to a finger in an area 44px high, also where less is drawn. Nothing shows only on hover, and nothing is wider than the screen.**
+  Why: a finger covers about 44px and can't hover.
+  Lint: `hyperlocalise/no-hover-only` and `hyperlocalise/no-wide-fixed-width`.
+  Check: `vp run test:phone`. Buttons, checkboxes, tabs and menus from `components/ui` do this already. For a control of your own, add the `touch-area` class. Text fields and links inside text can be lower. Icon buttons beside each other are 44px high but keep about their own width, so that their areas don't overlap.
+  <!-- 2026-12-25: same request as the rule above -->
+
 ## Surfaces
 
 - **In `ViewToolbar` bars, built-in views rest borderless and take a Dew wash (`bg-primary-muted text-primary`) when active; user-saved views use bordered pills (`border-border bg-card`) with the icon and color people picked for them, or a Phosphor `duotone` bookmark; right-side utility controls rest `quiet` and promote to Dew `pill` (`data-active`) only when active; and popovers use Hyperlocalise's frosted glass surface (`rounded-2xl bg-popover/95 backdrop-blur-xl`).**
@@ -336,6 +366,28 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/no-sparkles-icon`. Icons people pick for themselves, such as project and column icons, may still offer a sparkle.
   Example: [`screenshots-page.tsx`](apps/hyperlocalise-web/src/packages/screenshots/managing-screenshots/screenshots-page.tsx).
   <!-- 2026-12-23: "we would like to use Unicorn for AI related, just like iris, can you look at some of the lint that Iris has" -->
+
+- **A picture has one job, and a screen has at most one picture. When none of these jobs fits, the screen has no picture.**
+
+  | Picture | It says | Where | Not for |
+  | --- | --- | --- | --- |
+  | The unicorn's face | This is AI | Buttons, menu items, the agent's avatar, the writer of a text | Decoration, automations without AI |
+  | The unicorn moving | The agent is working right now | The agent's progress and chat | Loading, saving, uploading, exporting |
+  | The unicorn standing | Nothing to do here, and that is fine | Whole pages: nothing yet, all done, a new chat, not found, offline or an outage (also in the card of the connection sign), a long export | Empty search results, no access, errors, dialogs, small panels |
+  | A place, from the craft landscapes | You arrive somewhere | Setup, invitations, the page of one market, marketing pages | Working screens, billing, beside the unicorn |
+  | A sketch of the product | This is how it works | The first visit to a feature, What's new, product pages | A feature people already use |
+
+  The face on a button is an icon and doesn't count as the picture of the screen. A color gradient is a background: it can sit behind a sketch and means nothing alone. In a sketch the unicorn plays the agent, so it may move once.
+  A place always names its craft and country, such as "Inspired by woodblock prints, Japan". [`WORKSPACE_SETUP_SCENES`](apps/hyperlocalise-web/src/components/workspace-setup/workspace-setup-layout.tsx) keeps the picture and its credit together.
+  Why: people learn what a picture means only when it always means the same, and a picture without a job is in the way of the work.
+  <!-- 2026-12-26: "What about the design language for including iris the unicorn and illustrations", then chose "A. Rules, fixes and project letters" (HL-2513) -->
+
+- **The unicorn has two drawings: the face from 14 to 32px ([`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx)), and the whole body from 40px. It is never recolored, cropped or drawn again. It stays calm: the object beside it is empty, unplugged or asleep, and the unicorn never cries, panics, says sorry or speaks an error.**
+  A new object for [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx) comes from translation work and stands on the left. It has a plum line of 2.2, flat fills in the unicorn's colors and a soft shadow, holds no words, only single letters, and reads on white and on dark. Look through the scenes we have first.
+  A page about one project passes its languages to `EmptyScene` as `locales`, so the bubble shows a letter people know the language by, or its own question mark. Several languages take turns, one a day. A new letter goes in [`language-letters.ts`](apps/hyperlocalise-web/src/lib/i18n/language-letters.ts), once someone who reads the language has checked it.
+  Why: the whole body is a smudge at 20px, and several unicorns look like several products.
+  Lint: `hyperlocalise/one-unicorn`. [`empty-scene.test.tsx`](apps/hyperlocalise-web/src/components/ui/empty-scene.test.tsx) checks the colors and the line of every scene.
+  <!-- 2026-12-26: same request and choice; four drawings of the unicorn were in use -->
 
 - **The whole unicorn appears on an empty screen at six moments: the first visit to a feature ([`FirstRun`](apps/hyperlocalise-web/src/components/ui/first-run.tsx)), a page with nothing yet, all done, a new chat, page not found, and a page that the connection keeps closed (all five with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. Leave it out when search or a filter finds nothing, in small panels, pickers and dialogs, when one part of a page fails to load, and when people have no access.**
   Why: people see these screens rarely, so the mascot stays a treat. Standing still keeps it apart from the unicorn's face, which means AI, and from movement and the rainbow, which mean an agent is working.

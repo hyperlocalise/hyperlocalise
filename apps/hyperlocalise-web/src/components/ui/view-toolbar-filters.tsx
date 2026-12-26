@@ -749,7 +749,7 @@ const AddFilterButton = observer(function AddFilterButton<TField extends string>
 ) => ReactElement;
 
 const CHIP_PART_CLASS =
-  "h-5 rounded-full px-1.5 outline-none transition-colors duration-feedback ease-out-quint focus-visible:ring-2 focus-visible:ring-ring";
+  "relative touch-area h-5 rounded-full px-1.5 outline-none transition-colors duration-feedback ease-out-quint focus-visible:ring-2 focus-visible:ring-ring";
 const CHIP_BUTTON_CLASS = cn(
   CHIP_PART_CLASS,
   "aria-expanded:bg-background [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background",
@@ -861,7 +861,7 @@ function FilterChip<TField extends string>({
           field: filter.fieldLabel,
         })}
         onClick={() => onRemove(filter.field)}
-        className="relative inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none after:absolute after:-inset-0.5 focus-visible:ring-2 focus-visible:ring-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background"
+        className="relative inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none after:absolute after:-inset-0.5 pointer-coarse:after:-inset-y-3 focus-visible:ring-2 focus-visible:ring-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background"
       >
         <XIcon className="size-3" aria-hidden />
       </button>

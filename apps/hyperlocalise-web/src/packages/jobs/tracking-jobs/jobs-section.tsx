@@ -82,11 +82,11 @@ function ListHeader() {
 }
 
 /** There are no jobs at all, as opposed to none that match the filters. */
-function NoJobs({ fromTms }: { fromTms: boolean }) {
+function NoJobs({ fromTms, locales }: { fromTms: boolean; locales?: readonly string[] }) {
   return (
     <Empty frame="dashed">
       <EmptyHeader>
-        <EmptyScene scene="languages" />
+        <EmptyScene scene="languages" locales={locales} />
         <EmptyTitle>
           <FormattedMessage {...(fromTms ? messages.emptyTmsTitle : messages.emptyTitle)} />
         </EmptyTitle>
@@ -113,6 +113,7 @@ export function JobsSection({
   isFiltered,
   error,
   showProject,
+  locales,
   selection,
   selectionBar,
   renderJobLink,
@@ -133,6 +134,8 @@ export function JobsSection({
   /** What to say when the jobs didn't load, such as `JobsLoadError`. */
   error?: ReactNode;
   showProject: boolean;
+  /** The project's languages, for the picture when there are no jobs. */
+  locales?: readonly string[];
   /** Only the list has checkboxes. */
   selection?: JobListSelection;
   /** Shown under the jobs while some are selected. */
@@ -165,7 +168,7 @@ export function JobsSection({
           {error}
         </Box>
       ) : !isLoading && jobs.length === 0 && !isFiltered ? (
-        <NoJobs fromTms={fromTms} />
+        <NoJobs fromTms={fromTms} locales={locales} />
       ) : view === "kanban" ? (
         <JobBoard {...collection} />
       ) : (

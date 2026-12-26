@@ -625,6 +625,7 @@ function AiUsageTable({
           return (
             <>
               <Table
+                stickyFirstColumn
                 density="compact"
                 rowHover
                 aria-label={intl.formatMessage(messages.tableTitle)}

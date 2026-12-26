@@ -95,7 +95,7 @@ export function DocumentSuggestionBar({
         ) : null}
         {suggestions.length > 0 ? (
           <>
-            <UnicornIcon className="size-3.5 text-category-2" weight="fill" />
+            <UnicornIcon className="size-3.5" />
             <Box tagName="span" paddingX="0.5u" textNumeric="tabular">
               {intl.formatMessage(messages.suggestionCount, { count: suggestions.length })}
             </Box>

@@ -95,7 +95,7 @@ function Tab({
   return renderTabLink(tab, {
     "aria-current": isActive ? "page" : undefined,
     className: cn(
-      "-mb-px inline-flex shrink-0 items-center gap-1.5 rounded-t-sm border-b-2 px-1 pb-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
+      "touch-area relative -mb-px inline-flex shrink-0 items-center gap-1.5 rounded-t-sm border-b-2 px-1 pb-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
       isActive
         ? "border-foreground font-medium text-foreground"
         : "border-transparent font-medium text-muted-foreground hover:text-foreground",

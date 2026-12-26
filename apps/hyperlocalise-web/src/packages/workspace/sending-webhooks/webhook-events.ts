@@ -23,10 +23,12 @@ import {
 import type { MessageDescriptor } from "react-intl";
 
 import {
+  CommentIcon,
   ImportIcon,
   PersonIcon,
   ProjectFilesIcon,
   ProjectsIcon,
+  QueriesIcon,
   UrgentIcon,
 } from "@/components/ui/app-icons";
 import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
@@ -48,6 +50,8 @@ export const WEBHOOK_EVENTS: Record<WebhookEventType, { label: MessageDescriptor
   "translation.updated": { label: messages.eventTranslationUpdated, icon: TranslateIcon },
   "translation.approved": { label: messages.eventTranslationApproved, icon: CheckIcon },
   "translation.deleted": { label: messages.eventTranslationDeleted, icon: TrashIcon },
+  "comment.added": { label: messages.eventCommentAdded, icon: CommentIcon },
+  "query.added": { label: messages.eventQueryAdded, icon: QueriesIcon },
   "file.translated": { label: messages.eventFileTranslated, icon: ProjectFilesIcon },
   "file.approved": { label: messages.eventFileApproved, icon: ProjectFilesIcon },
   "project.translated": { label: messages.eventProjectTranslated, icon: ProjectsIcon },

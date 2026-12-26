@@ -31,7 +31,11 @@ import {
 const meta = {
   title: "CAT/Failures",
   component: ContentEditorWorkspaceContainer,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    // Drawn at the width of a computer.
+    phone: { disable: true },
+    layout: "fullscreen",
+  },
   beforeEach: () => {
     markContentEditorFirstRunSeen();
     writeContentEditorDensity("compact");
