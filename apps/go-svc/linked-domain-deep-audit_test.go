@@ -118,7 +118,7 @@ func TestDeepAuditStartRequiresVerifiedDomainAndMarksStartFailures(t *testing.T)
 	require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
 
 	// A lost answer may be a run that started, so it is not marked failed.
-	starter.err = fmt.Errorf("timed out: %w", errDeepAuditStartUnknown)
+	starter.err = fmt.Errorf("timed out: %w", errWorkflowStartUnknown)
 	unanswered := seedLinkedDomain(t, scope, "verified")
 	rec = workspaceRequest(t, h, scope, http.MethodPost, deepAuditPath(scope, unanswered), "")
 	require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
@@ -293,17 +293,17 @@ func TestWebDeepAuditStarterSendsServiceToken(t *testing.T) {
 	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", failing.URL)
 	err := webDeepAuditStarter{client: failing.Client()}.StartDeepAudit(t.Context(), runID)
 	require.Error(t, err)
-	require.NotErrorIs(t, err, errDeepAuditStartUnknown)
+	require.NotErrorIs(t, err, errWorkflowStartUnknown)
 
 	// Nothing listens: the web app was never asked.
 	failing.Close()
 	err = webDeepAuditStarter{client: &http.Client{}}.StartDeepAudit(t.Context(), runID)
 	require.Error(t, err)
-	require.NotErrorIs(t, err, errDeepAuditStartUnknown)
+	require.NotErrorIs(t, err, errWorkflowStartUnknown)
 
 	// The connection drops after the request was taken.
 	dropping := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }))
 	defer dropping.Close()
 	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", dropping.URL)
-	require.ErrorIs(t, webDeepAuditStarter{client: dropping.Client()}.StartDeepAudit(t.Context(), runID), errDeepAuditStartUnknown)
+	require.ErrorIs(t, webDeepAuditStarter{client: dropping.Client()}.StartDeepAudit(t.Context(), runID), errWorkflowStartUnknown)
 }

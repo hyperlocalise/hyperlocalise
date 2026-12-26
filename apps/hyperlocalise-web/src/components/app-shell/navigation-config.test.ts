@@ -255,6 +255,7 @@ describe("path builders", () => {
       "Queries",
       "Reports",
       "QA",
+      "UX audit",
       "Automations",
     ]);
     expect(groups[2]?.items.map((item) => item.label)).toEqual([
