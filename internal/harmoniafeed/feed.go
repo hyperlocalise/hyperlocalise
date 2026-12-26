@@ -30,6 +30,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/querylog"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/syncwake"
 	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -48,7 +49,7 @@ const (
 	// DefaultBuffer is how many batches a subscriber may fall behind before it is dropped.
 	DefaultBuffer = 64
 	// WakeChannel is the Valkey channel writers publish a project id or topic on after they commit.
-	WakeChannel = "harmonia:feed"
+	WakeChannel = syncwake.Channel
 
 	// joinBudget is how long a poll keeps admitting new subscribers before it goes back to the ones
 	// that already follow the log. A burst of reconnects is spread over several polls.

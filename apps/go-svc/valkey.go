@@ -1,27 +1,24 @@
 package main
 
 import (
-	"context"
+	"log/slog"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 )
 
-// configureValkey returns nil until an endpoint URL or address is set.
-func configureValkey(ctx context.Context) (*gosvcvalkey.Client, error) {
+// valkeyRetryInterval is how often go-svc tries to connect while Valkey is down at startup.
+const valkeyRetryInterval = 15 * time.Second
+
+// configureValkey returns nil until an endpoint URL or address is set. The client connects in the
+// background, so go-svc starts while Valkey is down and works without its caches until then.
+func configureValkey() (*gosvcvalkey.Client, error) {
 	cfg := gosvcvalkey.ConfigFromEnv()
 	if !cfg.Enabled() {
 		return nil, nil
 	}
-	client, err := gosvcvalkey.NewClient(cfg)
-	if err != nil {
-		return nil, err
-	}
-	if err := client.Ping(ctx); err != nil {
-		client.Close()
-		return nil, err
-	}
-	return client, nil
+	return gosvcvalkey.NewReconnecting(cfg, valkeyRetryInterval, slog.Default())
 }
 
 // membershipCacheStore returns a nil interface without Valkey. A nil *Client in the interface would

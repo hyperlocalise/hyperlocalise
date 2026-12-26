@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	gosvcvalkey "github.com/hyperlocalise/hyperlocalise/internal/valkey"
 	"github.com/stretchr/testify/require"
 )
 
@@ -24,6 +26,24 @@ func (c glossaryCacheHook) Get(ctx context.Context, key string) (string, error) 
 		return c.get(ctx, key, c.inner)
 	}
 	return c.inner.Get(ctx, key)
+}
+
+func (c glossaryCacheHook) GetMany(ctx context.Context, keys ...string) (map[string]string, error) {
+	if c.get == nil {
+		return c.inner.GetMany(ctx, keys...)
+	}
+	values := map[string]string{}
+	for _, key := range keys {
+		value, err := c.get(ctx, key, c.inner)
+		if errors.Is(err, gosvcvalkey.ErrNil) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		values[key] = value
+	}
+	return values, nil
 }
 
 func (c glossaryCacheHook) Set(ctx context.Context, key, value string, ttl time.Duration) error {
@@ -158,11 +178,12 @@ func TestGlossaryCacheBumpFailureBypassesReads(t *testing.T) {
 	api.readCache = glossaryCacheHook{
 		inner: scope.Valkey,
 		get: func(_ context.Context, key string, inner glossaryReadCache) (string, error) {
-			if strings.HasSuffix(key, ":bypass") {
+			// The revision comes in the same round trip as the flag. No cached value may be read.
+			if strings.HasSuffix(key, ":bypass") || strings.HasSuffix(key, ":rev") {
 				return inner.Get(t.Context(), key)
 			}
 			t.Fatalf("unexpected get %s", key)
-			return "", errGlossaryCacheMiss
+			return "", errors.New("unused")
 		},
 		set: func(context.Context, string, string, time.Duration, glossaryReadCache) error {
 			wrote = true
@@ -278,7 +299,34 @@ func TestGlossaryQueryDigestStable(t *testing.T) {
 	require.NotEqual(t, glossaryQueryDigest("a", "b"), glossaryQueryDigest("a", "c"))
 }
 
-func TestGlossaryCacheMissSentinel(t *testing.T) {
-	_, err := func() (string, error) { return "", errGlossaryCacheMiss }()
-	require.ErrorIs(t, err, errGlossaryCacheMiss)
+func TestGlossarySaveDoesNotWaitForAHungCache(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	id := scope.MustGlossary(t, "", "Product terms", "en-US")
+	concept := mustGlossaryConcept(t, scope, id, "Checkout", "", "")
+	termID := mustGlossaryTerm(t, scope, id, concept, "en-US", "Checkout")
+	var hung atomic.Bool
+	hung.Store(true)
+	api.readCache = glossaryCacheHook{
+		inner: scope.Valkey,
+		incr: func(ctx context.Context, _ string, _ glossaryReadCache) (int64, error) {
+			<-ctx.Done()
+			return 0, ctx.Err()
+		},
+		set: func(ctx context.Context, key, value string, ttl time.Duration, inner glossaryReadCache) error {
+			if hung.Load() {
+				<-ctx.Done()
+				hung.Store(false) // back in time for the background attempt
+				return ctx.Err()
+			}
+			return inner.Set(ctx, key, value, ttl)
+		},
+	}
+	started := time.Now()
+	rec := glossaryRequest(api, scope, "DELETE", scope.OrgPath("/glossaries/"+id+"/concepts/"+concept+"/terms/"+termID), "")
+	require.Equal(t, 204, rec.Code, rec.Body.String())
+	require.Less(t, time.Since(started), time.Second)
+	require.Eventually(t, func() bool {
+		bypass, err := scope.Valkey.Get(t.Context(), glossaryBypassKey(scope.OrganizationID, id))
+		return err == nil && bypass == "1"
+	}, 3*time.Second, 10*time.Millisecond)
 }

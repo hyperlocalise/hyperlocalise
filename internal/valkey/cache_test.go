@@ -36,3 +36,12 @@ func TestCacheCommands(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(2), second)
 }
+
+func TestGetManyLeavesOutMissingKeys(t *testing.T) {
+	_, client := testenv.Open(t)
+	key := "go-svc:test:many:" + time.Now().Format("150405.000000000")
+	require.NoError(t, client.Set(t.Context(), key, "1", time.Minute))
+	values, err := client.GetMany(t.Context(), key+":missing", key)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{key: "1"}, values)
+}
