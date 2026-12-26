@@ -47,6 +47,9 @@ describe("getNotificationListItemVisual", () => {
     expect(getNotificationListItemVisual("assigned", intl).typeIconLabel).toBe("Assignment");
     expect(getNotificationListItemVisual("mentioned", intl).typeIconLabel).toBe("Mention");
     expect(getNotificationListItemVisual("comment", intl).typeIconLabel).toBe("Comment");
+    expect(getNotificationListItemVisual("comment_resolved", intl).typeIconLabel).toBe(
+      "Comments resolved",
+    );
     expect(getNotificationListItemVisual("status_changed", intl).typeIconLabel).toBe(
       "Status change",
     );

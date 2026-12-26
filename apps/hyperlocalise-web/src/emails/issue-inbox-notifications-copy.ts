@@ -248,6 +248,15 @@ function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
         },
         { actor, title },
       );
+    case "comment_resolved":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} resolved the comments on {title}",
+          id: "BbeEfYHZgv",
+          description: "Subject of an email about one notification. title is the string",
+        },
+        { actor, title },
+      );
     case "mentioned":
       return intl.formatMessage(
         {
@@ -651,6 +660,15 @@ function sentenceOf<T>(
             },
             values,
           );
+    case "comment_resolved":
+      return intl.formatMessage(
+        {
+          defaultMessage: "<name>{actor}</name> <link>resolved the comments on</link> the string",
+          id: "cFWFdAPx+3",
+          description: "Line of a notification email. The words in link open the notification",
+        },
+        values,
+      );
     case "mentioned":
       return isAboutString(item)
         ? intl.formatMessage(
@@ -998,6 +1016,7 @@ function summaryOf(
         description: "Line of a notification email",
       });
     case "comment":
+    case "comment_resolved":
     case "mentioned":
     case "assigned":
     case "assignee_changed":
