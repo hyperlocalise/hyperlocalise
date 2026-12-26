@@ -5,9 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/stretchr/testify/require"
 )
 
 func editorCatQueueKeysInOrder(t *testing.T, api *editorCatAPI, scope *testenv.Scope, query string) []string {

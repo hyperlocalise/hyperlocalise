@@ -22,8 +22,8 @@ export const inboxBellMessages = defineMessages({
     description: "Accessible label for the vendor header button that opens their Inbox",
   },
   empty: {
-    defaultMessage: "No updates about your tasks yet",
-    id: "RvjSyqv17v",
+    defaultMessage: "No updates about your jobs yet",
+    id: "0Tn82IdRr9",
     description: "Shown in the vendor's Inbox when there are none",
   },
   markAllRead: {
@@ -32,9 +32,9 @@ export const inboxBellMessages = defineMessages({
     description: "Button in the vendor's Inbox that marks every update read",
   },
   emailMe: {
-    defaultMessage: "Email me about my tasks",
-    id: "EiXsLUUfcz",
-    description: "Switch in the vendor's Inbox that turns emails about their tasks on or off",
+    defaultMessage: "Email me about my jobs",
+    id: "THbCbnooMF",
+    description: "Switch in the vendor's Inbox that turns emails about their jobs on or off",
   },
   emailLoadError: {
     defaultMessage: "Couldn't load your email setting.",
@@ -47,42 +47,42 @@ export const inboxBellMessages = defineMessages({
     description: "Toast when the email setting in the vendor's Inbox fails to save",
   },
   assigned: {
-    defaultMessage: "You were given this task",
-    id: "SZRKj9gYdJ",
-    description: "Vendor task update: the task was assigned to them",
+    defaultMessage: "You were given this job",
+    id: "WPFcCrK38Y",
+    description: "Vendor job update: the job was assigned to them",
   },
   readyForReview: {
     defaultMessage: "Ready for your review",
-    id: "i4A7M/kiSy",
-    description: "Vendor task update: the task reached review",
+    id: "PwrCFi75wP",
+    description: "Vendor job update: the job reached review",
   },
   opened: {
     defaultMessage: "Open: you can start now",
-    id: "1Oigi78mTR",
-    description: "Vendor task update: the task before this one is done, so this task opened",
+    id: "5cB62a7niQ",
+    description: "Vendor job update: the job before this one is done, so this job opened",
   },
   available: {
     defaultMessage: "Available: you can claim it",
-    id: "/hC4S3HwOU",
+    id: "p6h1Z3khNR",
     description:
-      "Vendor task update: a task given to the vendor's team is open and nobody has claimed it",
+      "Vendor job update: a job given to the vendor's team is open and nobody has claimed it",
   },
   cancelled: {
     defaultMessage: "Cancelled: you no longer need to work on it",
-    id: "0tqFdax3jK",
-    description: "Vendor task update: the task given to them was cancelled",
+    id: "A9Vsc3os+g",
+    description: "Vendor job update: the job given to them was cancelled",
   },
   title: {
     defaultMessage: "Inbox",
-    id: "YIcshpBjht",
+    id: "e75RrsEsde",
     description:
-      "Heading of the vendor's Inbox, a panel under the bell that lists updates about their tasks",
+      "Heading of the vendor's Inbox, a panel under the bell that lists updates about their jobs",
   },
   needsYou: {
     defaultMessage: "Needs you",
-    id: "LDGoZXf/2K",
+    id: "VgiwY1pfiY",
     description:
-      "Heading in the vendor's Inbox over updates that ask for work: overdue tasks, strings sent back, tasks due soon",
+      "Heading in the vendor's Inbox over updates that ask for work: overdue jobs, strings sent back, jobs due soon",
   },
   answers: {
     defaultMessage: "Answers to your queries",
@@ -90,10 +90,10 @@ export const inboxBellMessages = defineMessages({
     description: "Heading in the vendor's Inbox over answers to queries they created",
   },
   tasks: {
-    defaultMessage: "Your tasks",
-    id: "xd9j0nHJmq",
+    defaultMessage: "Your jobs",
+    id: "0vO5nBrubE",
     description:
-      "Heading in the vendor's Inbox over news about their tasks that asks for nothing urgent",
+      "Heading in the vendor's Inbox over news about their jobs that asks for nothing urgent",
   },
   loading: {
     defaultMessage: "Loading your updates",
@@ -122,25 +122,25 @@ export const inboxBellMessages = defineMessages({
       "Button beside an answered query in the vendor's Inbox; opens the string it is about in the editor",
   },
   openTask: {
-    defaultMessage: "Open task",
-    id: "YK2bfb9XLk",
-    description: "Button beside an update about a task in the vendor's Inbox; opens the task",
+    defaultMessage: "Open job",
+    id: "Cl7P+bTydg",
+    description: "Button beside an update about a job in the vendor's Inbox; opens the job",
   },
   assignedBy: {
-    defaultMessage: "{name} gave you this task",
-    id: "mUrhxU1RBo",
-    description: "Vendor task update: a person assigned the task to them",
+    defaultMessage: "{name} gave you this job",
+    id: "3Cz6ikjQNj",
+    description: "Vendor job update: a person assigned the job to them",
   },
   claimed: {
-    defaultMessage: "You claimed this task",
-    id: "nTNZAbXnLW",
-    description: "Vendor task update: a task that was free to claim is theirs now",
+    defaultMessage: "You claimed this job",
+    id: "Vb2D9ctfnh",
+    description: "Vendor job update: a job that was free to claim is theirs now",
   },
   sentBack: {
     defaultMessage: "Sent back to you",
-    id: "1ZHzwAGVix",
+    id: "5IzEYNhu6E",
     description:
-      "Vendor task update: a reviewer sent one of the task's strings back to them to fix; the string's name is shown above",
+      "Vendor job update: a reviewer sent one of the job's strings back to them to fix; the string's name is shown above",
   },
   sourceChanged: {
     defaultMessage:
@@ -151,63 +151,63 @@ export const inboxBellMessages = defineMessages({
   },
   sentBackBy: {
     defaultMessage: "{name} sent this back",
-    id: "qLHapm1z01",
+    id: "VbPXRfhaIv",
     description:
-      "Vendor task update: the named reviewer sent one of the task's strings back to them to fix; the string's name is shown above",
+      "Vendor job update: the named reviewer sent one of the job's strings back to them to fix; the string's name is shown above",
   },
   changedSince: {
     defaultMessage: "Sent back, changed since",
-    id: "syn/pduneb",
+    id: "3XaCfq+M+K",
     description:
-      "Vendor task update: a string was sent back to them, and its translation or status has changed after that, so it needs nothing more",
+      "Vendor job update: a string was sent back to them, and its translation or status has changed after that, so it needs nothing more",
   },
   queryAnswered: {
     defaultMessage: "Your query was answered",
-    id: "onZWfjTRSL",
+    id: "ygajddKmcT",
     description:
-      "Vendor task update: someone answered a query they created about a string of their task; the query is shown above and the answer below",
+      "Vendor job update: someone answered a query they created about a string of their job; the query is shown above and the answer below",
   },
   answeredBy: {
     defaultMessage: "{name} answered",
-    id: "tAoRMgNTxP",
+    id: "CXt4bs9yAr",
     description:
-      "Vendor task update: the named person, or the Hyperlocalise agent, answered a query they created; the query is shown above and the answer below",
+      "Vendor job update: the named person, or the Hyperlocalise agent, answered a query they created; the query is shown above and the answer below",
   },
   dueSoon: {
     defaultMessage: "Due soon",
-    id: "7UXH75Ri8Y",
-    description: "Vendor task update: the task is due within a day",
+    id: "ZTWKD/+HgB",
+    description: "Vendor job update: the job is due within a day",
   },
   dueIn: {
     defaultMessage: "Due in {duration}",
-    id: "gVMAwcEZtR",
-    description: "Vendor task update: how long is left, such as Due in 3 hours",
+    id: "umwcxlnxiA",
+    description: "Vendor job update: how long is left, such as Due in 3 hours",
   },
   dueRemoved: {
     defaultMessage: "No longer has a due date",
-    id: "IWBONlQg5r",
+    id: "PMlTy0fGlJ",
     description:
-      "Vendor task update: the task had a due date when the update was sent and has none now",
+      "Vendor job update: the job had a due date when the update was sent and has none now",
   },
   overdue: {
     defaultMessage: "Overdue",
-    id: "9iEPFpmIsu",
-    description: "Vendor task update: the task is past its due date",
+    id: "ipfaLeXdCq",
+    description: "Vendor job update: the job is past its due date",
   },
   overdueBy: {
     defaultMessage: "Overdue by {duration}",
-    id: "fab2WGAU5d",
-    description: "Vendor task update: how late the task is, such as Overdue by 2 days",
+    id: "zbgiwZ5cO6",
+    description: "Vendor job update: how late the job is, such as Overdue by 2 days",
   },
   done: {
     defaultMessage: "Done",
-    id: "WFZ0MpGo5o",
-    description: "Vendor task update: the task has been marked done since the update was sent",
+    id: "VoZkaxJfSY",
+    description: "Vendor job update: the job has been marked done since the update was sent",
   },
   untitled: {
-    defaultMessage: "Your task",
-    id: "eq9Dg0ibGE",
-    description: "Stands in for the name of a task or string in the vendor's Inbox that has none",
+    defaultMessage: "Your job",
+    id: "eg5OicBERf",
+    description: "Stands in for the name of a job or string in the vendor's Inbox that has none",
   },
   other: {
     defaultMessage: "Other",
@@ -257,9 +257,9 @@ export const inboxBellMessages = defineMessages({
   },
   news: {
     defaultMessage: "Updates",
-    id: "/oWRXsst+U",
+    id: "P81YI1je7f",
     description:
-      "Heading in the Inbox panel over news about tasks, queries, QA and glossaries that asks for nothing urgent",
+      "Heading in the Inbox panel over news about jobs, queries, QA and glossaries that asks for nothing urgent",
   },
   openInbox: {
     defaultMessage: "Open Inbox",
@@ -274,24 +274,24 @@ export const inboxBellMessages = defineMessages({
   },
   cancelledMember: {
     defaultMessage: "Cancelled",
-    id: "P4W6Vagb1J",
-    description: "Inbox update: a task was cancelled",
+    id: "SZQNjeBeyT",
+    description: "Inbox update: a job was cancelled",
   },
   unclaimed: {
-    defaultMessage: "Nobody has claimed this task yet",
-    id: "BUxCXhVbXT",
-    description: "Inbox update for managers: a task offered to a team is still free",
+    defaultMessage: "Nobody has claimed this job yet",
+    id: "wpvHKvHTgq",
+    description: "Inbox update for managers: a job offered to a team is still free",
   },
   declined: {
     defaultMessage: "Declined: give it to someone else",
-    id: "Ykrl1dXmQX",
-    description: "Inbox update for managers: the person who had the task declined it",
+    id: "Jjxj5yNSUW",
+    description: "Inbox update for managers: the person who had the job declined it",
   },
   declinedBy: {
-    defaultMessage: "{name} declined this task",
-    id: "jYvPLDIVuv",
+    defaultMessage: "{name} declined this job",
+    id: "9ro+yi85FW",
     description:
-      "Inbox update for managers: the named person declined the task, so it needs someone else",
+      "Inbox update for managers: the named person declined the job, so it needs someone else",
   },
   mentioned: {
     defaultMessage: "You were mentioned",
@@ -390,9 +390,9 @@ export const inboxBellMessages = defineMessages({
   },
   lateWith: {
     defaultMessage: "{name} is late by {duration}",
-    id: "+2U1APcb/g",
+    id: "PuNe4zqdTY",
     description:
-      "Inbox update for whoever made a task: the named person has not finished it and its due date passed, such as Ana is late by 2 days",
+      "Inbox update for whoever made a job: the named person has not finished it and its due date passed, such as Ana is late by 2 days",
   },
   failed: {
     defaultMessage: "Failed: open it to see why",
@@ -509,26 +509,26 @@ export const inboxBellMessages = defineMessages({
   },
   nowDue: {
     defaultMessage: "Now due {dueAt}",
-    id: "cTsLcirqPA",
+    id: "GKxIlgUQue",
     description:
-      "Inbox update: the due date of the reader's task changed. {dueAt} is a date and time",
+      "Inbox update: the due date of the reader's job changed. {dueAt} is a date and time",
   },
   nowDueWas: {
     defaultMessage: "Now due {dueAt}, was {previousDueAt}",
-    id: "w0KcPUF9v9",
+    id: "WX+S9odGVe",
     description:
-      "Inbox update: the due date of the reader's task changed. Both are a date and time, the new one first",
+      "Inbox update: the due date of the reader's job changed. Both are a date and time, the new one first",
   },
   taskUrgent: {
-    defaultMessage: "This task is urgent",
-    id: "t7Be1niKJe",
-    description: "Inbox update: a manager marked the reader's task as urgent",
+    defaultMessage: "This job is urgent",
+    id: "xzEC0Rb24t",
+    description: "Inbox update: a manager marked the reader's job as urgent",
   },
   filesUrgent: {
     defaultMessage: "{count, plural, one {{file} is urgent} other {# files are urgent}}",
-    id: "4ktYnZUAea",
+    id: "MDbScPUwJp",
     description:
-      "Inbox update: a manager marked some files of the reader's task as urgent. {file} is the path of the only one",
+      "Inbox update: a manager marked some files of the reader's job as urgent. {file} is the path of the only one",
   },
   approvalWaiting: {
     defaultMessage: "Waits for your approval, {duration} left",

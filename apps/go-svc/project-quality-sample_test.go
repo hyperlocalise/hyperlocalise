@@ -8,9 +8,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/stretchr/testify/require"
-
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/stretchr/testify/require"
 )
 
 type sampleAnswer struct {

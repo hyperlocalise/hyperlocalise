@@ -5,10 +5,11 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 )
 
 type glossaryConceptPageFilters struct {

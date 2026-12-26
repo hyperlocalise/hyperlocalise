@@ -339,7 +339,7 @@ export function jobNotificationTitle(job: Pick<JobNotificationSnapshot, "kind" |
     return title.trim();
   }
   const kind = job.kind.replaceAll("_", " ");
-  const label = `${kind.charAt(0).toUpperCase()}${kind.slice(1)} task`;
+  const label = `${kind.charAt(0).toUpperCase()}${kind.slice(1)} job`;
   const locales = readJobTargetLocales(job.inputPayload);
   return locales.length > 0 ? `${label} · ${locales.join(", ")}` : label;
 }

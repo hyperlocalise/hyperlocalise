@@ -151,7 +151,7 @@ Reviewers, localization managers, and admins can mark any such job done. Anyone 
 
 Mark done checks that every string of the job has a translation in each of its languages. If some are still empty, the job's owner can't mark it done: the dialog says how many are left and links to them in the editor. A reviewer, localization manager, or admin can select **Complete anyway**, and the job's activity records who completed it and how many strings were left. In the API, `POST /v1/orgs/{slug}/jobs/{jobId}/mark-done` answers `409 untranslated_strings` with `details.count`, and `?completeWithUntranslated=true` completes it anyway for reviewers and managers only (`403 untranslated_override_forbidden` for anyone else). A job waiting for this one opens about a minute later, and its owner gets a **Job open** notice in their Inbox and by email. Key jobs are finished the same way. Automation can do the same with [Complete a task for people](/platform/api#complete-a-task-for-people).
 
-Whoever made the job (or the author of the automation that made it) gets a **Task done** notice, unless they marked it done themselves. When a job is cancelled, its maker and its owner get a **Task cancelled** notice. When a job has no maker, the workspace's localization managers are told instead.
+Whoever made the job (or the author of the automation that made it) gets a **Job done** notice, unless they marked it done themselves. When a job is cancelled, its maker and its owner get a **Job cancelled** notice. When a job has no maker, the workspace's localization managers are told instead.
 
 ## Check a random sample
 
@@ -190,7 +190,7 @@ When someone gives you a translate, post-edit or proofread job, it shows **Accep
 
 What happens to a declined job depends on how it was given out:
 
-- **Given to you alone:** nobody has it now. Whoever made it and the workspace's localization managers get a **Declined task** notice with your reason.
+- **Given to you alone:** nobody has it now. Whoever made it and the workspace's localization managers get a **Declined job** notice with your reason.
 - **Offered to a group:** it leaves your **Available to claim** list, and the others can still claim it. The managers are told only when everyone who could claim it has declined.
 - **Assigned automatically:** it goes to the next person in the group.
 
@@ -210,7 +210,7 @@ Only you can add or remove your days.
 
 A translate, post-edit or proofread job can be given to a group instead of one person: any mix of people and teams, optionally only those with some workspace roles, such as "the French team, reviewers only". Nobody owns the job at first. The first person in the group to select **Claim** owns it, and from then on it works like any other job.
 
-- Everyone who can claim an open job gets a **Task to claim** notice in their Inbox and by email. It also shows under **Available to claim** at the top of **My Jobs**.
+- Everyone who can claim an open job gets a **Job to claim** notice in their Inbox and by email. It also shows under **Available to claim** at the top of **My Jobs**.
 - The job's page shows who can claim it under **Can claim**. **Open Editor** and **Mark done** appear once you have claimed it.
 - Team membership counts when you claim: someone who joins the team later can claim the job, and someone who leaves can no longer claim it.
 - Someone whose [project access](/platform/workspace/roles) is limited to some languages can claim, be handed, or be given automatically only jobs in those languages. A job template step given to a named person leaves a job unassigned when that person's access leaves out its language.
@@ -218,8 +218,8 @@ A translate, post-edit or proofread job can be given to a group instead of one p
 - A job that waits for another can be claimed before it opens, so you can take the next step ahead of time.
 - Changed your mind? **Give back** returns a job you claimed to the group, and everyone who can claim it is told again.
 - Localization managers can still give an unclaimed job straight to someone in the group, or take it off its owner. **Change** next to **Who does it** on the job's page changes the group, how the job is given out, and the claim window.
-- If nobody claims a job within the hours set when it was made, or it is due within a day and still unclaimed, whoever made it (or the author of the automation that made it) and the workspace's localization managers get an **Unclaimed task** notice. They get it too when the person who had a job leaves the workspace and nobody else can claim it.
-- Don't want **Task to claim** notices? Turn off **Tasks I can claim** in your notification settings.
+- If nobody claims a job within the hours set when it was made, or it is due within a day and still unclaimed, whoever made it (or the author of the automation that made it) and the workspace's localization managers get an **Unclaimed job** notice. They get it too when the person who had a job leaves the workspace and nobody else can claim it.
+- Don't want **Job to claim** notices? Turn off **Jobs you can claim** in your notification settings.
 
 Instead of waiting for a claim, a job can be **assigned automatically** when it opens, to the least busy person in the group, to each in turn, or to the first in the list who can take it. People who are [away](#say-when-you-are-away-or-have-time) are skipped. Someone given a job this way can give it back, and it goes to someone else in the group. If nobody is left, the job waits for the group to claim it, and the localization managers are told.
 

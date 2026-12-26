@@ -205,7 +205,7 @@ export const Default: Story = {
     await expect(rows[3]).toHaveTextContent("Waits for your approval, 6 hours left");
     await expect(rows[4]).toHaveTextContent("Jonas Weber is late by 1 day · 🇫🇷French (France)");
     await expect(rows[5]).toHaveTextContent("Failed: open it to see why");
-    await expect(rows[6]).toHaveTextContent("Jonas Weber declined this task · 🇩🇪German (Germany)");
+    await expect(rows[6]).toHaveTextContent("Jonas Weber declined this job · 🇩🇪German (Germany)");
     await expect(rows[6]).toHaveTextContent("I'm away until Monday");
     await expect(rows[9]).toHaveTextContent("@Minh can “Place order” stay in English");
     await expect(within(rows[9]!).getByRole("link")).toHaveAttribute(

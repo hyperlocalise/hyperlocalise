@@ -13,10 +13,9 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
-
-	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 )
 
 // Dictation: a translator speaks a translation in the editor, and gets it back as text to edit
