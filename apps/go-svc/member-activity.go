@@ -15,7 +15,10 @@ func (api *memberAPI) enqueueMemberActivity(ctx context.Context, actor memberAct
 		slog.ErrorContext(ctx, "member_activity_encode_failed", "event_type", eventType)
 		return
 	}
-	_, err = api.pool.Exec(ctx, `
+	// The change has already committed, so save the event even if the client has disconnected.
+	insertCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), activityLogPublishTimeout)
+	defer cancel()
+	_, err = api.pool.Exec(insertCtx, `
         insert into organization_activity_events (
             organization_id, actor_kind, actor_user_id, event_type, target_kind, target_id, payload
         ) values ($1,'user',$2,$3,$4,$5,$6::jsonb)`,

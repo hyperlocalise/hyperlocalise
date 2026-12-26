@@ -1011,11 +1011,7 @@ func (api *projectAPI) deleteHandler(r *http.Request, actor projectActor) (any, 
 		actor.organizationID, projectID); err != nil {
 		return nil, 0, fmt.Errorf("delete project pins: %w", err)
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, 0, err
-	}
-
-	api.publishActivity(ctx, activityLogEventInput{
+	if err := recordActivityEvent(ctx, api.activityLog, "project", tx, activityLogEventInput{
 		ActorUserID:    actor.userID,
 		EventType:      "project_deleted",
 		OrganizationID: actor.organizationID,
@@ -1026,7 +1022,12 @@ func (api *projectAPI) deleteHandler(r *http.Request, actor projectActor) (any, 
 		},
 		TargetID:   projectID,
 		TargetKind: "project",
-	})
+	}); err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
+	}
 
 	return nil, http.StatusNoContent, nil
 }

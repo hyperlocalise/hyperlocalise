@@ -29,7 +29,7 @@ type fakeActivityLogSQSClient struct {
 func TestNewActivityLogPublisherDisabledWithoutQueueURL(t *testing.T) {
 	t.Setenv(activityLogQueueURLEnv, "")
 
-	publisher, err := newActivityLogPublisher(context.Background())
+	publisher, err := newActivityLogQueue(context.Background())
 
 	require.NoError(t, err)
 	require.Nil(t, publisher)
@@ -44,7 +44,9 @@ func (p *deadlineActivityLogPublisher) Publish(ctx context.Context, _ activityLo
 	return errors.New("publish failed")
 }
 
-func (*deadlineActivityLogPublisher) Ping(context.Context) error { return nil }
+func (*deadlineActivityLogPublisher) Record(context.Context, activitylog.Executor, activityLogEventInput) error {
+	return nil
+}
 
 func (f *fakeActivityLogSQSClient) SendMessage(_ context.Context, input *sqs.SendMessageInput, _ ...func(*sqs.Options)) (*sqs.SendMessageOutput, error) {
 	f.sendInput = input
@@ -56,11 +58,9 @@ func (f *fakeActivityLogSQSClient) GetQueueAttributes(_ context.Context, input *
 	return &sqs.GetQueueAttributesOutput{}, f.attrsErr
 }
 
-func TestSQSActivityLogPublisherPublish(t *testing.T) {
+func TestActivityLogWithoutDatabaseUsesQueue(t *testing.T) {
 	client := &fakeActivityLogSQSClient{}
-	publisher := newSQSActivityLogPublisher(client, "https://sqs.example/queue")
-	publisher.clock = func() time.Time { return time.Date(2026, 9, 28, 1, 2, 3, 4_000_000, time.UTC) }
-	publisher.newEventID = func() string { return "11111111-1111-4111-8111-111111111111" }
+	publisher := &databaseActivityLog{queue: newSQSActivityLogPublisher(client, "https://sqs.example/queue")}
 	organizationID := "22222222-2222-4222-8222-222222222222"
 	actorID := "33333333-3333-4333-8333-333333333333"
 	glossaryID := "44444444-4444-4444-8444-444444444444"
@@ -84,18 +84,18 @@ func TestSQSActivityLogPublisherPublish(t *testing.T) {
 	require.Nil(t, message.Event.ActorCredentialID)
 	require.Equal(t, organizationID, message.Event.OrganizationID)
 	require.Equal(t, glossaryID, message.Event.TargetID)
-	require.Equal(t, "2026-09-28T01:02:03.004Z", message.Event.CreatedAt)
+	createdAt, err := message.Event.CreatedTime()
+	require.NoError(t, err)
+	require.WithinDuration(t, time.Now(), createdAt, time.Minute)
 
 	var payload map[string]any
 	require.NoError(t, json.Unmarshal(message.Event.Payload, &payload))
 	require.Equal(t, "Product terms", payload["name"])
 }
 
-func TestSQSActivityLogPublisherPublishAPIKeyActor(t *testing.T) {
+func TestActivityLogWithoutDatabaseUsesQueueAPIKeyActor(t *testing.T) {
 	client := &fakeActivityLogSQSClient{}
-	publisher := newSQSActivityLogPublisher(client, "https://sqs.example/queue")
-	publisher.clock = func() time.Time { return time.Date(2026, 9, 28, 1, 2, 3, 4_000_000, time.UTC) }
-	publisher.newEventID = func() string { return "11111111-1111-4111-8111-111111111111" }
+	publisher := &databaseActivityLog{queue: newSQSActivityLogPublisher(client, "https://sqs.example/queue")}
 	credentialID := "55555555-5555-4555-8555-555555555555"
 
 	err := publisher.Publish(context.Background(), activityLogEventInput{
@@ -134,7 +134,7 @@ func TestSQSActivityLogPublisherPing(t *testing.T) {
 
 func TestSQSActivityLogPublisherErrors(t *testing.T) {
 	t.Run("send", func(t *testing.T) {
-		publisher := newSQSActivityLogPublisher(&fakeActivityLogSQSClient{sendErr: errors.New("denied")}, "queue")
+		publisher := &databaseActivityLog{queue: newSQSActivityLogPublisher(&fakeActivityLogSQSClient{sendErr: errors.New("denied")}, "queue")}
 		err := publisher.Publish(context.Background(), activityLogEventInput{
 			ActorUserID:    uuid.NewString(),
 			EventType:      "glossary_deleted",

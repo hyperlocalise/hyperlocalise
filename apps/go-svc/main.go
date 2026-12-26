@@ -112,11 +112,14 @@ func main() {
 	}()
 
 	h := newHandler()
-	activityLogPublisher, activityLogErr := newActivityLogPublisher(context.Background())
+	activityLogQueue, activityLogErr := newActivityLogQueue(context.Background())
 	if activityLogErr != nil {
-		slog.Warn("configure activity log publisher failed", "error", activityLogErr)
+		slog.Warn("configure activity log queue failed", "error", activityLogErr)
 	}
-	h.activityLog = activityLogPublisher
+	if activityLogQueue != nil {
+		h.activityLog = activityLogQueue
+	}
+	activityLogPublisher := &databaseActivityLog{queue: activityLogQueue}
 	interchangePublisher, interchangeErr := newGlossaryInterchangePublisher(context.Background())
 	if interchangeErr != nil {
 		slog.Warn("configure glossary interchange publisher failed", "error", interchangeErr)
@@ -263,6 +266,7 @@ func main() {
 		guidelinePool = pool
 		servicePool = pool
 		traced := dbtrace.Wrap(pool)
+		activityLogPublisher.db = traced
 		h.dictionaries.pool = traced
 		h.glossaries.pool = traced
 		h.memories.pool = traced

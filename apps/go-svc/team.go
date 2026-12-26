@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -23,9 +25,9 @@ type teamAPI struct {
 	activityLog  activityLogPublisher
 }
 
-func (api *teamAPI) publishTeamActivity(ctx context.Context, actor teamActor, eventType, teamID string, payload map[string]any) {
+func (api *teamAPI) recordTeamActivity(ctx context.Context, tx pgx.Tx, actor teamActor, eventType, teamID string, payload map[string]any) error {
 	payload["teamId"] = teamID
-	publishActivityEvent(ctx, api.activityLog, "team", activityLogEventInput{
+	return recordActivityEvent(ctx, api.activityLog, "team", tx, activityLogEventInput{
 		ActorUserID:    actor.userID,
 		EventType:      eventType,
 		OrganizationID: actor.organizationID,
