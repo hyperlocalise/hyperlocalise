@@ -44,6 +44,35 @@ func BenchmarkDatabaseEditorList(b *testing.B) {
 	}
 }
 
+// Each operation is one file opened by every person at the same time. Every task has its own
+// connections, so with more people than connections, a second task shortens the wait for one.
+func BenchmarkDatabaseEditorOpenAtOnce(b *testing.B) {
+	testenv.QuietLogs(b)
+	const people = 16
+	api, scope := editorCatTestAPI(b, "admin")
+	seedLargeProject(b, scope, 10_000)
+	for _, taskCount := range []int{1, 2} {
+		tasks := make([]*editorCatAPI, taskCount)
+		for i := range tasks {
+			task := *api
+			task.Pool, _ = testenv.PoolWithConnections(b, goSvcMaxDBConns)
+			tasks[i] = &task
+		}
+		b.Run(fmt.Sprintf("people=%d/tasks=%d", people, taskCount), func(b *testing.B) {
+			for b.Loop() {
+				answers := make([]*httptest.ResponseRecorder, people)
+				testenv.AtOnce(people, func(person int) {
+					answers[person] = editorCatRequestScope(tasks[person%taskCount], scope, http.MethodGet,
+						editorListPath(scope, "sourcePath=files/0.json", 10_000), "")
+				})
+				for _, rec := range answers {
+					require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+				}
+			}
+		})
+	}
+}
+
 // Each operation is one save or approval by every person at the same time.
 func BenchmarkDatabaseEditorSave(b *testing.B) {
 	testenv.QuietLogs(b)

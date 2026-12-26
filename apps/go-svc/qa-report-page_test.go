@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
@@ -123,4 +124,29 @@ func TestQaFindingPagesOfSeveralProjects(t *testing.T) {
 		}
 	}
 	require.Equal(t, []string{"error Aardvark", "error Zebra", "warning Aardvark", "warning Zebra"}, places)
+}
+
+// The connection goes back to a pool that other requests use.
+func TestQaFindingPageLeavesTheConnectionAsItWas(t *testing.T) {
+	_, scope := qaReportTestAPI(t, "admin")
+	pool, _ := testenv.PoolWithConnections(t, 1)
+	jit := func() (setting string) {
+		require.NoError(t, pool.QueryRow(t.Context(), `select current_setting('jit')`).Scan(&setting))
+		return setting
+	}
+	_, err := pool.Exec(t.Context(), `set jit = on`)
+	require.NoError(t, err)
+	page := qaFindingPage{
+		scans:   `scan as (select $1::uuid as id)`,
+		from:    `scan lr`,
+		matches: func(string) string { return `true` },
+		args:    []any{scope.OrganizationID},
+	}
+	wasRead := false
+	require.NoError(t, page.read(t.Context(), pool, `current_setting('jit')`, qaFindingCounts{total: 1}, 1, 0, func(rows pgx.Rows) error {
+		wasRead = true
+		return rows.Err()
+	}))
+	require.True(t, wasRead)
+	require.Equal(t, "on", jit())
 }

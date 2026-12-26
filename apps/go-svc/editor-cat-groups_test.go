@@ -882,6 +882,8 @@ func TestEditorCatGroupedSaveSkipsApprovedOccurrencesForTranslators(t *testing.T
 // project again, and no other test would fail.
 func TestEditorCatGroupIdentityIsIndexed(t *testing.T) {
 	_, scope := editorCatTestAPI(t, "admin")
+	// Enough strings that the index is cheaper than any other on the project.
+	seedLargeProject(t, scope, stringsPerFile)
 	tx, err := scope.Pool.Begin(t.Context())
 	require.NoError(t, err)
 	defer func() { _ = tx.Rollback(t.Context()) }()
