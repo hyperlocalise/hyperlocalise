@@ -198,13 +198,8 @@ export const issueSheetCreateIssueDialogMessages = defineMessages({
     description: "Toast when a query is created successfully",
   },
   createFailed: {
-    defaultMessage: "Query creation failed",
-    id: "U8Wsbwg96h",
-    description: "Fallback toast when creating a query fails",
-  },
-  requestFailed: {
-    defaultMessage: "Request failed",
-    id: "s7KJsLFXt/",
-    description: "Fallback error when the create issue API request fails",
+    defaultMessage: "Couldn't create this query",
+    id: "jfauUaPr27",
+    description: "Title of the notice above the buttons when creating a query fails",
   },
 });

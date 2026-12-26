@@ -17,6 +17,7 @@ import { TooltipProvider } from "../src/components/ui/tooltip";
 import { SUPPORTED_APP_LOCALES } from "../src/lib/app-i18n/locales";
 import { cn } from "../src/lib/primitives/cn";
 import { mswHandlers } from "./msw-handlers";
+import { checkPageLayout } from "./page-layout";
 import { checkPageText } from "./page-text";
 import {
   StorybookDecorator,
@@ -190,7 +191,10 @@ const preview: Preview = {
     }
     if (droppedStyles.length > 0) throw new Error(droppedStyles.join("\n\n"));
     // Only in test runs, so that a known problem doesn't show as an error in Storybook.
-    if (import.meta.env.VITE_STORYBOOK_A11Y_TEST === "error") await checkPageText(context);
+    if (import.meta.env.VITE_STORYBOOK_A11Y_TEST === "error") {
+      await checkPageText(context);
+      checkPageLayout(context);
+    }
   },
   async beforeEach() {
     // Every story of a test run shares one browser page. Without this, a panel that one story

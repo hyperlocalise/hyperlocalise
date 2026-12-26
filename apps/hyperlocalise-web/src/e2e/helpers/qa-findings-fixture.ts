@@ -19,6 +19,7 @@ import { expect, vi } from "vite-plus/test";
 
 import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
+import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { qaFindingsTableMessages } from "@/packages/qa/reviewing-findings/qa-findings-table.messages";
 import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
@@ -160,7 +161,11 @@ export async function runScan(page: Page, project: ScannedProject, checker?: Sca
   const { length: before } = await readRuns(project.projectId);
   await openProjectQa(page, project);
   await page
-    .getByRole("button", { name: uiText(qaProjectMessages.run), exact: true })
+    .getByRole("button", {
+      // Before the first scan, the notice on the page has the button.
+      name: uiText(before === 0 ? qaScanMessages.runFirstScan : qaProjectMessages.run),
+      exact: true,
+    })
     .click({ timeout: UI_TIMEOUT_MS });
   const run = await waitForNextRun(project.projectId, before, checker);
   await openProjectQa(page, project);

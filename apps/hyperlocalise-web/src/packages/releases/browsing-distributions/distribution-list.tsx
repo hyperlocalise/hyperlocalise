@@ -158,6 +158,7 @@ export function DistributionList({
 
   const filtered = filterDistributions(distributions, filters);
   const current = paginate(filtered, page);
+  const firstToReview = current.items.find((item) => distributionStatus(item) !== "revoked");
 
   return (
     <Rows spacing="1.5u">
@@ -338,7 +339,9 @@ export function DistributionList({
                           <Button
                             type="button"
                             size="sm"
-                            variant={canManage ? "default" : "outline"}
+                            variant={
+                              canManage && distribution === firstToReview ? "default" : "outline"
+                            }
                             onClick={() => onReview(distribution)}
                           >
                             <FormattedMessage

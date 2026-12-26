@@ -23,7 +23,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { replyComposerMessages } from "@/packages/inbox/following-conversations/reply-composer.messages";
-import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
+import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { appShellFooterMessages } from "@/components/app-shell/app-shell-footer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { contentEditorGuidelineSheetMessages } from "@/packages/content-editor/reading-guidelines/guideline-sheet.messages";
@@ -279,7 +279,7 @@ describe("Editor side panels", () => {
         { waitUntil: "domcontentloaded", timeout: 60_000 },
       );
       await page
-        .getByRole("button", { name: uiText(qaProjectMessages.run) })
+        .getByRole("button", { name: uiText(qaScanMessages.runFirstScan) })
         .first()
         .click({ timeout: 30_000 });
       await vi.waitFor(async () => {

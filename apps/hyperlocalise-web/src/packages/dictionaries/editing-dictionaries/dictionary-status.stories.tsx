@@ -57,6 +57,8 @@ export const Badges: Story = {
 
 /** Above the words of a dictionary that spellcheck doesn't use. */
 export const Banners: Story = {
+  // Two pages under each other.
+  parameters: { oneSolidButton: false },
   render: () => (
     <Rows spacing="2u">
       <DictionaryStatusBanner

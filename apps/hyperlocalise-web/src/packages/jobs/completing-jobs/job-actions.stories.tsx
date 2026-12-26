@@ -73,6 +73,7 @@ export const Retrying: Story = {
 export const Everything: Story = {
   args: {
     external: { url: "https://crowdin.example/jobs/1284", providerName: "crowdin" },
+    editorIsSecondary: true,
     onClaim: fn(),
     onRelease: fn(),
     onMarkDone: fn(),

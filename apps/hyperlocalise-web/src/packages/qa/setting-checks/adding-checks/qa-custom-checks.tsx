@@ -321,6 +321,7 @@ const QaCustomCheckForm = observer(function QaCustomCheckForm({
         <Button
           type="button"
           size="sm"
+          variant="outline"
           disabled={disabled || !complete}
           onClick={() => store.applyCustomCheck(policy)}
         >

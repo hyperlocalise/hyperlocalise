@@ -351,7 +351,7 @@ const TranslationMemoryDetailPageContentView = observer(
             emptyActions={
               canEdit ? (
                 <>
-                  <Button type="button" size="sm" onClick={openAddEntry}>
+                  <Button type="button" variant="outline" size="sm" onClick={openAddEntry}>
                     <FormattedMessage {...messages.addEntry} />
                   </Button>
                   <Button

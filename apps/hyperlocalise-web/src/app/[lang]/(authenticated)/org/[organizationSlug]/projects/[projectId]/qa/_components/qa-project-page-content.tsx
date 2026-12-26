@@ -371,9 +371,11 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                 {intl.formatMessage(messages.openSettings)}
               </Button>
               {settingsMark.markAt()}
-              {settings?.canRun ? (
+              {/* A project without a scan has this button in its notice below. */}
+              {settings?.canRun && report ? (
                 <Button
                   size="sm"
+                  variant={report.status === "succeeded" ? "outline" : "default"}
                   pending={running || start.isPending}
                   pendingLabel={intl.formatMessage(messages.running)}
                   onClick={() => start.mutate()}

@@ -28,6 +28,7 @@ import { DescriptionItem, DescriptionList } from "@/components/ui/description-li
 import { Row } from "@/components/ui/layout/row";
 import { Section } from "@/components/ui/section";
 import { Rows } from "@/components/ui/layout/rows";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Text } from "@/components/ui/typography";
 import { EditOnly, useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
@@ -434,14 +435,6 @@ function ContentTypePicker({
   const viewOnly = useViewOnly();
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
 
-  function toggleContentType(contentTypeId: string) {
-    if (selected.has(contentTypeId)) {
-      onChange(selectedIds.filter((id) => id !== contentTypeId));
-      return;
-    }
-    onChange([...selectedIds, contentTypeId].toSorted());
-  }
-
   if (requiresCredentials) {
     return (
       <Text size="small" tone="subtle">
@@ -486,28 +479,19 @@ function ContentTypePicker({
   }
 
   return (
-    <Row
-      spacing="1u"
-      wrap="wrap"
-      constrainChildren={false}
-      width="auto"
-      role="group"
+    <ToggleGroup
+      multiple
+      variant="separate"
+      size="compact"
       aria-labelledby={labelledBy}
+      value={selectedIds}
+      onValueChange={(ids) => onChange(ids.toSorted())}
     >
-      {contentTypes.map((contentType) => {
-        const isSelected = selected.has(contentType.id);
-        return (
-          <Button
-            key={contentType.id}
-            type="button"
-            size="compact"
-            variant={isSelected ? "default" : "outline"}
-            onClick={() => toggleContentType(contentType.id)}
-          >
-            {contentType.name}
-          </Button>
-        );
-      })}
-    </Row>
+      {contentTypes.map((contentType) => (
+        <ToggleGroupItem key={contentType.id} value={contentType.id}>
+          {contentType.name}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }

@@ -262,6 +262,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
       }),
   );
   const group = controller.store;
+  const firstToApprove = group.variants.find((variant) => variant.canApprove);
 
   useEffect(() => {
     controller.configure(ports);
@@ -323,6 +324,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
               key={variant.id}
               controller={controller}
               variant={variant}
+              isFirst={variant === firstToApprove}
               compact={compact}
               attempt={attempt}
               renderTranslationField={renderTranslationField}
@@ -503,12 +505,15 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
 const VariantEditor = observer(function VariantEditor({
   controller,
   variant,
+  isFirst,
   compact,
   attempt,
   renderTranslationField = (props) => <ContentEditorTargetEditor {...props} />,
 }: ContentEditorGroupVariantsNeeds & {
   controller: ContentEditorGroupVariantsController;
   variant: ContentEditorGroupVariant;
+  /** Only the first one that can be approved has a solid button. */
+  isFirst: boolean;
   compact: boolean;
 }) {
   const group = controller.store;
@@ -676,6 +681,7 @@ const VariantEditor = observer(function VariantEditor({
           {variant.group.canApprove ? (
             <Button
               type="button"
+              variant={isFirst ? "default" : "outline"}
               size={compact ? "xs" : "sm"}
               pending={variant.pendingAction === "approve"}
               disabled={!variant.canApprove}
@@ -683,7 +689,11 @@ const VariantEditor = observer(function VariantEditor({
             >
               <FormattedMessage {...differentTranslationsMessages.approve} />
               {compact ? null : (
-                <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
+                <ContentEditorEditorShortcutKbd
+                  shortcut="approve"
+                  isMac={isMac}
+                  tone={isFirst ? "onPrimary" : undefined}
+                />
               )}
             </Button>
           ) : null}
