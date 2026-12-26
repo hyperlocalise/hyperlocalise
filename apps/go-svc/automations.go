@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/textextract"
 )
 
 const (
@@ -39,6 +40,9 @@ type automationAPI struct {
 	pool        dictionaryPool
 	membership  organizationMembershipLookup
 	activityLog activityLogPublisher
+	storedFiles *storedFileService
+	// knowledgeText reads the text of the files an automation looks things up in.
+	knowledgeText *textextract.Extractor
 }
 
 type automationActor struct {
@@ -127,6 +131,7 @@ func (api *automationAPI) register(mux *http.ServeMux, verifier SessionVerifier)
 	route("POST "+visual+"/{visualWorkflowId}/runs", bindActor(api, (*automationAPI).createVisualWorkflowRun))
 	route("GET "+visual+"/{visualWorkflowId}/runs/{runId}", bindActor(api, (*automationAPI).getVisualWorkflowRun))
 	api.registerWorkflowEditor(route)
+	api.registerKnowledgeFiles(route)
 }
 
 func (api *automationAPI) handle(fn func(*http.Request, automationActor) (any, int, error)) http.Handler {
