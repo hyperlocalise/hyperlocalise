@@ -21,7 +21,6 @@ import {
   createContentEditorWorkspaceState,
   mockValidateFormat,
 } from "@/components/content-editor/shared/content-editor.fixture";
-import { Box } from "@/components/ui/layout/box";
 import { ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
 import { pendingEdit } from "@/lib/harmonia/replica";
 import type { ContentEditorCellNotice } from "@/packages/content-editor/working-together/conflicts-store";
@@ -137,9 +136,9 @@ const meta = {
   parameters: { layout: "fullscreen" },
   decorators: [
     (Story) => (
-      <Box display="flex" flexDirection="column" height="full" minHeight="screen">
+      <div className="flex h-svh flex-col">
         <Story />
-      </Box>
+      </div>
     ),
   ],
   beforeEach: () => {

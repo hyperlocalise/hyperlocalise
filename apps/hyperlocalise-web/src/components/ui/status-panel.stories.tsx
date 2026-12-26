@@ -13,16 +13,22 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
+import { PlusIcon } from "@phosphor-icons/react";
+
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
+import { PropertyPill } from "./property-menu";
 import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
 import {
   StatusIcon,
   StatusPanel,
   StatusPanelBar,
+  StatusPanelControl,
   StatusPanelGroup,
   StatusPanelItem,
+  StatusPanelProperties,
+  StatusPanelProperty,
   StatusPanelRow,
 } from "./status-panel";
 import { Text } from "./typography";
@@ -98,6 +104,42 @@ export const Default: Story = {
       expect(
         canvas.getByRole("img", { name: "1 done, 1 failed, 1 in progress, 1 waiting" }),
       ).toBeVisible(),
+    );
+  },
+};
+
+/** On a phone, `phoneLayout="pills"` sets the facts of a record side by side under its title. */
+export const Pills: Story = {
+  render: () => (
+    <Rows spacing="1u">
+      <StatusPanel phoneLayout="pills" aria-label="Query properties">
+        <StatusPanelGroup title="Properties">
+          <StatusPanelControl>
+            <PropertyPill icon={<StatusIcon status="waiting" size="small" />}>Open</PropertyPill>
+          </StatusPanelControl>
+          <StatusPanelControl>
+            <PropertyPill icon={<PlusIcon />} empty>
+              Set due date
+            </PropertyPill>
+          </StatusPanelControl>
+        </StatusPanelGroup>
+        <StatusPanelGroup title="Links">
+          <StatusPanelRow status="passed" label="home.cta.save" />
+          <StatusPanelRow
+            status="waiting"
+            label="a-very-long-file-name-that-does-not-fit-on-a-phone.json"
+          />
+        </StatusPanelGroup>
+      </StatusPanel>
+      <StatusPanelProperties phoneLayout="pills">
+        <StatusPanelProperty label="Provider">Crowdin</StatusPanelProperty>
+        <StatusPanelProperty label="Task type">Translation</StatusPanelProperty>
+      </StatusPanelProperties>
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    await waitFor(() =>
+      expect(canvas.getByRole("region", { name: "Query properties" })).toBeVisible(),
     );
   },
 };
