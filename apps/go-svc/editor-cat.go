@@ -43,6 +43,7 @@ type editorCatAPI struct {
 	matchPublisher visualContextMatchPublisher
 	// spellChecker powers optional batched spelling checks in POST /targets when includeQa is set.
 	spellChecker SpellChecker
+	queueCounts  editorCatSharedCounts
 	// autumn gates the guideline documents in the editor's guidance. Nil hides them.
 	autumn autumnChecker
 	// queries saves the questions people ask about a string. Nil means nobody can ask here.
