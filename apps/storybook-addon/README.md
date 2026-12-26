@@ -59,6 +59,8 @@ export const Default: Story = {
 | `locales`             | the story's locale      | `"fr-FR"` sets the `localeGlobal` global; `{ locale, globals }` for more.                      |
 | `localeGlobal`        | `locale`                | The global that switches the locale.                                                           |
 | `variants`            | `{ default: {} }`       | Name to `{ globals }`, such as `{ dark: { globals: { theme: "dark" } } }`. `null` removes one. |
+| `exclude`             | `[]`                    | Selectors of elements to leave out, such as a debug bar.                                       |
+| `redact`              | `[]`                    | Selectors of elements to keep with their text and images hidden.                               |
 | `disable`             | `false`                 | Skip the story.                                                                                |
 
 Storybook merges project, component and story parameters: `bindings` and `variants` merge key

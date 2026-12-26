@@ -6,7 +6,9 @@ description: "Configure how Hyperlocalise captures your Storybook stories as HTM
 
 `@hyperlocalise/storybook` lets you configure, next to each story, how Hyperlocalise captures it as an [HTML preview bundle](/platform/developers/html-preview-bundles): which viewport widths, locales and variants to capture, and which elements show which strings.
 
-The addon does not capture anything itself. The capture runner opens each story in Storybook's isolated canvas with Playwright, reads the story's settings from the addon, then captures the page, builds the bundles and uploads the changed ones.
+The addon does not capture anything itself. [`hyperlocalise previews storybook`](/cli/commands/previews) opens each story with Playwright, reads its settings from the addon, captures it, and uploads the previews that changed. Start with [Storybook previews from CI](/cli/guides/storybook-previews-from-ci).
+
+On this page, "the runner" is that command.
 
 <Note>
 HTML previews are part of a pilot. The addon needs Storybook 11.
@@ -73,6 +75,8 @@ Set `parameters.hyperlocalise` in `.storybook/preview.ts` for every story, in a 
 | `locales` | the story's locale | Locales to capture. A string such as `"fr-FR"` sets the `localeGlobal` global to it. `{ locale, globals }` sets those globals instead. Without `locales`, the runner captures once, in the locale of `<html lang>`. |
 | `localeGlobal` | `locale` | The Storybook global, usually a toolbar item, that switches the locale. |
 | `variants` | `{ default: {} }` | Named variants, each with the Storybook `globals` to set, such as `{ dark: { globals: { theme: "dark" } } }`. Each is captured as its own variant. |
+| `exclude` | `[]` | CSS selectors of elements to leave out, such as a debug bar. Up to 100. |
+| `redact` | `[]` | CSS selectors of elements to keep with their text and images hidden, such as a customer's name. Up to 100. |
 | `disable` | `false` | Skip the story. |
 
 ### File disambiguation
@@ -162,7 +166,9 @@ Before the addon has seen a story, `state` is `null`. When the story changes, th
   "sourcePath": null,
   "bindings": [{ "key": "checkout.pay", "selector": "[data-testid='pay-button']", "sourcePath": null }],
   "locales": [{ "locale": null, "globals": {} }],
-  "variants": [{ "name": "default", "globals": {} }]
+  "variants": [{ "name": "default", "globals": {} }],
+  "exclude": [],
+  "redact": []
 }
 ```
 

@@ -1,0 +1,117 @@
+name: Browser Extension CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - apps/browser-extension/**
+      - .github/workflows/browser-extension.yml
+      # The extension is built with this file.
+      - internal/previewcapture/page-capture.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-extension-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+
+jobs:
+  browser-extension-check:
+    name: Browser Extension Check
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    defaults:
+      run:
+        working-directory: apps/browser-extension
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version: "24.24.0"
+          working-directory: apps/browser-extension
+          cache: true
+          run-install: false
+
+      - name: Install browser-extension dependencies
+        run: vp install --frozen-lockfile
+
+      - name: Check browser-extension
+        run: vp check
+
+  browser-extension-test-build:
+    name: Browser Extension Test/Build
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    defaults:
+      run:
+        working-directory: apps/browser-extension
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Vitest --changed uses `git diff BASE...HEAD` and needs a merge-base.
+          # Depth 1 leaves HEAD as a shallow graft that later deepen cannot reconnect.
+          fetch-depth: 2
+
+      - name: Fetch PR base for changed tests
+        if: github.event.pull_request.draft
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        working-directory: ${{ github.workspace }}
+        # Same as web.yml: a depth-2 fetch of BASE_SHA is a disjoint graph once
+        # the PR has more than one commit, so `git diff BASE...HEAD` has no
+        # merge-base. Unshallow first, then fetch the base branch.
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow --no-tags
+          fi
+          git fetch --no-tags origin "${BASE_REF}"
+          git merge-base "${BASE_SHA}" HEAD >/dev/null
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version: "24.24.0"
+          working-directory: apps/browser-extension
+          cache: true
+          run-install: false
+
+      - name: Install browser-extension dependencies
+        run: vp install --frozen-lockfile
+
+      - name: Cache Vitest
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            apps/browser-extension/.cache/vitest
+            apps/browser-extension/.cache/vite
+          key: ${{ runner.os }}-browser-extension-vitest-${{ hashFiles('apps/browser-extension/pnpm-lock.yaml', 'apps/browser-extension/vite.config.ts') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-browser-extension-vitest-${{ hashFiles('apps/browser-extension/pnpm-lock.yaml', 'apps/browser-extension/vite.config.ts') }}-
+            ${{ runner.os }}-browser-extension-vitest-
+
+      - name: Test browser-extension
+        env:
+          VITEST_CHANGED_SINCE: ${{ github.event.pull_request.draft && github.event.pull_request.base.sha || '' }}
+        run: |
+          set -euo pipefail
+          if [ -n "${VITEST_CHANGED_SINCE}" ]; then
+            echo "Draft PR: running tests related to changes since ${VITEST_CHANGED_SINCE}"
+            vp test --changed "${VITEST_CHANGED_SINCE}" --passWithNoTests
+          else
+            vp test
+          fi
+
+      - name: Build browser-extension
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+        run: vp run build

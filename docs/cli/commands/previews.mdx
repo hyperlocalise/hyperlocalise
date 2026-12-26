@@ -1,0 +1,103 @@
+---
+title: "previews"
+description: "Capture Storybook stories as HTML previews, and upload the ones that changed."
+---
+
+## Usage
+
+```bash
+hyperlocalise previews storybook [flags]
+```
+
+The command opens your Storybook stories in Chromium and writes an [HTML preview](/platform/developers/html-preview-bundles) of each one. Translators then see their draft in your real layout, in the Content Editor. They need no access to your Storybook.
+
+For a full setup with GitHub Actions, see [Storybook previews from CI](/cli/guides/storybook-previews-from-ci).
+
+<Note>
+HTML previews are part of a pilot. This command needs a Hyperlocalise CLI newer than 1.21.0.
+</Note>
+
+## Before you start
+
+- Storybook 11 with the [`@hyperlocalise/storybook` addon](/platform/developers/storybook-addon).
+- Playwright and its Chromium in the folder you run the command in:
+
+  ```bash
+  npm install --save-dev playwright
+  npx playwright install chromium
+  ```
+
+- To upload, a project API key with `strings:write` in `HYPERLOCALISE_API_KEY`. The project comes from `--project`, `hyperlocalise.project_id` in `i18n.yml`, or `HYPERLOCALISE_PROJECT_ID`.
+
+Without `--upload`, the command needs no API key and sends nothing.
+
+## What it does
+
+1. It lists the stories. Docs pages are left out. A story that sets `disable`, or that shows no mapped string, is `skipped`.
+2. It opens each story by itself, at each viewport, locale and variant that the story asks for. It waits for loaders, the play function, fonts and images, until the layout stops moving.
+3. It finds the strings by `data-i18n-key` or by the story's `bindings`.
+4. It writes one `.hlpreview.zip` file for each capture to `--out`, opens it again with no network, and compares where the strings are.
+5. With `--upload`, it asks the project which captures changed, and sends only those.
+
+Previews from an earlier run in `--out` are replaced.
+
+## Flags
+
+- `--url`: address of a running Storybook. Default: `http://localhost:6006`
+- `--static-dir`: folder of a built Storybook to capture, instead of `--url`. The command serves it while it runs.
+- `--story`: only stories whose ID or title matches this pattern, such as `"checkout--*"`. Repeatable.
+- `--exclude-story`: leave out stories whose ID or title matches this pattern. Repeatable.
+- `--out`: folder for the previews. Default: `hyperlocalise-previews`
+- `--upload`: upload the previews that changed.
+- `--branch`: with `--upload`, the project's version branch. Default: its default branch.
+- `--source-instance`: with `--upload`, a name for this Storybook. Set it when one project gets previews from several Storybooks.
+- `--strict`: fail when a preview has a warning.
+- `--concurrency`: stories to capture at once. Default: `4`
+- `--timeout`: the longest wait for a story to render and to stop moving. Default: `30s`
+- `--browser-path`: Chromium to use instead of the one Playwright installed.
+- `--project`, `--config`, `--api-url`, `--output` (`text` or `json`)
+
+## Results
+
+Each capture is `uploaded`, `captured` (written, not sent), `unchanged`, `skipped` or `failed`.
+
+A story that fails does not stop the others. The command names it and exits non-zero. Its last uploaded preview stays in the Content Editor.
+
+| Failure | What to do |
+| --- | --- |
+| `addon_missing` | Add `@hyperlocalise/storybook` to `addons` in `.storybook/main.ts`. |
+| `invalid_settings` | Fix `parameters.hyperlocalise`. The message names each field. |
+| `story_failed` | The story or its play function threw an error. Open it in Storybook. |
+| `timeout` | The story did not finish. Raise `--timeout`, or `disable` the story. |
+| `layout_unstable` | Something keeps moving, such as a carousel or a timer. Stop it in the story. |
+| `mapping_missing` | None of the story's `bindings` match an element. |
+| `locale_missing` | Set `lang` on `<html>`, or `locales` in the parameters. |
+
+Warnings do not stop an upload, unless you pass `--strict`:
+
+| Warning | Meaning |
+| --- | --- |
+| `asset_missing` | A stylesheet, image or font did not load. |
+| `asset_unsupported` | An image or font has a type that previews cannot hold. |
+| `font_left_out` | The fonts of the story add up to more than 8 MB. |
+| `layout_differs` | The preview places some strings differently than Storybook does. |
+| `mapping_missing`, `mapping_conflict` | A binding matches nothing, or an element is mapped to two keys. |
+| `shadow_dom_unsupported`, `iframe_unsupported`, `canvas_unsupported`, `video_unsupported` | Web components with a shadow root, frames, canvases and videos show as empty boxes. |
+| `top_layer_unsupported` | A dialog or popover is inside a transformed or clipped element, and may be in another place. |
+| `key_not_found` | The project has no string with this key. Push your source files first. |
+| `key_ambiguous` | The key is in several files. Set `sourcePath`. |
+
+## Examples
+
+```bash
+hyperlocalise previews storybook
+hyperlocalise previews storybook --story "checkout--*" --exclude-story "*--loading"
+hyperlocalise previews storybook --static-dir storybook-static --upload
+hyperlocalise previews storybook --static-dir storybook-static --upload --branch new-checkout
+```
+
+## See also
+
+- [Storybook previews from CI](/cli/guides/storybook-previews-from-ci)
+- [Storybook addon](/platform/developers/storybook-addon)
+- [`screenshots`](/cli/commands/screenshots)

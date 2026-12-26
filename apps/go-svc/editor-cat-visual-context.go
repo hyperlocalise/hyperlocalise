@@ -20,6 +20,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/image/webp"
 )
@@ -37,15 +38,9 @@ const (
 	// swept opportunistically because go-svc has no background scheduler.
 	visualContextStaleUploadAge   = visualContextUploadTTL + 45*time.Minute
 	visualContextStaleUploadBatch = 20
-	visualContextMarkerEpsilon    = 1e-9
 )
 
-type editorCatVisualContextMarker struct {
-	Left   float64 `json:"left"`
-	Top    float64 `json:"top"`
-	Width  float64 `json:"width"`
-	Height float64 `json:"height"`
-}
+type editorCatVisualContextMarker = visualcapture.Region
 
 type editorCatVisualContextLookupBody struct {
 	SourcePath       string `json:"sourcePath"`
@@ -954,16 +949,7 @@ func validateVisualContextDimensions(width, height *int) error {
 }
 
 func validateVisualContextMarker(marker *editorCatVisualContextMarker) error {
-	if marker == nil {
-		return nil
-	}
-	if marker.Left < 0 || marker.Left > 100 || marker.Top < 0 || marker.Top > 100 ||
-		marker.Width <= 0 || marker.Width > 100 || marker.Height <= 0 || marker.Height > 100 ||
-		marker.Left+marker.Width > 100+visualContextMarkerEpsilon ||
-		marker.Top+marker.Height > 100+visualContextMarkerEpsilon {
-		return editorCatFailure(400, "invalid_project_payload", "Invalid screenshot marker")
-	}
-	return nil
+	return visualCaptureFailure(visualcapture.ValidateRegion(marker))
 }
 
 func optionalTrimmedVisualContext(value *string) string {

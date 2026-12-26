@@ -8,6 +8,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/previewbundle"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/stretchr/testify/require"
 )
 
@@ -395,7 +396,7 @@ func TestEditorCatVisualContextCarriedChoiceForAnotherKeyPassesFinalize(t *testi
 	require.Equal(t, http.StatusUnprocessableEntity, finalize.Code, finalize.Body.String())
 	var invalid visualContextTestInvalid
 	require.NoError(t, json.Unmarshal(finalize.Body.Bytes(), &invalid))
-	require.Contains(t, invalid.codes(), visualContextBundleKeyMismatch)
+	require.Contains(t, invalid.codes(), visualcapture.CodeKeyMismatch)
 
 	// A binding the import supplied is still checked against the manifest.
 	mustEditorCatKey(t, scope, file, "other", "Other")
@@ -476,7 +477,7 @@ func TestEditorCatVisualContextNodeFileLimitsCarryOverAndCandidates(t *testing.T
 	second := readyVisualContextTestRevision(t, api, scope, next)
 	require.Len(t, second.Unresolved, 2)
 	for _, entry := range second.Unresolved {
-		require.Equal(t, visualContextKeyNotFound, entry.Reason)
+		require.Equal(t, visualcapture.KeyNotFound, entry.Reason)
 	}
 
 	// Strings of other files are not offered for a node that names its file.
@@ -528,5 +529,5 @@ func TestEditorCatVisualContextFinalizeChecksNodeFile(t *testing.T) {
 	require.Equal(t, http.StatusUnprocessableEntity, finalize.Code, finalize.Body.String())
 	var invalid visualContextTestInvalid
 	require.NoError(t, json.Unmarshal(finalize.Body.Bytes(), &invalid))
-	require.Contains(t, invalid.codes(), visualContextBundleFileMismatch)
+	require.Contains(t, invalid.codes(), visualcapture.CodeFileMismatch)
 }

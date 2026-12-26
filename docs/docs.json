@@ -274,6 +274,7 @@
                       "platform/connections/notion-pages",
                       "platform/connections/canva",
                       "platform/connections/figma",
+                      "platform/connections/browser-extension",
                       "platform/connections/design-tools",
                       "platform/guides/connect-other-tools"
                     ],
@@ -598,6 +599,7 @@
                     "pages": [
                       "cli/guides/react-intl",
                       "cli/guides/screenshots-from-ci",
+                      "cli/guides/storybook-previews-from-ci",
                       "cli/workflows/translate-changed-strings",
                       "cli/workflows/local-generation",
                       "cli/workflows/tms-curation-loop",
@@ -696,7 +698,8 @@
                             "pages": [
                               "cli/commands/sync-push",
                               "cli/commands/sync-pull",
-                              "cli/commands/screenshots"
+                              "cli/commands/screenshots",
+                              "cli/commands/previews"
                             ]
                           },
                           {

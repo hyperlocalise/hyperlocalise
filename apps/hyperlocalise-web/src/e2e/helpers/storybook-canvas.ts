@@ -46,8 +46,8 @@ const emit = (event, ...args) => (listeners[event] ?? []).forEach((listener) => 
 globalThis.__STORYBOOK_ADDONS_CHANNEL__ = {
   on: (event, listener) => (listeners[event] ??= []).push(listener),
 };
-const { beforeEach } = await import("/addon/preview");
-const stories = await (await fetch("/stories.json")).json();
+const { beforeEach } = await import("./addon/preview.js");
+const stories = await (await fetch("./stories.json")).json();
 const id = new URLSearchParams(location.search).get("id");
 const { title, name, html, hyperlocalise, throws } = stories[id];
 const phase = (newPhase) => emit("storyRenderPhaseChanged", { newPhase, storyId: id });
@@ -64,24 +64,44 @@ if (throws) {
 }
 `;
 
+/** Every file of a built Storybook with these stories, by path, as `storybook build` leaves them. */
+export async function storybookFiles(
+  stories: Record<string, Story>,
+): Promise<Record<string, string>> {
+  const addonModules = await Promise.all(
+    ["preview", "parameters", "state"].map(async (name) => {
+      const source = await readFile(path.join(ADDON_SOURCE, `${name}.ts`), "utf8");
+      // A browser needs the full name of each module.
+      const code = stripTypeScriptTypes(source).replaceAll(/(from "\.\/\w+)(?=")/g, "$1.js");
+      return [`addon/${name}.js`, code] as const;
+    }),
+  );
+  const entries = Object.entries(stories).map(([id, { title, name }]) => [
+    id,
+    { id, title, name, type: "story" },
+  ]);
+  return {
+    "index.json": JSON.stringify({ v: 5, entries: Object.fromEntries(entries) }),
+    "stories.json": JSON.stringify(stories),
+    "iframe.html": `<!DOCTYPE html><html lang="en-US"><body><div id="storybook-root"></div><script type="module">${CANVAS_SCRIPT}</script></body></html>`,
+    ...Object.fromEntries(addonModules),
+  };
+}
+
+const CONTENT_TYPES: Record<string, string> = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".json": "application/json",
+};
+
 /** Serves a Storybook with these stories, by ID, to the pages of this page's context. */
 export async function serveStorybook(page: Page, stories: Record<string, Story>) {
+  const files = await storybookFiles(stories);
   await page.route(`${STORYBOOK_URL}/**`, async (route) => {
-    const { pathname } = new URL(route.request().url());
-    if (pathname === "/iframe.html") {
-      return route.fulfill({
-        contentType: "text/html",
-        body: `<!DOCTYPE html><html lang="en-US"><body><div id="storybook-root"></div><script type="module">${CANVAS_SCRIPT}</script></body></html>`,
-      });
-    }
-    if (pathname === "/stories.json") return route.fulfill({ json: stories });
-    const [, folder, module] = pathname.split("/");
-    if (folder !== "addon") return route.fulfill({ status: 404 });
-    const source = await readFile(path.join(ADDON_SOURCE, `${path.basename(module!)}.ts`), "utf8");
-    return route.fulfill({
-      contentType: "text/javascript",
-      body: stripTypeScriptTypes(source),
-    });
+    const file = new URL(route.request().url()).pathname.slice(1);
+    const body = files[file];
+    if (body === undefined) return route.fulfill({ status: 404 });
+    return route.fulfill({ contentType: CONTENT_TYPES[path.extname(file)], body });
   });
 }
 

@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/previewbundle"
+	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -26,8 +27,8 @@ const (
 
 	visualContextNodeBound    = "bound"
 	visualContextNodeUnbound  = "unbound"
-	visualContextNodeNotFound = visualContextKeyNotFound
-	visualContextNodeAmbig    = visualContextKeyAmbiguous
+	visualContextNodeNotFound = visualcapture.KeyNotFound
+	visualContextNodeAmbig    = visualcapture.KeyAmbiguous
 )
 
 type editorCatVisualContextCaptureRevisionSummary struct {
@@ -113,13 +114,13 @@ func (api *editorCatAPI) listVisualContextCaptures(r *http.Request, actor editor
 	// screenId is an exact match, so an upload finds the capture it updates whatever the
 	// page's search shows.
 	if screenID := trimEditorCat(query.Get("screenId")); screenID != "" {
-		if len(screenID) > visualContextAssetMaxIDLen {
+		if len(screenID) > visualcapture.MaxIDLen {
 			return nil, 0, editorCatFailure(400, "invalid_project_payload", "screenId is too long")
 		}
 		conditions = append(conditions, "c.screen_id = "+arg(screenID))
 	}
 	if source := trimEditorCat(query.Get("source")); source != "" {
-		if _, ok := visualContextCaptureSources[source]; !ok {
+		if _, ok := visualcapture.Sources[source]; !ok {
 			return nil, 0, editorCatFailure(400, "invalid_project_payload", "Unknown capture source")
 		}
 		conditions = append(conditions, "c.source = "+arg(source))

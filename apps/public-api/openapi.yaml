@@ -1082,6 +1082,7 @@ paths:
                 keyPrefix: { type: string, maxLength: 1000, description: "Keys starting with this text, matched literally and case-sensitively." }
                 search: { type: string, maxLength: 200, description: "Case-insensitive match on key or source text." }
                 filePath: { type: string, maxLength: 2048 }
+                branch: { type: string, maxLength: 255, description: "Only this version branch's strings, for example `main`. Without it, the copy of a string on every branch is listed." }
                 tags:
                   type: array
                   maxItems: 10
@@ -1494,6 +1495,157 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/previews:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    post:
+      operationId: storePreview
+      tags: [Screenshots]
+      summary: Upload an HTML preview
+      description: >-
+        Requires `strings:write`. Native projects only. Send a preview bundle (`.hlpreview.zip`,
+        at most 25 MB). It is checked, sanitized and published in one request, and strings are
+        bound to it by the keys in its manifest. The manifest names the screen, locale, viewport
+        and variant: a bundle for a screen the project already has becomes its next revision, and
+        a bundle that is refused leaves the last working preview in place. The CLI's
+        `previews storybook --upload` does this for you.
+      parameters:
+        - name: branch
+          in: query
+          description: Native version branch. Omitted or `main` is the default branch.
+          schema: { type: string, maxLength: 256 }
+        - name: sourceInstance
+          in: query
+          description: >-
+            Tells apart two producers of the same screens, such as two Storybooks. When omitted,
+            the bundle updates the preview that already shows this screen.
+          schema: { type: string, maxLength: 512 }
+        - name: fitHeight
+          in: query
+          description: >-
+            Send `true` when the content decided the viewport's height, so that a taller or
+            shorter version replaces the earlier one.
+          schema: { type: boolean, default: false }
+      requestBody:
+        required: true
+        content:
+          application/zip:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: The project already has this bundle, or a new upload of a refused bundle was accepted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PreviewResponse" }
+        "201":
+          description: Stored preview.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PreviewResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415":
+          description: The body is not `application/zip` (`unsupported_media_type`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: The bundle is not valid (`visual_context_bundle_invalid`). `details.problems` lists what to fix.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, message, details]
+                properties:
+                  error: { type: string }
+                  message: { type: string }
+                  details:
+                    type: object
+                    required: [problems]
+                    properties:
+                      problems:
+                        type: array
+                        items: { $ref: "#/components/schemas/PreviewProblem" }
+        "429": { $ref: "#/components/responses/TooManyUploads" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /v1/projects/{projectId}/previews/check:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    post:
+      operationId: checkPreviews
+      tags: [Screenshots]
+      summary: Find which HTML previews changed
+      description: >-
+        Requires `strings:write`. Native projects only. Compares the digest of each bundle with
+        the project's latest preview of the same screen. `unchanged` needs no upload. A preview is
+        also `changed` when a string it shows has been added to the project since.
+      parameters:
+        - name: branch
+          in: query
+          description: Native version branch. Omitted or `main` is the default branch.
+          schema: { type: string, maxLength: 256 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [captures]
+              properties:
+                captures:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [screenId, locale, viewport, digest]
+                    properties:
+                      sourceType: { type: string, enum: [storybook, html, figma, extension], description: Required without `sourceInstance`. }
+                      sourceInstance: { type: string, maxLength: 512 }
+                      screenId: { type: string, maxLength: 512 }
+                      locale: { type: string, maxLength: 35 }
+                      viewport:
+                        type: object
+                        additionalProperties: false
+                        required: [width, height]
+                        properties:
+                          width: { type: integer, minimum: 1, maximum: 10000 }
+                          height: { type: integer, minimum: 1, maximum: 10000 }
+                      variant: { type: string, maxLength: 512, default: default }
+                      digest: { type: string, pattern: "^sha256:[0-9a-f]{64}$" }
+                      fitHeight: { type: boolean, default: false }
+      responses:
+        "200":
+          description: One result for each capture, in the same order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [captures]
+                properties:
+                  captures:
+                    type: array
+                    items:
+                      type: object
+                      required: [index, status, captureId, revisionId, revision]
+                      properties:
+                        index: { type: integer }
+                        status: { type: string, enum: [unchanged, changed, new] }
+                        captureId: { type: [string, "null"], format: uuid }
+                        revisionId: { type: [string, "null"], format: uuid }
+                        revision: { type: [integer, "null"] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/projects/{projectId}/screenshots:
     parameters:
@@ -5825,6 +5977,39 @@ components:
             type: array
             items: { type: string }
         expiresAt: { type: string, format: date-time }
+    PreviewProblem:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        path: { type: string, description: The file in the bundle. }
+        message: { type: string }
+    PreviewResponse:
+      type: object
+      required: [preview]
+      properties:
+        preview:
+          type: object
+          required: [captureId, revisionId, digest, unresolved, warnings]
+          properties:
+            captureId: { type: string, format: uuid }
+            revisionId: { type: string, format: uuid }
+            digest: { type: string }
+            unresolved:
+              type: array
+              description: Nodes whose key is not in the project, or is in more than one file.
+              items:
+                type: object
+                required: [index, key, sourcePath, reason]
+                properties:
+                  index: { type: integer, description: Position of the node in the manifest. }
+                  key: { type: string }
+                  sourcePath: { type: [string, "null"] }
+                  reason: { type: string, enum: [not_found, ambiguous] }
+                  sourcePaths: { type: array, items: { type: string }, description: The files to choose from. }
+            warnings:
+              type: array
+              items: { $ref: "#/components/schemas/PreviewProblem" }
     ScreenshotCreateResult:
       type: object
       required: [screenshot, upload]

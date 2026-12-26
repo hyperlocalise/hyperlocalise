@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -450,7 +451,7 @@ func (api *editorCatAPI) acceptVisualContextVideoSuggestions(r *http.Request, ac
 		if missingKey {
 			return visualContextRangeKeyNotFound()
 		}
-		if count+len(keyIDs) > visualContextAssetMaxOccurrences {
+		if count+len(keyIDs) > visualcapture.MaxOccurrences {
 			return visualContextRangeLimit()
 		}
 		// A range that is already there stays as it is.

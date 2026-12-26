@@ -11,6 +11,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/previewbundle"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/stretchr/testify/require"
 )
 
@@ -52,11 +53,11 @@ func figmaTestReplace(t *testing.T, files map[string]string, name, old, replacem
 	files[name] = strings.Replace(files[name], old, replacement, 1)
 }
 
-func figmaTestPreview(t *testing.T, rec *httptest.ResponseRecorder, status int) figmaPluginPreview {
+func figmaTestPreview(t *testing.T, rec *httptest.ResponseRecorder, status int) visualcapture.Preview {
 	t.Helper()
 	require.Equal(t, status, rec.Code, rec.Body.String())
 	var body struct {
-		Preview figmaPluginPreview `json:"preview"`
+		Preview visualcapture.Preview `json:"preview"`
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	require.NotEmpty(t, body.Preview.CaptureID)
@@ -87,7 +88,7 @@ func TestFigmaPreviewUploadAndReexport(t *testing.T) {
 	// product.price is not in the project.
 	require.Len(t, first.Unresolved, 1)
 	require.Equal(t, "product.price", first.Unresolved[0].Key)
-	require.Equal(t, visualContextKeyNotFound, first.Unresolved[0].Reason)
+	require.Equal(t, visualcapture.KeyNotFound, first.Unresolved[0].Reason)
 
 	var source, instance, createdBy, revisionBy string
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
@@ -210,7 +211,7 @@ func TestFigmaPreviewProjectChecks(t *testing.T) {
 	requireFigmaTestError(t, figmaTestRequest(api, scope.ProjectID, "", map[string]string{
 		figmaConnectionTokenHeader: token, "Content-Type": "text/plain",
 	}, bundle), http.StatusUnsupportedMediaType, "visual_context_asset_unsupported_type")
-	requireFigmaTestError(t, figmaTestRequest(api, scope.ProjectID, "", headers, strings.Repeat("x", visualContextAssetMaxHTMLBytes+1)),
+	requireFigmaTestError(t, figmaTestRequest(api, scope.ProjectID, "", headers, strings.Repeat("x", visualcapture.MaxHTMLBytes+1)),
 		http.StatusRequestEntityTooLarge, "visual_context_upload_too_large")
 
 	branchID := mustVisualContextBranch(t, scope, "release")
