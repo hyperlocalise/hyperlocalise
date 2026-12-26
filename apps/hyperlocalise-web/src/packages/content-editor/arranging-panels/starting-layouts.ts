@@ -13,6 +13,7 @@
 import type { ContentEditorViewId } from "./panels";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
+  CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS,
   CONTENT_EDITOR_LAYOUT_LEFT_TABSET_ID,
   CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS,
   CONTENT_EDITOR_LAYOUT_RIGHT_TABSET_ID,
@@ -110,19 +111,15 @@ function gridSurfaces(family: ContentEditorLayoutFamily): ContentEditorViewId[] 
   return family === "visual" ? ["grid", "file-preview"] : ["grid"];
 }
 
-function leftSidebar(
-  views: readonly ContentEditorViewId[],
-  { collapsed, selectedId }: { collapsed: boolean; selectedId?: ContentEditorViewId },
-) {
-  return tabset(CONTENT_EDITOR_LAYOUT_LEFT_TABSET_ID, views, {
+function leftSidebar({ collapsed }: { collapsed: boolean }) {
+  return tabset(CONTENT_EDITOR_LAYOUT_LEFT_TABSET_ID, CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS, {
     size: "16rem",
     minWidth: "12rem",
-    maxWidth: "32rem",
+    maxWidth: "40rem",
     collapsible: true,
     tabPlacement: "left",
     keepWhenEmpty: true,
     collapsed,
-    ...(selectedId ? { selectedId } : {}),
   });
 }
 
@@ -156,7 +153,7 @@ function createGridContextLayout(family: ContentEditorLayoutFamily): ContentEdit
   const placed: ContentEditorViewId[] = ["key", ...checks];
   return model(
     split("root", "horizontal", [
-      leftSidebar(["files"], { collapsed: true }),
+      leftSidebar({ collapsed: true }),
       split("main", "vertical", [panel("top", ["key"], "14rem"), center(gridSurfaces(family))]),
       {
         ...split("right-column", "vertical", [
@@ -174,7 +171,7 @@ function createReviewLayout(family: ContentEditorLayoutFamily): ContentEditorLay
   const placed: ContentEditorViewId[] = ["qa", "comments"];
   return model(
     split("root", "horizontal", [
-      leftSidebar(["files"], { collapsed: true }),
+      leftSidebar({ collapsed: true }),
       split("main", "vertical", [
         center(gridSurfaces(family)),
         {
@@ -198,7 +195,7 @@ function createReviewLayout(family: ContentEditorLayoutFamily): ContentEditorLay
 function createVisualLayout(): ContentEditorLayoutModel {
   return model(
     split("root", "horizontal", [
-      leftSidebar(["files"], { collapsed: true }),
+      leftSidebar({ collapsed: true }),
       center(["file-preview", "grid"]),
       tabset(CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID, ["segment"], {
         size: "26rem",
@@ -220,7 +217,7 @@ function createAllLanguagesLayout(): ContentEditorLayoutModel {
   const bottom: ContentEditorViewId[] = ["tm", "comments"];
   return model(
     split("root", "horizontal", [
-      leftSidebar(["files"], { collapsed: true }),
+      leftSidebar({ collapsed: true }),
       split("main", "vertical", [center(["multilingual"]), panel("bottom", bottom, "16rem")]),
       rightSidebar(remainingTools(bottom), { collapsed: true }),
     ]),

@@ -20,6 +20,12 @@ export const contentEditorViewTitleMessages = defineMessages({
     id: "1PZ8kKYw1E",
     description: "Name of the content editor panel that lists the project's files",
   },
+  referenceFiles: {
+    defaultMessage: "Reference files",
+    id: "Ow/TZc3YXm",
+    description:
+      "Name of the content editor panel with the files a manager gives the people doing a job to read, such as a brief",
+  },
   strings: {
     defaultMessage: "Strings",
     id: "eUiqN+vJuY",

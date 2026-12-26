@@ -65,6 +65,10 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/task-changes.e2e.ts",
   // Runs the same two jobs. The reminder job also sends everyone's email digest.
   "src/e2e/flows/notification-settings.e2e.ts",
+  // Runs the same two jobs, and counts the emails and Slack messages they send.
+  "src/e2e/flows/notification-delivery.e2e.ts",
+  // Runs them too, with the global project-content-sync job, and counts what an admin is told.
+  "src/e2e/flows/workspace-warnings.e2e.ts",
   // Runs job-change-events to tell a person about a task by email.
   "src/e2e/flows/own-notification-emails.e2e.ts",
   // Runs the global automation schedule, and checks that an archived workspace has no run.

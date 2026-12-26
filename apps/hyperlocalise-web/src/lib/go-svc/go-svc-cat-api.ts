@@ -432,6 +432,27 @@ export class GoSvcCatApi {
     );
   }
 
+  /**
+   * Stores a picture for a string comment and returns its address. Whoever may read the file's
+   * comments in the language may open it. The language can differ from the file's own, as in the
+   * All languages table.
+   */
+  async uploadCommentImage(
+    organizationSlug: string,
+    projectId: string,
+    image: File,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const form = new FormData();
+    form.set("file", image, image.name || "image.png");
+    const { file } = await this.request.json<{ file: { id: string; url: string } }>(
+      catPath(organizationSlug, projectId, "comments", "images"),
+      { method: "POST", body: form, ...options, query: { ...options.query, ...query } },
+    );
+    return file;
+  }
+
   resolveComment(
     organizationSlug: string,
     projectId: string,

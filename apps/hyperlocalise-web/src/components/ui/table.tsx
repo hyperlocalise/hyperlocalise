@@ -204,6 +204,47 @@ const STICKY_SECOND_CELL_BACKGROUND_CLASS_NAMES = {
 } as const;
 
 /*
+ * The same at every width, for tables with more columns than fit on any screen. The row's hover
+ * color needs to reach the cell that stays, because the cell covers the row.
+ */
+const STICKY_AT_EVERY_WIDTH_CLASS_NAMES = {
+  container: cn(
+    "ltr:data-more-end:mask-r-from-[calc(100%-2rem)]",
+    "rtl:data-more-end:mask-l-from-[calc(100%-2rem)]",
+  ),
+  groupLabel:
+    "[&_[data-slot=table-group-label]]:sticky [&_[data-slot=table-group-label]]:start-(--table-cell-px) [&_[data-slot=table-group-label]]:w-fit",
+  first: cn(
+    "[&>*>tr>:first-child:not([colspan])]:sticky [&>*>tr>:first-child:not([colspan])]:start-0 [&>*>tr>:first-child:not([colspan])]:z-1",
+    "[&>*>tr>:first-child:not([colspan])]:shadow-[1px_0_0_var(--border-faint)] rtl:[&>*>tr>:first-child:not([colspan])]:shadow-[-1px_0_0_var(--border-faint)]",
+    // The row's own tint, over the page's color.
+    "[&>*>tr>:first-child:not([colspan])]:bg-linear-to-r [&>*>tr>:first-child:not([colspan])]:from-(--table-row-tint,transparent) [&>*>tr>:first-child:not([colspan])]:to-(--table-row-tint,transparent)",
+    "[&>tbody>tr:hover>:first-child:not([colspan])]:from-(--table-row-tint,var(--table-row-hover)) [&>tbody>tr:hover>:first-child:not([colspan])]:to-(--table-row-tint,var(--table-row-hover))",
+    "max-sm:[&>*>tr>:first-child:not([colspan])]:max-w-[45vw] max-sm:[&>*>tr>:first-child:not([colspan])]:w-[45vw]",
+  ),
+  second: cn(
+    "[&>*>tr>:nth-child(2):not([colspan])]:sticky [&>*>tr>:nth-child(2):not([colspan])]:start-0 [&>*>tr>:nth-child(2):not([colspan])]:z-1",
+    "[&>*>tr>:nth-child(2):not([colspan])]:shadow-[1px_0_0_var(--border-faint)] rtl:[&>*>tr>:nth-child(2):not([colspan])]:shadow-[-1px_0_0_var(--border-faint)]",
+    // The row's own tint, over the page's color.
+    "[&>*>tr>:nth-child(2):not([colspan])]:bg-linear-to-r [&>*>tr>:nth-child(2):not([colspan])]:from-(--table-row-tint,transparent) [&>*>tr>:nth-child(2):not([colspan])]:to-(--table-row-tint,transparent)",
+    "[&>tbody>tr:hover>:nth-child(2):not([colspan])]:from-(--table-row-tint,var(--table-row-hover)) [&>tbody>tr:hover>:nth-child(2):not([colspan])]:to-(--table-row-tint,var(--table-row-hover))",
+    "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:max-w-[45vw] max-sm:[&>*>tr>:nth-child(2):not([colspan])]:w-[45vw]",
+  ),
+  background: {
+    first: {
+      none: "[&>*>tr>:first-child:not([colspan])]:bg-background",
+      outline: "[&>*>tr>:first-child:not([colspan])]:bg-background",
+      card: "[&>*>tr>:first-child:not([colspan])]:bg-card",
+    },
+    second: {
+      none: "[&>*>tr>:nth-child(2):not([colspan])]:bg-background",
+      outline: "[&>*>tr>:nth-child(2):not([colspan])]:bg-background",
+      card: "[&>*>tr>:nth-child(2):not([colspan])]:bg-card",
+    },
+  },
+} as const;
+
+/*
  * Browsers drop the table semantics of `<table>`, `<tr>` and `<td>` once their `display` changes,
  * so the parts of a table that can stack state their roles.
  */
@@ -284,6 +325,8 @@ export type TableProps = TableElementProps<"table"> & {
    * which names the row when the first one holds a checkbox.
    */
   stickyFirstColumn?: boolean | "after-checkbox";
+  /** Where `stickyFirstColumn` works: on phones, or at every width for a table with many columns. */
+  stickyOn?: "phones" | "all";
   /** The table scrolls inside this height. Pair with `stickyHeader`. */
   maxHeight?: keyof typeof MAX_HEIGHT_CLASS_NAMES;
   /** The element that scrolls, for keeping its position or finding a row in it. */
@@ -308,6 +351,7 @@ function Table({
   minWidth = "none",
   stackBelow,
   stickyFirstColumn = false,
+  stickyOn = "phones",
   maxHeight = "none",
   scrollRef,
   stickyHeader = false,
@@ -320,6 +364,9 @@ function Table({
   const containerRef = scrollRef ?? ownRef;
   const overflows = useOverflows(containerRef);
   useMoreAtEnd(containerRef, stickyFirstColumn !== false);
+  const stickyColumn = stickyFirstColumn === "after-checkbox" ? "second" : "first";
+  const stickyEverywhere = stickyFirstColumn !== false && stickyOn === "all";
+  const stickyOnPhones = stickyEverywhere ? false : stickyFirstColumn;
   const label = props["aria-label"];
   const labelledBy = props["aria-labelledby"];
   const named = Boolean(label || labelledBy);
@@ -337,7 +384,8 @@ function Table({
           "relative w-full overflow-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
           FRAME_CLASS_NAMES[frame],
           MAX_HEIGHT_CLASS_NAMES[maxHeight],
-          stickyFirstColumn && STICKY_FIRST_COLUMN_CLASS_NAMES.container,
+          stickyOnPhones && STICKY_FIRST_COLUMN_CLASS_NAMES.container,
+          stickyEverywhere && STICKY_AT_EVERY_WIDTH_CLASS_NAMES.container,
         )}
       >
         <table
@@ -367,11 +415,15 @@ function Table({
             stickyHeader &&
               "[&>thead]:sticky [&>thead]:top-0 [&>thead]:z-10 [&>thead]:bg-background [&>thead]:shadow-[inset_0_-1px_0_var(--border)] [&>thead+tbody>tr:first-child]:border-t-0",
             stackBelow && STACK_BELOW_CLASS_NAMES[stackBelow],
-            stickyFirstColumn === true && STICKY_FIRST_COLUMN_CLASS_NAMES.table,
-            stickyFirstColumn === true && STICKY_CELL_BACKGROUND_CLASS_NAMES[frame],
-            stickyFirstColumn === "after-checkbox" && STICKY_SECOND_COLUMN_CLASS_NAMES,
-            stickyFirstColumn === "after-checkbox" &&
-              STICKY_SECOND_CELL_BACKGROUND_CLASS_NAMES[frame],
+            stickyOnPhones === true && STICKY_FIRST_COLUMN_CLASS_NAMES.table,
+            stickyOnPhones === true && STICKY_CELL_BACKGROUND_CLASS_NAMES[frame],
+            stickyOnPhones === "after-checkbox" && STICKY_SECOND_COLUMN_CLASS_NAMES,
+            stickyOnPhones === "after-checkbox" && STICKY_SECOND_CELL_BACKGROUND_CLASS_NAMES[frame],
+            stickyEverywhere && [
+              STICKY_AT_EVERY_WIDTH_CLASS_NAMES.groupLabel,
+              STICKY_AT_EVERY_WIDTH_CLASS_NAMES[stickyColumn],
+              STICKY_AT_EVERY_WIDTH_CLASS_NAMES.background[stickyColumn][frame],
+            ],
           )}
         />
       </div>
@@ -451,7 +503,9 @@ function TableRow({
         // Lines sit above body rows, so there is none under the last row or above a first row
         // that has no header.
         "[tbody>&]:border-t [tbody>&]:border-border-faint [table>tbody:first-child>&:first-child]:border-t-0",
-        selected ? "bg-primary-muted/40" : ROW_BACKGROUND_CLASS_NAMES[background],
+        selected
+          ? "bg-primary-muted/40 [--table-row-tint:color-mix(in_oklab,var(--primary-muted)_40%,transparent)]"
+          : ROW_BACKGROUND_CLASS_NAMES[background],
         props.onClick && "cursor-pointer",
         flash && "animate-suggestion-flash motion-reduce:animate-none",
         weight && WEIGHT_CLASS_NAMES[weight],
@@ -483,6 +537,8 @@ export type TableHeadProps = TableElementProps<"th"> &
   TableColumnProps & {
     /** Keeps the column's name for screen readers only, such as over a column of buttons. */
     hideLabel?: boolean;
+    /** Names sit at the bottom, unless some of them are buttons, which are taller. */
+    alignY?: keyof typeof VERTICAL_ALIGN_CLASS_NAMES;
     /** The current sort. Setting it with `onSort` makes the header a button. */
     sort?: TableSortDirection;
     onSort?: () => void;
@@ -493,6 +549,7 @@ function TableHead({
   numeric = false,
   width,
   hideBelow,
+  alignY = "bottom",
   hideLabel = false,
   sort,
   onSort,
@@ -510,7 +567,8 @@ function TableHead({
       {...props}
       data-slot="table-head"
       className={cn(
-        "px-(--table-cell-px) py-(--table-head-py) align-bottom text-xs font-medium break-words hyphens-auto [white-space:var(--table-head-white-space)] text-muted-foreground",
+        "px-(--table-cell-px) py-(--table-head-py) text-xs font-medium break-words hyphens-auto [white-space:var(--table-head-white-space)] text-muted-foreground",
+        VERTICAL_ALIGN_CLASS_NAMES[alignY],
         columnClassName({ align: resolvedAlign, width, hideBelow }),
       )}
     >

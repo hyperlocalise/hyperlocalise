@@ -372,8 +372,7 @@
         {
           "id": "dev.assistant.skills",
           "title": "Give a coding agent ready-made localisation skills",
-          "who": "Developer",
-          "missing": "No test yet."
+          "who": "Developer"
         }
       ]
     }

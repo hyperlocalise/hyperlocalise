@@ -185,13 +185,7 @@
             {
               "id": "files.format.games",
               "title": "Upload Unity string tables as they are, and check the plurals of Unity and Unreal text",
-              "who": "Developer",
-              "bugs": [
-                {
-                  "ticket": "HL-2521",
-                  "title": "Spell check flags \"few\" and \"many\" in correct Unreal plurals"
-                }
-              ]
+              "who": "Developer"
             }
           ]
         },

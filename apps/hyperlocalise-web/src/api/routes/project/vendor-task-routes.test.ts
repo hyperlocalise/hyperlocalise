@@ -18,11 +18,12 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { app } from "@/api/app";
+import { createApp } from "@/api/app";
 import { refuseVendorUnlessAllowed } from "@/api/auth/vendor-access";
 import type { WorkosAuthIdentity } from "@/api/auth/workos";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
+import { createStoredFile } from "@/lib/file-storage/records";
 import {
   findOwnedFileTask,
   resolveTaskRouteProjectAccess,
@@ -36,6 +37,7 @@ import {
   loadContentEditorSegmentConcordance,
 } from "@/lib/translation/content-editor-core";
 
+import { createMemoryFileStorageAdapter } from "../file/file.fixture";
 import { insertStoredSourceFile } from "../public-jobs/public-jobs.fixture";
 import { createProjectTestFixture } from "./project.fixture";
 
@@ -78,6 +80,8 @@ vi.mock("@/lib/translation/content-editor-core", async (importOriginal) => {
 });
 
 const fixture = createProjectTestFixture();
+const fileStorageAdapter = createMemoryFileStorageAdapter();
+const app = createApp({ fileStorageAdapter });
 
 beforeAll(async () => {
   await db.$client.query("select 1");
@@ -274,6 +278,78 @@ describe("the job routes for a vendor", () => {
       expect(response.status, `${method} ${path}`).toBe(403);
     }
     expect(await jobStatus(task)).toBe("waiting_for_review");
+  });
+});
+
+describe("pictures in comments", () => {
+  /** A picture in the comments of a file, stored as go-svc does. */
+  async function addPicture(
+    s: Awaited<ReturnType<typeof setUp>>,
+    metadata: Record<string, unknown>,
+    projectId: string | null = s.project.id,
+  ) {
+    const file = await createStoredFile({
+      organizationId: s.organization.id,
+      projectId,
+      role: "asset",
+      sourceKind: "editor_upload",
+      filename: "checkout.png",
+      contentType: "image/png",
+      content: Buffer.from("png"),
+      metadata,
+      adapter: fileStorageAdapter,
+    });
+    return async () => (await s.request("GET", `/files/${file.id}`)).status;
+  }
+  const inComment = (sourcePath: string, targetLocale: string) => ({
+    uploadSurface: "string_comment",
+    sourcePath,
+    targetLocale,
+  });
+
+  it.each(["vendor", "translator"] as const)(
+    "open for a %s through an open task on the file in the language",
+    async (role) => {
+      const s = await setUp(role);
+      const theirs = await addPicture(s, inComment("locales/app.json", "fr-FR"));
+      const otherLanguage = await addPicture(s, inComment("locales/app.json", "de-DE"));
+      const otherFile = await addPicture(s, inComment("locales/other.json", "fr-FR"));
+      expect(await theirs()).toBe(404);
+
+      const task = await s.addTask({ targetLocales: ["fr-FR"] });
+      expect(await theirs()).toBe(200);
+      expect(await otherLanguage()).toBe(404);
+      expect(await otherFile()).toBe(404);
+
+      await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, task));
+      expect(await theirs()).toBe(404);
+    },
+  );
+
+  it("are the only workspace files a vendor gets", async () => {
+    const s = await setUp("vendor");
+    await s.addTask();
+    // Without a project and an uploader, a file is open to every other member.
+    expect(await (await addPicture(s, {}, null))()).toBe(404);
+    expect(await (await addPicture(s, { uploadSurface: "markdown_editor" }))()).toBe(404);
+    expect((await s.request("POST", "/files", {})).status).toBe(403);
+  });
+
+  it("open for the project's team, and for the languages a project is shared in", async () => {
+    const s = await setUp("translator");
+    const french = await addPicture(s, inComment("locales/app.json", "fr-FR"));
+    const german = await addPicture(s, inComment("locales/app.json", "de-DE"));
+    await db.insert(schema.projectAccessGrants).values({
+      organizationId: s.organization.id,
+      projectId: s.project.id,
+      userId: s.personId,
+      role: "viewer",
+      locales: ["fr-FR"],
+    });
+    expect([await french(), await german()]).toEqual([200, 404]);
+
+    await s.joinProjectTeam();
+    expect([await french(), await german()]).toEqual([200, 200]);
   });
 });
 

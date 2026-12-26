@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
 import type { AiDisabledBy } from "@/lib/ai/ai-policy";
 import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
@@ -1366,6 +1367,8 @@ export type ProjectRecord = {
   dueAt?: string | null;
   /** True once the project has strings, translations or source files; the source locale is fixed. */
   sourceLocaleLocked?: boolean;
+  /** By field ID. Left out by older go-svc builds. */
+  customFieldValues?: CustomFieldValues;
 } & GoSvcRecord;
 
 export type CreateProjectBody = {
@@ -1383,6 +1386,8 @@ export type CreateProjectBody = {
   copyAccess?: boolean;
   /** When the whole project is due. */
   dueAt?: string;
+  /** Values of the workspace's own fields, by field ID. */
+  customFields?: CustomFieldValues;
 };
 
 /** A saved starting point for native projects. */

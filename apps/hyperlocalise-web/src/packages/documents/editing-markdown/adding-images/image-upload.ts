@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Editor } from "@tiptap/core";
+import { NodeSelection, Selection } from "@tiptap/pm/state";
 
 import type { MarkdownImages } from "../markdown-editor.types";
 
@@ -118,6 +119,16 @@ export function insertMarkdownEditorImage(
   if (!inserted) {
     return false;
   }
+  // An image at the end of the text stays selected, and the next key would replace it.
+  editor.commands.command(({ tr }) => {
+    if (tr.selection instanceof NodeSelection) {
+      const after = Selection.findFrom(tr.doc.resolve(tr.selection.to), 1, true);
+      if (after) {
+        tr.setSelection(after);
+      }
+    }
+    return true;
+  });
   // Capture the post-insert caret before focus(), which may restore a live click/caret.
   const nextPos = editor.state.selection.from;
   editor.commands.focus();

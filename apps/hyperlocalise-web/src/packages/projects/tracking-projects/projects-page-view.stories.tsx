@@ -16,6 +16,13 @@ import { PlugIcon } from "@phosphor-icons/react";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import {
+  customFieldsFixture,
+  customFieldValuesFixture,
+} from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
+import { fieldsUsedOn } from "@/packages/custom-fields/defining-fields/custom-field";
+import { useFieldTableFixture } from "@/packages/custom-fields/listing-by-fields/field-table.fixture";
+
+import {
   createProjectListRow,
   nativeProjectsFixture,
   projectLinksFixture,
@@ -163,5 +170,37 @@ export const Created: Story = {
     const mark = await canvas.findByText("Created");
     await waitFor(() => expect(mark).toBeVisible());
     await expect(mark.closest("tr")).toHaveTextContent("Help Center");
+  },
+};
+
+/** The workspace's own fields are columns of a table. Projects of a TMS have none. */
+export const Fields: Story = {
+  render: function FieldsStory(args) {
+    const [store] = useState(() => new ProjectsPageStore("projects-page-story"));
+    const table = useFieldTableFixture(
+      args.nativeProjects.map((project, index) => ({
+        id: project.id,
+        name: project.name,
+        values: index === 0 ? customFieldValuesFixture : {},
+        editable: true,
+        project,
+      })),
+      { fields: fieldsUsedOn(customFieldsFixture, "project") },
+    );
+    return (
+      <ProjectsPageView
+        {...args}
+        store={store}
+        nativeProjects={table.rows.map((row) => ({
+          ...row.project,
+          customFieldValues: row.values,
+        }))}
+        fields={{ ...table.data, isUseful: true, notice: null, dialogs: null }}
+      />
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("radio", { name: "Table" }));
+    await expect(await canvas.findByRole("columnheader", { name: "Client" })).toBeVisible();
   },
 };

@@ -157,8 +157,11 @@ type resourceStore interface {
 	createCustomField(context.Context, principal, customfield.CreateInput) (customfield.Field, error)
 	updateCustomField(context.Context, principal, string, customfield.UpdateInput) (customfield.Field, error)
 	deleteCustomField(context.Context, principal, string) error
-	getProjectCustomFields(context.Context, principal, string) ([]customfield.ProjectValue, error)
-	setProjectCustomFields(context.Context, principal, string, map[string]json.RawMessage) ([]customfield.ProjectValue, error)
+	getProjectCustomFields(context.Context, principal, string) ([]customfield.Value, error)
+	setProjectCustomFields(context.Context, principal, string, map[string]json.RawMessage) ([]customfield.Value, error)
+	getJobCustomFields(context.Context, principal, string) ([]customfield.Value, error)
+	setJobCustomFields(context.Context, principal, string, map[string]json.RawMessage) ([]customfield.Value, error)
+	checkJobCustomFields(context.Context, principal, map[string]json.RawMessage) error
 	missingStringKeys(context.Context, principal, string, []string) ([]string, error)
 	bulkUpdateJobs(context.Context, principal, []string, jobPatch) ([]job, error)
 	createJob(context.Context, principal, jobCreate, *jobIdempotency) (createdJobResult, bool, error)

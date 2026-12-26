@@ -165,6 +165,8 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("POST "+cat+"/translations/status", api.updateTranslationStatus)
 	taskRoute("POST "+cat+"/segments/{externalStringId}/send-back", editorScopeBody, api.sendBackTranslation)
 	taskRoute("POST "+cat+"/comments", editorScopeBody, api.saveComment)
+	// The file and language are in the query, so the request is held to them before its picture is read.
+	taskRouteWithLimits("POST "+cat+"/comments/images", orgEditorImageUploadMaxRequest, editorCatRequestTimeout, editorScopeQuery, api.uploadCommentImage)
 	route("PATCH "+cat+"/comments/{commentId}/resolve", api.resolveComment)
 	route("PATCH "+cat+"/comments/{commentId}/reopen", api.reopenComment)
 	route("POST "+cat+"/concordance", api.loadConcordance)

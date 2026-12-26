@@ -17,7 +17,10 @@ const AUTUMN_MOCK_URL = process.env.E2E_AUTUMN_MOCK_URL ?? "http://localhost:402
  * New workspaces are on Growth. public-api remembers for a minute whether a workspace has Queries,
  * so change the plan before the first call with one of its API keys.
  */
-export async function setWorkspacePlan(organizationId: string, planId: "free" | "growth") {
+export async function setWorkspacePlan(
+  organizationId: string,
+  planId: "free" | "growth" | "enterprise",
+) {
   const response = await fetch(`${AUTUMN_MOCK_URL}/v1/billing.attach`, {
     method: "POST",
     headers: { authorization: "Bearer e2e-mock", "content-type": "application/json" },

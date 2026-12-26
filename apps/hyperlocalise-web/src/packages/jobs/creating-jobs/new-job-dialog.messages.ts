@@ -15,6 +15,12 @@
 import { defineMessages } from "react-intl";
 
 export const createJobDialogMessages = defineMessages({
+  fieldsNotSaved: {
+    defaultMessage: "Couldn't save the custom fields of the new jobs",
+    id: "9RaL8OS4aB",
+    description:
+      "Shown when jobs were created but the values of the workspace's own fields were not",
+  },
   title: {
     defaultMessage: "New job",
     id: "yRg4x8kKbX",

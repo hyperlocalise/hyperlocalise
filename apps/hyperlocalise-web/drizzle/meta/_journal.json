@@ -2532,8 +2532,15 @@
     {
       "idx": 362,
       "version": "7",
-      "when": 1798262281824,
-      "tag": "0362_glossary_icon",
+      "when": 1798262560486,
+      "tag": "0362_job_custom_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 363,
+      "version": "7",
+      "when": 1798263047387,
+      "tag": "0363_glossary_icon",
       "breakpoints": true
     }
   ]

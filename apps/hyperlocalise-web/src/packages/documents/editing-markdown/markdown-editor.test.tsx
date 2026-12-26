@@ -100,3 +100,69 @@ describe("MarkdownEditor mentions", () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("MarkdownEditor image button", () => {
+  const png = new File(["png"], "checkout.png", { type: "image/png" });
+  const input = () => document.querySelector<HTMLInputElement>("[data-markdown-image-input]")!;
+
+  it("adds the picked image, and says while it uploads", async () => {
+    let finish: (image: { url: string }) => void = () => {};
+    const upload = vi.fn(() => new Promise<{ url: string }>((resolve) => (finish = resolve)));
+    const onChange = vi.fn();
+    const onUploadingChange = vi.fn();
+    render(
+      <IntlProvider locale="en">
+        <MarkdownEditor
+          value=""
+          onChange={onChange}
+          variant="compact"
+          images={{ upload }}
+          imageButton
+          onUploadingChange={onUploadingChange}
+        />
+      </IntlProvider>,
+    );
+    const button = await screen.findByRole("button", { name: "Add image" });
+    await userEvent.upload(input(), png);
+    expect(upload).toHaveBeenCalledWith(png);
+    expect(onUploadingChange).toHaveBeenLastCalledWith(true);
+    expect(button).toHaveProperty("disabled", true);
+
+    finish({ url: "/api/orgs/acme/files/file_1" });
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.stringContaining("![checkout](/api/orgs/acme/files/file_1)"),
+      ),
+    );
+    await waitFor(() => expect(onUploadingChange).toHaveBeenLastCalledWith(false));
+  });
+
+  it("explains an image that is too large", async () => {
+    const onChange = vi.fn();
+    render(
+      <IntlProvider locale="en">
+        <MarkdownEditor
+          value=""
+          onChange={onChange}
+          variant="compact"
+          images={{ upload: () => Promise.reject(new Error("image_too_large")) }}
+          imageButton
+        />
+      </IntlProvider>,
+    );
+    await screen.findByRole("button", { name: "Add image" });
+    await userEvent.upload(input(), png);
+    expect(await screen.findByText(/Image must be 10 MB or smaller/)).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("shows no button where images can't be stored", async () => {
+    render(
+      <IntlProvider locale="en">
+        <MarkdownEditor value="Hello" onChange={() => {}} variant="compact" imageButton />
+      </IntlProvider>,
+    );
+    await screen.findByText("Hello");
+    expect(screen.queryByRole("button", { name: "Add image" })).toBeNull();
+  });
+});

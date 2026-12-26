@@ -252,13 +252,7 @@
                 {
                   "id": "editor.suggest.memory.lookup",
                   "title": "Look up a word in the memory, glossary and project",
-                  "who": "Translator",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2519",
-                      "title": "In a narrow window, the search shortcut does not open the box"
-                    }
-                  ]
+                  "who": "Translator"
                 }
               ]
             },
@@ -327,13 +321,7 @@
             {
               "id": "editor.plural.keep",
               "title": "A suggestion fills the plural forms it has, and leaves your text in the others",
-              "who": "Translator",
-              "bugs": [
-                {
-                  "ticket": "HL-2520",
-                  "title": "Alt+1 to 3 does nothing while typing in a plural form field"
-                }
-              ]
+              "who": "Translator"
             }
           ]
         },

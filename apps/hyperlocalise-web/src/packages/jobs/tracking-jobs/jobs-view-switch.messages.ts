@@ -23,6 +23,11 @@ export const jobsViewSwitchMessages = defineMessages({
     id: "dsAsLnB2MG",
     description: "Button label to show jobs as a list",
   },
+  viewModeTable: {
+    defaultMessage: "Table",
+    id: "3iPta647Mi",
+    description: "Shows jobs as a table with the workspace's own fields as columns",
+  },
   viewModeBoard: {
     defaultMessage: "Board",
     id: "KG5OUSGbKU",

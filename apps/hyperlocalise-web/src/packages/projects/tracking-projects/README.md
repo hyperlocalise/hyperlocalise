@@ -5,6 +5,7 @@ The workspace's projects, its own and those of a connected TMS: find one, see ho
 - `projects-page-view.tsx`: `ProjectsPageView`, the page with its totals, search, recent projects, table and dialogs
 - `projects-page-store.ts`: `ProjectsPageStore`, the search, the filter, the open dialog and the recent projects. The app creates it
 - `projects-table.tsx`: `ProjectsTable`, the projects of one source, and `ProjectsTableHeader`
+- `project-field-table.tsx`: `ProjectFieldTable`, the projects with a column for each of the workspace's own fields
 - `projects-empty-state.tsx`: `ProjectsEmptyState`, what a project is for while there is none, and
   `ProjectsEmptyStateReadOnly` for people who can't make one
 - `project-avatar.tsx`: `ProjectAvatar`, a project's logo or icon
