@@ -127,6 +127,22 @@ func TestOperationSucceedsOnceForManyMessages(t *testing.T) {
 	require.False(t, cancelled.CancelRequested, "an ended operation stays as it is")
 }
 
+func TestCompletedAtIsWhenTheWorkEnded(t *testing.T) {
+	b := newBench(t)
+	operation := b.start()
+	const slow = 50 * time.Millisecond
+	b.work(worker(b.scope.Pool, func(ctx context.Context, run *Run) error {
+		return pgx.BeginFunc(ctx, b.scope.Pool, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, `select pg_sleep($1)`, slow.Seconds()); err != nil {
+				return err
+			}
+			return run.Succeed(ctx, tx, nil)
+		})
+	}), operation.ID)
+	ended := b.get(operation.ID)
+	require.GreaterOrEqual(t, ended.CompletedAt.Sub(*ended.StartedAt), slow)
+}
+
 func TestStartRepeatsByKey(t *testing.T) {
 	b := newBench(t)
 	var started atomic.Int32

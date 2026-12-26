@@ -59,9 +59,10 @@ func (r *Run) Succeed(ctx context.Context, tx pgx.Tx, result any) error {
 	if err != nil {
 		return fmt.Errorf("marshal operation result: %w", err)
 	}
+	// In a transaction now() is when it began, which can be minutes ago.
 	tag, err := tx.Exec(ctx, `
 		update operations
-		set status = 'succeeded', result = $3, completed_at = now(), lease_expires_at = null
+		set status = 'succeeded', result = $3, completed_at = clock_timestamp(), lease_expires_at = null
 		where id = $1 and attempts = $2 and status = 'running'`, r.ID, r.attempt, body)
 	if err != nil {
 		return fmt.Errorf("save operation result: %w", err)
