@@ -16,7 +16,7 @@ import type { RateCard } from "./rate-card";
 
 export const reportsCostEstimate: CostEstimate = {
   rateCardName: "Standard 2026",
-  pricingOrder: "task's rate card, then the project budget's rate card, then the chosen card",
+  pricingOrder: "job's rate card, then the project budget's rate card, then the chosen card",
   rows: [
     {
       targetLocale: "de-DE",

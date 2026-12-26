@@ -32,7 +32,7 @@ import { vendorTeamMemberSql } from "@/lib/workos/vendor-membership";
  * `orgJobAssignableOwnersHandler` in apps/go-svc/project-jobs.go.
  */
 export const VENDOR_OWNER_NOT_ALLOWED_MESSAGE =
-  "A vendor can only be given a translate, post-edit or proofread task on a file.";
+  "A vendor can only be given a translate, post-edit or proofread job on a file.";
 
 export type VendorOwnerNotAllowedError = {
   code: "vendor_owner_not_allowed";

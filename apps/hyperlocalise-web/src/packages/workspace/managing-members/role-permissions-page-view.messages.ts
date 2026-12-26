@@ -167,8 +167,8 @@ export const rolePermissionsPageViewMessages = defineMessages({
   },
   vendorNote: {
     defaultMessage:
-      "People in a vendor team use none of these rights in the workspace. They see only the tasks given to them, and in each task's file and languages their role decides what they can do.",
-    id: "RqHBJPG4cc",
+      "People in a vendor team use none of these rights in the workspace. They see only the jobs given to them, and in each job's file and languages their role decides what they can do.",
+    id: "d9Y2t0zJ86",
     description:
       "Note under the role permissions table explaining what people in a vendor team can reach",
   },

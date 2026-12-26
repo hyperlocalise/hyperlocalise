@@ -313,24 +313,24 @@ export const activityLogsPageContentMessages = defineMessages({
   },
   jobCompletedEventType: {
     defaultMessage: "Job Completed",
-    id: "dmASeTi/eb",
-    description: "Activity log event type label for a task marked done",
+    id: "d0zROLTglv",
+    description: "Activity log event type label for a job marked done",
   },
   jobClaimedEventType: {
     defaultMessage: "Job Claimed",
-    id: "No8FGTr9r8",
-    description: "Activity log event type label for a person taking a task given to a group",
+    id: "H7KKMLg6VT",
+    description: "Activity log event type label for a person taking a job given to a group",
   },
   jobAcceptedEventType: {
     defaultMessage: "Job Accepted",
-    id: "+3Vi07f6DX",
-    description: "Activity log event type label for a person accepting a task given to them",
+    id: "fuc1N2+Kuo",
+    description: "Activity log event type label for a person accepting a job given to them",
   },
   jobDeclinedEventType: {
     defaultMessage: "Job Declined",
-    id: "Fc5Zheg7Qc",
+    id: "4v3BEEwD1E",
     description:
-      "Activity log event type label for a person declining a task given or offered to them",
+      "Activity log event type label for a person declining a job given or offered to them",
   },
   jobReferenceFileOpenedEventType: {
     defaultMessage: "Reference File Opened",
@@ -340,20 +340,20 @@ export const activityLogsPageContentMessages = defineMessages({
   },
   jobReleasedEventType: {
     defaultMessage: "Job Released",
-    id: "CQYkjplCCM",
-    description: "Activity log event type label for a person giving a task back to its group",
+    id: "irMJCpX4wN",
+    description: "Activity log event type label for a person giving a job back to its group",
   },
   jobReopenedEventType: {
     defaultMessage: "Job Reopened",
-    id: "QqrPpIn+Sv",
+    id: "RD7qaugEET",
     description:
-      "Activity log event type label for a done task that opened again because a reviewer sent one of its strings back",
+      "Activity log event type label for a done job that opened again because a reviewer sent one of its strings back",
   },
   jobOpenedEventType: {
     defaultMessage: "Job Opened",
-    id: "M3EpwfrpO2",
+    id: "V7rpQYvLmm",
     description:
-      "Activity log event type label for a task that opened when the task before it was finished",
+      "Activity log event type label for a job that opened when the job before it was finished",
   },
   automationRunStartedEventType: {
     defaultMessage: "Automation Run Started",
@@ -1096,24 +1096,24 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Action for a job sent back to the queue",
   },
   jobCompletedAction: {
-    defaultMessage: "marked a task done",
-    id: "EqaOIrWxpn",
-    description: "Action for a task marked done",
+    defaultMessage: "marked a job done",
+    id: "un+E6F9b2b",
+    description: "Action for a job marked done",
   },
   jobClaimedAction: {
-    defaultMessage: "claimed a task",
-    id: "XprZH+db2x",
-    description: "Action for a person taking a task given to a group they are in",
+    defaultMessage: "claimed a job",
+    id: "Ubh3SqMCz1",
+    description: "Action for a person taking a job given to a group they are in",
   },
   jobAcceptedAction: {
-    defaultMessage: "accepted a task",
-    id: "AP/XCAGeyj",
-    description: "Action for a person saying they will do a task given to them",
+    defaultMessage: "accepted a job",
+    id: "CwZAHZR4Ji",
+    description: "Action for a person saying they will do a job given to them",
   },
   jobDeclinedAction: {
-    defaultMessage: "declined a task",
-    id: "vt/CVWXYux",
-    description: "Action for a person saying no to a task given or offered to them",
+    defaultMessage: "declined a job",
+    id: "BM3igUikE2",
+    description: "Action for a person saying no to a job given or offered to them",
   },
   jobReferenceFileOpenedAction: {
     defaultMessage: "opened a reference file",
@@ -1122,21 +1122,21 @@ export const activityLogsPageContentMessages = defineMessages({
       "Action for a person reading or downloading a reference file of a job, such as a brief. The job's name follows",
   },
   jobReleasedAction: {
-    defaultMessage: "gave a task back to its group",
-    id: "p6rest9Y3d",
-    description: "Action for a person giving a task they claimed back to the group it was given to",
+    defaultMessage: "gave a job back to its group",
+    id: "iGkWGhg6aV",
+    description: "Action for a person giving a job they claimed back to the group it was given to",
   },
   jobReopenedAction: {
-    defaultMessage: "reopened a task by sending a string back",
-    id: "xEkDGpcciA",
+    defaultMessage: "reopened a job by sending a string back",
+    id: "nH/LCss84F",
     description:
-      "Action for a reviewer whose send back opened the translator's done task again, so they can fix the string",
+      "Action for a reviewer whose send back opened the translator's done job again, so they can fix the string",
   },
   jobOpenedAction: {
-    defaultMessage: "opened a task after the one before it ended",
-    id: "SNKG08NJ+f",
+    defaultMessage: "opened a job after the one before it ended",
+    id: "+C2rzTdIGx",
     description:
-      "Action for a task that opened when the task it waited for was marked done or cancelled",
+      "Action for a job that opened when the job it waited for was marked done or cancelled",
   },
   automationRunStartedAction: {
     defaultMessage: "started an automation run",

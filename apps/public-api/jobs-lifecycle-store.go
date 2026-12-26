@@ -265,7 +265,7 @@ func (s *postgresStore) transitionJob(ctx context.Context, actor principal, jobI
 // after_job_id forward, and records each one as a cancel does. It returns their ids.
 func cancelLaterJobs(ctx context.Context, tx pgx.Tx, actor principal, jobID string) ([]string, error) {
 	outcome, err := json.Marshal(map[string]string{
-		"code": "cancelled_with_earlier_step", "message": "Cancelled with a task it came after",
+		"code": "cancelled_with_earlier_step", "message": "Cancelled with a job it came after",
 	})
 	if err != nil {
 		return nil, fmt.Errorf("marshal job outcome: %w", err)

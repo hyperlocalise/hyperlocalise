@@ -181,7 +181,7 @@ func (s *smartling) ListMembers(context.Context, string) ([]Member, error) {
 }
 
 func (s *smartling) ListTaskComments(context.Context, string, string) ([]TaskComment, error) {
-	return nil, &ProviderError{Status: http.StatusNotImplemented, Message: "Task comments are not available for Smartling"}
+	return nil, &ProviderError{Status: http.StatusNotImplemented, Message: "Job comments are not available for Smartling"}
 }
 
 func (s *smartling) LocaleReadiness(context.Context, string, string) (map[string]LocaleReadiness, error) {

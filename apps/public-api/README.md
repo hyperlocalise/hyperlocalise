@@ -24,7 +24,7 @@ projects itself: the bytes go to object storage or Vercel Blob and the stored fi
 activity rows are written here, then the web app is asked, server to server, to queue the import
 workflow that turns the file into strings. Creating an AI translation job (a string job, or a file
 job without a step) is forwarded to the web app's own `POST /api/v1/jobs` with the caller's token,
-which reserves usage for it and starts it. Tasks for people are recorded here.
+which reserves usage for it and starts it. Jobs for people are recorded here.
 
 ## Run locally
 
