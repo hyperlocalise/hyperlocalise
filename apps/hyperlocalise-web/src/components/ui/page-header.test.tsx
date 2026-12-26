@@ -36,7 +36,7 @@ describe("PageHeader", () => {
     expect(heading).toHaveClass("sr-only");
     expect(screen.getByRole("button", { name: "Create" }).closest("[data-slot]")).toHaveAttribute(
       "data-slot",
-      "page-header-actions",
+      "page-actions",
     );
   });
 

@@ -276,8 +276,6 @@ export default defineConfig({
           "src/packages/glossaries/finding-terms/listing-candidates/candidates-table.tsx",
           "src/packages/glossaries/reviewing-proposals/glossary-proposals-table.tsx",
           "src/packages/glossaries/tracking-glossary-changes/glossary-compare-versions-dialog.tsx",
-          "src/packages/projects/tracking-projects/projects-page-view.tsx",
-          "src/packages/projects/tracking-projects/projects-table.tsx",
           "src/packages/releases/browsing-distributions/distribution-list.tsx",
           "src/packages/releases/comparing-releases/release-history.tsx",
           "src/packages/releases/delivering-languages/distribution-delivery.tsx",
