@@ -9,8 +9,9 @@
 //
 // A node polls once per wake-up for all of its subscribers, not once per subscriber. Writers call
 // Notify after they commit; Notify publishes the project on a Valkey channel, and every node with
-// a subscriber on that project polls at once. A poll every PollInterval (1 s) covers a lost
-// message, a writer that does not notify, and Valkey being down: a lost wake-up costs latency,
+// a subscriber on that project polls at once. A poll every PollInterval (250 ms) covers a lost
+// message, Valkey being down, and the writers that do not notify, such as the web app and the public
+// API. A poll that finds nothing is one short query, so a lost wake-up costs little latency, and
 // never a change.
 //
 // The feed is a client-sync channel only. It reads the log and never writes, and nothing may
@@ -38,8 +39,9 @@ import (
 )
 
 const (
-	// DefaultPollInterval bounds delivery latency when a wake-up is lost or Valkey is down.
-	DefaultPollInterval = time.Second
+	// DefaultPollInterval bounds delivery latency for writers that send no wake-up, and when one is
+	// lost or Valkey is down.
+	DefaultPollInterval = 250 * time.Millisecond
 	// DefaultCursorRefresh is how often an idle subscriber gets an empty batch that moves its
 	// cursor forward, so a quiet client's stored cursor does not age out of log retention.
 	DefaultCursorRefresh = time.Minute
@@ -54,6 +56,9 @@ const (
 	// joinBudget is how long a poll keeps admitting new subscribers before it goes back to the ones
 	// that already follow the log. A burst of reconnects is spread over several polls.
 	joinBudget = 500 * time.Millisecond
+	// joinReaders is how many backlogs are read at once. It leaves most of the node's few database
+	// connections to snapshots, saves and access checks.
+	joinReaders = 4
 	// maxJoinTimeouts is how often reading one subscriber's backlog may time out before its client
 	// is told to take a new snapshot, which is cheaper.
 	maxJoinTimeouts = 2
@@ -492,7 +497,6 @@ func (f *Feed) isFollowed(name string) bool {
 }
 
 type querier interface {
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
@@ -542,61 +546,83 @@ type pollStats struct {
 	oldest        time.Duration // the age of the oldest new change
 }
 
+// read returns the database's snapshot now, and what changed between cursor and it.
 func (f *Feed) read(ctx context.Context, cursor string, active []*Subscription) (string, []Change, error) {
-	tx, err := f.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if cursor == "" || len(active) == 0 {
+		var snapshot string
+		err := f.pool.QueryRow(ctx, `SELECT pg_current_snapshot()::text`).Scan(&snapshot)
+		return snapshot, nil, err
+	}
+	projects, organizations, topics := scopes(active)
+	rows, err := f.pool.Query(ctx, pollSQL, projects, organizations, cursor, topics)
 	if err != nil {
 		return "", nil, err
 	}
-	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-
+	defer rows.Close()
 	var snapshot string
-	if err := tx.QueryRow(ctx, `SELECT pg_current_snapshot()::text`).Scan(&snapshot); err != nil {
-		return "", nil, err
-	}
 	var changes []Change
-	if cursor != "" && len(active) > 0 {
-		if changes, err = readChanges(ctx, tx, active, cursor, snapshot); err != nil {
+	for rows.Next() {
+		if rows.RawValues()[1] == nil { // no change, only the snapshot
+			nothing := make([]any, len(rows.FieldDescriptions()))
+			nothing[0] = &snapshot
+			if err := rows.Scan(nothing...); err != nil {
+				return "", nil, err
+			}
+			continue
+		}
+		c, err := scanChange(rows, &snapshot)
+		if err != nil {
 			return "", nil, err
 		}
+		changes = append(changes, c)
 	}
-	return snapshot, changes, tx.Commit(ctx)
+	return snapshot, changes, rows.Err()
 }
 
-// admit brings waiting subscribers to the node's cursor, one at a time, until joinBudget is spent.
-// Each one it finishes is active at once, whatever happens to the next. It returns how many joined.
+// admit brings waiting subscribers to the node's cursor, joinReaders at a time, until joinBudget is
+// spent. Each one it finishes is active at once, whatever happens to the next. It returns how many
+// joined.
 //
 // Only the first waiting subscribers may join: a later one can have a cursor past the node's, and
 // would get the changes in between twice.
 func (f *Feed) admit(ctx context.Context, waiting int) int {
-	started, joined := time.Now(), 0
-	for ; waiting > 0; waiting-- {
-		if ctx.Err() != nil {
-			return joined
-		}
-		if time.Since(started) >= joinBudget {
-			f.signal() // the rest join in the next poll, which starts right away
-			return joined
-		}
-		f.mu.Lock()
-		s := f.joining[0]
-		f.joining = f.joining[1:]
-		snapshot, ended := f.cursor, s.err != nil
-		f.mu.Unlock()
-		if ended {
-			continue // closed while joining
-		}
-		ok, err := f.admitOne(ctx, s, snapshot)
-		if err != nil {
-			f.log.WarnContext(ctx, "harmonia_feed_join_failed", append([]any{
-				"organization_id", s.filter.OrganizationID, "project_id", s.filter.ProjectID, "error", err, "timeouts", s.joinTimeouts,
-			}, servicelog.ErrorAttrs(err)...)...)
-			return joined // the database is in trouble, or this one is slow: serve the others first
-		}
-		if ok {
-			joined++
+	started := time.Now()
+	var taken, joined atomic.Int64
+	var stopped atomic.Bool
+	join := func() {
+		for ctx.Err() == nil && !stopped.Load() && taken.Add(1) <= int64(waiting) {
+			if time.Since(started) >= joinBudget {
+				stopped.Store(true)
+				f.signal() // the rest join in the next poll, which starts right away
+				return
+			}
+			f.mu.Lock()
+			s := f.joining[0]
+			f.joining = f.joining[1:]
+			snapshot, ended := f.cursor, s.err != nil
+			f.mu.Unlock()
+			if ended {
+				continue // closed while joining
+			}
+			ok, err := f.admitOne(ctx, s, snapshot)
+			if err != nil {
+				f.log.WarnContext(ctx, "harmonia_feed_join_failed", append([]any{
+					"organization_id", s.filter.OrganizationID, "project_id", s.filter.ProjectID, "error", err, "timeouts", s.joinTimeouts,
+				}, servicelog.ErrorAttrs(err)...)...)
+				stopped.Store(true) // the database is in trouble, or this one is slow: serve the others first
+				return
+			}
+			if ok {
+				joined.Add(1)
+			}
 		}
 	}
-	return joined
+	var readers sync.WaitGroup
+	for range min(waiting, joinReaders) {
+		readers.Go(join)
+	}
+	readers.Wait()
+	return int(joined.Load())
 }
 
 // admitOne reports whether the subscriber joined. Without an error it is not waiting any more.
@@ -629,13 +655,24 @@ func (f *Feed) admitOne(ctx context.Context, s *Subscription, snapshot string) (
 }
 
 // queryBacklog checks retention after it reads: a cursor that is still good then has lost nothing.
+// The two statements go in one round trip, and each sees the database as it is when it starts.
 func (f *Feed) queryBacklog(ctx context.Context, s *Subscription, snapshot string) ([]Change, error) {
-	changes, err := readChanges(ctx, f.pool, []*Subscription{s}, s.cursor, snapshot)
-	if err != nil {
-		return nil, err
-	}
+	projects, organizations, topics := scopes([]*Subscription{s})
+	var changes []Change
 	var expired bool
-	if err := f.pool.QueryRow(ctx, expiredSQL, s.cursor).Scan(&expired); err != nil {
+	batch := &pgx.Batch{}
+	batch.Queue(backlogSQL, projects, organizations, s.cursor, topics, snapshot).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			c, err := scanChange(rows)
+			if err != nil {
+				return err
+			}
+			changes = append(changes, c)
+		}
+		return rows.Err()
+	})
+	batch.Queue(expiredSQL, s.cursor).QueryRow(func(row pgx.Row) error { return row.Scan(&expired) })
+	if err := f.pool.SendBatch(ctx, batch).Close(); err != nil {
 		return nil, err
 	}
 	if expired {
@@ -665,11 +702,11 @@ func scopes(subscriptions []*Subscription) (projects, organizations, topics []st
 	return projects, organizations, topics
 }
 
-// readChanges returns the changes of the transactions visible in snapshot and not in cursor.
-// Attribution comes from the writer's sync tags, or else from the translation revision the same
-// transaction wrote for the same row.
-const readChangesSQL = `
-SELECT c.seq, c.txid::text::bigint, c.organization_id::text, coalesce(c.project_id, ''),
+// changesSQL reads the changes of the transactions that the cursor $3 does not see, for the projects
+// $1, the organizations $2 and the topics $4. Attribution comes from the writer's sync tags, or else
+// from the translation revision the same transaction wrote for the same row.
+const changesSQL = `
+SELECT c.seq, c.txid::text::bigint AS txid, c.organization_id::text, coalesce(c.project_id, ''),
 	coalesce(c.branch_name, ''), c.entity_kind, coalesce(c.entity_id::text, ''),
 	coalesce(c.translation_key_id::text, ''), coalesce(c.target_locale, ''), coalesce(c.version, 0),
 	c.deleted, coalesce(c.topic, ''), c.reset_family, coalesce(c.operation_id, ''),
@@ -686,40 +723,42 @@ LEFT JOIN LATERAL (
 	LIMIT 1
 ) r ON true
 WHERE (c.project_id = ANY($1::text[]) OR (c.project_id IS NULL AND c.organization_id = ANY($2::uuid[])
-		AND (c.topic IS NULL OR c.topic = ANY($5::text[]))))
+		AND (c.topic IS NULL OR c.topic = ANY($4::text[]))))
 	AND c.txid >= pg_snapshot_xmin($3::pg_snapshot)
-	AND pg_visible_in_snapshot(c.txid, $4::pg_snapshot)
-	AND NOT pg_visible_in_snapshot(c.txid, $3::pg_snapshot)
+	AND NOT pg_visible_in_snapshot(c.txid, $3::pg_snapshot)`
+
+// backlogSQL reads up to the snapshot $5, which can be older than the statement's own.
+const backlogSQL = changesSQL + `
+	AND pg_visible_in_snapshot(c.txid, $5::pg_snapshot)
 ORDER BY c.seq`
 
-func readChanges(ctx context.Context, db querier, subscriptions []*Subscription, cursor, snapshot string) ([]Change, error) {
-	projects, organizations, topics := scopes(subscriptions)
-	rows, err := db.Query(ctx, readChangesSQL, projects, organizations, cursor, snapshot, topics)
-	if err != nil {
-		return nil, err
+// pollSQL reads up to now, and what now is, in one statement. A statement sees one snapshot, the one
+// pg_current_snapshot() names, so every row it finds is in that snapshot and no later row is missed.
+// Without a change it returns one row that has only the snapshot.
+const pollSQL = `
+SELECT (SELECT pg_current_snapshot()::text), changes.*
+FROM (SELECT) one LEFT JOIN (` + changesSQL + `) changes ON true
+ORDER BY changes.seq`
+
+// scanChange scans the columns of changesSQL, after the ones that before takes.
+func scanChange(rows pgx.Rows, before ...any) (Change, error) {
+	var c Change
+	var kind string
+	var actorKind, actorUserID *string
+	var ageSeconds float64
+	if err := rows.Scan(append(before, &c.Seq, &c.Txid, &c.OrganizationID, &c.ProjectID, &c.Branch, &kind, &c.EntityID,
+		&c.KeyID, &c.Locale, &c.Version, &c.Deleted, &c.Topic, &c.ResetFamily, &c.OperationID, &ageSeconds, &actorKind, &actorUserID)...); err != nil {
+		return Change{}, err
 	}
-	defer rows.Close()
-	var out []Change
-	for rows.Next() {
-		var c Change
-		var kind string
-		var actorKind, actorUserID *string
-		var ageSeconds float64
-		if err := rows.Scan(&c.Seq, &c.Txid, &c.OrganizationID, &c.ProjectID, &c.Branch, &kind, &c.EntityID,
-			&c.KeyID, &c.Locale, &c.Version, &c.Deleted, &c.Topic, &c.ResetFamily, &c.OperationID, &ageSeconds, &actorKind, &actorUserID); err != nil {
-			return nil, err
+	c.Kind = EntityKind(kind)
+	c.Age = time.Duration(ageSeconds * float64(time.Second))
+	if actorKind != nil {
+		c.Actor = &Actor{Kind: *actorKind}
+		if actorUserID != nil {
+			c.Actor.UserID = *actorUserID
 		}
-		c.Kind = EntityKind(kind)
-		c.Age = time.Duration(ageSeconds * float64(time.Second))
-		if actorKind != nil {
-			c.Actor = &Actor{Kind: *actorKind}
-			if actorUserID != nil {
-				c.Actor.UserID = *actorUserID
-			}
-		}
-		out = append(out, c)
 	}
-	return out, rows.Err()
+	return c, nil
 }
 
 // route picks a subscriber's changes.

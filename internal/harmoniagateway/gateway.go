@@ -232,6 +232,7 @@ type Gateway struct {
 	// presenceRefreshes holds the scopes with a re-read of their peers pending; see
 	// presenceChanged.
 	presenceRefreshes map[string]*presenceRefresh
+	changeReads       map[changeReadKey]*changeRead // running, or finished a moment ago
 	watchCancel       context.CancelFunc
 }
 
@@ -288,6 +289,7 @@ func New(cfg Config) (*Gateway, error) {
 		presenceLocal: map[string]map[*subscription]struct{}{},
 
 		presenceRefreshes: map[string]*presenceRefresh{},
+		changeReads:       map[changeReadKey]*changeRead{},
 	}
 	if cfg.Presence != nil {
 		ctx, cancel := context.WithCancel(context.Background())

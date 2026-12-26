@@ -132,7 +132,11 @@ func (g *Gateway) ServeWebSocket(w http.ResponseWriter, r *http.Request) {
 		// origin cannot use a visitor's session: there is nothing for an origin check to protect.
 		// The web app and Iris (a file or custom-scheme origin) both connect cross-origin.
 		InsecureSkipVerify: true,
-		CompressionMode:    websocket.CompressionDisabled,
+		// Snapshots repeat ids and words a lot. Without context takeover a connection keeps no
+		// compressor: one is borrowed from a pool while a frame is compressed, and given back before
+		// the frame is written, so slow clients hold none. Frames under 512 bytes go as they are, and
+		// so does everything to a client that does not offer compression.
+		CompressionMode: websocket.CompressionNoContextTakeover,
 	})
 	if err != nil {
 		servicelog.NoteContext(r.Context(), "reason", "upgrade_failed", "error", err.Error())

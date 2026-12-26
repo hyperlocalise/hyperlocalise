@@ -420,7 +420,7 @@ func (g *Gateway) delta(ctx context.Context, subscriptionID string, source Scope
 	}
 	var out []*harmoniav1.Change
 	if len(changes) > 0 {
-		if out, err = source.Store.Changes(ctx, scope, changes); err != nil {
+		if out, err = g.readChanges(ctx, source, scope, batch.Cursor, changes); err != nil {
 			return nil, false, err
 		}
 	}
