@@ -11,7 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { InfoIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, InfoIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -23,29 +23,31 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { Meter, type MeterTone } from "@/components/ui/meter";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, Title } from "@/components/ui/typography";
 
 import { CaptureFrame } from "../showing-markets/capture-frame";
 import {
+  isCheckoutPage,
   priorityOf,
   rankFindings,
   scoreLabel,
   scoredMarkets,
   type UxAudit,
+  type UxAuditCheckoutOutcome,
   type UxAuditMarketFinding,
   type UxAuditScoredMarket,
+  type UxAuditScoreChange,
   type UxAuditScoreLabel,
 } from "../ux-audit";
 import { uxAuditMessages as messages } from "../ux-audit.messages";
 import { PriorityIcon, PriorityName } from "./priority";
-import type { ProblemActions } from "./problem-page";
+import { IssueLinks, type ProblemActions } from "./problem-page";
 
 /** Parts of the report that show once the app has them. */
 export type ReportExtras = {
   /** Opens the visitor numbers, which say what a problem could be worth. */
   onAddNumbers?: () => void;
-  /** Adds the checkout to the next audit. */
-  onAddCheckout?: () => void;
   technicalChecks?: { passed: number; toFix: number; biggest: string | null; onOpen: () => void };
 };
 
@@ -57,7 +59,43 @@ const SCORES: Record<UxAuditScoreLabel, { name: MessageDescriptor; tone: MeterTo
   good: { name: messages.scoreGood, tone: "positive" },
 };
 
-function ScoreRow({ market, score }: UxAuditScoredMarket) {
+/** Why a checkout wasn't checked to the end. */
+const CHECKOUT_STOPS: Record<
+  Exclude<UxAuditCheckoutOutcome, "reached_payment">,
+  MessageDescriptor
+> = {
+  not_found: messages.checkoutNotFound,
+  needs_account: messages.checkoutNeedsAccount,
+  stuck: messages.checkoutStuck,
+  blocked: messages.checkoutBlocked,
+  failed: messages.checkoutFailed,
+};
+const CHECKOUT_STOP_CODES = Object.keys(CHECKOUT_STOPS) as (keyof typeof CHECKOUT_STOPS)[];
+
+const CHANGES: Record<UxAuditScoreChange["code"], MessageDescriptor> = {
+  none: messages.changeNone,
+  up: messages.changeUp,
+  down: messages.changeDown,
+  checked_more: messages.changeCheckedMore,
+};
+
+function ScoreChange({ change }: { change: UxAuditScoreChange }) {
+  return (
+    <Text size="xsmall" tone="subtle">
+      <FormattedMessage
+        {...CHANGES[change.code]}
+        values={{ score: "from" in change ? change.from : null }}
+      />
+    </Text>
+  );
+}
+
+function ScoreRow({
+  market,
+  score,
+  change,
+  showsChanges,
+}: UxAuditScoredMarket & { showsChanges: boolean }) {
   const { name, tone } = SCORES[scoreLabel(score)];
   return (
     <ListItem>
@@ -79,7 +117,19 @@ function ScoreRow({ market, score }: UxAuditScoredMarket) {
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...name} />
           </Text>
+          {change ? (
+            <Box hideAbove="small">
+              <ScoreChange change={change} />
+            </Box>
+          ) : null}
         </Column>
+        {showsChanges ? (
+          <Box display="flex" flexSize="fixed" hideBelow="small">
+            <Column alignY="center" width="5.5rem">
+              {change ? <ScoreChange change={change} /> : null}
+            </Column>
+          </Box>
+        ) : null}
       </Row>
     </ListItem>
   );
@@ -93,7 +143,7 @@ function NoteRow({
 }: {
   title: ReactNode;
   description: ReactNode;
-  action: ReactNode;
+  action?: ReactNode;
 }) {
   return (
     <Row spacing="2u" spacingY="1u" alignX="spaceBetween" alignY="center" wrap="wrap">
@@ -147,8 +197,14 @@ function BiggestProblem({
               <Button variant="outline" size="sm" onClick={onOpen}>
                 <FormattedMessage {...messages.seeFix} />
               </Button>
-              {onCreateIssue ? (
-                <Button variant="outline" size="sm" onClick={() => onCreateIssue(finding.id)}>
+              {finding.issues.length ? (
+                <IssueLinks issues={finding.issues} />
+              ) : onCreateIssue ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onCreateIssue(finding.problemId)}
+                >
                   <FormattedMessage {...messages.createIssue} />
                 </Button>
               ) : null}
@@ -160,28 +216,36 @@ function BiggestProblem({
   );
 }
 
-function ProblemRow({
-  shown: { finding, market },
-  onOpen,
+/** One problem on a line. `state` is its priority, or that it is fixed. */
+function ProblemLine({
+  icon,
+  title,
+  marketName,
+  state,
+  change,
+  action,
 }: {
-  shown: UxAuditMarketFinding;
-  onOpen: () => void;
+  icon: ReactNode;
+  title: string;
+  marketName: string;
+  state: ReactNode;
+  /** How it differs from the audit before. */
+  change?: ReactNode;
+  action?: ReactNode;
 }) {
-  const intl = useIntl();
-  const priority = priorityOf(finding);
   return (
     <ListItem>
       <Row spacing="1.5u" alignY="center">
-        <PriorityIcon priority={priority} />
+        {icon}
         <Column width="fluid" alignY="center">
           <Text size="small" weight="medium" wrapStyle="pretty">
-            {finding.title}
+            {title}
           </Text>
           <Box hideAbove="small">
             <Text size="xsmall" tone="subtle">
               <FormattedMessage
                 {...messages.marketAndPriority}
-                values={{ market: market.name, priority: <PriorityName priority={priority} /> }}
+                values={{ market: marketName, priority: state }}
               />
             </Text>
           </Box>
@@ -189,15 +253,51 @@ function ProblemRow({
         <Box display="flex" spacing="1.5u" flexSize="fixed" hideBelow="small">
           <Column width="7rem">
             <Text size="small" tone="subtle">
-              {market.name}
+              {marketName}
             </Text>
           </Column>
           <Column width="5rem">
             <Text size="small" tone="subtle">
-              <PriorityName priority={priority} />
+              {state}
             </Text>
           </Column>
+          {change === undefined ? null : (
+            <Column width="8rem">
+              <Text size="small" tone="subtle">
+                {change}
+              </Text>
+            </Column>
+          )}
         </Box>
+        {/* Lines without a button keep their columns in place. */}
+        <Column width="content" minWidth="3.75rem">
+          {action}
+        </Column>
+      </Row>
+    </ListItem>
+  );
+}
+
+function ProblemRow({
+  shown: { finding, market },
+  showsChange = false,
+  onOpen,
+}: {
+  shown: UxAuditMarketFinding;
+  showsChange?: boolean;
+  onOpen: () => void;
+}) {
+  const intl = useIntl();
+  const priority = priorityOf(finding);
+  const change = isCheckoutPage(finding.page) ? messages.changeNewInCheckout : messages.changeNew;
+  return (
+    <ProblemLine
+      icon={<PriorityIcon priority={priority} />}
+      title={finding.title}
+      marketName={market.name}
+      state={<PriorityName priority={priority} />}
+      change={showsChange ? <FormattedMessage {...change} /> : undefined}
+      action={
         <Button
           variant="outline"
           size="compact"
@@ -206,8 +306,79 @@ function ProblemRow({
         >
           <FormattedMessage {...messages.seeFix} />
         </Button>
-      </Row>
-    </ListItem>
+      }
+    />
+  );
+}
+
+/** What is fixed or new since the audit before, and every problem in the second tab. */
+function LatestChanges({
+  audit,
+  ranked,
+  onOpenFinding,
+  children,
+}: {
+  audit: UxAudit;
+  ranked: readonly UxAuditMarketFinding[];
+  onOpenFinding: (findingId: string) => void;
+  /** The list of all problems. */
+  children: ReactNode;
+}) {
+  const intl = useIntl();
+  const fixed = audit.markets.flatMap(({ market, fixed: solved }) =>
+    solved.map((problem) => ({ ...problem, market })),
+  );
+  const added = ranked.filter(({ finding }) => finding.isNew);
+  return (
+    <Tabs defaultValue="new" spacing="0.5u">
+      <Box border="bottom" paddingBottom="0.5u">
+        <TabsList variant="line" aria-label={intl.formatMessage(messages.problemLists)}>
+          <TabsTrigger value="new">
+            <FormattedMessage {...messages.whatsNew} />
+          </TabsTrigger>
+          <TabsTrigger value="all">
+            <FormattedMessage {...messages.allProblems} />
+          </TabsTrigger>
+        </TabsList>
+      </Box>
+      <TabsContent value="new">
+        {fixed.length + added.length > 0 ? (
+          <List variant="divided">
+            {fixed.map(({ problemId, title, market }) => (
+              <ProblemLine
+                key={problemId}
+                icon={
+                  <CheckCircleIcon
+                    aria-hidden
+                    weight="fill"
+                    className="size-4.5 shrink-0 text-success"
+                  />
+                }
+                title={title}
+                marketName={market.name}
+                state={<FormattedMessage {...messages.changeFixed} />}
+                change={null}
+              />
+            ))}
+            {added.map((shown) => (
+              <ProblemRow
+                key={shown.finding.id}
+                shown={shown}
+                showsChange
+                onOpen={() => onOpenFinding(shown.finding.id)}
+              />
+            ))}
+          </List>
+        ) : (
+          <Box paddingY="1.5u">
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.nothingNew} />
+            </Text>
+          </Box>
+        )}
+      </TabsContent>
+      <TabsContent value="all">{children}</TabsContent>
+    </Tabs>
   );
 }
 
@@ -226,13 +397,39 @@ export function ReportOverview({
     audit: UxAudit;
     onOpenFinding: (findingId: string) => void;
     onShowProblems: () => void;
+    /** Adds the checkout to the next audit. Left out when the site can't have it, or has it. */
+    onAddCheckout?: () => void;
     /** Opens why some markets have no score. */
     onShowUnfinished: () => void;
   }) {
+  const intl = useIntl();
   const ranked = rankFindings(audit.markets);
   const scored = scoredMarkets(audit.markets);
   const unscoredCount = audit.markets.length - scored.length;
   const biggest = ranked[0] ?? null;
+  const comparesWithBefore = audit.markets.some(({ previous }) => previous !== null);
+  const checkoutLowered = scored.some(({ change }) => change?.code === "checked_more");
+  const topProblems = (
+    <List variant="divided">
+      {ranked.slice(0, TOP_PROBLEM_COUNT).map((shown) => (
+        <ProblemRow
+          key={shown.finding.id}
+          shown={shown}
+          onOpen={() => onOpenFinding(shown.finding.id)}
+        />
+      ))}
+    </List>
+  );
+  const seeAll = (
+    <Button variant="ghost" size="compact" onClick={onShowProblems}>
+      <FormattedMessage {...messages.seeAllProblems} values={{ count: ranked.length }} />
+    </Button>
+  );
+  const nothingFound = (
+    <Text size="small" tone="subtle">
+      <FormattedMessage {...messages.nothingFound} />
+    </Text>
+  );
 
   return (
     <Rows spacing="4u">
@@ -252,6 +449,19 @@ export function ReportOverview({
         </Box>
       ) : null}
 
+      {checkoutLowered ? (
+        <Box background="info" borderRadius="panel" paddingX="2u" paddingY="1.5u">
+          <Row spacing="1u" alignY="start">
+            <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-info" />
+            <Column width="fluid">
+              <Text size="small" weight="medium" wrapStyle="pretty">
+                <FormattedMessage {...messages.checkoutIsNew} />
+              </Text>
+            </Column>
+          </Row>
+        </Box>
+      ) : null}
+
       <Grid
         columns={biggest ? { base: 1, large: ["fill", "27rem"] } : 1}
         spacing="4u"
@@ -267,8 +477,8 @@ export function ReportOverview({
             </Text>
           </Row>
           <List variant="divided">
-            {scored.map(({ market, score }) => (
-              <ScoreRow key={market.id} market={market} score={score} />
+            {scored.map((row) => (
+              <ScoreRow key={row.market.id} {...row} showsChanges={comparesWithBefore} />
             ))}
             {unscoredCount > 0 ? (
               <ListItem>
@@ -288,6 +498,24 @@ export function ReportOverview({
                 />
               </ListItem>
             ) : null}
+            {CHECKOUT_STOP_CODES.map((code) => {
+              const names = audit.markets
+                .filter(({ status, checkout }) => status.code === "checked" && checkout === code)
+                .map(({ market }) => market.name);
+              return names.length ? (
+                <ListItem key={code}>
+                  <NoteRow
+                    title={
+                      <FormattedMessage
+                        {...messages.checkoutUnfinished}
+                        values={{ markets: intl.formatList(names) }}
+                      />
+                    }
+                    description={<FormattedMessage {...CHECKOUT_STOPS[code]} />}
+                  />
+                </ListItem>
+              ) : null;
+            })}
             {onAddCheckout ? (
               <ListItem>
                 <NoteRow
@@ -312,30 +540,29 @@ export function ReportOverview({
         ) : null}
       </Grid>
 
-      {ranked.length > 0 ? (
+      {comparesWithBefore ? (
+        <LatestChanges audit={audit} ranked={ranked} onOpenFinding={onOpenFinding}>
+          {ranked.length > 0 ? (
+            <Rows spacing="0.5u">
+              {topProblems}
+              {ranked.length > TOP_PROBLEM_COUNT ? <Row spacing="0">{seeAll}</Row> : null}
+            </Rows>
+          ) : (
+            <Box paddingY="1.5u">{nothingFound}</Box>
+          )}
+        </LatestChanges>
+      ) : ranked.length > 0 ? (
         <Rows spacing="0.5u">
           <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
             <Title tagName="h2" typographyRole="card-title">
               <FormattedMessage {...messages.topProblems} />
             </Title>
-            <Button variant="ghost" size="compact" onClick={onShowProblems}>
-              <FormattedMessage {...messages.seeAllProblems} values={{ count: ranked.length }} />
-            </Button>
+            {seeAll}
           </Row>
-          <List variant="divided">
-            {ranked.slice(0, TOP_PROBLEM_COUNT).map((shown) => (
-              <ProblemRow
-                key={shown.finding.id}
-                shown={shown}
-                onOpen={() => onOpenFinding(shown.finding.id)}
-              />
-            ))}
-          </List>
+          {topProblems}
         </Rows>
       ) : (
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.nothingFound} />
-        </Text>
+        nothingFound
       )}
 
       {technicalChecks ? (

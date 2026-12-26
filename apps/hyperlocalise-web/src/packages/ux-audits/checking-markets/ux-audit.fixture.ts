@@ -172,6 +172,9 @@ const visit = (
 const base = {
   page: "pricing",
   devices: ["phone", "desktop"],
+  isNew: false,
+  dismissed: false,
+  issues: [],
   region: null,
   captureNote: null,
   comparison: null,
@@ -180,6 +183,7 @@ const base = {
 const japanPrices: UxAuditFinding = {
   ...base,
   id: "japan-prices",
+  problemId: "japan-prices",
   title: "Prices show in US dollars",
   headline: "Japan sees prices in US dollars",
   reason: "Visitors there expect yen, like ¥1,980.",
@@ -206,6 +210,7 @@ const japanPrices: UxAuditFinding = {
 const brazilEnglish: UxAuditFinding = {
   ...base,
   id: "brazil-english",
+  problemId: "brazil-english",
   title: "Pricing page is partly in English",
   headline: "Brazil sees a pricing page that is partly in English",
   reason: "The title and two of the features aren’t translated, so the plan is hard to compare.",
@@ -223,6 +228,7 @@ const brazilEnglish: UxAuditFinding = {
 const germanyTax: UxAuditFinding = {
   ...base,
   id: "germany-tax",
+  problemId: "germany-tax",
   title: "Prices don’t say if tax is included",
   headline: "Germany can’t see if tax is included",
   reason: "Shops in Germany show the final price, so visitors look for “inkl. MwSt.”",
@@ -240,6 +246,7 @@ const germanyTax: UxAuditFinding = {
 const koreaSlow: UxAuditFinding = {
   ...base,
   id: "korea-slow",
+  problemId: "korea-slow",
   title: "Pricing page takes 5.4 s on a phone",
   headline: "South Korea waits 5.4 s for the pricing page",
   reason: "The page loads two fonts from another continent before it shows any text.",
@@ -253,10 +260,13 @@ const koreaSlow: UxAuditFinding = {
   visit: visit("Seoul", "ko-KR", "Asia/Seoul", { loadMs: 5400 }),
 };
 
+/** What a market has besides its status and problems, in a first audit without checkout. */
+const first = { checkout: null, fixed: [], previous: null } as const;
+
 const checked = (
   market: UxAuditMarket,
   ...findings: readonly UxAuditFinding[]
-): UxAuditMarketRun => ({ market, status: { code: "checked" }, findings });
+): UxAuditMarketRun => ({ ...first, market, status: { code: "checked" }, findings });
 
 export const storyFinishedAudit: UxAudit = {
   id: "audit-1",
@@ -265,6 +275,9 @@ export const storyFinishedAudit: UxAudit = {
   finishedAt: "2026-12-26T10:24:00Z",
   pageCount: 84,
   devices: ["phone", "desktop"],
+  includesCheckout: false,
+  siteVerified: true,
+  nextRunAt: "2027-01-02T10:20:00Z",
   markets: [
     checked(japan, japanPrices),
     checked(southKorea, koreaSlow),
@@ -288,10 +301,16 @@ export const storyRunningAudit: UxAudit = {
       market: southKorea,
       status: { code: "checking", page: "pricing", device: "desktop" },
       findings: [],
+      ...first,
     },
-    { market: vietnam, status: { code: "checking", page: "home", device: "phone" }, findings: [] },
-    { market: germany, status: { code: "queued" }, findings: [] },
-    { market: brazil, status: { code: "queued" }, findings: [] },
+    {
+      market: vietnam,
+      status: { code: "checking", page: "home", device: "phone" },
+      findings: [],
+      ...first,
+    },
+    { market: germany, status: { code: "queued" }, findings: [], ...first },
+    { market: brazil, status: { code: "queued" }, findings: [], ...first },
   ],
 };
 
@@ -307,11 +326,13 @@ export const storyPartlyFinishedAudit: UxAudit = {
       market: singapore,
       status: { code: "not_finished", reason: "blocked", page: "pricing" },
       findings: [],
+      ...first,
     },
     {
       market: brazil,
       status: { code: "not_finished", reason: "timed_out", page: null },
       findings: [],
+      ...first,
     },
   ],
 };
@@ -324,7 +345,69 @@ export const storyBlockedAudit: UxAudit = {
     market,
     status: { code: "not_finished", reason: "blocked", page: "home" },
     findings: [],
+    ...first,
   })),
+};
+
+const koreaCards: UxAuditFinding = {
+  ...base,
+  id: "korea-cards",
+  problemId: "korea-cards",
+  isNew: true,
+  title: "Only cards accepted at payment",
+  headline: "South Korea can only pay by card",
+  reason:
+    "Many people in Korea pay with KakaoPay, Naver Pay or Toss. Without them, some will stop here.",
+  advice: "Add KakaoPay, Naver Pay and Toss for customers in Korea, and list them above card.",
+  page: "payment",
+  pageUrl: `${SITE}/ko/checkout/payment`,
+  impact: 9,
+  confidence: 8,
+  ease: 5,
+  capture: PAGES.southKorea,
+  captureNote: "Card is the only choice",
+  visit: visit("Seoul", "ko-KR", "Asia/Seoul", {
+    element: "form#payment .payment-methods",
+    found: "1 method: card",
+    expected: "KakaoPay, Naver Pay, Toss",
+  }),
+};
+
+const again = (
+  run: UxAuditMarketRun,
+  ratings: NonNullable<UxAuditMarketRun["previous"]>["ratings"],
+): UxAuditMarketRun => ({
+  ...run,
+  checkout: "reached_payment",
+  previous: { includedCheckout: false, ratings },
+});
+
+/** A weekly audit, with the checkout for the first time. */
+export const storyLaterAudit: UxAudit = {
+  ...storyFinishedAudit,
+  id: "audit-4",
+  finishedAt: "2027-01-02T10:24:00Z",
+  includesCheckout: true,
+  nextRunAt: "2027-01-09T10:20:00Z",
+  markets: [
+    {
+      ...again(checked(japan), [japanPrices]),
+      fixed: [{ problemId: "japan-prices", title: japanPrices.title, page: "pricing" }],
+    },
+    again(checked(southKorea, koreaCards, koreaSlow), [koreaSlow]),
+    { ...again(checked(vietnam), []), checkout: "needs_account" },
+    again(checked(singapore), []),
+    again(checked(germany, { ...germanyTax, dismissed: true }), []),
+    again(
+      checked(brazil, {
+        ...brazilEnglish,
+        issues: [
+          { tracker: "linear", identifier: "ENG-12", url: "https://linear.app/acme/issue/ENG-12" },
+        ],
+      }),
+      [brazilEnglish],
+    ),
+  ],
 };
 
 /** As many markets as one audit can have. */
@@ -335,7 +418,11 @@ export const storyLargeAudit: UxAudit = {
     const known = storyFinishedAudit.markets.find((run) => run.market.id === market.id);
     if (known) return known;
     return index % 3 === 0
-      ? checked(market, { ...brazilEnglish, id: `${market.id}-english` })
+      ? checked(market, {
+          ...brazilEnglish,
+          id: `${market.id}-english`,
+          problemId: `${market.id}-english`,
+        })
       : checked(market);
   }),
 };

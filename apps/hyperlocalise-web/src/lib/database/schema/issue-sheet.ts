@@ -507,14 +507,17 @@ export type IssueNotificationType =
   /** A webhook endpoint was switched off after too many failed deliveries; for admins. */
   | "webhook_stopped"
   /** A project's content sync fails. Sent once to admins, until a run works again. */
-  | "content_sync_failed";
+  | "content_sync_failed"
+  /** A weekly UX audit found something new or fixed; for who set it up. */
+  | "ux_audit_changed";
 
 export type IssueNotificationPayload = {
   /**
    * Notification subject: the issue title, the project name for QA alerts, the job title for
    * job notifications, the string key for string comment notifications, the workflow or automation
    * name for approval requests and failed runs, the project's name for its due date and content
-   * syncs, the webhook's description or host, or the workspace's name for AI credit.
+   * syncs, the webhook's description or host, the website of a UX audit, or the workspace's name for
+   * AI credit.
    */
   issueTitle: string;
   /** Missing for glossary and guideline notifications, approval requests and failed runs. */
@@ -554,6 +557,9 @@ export type IssueNotificationPayload = {
   syncProvider?: string;
   /** `project_due_soon` and `project_overdue`: jobs still open when it was sent. */
   openJobCount?: number;
+  /** `ux_audit_changed`: problems that are new, and that are fixed, since the audit before. */
+  newProblemCount?: number;
+  fixedProblemCount?: number;
   jobKind?: string;
   /** `job_declined`: why, in the words of the person who declined. */
   declineReason?: string;
@@ -629,7 +635,7 @@ export const issueNotifications = pgTable(
     organizationId: uuid("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    // Null only for glossaries, guidelines, approval requests, failed runs, webhooks and AI credit,
+    // Null only for glossaries, guidelines, approval requests, failed runs, webhooks, UX audits and AI credit,
     // which belong to the organization.
     projectId: text("project_id").references(() => projects.id, { onDelete: "cascade" }),
     recipientUserId: uuid("recipient_user_id")
@@ -698,11 +704,11 @@ export const issueNotifications = pgTable(
     index("idx_issue_notifications_translation_comment").on(table.translationCommentId),
     check(
       "issue_notifications_single_subject",
-      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}, ${table.approvalRequestId}, ${table.visualWorkflowId}, ${table.automationId}, ${table.guidelineDocumentId}, ${table.webhookEndpointId}, ${table.contentSyncId}) = case when ${table.type} in ('project_due_soon', 'project_overdue', 'ai_credit_low', 'ai_credit_used_up') or (${table.type} = 'source_changed' and ${table.jobId} is null) then 0 else 1 end`,
+      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}, ${table.approvalRequestId}, ${table.visualWorkflowId}, ${table.automationId}, ${table.guidelineDocumentId}, ${table.webhookEndpointId}, ${table.contentSyncId}) = case when ${table.type} in ('project_due_soon', 'project_overdue', 'ai_credit_low', 'ai_credit_used_up', 'ux_audit_changed') or (${table.type} = 'source_changed' and ${table.jobId} is null) then 0 else 1 end`,
     ),
     check(
       "issue_notifications_project_or_organization_subject",
-      sql`${table.projectId} is not null or ${table.glossaryId} is not null or ${table.approvalRequestId} is not null or ${table.visualWorkflowId} is not null or ${table.automationId} is not null or ${table.guidelineDocumentId} is not null or ${table.webhookEndpointId} is not null or ${table.type} in ('ai_credit_low', 'ai_credit_used_up')`,
+      sql`${table.projectId} is not null or ${table.glossaryId} is not null or ${table.approvalRequestId} is not null or ${table.visualWorkflowId} is not null or ${table.automationId} is not null or ${table.guidelineDocumentId} is not null or ${table.webhookEndpointId} is not null or ${table.type} in ('ai_credit_low', 'ai_credit_used_up', 'ux_audit_changed')`,
     ),
     index("idx_issue_notifications_glossary").on(table.glossaryId),
     index("idx_issue_notifications_approval_request").on(table.approvalRequestId),

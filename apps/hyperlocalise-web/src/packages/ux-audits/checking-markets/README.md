@@ -27,3 +27,8 @@ A button shows only when its callback is passed, so a part of the app that isn't
   left out, so a problem that is hard to fix never makes a market look healthy.
 - ICE (impact × confidence × ease) orders problems of the same priority.
 - A market that wasn't checked completely has no score.
+- A dismissed problem counts for nothing: use `openFindings` or `rankFindings`, not `findings`.
+- `previous` holds the last check of a market. `scoreChange` compares with it, and doesn't blame the
+  site for a checkout that wasn't checked before.
+- The checkout is offered only for a verified site: `audit.siteVerified`, or `onCheckVerified` for one
+  that someone types.

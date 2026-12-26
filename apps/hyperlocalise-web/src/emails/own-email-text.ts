@@ -124,6 +124,8 @@ export function sampleNotifications(
     stringCount: 3,
     proposalCount: 3,
     openJobCount: 3,
+    newProblemCount: 3,
+    fixedProblemCount: 1,
     wordCount,
     dueAt: dueIn(days * 24),
     previousDueAt: dueIn((days - 1) * 24),

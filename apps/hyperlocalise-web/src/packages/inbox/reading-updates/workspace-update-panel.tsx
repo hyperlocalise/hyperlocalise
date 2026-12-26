@@ -35,6 +35,7 @@ type WorkspaceUpdateType = Extract<
   | "ai_credit_used_up"
   | "webhook_stopped"
   | "content_sync_failed"
+  | "ux_audit_changed"
 >;
 
 /** What happened, and the button to where it is dealt with. */
@@ -55,6 +56,10 @@ const UPDATES: Record<WorkspaceUpdateType, { text: MessageDescriptor; action: Me
       text: messages.contentSyncFailedPanel,
       action: inboxBellMessages.openSync,
     },
+    ux_audit_changed: {
+      text: messages.uxAuditChangedPanel,
+      action: inboxBellMessages.openUxAudit,
+    },
   };
 
 type WorkspaceUpdate = InboxIssueNotification & { type: WorkspaceUpdateType };
@@ -66,7 +71,10 @@ export function isWorkspaceUpdate(
   return Object.hasOwn(UPDATES, notification.type);
 }
 
-/** A project's due date, AI credit, a webhook that was switched off, or a sync that failed. */
+/**
+ * A project's due date, AI credit, a webhook that was switched off, a sync that failed, or a weekly
+ * UX audit.
+ */
 export function WorkspaceUpdatePanel({
   notification,
   reason = null,
@@ -92,7 +100,11 @@ export function WorkspaceUpdatePanel({
         </Text>
       ) : null}
       <Text size="small" wrapStyle="pretty">
-        {intl.formatMessage(text, { count: payload.openJobCount ?? 1 })}
+        {intl.formatMessage(text, {
+          count: payload.openJobCount ?? 1,
+          newCount: payload.newProblemCount ?? 0,
+          fixedCount: payload.fixedProblemCount ?? 0,
+        })}
       </Text>
       {reason ? (
         <Alert announce="static" intent="destructive" size="compact">

@@ -12,6 +12,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   index,
   integer,
   jsonb,
@@ -23,10 +24,13 @@ import {
 } from "drizzle-orm/pg-core";
 
 import type {
+  UxAuditCheckoutOutcome,
   UxAuditFindingCategory,
   UxAuditMarketRunStatus,
   UxAuditPageEvidence,
   UxAuditRunStatus,
+  UxAuditScheduleMarket,
+  UxAuditTrigger,
 } from "@/lib/ux-audit/types";
 import type {
   UxAuditDevice,
@@ -36,6 +40,7 @@ import type {
 } from "@/packages/ux-audits/checking-markets/ux-audit";
 
 import { storedFiles } from "./files";
+import type { IssueTracker } from "./issue-tracker-links";
 import { organizations, users } from "./organizations";
 
 /** Checks of a public website as visitors from several markets. go-svc starts and reads them. */
@@ -52,6 +57,9 @@ export const uxAudits = pgTable(
     siteUrl: text("site_url").notNull(),
     /** The host without `www.`, as in `linked_domains.domain_key`. */
     siteKey: text("site_key").notNull(),
+    /** Goes through the checkout as a guest. go-svc allows it only for a site the workspace verified. */
+    includesCheckout: boolean("includes_checkout").notNull().default(false),
+    trigger: text("trigger").$type<UxAuditTrigger>().notNull().default("manual"),
     status: text("status").$type<UxAuditRunStatus>().notNull().default("queued"),
     workflowRunId: text("workflow_run_id"),
     errorCode: text("error_code"),
@@ -91,6 +99,8 @@ export const uxAuditMarkets = pgTable(
     /** The page and device it is on, or stopped at. */
     currentPage: text("current_page").$type<UxAuditPage>(),
     currentDevice: text("current_device").$type<UxAuditDevice>(),
+    /** How far the visitor got in the checkout. Null when the audit didn't go there. */
+    checkout: text("checkout").$type<UxAuditCheckoutOutcome>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -130,6 +140,84 @@ export const uxAuditCaptures = pgTable(
   ],
 );
 
+/**
+ * One problem of a site in one market. Every audit writes new findings: the ones about the same
+ * problem share its row, so that what people decided about it stays.
+ */
+export const uxAuditProblems = pgTable(
+  "ux_audit_problems",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    siteKey: text("site_key").notNull(),
+    country: text("country").notNull(),
+    dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
+    dismissedByUserId: uuid("dismissed_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    /** The check that saw it fixed. Null again when it comes back. */
+    fixedByMarketId: uuid("fixed_by_market_id").references(() => uxAuditMarkets.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_ux_audit_problems_site").on(table.organizationId, table.siteKey, table.country),
+    index("idx_ux_audit_problems_fixed_by").on(table.fixedByMarketId),
+  ],
+);
+
+/** The issue made from a problem in an issue tracker, so that it isn't sent there twice. */
+export const uxAuditIssueLinks = pgTable(
+  "ux_audit_issue_links",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => uxAuditProblems.id, { onDelete: "cascade" }),
+    tracker: text("tracker").$type<IssueTracker>().notNull(),
+    /** Such as ENG-12. Null while the tracker is creating the issue. */
+    identifier: text("identifier"),
+    url: text("url"),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("uq_ux_audit_issue_links_problem").on(table.problemId, table.tracker)],
+);
+
+/** The audit that a workspace repeats every week. It has one. */
+export const uxAuditSchedules = pgTable(
+  "ux_audit_schedules",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    /** Who hears what is new or fixed. */
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    siteUrl: text("site_url").notNull(),
+    siteKey: text("site_key").notNull(),
+    markets: jsonb("markets").$type<UxAuditScheduleMarket[]>().notNull(),
+    includesCheckout: boolean("includes_checkout").notNull().default(false),
+    nextRunAt: timestamp("next_run_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("uq_ux_audit_schedules_organization").on(table.organizationId),
+    index("idx_ux_audit_schedules_next_run").on(table.nextRunAt),
+  ],
+);
+
 export const uxAuditFindings = pgTable(
   "ux_audit_findings",
   {
@@ -140,6 +228,11 @@ export const uxAuditFindings = pgTable(
     captureId: uuid("capture_id")
       .notNull()
       .references(() => uxAuditCaptures.id, { onDelete: "cascade" }),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => uxAuditProblems.id, { onDelete: "cascade" }),
+    /** The check before this one didn't have it. False in the first check of a market. */
+    isNew: boolean("is_new").notNull().default(false),
     category: text("category").$type<UxAuditFindingCategory>().notNull(),
     title: text("title").notNull(),
     /** The title with its market in it. */
@@ -162,5 +255,6 @@ export const uxAuditFindings = pgTable(
   (table) => [
     index("idx_ux_audit_findings_market").on(table.auditMarketId),
     index("idx_ux_audit_findings_capture").on(table.captureId),
+    index("idx_ux_audit_findings_problem").on(table.problemId),
   ],
 );

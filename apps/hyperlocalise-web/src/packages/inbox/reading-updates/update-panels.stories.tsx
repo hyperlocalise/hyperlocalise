@@ -172,6 +172,8 @@ export const AiCreditUsedUp: Story = { render: () => workspacePanel("aiCreditUse
 
 export const WebhookStopped: Story = { render: () => workspacePanel("webhookStopped") };
 
+export const UxAuditChanged: Story = { render: () => workspacePanel("uxAuditChanged") };
+
 export const ContentSyncFailed: Story = {
   render: () => workspacePanel("contentSyncFailed", "Bitbucket needs to be reconnected."),
 };

@@ -53,10 +53,18 @@ export type UxAuditStartProps = {
   initialSite?: string;
   /** Chosen from the start, such as the markets of the linked site. */
   initialMarketIds?: readonly string[];
-  /** Shows the choice to go through the checkout. Only for a site that the workspace has verified. */
-  offersCheckout?: boolean;
+  /** Whether the workspace has verified `initialSite`. */
+  initialSiteVerified?: boolean;
+  initialIncludesCheckout?: boolean;
+  /**
+   * Tells whether the workspace has verified a site that someone typed. Only then can an audit go
+   * through the checkout, so only then is it offered.
+   */
+  onCheckVerified?: (siteUrl: string) => Promise<boolean>;
   /** Shows the choice to repeat the audit every week. */
   offersSchedule?: boolean;
+  /** On for a first audit. */
+  initialRepeatsWeekly?: boolean;
   /** Finds likely markets for a site that someone typed. Choices people made themselves stay. */
   onSuggestMarkets?: (siteUrl: string) => Promise<readonly string[]>;
   /** Done once the audit has started. */
@@ -97,8 +105,11 @@ export function UxAuditStart({
   maxPages,
   initialSite = "",
   initialMarketIds = [],
-  offersCheckout = false,
+  initialSiteVerified = false,
+  initialIncludesCheckout = false,
+  onCheckVerified,
   offersSchedule = false,
+  initialRepeatsWeekly = true,
   onSuggestMarkets,
   onStart,
 }: UxAuditStartProps) {
@@ -108,8 +119,11 @@ export function UxAuditStart({
   const [site, setSite] = useState(initialSite);
   const [suggestedIds, setSuggestedIds] = useState<readonly string[]>(initialMarketIds);
   const [marketIds, setMarketIds] = useState<readonly string[]>(initialMarketIds);
-  const [includesCheckout, setIncludesCheckout] = useState(false);
-  const [repeatsWeekly, setRepeatsWeekly] = useState(offersSchedule);
+  const [includesCheckout, setIncludesCheckout] = useState(initialIncludesCheckout);
+  const [repeatsWeekly, setRepeatsWeekly] = useState(offersSchedule && initialRepeatsWeekly);
+  const [verifiedSite, setVerifiedSite] = useState(
+    initialSiteVerified ? parseSiteUrl(initialSite) : null,
+  );
   const [showsErrors, setShowsErrors] = useState(false);
   const choseMarkets = useRef(false);
   const suggestedFor = useRef(parseSiteUrl(initialSite));
@@ -122,6 +136,12 @@ export function UxAuditStart({
       if (!choseMarkets.current) setMarketIds(suggested.slice(0, maxMarkets));
     },
   });
+  const verify = useAction({
+    run: async (siteUrl: string) => (await onCheckVerified?.(siteUrl)) ?? false,
+    onDone: (verified, siteUrl) => {
+      if (verified && suggestedFor.current === siteUrl) setVerifiedSite(siteUrl);
+    },
+  });
   const start = useAction({
     onStart: failure.clear,
     run: onStart,
@@ -130,10 +150,13 @@ export function UxAuditStart({
 
   const siteUrl = parseSiteUrl(site);
 
-  const suggestMarkets = () => {
-    if (!onSuggestMarkets || !siteUrl || suggestedFor.current === siteUrl) return;
+  const offersCheckout = siteUrl !== null && verifiedSite === siteUrl;
+
+  const lookUpSite = () => {
+    if (!siteUrl || suggestedFor.current === siteUrl) return;
     suggestedFor.current = siteUrl;
-    suggest.start(siteUrl);
+    if (onSuggestMarkets) suggest.start(siteUrl);
+    if (onCheckVerified) verify.start(siteUrl);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -141,7 +164,12 @@ export function UxAuditStart({
       setShowsErrors(true);
       return;
     }
-    start.start({ siteUrl, marketIds: [...marketIds], includesCheckout, repeatsWeekly });
+    start.start({
+      siteUrl,
+      marketIds: [...marketIds],
+      includesCheckout: offersCheckout && includesCheckout,
+      repeatsWeekly,
+    });
   };
 
   const missesMarkets = showsErrors && !marketIds.length;
@@ -171,7 +199,7 @@ export function UxAuditStart({
               value={site}
               disabled={start.isPending}
               onChange={(event) => setSite(event.currentTarget.value)}
-              onBlur={suggestMarkets}
+              onBlur={lookUpSite}
             />
             {showsErrors && !siteUrl ? (
               <FieldError>

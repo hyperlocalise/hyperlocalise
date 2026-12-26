@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { LoadError } from "@/components/ui/load-error";
@@ -25,6 +25,7 @@ import { toUxAudit } from "@/lib/ux-audit/to-ux-audit";
 import type { UxAuditWire } from "@/lib/ux-audit/types";
 import { UxAuditView } from "@/packages/ux-audits/checking-markets/ux-audit-view";
 
+import { CreateIssueDialog } from "./create-issue-dialog";
 import { uxAuditPageMessages } from "./ux-audit-page.messages";
 
 /** go-svc's uxAuditMaxMarkets: it refuses more. */
@@ -37,13 +38,16 @@ const REFRESH_MS = 4_000;
 export function UxAuditPageContent({
   organizationSlug,
   canRunAudits,
+  canCreateIssues,
 }: {
   organizationSlug: string;
   canRunAudits: boolean;
+  canCreateIssues: boolean;
 }) {
   const intl = useIntl();
   const { client, loading } = useGoSvcClient();
   const queryClient = useQueryClient();
+  const [issueProblemId, setIssueProblemId] = useState<string | null>(null);
   const queryKey = ["ux-audit", organizationSlug];
   const latest = useQuery({
     queryKey,
@@ -88,8 +92,6 @@ export function UxAuditPageContent({
     );
   }
 
-  // Checkout, a weekly repeat and the actions on a problem come with their own parts. Checkout is
-  // only for a site that the workspace has verified.
   return (
     <PageShell>
       <UxAuditView
@@ -102,9 +104,13 @@ export function UxAuditPageContent({
         onSuggestMarkets={async (siteUrl) =>
           (await client.uxAudits.suggestMarkets(organizationSlug, siteUrl)).countries
         }
+        offersSchedule
+        onCheckVerified={async (siteUrl) =>
+          (await client.uxAudits.site(organizationSlug, siteUrl)).verified
+        }
         onStart={
           canRunAudits
-            ? ({ siteUrl, marketIds }) =>
+            ? ({ siteUrl, marketIds, includesCheckout, repeatsWeekly }) =>
                 show(
                   client.uxAudits.start(organizationSlug, {
                     siteUrl,
@@ -112,6 +118,8 @@ export function UxAuditPageContent({
                       country,
                       locale: uxAuditLocaleOf(country),
                     })),
+                    includesCheckout,
+                    repeatsWeekly,
                   }),
                 )
             : undefined
@@ -121,6 +129,28 @@ export function UxAuditPageContent({
             ? (auditId) => show(client.uxAudits.cancel(organizationSlug, auditId))
             : undefined
         }
+        onRepeatChange={
+          canRunAudits
+            ? (repeats) => show(client.uxAudits.setRepeating(organizationSlug, repeats))
+            : undefined
+        }
+        onDismiss={
+          canRunAudits
+            ? (problemId) => show(client.uxAudits.dismissProblem(organizationSlug, problemId))
+            : undefined
+        }
+        onRestore={
+          canRunAudits
+            ? (problemId) => show(client.uxAudits.restoreProblem(organizationSlug, problemId))
+            : undefined
+        }
+        onCreateIssue={canCreateIssues ? setIssueProblemId : undefined}
+      />
+      <CreateIssueDialog
+        organizationSlug={organizationSlug}
+        problemId={issueProblemId}
+        onClose={() => setIssueProblemId(null)}
+        onCreated={() => queryClient.invalidateQueries({ queryKey })}
       />
     </PageShell>
   );

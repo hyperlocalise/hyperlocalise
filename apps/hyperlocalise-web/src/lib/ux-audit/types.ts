@@ -11,15 +11,24 @@
  * Version 2.0 or later.
  */
 import type {
+  UxAuditCheckoutOutcome,
   UxAuditDevice,
   UxAuditPage,
   UxAuditProblem,
   UxAuditRegion,
 } from "@/packages/ux-audits/checking-markets/ux-audit";
 
+export type { UxAuditCheckoutOutcome };
+
 export type UxAuditRunStatus = "queued" | "checking" | "finished" | "failed" | "cancelled";
 
 export type UxAuditMarketRunStatus = "queued" | "checking" | "checked" | "not_finished";
+
+/** A person started it, or it was the workspace's weekly repeat. */
+export type UxAuditTrigger = "manual" | "weekly";
+
+/** A market of the weekly repeat, such as `JP` with `ja-JP`. */
+export type UxAuditScheduleMarket = { country: string; locale: string };
 
 export const UX_AUDIT_FINDING_CATEGORIES = [
   "language",
@@ -66,6 +75,8 @@ export type UxAuditMarketRow = {
   auditId: string;
   organizationId: string;
   siteUrl: string;
+  siteKey: string;
+  includesCheckout: boolean;
   country: string;
   locale: string;
 };
@@ -73,8 +84,24 @@ export type UxAuditMarketRow = {
 /** What go-svc returns. Pictures are ids of stored files. */
 export type UxAuditWireCapture = { fileId: string; width: number; height: number };
 
+export type UxAuditWireIssue = {
+  tracker: "linear" | "jira";
+  /** Such as `ENG-12`. */
+  identifier: string;
+  url: string;
+};
+
+/** A problem that this audit saw fixed. */
+export type UxAuditWireFixed = { problemId: string; title: string; page: UxAuditPage };
+
 export type UxAuditWireFinding = {
   id: string;
+  /** The same problem keeps it from one audit to the next. */
+  problemId: string;
+  /** Not seen in this market before, in a market that was checked before. */
+  isNew: boolean;
+  dismissed: boolean;
+  issues: UxAuditWireIssue[];
   title: string;
   headline: string;
   reason: string;
@@ -103,6 +130,11 @@ export type UxAuditWire = {
   status: UxAuditRunStatus;
   completedAt: string | null;
   pageCount: number;
+  includesCheckout: boolean;
+  /** Whether the workspace verified this site, so that its checkout can be checked. */
+  siteVerified: boolean;
+  /** When this site is audited again, or null when it isn't repeated. */
+  nextRunAt: string | null;
   markets: Array<{
     /** An ISO country, such as `JP`. */
     country: string;
@@ -112,6 +144,14 @@ export type UxAuditWire = {
     reason: UxAuditProblem | null;
     page: UxAuditPage | null;
     device: UxAuditDevice | null;
+    checkout: UxAuditCheckoutOutcome | null;
     findings: UxAuditWireFinding[];
+    fixed: UxAuditWireFixed[];
+    /** The check before this one, or null for the first. */
+    previous: {
+      includedCheckout: boolean;
+      /** Its open problems, without the ones that this audit couldn't look at again. */
+      ratings: Array<{ impact: number; confidence: number }>;
+    } | null;
   }>;
 };

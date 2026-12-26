@@ -10,7 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import type {
@@ -19,12 +21,13 @@ import type {
   UxAuditProblem,
 } from "@/packages/ux-audits/checking-markets/ux-audit";
 
-import type { UxAuditMarketRow } from "./types";
+import type { UxAuditCheckoutOutcome, UxAuditMarketRow } from "./types";
 
 const audits = schema.uxAudits;
 const markets = schema.uxAuditMarkets;
 const captures = schema.uxAuditCaptures;
 const findings = schema.uxAuditFindings;
+const problems = schema.uxAuditProblems;
 
 const UNFINISHED = ["queued", "checking"] as const;
 
@@ -34,8 +37,11 @@ export type NewUxAuditCapture = Omit<
 >;
 export type NewUxAuditFinding = Omit<
   typeof findings.$inferInsert,
-  "id" | "auditMarketId" | "createdAt"
->;
+  "id" | "auditMarketId" | "problemId" | "isNew" | "createdAt"
+> & {
+  /** The problem of an earlier audit that it is about, or null for a new one. */
+  knownProblemId: string | null;
+};
 
 export async function findUxAudit(auditId: string) {
   const [audit] = await db.select().from(audits).where(eq(audits.id, auditId)).limit(1);
@@ -76,6 +82,8 @@ export async function findUxAuditMarket(marketId: string): Promise<UxAuditMarket
       locale: markets.locale,
       organizationId: audits.organizationId,
       siteUrl: audits.siteUrl,
+      siteKey: audits.siteKey,
+      includesCheckout: audits.includesCheckout,
     })
     .from(markets)
     .innerJoin(audits, eq(audits.id, markets.auditId))
@@ -121,8 +129,70 @@ export async function listUxAuditCaptures(marketId: string) {
 
 export type UxAuditSavedCapture = Awaited<ReturnType<typeof listUxAuditCaptures>>[number];
 
-/** Saves a market's problems and marks it checked. False when the audit was cancelled meanwhile. */
-export async function completeUxAuditMarket(marketId: string, found: readonly NewUxAuditFinding[]) {
+/** Whether the workspace has verified that the site is its own. */
+export async function hasVerifiedUxAuditSite(organizationId: string, siteKey: string) {
+  const domains = schema.linkedDomains;
+  const [domain] = await db
+    .select({ id: domains.id })
+    .from(domains)
+    .where(
+      and(
+        eq(domains.organizationId, organizationId),
+        eq(domains.domainKey, siteKey),
+        eq(domains.status, "verified"),
+      ),
+    )
+    .limit(1);
+  return domain !== undefined;
+}
+
+export async function setUxAuditCheckoutOutcome(
+  marketId: string,
+  checkout: UxAuditCheckoutOutcome,
+) {
+  await db.update(markets).set({ checkout }).where(eq(markets.id, marketId));
+}
+
+/** More than this doesn't help to recognise a problem, and costs tokens in every audit. */
+const MAX_KNOWN_PROBLEMS = 40;
+
+/** What earlier audits found in this market of the site, as each was last described. */
+export async function listKnownUxAuditProblems(market: UxAuditMarketRow) {
+  const last = db
+    .selectDistinctOn([findings.problemId], {
+      id: findings.problemId,
+      title: findings.title,
+      reason: findings.reason,
+      page: captures.page,
+      url: captures.url,
+      foundAt: findings.createdAt,
+    })
+    .from(findings)
+    .innerJoin(problems, eq(problems.id, findings.problemId))
+    .innerJoin(captures, eq(captures.id, findings.captureId))
+    .where(
+      and(
+        eq(problems.organizationId, market.organizationId),
+        eq(problems.siteKey, market.siteKey),
+        eq(problems.country, market.country),
+      ),
+    )
+    .orderBy(findings.problemId, desc(findings.createdAt))
+    .as("last");
+  return db.select().from(last).orderBy(desc(last.foundAt)).limit(MAX_KNOWN_PROBLEMS);
+}
+
+export type KnownUxAuditProblem = Awaited<ReturnType<typeof listKnownUxAuditProblems>>[number];
+
+/**
+ * Saves a market's problems, says which known ones are fixed, and marks it checked. False when the
+ * audit was cancelled meanwhile.
+ */
+export async function completeUxAuditMarket(
+  market: UxAuditMarketRow,
+  { found, fixedProblemIds }: { found: readonly NewUxAuditFinding[]; fixedProblemIds: string[] },
+) {
+  const marketId = market.id;
   return db.transaction(async (tx) => {
     const updated = await tx
       .update(markets)
@@ -130,10 +200,53 @@ export async function completeUxAuditMarket(marketId: string, found: readonly Ne
       .where(and(eq(markets.id, marketId), eq(markets.status, "checking")))
       .returning({ id: markets.id });
     if (!updated.length) return false;
-    if (found.length) {
+    const known = found.flatMap(({ knownProblemId }) => knownProblemId ?? []);
+    const cameBack = known.length
+      ? await tx
+          .select({ id: problems.id })
+          .from(problems)
+          .where(and(inArray(problems.id, known), isNotNull(problems.fixedByMarketId)))
+      : [];
+    if (known.length) {
+      await tx.update(problems).set({ fixedByMarketId: null }).where(inArray(problems.id, known));
+    }
+    if (fixedProblemIds.length) {
       await tx
-        .insert(findings)
-        .values(found.map((finding) => ({ ...finding, auditMarketId: marketId })));
+        .update(problems)
+        .set({ fixedByMarketId: marketId })
+        .where(and(inArray(problems.id, fixedProblemIds), isNull(problems.fixedByMarketId)));
+    }
+    if (found.length) {
+      const { organizationId, siteKey, country } = market;
+      const [checkedBefore] = await tx
+        .select({ id: markets.id })
+        .from(markets)
+        .innerJoin(audits, eq(audits.id, markets.auditId))
+        .where(
+          and(
+            eq(audits.organizationId, organizationId),
+            eq(audits.siteKey, siteKey),
+            eq(markets.country, country),
+            eq(markets.status, "checked"),
+            ne(markets.id, marketId),
+          ),
+        )
+        .limit(1);
+      const rows = found.map(({ knownProblemId, ...finding }) => ({
+        ...finding,
+        auditMarketId: marketId,
+        problemId: knownProblemId ?? randomUUID(),
+        isNew:
+          checkedBefore !== undefined &&
+          (!knownProblemId || cameBack.some(({ id }) => id === knownProblemId)),
+      }));
+      const created = rows.filter(({ problemId }) => !known.includes(problemId));
+      if (created.length) {
+        await tx
+          .insert(problems)
+          .values(created.map(({ problemId: id }) => ({ id, organizationId, siteKey, country })));
+      }
+      await tx.insert(findings).values(rows);
     }
     return true;
   });

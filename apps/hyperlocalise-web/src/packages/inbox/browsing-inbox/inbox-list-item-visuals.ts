@@ -41,6 +41,7 @@ import {
   QueriesIcon,
   SyncIcon,
   UrgentIcon,
+  UxAuditIcon,
 } from "@/components/ui/app-icons";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import type { IconTileTone } from "@/components/ui/icon-tile";
@@ -416,6 +417,13 @@ export function getNotificationListItemVisual(
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.webhookStoppedType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
+      };
+    case "ux_audit_changed":
+      return {
+        typeIcon: UxAuditIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.uxAuditChangedType),
+        badgeClassName: inboxBadgeIconBlue,
+        tone: "blue",
       };
     case "content_sync_failed":
       return {

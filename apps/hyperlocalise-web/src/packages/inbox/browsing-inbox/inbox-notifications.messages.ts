@@ -195,6 +195,12 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Short label for the notification type where the workspace has no AI credit left, in the inbox list",
   },
+  uxAuditChangedType: {
+    defaultMessage: "UX audit",
+    id: "jllPAVPdpt",
+    description:
+      "Short label for the notification type where a weekly UX audit found something new or fixed, in the inbox list",
+  },
   webhookStoppedType: {
     defaultMessage: "Webhook switched off",
     id: "roUsG6TbBm",
@@ -237,6 +243,12 @@ export const inboxNotificationsMessages = defineMessages({
       "This workspace has used all of its AI credit, so AI features have stopped. Change your plan, or wait for your AI credit to renew.",
     id: "cSfaUxZioZ",
     description: "Inbox panel for admins of a workspace without AI credit",
+  },
+  uxAuditChangedPanel: {
+    defaultMessage:
+      "This week's audit compared with the one before: {newCount, plural, =0 {no new problems} one {# new problem} other {# new problems}}, {fixedCount, number} fixed.",
+    id: "UfWyPL4fQ/",
+    description: "Inbox panel about a weekly UX audit of a website",
   },
   webhookStoppedPanel: {
     defaultMessage:

@@ -60,6 +60,7 @@ export const NOTIFICATION_TYPE_GROUPS: Record<IssueNotificationType, Notificatio
   ai_credit_used_up: "workspace",
   webhook_stopped: "workspace",
   content_sync_failed: "workspace",
+  ux_audit_changed: "qa",
 };
 
 /** What still comes from a project set to "Mentions only": mentions, and work given to the reader. */

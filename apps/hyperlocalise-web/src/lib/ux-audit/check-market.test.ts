@@ -29,19 +29,25 @@ vi.mock("@/lib/localisation-audit/audit-browser-url-guard", () => ({
 import {
   judgeUxAuditMarket,
   uxAuditSessionFor,
+  visitUxAuditCheckout,
   visitUxAuditMarket,
   type OpenUxAuditBrowser,
 } from "./check-market";
+import { notifyUxAuditChanged } from "./notify-audit-changed";
 import { beginUxAudit, finishUxAudit, listUxAuditCaptures } from "./store";
 
 const fixture = createAuthTestFixture();
 const SITE = "https://shop.example/";
 
-async function seedAudit(countries = ["JP"]) {
-  const { organization } = await fixture.createLocalWorkosIdentity();
+async function seedAudit(
+  countries = ["JP"],
+  values: Partial<typeof schema.uxAudits.$inferInsert> = {},
+) {
+  const organizationId =
+    values.organizationId ?? (await fixture.createLocalWorkosIdentity()).organization.id;
   const [audit] = await db
     .insert(schema.uxAudits)
-    .values({ organizationId: organization.id, siteUrl: SITE, siteKey: "shop.example" })
+    .values({ siteUrl: SITE, siteKey: "shop.example", ...values, organizationId })
     .returning();
   await db.insert(schema.uxAuditMarkets).values(
     countries.map((country, position) => ({
@@ -52,13 +58,26 @@ async function seedAudit(countries = ["JP"]) {
     })),
   );
   const begun = await beginUxAudit(audit!.id);
-  return { auditId: audit!.id, marketIds: begun!.marketIds };
+  return { auditId: audit!.id, organizationId, marketIds: begun!.marketIds };
 }
 
 const readAudit = async (auditId: string) =>
   (await db.select().from(schema.uxAudits).where(eq(schema.uxAudits.id, auditId)))[0]!;
 const readMarket = async (marketId: string) =>
   (await db.select().from(schema.uxAuditMarkets).where(eq(schema.uxAuditMarkets.id, marketId)))[0]!;
+
+const judgedProblem = (captureId: string, title: string, knownProblemId: string | null = null) => ({
+  knownProblemId,
+  captureId,
+  category: "prices",
+  title,
+  headline: title,
+  reason: "They can't tell what they will pay.",
+  devices: ["desktop"],
+  impact: 8,
+  confidence: 9,
+  ease: 5,
+});
 
 type FakePage = { status?: number; html?: string; links?: string[]; opens?: () => void };
 
@@ -139,19 +158,10 @@ describe("checking a market", () => {
       ["pricing", "phone", "200, text/html"],
     ]);
 
-    mocks.judge.mockResolvedValue([
-      {
-        captureId: captures[2]!.id,
-        category: "prices",
-        title: "Prices show in US dollars",
-        headline: "Visitors from Japan see US dollars",
-        reason: "They can't tell what they will pay.",
-        devices: ["desktop"],
-        impact: 8,
-        confidence: 9,
-        ease: 5,
-      },
-    ]);
+    mocks.judge.mockResolvedValue({
+      found: [judgedProblem(captures[2]!.id, "Prices show in US dollars")],
+      fixedProblemIds: [],
+    });
     await judgeUxAuditMarket(marketId);
     expect(mocks.judge.mock.calls[0]?.[0].captures[0].image).toEqual(Buffer.from("jpeg"));
     expect(await readMarket(marketId)).toMatchObject({ status: "checked", currentPage: null });
@@ -241,5 +251,104 @@ describe("checking a market", () => {
     await finishUxAudit(auditId);
     expect((await readAudit(auditId)).status).toBe("cancelled");
     expect((await readMarket(marketId)).reason).toBe("cancelled");
+  });
+
+  it("goes through the checkout only when it was asked for, and the site is verified", async () => {
+    const browser = browserWith({ [SITE]: {} });
+    const plain = await seedAudit();
+    expect(await visitUxAuditCheckout(plain.marketIds[0]!, browser.open)).toBe(true);
+    const unverified = await seedAudit(["JP"], { includesCheckout: true });
+    expect(await visitUxAuditCheckout(unverified.marketIds[0]!, browser.open)).toBe(true);
+    expect(browser.open).not.toHaveBeenCalled();
+    expect((await readMarket(unverified.marketIds[0]!)).checkout).toBeNull();
+  });
+
+  it("knows a problem again, sees when it is fixed, and says what is new", async () => {
+    const { organization, user } = await fixture.createLocalWorkosIdentity();
+    const check = async (
+      judge: (captureId: string) => {
+        found: ReturnType<typeof judgedProblem>[];
+        fixedProblemIds: string[];
+      },
+    ) => {
+      const audit = await seedAudit(["JP"], {
+        organizationId: organization.id,
+        trigger: "weekly",
+        requestedByUserId: null,
+      });
+      const marketId = audit.marketIds[0]!;
+      await visitUxAuditMarket(marketId, browserWith({ [SITE]: {} }).open);
+      const [capture] = await listUxAuditCaptures(marketId);
+      mocks.judge.mockResolvedValue(judge(capture!.id));
+      await judgeUxAuditMarket(marketId);
+      await finishUxAudit(audit.auditId);
+      await notifyUxAuditChanged(audit.auditId);
+      const saved = await db
+        .select()
+        .from(schema.uxAuditFindings)
+        .where(eq(schema.uxAuditFindings.auditMarketId, marketId));
+      return { ...audit, marketId, saved };
+    };
+    const fixedBy = async (problemId: string) =>
+      (
+        await db
+          .select({ marketId: schema.uxAuditProblems.fixedByMarketId })
+          .from(schema.uxAuditProblems)
+          .where(eq(schema.uxAuditProblems.id, problemId))
+      )[0]!.marketId;
+    const notes = async () =>
+      (
+        await db
+          .select()
+          .from(schema.issueNotifications)
+          .where(eq(schema.issueNotifications.recipientUserId, user.id))
+      ).map(({ type, payload }) => ({ type, ...payload }));
+    await db.insert(schema.uxAuditSchedules).values({
+      organizationId: organization.id,
+      createdByUserId: user.id,
+      siteUrl: SITE,
+      siteKey: "shop.example",
+      markets: [{ country: "JP", locale: "ja-JP" }],
+      includesCheckout: false,
+      nextRunAt: new Date(Date.now() + 86_400_000),
+    });
+
+    // In a first check everything is found for the first time, so nothing is called new.
+    const first = await check((id) => ({
+      found: [judgedProblem(id, "US dollars")],
+      fixedProblemIds: [],
+    }));
+    const { problemId } = first.saved[0]!;
+    expect(first.saved[0]!.isNew).toBe(false);
+    expect(await notes()).toEqual([]);
+
+    const second = await check((id) => ({
+      found: [judgedProblem(id, "Prices in dollars", problemId)],
+      fixedProblemIds: [],
+    }));
+    expect(mocks.judge.mock.lastCall?.[0].known).toMatchObject([
+      { id: problemId, title: "US dollars" },
+    ]);
+    expect(second.saved).toMatchObject([{ problemId, isNew: false }]);
+    expect(await notes()).toEqual([]);
+
+    const third = await check((id) => ({
+      found: [judgedProblem(id, "No tax")],
+      fixedProblemIds: [problemId],
+    }));
+    expect(await fixedBy(problemId)).toBe(third.marketId);
+    expect(third.saved).toMatchObject([{ isNew: true }]);
+    expect(await notes()).toMatchObject([
+      { type: "ux_audit_changed", newProblemCount: 1, fixedProblemCount: 1 },
+    ]);
+    await notifyUxAuditChanged(third.auditId);
+    expect(await notes()).toHaveLength(1);
+
+    const fourth = await check((id) => ({
+      found: [judgedProblem(id, "US dollars", problemId)],
+      fixedProblemIds: [],
+    }));
+    expect(fourth.saved).toMatchObject([{ problemId, isNew: true }]);
+    expect(await fixedBy(problemId)).toBeNull();
   });
 });

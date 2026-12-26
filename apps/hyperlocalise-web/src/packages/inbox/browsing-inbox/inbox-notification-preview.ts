@@ -219,6 +219,11 @@ export function notificationPreviewText(
       return intl.formatMessage(inboxBellMessages.aiCreditUsedUp);
     case "webhook_stopped":
       return intl.formatMessage(inboxBellMessages.webhookStopped);
+    case "ux_audit_changed":
+      return intl.formatMessage(inboxBellMessages.uxAuditChanged, {
+        newCount: notification.payload.newProblemCount ?? 0,
+        fixedCount: notification.payload.fixedProblemCount ?? 0,
+      });
     case "content_sync_failed":
       return formatSyncFailed(notification.payload, intl);
     case "guideline_source_failed":

@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect } from "storybook/test";
+import { expect, screen } from "storybook/test";
 
 import type { UxAuditWire } from "@/lib/ux-audit/types";
 
@@ -20,12 +20,17 @@ import { UxAuditPageContent } from "./ux-audit-page-content";
 
 const base = "*/v1/orgs/:organizationSlug/ux-audits";
 
+const firstCheck = { checkout: null, fixed: [], previous: null };
+
 const finishedAudit: UxAuditWire = {
   id: "audit-1",
   siteKey: "tandemnotes.example",
   status: "finished",
   completedAt: "2026-12-26T09:00:00.000Z",
   pageCount: 9,
+  includesCheckout: false,
+  siteVerified: false,
+  nextRunAt: null,
   markets: [
     {
       country: "JP",
@@ -34,9 +39,14 @@ const finishedAudit: UxAuditWire = {
       reason: null,
       page: null,
       device: null,
+      ...firstCheck,
       findings: [
         {
           id: "finding-1",
+          problemId: "problem-1",
+          isNew: false,
+          dismissed: false,
+          issues: [],
           title: "Prices show in US dollars",
           headline: "Visitors from Japan see US dollar prices",
           reason: "They can't tell what they will pay.",
@@ -66,6 +76,7 @@ const finishedAudit: UxAuditWire = {
       reason: null,
       page: null,
       device: null,
+      ...firstCheck,
       findings: [],
     },
   ],
@@ -77,6 +88,9 @@ const queuedAudit = (countries: readonly string[]): UxAuditWire => ({
   status: "queued",
   completedAt: null,
   pageCount: 0,
+  includesCheckout: false,
+  siteVerified: false,
+  nextRunAt: null,
   markets: countries.map((country) => ({
     country,
     locale: `en-${country}`,
@@ -84,6 +98,7 @@ const queuedAudit = (countries: readonly string[]): UxAuditWire => ({
     reason: null,
     page: null,
     device: null,
+    ...firstCheck,
     findings: [],
   })),
 });
@@ -99,7 +114,7 @@ const meta = {
     nextjs: { appDirectory: true, navigation: { pathname: "/org/acme/ux-audit" } },
     msw: { handlers: [latest(finishedAudit)] },
   },
-  args: { organizationSlug: "acme", canRunAudits: true },
+  args: { organizationSlug: "acme", canRunAudits: true, canCreateIssues: true },
 } satisfies Meta<typeof UxAuditPageContent>;
 
 export default meta;
@@ -112,7 +127,86 @@ export const Report: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: /US dollar/ }));
     await expect(await canvas.findByText("Show yen on the pricing page.")).toBeVisible();
     // Nothing is offered that can't be done yet.
-    await expect(canvas.queryByRole("button", { name: /Dismiss|Create|again/ })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: /again/ })).toBeNull();
+  },
+};
+
+const withProblem = (problem: Partial<UxAuditWire["markets"][number]["findings"][number]>) => ({
+  ...finishedAudit,
+  markets: finishedAudit.markets.map((market) => ({
+    ...market,
+    findings: market.findings.map((finding) => ({ ...finding, ...problem })),
+  })),
+});
+
+/** A dismissed problem leaves the report until someone restores it. */
+export const Dismissing: Story = {
+  tags: ["!autodocs"],
+  parameters: {
+    msw: {
+      handlers: [
+        latest(finishedAudit),
+        http.post(`${base}/problems/problem-1/dismiss`, () =>
+          HttpResponse.json({ uxAudit: withProblem({ dismissed: true }) }),
+        ),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: /^See fix: / }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Dismiss" }));
+    await expect(await canvas.findByRole("button", { name: "Restore" })).toBeVisible();
+  },
+};
+
+let sentToLinear = false;
+
+/** The issue takes the place of the button. */
+export const CreatingAnIssue: Story = {
+  tags: ["!autodocs"],
+  beforeEach: () => {
+    sentToLinear = false;
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get(`${base}/latest`, () =>
+          HttpResponse.json({
+            uxAudit: sentToLinear
+              ? withProblem({
+                  issues: [
+                    { tracker: "linear", identifier: "ENG-12", url: "https://linear.app/i/ENG-12" },
+                  ],
+                })
+              : finishedAudit,
+          }),
+        ),
+        http.get("*/v1/orgs/:organizationSlug/linear/teams", () =>
+          HttpResponse.json({ teams: [{ id: "team-1", key: "ENG", name: "Engineering" }] }),
+        ),
+        http.post("*/v1/orgs/:organizationSlug/linear/ux-problem-issues", async ({ request }) => {
+          const body = (await request.json()) as { teamId: string; problemId: string };
+          if (body.teamId !== "team-1" || body.problemId !== "problem-1") {
+            return HttpResponse.json({ error: "bad_request" }, { status: 400 });
+          }
+          sentToLinear = true;
+          return HttpResponse.json(
+            {
+              issue: { identifier: "ENG-12", url: "https://linear.app/i/ENG-12" },
+              alreadySent: false,
+            },
+            { status: 201 },
+          );
+        }),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: /^See fix: / }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Create issue" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Linear" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Engineering/ }));
+    await expect(await canvas.findByRole("link", { name: /ENG-12/ })).toBeVisible();
   },
 };
 
@@ -122,6 +216,7 @@ export const FirstAudit: Story = {
     msw: {
       handlers: [
         latest(null),
+        http.get(`${base}/site`, () => HttpResponse.json({ verified: false })),
         http.post(`${base}/suggested-markets`, () =>
           HttpResponse.json({ countries: ["JP", "BR"] }),
         ),
@@ -129,8 +224,14 @@ export const FirstAudit: Story = {
           const body = (await request.json()) as {
             siteUrl: string;
             markets: Array<{ country: string; locale: string }>;
+            includesCheckout: boolean;
+            repeatsWeekly: boolean;
           };
-          if (body.markets.map(({ locale }) => locale).join() !== "ja-JP,pt-BR") {
+          if (
+            body.markets.map(({ locale }) => locale).join() !== "ja-JP,pt-BR" ||
+            body.includesCheckout ||
+            !body.repeatsWeekly
+          ) {
             return HttpResponse.json({ error: "invalid_markets" }, { status: 400 });
           }
           return HttpResponse.json(
@@ -148,8 +249,9 @@ export const FirstAudit: Story = {
     );
     await userEvent.tab();
     await expect(await canvas.findByRole("button", { name: "Remove Brazil" })).toBeVisible();
-    // Checkout is only for verified sites, and that part isn't there yet.
-    await expect(canvas.queryByRole("switch")).toBeNull();
+    // Checkout is only for verified sites.
+    await expect(canvas.queryByRole("switch", { name: /checkout/ })).toBeNull();
+    await expect(canvas.getByRole("switch", { name: "Repeat every week" })).toBeChecked();
     await userEvent.click(canvas.getByRole("button", { name: "Run audit" }));
     await expect(await canvas.findByRole("button", { name: /Cancel|Stop/ })).toBeVisible();
   },
@@ -157,7 +259,7 @@ export const FirstAudit: Story = {
 
 /** People who may not run audits still read them. */
 export const ReadOnly: Story = {
-  args: { canRunAudits: false },
+  args: { canRunAudits: false, canCreateIssues: false },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("tab", { name: /Problems/ })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: /Run/ })).toBeNull();

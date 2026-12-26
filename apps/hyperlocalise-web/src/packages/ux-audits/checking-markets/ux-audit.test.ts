@@ -18,6 +18,7 @@ import {
   marketScore,
   priorityOf,
   rankFindings,
+  scoreChange,
   scoreLabel,
   scoredMarkets,
   type UxAuditFinding,
@@ -28,6 +29,10 @@ import {
 function finding(id: string, impact: number, confidence: number, ease: number): UxAuditFinding {
   return {
     id,
+    problemId: id,
+    isNew: false,
+    dismissed: false,
+    issues: [],
     title: id,
     headline: id,
     reason: "",
@@ -51,7 +56,14 @@ function run(
   findings: UxAuditFinding[] = [],
   status: UxAuditMarketRun["status"] = { code: "checked" },
 ): UxAuditMarketRun {
-  return { market: { id, name: id, languages: ["ja"] }, status, findings };
+  return {
+    market: { id, name: id, languages: ["ja"] },
+    status,
+    findings,
+    checkout: null,
+    fixed: [],
+    previous: null,
+  };
 }
 
 describe("priorityOf", () => {
@@ -150,5 +162,52 @@ describe("captureOffset", () => {
     expect(captureOffset(capture, region(0.5))).toBeCloseTo(0.3917, 3);
     expect(captureOffset(capture, region(0.98))).toBeCloseTo(0.5667, 3);
     expect(captureOffset({ ...capture, height: 300 }, region(0.5))).toBe(0);
+  });
+});
+
+describe("dismissed problems", () => {
+  const market = run("japan", [{ ...finding("tax", 9, 9, 5), dismissed: true }]);
+
+  it("count for nothing, and are listed on their own", () => {
+    expect(marketScore(market)).toBe(100);
+    expect(rankFindings([market])).toEqual([]);
+    expect(rankFindings([market], { dismissed: true })).toHaveLength(1);
+  });
+});
+
+describe("scoreChange", () => {
+  const prices = finding("prices", 6, 9, 5);
+  const payment: UxAuditFinding = { ...finding("cards", 9, 9, 5), page: "payment" };
+  const later = (
+    findings: UxAuditFinding[],
+    before: UxAuditFinding[],
+    includedCheckout = false,
+  ): UxAuditMarketRun => ({
+    ...run("japan", findings),
+    checkout: "reached_payment",
+    previous: { includedCheckout, ratings: before },
+  });
+
+  it("is null for a first check, and for one that didn't finish", () => {
+    expect(scoreChange(run("japan", [prices]))).toBeNull();
+    expect(
+      scoreChange({
+        ...later([], [prices]),
+        status: { code: "not_finished", reason: "blocked", page: null },
+      }),
+    ).toBeNull();
+  });
+
+  it("compares with the last check", () => {
+    expect(scoreChange(later([prices], [prices]))).toEqual({ code: "none" });
+    expect(scoreChange(later([], [prices]))).toEqual({ code: "up", from: 68 });
+    expect(scoreChange(later([prices], []))).toEqual({ code: "down", from: 100 });
+  });
+
+  it("doesn't blame the site for a checkout that wasn't checked before", () => {
+    expect(scoreChange(later([prices, payment], [prices]))).toEqual({ code: "checked_more" });
+    expect(scoreChange(later([prices, payment], [prices], true))).toMatchObject({ code: "down" });
+    // The other pages got worse too.
+    expect(scoreChange(later([prices, payment], []))).toMatchObject({ code: "down" });
   });
 });

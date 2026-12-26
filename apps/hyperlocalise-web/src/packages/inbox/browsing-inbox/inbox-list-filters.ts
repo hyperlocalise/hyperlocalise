@@ -105,6 +105,7 @@ const FILTER_BY_NOTIFICATION_TYPE: Record<InboxIssueNotification["type"], InboxT
   ai_credit_used_up: "workspace",
   webhook_stopped: "workspace",
   content_sync_failed: "workspace",
+  ux_audit_changed: "qa",
 };
 
 export type InboxIndexItem =

@@ -345,6 +345,10 @@ export const workspaceUpdateFixtures = {
   aiCreditLow: workspaceUpdate("Acme", "ai_credit_low", 20),
   aiCreditUsedUp: workspaceUpdate("Acme", "ai_credit_used_up", 2),
   webhookStopped: workspaceUpdate("Release notes to Slack", "webhook_stopped", 3),
+  uxAuditChanged: workspaceUpdate("tandemnotes.example", "ux_audit_changed", 5, {
+    newProblemCount: 3,
+    fixedProblemCount: 1,
+  }),
   contentSyncFailed: workspaceUpdate(
     "Marketing site",
     "content_sync_failed",

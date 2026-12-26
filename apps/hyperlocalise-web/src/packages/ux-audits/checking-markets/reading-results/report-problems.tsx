@@ -66,8 +66,9 @@ export function ReportProblems({
 }) {
   const intl = useIntl();
   const [marketId, setMarketId] = useState(ALL);
+  const [state, setState] = useState<"open" | "dismissed">("open");
   const [device, setDevice] = useState<UxAuditDevice | typeof ALL>(ALL);
-  const ranked = rankFindings(audit.markets);
+  const ranked = rankFindings(audit.markets, { dismissed: state === "dismissed" });
   const shown = ranked.filter(
     ({ finding, market }) =>
       (marketId === ALL || market.id === marketId) &&
@@ -82,6 +83,11 @@ export function ReportProblems({
     { value: "phone", label: intl.formatMessage(messages.phone) },
     { value: "desktop", label: intl.formatMessage(messages.desktop) },
   ];
+  const stateOptions: { value: typeof state; label: string }[] = [
+    { value: "open", label: intl.formatMessage(messages.stateOpen) },
+    { value: "dismissed", label: intl.formatMessage(messages.stateDismissed) },
+  ];
+  const nothing = state === "dismissed" ? messages.noneDismissed : messages.nothingFound;
 
   return (
     <Rows spacing="2u">
@@ -135,6 +141,26 @@ export function ReportProblems({
               </SelectContent>
             </Select>
           ) : null}
+          <Select
+            items={stateOptions}
+            value={state}
+            onValueChange={(next) => setState(next ?? "open")}
+          >
+            <SelectTrigger
+              size="compact"
+              active={state !== "open"}
+              aria-label={intl.formatMessage(messages.stateFilter)}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {stateOptions.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Row>
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.problemOrder} />
@@ -161,9 +187,7 @@ export function ReportProblems({
           {shown.length === 0 ? (
             <TableStateRow
               colSpan={COLUMN_COUNT}
-              title={
-                <FormattedMessage {...(ranked.length ? messages.noMatch : messages.nothingFound)} />
-              }
+              title={<FormattedMessage {...(ranked.length ? messages.noMatch : nothing)} />}
             />
           ) : (
             shown.map(({ finding, market }) => {

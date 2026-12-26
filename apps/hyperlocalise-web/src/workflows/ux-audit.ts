@@ -17,16 +17,18 @@ import {
   beginUxAuditStep,
   finishUxAuditStep,
   judgeUxAuditMarketStep,
+  notifyUxAuditStep,
   stopUxAuditMarketStep,
+  visitUxAuditCheckoutStep,
   visitUxAuditMarketStep,
 } from "./steps/ux-audit";
 
 /** One market that breaks doesn't stop the others. */
 async function checkMarket(marketId: string) {
   try {
-    if (await visitUxAuditMarketStep({ marketId })) {
-      await judgeUxAuditMarketStep({ marketId });
-    }
+    if (!(await visitUxAuditMarketStep({ marketId }))) return;
+    if (!(await visitUxAuditCheckoutStep({ marketId }).catch(() => true))) return;
+    await judgeUxAuditMarketStep({ marketId });
   } catch {
     await stopUxAuditMarketStep({ marketId });
   }
@@ -49,4 +51,5 @@ export async function uxAuditWorkflow(event: UxAuditEventData) {
     // A workspace can't run another audit while one is open. It leaves a cancelled one as it is.
     await finishUxAuditStep({ auditId: event.auditId });
   }
+  await notifyUxAuditStep({ auditId: event.auditId });
 }

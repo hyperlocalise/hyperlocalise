@@ -15,7 +15,7 @@ import type { IssueNotificationPayload } from "@/lib/database/schema/issue-sheet
 
 /**
  * Where to act on an update about a whole project or the workspace: the project, the plan's usage,
- * the webhooks, or the sync that failed. Null for every other type.
+ * the webhooks, the UX audit, or the sync that failed. Null for every other type.
  */
 export function workspaceUpdatePath(
   organizationSlug: string,
@@ -36,6 +36,8 @@ export function workspaceUpdatePath(
       return buildPlanUsageHref(organizationSlug);
     case "webhook_stopped":
       return `${workspace}/settings/webhooks`;
+    case "ux_audit_changed":
+      return `${workspace}/ux-audit`;
   }
   if (!projectId) return null;
   const project = `${workspace}/projects/${encodeURIComponent(projectId)}`;

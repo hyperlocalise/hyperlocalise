@@ -39,6 +39,7 @@ import {
   QueriesIcon,
   SyncIcon,
   UrgentIcon,
+  UxAuditIcon,
 } from "@/components/ui/app-icons";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
@@ -92,6 +93,7 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   aiCreditUsedUp: { label: messages.aiCreditUsedUp, icon: CoinsIcon, tone: "destructive" },
   webhookStopped: { label: messages.webhookStopped, icon: WebhooksLogoIcon, tone: "destructive" },
   contentSyncFailed: { label: messages.contentSyncFailed, icon: SyncIcon, tone: "destructive" },
+  uxAuditChanged: { label: messages.uxAuditChanged, icon: UxAuditIcon, tone: "info" },
   restarted: { label: messages.restarted, icon: PlayIcon, tone: "subtle" },
   dueSoon: { label: messages.dueSoon, icon: CalendarBlankIcon, tone: "warning" },
   dueLater: { label: messages.dueRemoved, icon: CalendarBlankIcon, tone: "subtle" },
@@ -169,6 +171,7 @@ const ACTIONS: Partial<Record<InboxUpdateKind, MessageDescriptor>> = {
   aiCreditUsedUp: messages.openBilling,
   webhookStopped: messages.openWebhooks,
   contentSyncFailed: messages.openSync,
+  uxAuditChanged: messages.openUxAudit,
 };
 
 const DUE_KINDS: ReadonlySet<InboxUpdateKind> = new Set(["overdue", "dueSoon", "dueLater"]);
@@ -339,6 +342,8 @@ function UpdateStatus({
                 })
               : intl.formatMessage(kindLook(kind, audience).label, {
                   duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
+                  newCount: payload.newProblemCount ?? 0,
+                  fixedCount: payload.fixedProblemCount ?? 0,
                   count:
                     payload.errorsChange ??
                     payload.stringCount ??

@@ -48,7 +48,8 @@ export type EmailNotificationSubjectKind =
   | "project"
   | "aiCredit"
   | "webhook"
-  | "contentSync";
+  | "contentSync"
+  | "uxAudit";
 
 export type EmailNotificationItem = {
   id: string;
@@ -73,6 +74,9 @@ export type EmailNotificationItem = {
   proposalCount?: number | null;
   /** Jobs that are not done yet in a project with a due date. */
   openJobCount?: number | null;
+  /** `ux_audit_changed`: problems that are new, and that are fixed. */
+  newProblemCount?: number | null;
+  fixedProblemCount?: number | null;
   /** Source words of a task that is new to the reader. */
   wordCount?: number | null;
   dueAt?: string | null;
