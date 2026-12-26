@@ -60,6 +60,26 @@ const SCENES = {
 
 export type EmptySceneName = keyof typeof SCENES;
 
+const UNICORN = "/images/unicorn.svg";
+
+/** Pictures by address, once they are in memory. */
+const inMemory = new Map<string, string>();
+
+/**
+ * Loads the pictures of scenes that are shown when nothing can be loaded any more. The browser's own
+ * cache asks the server before it uses a picture again, so it is no help offline.
+ */
+export async function keepScenesInMemory(scenes: readonly EmptySceneName[]) {
+  const addresses = [UNICORN, ...scenes.map((scene) => SCENES[scene].image)];
+  await Promise.all(
+    addresses.map(async (address) => {
+      if (inMemory.has(address)) return;
+      const response = await fetch(address);
+      if (response.ok) inMemory.set(address, URL.createObjectURL(await response.blob()));
+    }),
+  );
+}
+
 const STANDING = "translate(110 26) scale(1.5)";
 
 /**
@@ -86,7 +106,7 @@ export function EmptyScene({
       className={cn("h-auto max-w-full shrink-0", size === "small" ? "w-44" : "w-60")}
     >
       <image
-        href={image}
+        href={inMemory.get(image) ?? image}
         width="240"
         height="150"
         className="animate-in duration-enter ease-out-quint fade-in-0"
@@ -95,7 +115,7 @@ export function EmptyScene({
         {shadow ? (
           <ellipse cx="168" cy="128" rx="44" ry="5" fill="#7C6F86" fillOpacity="0.16" />
         ) : null}
-        <image href="/images/unicorn.svg" width="80" height="80" transform={unicorn} />
+        <image href={inMemory.get(UNICORN) ?? UNICORN} width="80" height="80" transform={unicorn} />
       </g>
       {front ? (
         <image

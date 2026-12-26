@@ -39,6 +39,7 @@ import {
   parseContentEditorRoute,
   type NavigationGroup,
 } from "./navigation-config";
+import { AppConnectionSign, ConnectionGate } from "./connection/connection-provider";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
@@ -199,6 +200,7 @@ export function AppShellClient({
                 <AppShellBreadcrumb organizationSlug={organizationSlug} />
               </Box>
               <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
+                <AppConnectionSign />
                 <AppShellHeaderActions />
                 <CommandMenuTrigger shortcut={commandMenuShortcut} />
                 {resolvedTmsUserConnectCta.showConnectCta && organizationSlug ? (
@@ -249,7 +251,9 @@ export function AppShellClient({
                         "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",
                   )}
                 >
-                  {children}
+                  <ConnectionGate navigationGroups={resolvedNavigationGroups}>
+                    {children}
+                  </ConnectionGate>
                 </div>
               </SidebarInset>
             </div>

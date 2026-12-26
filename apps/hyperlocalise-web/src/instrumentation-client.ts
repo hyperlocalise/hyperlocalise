@@ -18,6 +18,7 @@ import {
   posthogProjectToken,
   posthogUiHost,
 } from "@/lib/analytics/posthog-config";
+import { pageOpening } from "@/lib/connection/connection-events";
 
 const posthogToken = posthogProjectToken();
 if (posthogToken) {
@@ -60,3 +61,8 @@ initBotId({
     },
   ],
 });
+
+/** Next.js calls this when it starts to open a page. */
+export function onRouterTransitionStart(address: string) {
+  pageOpening(address);
+}
