@@ -194,8 +194,7 @@ func (s apiServer) jobsBulkUpdate(w http.ResponseWriter, r *http.Request) {
 	items, err := s.store.bulkUpdateJobs(r.Context(), p, jobIDs, patch)
 	if err != nil {
 		// Name the job that stopped the update, so the caller can fix or drop it and retry.
-		var bulk jobBulkError
-		if errors.As(err, &bulk) {
+		if bulk, ok := errors.AsType[jobBulkError](err); ok {
 			for _, response := range jobErrorResponses {
 				if errors.Is(err, response.err) {
 					servicelog.NoteCode(w, response.code)

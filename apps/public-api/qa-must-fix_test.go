@@ -32,7 +32,7 @@ func TestTranslationWritesRefuseMustFixFailures(t *testing.T) {
 
 	counts, err := f.store.importBilingualRows(ctx, f.actor, f.project, bilingualImportInput{
 		Locale:   "de",
-		FilePath: ptr("en.json"),
+		FilePath: new("en.json"),
 		Rows:     []editor_export.Row{{Key: "greet", TargetText: "Hallo {name}"}, {Key: "bye", TargetText: "Tschüss"}},
 	})
 	require.NoError(t, err)

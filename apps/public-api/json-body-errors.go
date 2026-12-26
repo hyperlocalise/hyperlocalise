@@ -33,8 +33,7 @@ func writeFieldError(w http.ResponseWriter, field, reason, message string) {
 // writeDecodeError explains why a JSON body did not decode into dst: an unknown field, a value
 // of the wrong type, or a body that is not a JSON object at all.
 func writeDecodeError(w http.ResponseWriter, err error, dst any, raw []byte) {
-	var typeErr *json.UnmarshalTypeError
-	if errors.As(err, &typeErr) {
+	if typeErr, ok := errors.AsType[*json.UnmarshalTypeError](err); ok {
 		path := typeErr.Field
 		if path == "" {
 			// encoding/json drops the path of an error a custom UnmarshalJSON returns, so find
@@ -69,7 +68,7 @@ func writeDecodeError(w http.ResponseWriter, err error, dst any, raw []byte) {
 func resolveJSONField(t reflect.Type, path string) (string, reflect.Type) {
 	var out []string
 	segments := strings.Split(path, ".")
-	for i := 0; i < len(segments); i++ {
+	for i := range segments {
 		segment := segments[i]
 		t = derefType(t)
 		switch {
@@ -149,8 +148,7 @@ func structFieldByJSONName(t reflect.Type, name string) (reflect.Type, bool) {
 }
 
 func structFieldMatching(t reflect.Type, match func(string) bool) (reflect.Type, bool) {
-	for i := 0; i < t.NumField(); i++ {
-		field := t.Field(i)
+	for field := range t.Fields() {
 		tag, _, _ := strings.Cut(field.Tag.Get("json"), ",")
 		if tag == "-" {
 			continue

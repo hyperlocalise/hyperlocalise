@@ -156,8 +156,7 @@ var errPlatformNotConfigured = errors.New("web app URL not configured")
 // platformError is a failed platform call's error without its URL, whose query carries the
 // caller's file paths and locales.
 func platformError(err error) error {
-	var urlErr *url.Error
-	if errors.As(err, &urlErr) {
+	if urlErr, ok := errors.AsType[*url.Error](err); ok {
 		return fmt.Errorf("%s: %w", urlErr.Op, urlErr.Err)
 	}
 	return err

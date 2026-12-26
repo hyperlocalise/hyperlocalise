@@ -21,8 +21,7 @@ var projectAdminErrorResponses = []storeErrorResponse{
 }
 
 func writeProjectAdminStoreError(w http.ResponseWriter, err error, operation string) {
-	var item errStringBatchItem
-	if errors.As(err, &item) {
+	if item, ok := errors.AsType[errStringBatchItem](err); ok {
 		w.Header().Set("X-Failed-Item", strconv.Itoa(item.index))
 	}
 	for _, response := range projectAdminErrorResponses {

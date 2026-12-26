@@ -24,8 +24,7 @@ var keyStoreErrorResponses = []storeErrorResponse{
 }
 
 func writeKeyStoreError(w http.ResponseWriter, err error, operation string) {
-	var clash nativejob.StringsInActiveTaskError
-	if errors.As(err, &clash) {
+	if clash, ok := errors.AsType[nativejob.StringsInActiveTaskError](err); ok {
 		writeStringsInActiveTask(w, clash)
 		return
 	}
